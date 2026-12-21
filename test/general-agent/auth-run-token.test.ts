@@ -14,7 +14,7 @@ import { createMcpHttpServer } from "../../apps/mcp/src/server";
 import { Client, StreamableHTTPClientTransport } from "../../apps/mcp/src/testing/mcp-client";
 import { createClaudeCodeProviderTurn } from "../../apps/worker/src/agents/chat-turn/claude-code/claude-code-turn";
 import { createRunTokenIssuer, type RunTokenIssuer } from "../../apps/worker/src/agents/run-token/run-token-issuer";
-import { RUN_USER_INACTIVE_MESSAGE } from "../../apps/worker/src/agents/run-token/run-credential";
+import { RUN_USER_INACTIVE_MESSAGE } from "../../apps/worker/src/agents/run-token/run-token-issuer";
 import { createFauxModel, openRoleHarness, startHoldingProxy, waitFor, type HoldingProxy, type RoleHarness } from "./harness";
 
 /**
