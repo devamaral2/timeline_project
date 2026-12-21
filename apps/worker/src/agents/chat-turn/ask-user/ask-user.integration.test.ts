@@ -7,6 +7,7 @@ import { modelDestination } from "../destinations/model";
 import { writeDestination } from "../destinations/write";
 import { openTurnHost, type TurnHost } from "../test-host";
 import { ASK_USER_CAPABILITY, ASK_USER_TOOL, createAskUserCapability } from "./ask-user";
+import { fixedModels } from "../../model-choice/testing";
 
 /**
  * A ferramenta `ask_user` (ADR 0046): o agente do chat para numa pergunta. O turno acaba com a pergunta como resposta, a execucao
@@ -29,7 +30,7 @@ async function faux(destination: ChatTurnHandlerOptions["destinations"] extends 
   const options: Partial<ChatTurnHandlerOptions> = {
     destinations: [destination],
     resolveDestination: () => name,
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) }),
   };
   return { ...model, options };
 }

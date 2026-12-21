@@ -7,7 +7,7 @@ import { parseSensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitiz
 import { entityKey, type CompatAgent, type CompatRun, type CompatUpdate, type EntityRef, type RequestAppData } from "./ports";
 import { modelOf, shapeOf, textOf, type RequestShape } from "./request-shape";
 import { isOpenRequestStatus, requestStatusOf } from "./status-map";
-import { CANCELLING_PROGRESS, ENTITY_LABELS, errorCodeOf, REQUEST_FAILED_TEXT, stepFailureText, toolLabel } from "./texts";
+import { CANCELLING_PROGRESS, ENTITY_LABELS, errorCodeOf, modelErrorTextOf, REQUEST_FAILED_TEXT, stepFailureText, toolLabel } from "./texts";
 import { buildTrace, type TraceTool } from "./trace-builder";
 import { cacheSummaryOf, foldUpdates, type FoldedTouch, type FoldedUpdates } from "./update-fold";
 
@@ -17,11 +17,11 @@ function refusalTextOf(error: string | null): string {
   return kind === UNTYPED_SENSITIVE_KIND ? ROUTER_SENSITIVE_DATA_TEXT : sensitiveDataText(kind);
 }
 
-/** O motivo que o proprio erro da execucao guarda, no lugar da resposta: a recusa e o conteudo barrado. */
+/** O motivo que o proprio erro da execucao guarda, no lugar da resposta: a recusa, o conteudo barrado e o erro do modelo. */
 function reasonOf(errorCode: RequestErrorCode | undefined, error: string | null): string | undefined {
   if (errorCode === "sensitive_data") return refusalTextOf(error);
   if (errorCode === "prompt_injection") return promptInjectionRunText(error ?? "");
-  return undefined;
+  return modelErrorTextOf(errorCode, error);
 }
 
 /**
@@ -185,7 +185,8 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
   const entities = await entitiesOf(run, folded, app);
   const errorCode = errorCodeOf(status, run.error);
   // A recusa do worker chega as telas com o mesmo texto da recusa da API, com o tipo que o erro da execucao guarda; o
-  // conteudo barrado, com de onde ele veio.
+  // conteudo barrado, com de onde ele veio; o erro do modelo da pessoa (sem chave, recusada, aposentado), com o texto
+  // proprio, que a tela transforma em atalho.
   const message = reasonOf(errorCode, run.error) ?? messageOf(run, folded, status, steps);
   const progress = progressOf(run, folded, status, steps);
   const answeredBy = responderOf(run, folded, status, shape.route);

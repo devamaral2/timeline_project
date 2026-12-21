@@ -1,0 +1,47 @@
+import type { ModelEffort } from "@repo/contracts";
+import { c, rowDecoder, sql, type SqliteDatabase } from "@repo/sqlite";
+import type { ModelPreferenceChoice, ModelPreferenceRecord, ModelPreferenceStore } from "../../vault/ports/model-preference-store";
+
+const row = rowDecoder({
+  provider: c.text,
+  model: c.text,
+  effort: c.oneOf(["low", "medium", "high", "max"] as const),
+  updatedAt: c.timestamp,
+});
+
+const SELECT = sql.raw(
+  'default_provider AS "provider", default_model AS "model", default_effort AS "effort", updated_at AS "updatedAt"',
+);
+
+/** O padrao da pessoa no `app.db`: uma linha por pessoa, trocada inteira. */
+export class SqliteModelPreferenceStore implements ModelPreferenceStore {
+  constructor(private readonly db: SqliteDatabase) {}
+
+  async get(userId: string): Promise<ModelPreferenceRecord | undefined> {
+    return this.db.get(sql`SELECT ${SELECT} FROM model_preferences WHERE user_id = ${userId}`, row);
+  }
+
+  async set(userId: string, choice: ModelPreferenceChoice, now: Date = new Date()): Promise<ModelPreferenceRecord> {
+    await this.db.execute(sql`
+      INSERT INTO model_preferences (user_id, default_provider, default_model, default_effort, updated_at)
+      VALUES (${userId}, ${choice.provider}, ${choice.model}, ${choice.effort}, ${now})
+      ON CONFLICT (user_id) DO UPDATE SET
+        default_provider = excluded.default_provider,
+        default_model = excluded.default_model,
+        default_effort = excluded.default_effort,
+        updated_at = excluded.updated_at`);
+    return { ...choice, effort: choice.effort as ModelEffort, updatedAt: now };
+  }
+
+  async setIfAbsent(userId: string, choice: ModelPreferenceChoice, now: Date = new Date()): Promise<ModelPreferenceRecord> {
+    await this.db.execute(sql`
+      INSERT INTO model_preferences (user_id, default_provider, default_model, default_effort, updated_at)
+      VALUES (${userId}, ${choice.provider}, ${choice.model}, ${choice.effort}, ${now})
+      ON CONFLICT (user_id) DO NOTHING`);
+    return (await this.get(userId)) ?? { ...choice, updatedAt: now };
+  }
+
+  async clear(userId: string): Promise<void> {
+    await this.db.execute(sql`DELETE FROM model_preferences WHERE user_id = ${userId}`);
+  }
+}

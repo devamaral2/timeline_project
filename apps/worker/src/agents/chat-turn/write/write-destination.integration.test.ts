@@ -17,6 +17,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { createChatTurnHandler } from "../chat-turn";
 import { createTranscriptionRunsPort } from "../../reported-runs/transcription/transcription-runs-port";
 import { writeDestination } from "../destinations/write";
+import { fixedModels } from "../../model-choice/testing";
 
 /**
  * O destino `write` rodado pelo laco de verdade do worker, sobre `agents.db` e `app.db` de verdade e o modelo roteirizado do
@@ -70,7 +71,7 @@ async function startWorker() {
   const handler = createChatTurnHandler({
     workspace,
     appDatabase: app.database,
-    agent: { provider: "faux", model: "faux", resolveModel },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel }),
     destinations: [writeDestination],
     resolveDestination: () => "write",
   });

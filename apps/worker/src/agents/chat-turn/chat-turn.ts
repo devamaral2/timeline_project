@@ -1,4 +1,4 @@
-import { awaitingUser, type HistorySettings, type JobHandler, type ModelSelection, type ResolvedModel, RunFailedError } from "@repo/agents";
+import { awaitingUser, type HistorySettings, type JobHandler, RunFailedError } from "@repo/agents";
 import { DEFAULT_TURN_KIND } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace } from "@repo/domain";
@@ -8,6 +8,7 @@ import { Logger } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { createFreeModel } from "../free-model/free-model";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
+import { createPersonModels, modelStateSources, type PersonModels } from "../model-choice/person-models";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { createRunKeys, type OpenRunKeys, usingRunKeys } from "../run-keys/run-keys";
 import { askedQuestion } from "./ask-user/ask-user";
@@ -26,8 +27,11 @@ export interface ChatTurnHandlerOptions {
   workspace: AgentWorkspace;
   /** O `app.db`. */
   appDatabase: SqliteDatabase;
-  /** O modelo do ambiente (`AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`) e como ele sai do catalogo; o mesmo do agente geral. */
-  agent?: { provider?: string; model?: string; resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel> };
+  /**
+   * O modelo de cada turno (spec #434): o padrao da pessoa, o catalogo publicado e a chave dela. O padrao e o da producao,
+   * sobre o `app.db` e o `agents.db` do job.
+   */
+  models?: PersonModels;
   /** O ambiente do agente geral com papeis (ADR 0051): papeis, skills, MCPs externos, MCP do app e segredo dos tokens por execucao. */
   generalAgent?: GeneralAgentEnvironment;
   /** Os destinos registrados; o padrao e `DEFAULT_DESTINATIONS` (um arquivo por fatia, em `destinations/`). */
@@ -63,8 +67,6 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
   const providers = createProviderRegistry(options.providers ?? DEFAULT_PROVIDER_TURNS);
   const freeModel = options.freeModel ?? createFreeModel();
   const resolveDestination = options.resolveDestination ?? createResolveDestination({ complete: freeModel });
-  const { provider, model, resolveModel } = options.agent ?? {};
-  const fallback = provider && model ? { provider, model } : undefined;
   const openKeys = options.openKeys ?? createRunKeys({ store: new SqliteVaultKeyStore(options.appDatabase), logger: new Logger("ChatTurn") });
 
   return async (job) => {
@@ -75,6 +77,8 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
     const turn = parsed.data as ChatTurnPayload;
     // Antes de tudo: `/compact`, roteadora, titulo, `/email`, `fallback:` e o modo modelo leem este texto (#446).
     refuseSensitiveData(turn.text);
+    const models = options.models ?? createPersonModels(modelStateSources(job.store, options.appDatabase));
+    const decision = await models.decide(job.run.userId, turn.model);
     // A porta e da execucao: o que sai dela (resultado ou erro) sai mascarado, e no fim as chaves sao esquecidas.
     const keys = openKeys(job.run);
     const { outcome, question } = await usingRunKeys(keys, async (): Promise<{ outcome: unknown; question?: string }> => {
@@ -84,8 +88,8 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
         workspace: options.workspace,
         appDatabase: options.appDatabase,
         providers,
-        fallback,
-        resolveModel,
+        decision,
+        models,
         generalAgent: options.generalAgent,
         history: options.history,
         freeModel,

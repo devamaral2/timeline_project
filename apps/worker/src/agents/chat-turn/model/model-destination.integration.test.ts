@@ -13,6 +13,8 @@ import { createFauxProvider } from "./faux-providers";
 import { runPiTurn } from "./pi-turn";
 import { recordAnsweredBy, recordTurnUsage } from "./turn-log";
 import { EMAIL_NOT_IN_CLAUDE_CODE } from "./model-mode";
+import { createPersonModels, modelStateSources } from "../../model-choice/person-models";
+import { fixedModels } from "../../model-choice/testing";
 
 /**
  * O modo modelo (`route: "model"`) e a configuracao rodados pelo laco de verdade do worker, sobre `agents.db` e `app.db` de
@@ -59,7 +61,7 @@ function handlerFor(faux: Faux, options: Partial<ChatTurnHandlerOptions> = {}): 
   return createChatTurnHandler({
     workspace,
     appDatabase: app.database,
-    agent: { provider: "anthropic", model: "faux-model", resolveModel: faux.resolveModel },
+    models: fixedModels({ provider: "anthropic", model: "faux-model", resolveModel: faux.resolveModel }),
     destinations: [modelDestination, configDestination],
     resolveDestination: (ctx) => (ctx.turn.route === "model" ? "model" : "config"),
     ...options,
@@ -217,15 +219,16 @@ describe("o modo modelo", () => {
     expect(await updatesOf(run.id, "answered.by")).toHaveLength(1);
   });
 
-  test("sem a chave do provedor o turno falha sem nova tentativa, dizendo qual provedor", async () => {
-    vi.stubEnv("OPENAI_API_KEY", "");
-    // Sem `resolveModel`: o worker resolve no catalogo do pi, como em producao, e o provedor nao tem credencial.
+  test("sem a chave do provedor o turno falha sem nova tentativa, com o erro proprio que diz qual provedor", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-do-ambiente-nao-vale");
+    // A porta de producao: o catalogo publicado e o vault, sem chave nenhuma.
+    await store.providerCatalog.publish([{ id: "openai", name: "OpenAI", defaultModel: "gpt-6.2-sol", models: [{ id: "gpt-6.2-sol", name: "GPT", efforts: ["high"] }] }]);
     const faux = await createFauxProvider("openai");
 
-    const run = await runTurn(faux, { ...modelTurn("openai"), model: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } }, { agent: { provider: "anthropic", model: "claude-opus-5-5" } });
+    const run = await runTurn(faux, { ...modelTurn("openai"), model: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } }, { models: createPersonModels(modelStateSources(store, app.database)) });
 
     expect(run.status).toBe("failed");
-    expect(run.error).toMatch(/provider "openai" has no credentials/);
+    expect(run.error).toMatch(/^model_key_missing: .*OpenAI/);
     expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
     expect(await updatesOf(run.id, "answered.by")).toEqual([]);
   });
@@ -234,7 +237,7 @@ describe("o modo modelo", () => {
 describe("a configuracao", () => {
   const configTurn: ChatTurnPayload = { text: "quero mudar a configuracao do app", route: "steps" };
 
-  test("vai ao modo modelo com o padrao do ambiente e o esforco padrao, e responde como ele", async () => {
+  test("vai ao modo modelo com o padrao da pessoa, e responde como ele", async () => {
     const faux = await createFauxProvider("openrouter");
     let user = "";
     faux.faux.setResponses([
@@ -244,7 +247,7 @@ describe("a configuracao", () => {
       },
     ]);
 
-    const run = await runTurn(faux, configTurn, { agent: { provider: "openrouter", model: "faux-model", resolveModel: faux.resolveModel } });
+    const run = await runTurn(faux, configTurn, { models: fixedModels({ provider: "openrouter", model: "faux-model", resolveModel: faux.resolveModel }) });
 
     expect(run.status).toBe("succeeded");
     expect(run.result).toEqual({ text: "As configuracoes ficam no menu." });
@@ -252,26 +255,25 @@ describe("a configuracao", () => {
     expect(user).toContain("servido por OpenRouter");
   });
 
-  test("ignora a escolha de modelo do payload: configuracao e do padrao do ambiente", async () => {
+  test("segue a escolha da conversa, senao o padrao da pessoa", async () => {
     const faux = await createFauxProvider("anthropic");
     faux.faux.setResponses([faux.ai.fauxAssistantMessage("ok")]);
 
     const run = await runTurn(faux, { ...configTurn, model: { provider: "openai", model: "gpt-6.2-sol", effort: "max" } });
 
-    expect(await updatesOf(run.id, "answered.by")).toEqual([{ provider: "anthropic", model: "faux-model", effort: "medium" }]);
+    expect(await updatesOf(run.id, "answered.by")).toEqual([{ provider: "openai", model: "gpt-6.2-sol", effort: "max" }]);
   });
 
-  test("sem padrao no ambiente falha sem nova tentativa, e o Claude Code da assinatura nunca e o padrao", async () => {
+  test("sem padrao nem escolha falha sem nova tentativa, e o Claude Code da assinatura nunca vale aqui", async () => {
     const faux = await createFauxProvider("anthropic");
+    const choice = { provider: "claude_code", model: "default", effort: "low" } as const;
 
-    const without = await runTurn(faux, configTurn, { agent: {} });
-    expect(without.status).toBe("failed");
-    expect(without.error).toMatch(/AGENT_LLM_PROVIDER/);
-    expect((await store.jobs.forRun(without.id))?.attempts).toBe(1);
-
-    const subscription = await runTurn(faux, configTurn, { agent: { provider: "claude_code", model: "default" } });
-    expect(subscription.status).toBe("failed");
-    expect(subscription.error).toMatch(/Claude Code/);
+    for (const payload of [configTurn, { ...configTurn, model: choice }]) {
+      const run = await runTurn(faux, payload, { models: fixedModels({}) });
+      expect(run.status).toBe("failed");
+      expect(run.error).toMatch(/^model_key_missing: /);
+      expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
+    }
   });
 });
 

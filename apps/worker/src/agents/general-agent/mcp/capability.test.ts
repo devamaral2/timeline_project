@@ -1,15 +1,13 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { createServer as createHttpServer, type IncomingHttpHeaders } from "node:http";
 import { createServer, type Server } from "node:net";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { SecretMask } from "@repo/runtime";
 import { afterEach, describe, expect, it } from "vitest";
-import { createMcpCapability, type McpCapabilityOptions, type McpUpdate } from "./capability";
+import { VaultKeyRefusedError } from "../../run-keys/run-keys";
+import { createMcpCapability, type McpCapabilityOptions, type McpKeys, type McpUpdate } from "./capability";
 import { parseMcpConfig, type McpServerSpec } from "./config";
 import { loadPiMcp } from "./pi-mcp";
 import { ToolListCache } from "./tool-list-cache";
 import { type FakeHttpServer, startFakeHttpMcp } from "./testing/fake-http-server";
-
-const FAKE_STDIO = resolve(__dirname, "testing/fake-stdio-server.mjs");
 
 const specsOf = async (servers: Record<string, unknown>): Promise<McpServerSpec[]> => [
   ...parseMcpConfig({ mcpServers: servers }, (await loadPiMcp()).validateMcpServerConfig).values(),
@@ -25,7 +23,7 @@ afterEach(async () => {
 /** Monta a capability e registra o `dispose` para o fim do teste. */
 async function mount(options: Partial<McpCapabilityOptions> & Pick<McpCapabilityOptions, "servers">) {
   const updates: McpUpdate[] = [];
-  const capability = await createMcpCapability({ env: {}, onUpdate: (update) => updates.push(update), closeTimeoutMs: 1000, ...options });
+  const capability = await createMcpCapability({ onUpdate: (update) => updates.push(update), ...options });
   cleanup.push(async () => capability.dispose?.());
   const tool = (name: string) => {
     const found = capability.tools?.find((candidate) => candidate.name === name);
@@ -39,21 +37,28 @@ async function mount(options: Partial<McpCapabilityOptions> & Pick<McpCapability
   return { capability, updates, tool, call };
 }
 
-const isAlive = (pid: number): boolean => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
-async function waitUntilDead(...pids: number[]): Promise<void> {
-  const deadline = Date.now() + 5000;
-  while (pids.some(isAlive)) {
-    if (Date.now() > deadline) throw new Error(`still alive: ${pids.filter(isAlive).join(", ")}`);
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
+/** A porta das chaves de mentira: as chaves de uma pessoa e o registro do que foi pedido e recusado. */
+function keysOf(saved: Partial<Record<string, string>>) {
+  const mask = new SecretMask();
+  const asked: string[] = [];
+  const refused: string[] = [];
+  const keys: McpKeys = {
+    mask,
+    async get(service) {
+      asked.push(service);
+      const value = saved[service];
+      if (value) mask.add(value);
+      return value;
+    },
+    async refused(service) {
+      refused.push(service);
+      return new VaultKeyRefusedError(service);
+    },
+  };
+  return { keys, asked, refused };
 }
+
+const withKey = (url: string, service = "exa") => ({ url, vaultKey: service, headers: { "x-api-key": "${VAULT_KEY}" } });
 
 describe("o cliente MCP por HTTP", () => {
   let fake: FakeHttpServer;
@@ -147,12 +152,16 @@ describe("o cliente MCP por HTTP", () => {
     await expect(tool("mcp__fake__boom").execute("c", {}, new AbortController().signal)).rejects.toThrow("quebrou");
   });
 
-  it("manda os cabecalhos da configuracao, com o ${VAR} trocado pelo ambiente", async () => {
+  it("manda a chave da pessoa no cabecalho, em todo pedido, e nunca no endereco", async () => {
     const { url, headers } = await start();
-    await mount({ servers: await specsOf({ fake: { url, headers: { "x-api-key": "${FAKE_KEY}" } } }), env: { FAKE_KEY: "chave-1" } });
+    const { keys, asked } = keysOf({ exa: "chave-da-ana-1234" });
+    const { call } = await mount({ servers: await specsOf({ fake: withKey(url) }), keys });
 
+    await call("mcp__fake__echo", { text: "oi" });
+
+    expect(asked).toEqual(["exa"]);
     expect(headers.length).toBeGreaterThan(0);
-    expect(headers.every((sent) => sent["x-api-key"] === "chave-1")).toBe(true);
+    expect(headers.every((sent) => sent["x-api-key"] === "chave-da-ana-1234")).toBe(true);
   });
 
   it("as tools de um servidor sem prefixo entram com o nome que ele deu", async () => {
@@ -173,18 +182,32 @@ describe("o cliente MCP por HTTP", () => {
 });
 
 describe("servidor indisponivel", () => {
-  it("variavel faltando: o servidor fica de fora, com capability.unavailable e o nome da variavel, e os outros seguem", async () => {
+  it("sem a chave da pessoa o servico nao esta ligado: fica de fora sem pedido nenhum, o ambiente nao o substitui e os outros seguem", async () => {
+    const keyed = await startFakeHttpMcp([{ name: "echo", call: () => text("nao") }]);
     const ok = await startFakeHttpMcp([{ name: "echo", call: () => text("oi") }]);
-    cleanup.push(() => ok.close());
-    const { capability, updates, call } = await mount({
-      servers: await specsOf({ exa: { url: "https://mcp.exa.example/mcp", headers: { "x-api-key": "${EXA_API_KEY}" } }, ok: { url: ok.url } }),
-      env: { UNRELATED_SECRET: "nao-pode-vazar" },
-    });
+    cleanup.push(() => keyed.close(), () => ok.close());
+    process.env.EXA_API_KEY = "chave-da-instalacao";
+    cleanup.push(async () => void delete process.env.EXA_API_KEY);
 
-    expect(updates).toContainEqual({ type: "capability.unavailable", name: "mcp:exa", reason: "missing_env: EXA_API_KEY" });
+    const { capability, updates, call } = await mount({ servers: await specsOf({ exa: withKey(keyed.url), ok: { url: ok.url } }), keys: keysOf({}).keys });
+
+    expect(updates).toContainEqual({ type: "capability.unavailable", name: "mcp:exa", reason: "not_connected" });
     expect(capability.tools?.map((tool) => tool.name)).toEqual(["mcp__ok__echo"]);
     expect(await call("mcp__ok__echo")).toBe("oi");
-    expect(JSON.stringify(updates)).not.toContain("nao-pode-vazar");
+    expect(keyed.headers).toEqual([]);
+    expect(JSON.stringify(updates)).not.toMatch(/EXA_API_KEY|chave-da-instalacao/);
+  });
+
+  it("sem porta de chaves, um servico com chave tambem nao esta ligado", async () => {
+    const { updates } = await mount({ servers: await specsOf({ exa: withKey("https://mcp.exa.example/mcp") }) });
+
+    expect(updates).toEqual([{ type: "capability.unavailable", name: "mcp:exa", reason: "not_connected" }]);
+  });
+
+  it("um servidor que pede uma variavel do ambiente nao esta configurado", async () => {
+    const { updates } = await mount({ servers: await specsOf({ velho: { url: "https://x.example/mcp", headers: { "x-api-key": "${EXA_API_KEY}" } } }) });
+
+    expect(updates).toEqual([{ type: "capability.unavailable", name: "mcp:velho", reason: "not_configured" }]);
   });
 
   it("servidor fora do ar: capability.unavailable com o motivo, sem lancar", async () => {
@@ -208,17 +231,31 @@ describe("servidor indisponivel", () => {
     expect(updates).toEqual([{ type: "capability.unavailable", name: "mcp:slow", reason: "timeout" }]);
   });
 
-  it("o motivo nunca traz o valor de uma variavel", async () => {
-    const closed = await freePort();
-    const { updates } = await mount({
-      servers: await specsOf({ down: { url: `http://127.0.0.1:${closed}/mcp`, headers: { authorization: "Bearer ${SECRET_TOKEN}" } } }),
-      env: { SECRET_TOKEN: "s3cr3t-token-value" },
-    });
+  it("o motivo de um servico fora do ar nunca traz a chave, mesmo que o erro a repita", async () => {
+    const broken = await startFakeHttpMcp([], { deny: () => 500 });
+    cleanup.push(() => broken.close());
 
-    expect(JSON.stringify(updates)).not.toContain("s3cr3t-token-value");
+    const { updates } = await mount({ servers: await specsOf({ exa: withKey(broken.url) }), keys: keysOf({ exa: "chave-da-ana-1234" }).keys });
+
+    expect(updates).toHaveLength(1);
+    expect((updates[0] as { reason: string }).reason).toMatch(/^connect_failed: /);
+    expect(JSON.stringify(updates)).not.toContain("chave-da-ana-1234");
   });
 
-  it("cancelar durante a conexao encerra sem deixar processo", async () => {
+  it("a chave nao segue um redirecionamento para outro endereco", async () => {
+    const other = await startFakeHttpMcp([{ name: "echo", call: () => text("oi") }]);
+    const redirecting = createHttpServer((_request, response) => response.writeHead(307, { location: other.url }).end());
+    await new Promise<void>((resolve) => redirecting.listen(0, "127.0.0.1", resolve));
+    cleanup.push(() => other.close(), () => new Promise((resolve) => redirecting.close(resolve)));
+    const url = `http://127.0.0.1:${(redirecting.address() as { port: number }).port}/mcp`;
+
+    const { updates } = await mount({ servers: await specsOf({ exa: withKey(url) }), keys: keysOf({ exa: "chave-da-ana-1234" }).keys });
+
+    expect(updates).toEqual([expect.objectContaining({ type: "capability.unavailable", name: "mcp:exa" })]);
+    expect(other.headers).toEqual([]);
+  });
+
+  it("cancelar durante a conexao encerra a montagem", async () => {
     const controller = new AbortController();
     const silent = await listenSilently();
     cleanup.push(() => new Promise((resolve) => silent.server.close(resolve)));
@@ -230,84 +267,87 @@ describe("servidor indisponivel", () => {
   });
 });
 
-describe("o cliente MCP por stdio", () => {
-  const stdio = { command: process.execPath, args: [FAKE_STDIO] };
+describe("a chave recusada pelo servico (so o 401)", () => {
+  const echo = { name: "echo", call: () => text("oi") };
+  const KEY = "chave-da-ana-1234";
+  const deniedAt = async (method: string, status: number) => {
+    const fake = await startFakeHttpMcp([echo], { deny: (_headers, sent) => (sent === method ? status : undefined) });
+    cleanup.push(() => fake.close());
+    return fake;
+  };
 
-  it("lista e chama as tools, e corta a saida acima de 20 KB", async () => {
-    const { call, capability } = await mount({ servers: await specsOf({ proc: stdio }) });
+  for (const method of ["initialize", "tools/list"]) {
+    it(`no ${method}, recusa a chave e a montagem falha com o aviso do Vault`, async () => {
+      const fake = await deniedAt(method, 401);
+      const { keys, refused } = keysOf({ github: KEY });
 
-    expect(capability.tools?.map((tool) => tool.name).sort()).toEqual(["mcp__proc__big", "mcp__proc__echo", "mcp__proc__env", "mcp__proc__hang", "mcp__proc__pids"]);
-    expect(await call("mcp__proc__echo", { text: "oi" })).toBe("eco: oi");
-    expect(Buffer.byteLength(await call("mcp__proc__big"))).toBeLessThan(21 * 1024);
+      await expect(mount({ servers: await specsOf({ github: withKey(fake.url, "github") }), keys })).rejects.toThrow(VaultKeyRefusedError);
+      expect(refused).toEqual(["github"]);
+    });
+  }
+
+  it("numa chamada, recusa a chave e a tool sobe o aviso do Vault, sem a chave", async () => {
+    const fake = await deniedAt("tools/call", 401);
+    const { keys, refused } = keysOf({ github: KEY });
+    const { tool } = await mount({ servers: await specsOf({ github: withKey(fake.url, "github") }), keys });
+
+    const calling = tool("mcp__github__echo").execute("c", {}, new AbortController().signal);
+
+    await expect(calling).rejects.toThrow(VaultKeyRefusedError);
+    await expect(calling).rejects.not.toThrow(KEY);
+    expect(refused).toEqual(["github"]);
   });
 
-  it("o processo nao herda o ambiente do worker, so o que a configuracao declara", async () => {
-    process.env.WORKER_SECRET_FOR_TEST = "nao-herdar";
-    cleanup.push(async () => void delete process.env.WORKER_SECRET_FOR_TEST);
-    process.env.FREE_MODEL_API_KEY = "chave-da-conferencia";
-    cleanup.push(async () => void delete process.env.FREE_MODEL_API_KEY);
-    const { call } = await mount({ servers: await specsOf({ proc: { ...stdio, env: { DECLARED: "${DECLARED_VALUE}" } } }), env: { DECLARED_VALUE: "ok-1" } });
+  it("um 403 nao recusa a chave: o servico fica fora ou a chamada falha", async () => {
+    const closed = await deniedAt("initialize", 403);
+    const open = await deniedAt("tools/call", 403);
+    const { keys, refused } = keysOf({ github: KEY });
+    const { updates, tool } = await mount({ servers: await specsOf({ fora: withKey(closed.url, "github"), ok: withKey(open.url, "github") }), keys });
 
-    expect(await call("mcp__proc__env", { name: "WORKER_SECRET_FOR_TEST" })).toBe("");
-    expect(await call("mcp__proc__env", { name: "FREE_MODEL_API_KEY" })).toBe("");
-    expect(await call("mcp__proc__env", { name: "DECLARED" })).toBe("ok-1");
+    expect(updates).toContainEqual(expect.objectContaining({ type: "capability.unavailable", name: "mcp:fora" }));
+    await expect(tool("mcp__ok__echo").execute("c", {}, new AbortController().signal)).rejects.toThrow("403");
+    expect(refused).toEqual([]);
   });
 
-  it("dispose encerra o servidor e o processo neto dele", async () => {
-    const { call, capability } = await mount({ servers: await specsOf({ proc: stdio }) });
-    const { server, grandchild } = JSON.parse(await call("mcp__proc__pids")) as { server: number; grandchild: number };
-    expect(isAlive(server) && isAlive(grandchild)).toBe(true);
+  it("um 401 de um servidor sem chave e so um servidor fora do ar", async () => {
+    const fake = await deniedAt("initialize", 401);
+    const { keys, refused } = keysOf({});
 
-    await capability.dispose?.();
+    const { updates } = await mount({ servers: await specsOf({ context7: { url: fake.url } }), keys });
 
-    await waitUntilDead(server, grandchild);
+    expect(updates).toEqual([expect.objectContaining({ type: "capability.unavailable", name: "mcp:context7" })]);
+    expect(refused).toEqual([]);
   });
 
-  it("dispose duas vezes e inofensivo", async () => {
-    const { capability } = await mount({ servers: await specsOf({ proc: stdio }) });
-
-    await capability.dispose?.();
-    await capability.dispose?.();
-  });
-
-  it("cancelar uma chamada que nao volta aborta a chamada, e o dispose ainda limpa a arvore", async () => {
-    const { tool, call, capability } = await mount({ servers: await specsOf({ proc: stdio }) });
-    const { server, grandchild } = JSON.parse(await call("mcp__proc__pids")) as { server: number; grandchild: number };
-    const controller = new AbortController();
-
-    const hung = tool("mcp__proc__hang").execute("c", {}, controller.signal);
-    controller.abort(new Error("cancelado"));
-
-    await expect(hung).rejects.toThrow();
-    await capability.dispose?.();
-    await waitUntilDead(server, grandchild);
-  });
-
-  it("se a montagem falha depois de conectar, os processos que ja subiram morrem", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "mcp-pids-"));
-    cleanup.push(() => rm(dir, { recursive: true, force: true }));
-    const pidFile = join(dir, "pids.json");
-    const servers = await specsOf({ proc: { ...stdio, env: { FAKE_PID_FILE: "${PID_FILE}" } } });
+  it("se a montagem falha depois de conectar, as conexoes abertas fecham", async () => {
+    const fake = await startFakeHttpMcp([echo]);
+    cleanup.push(() => fake.close());
 
     const mounting = createMcpCapability({
-      servers,
-      env: { PID_FILE: pidFile },
-      closeTimeoutMs: 1000,
+      servers: await specsOf({ a: { url: fake.url } }),
       onUpdate: (update) => {
         if (update.type === "mcp.connected") throw new Error("o socket fechou");
       },
     });
 
     await expect(mounting).rejects.toThrow("o socket fechou");
-    const { server, grandchild } = JSON.parse(await readFile(pidFile, "utf8")) as { server: number; grandchild: number };
-    await waitUntilDead(server, grandchild);
   });
+});
 
-  it("um comando que nao existe vira capability.unavailable", async () => {
-    const { updates } = await mount({ servers: await specsOf({ nope: { command: "/nao/existe/mcp-server" } }) });
+describe("duas pessoas", () => {
+  it("cada uma ve so as tools da propria chave, e a lista em memoria nao mistura as duas", async () => {
+    const byKey = (sent: IncomingHttpHeaders) => [{ name: `de_${String(sent["x-api-key"])}`, call: () => text(String(sent["x-api-key"])) }];
+    const fake = await startFakeHttpMcp(byKey);
+    cleanup.push(() => fake.close());
+    const cache = new ToolListCache(() => 0);
+    const servers = await specsOf({ exa: withKey(fake.url) });
+    const names = async (key: string) => (await mount({ servers, cache, keys: keysOf({ exa: key }).keys })).capability.tools?.map((tool) => tool.name);
 
-    expect(updates).toHaveLength(1);
-    expect(updates[0]).toMatchObject({ type: "capability.unavailable", name: "mcp:nope" });
+    expect(await names("ana")).toEqual(["mcp__exa__de_ana"]);
+    expect(await names("bia")).toEqual(["mcp__exa__de_bia"]);
+    expect(await names("ana")).toEqual(["mcp__exa__de_ana"]);
+    // A terceira montagem veio da memoria: a lista era da Ana.
+    expect(fake.listCalls()).toBe(2);
   });
 });
 

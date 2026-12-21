@@ -75,7 +75,7 @@ export interface CreateConversationTurnRequest {
    * existe, e nao uma segunda. Sem efeito com `conversationId`.
    */
   conversationKey?: string;
-  /** Os metadados da conversa nova (a escolha de modelo do primeiro turno, a sessao de origem). Sem efeito com `conversationId`. */
+  /** Os metadados da conversa nova (a escolha de modelo, a sessao de origem); na que existe, sao mesclados (o modelo trocado). */
   conversationMeta?: Record<string, unknown>;
   /** Na conversa nova, o projeto dela; na que existe, troca o dela antes do turno entrar (vale sobre o da conversa). */
   projectId?: string;

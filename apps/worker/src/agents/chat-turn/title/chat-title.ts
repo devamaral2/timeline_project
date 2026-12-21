@@ -34,17 +34,17 @@ const endsTheTurn = (ctx: TurnContext, error: unknown) =>
 
 /**
  * O titulo da conversa (ADR 0026), em duas etapas: a conversa nasce com o titulo por codigo da primeira mensagem
- * (`chatTitleOf`) ou sem titulo e, no primeiro turno em que o nome ainda e esse, o modelo do ambiente le a primeira
+ * (`chatTitleOf`) ou sem titulo e, no primeiro turno em que o nome ainda e esse, o modelo do turno le a primeira
  * mensagem e da um nome curto e descritivo, que vai para a linha da conversa e para o log do turno (`title`). Um nome que
  * o usuario escolheu, ou que o modelo ja deu, nao se troca. Vale para qualquer destino, e roda junto com a roteadora.
  *
- * E melhoria de um nome que ja existe: quem erra aqui nao afeta o turno (sem modelo no ambiente, sem credencial, resposta
+ * E melhoria de um nome que ja existe: quem erra aqui nao afeta o turno (sem modelo, sem chave, resposta
  * invalida, tempo esgotado: o titulo provisorio fica). So o cancelamento e a perda do job sobem.
  */
 export async function ensureChatTitle(ctx: TurnContext): Promise<void> {
   const { conversationId } = ctx.run;
   const userId = ctx.run.userId;
-  if (!conversationId || !ctx.model.fallback) return;
+  if (!conversationId || !ctx.model.choice) return;
   try {
     const conversation = await ctx.store.conversations.get(conversationId, userId);
     if (!conversation) return;
@@ -55,7 +55,7 @@ export async function ensureChatTitle(ctx: TurnContext): Promise<void> {
     const fromFirst = !first || first.id === ctx.run.id || textWasAccepted(first);
     const message = promptOf(fromFirst && refusalOf(firstText) === undefined ? firstText : ctx.turn.text);
 
-    const model = await ctx.model.resolve(ctx.model.fallback);
+    const model = await ctx.model.resolve();
     const { value } = await ctx.completeStructured({
       model,
       system: chatTitleSystem(ctx.run.createdAt),

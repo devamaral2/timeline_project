@@ -57,7 +57,7 @@ const PROBES: Readonly<Record<VaultKeyName, Probe>> = {
 export const VAULT_CHECK_TIMEOUT_MS = 5_000;
 
 export interface HttpKeyCheckerOptions {
-  /** O endereco do ai-memory desta instalacao (`AI_MEMORY_URL`). Sem ele, a chave dele nao pode ser conferida. */
+  /** O endereco do ai-memory desta instalacao (o de `config/mcp.json`). Sem ele, a chave dele nao pode ser conferida. */
   aiMemoryUrl?: string;
   /** So dos testes: troca o endereco fixo de um servico pelo de um de mentira. Nada do ambiente chega aqui. */
   endpoints?: Partial<Record<VaultKeyName, string>>;

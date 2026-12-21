@@ -1,0 +1,160 @@
+{
+  "plain": {
+    "eyebrow": "Chaves",
+    "title": "Vault",
+    "settingsHint": "Suas chaves de IA e serviços, guardadas cifradas",
+    "intro": "Guarde aqui as suas chaves de IA e de serviços. Elas ficam cifradas e só o agente usa, nas suas execuções. Depois de salva, a chave nunca aparece de novo: você vê só os 4 últimos caracteres e se ela funciona. Ao trocar uma chave, a anterior continua valendo até a nova ser aceita.",
+    "loading": "Carregando chaves…",
+    "empty": "Você ainda não salvou nenhuma chave. Escolha um serviço abaixo para começar.",
+    "listFailure": "Não foi possível falar com o servidor. Confira a internet e tente de novo.",
+    "retry": "Tentar de novo",
+    "sessionExpired": "Sua sessão venceu. Entre de novo para ver as suas chaves.",
+    "signInAgain": "Entrar de novo",
+    "notReady": "O vault não está pronto neste servidor. Não é possível salvar chaves agora; fale com quem cuida da instalação.",
+    "notReadySave": "O vault não está pronto neste servidor. Nada foi gravado.",
+    "servicesTitle": "Serviços",
+    "noKeySaved": "Nenhuma chave salva.",
+    "lastFourHidden": "chave curta (final não mostrado)",
+    "swapKeepingPrevious": "A chave anterior continua valendo até a nova ser aceita.",
+    "candidateRejectedKeepingPrevious": "A chave nova foi recusada. A chave anterior continua valendo.",
+    "currentRejected": "O serviço passou a recusar esta chave. Salve outra para continuar usando o serviço.",
+    "candidateRejected": "O serviço recusou esta chave. Salve outra para tentar de novo.",
+    "checkFailed": "O serviço não respondeu. Salve a chave de novo para tentar outra vez.",
+    "checkFailedKeepingPrevious": "O serviço não respondeu à chave nova. A chave anterior continua valendo; salve de novo para tentar outra vez.",
+    "keyPlaceholder": "Cole a chave aqui",
+    "save": "Salvar",
+    "replace": "Trocar",
+    "saving": "Salvando…",
+    "saveFailure": "Não foi possível salvar a chave. Confira a internet e tente de novo.",
+    "invalidKey": "A chave precisa ter de 8 a 4096 caracteres, sem espaços nem acentos.",
+    "delete": "Apagar",
+    "deleteNow": "Apagar agora",
+    "deleting": "Apagando…",
+    "deleteFailure": "Não foi possível apagar a chave. Ela continua salva: tente de novo.",
+    "cancel": "Cancelar"
+  },
+  "limits": {
+    "min": 8,
+    "max": 4096
+  },
+  "lastFour": [
+    {
+      "args": [
+        "a1b2"
+      ],
+      "result": "termina em a1b2"
+    }
+  ],
+  "currentLine": [
+    {
+      "args": [
+        "Válida"
+      ],
+      "result": "Em uso: Válida"
+    }
+  ],
+  "candidateLine": [
+    {
+      "args": [
+        "termina em a1b2",
+        "Conferindo…"
+      ],
+      "result": "Nova chave: termina em a1b2 · Conferindo…"
+    },
+    {
+      "args": [
+        null,
+        "Recusada"
+      ],
+      "result": "Nova chave: final não mostrado · Recusada"
+    }
+  ],
+  "formLabel": [
+    {
+      "args": [
+        "OpenAI"
+      ],
+      "result": "Salvar chave de OpenAI"
+    }
+  ],
+  "keyField": [
+    {
+      "args": [
+        "OpenAI"
+      ],
+      "result": "Nova chave de OpenAI"
+    }
+  ],
+  "keyRequired": [
+    {
+      "args": [
+        "OpenAI"
+      ],
+      "result": "Digite a chave de OpenAI."
+    }
+  ],
+  "saveLabel": [
+    {
+      "args": [
+        "OpenAI",
+        false
+      ],
+      "result": "Salvar chave de OpenAI"
+    },
+    {
+      "args": [
+        "OpenAI",
+        true
+      ],
+      "result": "Trocar chave de OpenAI"
+    }
+  ],
+  "rateLimited": [
+    {
+      "args": [
+        "30 minutos"
+      ],
+      "result": "Você salvou chaves demais em pouco tempo. Espere 30 minutos e tente de novo."
+    }
+  ],
+  "savedAnnouncement": [
+    {
+      "args": [
+        "OpenAI",
+        false
+      ],
+      "result": "Chave de OpenAI salva. Conferindo…"
+    },
+    {
+      "args": [
+        "OpenAI",
+        true
+      ],
+      "result": "Nova chave de OpenAI salva. Conferindo… A anterior continua valendo até ser aceita."
+    }
+  ],
+  "deleteLabel": [
+    {
+      "args": [
+        "OpenAI"
+      ],
+      "result": "Apagar chave de OpenAI"
+    }
+  ],
+  "deleteConfirmation": [
+    {
+      "args": [
+        "OpenAI"
+      ],
+      "result": "Apagar a chave de OpenAI? O serviço deixa de ser usado nas próximas execuções. Não dá para desfazer."
+    }
+  ],
+  "deleted": [
+    {
+      "args": [
+        "OpenAI"
+      ],
+      "result": "Chave de OpenAI apagada"
+    }
+  ]
+}

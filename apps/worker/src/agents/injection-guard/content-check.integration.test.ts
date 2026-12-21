@@ -137,10 +137,8 @@ async function externalMcp(tools: readonly FakeHttpTool[]): Promise<Turn> {
   });
   const mcp: McpRuntime = {
     specs: parseMcpConfig({ mcpServers: { fora: { url: server.url } } }, (await loadPiMcp()).validateMcpServerConfig),
-    env: {},
     cache: new ToolListCache(),
     connectTimeoutMs: 1500,
-    closeTimeoutMs: 500,
   };
   return { ...researcher, environment: { roles, mcp } };
 }

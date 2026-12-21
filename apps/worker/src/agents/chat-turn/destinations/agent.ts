@@ -1,11 +1,5 @@
 import { lookup } from "node:dns/promises";
-import {
-  createNodeHttpPort,
-  createSubAgentCapability,
-  createWebAccessCapability,
-  isCatalogProvider,
-  type ModelChoice,
-} from "@repo/agents";
+import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, type ModelChoice } from "@repo/agents";
 import type { AgentRole } from "@repo/contracts/agent-runs";
 import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
 import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
@@ -21,12 +15,6 @@ import { formatNow, isoNow, TIME_ZONE } from "../time";
 
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
 export const AGENT_PROGRESS = "Analisando o pedido";
-
-/** O modelo que roda o agente geral: a escolha do usuario no turno ou o padrao do ambiente. O `claude_code` e do modo modelo, nao do pi. */
-function agentChoice(ctx: TurnContext): ModelChoice | undefined {
-  const { requested, fallback } = ctx.model;
-  return requested && requested.provider !== "claude_code" ? requested : fallback;
-}
 
 /** As trocas anteriores da conversa como texto da mensagem: so o texto, da mais antiga a mais nova (para preservar cache do sistema). */
 export function historyBlock(history: readonly HistoryEntry[]): string | undefined {
@@ -49,13 +37,24 @@ function agentMessage(input: { text: string; history: readonly HistoryEntry[]; n
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
 const resolveAddresses = async (hostname: string): Promise<string[]> => (await lookup(hostname, { all: true })).map((entry) => entry.address);
 
+/** O que o turno com papel ja resolveu antes de montar o papel: o modelo da pessoa e o computador. */
+interface RoleTurn {
+  choice: ModelChoice | undefined;
+  resolved: Awaited<ReturnType<TurnContext["model"]["resolve"]>>;
+  requested: AgentRole;
+  box: RoleBox | undefined;
+}
+
 /**
  * O agente com papel, no proprio worker (ADR 0050, opcao B), para a conversa que nao usa o Gmail: a roteadora escolheu o papel
  * (`recordedRole`, ADR 0051) e `mountRole` monta o que ele usa (capabilities na ordem fixa, MCPs externos, skills, codemode, o
  * `ask_user` do turno e as tools do app pelo MCP, ADR 0053). O laco e o `runAgent` do worker, que grava a transcricao, as
  * atualizacoes, a compactacao e a retomada; o `usage` das rodadas e das compactacoes vai ao `createTurnUsageRecorder`.
  */
-async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promise<TurnOutcome> {
+async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
+  const { choice } = ctx.model;
+  // Antes de ligar o computador: sem modelo (sem chave, aposentado) o turno falha sem acorda-lo.
+  const resolved = await ctx.model.resolve();
   const requested = await recordedRole(ctx);
   const previousComputer = requested === "coder" ? await recordedComputer(ctx) : undefined;
   // O computador vem antes de qualquer escrita do turno: esperando vaga, a execucao volta a fila sem deixar rastro repetido.
@@ -69,7 +68,7 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
   });
   try {
     await ctx.updates.write("progress", { text: AGENT_PROGRESS });
-    return await runMountedRole(ctx, choice, requested, box);
+    return await runMountedRole(ctx, { choice, resolved, requested, box });
   } catch (error) {
     // Cobre o que falhou antes de o papel montar; depois disso `finish` ja encerrou o uso.
     await closeRoleBox(box, error, ctx.signal);
@@ -77,14 +76,13 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
   }
 }
 
-async function runMountedRole(ctx: TurnContext, choice: ModelChoice | undefined, requested: AgentRole, box: RoleBox | undefined): Promise<TurnOutcome> {
-  const resolved = await ctx.model.resolve(choice);
+async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOutcome> {
+  const { choice, resolved, requested, box } = turn;
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);
   const history = await ctx.history();
-  const catalogChoice = choice && isCatalogProvider(choice.provider) ? choice : undefined;
-  const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, resolved.model) : undefined;
-  if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);
+  const usageRecorder = choice ? createTurnUsageRecorder(ctx, choice, resolved.model) : undefined;
+  if (choice) await recordAnsweredBy(ctx, choice);
 
   // As capabilities do turno (agendar, as ferramentas da conversa, `ask_user`): o `ask_user` e do papel, o resto entra depois dele,
   // a menos que o MCP do app ja tenha a tool de mesmo nome (`mountRole` tira a repetida).
@@ -98,6 +96,7 @@ async function runMountedRole(ctx: TurnContext, choice: ModelChoice | undefined,
     extras: chat.filter((capability) => capability.name !== ASK_USER_CAPABILITY),
     model: { model: resolved.model, streamFn },
     run: ctx.run,
+    keys: ctx.keys,
     signal: ctx.signal,
     // O que vem de fora (a web, os MCPs externos e o que o box le e devolve) passa pela conferencia de conteudo antes do modelo.
     guardInternet: ctx.guardInternet,
@@ -138,11 +137,11 @@ async function runMountedRole(ctx: TurnContext, choice: ModelChoice | undefined,
 }
 
 async function run(ctx: TurnContext): Promise<TurnOutcome> {
-  const choice = agentChoice(ctx);
   // A conversa com o Gmail segue o caminho de antes dos papeis: dominio e Gmail no worker, sem o MCP do app.
-  if (!(await usesGmail(ctx))) return runRole(ctx, choice);
+  if (!(await usesGmail(ctx))) return runRole(ctx);
   await ctx.updates.write("progress", { text: AGENT_PROGRESS });
-  const resolved = await ctx.model.resolve(choice);
+  const { choice } = ctx.model;
+  const resolved = await ctx.model.resolve();
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);
 
@@ -154,9 +153,8 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
 
   const history = await ctx.history();
   const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx)).map((capability) => ctx.guardInternet(capability, "gmail"))];
-  const catalogChoice = choice && isCatalogProvider(choice.provider) ? choice : undefined;
-  const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, resolved.model) : undefined;
-  if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);
+  const usageRecorder = choice ? createTurnUsageRecorder(ctx, choice, resolved.model) : undefined;
+  if (choice) await recordAnsweredBy(ctx, choice);
 
   try {
     const result = await ctx.runAgent({

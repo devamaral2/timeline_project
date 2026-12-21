@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { getServerEnv } from "../../config/env";
 import type { ClaudeCodeStatus } from "@repo/claude-code";
-import { CatalogModelLists, enabledProviders, modelModeEnabled, modelOptions, selectionProblem } from "./model-catalog";
+import { CatalogModelLists, chatSelectionProblem, modelOptions, type PersonProviders, type PublishedProviders, selectionProblem } from "./model-catalog";
 
 const env = (keys: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", OPENROUTER_API_KEY: "", ...keys });
 
@@ -23,32 +23,46 @@ function routerLists(reply: () => Promise<Response>) {
 
 const ok = () => Promise.resolve(new Response(JSON.stringify(ROUTER_MODELS)));
 
-describe("o catalogo do modo modelo", () => {
-  test("so os provedores com chave entram, na ordem do seletor; o padrao e o primeiro deles", async () => {
-    const only = env({ OPENROUTER_API_KEY: "or", OPENAI_API_KEY: "oa" });
-    expect(enabledProviders(only)).toEqual(["openai", "openrouter"]);
-    const options = await modelOptions(only, routerLists(ok).lists);
-    expect(options?.providers.map((provider) => provider.id)).toEqual(["openai", "openrouter"]);
+const CATALOG: PublishedProviders = [
+  { id: "groq", name: "Groq", defaultModel: "openai/gpt-oss-120b", models: [{ id: "openai/gpt-oss-120b", name: "GPT OSS 120B" }] },
+  { id: "openai", name: "OpenAI", defaultModel: "gpt-6.2-sol", models: [{ id: "gpt-6.2-sol", name: "GPT-6.2 Sol" }] },
+];
+const connected = (...ids: string[]): PersonProviders["providers"] =>
+  ids.map((id) => {
+    const provider = CATALOG.find((item) => item.id === id)!;
+    return { id, name: provider.name, defaultModel: provider.defaultModel!, models: [...provider.models] };
+  });
+const NOBODY: PersonProviders = { providers: [] };
+
+describe("as opcoes do modo modelo", () => {
+  test("sao os provedores que a pessoa ligou; o padrao e o dela, e nenhuma chave do ambiente conta", async () => {
+    const person: PersonProviders = { providers: connected("groq", "openai"), default: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } };
+    const options = await modelOptions(person, "ana", env({ ANTHROPIC_API_KEY: "sk" }), routerLists(ok).lists);
+    expect(options?.providers.map((provider) => provider.id)).toEqual(["groq", "openai"]);
     expect(options?.efforts).toEqual(["low", "medium", "high", "max"]);
-    expect(options?.default).toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "medium" });
-    for (const provider of options?.providers ?? []) {
-      expect(provider.models.map((model) => model.id)).toContain(provider.defaultModel);
-    }
+    expect(options?.default).toEqual(person.default);
   });
 
-  test("na Anthropic o padrao, antes de alguem escolher um modelo, e o Haiku", async () => {
-    const options = await modelOptions(env({ ANTHROPIC_API_KEY: "sk" }), routerLists(ok).lists);
-    expect(options?.default).toEqual({ provider: "anthropic", model: "claude-haiku-5-5", effort: "medium" });
-    expect(options?.providers[0]?.defaultModel).toBe("claude-haiku-5-5");
+  test("com o padrao sem chave ou aposentado, a escolha inicial e o primeiro provedor ligado", async () => {
+    const person: PersonProviders = { providers: connected("groq"), default: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } };
+    const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists);
+    expect(options?.default).toEqual({ provider: "groq", model: "openai/gpt-oss-120b", effort: "medium" });
   });
 
-  test("sem nenhuma chave o modo nao existe", async () => {
-    const none = env({});
-    expect(modelModeEnabled(none)).toBe(false);
-    expect(await modelOptions(none, routerLists(ok).lists)).toBeUndefined();
+  test("sem nenhum provedor ligado o modo nao existe, mesmo com chave no ambiente", async () => {
+    expect(await modelOptions(NOBODY, "ana", env({ ANTHROPIC_API_KEY: "sk" }), routerLists(ok).lists)).toBeUndefined();
   });
 
-  test("a Anthropic e a OpenAI aceitam so a lista curada", async () => {
+  test("no chat, o modelo so precisa estar no catalogo publicado", async () => {
+    const lists = routerLists(ok).lists;
+    const choice = { provider: "openai", model: "gpt-6.2-sol", effort: "high" } as const;
+    expect(await chatSelectionProblem(choice, CATALOG, env({}), lists)).toBeUndefined();
+    expect(await chatSelectionProblem(choice, undefined, env({}), lists)).toBeUndefined();
+    expect(await chatSelectionProblem({ ...choice, model: "gpt-1" }, CATALOG, env({}), lists)).toEqual({ code: "model_retired", message: "O modelo gpt-1 não está na lista de OpenAI." });
+    expect(await chatSelectionProblem({ ...choice, provider: "azure" }, CATALOG, env({}), lists)).toMatchObject({ code: "model_retired" });
+  });
+
+  test("a edicao pelo agente ainda confere com as chaves da instalacao, so a lista curada na Anthropic e na OpenAI", async () => {
     const both = env({ ANTHROPIC_API_KEY: "sk" });
     const { lists } = routerLists(ok);
     expect(await selectionProblem({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" }, both, lists)).toBeUndefined();
@@ -72,12 +86,11 @@ describe("a lista do OpenRouter", () => {
     expect(request).toHaveBeenCalledTimes(2);
   });
 
-  test("qualquer modelo da lista dele vale no pedido; o padrao e o curado quando existe, senao o primeiro", async () => {
+  test("qualquer modelo da lista dele vale na edicao pelo agente", async () => {
     const router = env({ OPENROUTER_API_KEY: "or" });
     const { lists } = routerLists(ok);
     expect(await selectionProblem({ provider: "openrouter", model: "anthropic/claude-sonnet-5.5", effort: "max" }, router, lists)).toBeUndefined();
     expect(await selectionProblem({ provider: "openrouter", model: "google/gemini-omni-1.2-flash", effort: "max" }, router, lists)).toContain("não está na lista");
-    expect((await modelOptions(router, lists))?.default.model).toBe("anthropic/claude-sonnet-5.5");
   });
 
   test("fora do ar, vale a lista curada e a consulta volta em um minuto", async () => {
@@ -101,13 +114,17 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
     commands: [],
   };
 
-  test("em desenvolvimento entra por ultimo no seletor, com os modelos que o claude anuncia; sem chave, e o padrao", async () => {
-    const options = await modelOptions(dev({ ANTHROPIC_API_KEY: "sk" }), claudeLists(SUBSCRIBED));
-    expect(options?.providers.map((provider) => provider.id)).toEqual(["anthropic", "claude_code"]);
-    expect(options?.providers[1]).toEqual({ id: "claude_code", name: "Claude (assinatura)", defaultModel: "default", models: SUBSCRIBED.models });
-    expect(options?.default.provider).toBe("anthropic");
+  const WITH_GROQ: PersonProviders = { providers: connected("groq") };
+  const idsFor = async (environment: ReturnType<typeof env>) =>
+    (await modelOptions(NOBODY, "dono", environment, claudeLists(SUBSCRIBED)))?.providers.map((provider) => provider.id) ?? [];
 
-    const alone = await modelOptions(dev(), claudeLists(SUBSCRIBED));
+  test("em desenvolvimento entra por ultimo no seletor, com os modelos que o claude anuncia; sem outro provedor, e o padrao", async () => {
+    const options = await modelOptions(WITH_GROQ, "dono", dev(), claudeLists(SUBSCRIBED));
+    expect(options?.providers.map((provider) => provider.id)).toEqual(["groq", "claude_code"]);
+    expect(options?.providers[1]).toEqual({ id: "claude_code", name: "Claude (assinatura)", defaultModel: "default", models: SUBSCRIBED.models });
+    expect(options?.default.provider).toBe("groq");
+
+    const alone = await modelOptions(NOBODY, "dono", dev(), claudeLists(SUBSCRIBED));
     expect(alone?.default).toEqual({ provider: "claude_code", model: "default", effort: "medium" });
     expect(await selectionProblem({ provider: "claude_code", model: "opus", effort: "high" }, dev(), claudeLists(SUBSCRIBED))).toBeUndefined();
     expect(await selectionProblem({ provider: "claude_code", model: "gpt", effort: "high" }, dev(), claudeLists(SUBSCRIBED))).toContain("não está na lista");
@@ -115,20 +132,17 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
 
   test("sem login na assinatura ele sai do seletor e a escolha dele nao vale", async () => {
     const off = claudeLists({ available: false, reason: "sem login" });
-    const options = await modelOptions(dev({ ANTHROPIC_API_KEY: "sk" }), off);
-    expect(options?.providers.map((provider) => provider.id)).toEqual(["anthropic"]);
-    expect(await modelOptions(dev(), off)).toBeUndefined();
+    const options = await modelOptions(WITH_GROQ, "dono", dev(), off);
+    expect(options?.providers.map((provider) => provider.id)).toEqual(["groq"]);
+    expect(await modelOptions(NOBODY, "dono", dev(), off)).toBeUndefined();
     expect(await selectionProblem({ provider: "claude_code", model: "default", effort: "high" }, dev(), off)).toContain("não está ligado");
   });
 
-  test("fora de desenvolvimento nao existe, a nao ser que BRAID_CLAUDE_CODE o ligue", async () => {
-    expect(enabledProviders(env({ ANTHROPIC_API_KEY: "sk" }))).toEqual(["anthropic"]);
-    expect(enabledProviders(env({ BRAID_CLAUDE_CODE: "on", MCP_OWNER_USER_ID: "dono" }))).toEqual(["claude_code"]);
-    expect(enabledProviders(dev({ BRAID_CLAUDE_CODE: "off" }))).toEqual([]);
-  });
-
-  test("sem o dono da maquina (MCP_OWNER_USER_ID) nao existe, nem em desenvolvimento", () => {
-    expect(enabledProviders(dev({ MCP_OWNER_USER_ID: "" }))).toEqual([]);
-    expect(enabledProviders(env({ BRAID_CLAUDE_CODE: "on", MCP_OWNER_USER_ID: "" }))).toEqual([]);
+  test("fora de desenvolvimento nao existe, a nao ser que BRAID_CLAUDE_CODE o ligue; so o dono o ve", async () => {
+    expect(await idsFor(env({}))).toEqual([]);
+    expect(await idsFor(env({ BRAID_CLAUDE_CODE: "on", MCP_OWNER_USER_ID: "dono" }))).toEqual(["claude_code"]);
+    expect(await idsFor(env({ BRAID_CLAUDE_CODE: "on", MCP_OWNER_USER_ID: "outro" }))).toEqual([]);
+    expect(await idsFor(env({ BRAID_CLAUDE_CODE: "on", MCP_OWNER_USER_ID: "" }))).toEqual([]);
+    expect(await idsFor(dev({ BRAID_CLAUDE_CODE: "off" }))).toEqual([]);
   });
 });

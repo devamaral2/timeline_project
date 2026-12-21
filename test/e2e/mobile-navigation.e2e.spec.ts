@@ -3,7 +3,7 @@ import { createTaskThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
 import { webUrl } from "./web-url";
 
-const { test } = signedInTest(__filename);
+const { test } = signedInTest(__filename, { model: true });
 
 // So o perfil de celular roda este arquivo (`@mobile-only`): a barra inferior e a forma de navegar no celular.
 const MOBILE_ONLY = { tag: "@mobile-only" };

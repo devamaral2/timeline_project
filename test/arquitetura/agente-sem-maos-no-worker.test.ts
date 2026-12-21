@@ -7,6 +7,7 @@ import { codigoDe } from "./fronteiras";
  * O agente roda no worker, mas as maos dele ficam no box do usuario (ADR 0050, ADR 0057): no worker o agente geral nao tem shell
  * nem escrita em disco. Shell, arquivos e navegador sao chamadas ao box por HTTP. O que o codigo do agente geral faz com o disco do
  * worker e ler os proprios papeis, skills e a config dos MCPs. Este teste segura isso: nenhum `child_process` e, do `fs`, so leitura.
+ * O worker tambem nao inicia servidor MCP como processo (#486): os de `config/mcp.json` sao remotos, por HTTP.
  */
 const repositorio = resolve(__dirname, "../..");
 const AREA = "apps/worker/src/agents/general-agent";
@@ -43,6 +44,18 @@ describe("o agente geral no worker nao tem maos (ADR 0057)", () => {
       return inteiro || nomes.length > 0;
     });
     expect(com).toEqual([]);
+  });
+
+  it("nenhum arquivo do worker usa o transporte stdio do pi, que abriria um processo por dentro da biblioteca", () => {
+    const worker = codigoDe(repositorio, "apps/worker/src").filter((arquivo) => !/\.(test|spec)\.ts$/.test(arquivo));
+    expect(worker.length).toBeGreaterThan(producao.length);
+    expect(worker.filter((arquivo) => /\bStdioTransport\b/.test(readFileSync(resolve(repositorio, arquivo), "utf8")))).toEqual([]);
+  });
+
+  it("nenhum servidor de config/mcp.json e um processo do worker", () => {
+    const { mcpServers } = JSON.parse(readFileSync(resolve(repositorio, "apps/worker/config/mcp.json"), "utf8")) as { mcpServers: Record<string, { command?: unknown }> };
+    expect(Object.keys(mcpServers).length).toBeGreaterThan(0);
+    expect(Object.entries(mcpServers).filter(([, entry]) => entry.command !== undefined).map(([name]) => name)).toEqual([]);
   });
 
   it("do fs, so leitura (os papeis, as skills e a config dos MCPs): nada que grave, apague ou mova", () => {
