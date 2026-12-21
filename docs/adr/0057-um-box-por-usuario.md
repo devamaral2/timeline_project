@@ -47,7 +47,9 @@ vem da internet, sem permissão nenhuma, respondendo só sim ou não para prompt
 7. **Pausa e reconciliação.** O pedido leva o estado: `running`, ou `paused` quando o usuário está suspenso ou desativado (o
    Deployment fica com `replicas: 0`, e o volume fica). Mudar o status do usuário reabre o pedido dele no mesmo gatilho. Toda vez que
    o auth sobe, ele reabre todos os pedidos: o controlador aplica de novo, e quem não tem container ganha um.
-8. **O Bonsai sanitiza o que entra da internet.** Antes de o modelo ler, o resultado das ferramentas que trazem conteúdo de fora (a
+8. **O Bonsai sanitiza o que entra da internet.** **Substituído pela
+   [ADR 0062](./0062-sanitizador-e-modelo-barato-na-nuvem.md)**: a conferência é feita por um modelo barato na nuvem, está
+   sempre ligada e cobre também o terminal e os arquivos do box. O que vinha aqui: Antes de o modelo ler, o resultado das ferramentas que trazem conteúdo de fora (a
    web, os MCPs externos, as ferramentas `browser_*` do box e o Gmail) vai ao Bonsai, em pedaços de 6 mil caracteres, com a resposta
    presa a `sim` ou `não`. O Bonsai não vê ferramenta e não age. No `sim` a ferramenta falha e o sinal da execução aborta com
    `PromptInjectionError`, que não tenta de novo; o conteúdo não chega ao modelo nem ao log. Sem resposta do Bonsai o conteúdo é
@@ -64,7 +66,7 @@ vem da internet, sem permissão nenhuma, respondendo só sim ou não para prompt
 - O box local só é alcançado por um worker na mesma máquina. Um worker de produção falando com o computador do dono precisa de uma
   conexão aberta a partir do computador (pareamento e túnel reverso), ainda não feita.
 - A tela visível do desktop (noVNC) fica fora desta decisão. **Alterado pela ADR 0065**: o box passou a ter tela e um navegador só.
-- O que o sanitizador ainda não lê: o que o `bash` do box baixa (um `curl`), o WebFetch do provider `claude_code` (roda no
+- (**Substituído pela ADR 0062**) O que o sanitizador ainda não lê: o que o `bash` do box baixa (um `curl`), o WebFetch do provider `claude_code` (roda no
   processo do Claude Code) e imagens. Numa CPU o Bonsai lê alguns milhares de tokens por minuto, então uma página longa atrasa a
   execução; o prazo de cada pergunta é de 120 s, e passado ele o conteúdo é retido.
 - Detalhes: `docs/runbook/agent-box.md`.

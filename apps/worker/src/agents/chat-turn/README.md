@@ -167,7 +167,8 @@ na `ConversationActionsFromUseCases` da API:
 
 `context.ts` cria um `createInjectionTripwire` por turno (o agendado faz o mesmo em `scheduled-run.ts`) e passa `guardInternet` no
 `TurnContext`. Quem monta ferramentas que trazem conteudo de fora as embrulha: a web (`createCapabilityCatalog`), os MCPs externos,
-as `browser_*`, `read` e `grep` do box (`mountRole`) e o Gmail (`destinations/agent.ts`, `model/pi-turn.ts`). Cada resultado e
+tudo do box menos `write`, `edit` e `desktop_skills_get` (`mountRole`) e o Gmail (`destinations/agent.ts`, `model/pi-turn.ts`). O
+`AGENTS.md` do repositorio tambem e conferido. Cada resultado, e cada mensagem de erro de uma ferramenta, e
 partido e cada parte vai ao modelo barato (`../free-model/`), que responde so sim ou nao. No sim a tool falha e o sinal da
 execucao aborta com `PromptInjectionError` (o `runAgent` recebe `AbortSignal.any` do sinal do turno com o do tripwire); sem
 resposta, o conteudo e retido e o agente e avisado do motivo. Nao ha configuracao que desligue. Detalhes em

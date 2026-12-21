@@ -307,8 +307,8 @@ const API_KEYS = [
   "OPENAI_API_KEY", "OPENROUTER_API_KEY",
 ];
 const WORKER_KEYS = [
-  "AGENT_BOX_MASTER_SECRET", "AGENT_CONFIG_OWNER_USER_ID", "AGENT_INJECTION_GUARD", "AGENT_RUN_TOKEN_SECRET", "AI_MEMORY_URL",
-  "ANTHROPIC_API_KEY", "BONSAI_TOKEN", "BONSAI_URL", "BRAID_MCP_TOKEN", "COMPOSIO_API_KEY", "EXA_API_KEY",
+  "AGENT_BOX_MASTER_SECRET", "AGENT_CONFIG_OWNER_USER_ID", "AGENT_RUN_TOKEN_SECRET", "AI_MEMORY_URL",
+  "ANTHROPIC_API_KEY", "BRAID_MCP_TOKEN", "COMPOSIO_API_KEY", "EXA_API_KEY",
   "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY",
   "OPENROUTER_API_KEY", "VAULT_PRIVATE_KEY",
 ];
@@ -325,7 +325,7 @@ test("each of the two containers receives only the variables of its own contract
   const api = await load({ scope: "api-runtime", environment: everything });
   const worker = await load({ scope: "worker-runtime", environment: everything });
 
-  for (const key of ["AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "BONSAI_TOKEN", "EXA_API_KEY", "GITHUB_MCP_TOKEN", "AUTH_KEY_ENCRYPTION_KEY", "VAULT_PRIVATE_KEY"]) {
+  for (const key of ["AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "EXA_API_KEY", "GITHUB_MCP_TOKEN", "AUTH_KEY_ENCRYPTION_KEY", "VAULT_PRIVATE_KEY"]) {
     assert.equal(api[key], undefined, key);
   }
   for (const key of ["AUTH_INTERNAL_SERVICE_KEY", "AUTH_KEY_ENCRYPTION_KEY", "BOX_CONTROLLER_TOKEN", "ADMIN_PASSWORD"]) {
@@ -514,11 +514,11 @@ test("api and mcp in production: the manifest address wins, and no loopback is i
 test("in production the manifest also wins over a variable still in transition", async () => {
   const env = await load({
     scope: "api-runtime",
-    source: { AGENT_INJECTION_GUARD: "required" },
-    environment: { AGENT_INJECTION_GUARD: "off", AUTH_INTERNAL_SERVICE_KEY: "chave" },
+    source: { AGENT_CONFIG_OWNER_USER_ID: "do-manifesto" },
+    environment: { AGENT_CONFIG_OWNER_USER_ID: "do-environment", AUTH_INTERNAL_SERVICE_KEY: "chave" },
   });
 
-  assert.equal(env.AGENT_INJECTION_GUARD, "required");
+  assert.equal(env.AGENT_CONFIG_OWNER_USER_ID, "do-manifesto");
 });
 
 test("in development addresses and ports come from the project and the worktree file, never from 1Password", async () => {
