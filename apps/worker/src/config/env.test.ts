@@ -124,4 +124,11 @@ describe("o ambiente do worker", () => {
     expect(getWorkerEnv({ AUTH_INTERNAL_URL: "http://127.0.0.1:3700" }).authInternalUrl).toBe("http://127.0.0.1:3700");
     expect(() => getWorkerEnv({ AUTH_INTERNAL_URL: "auth:3700" })).toThrow("AUTH_INTERNAL_URL");
   });
+
+  test("com o emissor, o worker fala com o MCP pelo auth: AUTH_SERVICE_URL, por padrao o auth local", () => {
+    expect(getWorkerEnv({ AUTH_SERVICE_URL: "http://auth:3002" }).authServiceUrl).toBeUndefined();
+    expect(getWorkerEnv({ AUTH_INTERNAL_URL: "http://127.0.0.1:3700" }).authServiceUrl).toBe("http://127.0.0.1:3002");
+    expect(getWorkerEnv({ AUTH_INTERNAL_URL: "http://127.0.0.1:3700", AUTH_SERVICE_URL: "http://127.0.0.1:3029" }).authServiceUrl).toBe("http://127.0.0.1:3029");
+    expect(() => getWorkerEnv({ AUTH_INTERNAL_URL: "http://127.0.0.1:3700", AUTH_SERVICE_URL: "auth:3002" })).toThrow("AUTH_SERVICE_URL");
+  });
 });

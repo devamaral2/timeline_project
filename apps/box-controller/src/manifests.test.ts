@@ -91,6 +91,14 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
     }
   });
 
+  it("o box le as chaves publicas do auth pelo endereco configurado, e nada dele e segredo (ADR 0061)", () => {
+    const url = "https://auth.example.com/.well-known/jwks.json";
+    const objects = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec: { ...spec, authJwksUrl: url }, power: "on" });
+
+    expect(of(objects, "Deployment").spec.template.spec.containers[0].env).toContainEqual({ name: "AGENT_BOX_AUTH_JWKS_URL", value: url });
+    expect(Object.keys(of(objects, "Secret").stringData)).toEqual(["AGENT_BOX_OWNER_USER_ID", "AGENT_BOX_TOKEN_SECRET", "AGENT_BOX_SCREEN_SECRET"]);
+  });
+
   it("o box pausado fica sem pod, mas com o mesmo volume e o mesmo Secret", () => {
     const running = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "on" });
     const paused = userBoxManifests({ userId: "user-a", masterSecret: MASTER, spec, power: "off" });

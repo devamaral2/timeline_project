@@ -34,7 +34,7 @@ const EXPECTED = {
     "VAULT_PRIVATE_KEY",
   ],
   mcp: ["AGENT_RUN_TOKEN_SECRET", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID", "MCP_TOKEN"],
-  "agent-box": ["AGENT_BOX_MASTER_SECRET"],
+  "agent-box": ["AGENT_BOX_MASTER_SECRET", "MCP_OWNER_USER_ID"],
 };
 
 test("cada processo recebe so a propria lista do 1Password, a configuracao versionada e nenhum par de acesso", () => {

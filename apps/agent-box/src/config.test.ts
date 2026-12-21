@@ -70,10 +70,20 @@ describe("a configuracao do box", () => {
     expect(asked).toBe(0);
   });
 
-  it("o segredo do box e obrigatorio e tem 32 caracteres ou mais, e o erro nao o mostra", () => {
+  it("o segredo anterior do box tem 32 caracteres ou mais, e o erro nao o mostra", () => {
     expect(() => readConfig({ AGENT_BOX_OWNER_USER_ID: "u-1" })).toThrow(/AGENT_BOX_TOKEN_SECRET/);
     expect(() => readConfig({ AGENT_BOX_OWNER_USER_ID: "u-1", AGENT_BOX_TOKEN_SECRET: "curto" })).toThrow(/AGENT_BOX_TOKEN_SECRET/);
     expect(() => readConfig({ AGENT_BOX_OWNER_USER_ID: "u-1", AGENT_BOX_TOKEN_SECRET: "curto" })).not.toThrow(/curto/);
+  });
+
+  it("o box confere o token do auth pelo JWKS dele: basta o endereco ou o segredo anterior, e um dos dois e preciso (ADR 0061)", () => {
+    const url = "https://auth.example.com/.well-known/jwks.json";
+    const owner = { AGENT_BOX_OWNER_USER_ID: "u-1" };
+
+    expect(readConfig({ ...owner, AGENT_BOX_AUTH_JWKS_URL: url }, inContainer)).toMatchObject({ authJwksUrl: url, tokenSecret: undefined });
+    expect(readConfig({ ...base, AGENT_BOX_AUTH_JWKS_URL: url }, inContainer)).toMatchObject({ authJwksUrl: url, tokenSecret: base.AGENT_BOX_TOKEN_SECRET });
+    expect(() => readConfig(owner, inContainer)).toThrow(/AGENT_BOX_AUTH_JWKS_URL/);
+    expect(() => readConfig({ ...base, AGENT_BOX_AUTH_JWKS_URL: "file:///etc/passwd" }, inContainer)).toThrow(/AGENT_BOX_AUTH_JWKS_URL/);
   });
 
   it("o dono do box e obrigatorio: um box sem dono nao sobe", () => {

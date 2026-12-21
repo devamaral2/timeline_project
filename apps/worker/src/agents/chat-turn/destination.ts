@@ -198,9 +198,10 @@ export interface TurnContext {
   confirmLease(): Promise<void>;
   /**
    * Roda um agente do pi com a posse do job e o cancelamento deste turno ja ligados (`runAgent`). O sinal tambem aborta no primeiro
-   * prompt injection que a conferencia (`guardInternet`) achar: a execucao falha com `PromptInjectionError`.
+   * prompt injection que a conferencia (`guardInternet`) achar: a execucao falha com `PromptInjectionError`. `options.signal` e mais um motivo
+   * de parada do destino (a pessoa recusada pelo auth): o laco aborta com a razao dele.
    */
-  runAgent(setup: AgentRunSetup): Promise<RunAgentResult>;
+  runAgent(setup: AgentRunSetup, options?: { signal?: AbortSignal }): Promise<RunAgentResult>;
   /**
    * A capability com as tools que trazem conteudo de fora passando pela conferencia antes do modelo: no `sim` o turno para.
    * `only` escolhe quais tools (padrao: todas).

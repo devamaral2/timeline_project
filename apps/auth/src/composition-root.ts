@@ -23,6 +23,7 @@ import { CryptoSecretGenerator, type SecretGenerator } from "./common/secret-gen
 import type { RuntimeEnv } from "./config/env";
 import { ensureSigningKeyActive } from "./bootstrap/signing-key-startup";
 import { AuthenticateDeviceKeyUseCase } from "./features/device-keys/usecases/authenticate-device-key.usecase";
+import { SignBoxRequestUseCase } from "./features/user-box/sign-box-request.usecase";
 import { IssueRunTokenUseCase } from "./features/run-token/usecases/issue-run-token.usecase";
 import { SECURITY_POLICY } from "./config/security-policy";
 import { createAuthInternalServer, type AuthInternalServer } from "./server/internal-server";
@@ -83,6 +84,7 @@ export interface AuthCore {
   readonly authenticateAccessKey: AuthenticateAccessKeyUseCase;
   readonly issueRunToken: IssueRunTokenUseCase;
   readonly screenTickets: ScreenTickets;
+  readonly signBoxRequest: SignBoxRequestUseCase;
   close(): Promise<void>;
 }
 
@@ -186,6 +188,7 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
       authenticateAccessKey: new AuthenticateAccessKeyUseCase(accessKeyRepository, rateLimiter, clock),
       issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds),
       screenTickets: new ScreenTickets(clock),
+      signBoxRequest: new SignBoxRequestUseCase(database, signingKeyService, clock),
       close: () => database.close(),
     });
   });
@@ -240,6 +243,7 @@ export async function startAuth(
         deviceKeyAuthenticator: core.authenticateDeviceKey,
         accessKeys: core.authenticateAccessKey,
         shareLinks: core.resolveShareLink,
+        clock: core.clock,
       },
     },
     logger,
@@ -260,7 +264,7 @@ export async function startAuth(
     ? new ComputerLifecycle({
         requests: new UserBoxRequestRepository(core.database),
         computers: new UserComputerRepository(core.database),
-        controller: new HttpBoxControllerClient(env.boxController),
+        controller: new HttpBoxControllerClient({ ...env.boxController, sign: (userId, operation) => core.signBoxRequest.execute(userId, operation) }),
         clock: core.clock,
         maxAwake: env.maxAwakeComputers,
         log: (message) => process.stderr.write(`${message}\n`),

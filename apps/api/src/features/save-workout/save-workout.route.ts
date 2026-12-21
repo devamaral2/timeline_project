@@ -4,6 +4,7 @@ import { artifactModelOf } from "@repo/domain";
 import { z } from "zod";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
+import { runIdOf } from "../../http/run-header";
 import type { SaveWorkoutUseCase } from "./save-workout.usecase";
 
 export const saveWorkoutOperation = {
@@ -29,7 +30,7 @@ export function saveWorkoutRoute(saveWorkout: Pick<SaveWorkoutUseCase, "execute"
       const parsed = workoutSessionInputSchema.safeParse(body);
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
       const writer = artifactModelOf(headers[MODEL_PROVIDER_HEADER], headers[MODEL_HEADER]);
-      return saveWorkout.execute(parsed.data, actor, writer);
+      return saveWorkout.execute(parsed.data, actor, writer, runIdOf(headers));
     },
   };
 }

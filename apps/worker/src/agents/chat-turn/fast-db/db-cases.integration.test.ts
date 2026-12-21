@@ -8,7 +8,7 @@ import { DB_CASES } from "./eval-cases";
 /**
  * Os casos de banco da avaliacao, do pedido ao SQLite, com respostas de mentira no formato do esquema: passam pela porta de
  * verdade (`createFreeSchemaModel`), pela conferencia dos campos e pelo caminho rapido. O mesmo conjunto roda com o modelo de
- * verdade em `model-eval.integration.test.ts`.
+ * verdade na avaliacao (`pnpm eval:modelo banco`, `test/model-eval`).
  */
 let host: TurnHost;
 beforeAll(async () => {

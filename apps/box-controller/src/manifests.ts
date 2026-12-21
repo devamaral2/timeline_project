@@ -110,7 +110,11 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
                 seccompProfile: { type: "RuntimeDefault" },
               },
               envFrom: [{ secretRef: { name } }],
-              env: [{ name: "AGENT_BOX_MODE", value: "container" }],
+              env: [
+                { name: "AGENT_BOX_MODE", value: "container" },
+                // O endereco publico do JWKS do auth, por onde o box confere o token por execucao (ADR 0061). Nao e segredo.
+                ...(spec.authJwksUrl ? [{ name: "AGENT_BOX_AUTH_JWKS_URL", value: spec.authJwksUrl }] : []),
+              ],
               volumeMounts: [
                 { name: "workspace", mountPath: "/workspace" },
                 { name: "shm", mountPath: "/dev/shm" },

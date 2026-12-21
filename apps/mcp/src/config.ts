@@ -9,15 +9,19 @@ const schema = z.object({
   MCP_TOKEN: z.string().min(32),
   /** Endereco da API (apps/api), sem barra final. So o `MCP_TOKEN` e o token por execucao falam direto com ela. */
   API_SERVICE_URL: z.string().url(),
-  /** Endereco do auth (apps/auth): por ele o MCP chama a API com a chave de acesso que recebeu (ADR 0060). */
+  /**
+   * Endereco do auth (apps/auth): por ele o MCP chama a API com a chave de acesso (ADR 0060) ou o token por execucao (ADR 0061)
+   * que recebeu, e dele vem a chave publica que confere o token.
+   */
   AUTH_SERVICE_URL: z.string().url().default("http://127.0.0.1:3002"),
   /** Chave que a API exige do gateway (`x-auth-gateway-key`). */
   AUTH_INTERNAL_SERVICE_KEY: z.string().min(32),
   /** O dono: as ferramentas chamadas com o `MCP_TOKEN` agem sobre os dados deste usuario, e so dele. */
   MCP_OWNER_USER_ID: z.string().min(1),
   /**
-   * O segredo com que o worker assina o token de cada execucao do agente geral, no worker (ADR 0053). Sem ele, so o `MCP_TOKEN` do dono
-   * entra. Gerado por ambiente; igual no worker e aqui; nunca o mesmo do `MCP_TOKEN`.
+   * O segredo com que o worker assina o token de cada execucao do agente geral (ADR 0053), o caminho anterior ao emissor do auth
+   * (ADR 0061), que continua enquanto a producao nao tem o emissor. Gerado por ambiente; igual no worker e aqui; nunca o mesmo
+   * do `MCP_TOKEN`.
    */
   AGENT_RUN_TOKEN_SECRET: z.string().min(32).optional(),
 });

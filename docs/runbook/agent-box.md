@@ -16,16 +16,32 @@ The box also carries **the browser of the `coder`**: the `browser_*` tools (see 
 
 ## Credential
 
-`Authorization: Bearer <per-run token>`: the token the worker signs with **the secret of this box** (claims `userId`, `runId`,
-`projectId`, `role`, `exp`; `@repo/runtime/run-token`, the same format the MCP of the app uses). The secret of a box is
-`deriveUserBoxSecret(AGENT_BOX_MASTER_SECRET, ownerUserId)` (`@repo/runtime/user-box`): the box gets only its own
-(`AGENT_BOX_TOKEN_SECRET`), never the master and never `AGENT_RUN_TOKEN_SECRET`, so a box that is taken over cannot sign a token that
-another box or the MCP of the app accepts.
+`Authorization: Bearer <per-run token>`: the token **the auth signs** (EdDSA, `typ` `run+jwt`, `@repo/runtime/auth-run-token`,
+[ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)): `sub` (the person), `run`, `role`, `prj` (project or `null`), `aud`,
+`iat`, `exp` (10 minutes) and `jti`. The box verifies it with the public key of the auth and requires the destination `computer`, the
+role `coder` and `sub` equal to `AGENT_BOX_OWNER_USER_ID`. The worker asks the auth for one token per run and reads it at every call,
+renewing it before it expires.
 
-No valid token is `401` (a token for another user's box does not even verify: the secrets differ). A token that verifies but whose
-`userId` is not `AGENT_BOX_OWNER_USER_ID` is `403 not_the_owner`; a token of a role other than `coder` is `403`. A box without an
-owner does not start. Only `GET /health` is open. The project, the run and the role of a call come from the token, never from a tool
-argument; a token without a project (or with an id that is not a folder name) is a tool error.
+**Where the key comes from**: the JWKS of the auth at `AGENT_BOX_AUTH_JWKS_URL`. In the cloud the controller puts the **public**
+address of the auth there (a box reaches no internal service); in `pnpm dev` it is the auth of this machine. The box reads it at the
+first verification, keeps it, and reads it again when a token names an unknown key, so rotating the signing key of the auth needs no
+step on the computers. While the auth is unreachable, a box that never read the key answers `401` to everything.
+
+No valid token is `401`: expired, another destination (the MCP of the app), a session token, another signing key. A valid token of
+another person is `403 not_the_owner`; a role other than `coder` is `403`. A box without an owner does not start. Only `GET /health`
+is open. The project, the run and the role of a call come from the token, never from a tool argument; a token without a project (or
+with an id that is not a folder name) is a tool error.
+
+**The previous credential** (accepted until ticket 9/9 removes it): a token starting with `v1.`, signed by the worker with the secret
+of this box, `deriveUserBoxSecret(AGENT_BOX_MASTER_SECRET, ownerUserId)` (`@repo/runtime/user-box`). The box gets only its own
+(`AGENT_BOX_TOKEN_SECRET`, optional), never the master and never `AGENT_RUN_TOKEN_SECRET`. The worker still uses it when it has no
+`AUTH_INTERNAL_URL`, which is production until ticket 8/9. A box needs one of the two settings to start.
+
+**The requests to the controller** are signed by the auth too: header `x-braid-box-request`, a JWT `box-request+jwt` with the person,
+the requested operation, audience `box-controller` and 60 seconds (`@repo/runtime/auth-box-request`). With the header the controller
+verifies it (`401` when it does not hold, `403 not_what_was_signed` when the person or the operation differ) with the JWKS at
+`BOX_CONTROLLER_AUTH_JWKS_URL` (inside the cluster). Without the header it takes `Authorization: Bearer BOX_CONTROLLER_TOKEN`, the
+previous credential; the auth sends both while the change lasts.
 
 ## Routes
 
@@ -207,23 +223,24 @@ acabar." `AGENT_BOX_MAX_RUNS` (4) caps the runs that own a workspace at once; ab
 ## Running it
 
 ```sh
-# pnpm dev starts it in LOCAL mode when AGENT_BOX_MASTER_SECRET is there: port AGENT_BOX_PORT (3800-3899), owner
+# pnpm dev starts it in LOCAL mode when there is an owner: port AGENT_BOX_PORT (3800-3899), the JWKS of the local auth, owner
 # AGENT_BOX_LOCAL_OWNER_USER_ID (default: the MCP_OWNER_USER_ID of the worktree), working directory AGENT_BOX_LOCAL_ROOT (default: ~).
 # The image (git, ripgrep, fd, Chromium); the compose file publishes 127.0.0.1:3800:
-AGENT_BOX_OWNER_USER_ID=<user id> AGENT_BOX_TOKEN_SECRET=<derived secret> docker compose -f apps/agent-box/compose.yaml up --build
+AGENT_BOX_OWNER_USER_ID=<user id> AGENT_BOX_AUTH_JWKS_URL=<auth>/.well-known/jwks.json docker compose -f apps/agent-box/compose.yaml up --build
 curl http://127.0.0.1:3800/health
 ```
 
 In container mode the tools exist only inside a container (`/.dockerenv`, `/run/.containerenv`, the cgroup of process 1 or
 `KUBERNETES_SERVICE_HOST`) or with `AGENT_BOX_ALLOW_HOST=1` (the tests). Otherwise the box starts with `/health` only and logs why.
 
-Variables: `AGENT_BOX_OWNER_USER_ID`, `AGENT_BOX_TOKEN_SECRET`, `AGENT_BOX_MODE`, `AGENT_BOX_LOCAL_ROOT`, `AGENT_BOX_STATE_DIR`,
+Variables: `AGENT_BOX_OWNER_USER_ID`, `AGENT_BOX_AUTH_JWKS_URL`, `AGENT_BOX_TOKEN_SECRET`, `AGENT_BOX_MODE`, `AGENT_BOX_LOCAL_ROOT`, `AGENT_BOX_STATE_DIR`,
 `AGENT_BOX_PORT`, `AGENT_BOX_HOST`, `WORKSPACE_ROOT`, `AGENT_BOX_ALLOW_HOST`, `AGENT_BOX_IDLE_MS`, `AGENT_BOX_MAX_RUNS`,
 `AGENT_BOX_JOURNAL_TTL_MS`, `AGENT_BOX_CHROMIUM_PATH` (see `.env.example`).
 
-**The box has one secret, its own** (`AGENT_BOX_TOKEN_SECRET`), and does not load 1Password: in the cloud the owner and the secret
-come from the Kubernetes Secret the controller creates for that user. It has no model key, no MCP key, no 1Password token and no
-database: those are the worker's.
+**The box can sign nothing**: it verifies with the public key, and the only secret it may hold is its own previous one
+(`AGENT_BOX_TOKEN_SECRET`). It does not load 1Password: in the cloud the owner and that secret come from the Kubernetes Secret the
+controller creates for that user, and the JWKS address from its Deployment. It has no model key, no MCP key, no 1Password token and
+no database: those are the worker's.
 
 ### Production: one box per user
 
@@ -237,7 +254,8 @@ the computers"):
    pending every 5 s to the controller (`BOX_CONTROLLER_URL`, `BOX_CONTROLLER_TOKEN`); a failure is retried after 30 s. Without the
    token everything waits in the database.
 2. **The controller does.** `apps/box-controller` (`POST /v1/boxes/<operation> {userId}`, Bearer `BOX_CONTROLLER_TOKEN`) has five
-   operations: `ensure`, `wake`, `pause`, `delete`, `address` (the contract of ADR 0064). It applies, by server-side apply in the
+   operations: `ensure`, `wake`, `pause`, `delete`, `address` (the contract of ADR 0064), each request signed by the auth (see
+   "Credential"). It applies, by server-side apply in the
    namespace `braid-boxes`, the four objects of that user, all named `box-<hash of the user id>` (`userBoxId`): a Secret with the
    owner and the derived secret, a volume, a Deployment (one pod or none, `Recreate`, no service account token, no service links,
    non-root, read-only root filesystem) and a Service. `ensure` keeps the current `replicas` (a new computer is asleep); `wake` sets
@@ -249,8 +267,8 @@ the computers"):
    one the auth got from the controller.)
 4. **The network.** `braid-boxes` is default-deny. Only pods `app: api` of the namespace `braid` reach a box, on 3800. A box reaches
    only DNS and the public internet (the private ranges are excluded): not another box, not the controller, not the API, the MCP,
-   the auth or the Kubernetes API. Only the auth pod reaches the controller. The namespace enforces the `restricted` pod security
-   profile.
+   the auth or the Kubernetes API. The public key of the auth comes through its **public** address, like any other page of the
+   internet. Only the auth pod reaches the controller. The namespace enforces the `restricted` pod security profile.
 
 #### The life of a computer
 
@@ -323,6 +341,10 @@ replaces: going back **twice** to such releases removes the computer images, and
 4. Publish as always. The auth and the API read 1Password only when they start: if this release reused one of them instead of building
    it, restart it (`kubectl -n braid rollout restart deployment/auth deployment/api`).
 5. Check: `kubectl -n braid-boxes get deploy,svc,pvc` shows one computer per user, asleep (`0/0`), and then run the check below.
+6. When the worker starts using the token of the auth (ticket 8/9), check that a computer that is awake reaches the key:
+   `kubectl -n braid-boxes exec deploy/box-<hash> -- node -e 'fetch(process.env.AGENT_BOX_AUTH_JWKS_URL).then((r) => console.log(r.status))'`
+   must print `200`. It leaves through the public address (`auth.<domain>`): a rule at the edge that blocks requests from the VPS
+   itself would stop every computer.
 
 #### Checking the computers
 
@@ -366,15 +388,18 @@ class. A volume still `Pending` (its computer never woke, so it has no files) ca
 ## The worker side (`coder`)
 
 The worker finds the box of the user of the run through the box directory (`capabilities/box-directory.ts`): with
-`AGENT_BOX_MASTER_SECRET` and either `AGENT_LOCAL_BOX_URL` (the local box; it wins when set) or `AGENT_BOX_NAMESPACE` (the cloud
-boxes). It signs the token with the secret of that box. A run whose role is `coder` and that has a project opens the box at its start (`tools/list`,
+`AUTH_INTERNAL_URL` or `AGENT_BOX_MASTER_SECRET`, and either `AGENT_LOCAL_BOX_URL` (the local box; it wins when set) or
+`AGENT_BOX_NAMESPACE` (the cloud boxes). With `AUTH_INTERNAL_URL` it opens one lease per run at the auth (destination `computer`,
+role `coder`) and each call reads the current token; when the auth refuses the person, the run stops and is not retried. Without it,
+it signs the token with the secret of that box. A run whose role is `coder` and that has a project opens the box at its start (`tools/list`,
 the instructions of the `initialize`, `GET /v1/workspace/instructions`) and gets the `workspace` capability: the tools of the box,
 each call with the token of the run (role `coder`, the `projectId` of the run) and `idempotency-key: <runId>:<toolCallId>` (inside a
 codemode script, `<runId>:<toolCallId>:<n>`). The `AGENTS.md` of the repository goes at the end of the prompt, after the skills.
 
 | Situation | What happens |
 | --- | --- |
-| no master secret, no namespace nor local box, or a run without a project | the `coder` runs as `researcher`, `role.applied` with `reason: "no_workspace"` |
+| neither `AUTH_INTERNAL_URL` nor master secret, no namespace nor local box, or a run without a project | the `coder` runs as `researcher`, `role.applied` with `reason: "no_workspace"` |
+| the auth refuses the person (suspended, disabled, deleted), at the start or at a renewal | the run ends as failed with "a conta desta pessoa não está mais ativa" and is not retried; the computer is paused by the auth |
 | the box does not answer when the run opens, or refuses the token (another user's local box: `403`) | same, `reason: "box_unavailable"` |
 | the box goes down during a call | the call retries with a short wait for up to 30 s, then it is a tool error ("O box não respondeu; a chamada pode ter rodado ou não"); the run goes on |
 | a request outlives its deadline with the box alive (the client's `RequestTimeout`, or the `headersTimeout`/`bodyTimeout` of the Node `fetch`, about 300 s) | the worker asks `GET /health`; if the box answers, it re-attaches with the same key (the box waits for the call in flight through the journal) and this does not count in the 30 s of downtime. Only the tool's own deadline (the `timeout` of the `bash` plus 60 s) gives up, with the tool error "O comando passou do prazo" |
@@ -415,7 +440,9 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 
 ## Tests
 
-Isolation between users: `apps/agent-box/src/server.test.ts` ("o box e de um usuario so") starts two real boxes with two owners and
+The credential: `apps/agent-box/src/credential.test.ts` and `test/general-agent/computer-credential.test.ts` (the real auth, the
+controller, the box and the worker: renewal, two people and two boxes, key rotation, suspension), and
+`apps/box-controller/src/server.signed.test.ts`. Isolation between users: `apps/agent-box/src/server.test.ts` ("o box e de um usuario so") starts two real boxes with two owners and
 two secrets and shows that a token of one never opens the other; `packages/runtime/src/user-box.test.ts` and
 `apps/worker/src/agents/general-agent/capabilities/box-directory.test.ts` cover the names, the addresses and the secrets;
 `apps/box-controller/src/*.test.ts` covers the objects of each user (nothing shared), the contract (the same suite against the

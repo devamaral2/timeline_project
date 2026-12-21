@@ -81,6 +81,7 @@ export class AgentsStoreScheduledTasks implements ScheduledTaskStore {
       schedule: task.schedule,
       nextRunAt: task.nextRunAt,
       maxActive,
+      ...(task.createdByRunId ? { meta: { createdByRunId: task.createdByRunId } } : {}),
     });
     return result.outcome === "limit" ? result : { outcome: "created", taskId: result.schedule.agentId };
   }
