@@ -2,7 +2,8 @@ import type { z } from "zod";
 
 /**
  * Uma chamada com a resposta presa a um schema (a mesma forma da porta de `@repo/voice`). O worker a liga a
- * `completeStructured` de `@repo/agents`; o titulo da conversa e os testes do agente a usam. A roteadora usa `ChoiceCompletion`.
+ * `completeStructured` de `@repo/agents`; o titulo da conversa e os testes do agente a usam. A roteadora usa `ChoiceCompletion` e o caminho rapido do banco,
+ * `SchemaCompletion`.
  */
 export interface StructuredRequest<S extends z.ZodType> {
   system: string;
@@ -24,18 +25,10 @@ export interface StructuredResponse<T> {
   model: string;
 }
 
-/** A porta da chamada estruturada. Lanca quando o modelo nao responde; `RoutingUnavailableError` diz o motivo conhecido. */
+/** A porta da chamada estruturada. Lanca quando o modelo nao responde. */
 export type StructuredCompletion = <S extends z.ZodType>(
   request: StructuredRequest<S>,
 ) => Promise<StructuredResponse<z.output<S>>>;
 
 /** O relogio: milissegundos desde a epoca. Mede a latencia e dá a hora que a roteadora ve no pedido. */
 export type Clock = () => number;
-
-/** O Bonsai do caminho rapido do banco nao pode responder: o worker lanca isto da porta dele (sem `BONSAI_URL`, servidor fora do ar). */
-export class RoutingUnavailableError extends Error {
-  constructor(readonly reason: "no_url" | "provider") {
-    super("Roteadora indisponivel");
-    this.name = "RoutingUnavailableError";
-  }
-}

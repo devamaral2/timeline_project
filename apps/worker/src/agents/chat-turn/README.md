@@ -64,7 +64,7 @@ Os destinos e provedores ja estao ligados em `wiring.ts` por arquivos que hoje f
 
 | Fatia | Arquivo | O que e |
 | --- | --- | --- |
-| S09 | `route.ts`, `destinations/agent.ts` (e `commands.ts`, `bonsai/`, `title/`, `prompts/`) | roteadora (`decideRoute`, `routing.decision`), prefixos, titulo; destino do agente geral |
+| S09 | `route.ts`, `destinations/agent.ts` (e `commands.ts`, `fast-db/`, `title/`, `prompts/`) | roteadora (`decideRoute`, `routing.decision`), prefixos, titulo; destino do agente geral |
 | S10 | `destinations/query.ts` | consulta (`query_sql`, `step.finished` com `result`) |
 | S11 | `destinations/write.ts` | escrita de entidades (`apply_changes`, `entity.touched`) |
 | S12 | `destinations/config.ts`, `destinations/model.ts`, `providers/pi.ts` | configuracao, modo modelo e provedores do pi |
@@ -100,16 +100,19 @@ O nome devolvido e o do destino registrado: `agent`, `query`, `write`, `config` 
 `promptOf(ctx.turn.text)` (`commands.ts`)**, nunca `ctx.turn.text` cru: ele tira o prefixo `fallback:` e um `/app` que o cliente
 deixou no comeco. (Os comandos de modo, `/modelo`, `/claude`..., o cliente resolve antes de enviar e escolhe a `route`.)
 
-**Bonsai (`bonsai/bonsai-client.ts`), hoje so do caminho rapido do banco.** E HTTP, nao um provedor do pi: POST `<BONSAI_URL>/v1/complete` (o servidor de
-`apps/bonsai`) com `{ system, user, choices | grammar, max_tokens }` e, se houver, `Authorization: Bearer BONSAI_TOKEN`.
-`BONSAI_URL` e lida do ambiente do **worker** a cada chamada; sem ela o caminho rapido do banco nao roda. O `fetch` global tambem e lido a cada chamada, e e assim que o MSW dos testes o intercepta.
-
-**Caminho rapido do banco (`bonsai/fast-query.ts`, `bonsai/fast-write.ts`).** Os destinos `query` e `write` perguntam antes ao
-Bonsai um comando curto, preso por gramatica (`db-intent.ts` de `@repo/routing`): `agenda | amanha`, `pendentes | Casa`,
-`criar | Dentista | amanha | 09:00 | -`, `concluir | #2`... A consulta vira um SELECT pronto no mesmo executor do agente de
-consulta (o passo `query` fecha com as linhas); a escrita vira UMA chamada de `apply_changes` da capability de dominio, no passo
-`entity`, com a chave `bonsai-write:<runId>`. A resposta e uma frase montada do resultado, sem modelo. `outro`, um `#n` fora da
-lista, um projeto que nao existe no `mover` ou o Bonsai fora do ar seguem o agente de consulta ou de escrita de antes.
+**Caminho rapido do banco (`fast-db/fast-query.ts`, `fast-db/fast-write.ts`).** Os destinos `query` e `write` pedem antes ao
+modelo barato na nuvem (porta `SchemaCompletion`, `ctx.freeSchema`, a mesma `FREE_MODEL_API_KEY` da roteadora) um comando de
+formato fechado (`db-intent.ts` de `@repo/routing`): `{ consulta: "agenda", dia: "amanha", ... }`,
+`{ op: "criar", nome: "Dentista", dia: "amanha", hora: "09:00", ... }`, `{ op: "concluir", tarefa: 2, ... }`. O app confere cada
+campo: campo a mais, tipo errado, texto fora do formato ou data que nao existe contam como falha (uma nova tentativa e desiste);
+hora, dia ou projeto que o pedido nao diz, ou uma pergunta que mandaria concluir, deixam o pedido ao agente. A consulta vira um
+SELECT pronto no mesmo executor do agente de consulta (o passo `query` fecha com as linhas); a escrita vira UMA chamada de
+`apply_changes` da capability de dominio, no passo `entity`, com a chave `fast-write:<runId>`. A resposta e uma frase montada do
+resultado. `outro`, a falha, o prazo (8 s por tentativa) e a falta de chave seguem o agente de consulta ou de escrita.
+Na escrita, a decisao (os argumentos e a frase, ou "fica com o agente") vai para `agent_runs.meta.fastWrite` antes de gravar:
+uma execucao repetida nao pergunta de novo e nao grava duas vezes. Os casos estao em `fast-db/eval-cases.ts`; a suite comum os
+roda com respostas de mentira (`db-cases.integration.test.ts`) e `model-eval.integration.test.ts`, com o modelo de verdade, so
+com `FREE_MODEL_EVAL=1`.
 
 **Titulo (`title/chat-title.ts`, `ensureChatTitle`).** Roda junto com a escolha do destino, para qualquer destino (inclusive
 `model`), no turno em que a conversa ainda tem so o titulo por codigo da primeira mensagem (`chatTitleOf`) ou nenhum: o modelo
