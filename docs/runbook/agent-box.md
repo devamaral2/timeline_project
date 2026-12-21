@@ -175,8 +175,9 @@ Configurações > **Computador** mostra a tela do computador da própria pessoa 
    nunca recebe o mestre. O box guarda só o seu (`AGENT_BOX_SCREEN_SECRET`), que o controlador põe no Secret dele.
 4. O box deixa passar do cliente só o aperto de mão e os pedidos de imagem: mouse, teclado e área de transferência são descartados.
 
-`GET /api/computer/screen` diz como a tela está (`ready`, `starting` ou `unavailable`, com o motivo). Nada acorda um computador
-pausado ainda (ticket #442): a página diz que não há computador e tenta de novo. Nem bilhete nem imagem vão para log.
+`GET /api/computer/screen` diz como a tela está (`ready`, `starting` ou `unavailable`, com o motivo). Antes dele, a página pede
+`POST /api/computer/wake` ao auth, que acorda o computador (abaixo); a tela só é pedida quando ele está ligado. Nem bilhete nem
+imagem vão para log.
 
 Um box criado antes desta versão não tem o segredo da tela até o controlador aplicar o Secret de novo (o `ensure` reaplica, e a
 anotação do pod muda e o reinicia).
@@ -262,10 +263,10 @@ the computers"):
    non-root, read-only root filesystem) and a Service. `ensure` keeps the current `replicas` (a new computer is asleep); `wake` sets
    1 and answers when the pod is ready (up to 120 s); `pause` sets 0; `delete` removes the four and answers when the volume is gone.
    Its service account can only `get`, `create`, `patch` and `delete` those four kinds, only in `braid-boxes`.
-3. **The worker finds it.** The `worker` container of the API pod gets `AGENT_BOX_NAMESPACE=braid-boxes` and `AGENT_BOX_MASTER_SECRET` (scope `worker-runtime`).
-   For a `coder` run it computes the box of `run.userId`: `http://box-<hash>.braid-boxes.svc.cluster.local:3800`, and the secret of
-   that box. A run never gets the address or the secret of another user's box. (Ticket #442 replaces the computed address by the
-   one the auth got from the controller.)
+3. **The worker asks for it.** The worker never computes an address: for a `coder` run it asks the auth, on the internal port
+   (`POST /internal/computers/uses`, with the worker's service-account credential), for the computer of `run.userId`, and gets its
+   state and, when it is running, the address the controller gave. A run never gets the address of another user's box. The API
+   still computes the address from the id (`AGENT_BOX_NAMESPACE`) to open the screen.
 4. **The network.** `braid-boxes` is default-deny. Only pods `app: api` of the namespace `braid` reach a box, on 3800. A box reaches
    only DNS and the public internet (the private ranges are excluded): not another box, not the controller, not the API, the MCP,
    the auth or the Kubernetes API. The public key of the auth comes through its **public** address, like any other page of the
@@ -289,10 +290,27 @@ paused and does not wake; reactivating does not wake it. **Deleting the user in 
 the same transaction: the computer and its volume are removed, retried until the controller confirms. There is no screen or command
 to delete or suspend an account yet.
 
-In this version nothing wakes a computer in daily use, and nothing pauses an idle one: that is ticket #442. The auth has the
-operations (`ComputerLifecycle.wake`, `pause`, `status`).
-
 To see the states: `SELECT user_id, state, reason, attempts, last_error FROM user_computers;` on the auth database.
+
+#### Waking and sleeping
+
+A computer wakes on use and sleeps without it. A **use** is a row of `user_computer_uses` that lasts 2 minutes and is renewed every
+30 s: a run of the `coder` (from the worker), the computer page open (`POST /api/computer/wake`) and the screen socket (the auth
+renews it while the socket is open). When a worker or a page dies, its use expires and nothing else has to happen. A computer with no
+live use for `AGENT_BOX_SLEEP_AFTER_MINUTES` (30, in the env of the auth) is paused.
+
+- `waking`: the run waits in the worker, asking every second; the page shows "ligando" and the screen comes in by itself.
+- `waiting` (no slot): the run goes back to the queue (no attempt spent, cancelable) and asks again after 5 s; the page and the
+  conversation show how many are on and the maximum.
+- `start_failed`, or not running after 150 s: the run goes on as `researcher` (`role.applied`, `box_unavailable`), and the
+  conversation and the page say so and offer to try again. A new run or a "Tentar de novo" tries at once.
+
+The run log carries `computer.state` (`waking`, `waiting` with `awake` and `max`, `ready`, `start_failed`).
+
+**Start time.** The pod probes ask every second (startup) and every two (readiness), so that the wake does not wait for a probe.
+Measured with the image on the development computer (`smoke-image.mjs`, which stops the container and starts another on the same
+volume): screen ready about 1.1 s after `docker run`, first frame of the screen about 2 s after it. The cluster adds the scheduling
+of the pod, the probes and the polls, which this does not measure; the target from the request to the screen is 20 s.
 
 #### Limits, disk and backup
 
@@ -388,9 +406,9 @@ class. A volume still `Pending` (its computer never woke, so it has no files) ca
 
 ## The worker side (`coder`)
 
-The worker finds the box of the user of the run through the box directory (`capabilities/box-directory.ts`): with
-`AUTH_INTERNAL_URL` or `AGENT_BOX_MASTER_SECRET`, and either `AGENT_LOCAL_BOX_URL` (the local box; it wins when set) or
-`AGENT_BOX_NAMESPACE` (the cloud boxes). With `AUTH_INTERNAL_URL` it opens one lease per run at the auth (destination `computer`,
+The worker gets the box of the user of the run from one of two places: in local mode, `AGENT_LOCAL_BOX_URL`
+(`capabilities/box-directory.ts`, with `AUTH_INTERNAL_URL` or `AGENT_BOX_MASTER_SECRET`); otherwise the computer of the person,
+which it asks the auth to wake and whose address the auth answers (`agents/computer`, only with `AUTH_INTERNAL_URL`). With `AUTH_INTERNAL_URL` it opens one lease per run at the auth (destination `computer`,
 role `coder`) and each call reads the current token; when the auth refuses the person, the run stops and is not retried. Without it,
 it signs the token with the secret of that box. A run whose role is `coder` and that has a project opens the box at its start (`tools/list`,
 the instructions of the `initialize`, `GET /v1/workspace/instructions`) and gets the `workspace` capability: the tools of the box,
