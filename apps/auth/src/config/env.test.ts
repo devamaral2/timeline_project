@@ -55,6 +55,15 @@ describe("auth environment", () => {
     expect(() => getRuntimeEnv(base({ BOX_CONTROLLER_URL: "http://x", BOX_CONTROLLER_TOKEN: "curto" }))).toThrow();
   });
 
+  it("finds the app's MCP (ADR 0060): the address given, or the worktree port on the loopback", () => {
+    expect(getRuntimeEnv(base()).mcpServiceUrl).toBe("http://127.0.0.1:3900");
+    expect(getRuntimeEnv(base({ MCP_PORT: "3912" })).mcpServiceUrl).toBe("http://127.0.0.1:3912");
+    // O que o Kubernetes injeta por causa do Service `mcp` nao e uma porta.
+    expect(getRuntimeEnv(base({ MCP_PORT: "tcp://10.43.0.1:3003" })).mcpServiceUrl).toBe("http://127.0.0.1:3900");
+    const url = "http://mcp.braid.svc.cluster.local:3003";
+    expect(getRuntimeEnv(base({ MCP_PORT: "3912", MCP_SERVICE_URL: url })).mcpServiceUrl).toBe(url);
+  });
+
   it("turns the internal port (ADR 0061) on only when asked, and never in production", () => {
     expect(getRuntimeEnv(base()).internalPort).toBeUndefined();
     expect(getRuntimeEnv(base({ AUTH_INTERNAL_PORT: "" })).internalPort).toBeUndefined();

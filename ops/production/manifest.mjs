@@ -24,7 +24,10 @@ function blocksOf(deployment, list) {
   return blocks.map((block) => block.join("\n"));
 }
 
-/** `{name, image, command, env, raw}` de cada container; `env` so traz os valores literais (`{name: X, value: Y}`). */
+/**
+ * `{name, image, command, env, envFrom, raw}` de cada container; `env` so traz os valores literais (`{name: X, value: Y}`) e
+ * `envFrom`, o que vem de um objeto inteiro (`{kind, name, optional}`).
+ */
 function containerOf(raw) {
   const command = raw.match(/^          command: (\[.*\])$/m)?.[1];
   return {
@@ -32,12 +35,29 @@ function containerOf(raw) {
     image: raw.match(/^          image: (\S+)$/m)?.[1],
     command: command === undefined ? undefined : JSON.parse(command),
     env: Object.fromEntries([...raw.matchAll(/^            - \{name: (\w+), value: ([^}]*?)\}$/gm)].map((match) => [match[1], match[2].replace(/^"|"$/g, "")])),
+    envFrom: [...raw.matchAll(/^            - (secretRef|configMapRef): \{name: ([\w-]+)(, optional: true)?\}$/gm)].map(
+      ([, kind, name, optional]) => ({ kind, name, optional: optional !== undefined }),
+    ),
     raw,
   };
 }
 
-export function podOf(file, name) {
-  const deployment = documentOf(file, "Deployment", name);
+export const podOf = (file, name) => podFrom(documentOf(file, "Deployment", name));
+
+/** Todos os containers (`initContainers` incluidos) de cada Deployment de um manifesto ja renderizado, por `deployment/container`. */
+export function containersOfText(text) {
+  return Object.fromEntries(
+    text.split(/^---$/m)
+      .filter((doc) => /^kind: Deployment$/m.test(doc))
+      .flatMap((doc) => {
+        const deployment = doc.match(/^  name: (\S+)$/m)[1];
+        const pod = podFrom(doc);
+        return [...pod.initContainers, ...pod.containers].map((container) => [`${deployment}/${container.name}`, container]);
+      }),
+  );
+}
+
+function podFrom(deployment) {
   return {
     deployment,
     initContainers: blocksOf(deployment, "initContainers").map(containerOf),

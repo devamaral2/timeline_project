@@ -27,6 +27,7 @@
     "ANTHROPIC_API_KEY",
     "OPENAI_API_KEY",
     "MCP_URL",
+    "MCP_SERVICE_URL",
     "MCP_PORT",
     "MCP_TOKEN",
     "MCP_OWNER_USER_ID",
