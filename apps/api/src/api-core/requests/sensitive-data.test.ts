@@ -1,11 +1,14 @@
-import { SENSITIVE_DATA_KINDS, sensitiveDataRunText, sensitiveDataText } from "@repo/contracts";
-import { SENSITIVE_KINDS, sensitiveDataMessage } from "@repo/sanitizer";
+import {
+  ROUTER_SENSITIVE_DATA_TEXT, SENSITIVE_DATA_KINDS, sensitiveDataRunText, sensitiveDataText, UNTYPED_SENSITIVE_DATA_KIND,
+} from "@repo/contracts";
+import { SENSITIVE_KINDS, sensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
 import { describe, expect, test } from "vitest";
 import { refuseSensitiveData, SensitiveDataRefusedError } from "./sensitive-data";
 
 describe("a recusa por dado sensivel na API", () => {
   test("a lista de tipos dos contratos e a do sanitizador", () => {
     expect([...SENSITIVE_DATA_KINDS]).toEqual([...SENSITIVE_KINDS]);
+    expect(UNTYPED_SENSITIVE_DATA_KIND).toBe(UNTYPED_SENSITIVE_KIND);
   });
 
   test("cada tipo tem um texto proprio, que diz o tipo e como seguir", () => {
@@ -18,7 +21,9 @@ describe("a recusa por dado sensivel na API", () => {
 
   test("o erro que a execucao do worker guarda vira o mesmo texto, com o tipo", () => {
     for (const kind of SENSITIVE_KINDS) expect(sensitiveDataRunText(sensitiveDataMessage(kind))).toBe(sensitiveDataText(kind));
-    expect(sensitiveDataRunText("sensitive_data: the request carries a sensitive value (other)")).toBe(sensitiveDataText());
+    // Sem o tipo, quem recusou foi a roteadora: o texto ja saiu do aparelho e ficou na conversa.
+    expect(sensitiveDataRunText(sensitiveDataMessage(UNTYPED_SENSITIVE_KIND))).toBe(ROUTER_SENSITIVE_DATA_TEXT);
+    expect(ROUTER_SENSITIVE_DATA_TEXT).not.toContain("Nada foi enviado");
     expect(sensitiveDataRunText("limit_reached: too many steps")).toBeUndefined();
     expect(sensitiveDataRunText(null)).toBeUndefined();
   });
