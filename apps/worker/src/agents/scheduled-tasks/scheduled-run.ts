@@ -38,8 +38,8 @@ export interface ScheduledRunHandlerOptions extends PersonRunOptions {
   keyedCapabilities?: (keys: RunKeys) => readonly { capability: AgentCapability; source: InternetSource }[];
 }
 
-/** O erro do modelo da pessoa (sem chave, recusada, fora do catalogo): repetir nao muda. */
-const isModelError = (error: unknown) => error instanceof RunFailedError && /^model_[a-z_]+:/.test(error.message);
+/** O erro do modelo (sem chave, recusada, fora do catalogo, o gratis indisponivel ou no teto de passos): repetir nao muda. */
+const isModelError = (error: unknown) => error instanceof RunFailedError && /^(model|free)_[a-z_]+:/.test(error.message);
 
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
 const resolveAddresses = async (hostname: string): Promise<string[]> => (await lookup(hostname, { all: true })).map((entry) => entry.address);

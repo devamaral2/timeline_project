@@ -4,23 +4,27 @@
  * decisao e a `decideModel` do padrao da pessoa (com a escolha do pedido por cima) e a chamada sai com a chave dela, aberta so
  * aqui no worker. Nada le modelo nem chave do ambiente.
  *
- * **Uso gratis (#491):** nenhum destes caminhos tem uso gratis ainda, por isso a decisao sai sem `free`: quem nao tem chave
- * recebe o erro proprio e a chave do app nunca e usada. O ramo gratis entra aqui (o worker le `store.usage` e nunca decide de
- * novo); a vaga e reservada antes, onde cada execucao **nasce**.
+ * **Uso gratis (spec #436, ADR 0068):** quem diz que a execucao e gratis e o registro de uso que nasceu com ela (ou o da
+ * execucao que a paga); o worker nao decide de novo. So entao a chamada sai no modelo do app, com a chave dele e o teto de
+ * passos. Sem esse registro, quem nao tem chave recebe o erro proprio e a chave do app nunca e usada.
  */
 import {
+  DEFAULT_EFFORT,
   type JobContext,
   type ModelChoice,
   modelDecisionError,
   type ResolvedModel,
   RunFailedError,
 } from "@repo/agents";
+import { type FreeUsageOptions, openFreeRun } from "../free-usage/free-run";
 import { type OpenRunKeys, type RunKeys, usingRunKeys } from "../run-keys/run-keys";
 import type { PersonModels } from "./person-models";
 
 export interface PersonRunOptions {
   models: PersonModels;
   openKeys: OpenRunKeys;
+  /** O uso gratis: a chave do app, para as execucoes registradas como gratis. */
+  freeUsage?: FreeUsageOptions | undefined;
 }
 
 export interface PersonRun {
@@ -45,18 +49,46 @@ export async function decidePersonModel(models: PersonModels, userId: string, co
 
 /**
  * Roda `work` com o modelo de quem pediu a execucao (`run.userId`) e a chave dela na memoria so ate ele acabar: o resultado e o
- * erro saem mascarados. `conversation` e a escolha que o pedido traz, quando traz.
+ * erro saem mascarados. `conversation` e a escolha que o pedido traz, quando traz. `payingRunId` e a execucao que leva o
+ * registro de uso, quando nao e a do job.
  */
 export async function withPersonModel<T>(
   options: PersonRunOptions,
-  job: Pick<JobContext, "run" | "signal">,
+  job: Pick<JobContext, "run" | "signal" | "store">,
   work: (person: PersonRun) => Promise<T>,
   conversation?: ModelChoice,
+  payingRunId: string = job.run.id,
 ): Promise<T> {
+  if ((await job.store.usage.get(payingRunId))?.credential === "free") return withFreeModel(options, job, work, conversation, payingRunId);
   const choice = await decidePersonModel(options.models, job.run.userId, conversation);
   const keys = options.openKeys(job.run);
   return usingRunKeys(keys, async () => {
     const model = await options.models.resolve({ provider: choice.provider, model: choice.model }, keys);
     return work({ model, choice, keys, signal: AbortSignal.any([job.signal, keys.signal]) });
+  });
+}
+
+/** O pedido gratis: o modelo do registro, com a chave do app. O teto de passos falha a execucao com o motivo dele. */
+async function withFreeModel<T>(
+  options: PersonRunOptions,
+  job: Pick<JobContext, "run" | "signal" | "store">,
+  work: (person: PersonRun) => Promise<T>,
+  conversation: ModelChoice | undefined,
+  payingRunId: string,
+): Promise<T> {
+  const keys = options.openKeys(job.run);
+  return usingRunKeys(keys, async () => {
+    const free = await openFreeRun(job, options.freeUsage ?? {}, (value) => keys.hide(value), payingRunId);
+    if (!free) throw new RunFailedError("The free run has no model in its usage record", false);
+    const model = await free.resolve();
+    const choice = { provider: model.model.provider, model: free.model, effort: conversation?.effort ?? DEFAULT_EFFORT };
+    try {
+      const done = await work({ model, choice, keys, signal: AbortSignal.any([job.signal, keys.signal, free.signal]) });
+      free.signal.throwIfAborted();
+      return done;
+    } catch (error) {
+      free.signal.throwIfAborted();
+      throw error;
+    }
   });
 }

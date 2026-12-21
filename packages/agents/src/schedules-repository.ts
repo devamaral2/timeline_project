@@ -1,6 +1,8 @@
 import { c, jsonMerge, rowDecoder, sql, type SqlExecutor, type SqlFragment, type Tx } from "@repo/sqlite";
 import { deleteAgentIn } from "./agents-repository";
-import { type EnqueuedRun, enqueueInTransaction } from "./enqueue";
+import { type EnqueuedRun, enqueueInTransaction, refuseInTransaction } from "./enqueue";
+import { FREE_LIMIT_CODE, freeLimitMessage } from "./free-usage";
+import { freeRefusalIn, type UsageReservation } from "./usage-repository";
 import { RunCancelledError } from "./errors";
 import { assertFence } from "./events-repository";
 import type { Agent, AgentRun, AgentSchedule, JobFence } from "./records";
@@ -64,6 +66,12 @@ export interface ClaimDueOptions {
   /** Acrescentado a entrada da execucao. */
   payload?: Record<string, unknown>;
   maxAttempts?: number;
+  /**
+   * Quem paga a execucao de cada pessoa (spec #436). Decidido antes da transacao; o registro de uso, e no gratis a vaga,
+   * nasce junto com a execucao. Sem vaga, a execucao nasce ja falhada, com o motivo e sem nova tentativa, e o proximo
+   * horario segue.
+   */
+  usageFor?: (userId: string) => Promise<UsageReservation>;
 }
 
 export interface ClaimedExecution extends EnqueuedRun {
@@ -87,6 +95,8 @@ export interface StartExecutionOptions {
    * cheio, roda mas nao ganha nova tentativa (`run.meta.noRetry`): a nova tentativa a devolveria a espera alem do teto.
    */
   maxActive?: number;
+  /** O registro de uso do "Executar agora" (spec #436); no gratis sem vaga, `FreeLimitReachedError` e nada e criado. */
+  usage?: UsageReservation;
 }
 
 /** O que `createLimited` acrescenta ao `NewSchedule`: o teto, a origem que a torna idempotente e a posse do turno. */
@@ -330,24 +340,26 @@ export class SchedulesRepository {
    */
   async claimDue(options: ClaimDueOptions): Promise<ClaimedExecution[]> {
     const { database, now: clock } = this.context;
+    const limit = options.limit ?? 10;
+    // A decisao le o `app.db` e o catalogo, entao sai antes da transacao; a vaga e contada dentro dela.
+    const usages = new Map<string, UsageReservation>();
+    if (options.usageFor) {
+      for (const { userId } of await this.due(database, options.now ?? clock(), limit)) {
+        if (!usages.has(userId)) usages.set(userId, await options.usageFor(userId));
+      }
+    }
     return database.transaction(async (tx) => {
       const now = options.now ?? clock();
-      const due = await tx.all(
-        sql`SELECT ${schedulesTable.select("s")} FROM agent_schedules s
-          WHERE s.enabled = 1
-            AND ((s.next_run_at IS NOT NULL AND s.next_run_at <= ${now}) OR (s.retry_at IS NOT NULL AND s.retry_at <= ${now}))
-            AND NOT ${hasOpenExecution}
-          ORDER BY min(coalesce(s.next_run_at, s.retry_at), coalesce(s.retry_at, s.next_run_at)), s.agent_id
-          LIMIT ${options.limit ?? 10}`,
-        decoder,
-      );
       const claimed: ClaimedExecution[] = [];
-      for (const schedule of due) {
+      for (const schedule of await this.due(tx, now, limit)) {
+        const usage = usages.get(schedule.userId);
+        // Venceu entre a decisao e a transacao: a proxima varredura a pega.
+        if (options.usageFor && !usage) continue;
         const scheduledDue = schedule.nextRunAt !== null && schedule.nextRunAt <= now;
         const trigger = scheduledDue ? "schedule" : "retry";
         const instant = (scheduledDue ? schedule.nextRunAt : schedule.retryAt) as Date;
         const attempt = scheduledDue ? 1 : Math.max(schedule.attempt, 1);
-        const enqueued = await this.enqueue(tx, schedule, { trigger, scheduledFor: instant, attempt }, now, options);
+        const enqueued = await this.dispatch(tx, schedule, { trigger, scheduledFor: instant, attempt }, now, { ...options, usage });
         const next = scheduledDue ? options.advance(schedule, now) : schedule.nextRunAt;
         await tx.execute(
           sql`UPDATE agent_schedules SET next_run_at = ${next}, retry_at = NULL, attempt = 0, last_run_id = ${enqueued.run.id},
@@ -357,6 +369,36 @@ export class SchedulesRepository {
       }
       return claimed;
     });
+  }
+
+  /** As tarefas vencidas, ligadas e sem execucao aberta, da mais atrasada para a menos. */
+  private due(executor: SqlExecutor, now: Date, limit: number): Promise<AgentSchedule[]> {
+    return executor.all(
+      sql`SELECT ${schedulesTable.select("s")} FROM agent_schedules s
+        WHERE s.enabled = 1
+          AND ((s.next_run_at IS NOT NULL AND s.next_run_at <= ${now}) OR (s.retry_at IS NOT NULL AND s.retry_at <= ${now}))
+          AND NOT ${hasOpenExecution}
+        ORDER BY min(coalesce(s.next_run_at, s.retry_at), coalesce(s.retry_at, s.next_run_at)), s.agent_id
+        LIMIT ${limit}`,
+      decoder,
+    );
+  }
+
+  /**
+   * A execucao do horario marcado (ou da nova tentativa). Sem vaga gratis ela nao e recusada, o que desfaria o claim das
+   * outras tarefas e deixaria esta vencida para sempre: nasce falhada, com o motivo, e o varredor nao tenta de novo.
+   */
+  private async dispatch(
+    tx: Tx,
+    schedule: AgentSchedule,
+    entry: { trigger: ExecutionTrigger; scheduledFor: Date | null; attempt: number },
+    now: Date,
+    options: { payload?: Record<string, unknown>; maxAttempts?: number; usage?: UsageReservation },
+  ): Promise<EnqueuedRun> {
+    const refusal = options.usage ? await freeRefusalIn(tx, schedule.userId, options.usage) : undefined;
+    if (!refusal) return this.enqueue(tx, schedule, entry, now, options);
+    const enqueued = await this.enqueue(tx, schedule, entry, now, { payload: options.payload, maxAttempts: options.maxAttempts, meta: { noRetry: true } });
+    return refuseInTransaction(tx, enqueued, `${FREE_LIMIT_CODE}: ${freeLimitMessage(refusal.limit)}`, now);
   }
 
   /**
@@ -439,9 +481,10 @@ export class SchedulesRepository {
     schedule: AgentSchedule,
     entry: { trigger: ExecutionTrigger; scheduledFor: Date | null; attempt: number },
     _now: Date,
-    options: { payload?: Record<string, unknown>; maxAttempts?: number; meta?: Record<string, unknown> },
+    options: { payload?: Record<string, unknown>; maxAttempts?: number; meta?: Record<string, unknown>; usage?: UsageReservation },
   ): Promise<EnqueuedRun> {
     return enqueueInTransaction(tx, this.context, {
+      ...(options.usage ? { usage: options.usage } : {}),
       userId: schedule.userId,
       agentId: schedule.agentId,
       kind: SCHEDULED_RUN_KIND,

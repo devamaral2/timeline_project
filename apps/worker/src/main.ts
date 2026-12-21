@@ -73,7 +73,7 @@ async function bootstrap(): Promise<void> {
         scheduled: { sweepMs: env.scheduledSweepMs },
         freeModel: createWorkerFreeModel(env.freeModel, logger),
         freeSchema: createFreeSchemaModel(env.freeModel),
-        freeUsage: { apiKey: env.freeModel.apiKey },
+        freeUsage: { apiKey: env.freeModel.apiKey, settings: free.settings },
         vaultKeyring,
       }),
       createDomainContext({

@@ -1,14 +1,13 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { FreeUsageSettings, ModelChoice, ModelStateSources } from "@repo/agents/catalog";
+import { createUsageReservation, type FreeUsageSettings, type ModelChoice, type ModelStateSources, type ReserveUsage } from "@repo/agents/catalog";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import type { ProjectDto } from "@repo/contracts";
 import { AgentsStoreRuntimeClient } from "../../../infrastructure/agents/agents-store.runtime-client";
 import { AgentsStoreRequestSource, RequestReadModel, type RequestAppData } from "../compat";
 import { RequestTargets } from "../request-targets";
 import { StartChatRequests } from "../start-chat-requests";
-import { createUsageReservation, type ReserveUsage } from "../usage-reservation";
 
 /** Os projetos que o `app.db` falso conhece: o pessoal e um que o usuario tem. */
 export const PERSONAL: ProjectDto = { id: "project-personal", name: "diario", personal: true, glyph: "wave", glyphChosen: false, hue: null };

@@ -3,6 +3,7 @@ import {
   type JobContext,
   type JobHandler,
   LeaseLostError,
+  type ReserveUsage,
   RunCancelledError,
   RunFailedError,
   WorkerShutdownError,
@@ -32,6 +33,8 @@ const ESTIMATE_TIMEOUT_MS = 120_000;
 export interface FoodGenerationHandlerOptions extends PersonRunOptions {
   /** O `app.db`: o alimento pendente mora nele. */
   appDatabase: SqliteDatabase;
+  /** Quem pagaria um pedido da pessoa: para o alimento criado sem pedido ao agente. Sem valor, ele nao usa o gratis. */
+  reserve?: ReserveUsage | undefined;
   timeoutMs?: number;
 }
 
@@ -58,6 +61,24 @@ function isFinal(error: unknown, context: JobContext): boolean {
   if (error instanceof RunCancelledError || reason instanceof RunCancelledError) return true;
   if (error instanceof RunFailedError && !error.retryable) return true;
   return context.job.attempts >= context.job.maxAttempts;
+}
+
+/**
+ * O calculo nao conta como pedido (spec #436): segue a credencial do pedido que criou o alimento. Sem pedido, usa o padrao da
+ * pessoa e, sem chave, o gratis enquanto houver saldo, sem gastar. O registro coberto e o que autoriza a chave do app.
+ */
+async function coverFreeFood(reserve: ReserveUsage | undefined, { store, run }: JobContext, createdByRunId: string | undefined): Promise<void> {
+  if (await store.usage.get(run.id)) return;
+  const origin = createdByRunId ? await store.usage.get(createdByRunId) : undefined;
+  let paid: { provider: string | null | undefined; model: string | null | undefined } | undefined;
+  if (origin) {
+    if (origin.credential === "free" && origin.userId === run.userId) paid = origin;
+  } else {
+    const usage = await reserve?.({ userId: run.userId });
+    if (usage?.credential === "free" && (await store.usage.freeUsed(run.userId)) < usage.limit) paid = usage;
+  }
+  if (!paid?.provider || !paid.model) return;
+  await store.usage.cover({ runId: run.id, userId: run.userId, kind: run.kind, provider: paid.provider, model: paid.model });
 }
 
 /**
@@ -117,6 +138,7 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
     }
 
     try {
+      await coverFreeFood(options.reserve, context, artifact.createdByRunId);
       const estimate = await withPersonModel(options, context, async ({ model, signal: modelSignal }) => {
         const complete = structuredCompletionFor({
           model,
