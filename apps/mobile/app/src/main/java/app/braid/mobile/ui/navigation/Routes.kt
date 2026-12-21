@@ -123,3 +123,7 @@ data object ConnectionsRoute
 data class ConnectionDetailRoute(
     val slug: String,
 )
+
+/** A tela "Vault" (chaves de IA e de serviços), aberta pela linha "Vault" das Configurações; voltar reabre as Configurações no chat. */
+@Serializable
+data object VaultRoute

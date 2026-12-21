@@ -1,0 +1,11 @@
+{
+  "name": "openrouter",
+  "current": null,
+  "candidate": {
+    "lastFour": "z9z9",
+    "status": "checking",
+    "checkFailed": false,
+    "savedAt": "2026-12-10T12:00:00.000Z",
+    "checkedAt": null
+  }
+}
