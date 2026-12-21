@@ -1,0 +1,17 @@
+package app.braid.mobile.ui.settings
+
+import app.braid.mobile.core.designsystem.SvgPart
+import app.braid.mobile.domain.vault.VaultTexts
+
+/**
+ * As linhas das Configurações que abrem uma tela própria, na ordem do web (`settings-view.tsx`). Uma tela nova é uma
+ * entrada aqui e a rota dela no `AppNavHost`.
+ */
+enum class SettingsLink(
+    val label: String,
+    val detail: String,
+    val icon: List<SvgPart>,
+) {
+    Connections("Conexões", "Contas ligadas no Composio para os agentes", SettingsIcons.plug),
+    Vault(VaultTexts.TITLE, VaultTexts.SETTINGS_HINT, SettingsIcons.vault),
+}
