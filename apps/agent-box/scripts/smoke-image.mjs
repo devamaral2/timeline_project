@@ -1,28 +1,33 @@
 #!/usr/bin/env node
 // Fumaca da imagem do box (ADR 0050, 0057 e 0065): roda o conteiner com as mesmas restricoes e os mesmos volumes graváveis do pod que o
 // apps/box-controller cria, e prova nele a tela do computador: um navegador so e visivel, a posse da tela, a volta sozinha do que cai, as
-// ferramentas `desktop_*` (ler, digitar, clicar e o print da tela inteira), o que fica quando o conteiner e trocado, e que nada escuta fora do loopback alem da porta do box. Precisa do Docker, da imagem
-// construida e do `@repo/runtime` compilado (`pnpm turbo run build --filter=@repo/runtime`).
+// ferramentas `desktop_*` (ler, digitar, clicar e o print da tela inteira), o que fica quando o conteiner e trocado, e que nada escuta
+// fora do loopback alem da porta do box. As chamadas levam o token por execucao como o auth o assina (ADR 0061), conferido pelo box no
+// JWKS que um servidor dentro do conteiner publica. Precisa do Docker e da imagem construida.
 //
 //   docker build -f apps/agent-box/Dockerfile -t braid-agent-box:dev .
 //   node apps/agent-box/scripts/smoke-image.mjs [imagem]
 //
 // O volume da pessoa e uma pasta temporaria do host montada em /workspace, apagada no fim (o script nao cria volume do Docker).
 import { execFileSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
 import { chmodSync, mkdtempSync, rmSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
-const require = createRequire(import.meta.url);
-const { signRunToken } = require("../../../packages/runtime/dist/run-token.js");
-
 const image = process.argv[2] ?? "braid-agent-box:dev";
 const secret = randomBytes(32).toString("hex");
 const owner = "smoke";
+// O auth de mentira: a chave com que os tokens sao assinados e o JWKS dela, que o box busca dentro do conteiner.
+const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+const JWKS = JSON.stringify({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "smoke" }] });
+const JWKS_PORT = 8098;
+const JWKS_SERVER = `require("node:http").createServer((request, response) => {
+  response.setHeader("content-type", "application/json");
+  response.end(${JSON.stringify(JWKS)});
+}).listen(${JWKS_PORT}, "127.0.0.1")`;
 const volume = mkdtempSync(join(tmpdir(), "agent-box-smoke-"));
 // Como a pasta que o armazenamento do k3s cria para o volume: gravavel pelo usuario do pod.
 chmodSync(volume, 0o777);
@@ -46,7 +51,13 @@ const page = (path = "/") => `http://127.0.0.1:${PAGE_PORT}${path}`;
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
 const inside = (script) => docker("exec", name, "node", "-e", script);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const token = (runId, projectId) => signRunToken({ secret, userId: owner, runId, projectId, role: "coder", ttlMs: 3_600_000, now: Date.now() });
+const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+const token = (runId, projectId, destination = "computer") => {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { sub: owner, run: runId, role: "coder", prj: projectId, aud: destination, iat: now, exp: now + 600, jti: randomUUID() };
+  const input = `${part({ alg: "EdDSA", typ: "run+jwt", kid: "smoke" })}.${part(payload)}`;
+  return `${input}.${sign(null, Buffer.from(input), privateKey).toString("base64url")}`;
+};
 
 const check = (ok, what) => {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
@@ -105,6 +116,7 @@ async function start(suffix) {
     "-e", "AGENT_BOX_MODE=container",
     "-e", `AGENT_BOX_OWNER_USER_ID=${owner}`,
     "-e", `AGENT_BOX_TOKEN_SECRET=${secret}`,
+    "-e", `AGENT_BOX_AUTH_JWKS_URL=http://127.0.0.1:${JWKS_PORT}/.well-known/jwks.json`,
     "-p", "127.0.0.1::3800",
     image,
   );
@@ -113,6 +125,8 @@ async function start(suffix) {
   await until("a tela ficar pronta", async () => (await health())?.screen === "ready", 60_000);
   const readyMs = Date.now() - since;
   docker("exec", "-d", name, "node", "-e", PAGE_SERVER);
+  docker("exec", "-d", name, "node", "-e", JWKS_SERVER);
+  await until("o JWKS de teste", () => inside(`fetch("http://127.0.0.1:${JWKS_PORT}").then((r) => console.log(r.status), () => console.log(0))`).trim() === "200");
   await until("a pagina de teste", () => inside(`fetch("${page()}").then((r) => console.log(r.status), () => console.log(0))`).trim() === "200");
   return readyMs;
 }
@@ -173,6 +187,9 @@ try {
   await sleep(10_000);
   console.log(`     memoria com a tela parada: ${docker("stats", "--no-stream", "--format", "{{.MemUsage}}", name).trim()}`);
   check(exposedPorts().join() === "tcp:3800", `so a porta do box atende fora do loopback (${exposedPorts().join(", ")})`);
+
+  const wrong = await fetch(`${base}/v1/runs/self/release`, { method: "POST", headers: { authorization: `Bearer ${token("run-a", "proj-a", "app-mcp")}` } });
+  check(wrong.status === 401, `o token de outro destino (MCP do app) e recusado (${wrong.status})`);
 
   // O que o agente abre e o que esta na tela.
   await ran("run-a", "proj-a", "browser_navigate", { url: page("/entrar") });

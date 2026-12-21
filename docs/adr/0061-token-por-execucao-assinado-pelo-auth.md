@@ -47,14 +47,41 @@ A spec #431 decidiu: o auth, que já assina a sessão e sabe quem está ativo, p
    de um turno longo acabar. O worker abre um servidor em `127.0.0.1`, com um segredo do turno, que põe o token daquela hora e a
    chave `<execução>:<chamada>` em cada pedido e fecha com o turno. O token não chega ao `claude`.
 
+## O computador e o controlador (ticket 7/9, #468)
+
+1. **O box confere o token por execução** (`apps/agent-box/src/credential.ts`): assinatura do auth, destino `computer`, a pessoa dona
+   (`AGENT_BOX_OWNER_USER_ID`) e o papel `coder`. O projeto e a execução vêm só do token.
+2. **O worker pede um token por execução** quando há `AUTH_INTERNAL_URL` (um `lease` para o destino `computer`, papel `coder`) e o lê a
+   cada chamada de ferramenta. Se o auth recusa a pessoa, a execução termina e não é tentada de novo. Sem a porta interna (a produção,
+   até o ticket 8/9) ele segue assinando com o segredo do box.
+3. **Como a chave pública chega ao computador**: o box lê o JWKS pelo **endereço público do auth** (`AGENT_BOX_AUTH_JWKS_URL`, que o
+   controlador põe no Deployment de cada pessoa). A regra de rede da ADR 0057 não muda: o box continua alcançando só o DNS e a
+   internet pública. Ele busca a chave na primeira conferência e de novo quando aparece um `kid` desconhecido, então uma troca da chave
+   do auth não pede passo manual nem troca de pod, num computador rodando ou pausado. A alternativa, o controlador entregar as chaves
+   no Secret de cada box, faria a troca de chave depender de reaplicar e reiniciar todos os computadores. O controlador, que está
+   dentro do cluster, lê o JWKS pelo endereço interno (`BOX_CONTROLLER_AUTH_JWKS_URL`).
+4. **O auth assina cada pedido ao controlador**: um JWT de `typ` próprio (`box-request+jwt`, `@repo/runtime/auth-box-request`) no
+   cabeçalho `x-braid-box-request`, com `sub` (a pessoa), `op` (o estado pedido: `ensure`, `wake`, `pause`, `delete` ou `address`),
+   `aud` (`box-controller`), `iat`, `exp` (60 s) e `jti`. Com a assinatura no pedido, o controlador só age sobre o que foi assinado:
+   assinatura que não vale é `401`, e pessoa ou estado diferentes do assinado são `403`, mesmo com o segredo anterior junto.
+5. **Transição**: o auth manda a assinatura e o `BOX_CONTROLLER_TOKEN` no mesmo pedido (o release troca o auth antes do controlador),
+   o controlador sem assinatura no pedido aceita o segredo anterior, e o box aceita os dois tokens (o anterior começa por `v1.`),
+   enquanto tiver o `AGENT_BOX_TOKEN_SECRET`.
+6. **Modo local**: o mesmo box, com a mesma conferência, contra o auth da própria máquina (`pnpm dev` deriva o endereço do JWKS de
+   `AUTH_SERVICE_URL`).
+
+Consequências: um computador depende de o nome público do auth responder para ele (o caminho sai pela internet, porque os endereços
+do próprio nó estão fora do que um box alcança); com o auth fora do ar, um box que ainda não buscou a chave recusa tudo. Um pedido
+assinado pode ser reapresentado dentro dos 60 s por quem já esteja na rede do controlador; as operações são idempotentes.
+
 ## O que muda nas ADRs anteriores
 
-O token HMAC (`@repo/runtime/run-token`) segue valendo onde não há emissor (a produção, até o ticket 8/9) e no box do `coder`.
+O token HMAC (`@repo/runtime/run-token`) segue valendo onde não há emissor (a produção, até o ticket 8/9).
 
 - **0053**, itens 2 e 4: com o emissor, o token deixa de ser assinado pelo worker com `AGENT_RUN_TOKEN_SECRET`, e o worker deixa
   de usar o `BRAID_MCP_URL` (ticket 6/9).
-- **0057**, itens 1 e 2: o box deixa de conferir um segredo derivado do mestre. O ticket 7/9 passa o computador e o controlador a
-  conferir o que o auth assina, com destino `computer`.
+- **0057**, itens 1 e 2: o box e o controlador conferem o que o auth assina (seção acima). O segredo derivado do mestre é a
+  credencial anterior, aceita até o ticket 9/9.
 - O ticket 9/9 retira `AGENT_RUN_TOKEN_SECRET`, `AGENT_BOX_MASTER_SECRET` e o caminho antigo.
 
 ## Consequências

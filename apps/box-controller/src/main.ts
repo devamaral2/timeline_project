@@ -1,3 +1,4 @@
+import { createAuthPublicKeys, jwksFetcher } from "@repo/runtime/auth-run-token";
 import { readConfig } from "./config";
 import { inClusterTransport, KubernetesClient } from "./kubernetes";
 import { KubernetesComputerHost } from "./kubernetes-computer-host";
@@ -20,6 +21,7 @@ async function bootstrap(): Promise<void> {
     host: config.host,
     port: config.port,
     token: config.token,
+    ...(config.authJwksUrl ? { authKeys: createAuthPublicKeys({ fetchJwks: jwksFetcher(config.authJwksUrl) }) } : {}),
     computers,
     revision: config.revision,
     log: (message) => console.log(message),

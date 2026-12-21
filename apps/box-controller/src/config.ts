@@ -4,11 +4,22 @@ import { z } from "zod";
 const DNS_LABEL = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/;
 const QUANTITY = /^[1-9]\d*(Mi|Gi)$/;
 
+const HTTP_URL = z.url({ protocol: /^https?$/ });
+
 const schema = z.object({
   BOX_CONTROLLER_PORT: z.coerce.number().int().positive().default(3810),
   BOX_CONTROLLER_HOST: z.string().min(1).default("127.0.0.1"),
-  /** O token que o auth apresenta ao pedir um box (`Authorization: Bearer`): o mesmo `BOX_CONTROLLER_TOKEN` do auth. */
+  /**
+   * A credencial anterior do auth (`Authorization: Bearer`), aceita ate ela sair: o auth tambem assina cada pedido (ADR 0061).
+   */
   BOX_CONTROLLER_TOKEN: z.string().min(32),
+  /** O JWKS do auth por dentro do cluster, com o qual o controlador confere o pedido assinado. Sem ele so o token anterior vale. */
+  BOX_CONTROLLER_AUTH_JWKS_URL: HTTP_URL.optional(),
+  /**
+   * O JWKS do auth pelo endereco **publico** dele, que cada computador le para conferir o token por execucao: um box so alcanca a
+   * internet publica (ADR 0057). Sem ele o box so aceita a credencial anterior.
+   */
+  AGENT_BOX_AUTH_JWKS_URL: HTTP_URL.optional(),
   /** O segredo mestre dos boxes: daqui sai o segredo de cada box, gravado so no Secret daquele usuario. */
   AGENT_BOX_MASTER_SECRET: z.string().min(32),
   /** O namespace dos boxes (o mesmo `AGENT_BOX_NAMESPACE` do worker). */
@@ -41,6 +52,8 @@ export interface BoxControllerConfig {
   token: string;
   masterSecret: string;
   box: BoxSpec;
+  /** `BOX_CONTROLLER_AUTH_JWKS_URL`. */
+  authJwksUrl?: string;
   /** Muda quando a imagem ou um limite muda: o auth, ao ver outra, reaplica todos os computadores (ADR 0064). */
   revision: string;
   kubernetes?: { host: string; port: number };
@@ -55,6 +68,8 @@ export interface BoxSpec {
   storageClass?: string;
   memoryLimit: string;
   cpuLimit: string;
+  /** De onde o box le as chaves publicas do auth (`AGENT_BOX_AUTH_JWKS_URL`). */
+  authJwksUrl?: string;
 }
 
 /** A configuracao que impede a subida: so o nome das variaveis, porque o valor pode ser um segredo. */
@@ -76,6 +91,7 @@ export function readConfig(source: Readonly<Record<string, string | undefined>> 
     ...(env.AGENT_BOX_STORAGE_CLASS ? { storageClass: env.AGENT_BOX_STORAGE_CLASS } : {}),
     memoryLimit: env.AGENT_BOX_MEMORY_LIMIT,
     cpuLimit: env.AGENT_BOX_CPU_LIMIT,
+    ...(env.AGENT_BOX_AUTH_JWKS_URL ? { authJwksUrl: env.AGENT_BOX_AUTH_JWKS_URL } : {}),
   };
   return {
     port: env.BOX_CONTROLLER_PORT,
@@ -83,6 +99,7 @@ export function readConfig(source: Readonly<Record<string, string | undefined>> 
     token: env.BOX_CONTROLLER_TOKEN,
     masterSecret: env.AGENT_BOX_MASTER_SECRET,
     box,
+    ...(env.BOX_CONTROLLER_AUTH_JWKS_URL ? { authJwksUrl: env.BOX_CONTROLLER_AUTH_JWKS_URL } : {}),
     revision: createHash("sha256").update(JSON.stringify(box)).digest("hex").slice(0, 16),
     ...(env.KUBERNETES_SERVICE_HOST ? { kubernetes: { host: env.KUBERNETES_SERVICE_HOST, port: env.KUBERNETES_SERVICE_PORT } } : {}),
   };

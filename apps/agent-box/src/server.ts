@@ -3,8 +3,9 @@ import type { AddressInfo } from "node:net";
 import { Server as McpServer } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { type RunTokenClaims, verifyRunToken } from "@repo/runtime/run-token";
+import type { RunTokenClaims } from "@repo/runtime/run-token";
 import type { Box } from "./box/box";
+import { type BoxCredentialOptions, checkCredential } from "./credential";
 
 export const MCP_PATH = "/mcp";
 /** O maior corpo que uma requisicao leva: um `write` de um arquivo grande cabe, um despejo sem fim nao. */
@@ -12,7 +13,8 @@ const MAX_BODY_BYTES = 16 * 1024 * 1024;
 /** O formato da chave que o `apps/mcp` e a API aceitam no `idempotency-key` (a mesma regra). */
 const IDEMPOTENCY_KEY_FORMAT = /^[A-Za-z0-9._:-]{1,128}$/;
 
-export interface AgentBoxOptions {
+/** A credencial (`authKeys`, `tokenSecret`, `ownerUserId`, `now`) e a de `./credential`. */
+export interface AgentBoxOptions extends BoxCredentialOptions {
   host?: string;
   /** 0 escolhe uma porta livre (testes). */
   port?: number;
@@ -21,15 +23,6 @@ export interface AgentBoxOptions {
    * `GET /health`: arquivos e shell do host do dono nunca vao a um coder.
    */
   box?: Box;
-  /** O segredo deste box (`AGENT_BOX_TOKEN_SECRET`, derivado do mestre pelo id do dono): o worker assina o token do coder com ele. */
-  tokenSecret?: string;
-  /**
-   * O dono do box (`AGENT_BOX_OWNER_USER_ID`, ADR 0057). Um token de outro usuario volta 403 mesmo com a assinatura certa: o box de um
-   * usuario nunca trabalha para outro. Sem dono, nenhum token vale.
-   */
-  ownerUserId?: string;
-  /** O relogio do token (ms); os testes o fixam. */
-  now?: () => number;
 }
 
 export interface AgentBox {
@@ -66,24 +59,17 @@ const toolCallsIn = (body: unknown): number => (Array.isArray(body) ? body : [bo
 
 /**
  * O box do coder (ADR 0050): um servidor MCP por HTTP (`POST /mcp`, streamable HTTP, sem sessao) com as ferramentas de arquivo e
- * shell, mais as rotas de controle da execucao (`/v1/runs/self/*`) e `GET /v1/workspace/instructions`. Todas pedem o token por
- * execucao que o worker assinou (`Authorization: Bearer`); so `GET /health` e aberto. O projeto, a execucao e o papel vem do token.
+ * shell, mais as rotas de controle da execucao (`/v1/runs/self/*`) e `GET /v1/workspace/instructions`. Todas pedem um token por
+ * execucao (`Authorization: Bearer`, ver `./credential`); so `GET /health` e aberto. O projeto, a execucao e o papel vem do token.
  */
 export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
   const { box } = options;
-  const now = options.now ?? Date.now;
 
-  /**
-   * Quem chama: o token por execucao assinado com o segredo deste box, do dono do box e do papel `coder`. Responde 401 ou 403 e devolve
-   * `undefined` quando nao vale.
-   */
-  function authenticate(req: IncomingMessage, res: ServerResponse): RunTokenClaims | undefined {
-    const presented = header(req, "authorization");
-    const claims = presented?.startsWith("Bearer ") ? verifyRunToken(presented.slice("Bearer ".length), options.tokenSecret, now()) : undefined;
-    if (!claims || !options.ownerUserId) return void reply(res, 401, { error: "unauthorized" });
-    if (claims.userId !== options.ownerUserId) return void reply(res, 403, { error: "not_the_owner", message: "Este box é de outro usuário." });
-    if (claims.role !== "coder") return void reply(res, 403, { error: "forbidden", message: "Só o papel coder usa o box." });
-    return claims;
+  /** Quem chama (`./credential`). Responde 401 ou 403 e devolve `undefined` quando nao vale. */
+  async function authenticate(req: IncomingMessage, res: ServerResponse): Promise<RunTokenClaims | undefined> {
+    const credential = await checkCredential(header(req, "authorization"), options);
+    if ("claims" in credential) return credential.claims;
+    return void reply(res, credential.status, credential.body);
   }
 
   async function handleMcp(box: Box, req: IncomingMessage, res: ServerResponse, claims: RunTokenClaims): Promise<void> {
@@ -128,7 +114,7 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
 
       const routes = ["/mcp", "/v1/runs/self/cancel", "/v1/runs/self/release", "/v1/workspace/instructions"];
       if (!path || !routes.includes(path)) return reply(res, 404);
-      const claims = authenticate(req, res);
+      const claims = await authenticate(req, res);
       if (!claims) return;
 
       if (path === MCP_PATH) return await handleMcp(box, req, res, claims);
