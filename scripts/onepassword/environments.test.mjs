@@ -29,15 +29,21 @@ test("o que ainda esta em uso fica separado da lista final, com a issue que o ti
       "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL",
     ],
     435: ["COMPOSIO_API_KEY"],
-    459: [
-      "TRANSCRIBER_API_URL", "DEPLOY_REPORT_API_URL", "TRANSCRIBER_MAX_DURATION_HOURS", "TRANSCRIBER_MAX_AUDIO_MB",
-      "TRANSCRIBER_CACHE_DIR", "TRANSCRIBER_CACHE_DAYS", "TRANSCRIBER_POLL_SECONDS",
-    ],
     461: [
       "AGENT_CONFIG_OWNER_USER_ID", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "DATABASE_URL",
       "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL",
     ],
   });
+});
+
+test("enderecos e ajustes do transcritor e do pipeline sao configuracao, nunca lida do 1Password (#459)", () => {
+  for (const name of [
+    "TRANSCRIBER_API_URL", "DEPLOY_REPORT_API_URL", "TRANSCRIBER_MAX_DURATION_HOURS", "TRANSCRIBER_MAX_AUDIO_MB",
+    "TRANSCRIBER_CACHE_DIR", "TRANSCRIBER_CACHE_DAYS", "TRANSCRIBER_POLL_SECONDS",
+  ]) {
+    assert.ok(VERSIONED_NAMES.includes(name), name);
+    assert.ok(!READABLE_NAMES.has(name), name);
+  }
 });
 
 test("o carregador le do 1Password exatamente a lista fechada mais a transicao, sem nome repetido entre os dois", () => {
