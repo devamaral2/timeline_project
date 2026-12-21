@@ -626,6 +626,18 @@ importers:
         specifier: ^5.7.0
         version: 5.9.3
 
+  packages/vault:
+    devDependencies:
+      '@repo/normalization':
+        specifier: workspace:*
+        version: link:../normalization
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
   packages/voice:
     dependencies:
       '@repo/contracts':
