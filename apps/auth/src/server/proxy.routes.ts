@@ -6,6 +6,7 @@ import {
   type Credential,
   MCP_BODY_LIMIT_BYTES,
   MCP_PATH,
+  RUN_HEADER,
 } from "@repo/contracts/access-key";
 import { DEVICE_PERMISSIONS_HEADER } from "@repo/contracts/device-key";
 import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE, SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
@@ -14,8 +15,10 @@ import type { AuthorizationService } from "../auth-core/security/authorization.s
 import { authenticateBearer, type HeaderCarrier } from "../auth-core/security/access-token-authentication";
 import type { DeviceKeyAuthenticator } from "../auth-core/security/device-key-authentication";
 import { authenticateDeviceKey } from "../auth-core/security/device-key-authentication";
+import { authenticateRunToken, looksLikeRunToken } from "../auth-core/security/run-token-authentication";
 import type { SigningKeyService } from "../auth-core/security/signing-key.service";
 import { SECURITY_POLICY } from "../config/security-policy";
+import type { Clock } from "../common/clock";
 import type { RuntimeEnv } from "../config/env";
 import { type DeviceKeyIdentity, permissionAllowsPath } from "../domain/device-keys/device-key";
 import { forwardToApi, forwardToMcp } from "../http/api-proxy/api-gateway.forward";
@@ -33,11 +36,13 @@ import type { AuthRoute } from "./routes";
  */
 export interface ApiProxyDependencies {
   readonly env: Pick<RuntimeEnv, "apiServiceUrl" | "mcpServiceUrl" | "internalServiceKey" | "issuer" | "audience">;
-  readonly authorization: Pick<AuthorizationService, "execute" | "executeAccessKey" | "executeSharedRead">;
+  readonly authorization: Pick<AuthorizationService, "execute" | "executeAccessKey" | "executeSharedRead" | "requireActiveUser">;
   readonly accessKeys: Pick<AuthenticateAccessKeyUseCase, "execute">;
   readonly shareLinks: Pick<ResolveShareLinkUseCase, "execute">;
   readonly signingKeyService: Pick<SigningKeyService, "publicKeyFor">;
   readonly deviceKeyAuthenticator: DeviceKeyAuthenticator;
+  /** O relogio com que o token por execucao e conferido; sem ele, o do processo. */
+  readonly clock?: Pick<Clock, "now">;
 }
 
 /** A porta do serviço local de transcrição, só para a chave de dispositivo; vence o proxy geral de `/api/*`. */
@@ -75,15 +80,38 @@ type ProxyHandler = AuthRoute["handler"];
 
 const credential = (value: Credential): Record<string, string> => ({ [CREDENTIAL_HEADER]: value });
 
+const bearerOf = (request: FastifyRequest): string | undefined =>
+  /^Bearer ([^\s]+)$/.exec(firstHeader(request.headers.authorization) ?? "")?.[1];
+
 /** A chave de acesso apresentada no `Authorization`, ou `undefined` quando a credencial e outra. */
 function accessKeyOf(request: FastifyRequest): string | undefined {
-  const token = /^Bearer ([^\s]+)$/.exec(firstHeader(request.headers.authorization) ?? "")?.[1];
+  const token = bearerOf(request);
   return token && looksLikeAccessKey(token) ? token : undefined;
 }
 
+/** O token por execucao apresentado no `Authorization`, ou `undefined` quando a credencial e outra. */
+function runTokenOf(request: FastifyRequest): string | undefined {
+  const token = bearerOf(request);
+  return token && looksLikeRunToken(token) ? token : undefined;
+}
+
+const verifiedRun = (deps: ApiProxyDependencies, token: string) =>
+  authenticateRunToken(token, { keys: deps.signingKeyService, now: deps.clock?.now().getTime() });
+
 /**
- * A chave de acesso (ADR 0060), em qualquer porta do proxy: confere a chave, depois a lista fechada de rotas, no caminho que a
- * API vai receber, depois o papel da dona. Ela age sempre como a dona: o `userId` do corpo nao e lido.
+ * O que uma credencial que age por uma pessoa (chave de acesso ou token por execucao) alcanca: a lista fechada de rotas, no
+ * caminho que a API vai receber, e depois o papel da pessoa. O `userId` do corpo nao e lido.
+ */
+async function authorizeOwnRoute(deps: ApiProxyDependencies, userId: string, request: FastifyRequest): Promise<void> {
+  const pathname = new URL(request.url, deps.env.apiServiceUrl).pathname;
+  if (!accessKeyAllows(request.method, pathname)) throw new AccessDeniedError("this credential does not open this route");
+  for (const policy of policiesFor(request.method, pathname)) {
+    await deps.authorization.executeAccessKey({ userId, ...policy });
+  }
+}
+
+/**
+ * A chave de acesso (ADR 0060), em qualquer porta do proxy: confere a chave e depois o alcance dela. Ela age sempre como a dona.
  */
 async function accessKeyForward(
   deps: ApiProxyDependencies,
@@ -92,11 +120,7 @@ async function accessKeyForward(
   reply: FastifyReply,
 ): Promise<void> {
   const identity = await deps.accessKeys.execute(key, request.authContext);
-  const pathname = new URL(request.url, deps.env.apiServiceUrl).pathname;
-  if (!accessKeyAllows(request.method, pathname)) throw new AccessDeniedError("access key does not open this route");
-  for (const policy of policiesFor(request.method, pathname)) {
-    await deps.authorization.executeAccessKey({ userId: identity.userId, ...policy });
-  }
+  await authorizeOwnRoute(deps, identity.userId, request);
 
   await forwardToApi(deps.env, request, reply, {
     "x-auth-user-id": identity.userId,
@@ -105,14 +129,41 @@ async function accessKeyForward(
 }
 
 /**
- * O MCP do app no endereco publico (ADR 0060): so a chave de acesso entra, conferida a cada pedido. Sessao, link da agenda e
- * chave de dispositivo sao 401. As rotas e o papel sao conferidos quando o MCP chama a API de volta, por este mesmo proxy.
+ * O token por execucao (ADR 0061), com o mesmo alcance da chave de acesso. A execucao que a API registra e a do token (o
+ * `x-braid-run-id` do cliente e sempre descartado), e toda escrita leva a chave de idempotencia dessa execucao: a de outra, ou
+ * nenhuma, e recusada.
+ */
+async function runTokenForward(
+  deps: ApiProxyDependencies,
+  token: string,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  const run = await verifiedRun(deps, token);
+  await authorizeOwnRoute(deps, run.userId, request);
+  if (request.method !== "GET" && !firstHeader(request.headers["idempotency-key"])?.startsWith(`${run.runId}:`)) {
+    throw new AccessDeniedError("the idempotency key does not belong to the run of the token");
+  }
+
+  await forwardToApi(deps.env, request, reply, {
+    "x-auth-user-id": run.userId,
+    [RUN_HEADER]: run.runId,
+    ...credential("run-token"),
+  });
+}
+
+/**
+ * O MCP do app atras do auth (ADR 0060): so a chave de acesso e o token por execucao com destino ao MCP entram, conferidos a
+ * cada pedido, inclusive se a pessoa segue ativa. Sessao, link da agenda e chave de dispositivo sao 401. As rotas e o papel sao
+ * conferidos quando o MCP chama a API de volta, por este mesmo proxy, com a mesma credencial.
  */
 const mcpForward = (deps: ApiProxyDependencies): ProxyHandler =>
   async (request: FastifyRequest, reply: FastifyReply) => {
     const accessKey = accessKeyOf(request);
-    if (!accessKey) throw new AuthenticationFailedError("the MCP only takes an access key");
-    await deps.accessKeys.execute(accessKey, request.authContext);
+    const runToken = runTokenOf(request);
+    if (accessKey) await deps.accessKeys.execute(accessKey, request.authContext);
+    else if (runToken) await deps.authorization.requireActiveUser((await verifiedRun(deps, runToken)).userId);
+    else throw new AuthenticationFailedError("the MCP only takes an access key or a run token");
     await forwardToMcp(deps.env, request, reply);
   };
 
@@ -151,6 +202,12 @@ const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
     const accessKey = accessKeyOf(request);
     if (accessKey) {
       await accessKeyForward(deps, accessKey, request, reply);
+      return;
+    }
+
+    const runToken = runTokenOf(request);
+    if (runToken) {
+      await runTokenForward(deps, runToken, request, reply);
       return;
     }
 

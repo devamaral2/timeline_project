@@ -140,5 +140,10 @@ O MCP não tem Ingress: a NetworkPolicy `mcp-from-api-and-auth-only` só deixa e
 ainda usa o caminho antigo) e o do auth. A verificação do release confere que `api.<domínio>/mcp` sem credencial responde
 `401`.
 
+O agente do app usa o mesmo caminho quando há o emissor do token por execução (`AUTH_INTERNAL_URL` no worker, hoje só fora
+de produção, [ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)): no lugar da chave vai o token da execução,
+de destino `app-mcp`, que o auth confere a cada pedido com a situação da pessoa. O MCP precisa alcançar o
+`AUTH_SERVICE_URL` para buscar o JWKS e repassar as chamadas.
+
 Em desenvolvimento, `pnpm dev` sobe o MCP junto, e o endereço é o do auth local: `http://localhost:<AUTH_PORT>/mcp` (a tela
 usa esse quando `MCP_PUBLIC_URL` não está definida).

@@ -5,8 +5,9 @@ export interface ProjectRepository {
   /**
    * Cria o projeto de um usuario, com o nome ja normalizado. `ProjectNameTakenError` quando o usuario ja tem um com
    * esse nome, sem distinguir maiusculas de minusculas (o `diario` conta, mesmo antes de existir a linha dele).
+   * `createdByRunId`: a execucao do agente que cria (proveniencia).
    */
-  create(userId: string, name: string): Promise<ProjectRef>;
+  create(userId: string, name: string, createdByRunId?: string): Promise<ProjectRef>;
   /** Atualiza descricao, glifo e/ou cor ja normalizados. `ProjectNotFoundError` quando o projeto nao e do usuario. */
   update(userId: string, projectId: string, patch: ProjectUpdate): Promise<ProjectDetails>;
 }

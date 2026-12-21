@@ -8,6 +8,9 @@ import {
   claudeCodeOwner,
 } from "@repo/claude-code";
 import type { ModelProvider, ProviderTurn, ProviderTurnRequest, TurnContext, TurnOutcome } from "../destination";
+import { fetchWithRunCredential, openRunCredential, type RunCredential } from "../../run-token/run-credential";
+import { createRunTokenIssuer, type RunTokenIssuer } from "../../run-token/run-token-issuer";
+import { type AgendaRelay, openAgendaRelay } from "./agenda-relay";
 import { claudeCodeContext, claudeCodeSystemPrompt } from "./prompt";
 import { createTraceWriter, readFence } from "./trace-writer";
 
@@ -32,6 +35,9 @@ const SESSION_META_KEY = "claudeSessionId";
 /** A porta do MCP de desenvolvimento quando a worktree nao tem a sua (a primeira da faixa 3900-3999), como na API. */
 const DEFAULT_MCP_PORT = "3900";
 
+/** O auth local, como no `apps/mcp`. */
+const DEFAULT_AUTH_SERVICE_URL = "http://127.0.0.1:3002";
+
 type Source = Record<string, string | undefined>;
 
 export interface ClaudeCodeProviderTurnOptions {
@@ -41,9 +47,52 @@ export interface ClaudeCodeProviderTurnOptions {
   now?: () => Date;
   /** Como o agente nasce; os testes entregam um `claude` de mentira. */
   createAgent?: (config: ClaudeCodeAgentConfig) => ClaudeCodeChat;
+  /** O emissor do token por execucao na porta interna do auth; os testes trocam o relogio dele. */
+  createIssuer?: (url: string) => RunTokenIssuer;
 }
 
-/** O MCP da agenda que o Claude Code usa: so com o token e o dono conhecidos, como na API. A URL padrao e a do loopback. */
+/** A agenda de um turno: o MCP que o `claude` recebe e, com o token da execucao, o que o encerra e o fecha. */
+interface Agenda {
+  server?: { url: string; token: string };
+  credential?: RunCredential;
+  close(): Promise<void>;
+}
+
+/**
+ * Com o emissor do auth (`AUTH_INTERNAL_URL`, ADR 0061), o MCP do app pelo auth com o token da execucao, atras do repasse do turno;
+ * o primeiro token e pedido aqui, antes de a mensagem ser entregue. Sem ele, o caminho anterior (`MCP_TOKEN`).
+ */
+async function openAgenda(source: Source, owner: string, ctx: TurnContext, createIssuer: (url: string) => RunTokenIssuer): Promise<Agenda> {
+  const issuerUrl = source.AUTH_INTERNAL_URL?.trim();
+  if (!issuerUrl) {
+    const server = agendaOf(source, owner);
+    return { ...(server ? { server } : {}), close: async () => undefined };
+  }
+  const credential = openRunCredential(
+    createIssuer(issuerUrl),
+    { userId: ctx.run.userId, runId: ctx.run.id, projectId: ctx.run.projectId ?? null, role: "organizador", destination: "app-mcp" },
+    { signal: ctx.signal },
+  );
+  let relay: AgendaRelay;
+  try {
+    await credential.token();
+    const upstream = `${(source.AUTH_SERVICE_URL?.trim() || DEFAULT_AUTH_SERVICE_URL).replace(/\/+$/, "")}/mcp`;
+    relay = await openAgendaRelay({ upstream, runId: ctx.run.id, fetch: fetchWithRunCredential(credential) });
+  } catch (error) {
+    credential.close();
+    throw error;
+  }
+  return {
+    server: { url: relay.url, token: relay.token },
+    credential,
+    async close() {
+      credential.close();
+      await relay.close();
+    },
+  };
+}
+
+/** O MCP da agenda do caminho anterior: so com o token e o dono conhecidos, como na API. A URL padrao e a do loopback. */
 function agendaOf(source: Source, owner: string): { url: string; token: string } | undefined {
   const token = source.MCP_TOKEN || undefined;
   const url = source.MCP_URL || `http://127.0.0.1:${source.MCP_PORT || DEFAULT_MCP_PORT}/mcp`;
@@ -75,6 +124,7 @@ const isRuntimeStop = (error: unknown): boolean =>
  *   a encontra termina com o aviso em vez de repetir (o Claude Code pode ja ter rodado comandos e editado arquivos); uma
  *   que cai antes da marca roda normal.
  * - Depois da entrega, toda falha do agente falha a execucao sem nova tentativa.
+ * - Com o emissor do auth, a agenda usa o token da execucao (ADR 0061): a recusa da pessoa encerra o turno, sem nova tentativa.
  * - A conversa e a sessao do Claude Code: o id dela fica em `agent_conversations.meta.claudeSessionId` e o turno seguinte
  *   a retoma; o historico nao e reenviado.
  */
@@ -82,6 +132,7 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
   const readEnv = options.env ?? (() => process.env as Source);
   const now = options.now ?? (() => new Date());
   const createAgent = options.createAgent ?? ((config: ClaudeCodeAgentConfig) => new ClaudeCodeAgent(config));
+  const createIssuer = options.createIssuer ?? ((url: string) => createRunTokenIssuer({ url }));
 
   return {
     providers: [PROVIDER],
@@ -101,57 +152,67 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
       const resume = conversationId
         ? ((await ctx.store.conversations.get(conversationId, ctx.run.userId))?.meta[SESSION_META_KEY] as string | undefined)
         : undefined;
-      const agenda = agendaOf(source, owner);
-      const agent = createAgent({ owner, system: claudeCodeSystemPrompt({ agenda: agenda !== undefined }), ...(agenda ? { agenda } : {}), env: () => env });
-      const model = choice.model;
-
-      // A marca de "ja entregue" vai antes da mensagem sair daqui.
-      await ctx.store.log.append(ctx.run.id, [{ type: "answered.by", payload: { provider: PROVIDER, model, effort: choice.effort } }], fence);
-
-      let lastAnswer: string | undefined;
+      const agenda = await openAgenda(source, owner, ctx, createIssuer);
+      const refused = agenda.credential?.refused;
+      const signal = refused ? AbortSignal.any([ctx.signal, refused]) : ctx.signal;
       try {
-        const reply = await agent.chat({
-          selection: { provider: PROVIDER, model, effort: choice.effort },
-          text: request.prompt,
-          context: claudeCodeContext({ now: now(), conversationId: conversationId ?? ctx.run.id, model }),
-          ...(resume ? { resume } : {}),
-          signal: ctx.signal,
-          onSession: async (sessionId) => {
-            if (conversationId) await ctx.store.conversations.update(conversationId, { meta: { [SESSION_META_KEY]: sessionId } }, ctx.run.userId);
-          },
-          observer: {
-            async assistantMessage(message) {
-              await trace.assistantMessage({ ...message, model });
-              lastAnswer = message.toolCalls.length === 0 ? message.text : undefined;
+        const run = agenda.credential !== undefined;
+        const system = claudeCodeSystemPrompt({ agenda: agenda.server !== undefined, run });
+        const agent = createAgent({ owner, system, ...(agenda.server ? { agenda: agenda.server } : {}), env: () => env });
+        const model = choice.model;
+
+        // A marca de "ja entregue" vai antes da mensagem sair daqui.
+        await ctx.store.log.append(ctx.run.id, [{ type: "answered.by", payload: { provider: PROVIDER, model, effort: choice.effort } }], fence);
+
+        let lastAnswer: string | undefined;
+        try {
+          const reply = await agent.chat({
+            selection: { provider: PROVIDER, model, effort: choice.effort },
+            text: request.prompt,
+            context: claudeCodeContext({ now: now(), ...(run ? {} : { conversationId: conversationId ?? ctx.run.id }), model }),
+            ...(resume ? { resume } : {}),
+            signal,
+            onSession: async (sessionId) => {
+              if (conversationId) await ctx.store.conversations.update(conversationId, { meta: { [SESSION_META_KEY]: sessionId } }, ctx.run.userId);
             },
-            toolStarted: (call) => trace.toolStarted({ id: call.id, name: call.name, args: call.input }),
-            toolFinished: (result) => trace.toolFinished({ id: result.id, name: result.name, isError: result.isError }),
-          },
-        });
-        // A resposta que o assistente nao disse numa mensagem (um comando local do Claude Code, por exemplo) tambem fecha o log.
-        if (lastAnswer?.trim() !== reply.text.trim()) await trace.assistantMessage({ text: reply.text, toolCalls: [], model });
-        await ctx.updates.write("usage", {
-          provider: PROVIDER,
-          model: reply.model ?? model,
-          // Como o ramo do pi: a entrada conta o que veio do cache e o que foi gravado nele.
-          inputTokens: reply.usage.input + reply.usage.cacheRead + reply.usage.cacheWrite,
-          outputTokens: reply.usage.output,
-          costUsd: reply.costUsd,
-          round: 1,
-          cacheReadTokens: reply.usage.cacheRead,
-          cacheWriteTokens: reply.usage.cacheWrite,
-          ...(reply.usage.cacheRead + reply.usage.cacheWrite > 0 ? { cacheTtlKind: "provider_managed" as const } : {}),
-        });
-        // O modelo que o `claude` diz ter usado (o seletor pode ter dito `default` ou um apelido): quem responde, no fim, e ele.
-        if (reply.model && reply.model !== model) {
-          await ctx.updates.write("answered.by", { provider: PROVIDER, model: reply.model, effort: choice.effort });
+            observer: {
+              async assistantMessage(message) {
+                await trace.assistantMessage({ ...message, model });
+                lastAnswer = message.toolCalls.length === 0 ? message.text : undefined;
+              },
+              toolStarted: (call) => trace.toolStarted({ id: call.id, name: call.name, args: call.input }),
+              toolFinished: (result) => trace.toolFinished({ id: result.id, name: result.name, isError: result.isError }),
+            },
+          });
+          // A resposta que o assistente nao disse numa mensagem (um comando local do Claude Code, por exemplo) tambem fecha o log.
+          if (lastAnswer?.trim() !== reply.text.trim()) await trace.assistantMessage({ text: reply.text, toolCalls: [], model });
+          await ctx.updates.write("usage", {
+            provider: PROVIDER,
+            model: reply.model ?? model,
+            // Como o ramo do pi: a entrada conta o que veio do cache e o que foi gravado nele.
+            inputTokens: reply.usage.input + reply.usage.cacheRead + reply.usage.cacheWrite,
+            outputTokens: reply.usage.output,
+            costUsd: reply.costUsd,
+            round: 1,
+            cacheReadTokens: reply.usage.cacheRead,
+            cacheWriteTokens: reply.usage.cacheWrite,
+            ...(reply.usage.cacheRead + reply.usage.cacheWrite > 0 ? { cacheTtlKind: "provider_managed" as const } : {}),
+          });
+          // O modelo que o `claude` diz ter usado (o seletor pode ter dito `default` ou um apelido): quem responde, no fim, e ele.
+          if (reply.model && reply.model !== model) {
+            await ctx.updates.write("answered.by", { provider: PROVIDER, model: reply.model, effort: choice.effort });
+          }
+          // O `claude` que terminou sem reparar na recusa nao transforma o turno em sucesso.
+          refused?.throwIfAborted();
+          return { text: reply.text };
+        } catch (error) {
+          if (isRuntimeStop(error)) throw error;
+          if (signal.aborted) throw signal.reason instanceof Error ? signal.reason : error;
+          // Depois da entrega repetir refaria o que o Claude Code ja fez: a falha encerra a execucao.
+          throw new RunFailedError(error instanceof Error ? error.message : String(error), false);
         }
-        return { text: reply.text };
-      } catch (error) {
-        if (isRuntimeStop(error)) throw error;
-        if (ctx.signal.aborted) throw ctx.signal.reason instanceof Error ? ctx.signal.reason : error;
-        // Depois da entrega repetir refaria o que o Claude Code ja fez: a falha encerra a execucao.
-        throw new RunFailedError(error instanceof Error ? error.message : String(error), false);
+      } finally {
+        await agenda.close();
       }
     },
   };
