@@ -4,8 +4,8 @@
  */
 
 /**
- * Os nomes aceitos. A lista e fixa e cada nome tem um endereco fixo no codigo: a pessoa nunca informa endereco de servico.
- * Os demais provedores de modelos entram pela spec #434.
+ * Os nomes dos servicos. A lista e fixa e cada nome tem um endereco fixo no codigo: a pessoa nunca informa endereco de servico.
+ * O vault aceita tambem o id de cada provedor do catalogo de modelos (`@repo/contracts/providers`), com o endereco do pi.
  */
 export const VAULT_KEY_NAMES = ["openrouter", "anthropic", "openai", "composio", "exa", "firecrawl", "github", "ai-memory"] as const;
 export type VaultKeyName = (typeof VAULT_KEY_NAMES)[number];
@@ -36,8 +36,9 @@ export interface VaultKeyDto {
   checkedAt: string | null;
 }
 
-export interface VaultEntryDto {
-  name: VaultKeyName;
+/** `Name` e um nome de servico na lista do vault; na chave de um provedor do catalogo (spec #434), o id dele. */
+export interface VaultEntryDto<Name extends string = VaultKeyName> {
+  name: Name;
   /** A chave em vigor, que ja foi aceita. So ela e usada, e so com `status` `valid`; `rejected`, o servico passou a recusa-la. */
   current: VaultKeyDto | null;
   /** A chave nova que ainda nao substituiu a em vigor: `checking`, ou `rejected` (a em vigor continua valendo). */

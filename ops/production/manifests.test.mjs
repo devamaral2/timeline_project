@@ -56,7 +56,7 @@ const EXPECTED = {
       API_SERVICE_URL: "http://api.braid.svc.cluster.local:3001",
       AUTH_SERVICE_URL: "http://auth.braid.svc.cluster.local:3002",
     },
-    web: { NODE_ENV: "production", AUTH_SERVICE_URL: "http://auth.braid.svc.cluster.local:3002" },
+    web: { NODE_ENV: "production", AUTH_SERVICE_URL: "http://auth.braid.svc.cluster.local:3002", MCP_PUBLIC_URL: "https://api.REPLACE_DOMAIN/mcp" },
   },
   "box-controller.yaml": {
     "box-controller": { NODE_ENV: "production", BOX_CONTROLLER_HOST: "0.0.0.0", BOX_CONTROLLER_PORT: "3810" },

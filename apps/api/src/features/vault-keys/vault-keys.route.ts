@@ -32,7 +32,7 @@ export function listVaultKeysRoute(vault: VaultKeysUseCase): ApiRoute<VaultDto> 
   return { ...listVaultKeysOperation, handler: ({ actor }) => vault.list(actor.userId) };
 }
 
-export function saveVaultKeyRoute(vault: VaultKeysUseCase): ApiRoute<VaultEntryDto> {
+export function saveVaultKeyRoute(vault: VaultKeysUseCase): ApiRoute<VaultEntryDto<string>> {
   return { ...saveVaultKeyOperation, handler: ({ actor, params, body }) => vault.save(actor.userId, params.name ?? "", body) };
 }
 

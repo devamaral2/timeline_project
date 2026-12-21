@@ -89,7 +89,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 
   try {
 
-    const [apiPort, authPort, webPort] = await Promise.all([freePort(), freePort(), freePort()]);
+    const [apiPort, authPort, webPort, mcpPort] = await Promise.all([freePort(), freePort(), freePort(), freePort()]);
     const apiUrl = `http://127.0.0.1:${apiPort}`;
     const authUrl = `http://127.0.0.1:${authPort}`;
     const webUrl = `http://127.0.0.1:${webPort}`;
@@ -110,6 +110,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       API_PORT: String(apiPort),
       AUTH_HOST: "127.0.0.1",
       AUTH_PORT: String(authPort),
+      // O MCP do app atras do auth (ADR 0060), na porta desta rodada. Vazio, o web mostra o endereco do auth daqui.
+      MCP_PORT: String(mcpPort),
+      MCP_SERVICE_URL: `http://127.0.0.1:${mcpPort}`,
+      MCP_PUBLIC_URL: "",
       // Sem a porta interna do auth: a de um `.env.local` e a do `pnpm dev`, que pode estar no ar.
       AUTH_INTERNAL_PORT: "",
       AUTH_INTERNAL_URL: "",
@@ -136,7 +140,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       E2E_NEXT_BUILD_ID: nextBuildId,
     };
 
-    await command(["turbo", "run", "build", "--filter=@repo/api", "--filter=@repo/worker", "--filter=@repo/auth", "--filter=@repo/timeline", "--filter=@repo/theme"], env);
+    await command(["turbo", "run", "build", "--filter=@repo/api", "--filter=@repo/worker", "--filter=@repo/auth", "--filter=@repo/mcp", "--filter=@repo/timeline", "--filter=@repo/theme"], env);
     // O entrypoint do container migra app.db e agents.db uma vez antes dos processos; aqui e o mesmo passo.
     await Promise.all([
       command(["run", "db:migrate"], env),
@@ -150,6 +154,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     const auth = start([process.execPath, "--import", preload, resolve(root, "apps/auth/dist/main.js")], env);
     processes.push(auth.child);
     await ready(`${authUrl}/health/ready`, auth);
+    // O `MCP_TOKEN` e o dono dele sao do caminho antigo, que o e2e nao usa: aqui so entra a chave de acesso.
+    const mcp = start([process.execPath, resolve(root, "apps/mcp/dist/main.js")], { ...env, MCP_HOST: "127.0.0.1", MCP_TOKEN: randomBytes(32).toString("base64url"), MCP_OWNER_USER_ID: "e2e-mcp-owner" });
+    processes.push(mcp.child);
+    await ready(`http://127.0.0.1:${mcpPort}/health`, mcp);
     const worker = start([process.execPath, "--import", preload, resolve(root, "apps/worker/dist/main.js")], env);
     processes.push(worker.child);
     await workerReady(worker);
@@ -164,6 +172,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     // O processo do worker: a fumaca confere que ele e outro que o do teste.
     process.env.E2E_WORKER_PID = String(worker.child.pid);
     process.env.E2E_WEB_URL = webUrl;
+    // O endereco publico (o auth), por onde a chave de acesso chama a API e o MCP.
+    process.env.E2E_AUTH_URL = authUrl;
     return cleanup;
   } catch (error) {
     await cleanup();
