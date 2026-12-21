@@ -309,7 +309,7 @@ const WORKER_KEYS = [
   "AGENT_BOX_MASTER_SECRET", "AGENT_CONFIG_OWNER_USER_ID", "AGENT_INJECTION_GUARD", "AGENT_RUN_TOKEN_SECRET", "AI_MEMORY_URL",
   "ANTHROPIC_API_KEY", "BONSAI_TOKEN", "BONSAI_URL", "BRAID_MCP_TOKEN", "COMPOSIO_API_KEY", "EXA_API_KEY",
   "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY",
-  "OPENROUTER_API_KEY",
+  "OPENROUTER_API_KEY", "VAULT_PRIVATE_KEY",
 ];
 const keysOf = (name) => [...scopeKeys(name).required, ...scopeKeys(name).optional].sort();
 
@@ -324,7 +324,7 @@ test("each of the two containers receives only the variables of its own contract
   const api = await load({ scope: "api-runtime", environment: everything });
   const worker = await load({ scope: "worker-runtime", environment: everything });
 
-  for (const key of ["AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "BONSAI_TOKEN", "EXA_API_KEY", "GITHUB_MCP_TOKEN", "AUTH_KEY_ENCRYPTION_KEY"]) {
+  for (const key of ["AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "BONSAI_TOKEN", "EXA_API_KEY", "GITHUB_MCP_TOKEN", "AUTH_KEY_ENCRYPTION_KEY", "VAULT_PRIVATE_KEY"]) {
     assert.equal(api[key], undefined, key);
   }
   for (const key of ["AUTH_INTERNAL_SERVICE_KEY", "AUTH_KEY_ENCRYPTION_KEY", "BOX_CONTROLLER_TOKEN", "ADMIN_PASSWORD"]) {
@@ -350,6 +350,17 @@ test("the run token secret is optional for the worker (default scope) and for th
     assert.ok(scopeKeys(scope).optional.includes("AGENT_RUN_TOKEN_SECRET"), scope);
     assert.ok(!scopeKeys(scope).required.includes("AGENT_RUN_TOKEN_SECRET"), scope);
   }
+});
+
+test("the vault pair is optional, and a throwaway pair in .env.local wins over the Environment (ADR 0066)", async () => {
+  for (const key of ["VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY"]) assert.ok(defaultScope().optional.includes(key), key);
+
+  const env = await load({
+    environment: { AUTH_INTERNAL_SERVICE_KEY: "k", AUTH_KEY_ENCRYPTION_KEY: "k", ADMIN_PASSWORD: "k", OPENROUTER_API_KEY: "k", VAULT_PRIVATE_KEY: "v1:do-environment" },
+    localOverrides: { VAULT_PUBLIC_KEY: "v1:publica-local", VAULT_PRIVATE_KEY: "v1:privada-local" },
+  });
+  assert.equal(env.VAULT_PUBLIC_KEY, "v1:publica-local");
+  assert.equal(env.VAULT_PRIVATE_KEY, "v1:privada-local");
 });
 
 test("without a scope, only secrets have to be in 1Password", () => {

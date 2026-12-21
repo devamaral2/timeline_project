@@ -16,6 +16,7 @@ const packageAliases = {
   "@repo/contracts/device-key": resolve("./packages/contracts/src/device-key.ts"),
   "@repo/contracts/share-link": resolve("./packages/contracts/src/share-link.ts"),
   "@repo/contracts/youtube": resolve("./packages/contracts/src/youtube.ts"),
+  "@repo/contracts/vault": resolve("./packages/contracts/src/vault.ts"),
   "@repo/contracts/artifact-types": resolve("./packages/contracts/src/artifact-types.ts"),
   "@repo/contracts": resolve("./packages/contracts/src/index.ts"),
   "@repo/theme": resolve("./packages/theme/src/index.ts"),
@@ -49,6 +50,10 @@ const packageAliases = {
   "@repo/agent-files": resolve("./packages/agent-files/src/index.ts"),
   // O Claude Code da assinatura (ADR 0037), usado pela API e pelo worker: so o Agent SDK, os contratos e o runtime.
   "@repo/claude-code": resolve("./packages/claude-code/src/index.ts"),
+  // A cifra do vault (ADR 0066), sem raiz: a API usa so a entrada de cifrar, o worker tambem a de abrir.
+  "@repo/vault/seal": resolve("./packages/vault/src/seal.ts"),
+  "@repo/vault/open": resolve("./packages/vault/src/open.ts"),
+  "@repo/vault/keygen": resolve("./packages/vault/src/keygen.ts"),
   // Conexoes externas e Composio (ADR 0049), usado pela API e pelo worker: so o SDK @composio/core e os contratos.
   "@repo/connections": resolve("./packages/connections/src/index.ts"),
 };
@@ -187,6 +192,20 @@ export default defineWorkspace([
       hookTimeout: 60_000,
       testTimeout: 60_000,
       fileParallelism: false,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // O vault (ADR 0066): a API de verdade, o banco como fila e o contexto `domain` do worker, com duas pessoas e servicos
+      // de mentira.
+      name: "vault-flow",
+      root: "./test/vault",
+      environment: "node",
+      include: ["**/*.test.ts"],
+      setupFiles: ["../integration/network-guard.ts"],
+      hookTimeout: 60_000,
+      testTimeout: 60_000,
     },
   },
   {

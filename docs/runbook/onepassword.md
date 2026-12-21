@@ -130,6 +130,41 @@ está ativa e avisa quando não está. Ele não pede senha no servidor: se avisa
 `sudo k3s secrets-encrypt status`, que deve dizer `Encryption Status: Enabled`. A instalação descrita em
 [deploy-k3s.md](./deploy-k3s.md) já liga (`secrets-encryption: true`).
 
+## O par de chaves do vault
+
+O vault guarda as chaves de cada pessoa cifradas ([ADR 0066](../adr/0066-vault-com-par-de-chaves.md)): a API cifra com a
+chave **pública** e só o worker abre, com a **privada**. Criar o par de produção é passo do dono. Sem ele o app funciona, o
+vault diz que não está pronto e nada é gravado.
+
+1. No computador do dono, numa cópia do repositório:
+
+   ```bash
+   pnpm vault:keygen
+   ```
+
+   O comando mostra a chave pública (`v1:…`) e grava a privada em `~/.braid/vault/vault-private-v1.key`, legível só por
+   você. A privada não aparece na tela.
+2. **A privada** vai para o Environment `worker_prod`, na variável `VAULT_PRIVATE_KEY`: copie o conteúdo do arquivo, sem a
+   quebra de linha. Depois, `pnpm secrets:push worker` a leva ao Secret `worker-secrets`, que só o container do worker
+   recebe. Guarde o arquivo num lugar seguro ou apague-o: perder a privada obriga cada pessoa a salvar as chaves de novo.
+3. **A pública** não é segredo e vai para a configuração versionada: o valor de `VAULT_PUBLIC_KEY` no container `api`, em
+   `ops/production/apps.template.yaml`. Publique a release.
+
+Faça o passo 2 antes do 3: com a pública no ar e sem a privada no worker, as chaves salvas ficam em "conferindo" sem
+ninguém para conferir.
+
+| Parte | Onde fica | Quem lê |
+| --- | --- | --- |
+| `VAULT_PUBLIC_KEY` | `ops/production/apps.template.yaml`, container `api` | a API, que só cifra |
+| `VAULT_PRIVATE_KEY` | `worker_prod` no 1Password e o Secret `worker-secrets` | só o worker |
+
+Em desenvolvimento, gere um par descartável e ponha as duas linhas no `.env.local` da worktree, que vale sobre o
+Environment `worker_dev`:
+
+```bash
+pnpm vault:keygen --out /tmp/vault-dev.key
+```
+
 ## Ambiente de produção (caminho antigo)
 
 Crie um Environment chamado, por exemplo, `timeline-production` e uma Service
