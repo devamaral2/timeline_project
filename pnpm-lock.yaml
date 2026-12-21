@@ -262,6 +262,9 @@ importers:
         specifier: ^4.0.0
         version: 4.4.3
     devDependencies:
+      '@repo/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@repo/normalization':
         specifier: workspace:*
         version: link:../../packages/normalization

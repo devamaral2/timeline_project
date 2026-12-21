@@ -4,9 +4,10 @@
 #
 #   docker build -f apps/auth/Dockerfile -t timeline-auth .
 #
-# O auth depende de @repo/contracts (as constantes da chave de dispositivo), de
-# @repo/sqlite e de @repo/runtime (o token por execucao, ADR 0061): o turbo prune
-# poda o monorepo a eles. O contexto continua sendo a raiz porque o lockfile e o
+# O auth depende de @repo/contracts (as constantes das chaves de dispositivo e de
+# acesso e do link da agenda), de @repo/sqlite e de @repo/runtime (o token por
+# execucao, ADR 0061): o turbo prune poda o monorepo a eles. O contexto continua
+# sendo a raiz porque o lockfile e o
 # pnpm-workspace.yaml vivem la.
 #
 # Duas particularidades deste servico, as duas verificadas no codigo:

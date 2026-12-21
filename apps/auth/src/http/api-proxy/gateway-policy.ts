@@ -23,6 +23,19 @@ export function policyFor(method: string, path: string): {
   return { resource, action };
 }
 
+/**
+ * As permissoes que o pedido pede, todas. O lote do agente cria e altera numa chamada so, entao pede as duas; a busca de
+ * lugares serve a escrever tarefa e pede a leitura dela. O resto pede uma.
+ */
+export function policiesFor(method: string, path: string): ReturnType<typeof policyFor>[] {
+  const route = path.replace(/\/$/, "");
+  if (route === "/api/agent/changes" && method === "POST") {
+    return [{ resource: "task", action: "create" }, { resource: "task", action: "update" }];
+  }
+  if (route === "/api/places" && method === "GET") return [{ resource: "task", action: "read" }];
+  return [policyFor(method, path)];
+}
+
 export type SharedReadResource = "task" | "artifact";
 
 /** Um id num segmento do caminho: sem barra, barra invertida, ponto nem escape. */

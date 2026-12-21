@@ -11,6 +11,8 @@ import { PostgresRbacRepository } from "./auth-core/persistence/postgres-rbac.re
 import { PostgresSessionRepository } from "./auth-core/persistence/postgres-session.repository";
 import { PostgresUserRepository } from "./auth-core/persistence/postgres-user.repository";
 import { AuthorizationService } from "./auth-core/security/authorization.service";
+import { AccessKeyRepository } from "./auth-core/persistence/access-key.repository";
+import { AuthenticateAccessKeyUseCase, ManageAccessKeysUseCase } from "./features/access-keys/usecases/access-keys.usecases";
 import { ShareLinkRepository } from "./auth-core/persistence/share-link.repository";
 import { ManageShareLinkUseCase, ResolveShareLinkUseCase } from "./features/share-link/usecases/share-link.usecases";
 import { PostgresSigningKeyRepository } from "./auth-core/security/postgres-signing-key.repository";
@@ -75,6 +77,8 @@ export interface AuthCore {
   readonly createInvite: CreateInviteUseCase;
   readonly manageShareLink: ManageShareLinkUseCase;
   readonly resolveShareLink: ResolveShareLinkUseCase;
+  readonly manageAccessKeys: ManageAccessKeysUseCase;
+  readonly authenticateAccessKey: AuthenticateAccessKeyUseCase;
   readonly issueRunToken: IssueRunTokenUseCase;
   close(): Promise<void>;
 }
@@ -121,6 +125,7 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
 
   const loginRepository = new PostgresLoginRepository(database, env.issuer, env.audience);
   const rateLimiter = new PostgresRateLimiter(database, env.keyEncryptionKey);
+  const accessKeyRepository = new AccessKeyRepository(database);
 
   // O hash de comparação é calculado uma única vez por processo: toda tentativa
   // paga exatamente um KDF.
@@ -174,6 +179,8 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
       ),
       manageShareLink: new ManageShareLinkUseCase(authorizationService, shareLinkRepository, clock, secrets),
       resolveShareLink: new ResolveShareLinkUseCase(shareLinkRepository),
+      manageAccessKeys: new ManageAccessKeysUseCase(authorizationService, accessKeyRepository, rateLimiter, clock, secrets),
+      authenticateAccessKey: new AuthenticateAccessKeyUseCase(accessKeyRepository, rateLimiter, clock),
       issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds),
       close: () => database.close(),
     });
@@ -225,6 +232,7 @@ export async function startAuth(
         authorization: core.authorizationService,
         signingKeyService: core.signingKeyService,
         deviceKeyAuthenticator: core.authenticateDeviceKey,
+        accessKeys: core.authenticateAccessKey,
         shareLinks: core.resolveShareLink,
       },
     },

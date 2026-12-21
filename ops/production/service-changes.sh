@@ -26,7 +26,7 @@ declare -A SERVICE_INPUTS=(
   [api]="apps/api apps/worker packages/agent-files packages/agents packages/claude-code packages/connections packages/contracts packages/domain packages/normalization packages/routing packages/runtime packages/sanitizer packages/sqlite packages/timeline packages/voice scripts/supervisor"
   [auth]="apps/auth packages/contracts packages/normalization packages/runtime packages/sqlite"
   # O MCP confere o token por execucao com `@repo/runtime/run-token` (a imagem leva o dist do pacote).
-  [mcp]="apps/mcp packages/normalization packages/runtime"
+  [mcp]="apps/mcp packages/contracts packages/normalization packages/runtime"
   [web]="apps/web packages/contracts packages/normalization packages/theme packages/timeline"
   # O computador de cada pessoa e o controlador que o cria (#444). O `.dockerignore`, o lockfile e o resto do comum valem para os
   # dois: na duvida, constroi, e a imagem nova chega a todos os computadores.

@@ -35,7 +35,7 @@ export class PostgresDeviceKeyRepository {
 
   async revoke(command: RevokeDeviceKeyCommand): Promise<RevokeDeviceKeyResult> {
     return this.db.transaction(async (tx) => {
-      const revoked = await tx.query("UPDATE device_keys SET revoked_at=$2 WHERE id=$1 AND revoked_at IS NULL RETURNING user_id", [command.id, command.now]);
+      const revoked = await tx.query("UPDATE device_keys SET revoked_at=$2 WHERE id=$1 AND kind='device' AND revoked_at IS NULL RETURNING user_id", [command.id, command.now]);
       if (revoked.rowCount) {
         await insertAuditEvents(tx, [{
           correlationId: command.context.correlationId, actorUserId: null, action: "device_key.revoked",
@@ -44,7 +44,7 @@ export class PostgresDeviceKeyRepository {
         }]);
         return "revoked" as const;
       }
-      const existing = await tx.query("SELECT 1 FROM device_keys WHERE id=$1", [command.id]);
+      const existing = await tx.query("SELECT 1 FROM device_keys WHERE id=$1 AND kind='device'", [command.id]);
       return existing.rowCount ? ("already_revoked" as const) : ("not_found" as const);
     });
   }
@@ -54,7 +54,7 @@ export class PostgresDeviceKeyRepository {
     const result = await this.db.query<{ id: string; user_id: string; permission: DevicePermission }>(
       `UPDATE device_keys AS dk SET last_used_at=$2
          FROM users u
-        WHERE dk.key_hash=$1 AND dk.revoked_at IS NULL AND u.id=dk.user_id AND u.status='active'
+        WHERE dk.key_hash=$1 AND dk.kind='device' AND dk.revoked_at IS NULL AND u.id=dk.user_id AND u.status='active'
         RETURNING id, user_id, permission`,
       [input.keyHash, input.now],
     );

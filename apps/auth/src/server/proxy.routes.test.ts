@@ -114,6 +114,12 @@ async function startProxyServer(input: {
           async executeSharedRead() {
             await input.authorizeShared?.();
           },
+          async executeAccessKey() {},
+        },
+        accessKeys: {
+          async execute() {
+            throw new AuthenticationFailedError("no access key in this suite");
+          },
         },
         shareLinks: {
           async execute(token) {

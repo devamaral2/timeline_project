@@ -63,6 +63,16 @@ export class AuthorizationService {
     }
   }
 
+  /**
+   * O pedido com chave de acesso (ADR 0060): nao ha sessao, e a chave age sempre como a dona. Vale o que o papel dela pode
+   * agora.
+   */
+  async executeAccessKey(input: Omit<AccessRequest, "sessionId" | "targetUserId">): Promise<void> {
+    const user = await this.users.findById(input.userId);
+    if (!user || !canSignIn(user)) throw new AuthenticationFailedError("user not active");
+    assertAllowed(await this.rbac.resolvedAccessOf(input.userId), input);
+  }
+
   async execute(input: AccessRequest): Promise<{ userId: string; sessionId: string; email: string; name: string }> {
     const [session, user] = await Promise.all([
       this.sessions.findActiveSession({ sessionId: input.sessionId, userId: input.userId }),
@@ -70,32 +80,39 @@ export class AuthorizationService {
     ]);
     if (!session || !user || !canSignIn(user)) throw new AuthenticationFailedError("session or user not active");
 
-    const access = await this.rbac.resolvedAccessOf(input.userId);
-    const targetUserId = input.targetUserId ?? input.userId;
-    const crossUser = targetUserId !== input.userId;
-    const superAdmin = coversSuperAdmin(access);
-    const roleKeys = access.roleKeys;
-    const isWriter = (roleKeys.includes("member") || roleKeys.includes("admin")) && !access.denies.includes("*:manage");
-    const isReader = (isWriter || roleKeys.includes("viewer")) && !access.denies.includes("*:manage");
-    const canManageResource = (input.resource === "task" || input.resource === "tag") &&
-      isAllowed(access, input.resource, "manage");
-
-    if (crossUser && !superAdmin && !canManageResource) throw new AccessDeniedError("target user not authorized");
-
-    if (input.resource === "task" || input.resource === "tag") {
-      if ((input.action !== "read" && !isWriter) || input.action === "execute" || !isAllowed(access, input.resource, input.action)) {
-        throw new AccessDeniedError("action not authorized");
-      }
-    } else {
-      // A leitura do agente devolve cartoes de tarefa e artefatos: quem nao pode ler tarefa nao a le por la.
-      if (input.resource === "agent" && input.action === "read" && !isAllowed(access, "task", "read")) {
-        throw new AccessDeniedError("action not authorized");
-      }
-      if (input.action === "read" ? !isReader : !isWriter) {
-        throw new AccessDeniedError("action not authorized");
-      }
-    }
+    assertAllowed(await this.rbac.resolvedAccessOf(input.userId), input);
 
     return { userId: user.id, sessionId: session.id, email: user.email, name: user.name };
+  }
+}
+
+/** O que o papel da pessoa deixa fazer com o recurso, sobre os dados dela ou de outra. */
+function assertAllowed(
+  access: Awaited<ReturnType<PostgresRbacRepository["resolvedAccessOf"]>>,
+  input: Pick<AccessRequest, "userId" | "targetUserId" | "resource" | "action">,
+): void {
+  const targetUserId = input.targetUserId ?? input.userId;
+  const crossUser = targetUserId !== input.userId;
+  const superAdmin = coversSuperAdmin(access);
+  const roleKeys = access.roleKeys;
+  const isWriter = (roleKeys.includes("member") || roleKeys.includes("admin")) && !access.denies.includes("*:manage");
+  const isReader = (isWriter || roleKeys.includes("viewer")) && !access.denies.includes("*:manage");
+  const canManageResource = (input.resource === "task" || input.resource === "tag") &&
+    isAllowed(access, input.resource, "manage");
+
+  if (crossUser && !superAdmin && !canManageResource) throw new AccessDeniedError("target user not authorized");
+
+  if (input.resource === "task" || input.resource === "tag") {
+    if ((input.action !== "read" && !isWriter) || input.action === "execute" || !isAllowed(access, input.resource, input.action)) {
+      throw new AccessDeniedError("action not authorized");
+    }
+  } else {
+    // A leitura do agente devolve cartoes de tarefa e artefatos: quem nao pode ler tarefa nao a le por la.
+    if (input.resource === "agent" && input.action === "read" && !isAllowed(access, "task", "read")) {
+      throw new AccessDeniedError("action not authorized");
+    }
+    if (input.action === "read" ? !isReader : !isWriter) {
+      throw new AccessDeniedError("action not authorized");
+    }
   }
 }

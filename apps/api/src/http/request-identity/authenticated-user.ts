@@ -1,7 +1,14 @@
+import type { Credential } from "@repo/contracts/access-key";
+
 /** Identidade validada pelo gateway de autenticação antes de chegar à API. */
 export interface AuthenticatedUser {
   userId: string;
   sessionId?: string;
+  /**
+   * Com que credencial a pessoa entrou, como o auth disse (ADR 0060). Uma rota que so aceita sessao compara com `session`;
+   * ausente, e um chamador interno que nao passou pelo auth.
+   */
+  credential?: Credential;
   /** Só a chave de dispositivo do serviço local traz permissões; uma sessão comum não. */
   permissions?: readonly string[];
   /** Visitante com o link da agenda: `userId` e o dono do link, e so vale leitura (ADR 0027). */

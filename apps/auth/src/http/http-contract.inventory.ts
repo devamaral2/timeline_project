@@ -86,11 +86,16 @@ export const AUTH_HTTP_OPERATIONS: readonly AuthOperation[] = Object.freeze([
   { method: "DELETE", path: "/auth/share-link", authentication: "bearer", success: empty(204), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Revoga o link da agenda." },
   { method: "POST", path: "/auth/share-link/resolve", authentication: "none", success: json(200, "ShareLinkOwner"), headers: CORRELATION, documented: true, withoutCredential: 400, summary: "Diz de quem é o segredo de um link da agenda." },
 
+  // Chaves de acesso (ADR 0060): só com sessão; a própria chave não abre nenhuma destas.
+  { method: "GET", path: "/auth/access-keys", authentication: "bearer", success: json(200, "AccessKeys"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Lista as chaves de acesso da pessoa." },
+  { method: "POST", path: "/auth/access-keys", authentication: "bearer", success: json(201, "CreatedAccessKey"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Cria uma chave de acesso e a mostra uma única vez." },
+  { method: "DELETE", path: "/auth/access-keys/{keyId}", authentication: "bearer", success: empty(204), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Revoga uma chave de acesso da pessoa." },
+
   // Administração.
   { method: "POST", path: "/auth/admin/invites", authentication: "bearer-super-admin", success: json(201, "CreatedInvite"), headers: CORRELATION, documented: true, withoutCredential: 401, summary: "Cria convite com papéis e permissões diretas." },
 
   // Proxy Auth -> API.
-  { method: "ALL", path: "/api/*", authentication: "bearer", success: { status: 200, body: { kind: "passthrough" } }, headers: CORRELATION, documented: false, withoutCredential: 401, summary: "Autoriza por recurso/ação e repassa para a API com a identidade validada." },
+  { method: "ALL", path: "/api/*", authentication: "bearer", success: { status: 200, body: { kind: "passthrough" } }, headers: CORRELATION, documented: false, withoutCredential: 401, summary: "Autoriza por recurso/ação e repassa para a API com a identidade validada; a chave de acesso só entra na lista fechada de rotas (ADR 0060)." },
   { method: "ALL", path: "/api/transcription-worker/*", authentication: "device-key", success: { status: 200, body: { kind: "passthrough" } }, headers: CORRELATION, documented: false, withoutCredential: 401, summary: "Porta exclusiva da chave de dispositivo; repassa dono e permissão de transcrição." },
 ]);
 
