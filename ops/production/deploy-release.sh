@@ -7,8 +7,6 @@ source /opt/braid/env.sh
 ROOT=/opt/braid/src
 cd "$ROOT"
 test "$(git rev-parse HEAD)" = "$SHA"
-test -n "${OP_ENVIRONMENT_ID:-}" || { echo "OP_ENVIRONMENT_ID ausente" >&2; exit 1; }
-test -r /opt/braid/private/onepassword-token || { echo "Token do 1Password ausente" >&2; exit 1; }
 
 # Só gira o registro quando a release pedida é outra: o retry da mesma release (ex.: um passo depois do
 # release.env falhou) copiaria a atual para "anterior" e a limpeza apagaria as imagens da que serve de rollback.
@@ -24,7 +22,8 @@ bash ops/production/check-auth-schema.sh "$ROOT"
 # Só reconstrói o serviço cujas entradas mudaram (ops/production/service-changes.sh). O que não mudou reaproveita a
 # imagem que já roda no cluster, e o manifesto continua apontando para ela: o pod não é recriado. Na dúvida (sem imagem
 # no Docker ou no k3s, commit base fora do clone, serviço novo) constrói. `/opt/braid/force-rebuild` com nomes de
-# serviços (ou `all`) força a construção deles nesta release: o web lê valores do 1Password em build time.
+# serviços (ou `all`) força a construção deles nesta release. Nada aqui acessa o 1Password: as imagens não levam
+# segredo, e o que não é segredo vem dos manifests e dos Dockerfiles versionados.
 source ops/production/service-changes.sh
 FORCE=" $(cat /opt/braid/force-rebuild 2>/dev/null | tr ',\n' '  ' || true) "
 K3S_IMAGES=$(k3s ctr -n k8s.io images list -q 2>/dev/null || true)
@@ -51,21 +50,6 @@ running_tag() {
   grep -qE "(^|/)braid-$1:$tag\$" <<<"$K3S_IMAGES" || return 0
   echo "$tag"
 }
-# O web le o 1Password em build time, no estagio `builder`: ele roda em TODO build (BUILD_NONCE novo invalida o cache do
-# passo), enquanto base, pruner e deps seguem em cache. O hash do turbo inclui BACKEND_URL, AUTH_SERVICE_URL e NODE_ENV
-# (globalEnv do turbo.json): um valor novo no Environment e um miss do turbo dentro desse passo, nunca um build velho
-# servido do cache. Nao use --no-cache-filter: o BuildKit entrega um cache mount vazio a um passo sem cache.
-build_image() {
-  case "$1" in
-    web)
-      docker build \
-        --build-arg "BUILD_NONCE=$(date +%s%N)" \
-        --build-arg "OP_ENVIRONMENT_ID=$OP_ENVIRONMENT_ID" \
-        --secret id=onepassword-token,src=/opt/braid/private/onepassword-token \
-        -f apps/web/Dockerfile -t "braid-web:$SHA" . ;;
-    *) docker build -f "apps/$1/Dockerfile" -t "braid-$1:$SHA" . ;;
-  esac
-}
 for svc in "${SERVICES[@]}"; do
   BASE=$(running_tag "$svc")
   if [[ -n "$BASE" && "$FORCE" != *" all "* && "$FORCE" != *" $svc "* ]] && ! service_needs_build "$svc" "$BASE" "$SHA"; then
@@ -75,7 +59,7 @@ for svc in "${SERVICES[@]}"; do
     TAG[$svc]=$BASE
   else
     echo "Imagem $svc: construindo."
-    build_image "$svc"
+    docker build -f "apps/$svc/Dockerfile" -t "braid-$svc:$SHA" .
     TAG[$svc]=$SHA
   fi
 done
@@ -92,7 +76,8 @@ k3s ctr images list | grep -F "$SHA"
 
 SED_ARGS=()
 for svc in "${SERVICES[@]}"; do SED_ARGS+=(-e "s|braid-$svc:REPLACE_SHA|braid-$svc:${TAG[$svc]}|"); done
-sed "${SED_ARGS[@]}" -e "s/REPLACE_SHA/$SHA/g" ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
+# O dominio da instalacao monta o endereco publico do web (AUTH_WEB_APP_URL), como nos Ingress abaixo.
+sed "${SED_ARGS[@]}" -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
 # A politica de rede do MCP mudou de nome (so a API chega la). O `apply` nao apaga o objeto antigo: sem esta linha ele
 # ficaria no cluster para sempre. Idempotente: depois da primeira release nao ha mais nada a apagar.

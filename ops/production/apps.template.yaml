@@ -64,6 +64,12 @@ spec:
             capabilities: {drop: [ALL]}
             seccompProfile: {type: RuntimeDefault}
           env:
+            # O que nao e segredo vem daqui, nunca do 1Password. As portas sao explicitas tambem porque o Kubernetes injeta
+            # `API_PORT=tcp://...` (o Service `api`): so o valor do manifesto o substitui.
+            - {name: NODE_ENV, value: production}
+            - {name: API_HOST, value: "0.0.0.0"}
+            - {name: API_PORT, value: "3001"}
+            - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
             # Modo Claude do chat (ADR 0019): as ferramentas da agenda passam pelo MCP interno.
             - {name: MCP_URL, value: http://mcp.braid.svc.cluster.local:3003/mcp}
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
@@ -112,9 +118,9 @@ spec:
             # execucao pelo nome derivado do id dele neste namespace, e assina o token do coder com o segredo daquele box (derivado do
             # AGENT_BOX_MASTER_SECRET, scope worker-runtime). Sem o box no ar o coder roda como researcher (role.applied: box_unavailable).
             - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
-            # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY vem do 1Password (scope worker-runtime);
+            # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY e o FREE_MODEL vem do 1Password
+            # (scope worker-runtime; sem FREE_MODEL vale o padrao do codigo);
             # sem ela o conteudo de fora (web, MCPs externos, navegador e arquivos do box, Gmail) nao chega ao agente.
-            - {name: FREE_MODEL, value: "~deepseek/deepseek-flash-latest"}
             # Sem efeito desde #447 (a variavel nao e mais lida).
             - {name: AGENT_INJECTION_GUARD, value: required}
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
@@ -204,8 +210,8 @@ spec:
             - {name: AUTH_HOST, value: "0.0.0.0"}
             - {name: NODE_ENV, value: production}
             - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
-          # Sem envFrom do onepassword-loader: o web so le valores do 1Password em build time e o CMD e `node apps/web/server.js`;
-          # o pod voltado a internet nao recebe o token que abre o Environment inteiro.
+          # Sem envFrom do onepassword-loader: o web nao tem segredo (nem em build) e o pod voltado a internet nao recebe o
+          # token que abre o Environment inteiro. BACKEND_URL e AUTH_SERVICE_URL do build estao no apps/web/Dockerfile.
           ports:
             - {containerPort: 3000}
           startupProbe:
@@ -268,6 +274,17 @@ spec:
             capabilities: {drop: [ALL]}
             seccompProfile: {type: RuntimeDefault}
           env:
+            - {name: NODE_ENV, value: production}
+            - {name: AUTH_HOST, value: "0.0.0.0"}
+            - {name: AUTH_PORT, value: "3002"}
+            - {name: API_SERVICE_URL, value: http://api.braid.svc.cluster.local:3001}
+            # O endereco publico do web: o deploy troca REPLACE_DOMAIN pelo dominio da instalacao, como nos Ingress.
+            - {name: AUTH_WEB_APP_URL, value: https://web.REPLACE_DOMAIN}
+            # Limites do login por senha.
+            - {name: AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS, value: "2000"}
+            - {name: AUTH_PASSWORD_EMAIL_LIMIT, value: "5"}
+            - {name: AUTH_PASSWORD_IP_LIMIT, value: "30"}
+            - {name: AUTH_PASSWORD_WINDOW_SECONDS, value: "900"}
             - {name: AUTH_DATABASE_PATH, value: /data/auth.sqlite}
             # O pedido do box de cada usuario novo (ADR 0057) vai ao controlador dos boxes, com o BOX_CONTROLLER_TOKEN (scope
             # auth-runtime). Sem o token, os pedidos ficam guardados no banco do auth ate o controlador existir.
@@ -344,6 +361,11 @@ spec:
             allowPrivilegeEscalation: false
             capabilities: {drop: [ALL]}
             seccompProfile: {type: RuntimeDefault}
+          env:
+            - {name: NODE_ENV, value: production}
+            - {name: MCP_HOST, value: "0.0.0.0"}
+            - {name: MCP_PORT, value: "3003"}
+            - {name: API_SERVICE_URL, value: http://api.braid.svc.cluster.local:3001}
           envFrom:
             - secretRef: {name: onepassword-loader}
           ports:

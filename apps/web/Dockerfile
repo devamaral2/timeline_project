@@ -2,22 +2,16 @@
 
 # Imagem do frontend (Next.js).
 #
-#   docker build -f apps/web/Dockerfile -t timeline-web \
-#     --build-arg "BUILD_NONCE=$(date +%s%N)" --build-arg "OP_ENVIRONMENT_ID=<id do Environment>" \
-#     --secret id=onepassword-token,env=OP_SERVICE_ACCOUNT_TOKEN .
+#   docker build -f apps/web/Dockerfile -t timeline-web .
 #
-# O web e o unico dos quatro que precisa de segredo em BUILD time, e nao em
-# runtime. Dois motivos, os dois estruturais do Next:
+# O build nao precisa de segredo nem de 1Password: so de valores versionados, que sao os ARG do estagio `builder`.
+# Eles precisam existir em BUILD time porque:
 #
 # 1. NEXT_PUBLIC_* e inlined no bundle pelo next build. Passar essas variaveis
 #    no `docker run` nao tem efeito nenhum: o valor ja foi congelado.
 # 2. rewrites() e avaliado durante o build e serializado no routes-manifest,
-#    entao BACKEND_URL tambem e decidido aqui. Em compose isso quer dizer o
-#    nome do servico do gateway (http://auth:3002), nao 127.0.0.1.
-#
-# Por isso o .env entra como secret do BuildKit, montado so durante o RUN do
-# build: ele nao vira camada e nao aparece em `docker history`. Nunca use ARG
-# nem ENV para isso — ARG fica gravado no metadado da imagem.
+#    entao BACKEND_URL tambem e decidido aqui: o Service do gateway (o auth), nunca
+#    127.0.0.1. Para outro arranjo, passe --build-arg.
 #
 # Base fixada por digest (indice multi-arquitetura): a mesma nos quatro Dockerfiles, conferida por
 # ops/production/dockerfiles.test.mjs. Para atualizar: docker buildx imagetools inspect node:24-bookworm-slim
@@ -50,11 +44,12 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile
 
 # --- builder ---------------------------------------------------------------
-# Este e o estagio que le o 1Password, entao o passo de build abaixo roda em TODO build: o BUILD_NONCE (obrigatorio, muda a
-# cada build) entra no ambiente do RUN e invalida o cache dele, enquanto base, pruner e deps seguem em cache. Nao use
-# --no-cache-filter aqui: o BuildKit entrega um cache mount vazio a um passo sem cache, e o turbo nunca acertaria.
 FROM deps AS builder
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV NODE_ENV=production
+# O gateway (o Service do auth), o mesmo AUTH_SERVICE_URL do manifesto do web (ops/production/manifests.test.mjs).
+ARG BACKEND_URL=http://auth.braid.svc.cluster.local:3002
+ARG AUTH_SERVICE_URL=http://auth.braid.svc.cluster.local:3002
 COPY --from=pruner /app/out/full/ ./
 
 # turbo prune NAO copia o que esta em globalDependencies do turbo.json, e todo
@@ -63,23 +58,12 @@ COPY --from=pruner /app/out/full/ ./
 # os .d.ts das dependencias — o build morre dentro do ulid, num erro que nao
 # tem nada a ver com o codigo daqui.
 COPY --from=pruner /app/tsconfig.base.json ./
-COPY --from=pruner /app/scripts/onepassword ./scripts/onepassword
-COPY --from=pruner /app/.env.example ./.env.example
-ARG OP_ENVIRONMENT_ID
-ARG BUILD_NONCE
 
-# O token e montado como secret temporario do BuildKit. O carregador resolve as
-# variaveis antes do next build, sem gravar um .env na imagem.
 # Os caches de turbo (compartilhado pelas quatro imagens) e do Next ficam fora da camada. O hash do turbo inclui
-# BACKEND_URL, AUTH_SERVICE_URL e NODE_ENV (globalEnv do turbo.json): um valor novo do 1Password e um miss aqui dentro.
+# BACKEND_URL, AUTH_SERVICE_URL e NODE_ENV (globalEnv do turbo.json): um valor novo e um miss aqui dentro.
 RUN --mount=type=cache,id=turbo,target=/app/.turbo/cache \
     --mount=type=cache,id=next-cache,target=/app/apps/web/.next/cache \
-    --mount=type=secret,id=onepassword-token,target=/run/secrets/onepassword-token \
-    test -n "${BUILD_NONCE:?BUILD_NONCE must be supplied as a build argument (a value that changes on every build)}" && \
-    OP_SERVICE_ACCOUNT_TOKEN="$(cat /run/secrets/onepassword-token)" \
-    OP_ENVIRONMENT_ID="${OP_ENVIRONMENT_ID:?OP_ENVIRONMENT_ID must be supplied as a build argument}" \
-    ONEPASSWORD_SCOPE=web-build \
-    node scripts/onepassword/exec.mjs /app/node_modules/.bin/turbo run build --filter=@repo/web
+    pnpm turbo run build --filter=@repo/web
 
 # --- runner ----------------------------------------------------------------
 FROM ${NODE_IMAGE} AS runner

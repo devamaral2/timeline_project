@@ -50,7 +50,7 @@ describe("o pod da API", () => {
   });
 
   test("cada container pede so o que o proprio codigo usa", () => {
-    for (const name of ["BRAID_MCP_URL", "AGENT_BOX_NAMESPACE", "FREE_MODEL", "AGENT_INJECTION_GUARD", "WORKER_ALIVE_FILE"]) {
+    for (const name of ["BRAID_MCP_URL", "AGENT_BOX_NAMESPACE", "AGENT_INJECTION_GUARD", "WORKER_ALIVE_FILE"]) {
       assert.ok(worker.env[name], `o worker sem ${name}`);
       assert.equal(api.env[name], undefined, `a API com ${name}`);
     }

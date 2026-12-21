@@ -10,8 +10,6 @@ const kek = randomBytes(32).toString("base64url");
 const base = (overrides: EnvSource = {}): EnvSource => ({
   NODE_ENV: "test",
   AUTH_DATABASE_PATH: "/tmp/auth-env-test.sqlite",
-  AUTH_ISSUER: "https://auth.example.test",
-  AUTH_PUBLIC_URL: "https://auth.example.test",
   AUTH_WEB_APP_URL: "https://web.example.test",
   AUTH_KEY_ENCRYPTION_KEY: kek,
   AUTH_INTERNAL_SERVICE_KEY: "test-internal-service-key-32-bytes",
@@ -74,7 +72,6 @@ describe("auth environment", () => {
     const env = getRuntimeEnv(base());
     expect(env.host).toBe("127.0.0.1");
     expect(env.port).toBe(3002);
-    expect(env.audience).toBe("timeline-api");
     expect(env).not.toHaveProperty("otpProvider");
     expect(env).not.toHaveProperty("smtp");
     expect(env).not.toHaveProperty("mfaSuspended");
@@ -82,6 +79,13 @@ describe("auth environment", () => {
       passwordEmail: { attempts: 5, windowSeconds: 900 },
       passwordIp: { attempts: 30, windowSeconds: 900 },
     });
+  });
+
+  it("signs and checks tokens with constants: no address and no variable changes the issuer or the audience", () => {
+    for (const env of [getRuntimeEnv(base()), getRuntimeEnv(base({ AUTH_ISSUER: "https://x.test", AUTH_AUDIENCE: "x", AUTH_WEB_APP_URL: "http://localhost:3100" }))]) {
+      expect(env.issuer).toBe("braid-auth");
+      expect(env.audience).toBe("braid-api");
+    }
   });
 
   it("accepts only a canonical 32-byte base64url KEK", () => {

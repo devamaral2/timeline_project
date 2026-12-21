@@ -4,7 +4,7 @@ const TOKEN_ENV = "OP_SERVICE_ACCOUNT_TOKEN";
 
 /**
  * Ambiente do processo filho do carregador. Com `ONEPASSWORD_SCOPE` (os contratos de runtime e de build: api, auth, mcp,
- * web-build, transcriber) o filho ja recebeu o que o scope pede, e o token da Service Account, que abre o Environment
+ * transcriber) o filho ja recebeu o que o scope pede, e o token da Service Account, que abre o Environment
  * inteiro, nao e dele: ficaria no ambiente do app, do `next build` e de cada script de dependencia. Sem scope (`pnpm dev`,
  * `pnpm secrets:exec`) o token continua: carregadores aninhados (apps/mcp/scripts/dev.mjs, scripts/pipeline) precisam dele.
  *

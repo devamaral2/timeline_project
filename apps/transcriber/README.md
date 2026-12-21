@@ -152,7 +152,7 @@ A saída traz `key=bdk_…` uma única vez. No Environment do 1Password, crie:
 | Variável | Valor |
 | --- | --- |
 | `TRANSCRIBER_DEVICE_KEY` | a chave `bdk_…` |
-| `TRANSCRIBER_API_URL` | o endereço público do gateway (o `AUTH_PUBLIC_URL`, ex.: `https://auth.seudominio`) |
+| `TRANSCRIBER_API_URL` | o endereço público do gateway (o host `auth.` do seu domínio, ex.: `https://auth.seudominio`) |
 | `HF_TOKEN` | o token do Hugging Face (pyannote) |
 
 O serviço lê isso pelo carregador do projeto, no escopo `transcriber-runtime` (`scripts/onepassword/loader.mjs`),

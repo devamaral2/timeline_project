@@ -30,8 +30,6 @@ describe("o worker pede o token por execucao ao auth", () => {
     const env = getRuntimeEnv({
       NODE_ENV: "test",
       AUTH_DATABASE_PATH: join(directory, "auth.sqlite"),
-      AUTH_ISSUER: "https://auth.example.test",
-      AUTH_PUBLIC_URL: "https://auth.example.test",
       AUTH_WEB_APP_URL: "https://web.example.test",
       AUTH_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
     });

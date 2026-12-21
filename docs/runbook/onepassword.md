@@ -15,11 +15,23 @@ pnpm secrets:check
 ```
 
 O loader usa `.env.example` como contrato completo no modo padrão. Só segredo precisa
-estar no Environment de desenvolvimento: endereços, portas, `NODE_ENV` e limites de senha
-usam o valor do próprio `.env.example` quando não estão lá. Um segredo fica vazio no
-`.env.example` e, se faltar no Environment, o loader para e diz qual é. Com
-`ONEPASSWORD_SCOPE` (produção) esses valores locais nunca são usados. Os overrides locais
-permitidos ficam em `.env.local`, que não entra no Git.
+estar no Environment de desenvolvimento. Endereços, portas, `NODE_ENV` e limites de senha
+**nunca** vêm do 1Password, mesmo que ainda estejam lá: vêm do `.env.example` e, numa
+worktree, do `.env.local`, que não entra no Git. Um segredo fica vazio no `.env.example`
+e, se faltar no Environment, o loader para e diz qual é.
+
+## A lista fechada
+
+`scripts/onepassword/environments.mjs` é o único lugar que diz o que cada Environment tem
+(`auth_prod`, `auth_dev`, `worker_prod`, `worker_dev`, `transcriber_prod`, `pipeline_prod`),
+quais variáveis ainda estão em uso e saem depois (com a issue que as tira) e quais são
+configuração versionada. O loader lê do 1Password só os nomes das duas primeiras listas e
+ignora o resto. Acrescentar uma variável é acrescentá-la ali e no teste
+(`environments.test.mjs`).
+
+Com `ONEPASSWORD_SCOPE` (produção, e o MCP e o transcritor no computador), o que o processo
+já recebeu vence: o valor do manifesto nunca é trocado pelo Environment nem por um valor
+local do loader.
 
 ## Ambiente de produção
 
@@ -27,20 +39,21 @@ Crie um Environment chamado, por exemplo, `timeline-production` e uma Service
 Account somente leitura para ele. Preencha os valores com as credenciais geradas
 no [runbook de deploy k3s](./deploy-k3s.md), sem reutilizar senhas locais.
 
-Os scopes de produção são:
+Os scopes de produção são (só segredo e o que ainda está em transição; o resto está nos
+manifests de `ops/production`):
 
 - `api-runtime` (o container `api`): `AUTH_INTERNAL_SERVICE_KEY` (o banco é um arquivo SQLite no volume do pod, sem
   segredo; ADR 0024). Opcionais: as chaves dos provedores do modo modelo (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`,
-  `OPENAI_API_KEY`), `MCP_URL`, `MCP_TOKEN`, `MCP_OWNER_USER_ID`, `AGENT_CONFIG_OWNER_USER_ID` e `COMPOSIO_API_KEY`.
+  `OPENAI_API_KEY`), `MCP_TOKEN`, `MCP_OWNER_USER_ID`, `AGENT_CONFIG_OWNER_USER_ID` e `COMPOSIO_API_KEY`.
 - `worker-runtime` (o container `worker`, [ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)): nenhuma
   obrigatória. As opcionais estão abaixo, em "As chaves do agente geral".
-- `auth-runtime`: `NODE_ENV`, `AUTH_DATABASE_URL`, `AUTH_ISSUER`,
-  `AUTH_PUBLIC_URL`, `AUTH_WEB_APP_URL`, `AUTH_KEY_ENCRYPTION_KEY`,
-  `AUTH_AUDIENCE`, `API_SERVICE_URL`, a chave interna e os limites de senha.
-- `web-build`: `BACKEND_URL=http://auth.braid.svc.cluster.local:3002` (o gateway, nunca a API) e
-  `AUTH_SERVICE_URL=http://auth.braid.svc.cluster.local:3002`.
-- `mcp-runtime`: `MCP_TOKEN`, `AUTH_INTERNAL_SERVICE_KEY`, `MCP_OWNER_USER_ID` e,
-  em produção, `API_SERVICE_URL=http://api.braid.svc.cluster.local:3001`. Opcional:
+- `auth-runtime`: `AUTH_KEY_ENCRYPTION_KEY` e `AUTH_INTERNAL_SERVICE_KEY`.
+
+A imagem do web não tem scope: é construída só com valores versionados
+(`apps/web/Dockerfile`), sem token e sem id de Environment. O emissor e o público do token
+de acesso são constantes do auth (`braid-auth` e `braid-api`).
+
+- `mcp-runtime`: `MCP_TOKEN`, `AUTH_INTERNAL_SERVICE_KEY` e `MCP_OWNER_USER_ID`. Opcional:
   `AGENT_RUN_TOKEN_SECRET` (32+ caracteres, o mesmo valor do worker): com ele o MCP
   também serve as execuções do agente geral do worker (ADR 0053), agindo como o usuário do
   token de cada execução; sem ele, só o `MCP_TOKEN` do dono entra.
@@ -74,7 +87,7 @@ Os scopes de produção são:
   [o runbook do pipeline local](./pipeline-local.md#relato-do-deploy-ao-braid).
 
 Não adicione ao ambiente de produção `AUTH_TEST_DATABASE_URL`, `ADMIN_PASSWORD`,
-portas locais ou o IP privado usado pelo mobile. O mobile continua fora do
+endereços, portas ou o IP privado usado pelo mobile. O mobile continua fora do
 deploy k3s.
 
 Na VPS, salve o token em arquivo root-only e crie o Secret usado pelos pods:
@@ -111,8 +124,9 @@ usuário ainda consegue lê-lo em `/proc/<pid>/environ`. A medida evita o vazame
 executa código no container. Sem scope (`pnpm dev`, `pnpm secrets:exec`) o token continua
 no filho, porque os carregadores aninhados precisam dele.
 
-O Deployment do web não tem `envFrom` do Secret `onepassword-loader`: ele só lê valores em
-build time, então o pod não recebe o token de forma nenhuma.
+O Deployment do web não tem `envFrom` do Secret `onepassword-loader`: o web não tem
+segredo, nem em build nem em execução. O deploy (`ops/production/deploy-release.sh`) também
+não acessa o 1Password: só os pods, ao subir.
 
 Depois de alterar uma variável do Environment, reinicie somente os serviços
 afetados. Depois de rotacionar o token da Service Account, atualize o arquivo,
