@@ -13,8 +13,8 @@
 #
 # O acesso e só de leitura e só ao Environment transcriber_prod (a chave de dispositivo e o HF_TOKEN). Revogar:
 #   - o acesso: apague a Service Account de transcriber_prod no 1Password;
-#   - a chave: `pnpm --filter @repo/auth run device-key -- revoke --id <keyId>` no auth de produção (vale no pedido
-#     seguinte).
+#   - a chave, na VPS (vale no pedido seguinte):
+#     kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js revoke --id <keyId>
 # Nenhum dos dois para o pipeline, que tem o próprio acesso (PIPELINE_OP_…) e a própria chave.
 # Sem o arquivo, sem resposta do 1Password ou sem a chave, o serviço sobe, avisa e atende só as worktrees.
 #

@@ -219,14 +219,14 @@ test("a worktree ligada e a que tem o `.git` em arquivo", () => {
 });
 
 test("a chave do 1Password liga a producao no endereco versionado, sem endereco no Environment", async () => {
-  assert.equal(productionGatewayUrl(), "https://api.braidapp.site");
+  assert.equal(productionGatewayUrl(), "https://auth.braidapp.site");
   const target = await resolveReportTarget({
     linkedWorktree: false,
     env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_pipeline", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: () => assert.fail("nao devia avisar"),
     loadEnvironment: async () => ({ env: { DEPLOY_REPORT_DEVICE_KEY: KEY }, environment: "pipeline_prod" }),
   });
-  assert.deepEqual(target, { url: "https://api.braidapp.site", key: KEY, secrets: [KEY] });
+  assert.deepEqual(target, { url: "https://auth.braidapp.site", key: KEY, secrets: [KEY] });
 });
 
 test("o ambiente resolve sem consultar o 1Password", async () => {

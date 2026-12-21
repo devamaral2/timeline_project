@@ -349,9 +349,12 @@ curl -sS -D - -o /dev/null -X POST https://auth.SEUDOMINIO/api/transcription-wor
 | Resposta | Significado |
 | --- | --- |
 | `401`, corpo vazio (`content-length: 0`) e cabeçalho `x-correlation-id` | A recusa é do gateway. **Este host serve.** |
-| `302` para `cloudflareaccess.com`, ou `403` com HTML | Cloudflare Access no caminho. Teste `api.SEUDOMINIO` e revise a regra do Access |
+| `302` para `cloudflareaccess.com`, ou `403` com HTML | Cloudflare Access no caminho. Revise a regra do Access |
 | `404` | A rota não existe nesta versão: o deploy não é o do A1 |
 | `000` ou erro de DNS/TLS | Host errado ou túnel fora do ar |
+
+Em 2026-12-21, `auth.braidapp.site` deu essa resposta nas rotas do transcritor e do relato de deploy. `api.braidapp.site`
+**não**: respondeu `401` com corpo JSON e sem `x-correlation-id`, e o `/openapi.json` dele é o da API, não o do auth.
 
 ### 2.3 Fase B: no 1Password (você)
 
@@ -478,7 +481,7 @@ Esperado: `600` e um tamanho maior que zero.
 ```
 
 Esperado no log: "subindo o serviço de transcrição", "yt-dlp atualizado" (ou o aviso do C3),
-"produção em https://api.braidapp.site" e "buscando pedidos, um por vez, a cada 30 s …", sem erro nas buscas
+"produção em https://auth.braidapp.site" e "buscando pedidos, um por vez, a cada 30 s …", sem erro nas buscas
 seguintes. Pare com `Ctrl+C`. Um `401` aqui é chave errada, revogada ou de outro ambiente.
 
 **C7. Instalar e ligar a unidade.**
@@ -546,7 +549,7 @@ cada 30 s, então o início pode demorar até meio minuto.
 | "[1Password] aviso: … o serviço sobe sem a chave de produção" | sem o `op.env`, acesso revogado ou 1Password sem resposta | refazer o C5 e `restart` |
 | "o par de transcriber_prod … usando o Environment antigo" | o `op.env` ainda tem o par antigo, ou não existe | fazer o C5 e `restart` |
 | `401` nas buscas | chave revogada ou de outro ambiente | emitir outra (A5) e trocar no `transcriber_prod` |
-| `302`/`403` com HTML nas buscas | Cloudflare Access no host | testar `https://api.SEUDOMINIO` (2.A6) e revisar a regra do Access |
+| `302`/`403` com HTML nas buscas | Cloudflare Access no host | repetir o teste sem chave (2.A6) e revisar a regra do Access |
 | Pedido parado em "na fila" | serviço parado, ou a chave é de outra conta que não a da extensão | `systemctl --user status`; conferir o e-mail do A5 |
 | Pedido `failed` logo após a entrega, com "a formatação do resultado falhou" | `ANTHROPIC_API_KEY` ausente ou inválida no worker | A3 e A4 |
 | Pedido `failed` em vídeo sem legenda | `whisper-cli` ausente ou modelo fora do caminho | C2 |

@@ -150,7 +150,7 @@ os dele ([runbook](../../docs/runbook/pipeline-local.md#relato-do-deploy-ao-brai
    `pnpm worktree:transcriber-key` (seção "Destinos").
 
    ```bash
-   pnpm --filter @repo/auth run device-key -- issue --email SEU_EMAIL --label "transcritor" --permission transcription:work
+   kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js issue --email SEU_EMAIL --label "transcritor" --permission transcription:work
    ```
 
    A saída traz `key=bdk_…` uma única vez, e um `keyId`, que não é segredo: anote-o para revogar. A chave só vale em
@@ -188,8 +188,8 @@ sem a chave e atende só as worktrees; depois de corrigir, `systemctl --user res
 
 **Revogar.** Cada um sozinho, sem parar o pipeline:
 
-- **a chave**, no Auth de produção: `pnpm --filter @repo/auth run device-key -- revoke --id <keyId>`. Vale no pedido
-  seguinte;
+- **a chave**, na VPS: `kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js revoke --id <keyId>`.
+  Vale no pedido seguinte;
 - **o acesso ao 1Password**: apague (ou troque o token d)a Service Account de `transcriber_prod`. Vale na próxima vez
   que o serviço subir; a chave que ele já leu continua valendo até ser revogada.
 

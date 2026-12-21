@@ -74,7 +74,7 @@ test("o relator do pipeline le so pipeline_prod, com o par dele, e vai ao endere
 
   assert.deepEqual(fake.reads, ["id-pipeline-xyz"]);
   assert.equal(target.key, "bdk_nova-pipeline");
-  assert.equal(target.url, "https://api.braidapp.site");
+  assert.equal(target.url, "https://auth.braidapp.site");
   assert.deepEqual(warnings, []);
 });
 
@@ -127,7 +127,7 @@ test("o par antigo continua aceito ate a troca, limitado a lista de cada servico
 
   const pipeline = await reportTarget(OLD, fake);
   assert.equal(pipeline.target.key, "bdk_antiga-pipeline");
-  assert.equal(pipeline.target.url, "https://api.braidapp.site");
+  assert.equal(pipeline.target.url, "https://auth.braidapp.site");
   assert.match(pipeline.warnings.join("\n"), /pipeline_prod.*usando o Environment antigo/);
   assert.doesNotMatch([...warnings, ...pipeline.warnings].join("\n"), NEVER_PRINTED);
 });

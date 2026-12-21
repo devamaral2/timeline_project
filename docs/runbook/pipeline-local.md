@@ -122,8 +122,8 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   5 minutos (dentro do lock do pipeline: uma API do Braid fora pode adiar o próximo deploy em até esse tempo) e então desiste com um aviso no log do serviço. O log de uma execução cujo texto a retenção já apagou também
   responde `410`.
 - **A chave.** Chave de dispositivo própria do pipeline, com a permissão `deploy:report`, que só abre
-  `/api/deploy-report/*`. Em produção:
-  `pnpm --filter @repo/auth run device-key -- issue --email EMAIL --label "pipeline" --permission deploy:report`,
+  `/api/deploy-report/*`. Em produção, na
+  VPS: `kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js issue --email EMAIL --label "pipeline" --permission deploy:report`,
   guardada no Environment `pipeline_prod` como `DEPLOY_REPORT_DEVICE_KEY`, a única variável dele. A presença da chave
   liga o relato; o endereço é o público do gateway, versionado em `scripts/production-gateway.json`. O pipeline lê a
   chave dentro do próprio processo, com prazo de 15 s: uma queda do 1Password só desliga o relato, com um aviso, nunca
@@ -144,8 +144,8 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   vale só no banco local do checkout e não serve em produção. Uma chave dada no ambiente exige o
   `DEPLOY_REPORT_API_URL` junto, e um pipeline rodado de dentro de uma worktree não lê a chave de produção nem envia a
   um endereço que não seja local.
-- **Revogar.** Sem parar o transcritor: a chave, no Auth de produção, com
-  `pnpm --filter @repo/auth run device-key -- revoke --id <keyId>` (o relato se desliga no `401` e o deploy segue); o
+- **Revogar.** Sem parar o transcritor: a chave, na VPS, com
+  `kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js revoke --id <keyId>` (o relato se desliga no `401` e o deploy segue); o
   acesso ao 1Password, apagando a Service Account de `pipeline_prod` (a execução seguinte avisa e segue sem relato).
 - **Sem a chave.** O pipeline roda como sempre, nada é enviado e o log do serviço traz um aviso com o nome da variável
   e o Environment.
