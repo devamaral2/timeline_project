@@ -11,7 +11,7 @@ export type {
   ChatOpenOptions, ChatOpenTarget,
 } from "./chat-types";
 export type { ChatFailureCode } from "./chat-failures";
-export { agentEndLabel, agentEndText, agentFailureText, endCode, startFailureCode } from "./chat-failures";
+export { agentEndLabel, agentEndText, agentFailureText, endCode, failedRequestText, startFailureCode, startFailureText } from "./chat-failures";
 
 interface UseAgentChatOptions {
   /** Sem usuario (sessao ainda nao respondeu, ou ninguem entrou) nada e enviado. */
@@ -84,6 +84,8 @@ export function useAgentChat({
     model: session.model,
     send,
     retry,
+    /** A mensagem que a recusa por dado sensivel devolveu (ela nao foi aceita): o campo a mostra de novo. */
+    refused: session.refused,
     cancel: following.cancel,
     startNewConversation,
   };

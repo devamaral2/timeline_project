@@ -97,6 +97,7 @@ import app.braid.mobile.domain.chat.start
 import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
 import app.braid.mobile.domain.request.appendTranscript
 import app.braid.mobile.domain.request.isModelCommand
+import app.braid.mobile.domain.request.restoreRefused
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.timeline.briefDate
 import app.braid.mobile.ui.agenda.freeDurationLabel
@@ -144,6 +145,7 @@ fun ChatOverlay(
         onRetry = chat::retry,
         onToggleReview = chat::toggleReview,
         onConsumeOpenTarget = chat::consumeOpenTarget,
+        onConsumeRefusedText = chat::consumeRefusedText,
         onNewConversation = chat::startNewConversation,
         onOpenOther = chat::openOther,
         onConversationModel = chat::showConversationModel,
@@ -200,6 +202,8 @@ fun ChatScreen(
     onToggleReview: (TaskSituation) -> Unit = {},
     /** A conversa cumpriu o pedido de turno e de foco (`state.openTarget`): a tela o tira, para o destaque e o foco valerem uma vez. */
     onConsumeOpenTarget: () -> Unit = {},
+    /** O texto recusado (`state.refusedText`) voltou ao campo. */
+    onConsumeRefusedText: () -> Unit = {},
     composerActions: @Composable RowScope.() -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -208,6 +212,11 @@ fun ChatScreen(
     var prompt by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(promptEdits) { promptEdits.collect { prompt = it.take(PROMPT_MAX_LENGTH) } }
     LaunchedEffect(prompt) { onDraft(prompt) }
+    LaunchedEffect(state.refusedText) {
+        val refused = state.refusedText ?: return@LaunchedEffect
+        prompt = restoreRefused(prompt, refused)
+        onConsumeRefusedText()
+    }
     // Enquanto o microfone está aberto o campo mostra o que já foi ouvido, depois do que estava escrito.
     val listening = state.voice.listening
     val shown = if (listening && state.voice.heard.isNotEmpty()) appendTranscript(prompt, state.voice.heard) else prompt

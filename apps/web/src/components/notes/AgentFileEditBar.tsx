@@ -8,7 +8,7 @@ import styles from "@/components/detail/entity-ai-edit-bar.module.css";
 import { useHermesDock } from "@/components/ui/hermes-flight";
 import { HermesGlyph } from "@/components/ui/hermes-glyph";
 import { HermesMark, type HermesState } from "@/components/ui/hermes-mark";
-import { agentEndLabel, agentEndText, agentFailureText, startFailureCode } from "@/lib/agent-chat/use-agent-chat";
+import { agentEndLabel, agentEndText, failedRequestText, startFailureText } from "@/lib/agent-chat/use-agent-chat";
 import { AgentFileNotFoundError, requestAgentFileEdit } from "@/lib/api/agent-files";
 import { operationId } from "@/lib/api/operation-id";
 import { getRequest } from "@/lib/api/requests";
@@ -53,6 +53,8 @@ export function AgentFileEditBar({ path, onDone, pollMs = AGENT_REQUEST_POLL_MS 
     onDoneRef.current = onDone;
   }, [onDone]);
   const notifiedId = useRef<string | null>(null);
+  // O campo esvazia quando a API aceita o pedido; a recusa do worker por dado sensivel o devolve para corrigir.
+  const sentText = useRef("");
 
   const open = followed !== null && isOpenRequest(followed.status);
   const finished = followed !== null && !open;
@@ -94,6 +96,7 @@ export function AgentFileEditBar({ path, onDone, pollMs = AGENT_REQUEST_POLL_MS 
   useEffect(() => {
     if (!followed || open || notifiedId.current === followed.id) return;
     notifiedId.current = followed.id;
+    if (followed.errorCode === "sensitive_data") setText((current) => current || sentText.current);
     onDoneRef.current();
   }, [followed, open]);
 
@@ -106,11 +109,12 @@ export function AgentFileEditBar({ path, onDone, pollMs = AGENT_REQUEST_POLL_MS 
     setLost(false);
     try {
       const accepted = await requestAgentFileEdit({ path, request: message, clientMessageId: operationId() });
+      sentText.current = message;
       setText("");
       setFollowed(accepted);
     } catch (failure) {
       if (failure instanceof AgentFileNotFoundError) setNotFound(true);
-      else setError(agentFailureText(startFailureCode(failure)));
+      else setError(startFailureText(failure));
     } finally {
       setSending(false);
     }
@@ -141,7 +145,7 @@ export function AgentFileEditBar({ path, onDone, pollMs = AGENT_REQUEST_POLL_MS 
   const failed = followed?.status === "failed";
   const message = lost ? LOST_TEXT
     : followed && isSuccessRequestStatus(followed.status) ? (followed.message ?? null)
-    : failed ? agentFailureText(followed.errorCode ?? "internal")
+    : failed ? failedRequestText(followed.errorCode ?? "internal", followed.message)
     : (followed && agentEndText(followed.status)) || null;
   const shown = error ?? message;
   const hasFailure = error !== null || failed || lost;
