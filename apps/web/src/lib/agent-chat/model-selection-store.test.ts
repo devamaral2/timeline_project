@@ -1,0 +1,110 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { type FakeApi, createFakeApi } from "@/test/fake-api";
+import { modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
+import {
+  chooseModel, chooseModelProvider, chooseModelEffort, currentModelSelection, loadModelOptions, modelSelectionStatus,
+  resetModelSelection, resetModelSelectionStore, setModelSelection,
+} from "./model-selection-store";
+
+const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
+vi.mock("@/lib/api/authed-fetch", async (original) => ({
+  ...(await original<typeof import("@/lib/api/authed-fetch")>()),
+  authedFetch: net.authedFetch,
+}));
+
+let api: FakeApi;
+
+function serve(options: Parameters<typeof requestsArea>[0] = { model: "on" }) {
+  api = createFakeApi({ areas: [requestsArea(options)] });
+  net.authedFetch.mockReset();
+  net.authedFetch.mockImplementation(api.authedFetch);
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+  resetModelSelectionStore();
+  serve();
+});
+
+test("a escolha inicial é o padrão do servidor, e uma escolha antiga guardada no aparelho não manda mais", async () => {
+  window.localStorage.setItem("braid.model-selection", JSON.stringify({
+    current: { provider: "openai", model: "gpt-6.2-mini", effort: "high" },
+    models: { openai: "gpt-6.2-mini" },
+  }));
+
+  const options = await loadModelOptions();
+
+  expect(currentModelSelection()).toEqual(options.default);
+});
+
+test("trocar provedor, modelo e esforço vale na hora e não grava a escolha no aparelho", async () => {
+  await loadModelOptions();
+
+  chooseModelProvider("openai");
+  chooseModel("gpt-6.2-mini");
+  chooseModelEffort("high");
+
+  expect(currentModelSelection()).toEqual({ provider: "openai", model: "gpt-6.2-mini", effort: "high" });
+  expect(window.localStorage.getItem("braid.model-selection")).toBeNull();
+});
+
+test("voltar ao padrão (nova conversa) retoma o padrão do servidor depois de qualquer troca", async () => {
+  await loadModelOptions();
+  chooseModelProvider("openai");
+
+  resetModelSelection();
+
+  expect(currentModelSelection()).toEqual(modelOptionsFixture().default);
+});
+
+test("abrir uma conversa fixa o modelo dela no seletor, mesmo fora das opções: nada troca de provedor sozinho", async () => {
+  await loadModelOptions();
+
+  setModelSelection({ provider: "openai", model: "gpt-6.2-mini", effort: "max" });
+  expect(currentModelSelection()).toEqual({ provider: "openai", model: "gpt-6.2-mini", effort: "max" });
+
+  // Modelo aposentado ou chave apagada: o pedido vai com o modelo da conversa e o servidor responde o erro próprio.
+  const retired = { provider: "groq", model: "modelo-velho", effort: "low" } as const;
+  setModelSelection(retired);
+  await loadModelOptions(true);
+  expect(currentModelSelection()).toEqual(retired);
+});
+
+test("sem escolha da pessoa, reler as opções acompanha o padrão novo do servidor", async () => {
+  await loadModelOptions();
+  const changed = { provider: "openai", model: "gpt-6.2-mini", effort: "high" } as const;
+  serve({ model: "on", modelOptions: modelOptionsFixture({ default: changed }) });
+
+  await loadModelOptions(true);
+
+  expect(currentModelSelection()).toEqual(changed);
+});
+
+test("uma escolha feita pela pessoa numa conversa nova sobrevive à releitura das opções", async () => {
+  await loadModelOptions();
+  chooseModelProvider("openai");
+
+  await loadModelOptions(true);
+
+  expect(currentModelSelection()).toMatchObject({ provider: "openai" });
+});
+
+test("o padrão da pessoa sem chave segue como o padrão: nada escolhe outro provedor por ela", async () => {
+  const mine = { provider: "groq", model: "openai/gpt-oss-120b", effort: "medium" } as const;
+  serve({ model: "on", modelOptions: modelOptionsFixture({ unavailableDefault: mine }) });
+
+  const options = await loadModelOptions();
+
+  expect(options.default).toEqual(mine);
+  expect(currentModelSelection()).toEqual(mine);
+});
+
+test("sem nenhum provedor o seletor fica desligado (off), e não com a escolha sumindo sem motivo", async () => {
+  serve({});
+  expect(modelSelectionStatus()).toBe("idle");
+
+  await expect(loadModelOptions()).rejects.toThrow();
+
+  expect(modelSelectionStatus()).toBe("off");
+  expect(currentModelSelection()).toBeUndefined();
+});

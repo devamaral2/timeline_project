@@ -1,4 +1,7 @@
-import { isCancelledRequestStatus, isInterruptedRequestStatus, MODEL_RETIRED_CODE, PROMPT_INJECTION_CODE, SENSITIVE_DATA_CODE, sensitiveDataText } from "@repo/contracts";
+import {
+  isCancelledRequestStatus, isInterruptedRequestStatus, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE,
+  PROMPT_INJECTION_CODE, SENSITIVE_DATA_CODE, sensitiveDataText,
+} from "@repo/contracts";
 import type { RequestStatus } from "@repo/contracts";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -31,7 +34,7 @@ export const ERROR_TEXTS: Record<ChatFailureCode, string> = {
   // O pedido que terminou assim traz o texto do servidor, que diz o provedor (`failedRequestText`).
   model_key_missing: "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores.",
   model_key_refused: "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores.",
-  model_retired: "Este modelo não está mais disponível. Escolha outro.",
+  model_retired: "Este modelo não está mais disponível. Escolha outro em Configurações → Provedores.",
   // Sem a origem; o pedido que terminou assim traz o texto do servidor, que diz de onde o conteudo veio.
   prompt_injection: "Parei a execução: um conteúdo externo tentava dar ordens ao agente.",
   conflict: "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
@@ -74,6 +77,11 @@ export function agentEndLabel(status: RequestStatus): string | undefined {
  */
 export const RESUMABLE: ReadonlySet<ChatFailureCode> = new Set(["connection_failed", "connection_lost", "session_expired"]);
 
+/** Os erros do modelo da pessoa que levam ao atalho de Configurações. */
+export function isModelSettingsFailure(code: ChatFailureCode | string | undefined): code is "model_key_missing" | "model_key_refused" | "model_retired" {
+  return code === "model_key_missing" || code === "model_key_refused" || code === "model_retired";
+}
+
 /** O texto que a API escreveu para recusar o envio (o dado sensivel, com o tipo); `undefined` nas demais falhas. */
 export function refusalText(error: unknown): string | undefined {
   return error instanceof ApiRequestError || error instanceof ApiError ? error.userText : undefined;
@@ -92,7 +100,9 @@ export function explainedByServer(code: string | undefined): boolean {
   return code !== undefined && SERVER_TEXT_CODES.has(code);
 }
 
-const SERVER_TEXT_CODES: ReadonlySet<string> = new Set([SENSITIVE_DATA_CODE, PROMPT_INJECTION_CODE, "model_key_missing", "model_key_refused", "model_retired"]);
+const SERVER_TEXT_CODES: ReadonlySet<string> = new Set([
+  SENSITIVE_DATA_CODE, PROMPT_INJECTION_CODE, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE,
+]);
 
 /** O texto de um pedido que terminou mal: o do servidor, quando so ele explica a falha; nas demais, o do codigo. */
 export function failedRequestText(code: ChatFailureCode, message: string | undefined): string {
@@ -103,7 +113,7 @@ export function failedRequestText(code: ChatFailureCode, message: string | undef
 export function startFailureCode(error: unknown): ChatFailureCode {
   if (error instanceof ApiError && error.status === 401) return "session_expired";
   if ((error instanceof ApiRequestError || error instanceof ApiError) && error.code === SENSITIVE_DATA_CODE) return "sensitive_data";
-  if ((error instanceof ApiRequestError || error instanceof ApiError) && error.code === MODEL_RETIRED_CODE) return "model_retired";
+  if ((error instanceof ApiRequestError || error instanceof ApiError) && isModelSettingsFailure(error.code)) return error.code;
   if (error instanceof ApiRequestError) {
     if (error.kind === "invalid_input") return "invalid_input";
     if (error.kind === "forbidden") return "forbidden";

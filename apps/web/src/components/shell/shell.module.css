@@ -495,6 +495,7 @@
 .chatWindowDuration small { margin-right: 4px; font-family: var(--font-sans); font-size: 12px; color: var(--muted); }
 .chatWindowDuration small:last-child { margin-right: 0; }
 .hubComposerHint { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
+.chatConfigLink { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 .hubSearch svg { color: var(--brand-accent); }
 .manualHeading { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 12px; }
@@ -538,7 +539,7 @@
 @keyframes turnFlash { from { background: color-mix(in oklab, var(--brand-accent) 22%, var(--soft)); } to { background: var(--soft); } }
 @media (prefers-reduced-motion: reduce) { .chatBubble[data-role="user"][data-highlighted="true"] { animation: none; background: color-mix(in oklab, var(--brand-accent) 14%, var(--soft)); } }
 .chatBubble[data-role="error"] { padding: 10px 14px; border: 1px solid color-mix(in oklab, var(--destructive) 40%, transparent); border-radius: var(--radius-xs); color: var(--destructive); font-size: 13px; line-height: 20px; }
-.chatBubble[data-role="error"] button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; padding: 0; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
+.chatBubble[data-role="error"] button, .chatBubble[data-role="error"] a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; padding: 0; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; }
 .chatBubble[data-role="error"] svg { width: 14px; height: 14px; }
 /* O que da para fazer com a ultima resposta, encostado nela: copiar e abrir os passos na aba "Processo". */
 /* O passo em que o agente esta, na linha de status do campo: uma luz corre pelo texto enquanto o pedido roda. */

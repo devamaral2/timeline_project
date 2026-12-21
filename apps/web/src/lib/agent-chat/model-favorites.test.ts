@@ -46,8 +46,8 @@ test("toggling adds a favorite at the end and removes the one already kept, per 
 test("a provider tab lists its models in the server order, marking the favorites and the current choice", () => {
   const favorites: ModelFavorite[] = [{ provider: "anthropic", model: "claude-opus-5-5" }];
   expect(modelRows(OPTIONS, favorites, SELECTION, "anthropic", "")).toEqual([
-    { provider: "anthropic", id: "claude-opus-5-5", name: "Opus 5.5", favorite: true, selected: false },
-    { provider: "anthropic", id: "claude-sonnet-5-5", name: "Sonnet 5.5", favorite: false, selected: true },
+    { provider: "anthropic", id: "claude-opus-5-5", name: "Opus 5.5", favorite: true, selected: false, default: false },
+    { provider: "anthropic", id: "claude-sonnet-5-5", name: "Sonnet 5.5", favorite: false, selected: true, default: true },
   ]);
   // Um provedor que o servidor não oferece não tem linhas.
   expect(modelRows(OPTIONS, favorites, SELECTION, "openai", "")).toEqual([]);
@@ -61,8 +61,8 @@ test("the favorites tab joins the providers in the order kept and leaves out wha
     { provider: "anthropic", model: "claude-antigo" },
   ];
   expect(modelRows(OPTIONS, favorites, SELECTION, "favorites", "")).toEqual([
-    { provider: "openrouter", id: "baidu/ernie-5.5", name: "Baidu: ERNIÊ 5.5", favorite: true, selected: false },
-    { provider: "anthropic", id: "claude-sonnet-5-5", name: "Sonnet 5.5", favorite: true, selected: true },
+    { provider: "openrouter", id: "baidu/ernie-5.5", name: "Baidu: ERNIÊ 5.5", favorite: true, selected: false, default: false },
+    { provider: "anthropic", id: "claude-sonnet-5-5", name: "Sonnet 5.5", favorite: true, selected: true, default: true },
   ]);
   // A escolha é o par provedor e modelo: o mesmo modelo pelo OpenRouter não é a escolha atual.
   expect(modelRows(OPTIONS, [], { provider: "anthropic", model: "anthropic/claude-sonnet-5.5" }, "openrouter", "claude")[0]?.selected).toBe(false);
@@ -88,9 +88,12 @@ test("the favorites are kept on the device; broken or unknown data reads as none
   expect(readStoredFavorites()).toEqual([]);
   window.localStorage.setItem(MODEL_FAVORITES_KEY, JSON.stringify({ provider: "anthropic" }));
   expect(readStoredFavorites()).toEqual([]);
-  // Provedor desconhecido, modelo vazio, entrada que não é objeto e repetição ficam de fora.
+  // O catálogo de provedores é o do servidor: o favorito de um provedor qualquer volta depois de recarregar.
+  writeStoredFavorites([{ provider: "groq", model: "openai/gpt-oss-120b" }]);
+  expect(readStoredFavorites()).toEqual([{ provider: "groq", model: "openai/gpt-oss-120b" }]);
+  // Provedor vazio ou que não é texto, modelo vazio, entrada que não é objeto e repetição ficam de fora.
   window.localStorage.setItem(MODEL_FAVORITES_KEY, JSON.stringify([
-    { provider: "openai", model: "gpt-6.2-sol" }, { provider: "outro", model: "x" }, { provider: "openai", model: "" }, null, "texto",
+    { provider: "openai", model: "gpt-6.2-sol" }, { provider: "", model: "x" }, { provider: 1, model: "x" }, { provider: "openai", model: "" }, null, "texto",
     { provider: "openai", model: "gpt-6.2-sol" },
   ]));
   expect(readStoredFavorites()).toEqual([{ provider: "openai", model: "gpt-6.2-sol" }]);

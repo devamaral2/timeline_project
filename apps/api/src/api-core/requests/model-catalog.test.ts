@@ -47,6 +47,14 @@ describe("as opcoes do modo modelo", () => {
     const person: PersonProviders = { providers: connected("groq"), default: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } };
     const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists);
     expect(options?.default).toEqual({ provider: "groq", model: "openai/gpt-oss-120b", effort: "medium" });
+    // O web não troca de provedor em silêncio (spec #434): recebe também o padrão da pessoa e é ele que usa.
+    expect(options?.unavailableDefault).toEqual(person.default);
+  });
+
+  test("com o padrao em uso, ou sem padrao gravado, nao ha padrao indisponivel", async () => {
+    const usable: PersonProviders = { providers: connected("groq"), default: { provider: "groq", model: "openai/gpt-oss-120b", effort: "low" } };
+    expect(await modelOptions(usable, "ana", env({}), routerLists(ok).lists)).not.toHaveProperty("unavailableDefault");
+    expect(await modelOptions({ providers: connected("groq") }, "ana", env({}), routerLists(ok).lists)).not.toHaveProperty("unavailableDefault");
   });
 
   test("sem nenhum provedor ligado o modo nao existe, mesmo com chave no ambiente", async () => {

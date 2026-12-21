@@ -3,7 +3,6 @@ import type { RequestDto, RequestTurnDto } from "@repo/contracts";
 import { beforeEach, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
-import { MODEL_SELECTION_KEY } from "./model-selection";
 import { resetModelSelectionStore } from "./model-selection-store";
 import { useAgentChat } from "./use-agent-chat";
 
@@ -106,7 +105,7 @@ test("uma conversa no modo modelo abre no modo modelo, com o modelo dela", async
   expect(result.current.messages.at(-1)).toMatchObject({ role: "assistant", text: "Pronto: foi para sexta.", model: selection });
 });
 
-test("numa conversa aberta no modo modelo, a mensagem seguinte leva o modelo da conversa, nao o do seletor", async () => {
+test("numa conversa aberta no modo modelo, o seletor mostra o modelo dela e trocar vale no turno seguinte sem mudar o padrao", async () => {
   const selection = { provider: "openai" as const, model: "gpt-6.2-sol", effort: "low" as const };
   seed(
     [conversation({ route: "model", model: selection, turns: TURNS.map((item) => ({ ...item, route: "model" as const })) })],
@@ -116,13 +115,16 @@ test("numa conversa aberta no modo modelo, a mensagem seguinte leva o modelo da 
   await act(async () => { await result.current.openConversation(CHAT); });
   expect(result.current.conversationModel).toEqual(selection);
   await act(() => result.current.model.load());
+  expect(result.current.model.selection).toEqual(selection);
   act(() => result.current.model.chooseProvider("anthropic"));
 
   act(() => { result.current.send("obrigado"); });
   await waitFor(() => expect(posts()).toHaveLength(1));
 
+  const changed = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "low" } as const;
   expect(posts()[0]?.pathname).toBe("/api/requests/model");
-  expect(posts()[0]?.body).toMatchObject({ sessionId: CHAT, model: selection });
+  expect(posts()[0]?.body).toMatchObject({ sessionId: CHAT, model: changed });
+  expect(result.current.conversationModel).toEqual(changed);
 });
 
 test("numa conversa aberta no assistente, a mensagem seguinte leva o modelo gravado nela", async () => {
@@ -275,12 +277,14 @@ test("sem a conversa na API, o chat avisa e fica como estava", async () => {
 });
 
 test("a mensagem escrita antes de abrir outra conversa sai na conversa dela, nao na aberta durante a espera", async () => {
-  seed([conversation()], { model: "on", modelOptions: modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }) });
+  seed([conversation()], {
+    model: "on",
+    modelOptions: modelOptionsFixture({
+      providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER],
+      default: { provider: "claude_code", model: "default", effort: "medium" },
+    }),
+  });
   resetModelSelectionStore();
-  window.localStorage.setItem(MODEL_SELECTION_KEY, JSON.stringify({
-    current: { provider: "claude_code", model: "default", effort: "medium" },
-    models: {},
-  }));
   // As opcoes so chegam depois de a conversa abrir.
   let release = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
@@ -302,5 +306,4 @@ test("a mensagem escrita antes de abrir outra conversa sai na conversa dela, nao
   // A conversa aberta fica na tela, sem a mensagem; a outra vai para a faixa.
   expect(result.current.taskId).toBe(CHAT);
   expect(summary(result.current.messages)).not.toContain("user:/context");
-  window.localStorage.clear();
 });
