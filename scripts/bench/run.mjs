@@ -439,7 +439,7 @@ async function runTier(n) {
 
     const [apiPort, authPort] = [await freePort(), await freePort()];
     const env = {
-      API_PORT: String(apiPort), API_HOST: "127.0.0.1", AUTH_PORT: String(authPort), AUTH_HOST: "127.0.0.1",
+      API_PORT: String(apiPort), API_HOST: "127.0.0.1", AUTH_PORT: String(authPort), AUTH_HOST: "127.0.0.1", AUTH_INTERNAL_PORT: "", AUTH_INTERNAL_URL: "",
       API_DATABASE_PATH: seeded.files.api, AGENTS_DATABASE_PATH: seeded.files.agents, AUTH_DATABASE_PATH: seeded.files.auth,
       API_SERVICE_URL: `http://127.0.0.1:${apiPort}`,
     };

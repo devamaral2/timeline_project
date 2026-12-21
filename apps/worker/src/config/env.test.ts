@@ -115,4 +115,11 @@ describe("o ambiente do worker", () => {
     expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "0" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
     expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "6h" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
   });
+
+  test("a porta interna do auth (AUTH_INTERNAL_URL, ADR 0061) e opcional e precisa ser http", () => {
+    expect(getWorkerEnv({}).authInternalUrl).toBeUndefined();
+    expect(getWorkerEnv({ AUTH_INTERNAL_URL: " " }).authInternalUrl).toBeUndefined();
+    expect(getWorkerEnv({ AUTH_INTERNAL_URL: "http://127.0.0.1:3700" }).authInternalUrl).toBe("http://127.0.0.1:3700");
+    expect(() => getWorkerEnv({ AUTH_INTERNAL_URL: "auth:3700" })).toThrow("AUTH_INTERNAL_URL");
+  });
 });

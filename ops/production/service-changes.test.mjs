@@ -79,11 +79,11 @@ describe("service-changes.sh num repositorio temporario", () => {
     }
   });
 
-  test("@repo/runtime (o token por execucao) reconstroi a API e o MCP, que o importam, e so eles", () => {
+  test("@repo/runtime (o token por execucao) reconstroi a API, o auth e o MCP, que o importam, e so eles", () => {
     const from = git(repo, "rev-parse", "HEAD");
     const head = commit({ "packages/runtime/src/run-token.ts": "1" }, "muda o token");
-    for (const service of ["api", "mcp"]) assert.equal(decide(service, from, head), "build", service);
-    for (const service of ["auth", "web"]) assert.equal(decide(service, from, head), "reuse", service);
+    for (const service of ["api", "auth", "mcp"]) assert.equal(decide(service, from, head), "build", service);
+    assert.equal(decide("web", from, head), "reuse");
   });
 
   test("um nome de pasta que so comeca igual nao conta (apps/api-docs nao e apps/api)", () => {

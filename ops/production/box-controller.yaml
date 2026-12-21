@@ -1,13 +1,15 @@
-# Os boxes dos usuarios (ADR 0057): um container por usuario, criado quando o usuario nasce, e o controlador que os cria.
+# Os boxes dos usuarios (ADR 0057 e 0064): um computador por usuario, criado dormindo quando o usuario nasce, e o controlador que
+# os cria, liga, desliga e apaga.
 # NAO e aplicado pelo deploy-release.sh (que so le o apps.template.yaml e o ingress.template.yaml) nem entra nas imagens que ele
 # constroi: e aplicado a mao, depois de revisto, como o ai-memory.yaml. Nada aqui foi aplicado. Roteiro: docs/runbook/agent-box.md.
 #
 # Como as pecas se ligam:
-# - O auth grava um pedido de box na mesma transacao em que cria o usuario (migracao 0003) e o entrega ao controlador
-#   (BOX_CONTROLLER_URL, BOX_CONTROLLER_TOKEN). So o pod do auth chega ao controlador.
+# - O auth grava um pedido de box na mesma transacao em que cria o usuario (migracao 0003) e guarda o estado do computador de cada um
+#   (migracao 0004): quem acorda, quem dorme, quem sai, e o maximo de ligados ao mesmo tempo (AGENT_BOX_MAX_AWAKE, no manifesto do
+#   auth). Ele pede ao controlador (BOX_CONTROLLER_URL, BOX_CONTROLLER_TOKEN); so o pod do auth chega la.
 # - O controlador (namespace braid, onde esta o onepassword-loader) aplica no namespace braid-boxes o Secret, o volume, o Deployment
-#   e o Service do box daquele usuario (apps/box-controller/src/manifests.ts). A conta de servico dele so cria e atualiza esses quatro
-#   tipos, e so no braid-boxes: nao lista, nao le Secret de outro namespace e nao apaga nada.
+#   e o Service do box daquele usuario (apps/box-controller/src/manifests.ts). A conta de servico dele so le, cria, atualiza e apaga
+#   esses quatro tipos, um por vez e pelo nome, e so no braid-boxes: nao lista, nao observa e nao le Secret de outro namespace.
 # - O worker (pod da API) acha o box do usuario da execucao pelo nome derivado do id dele (AGENT_BOX_NAMESPACE=braid-boxes) e
 #   assina o token do coder com o segredo daquele box. O box confere a assinatura e o dono.
 # - A rede: so o pod da API chega aos boxes, na porta 3800; um box nao chega a outro box, ao controlador, a API, ao MCP, ao auth nem
@@ -34,13 +36,14 @@ metadata:
   name: box-controller
   namespace: braid-boxes
 rules:
-  # Server-side apply: `create` para o primeiro, `patch` para os seguintes, `get` para o apply ler o atual. Sem list, watch nem delete.
+  # Server-side apply: `create` para o primeiro, `patch` para os seguintes, `get` para ler o atual. `delete` (ADR 0064): o
+  # computador de quem foi apagado sai, com o volume. Sem list, watch nem deletecollection.
   - apiGroups: [""]
     resources: [secrets, persistentvolumeclaims, services]
-    verbs: [get, create, patch]
+    verbs: [get, create, patch, delete]
   - apiGroups: [apps]
     resources: [deployments]
-    verbs: [get, create, patch]
+    verbs: [get, create, patch, delete]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -63,6 +66,8 @@ metadata:
   namespace: braid
 spec:
   replicas: 1
+  # Um controlador de cada vez: e ele que poe em ordem as operacoes de uma mesma pessoa.
+  strategy: {type: Recreate}
   selector:
     matchLabels: {app: box-controller}
   template:
@@ -86,6 +91,9 @@ spec:
             - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
             - {name: AGENT_BOX_IMAGE, value: braid-agent-box:REPLACE_SHA}
             - {name: AGENT_BOX_IMAGE_PULL_POLICY, value: Never}
+            # Os limites de cada computador (ADR 0064). O disco vale para os volumes novos, e o local-path do k3s nao o impoe.
+            - {name: AGENT_BOX_CPU_LIMIT, value: "1"}
+            - {name: AGENT_BOX_MEMORY_LIMIT, value: 2Gi}
             - {name: AGENT_BOX_STORAGE, value: 5Gi}
           # AGENT_BOX_MASTER_SECRET e BOX_CONTROLLER_TOKEN vem do 1Password (scope box-controller-runtime, da imagem).
           envFrom:
