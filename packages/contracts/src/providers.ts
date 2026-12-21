@@ -4,6 +4,9 @@
  * Ligar e desligar e pelo vault: `PUT` e `DELETE /api/ai/vault/<id do provedor>`, com o id como nome da chave.
  */
 import type { ModelEffort, ModelSelection } from "./agent/model.dto";
+import type { FreeUsageDto } from "./agent/model.dto";
+
+export type { FreeUsageDto };
 import type { VaultKeyDto } from "./vault";
 
 export interface ProviderModelDto {

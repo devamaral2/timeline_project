@@ -1,6 +1,7 @@
 import {
-  isCancelledRequestStatus, isInterruptedRequestStatus, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE,
-  PROMPT_INJECTION_CODE, SENSITIVE_DATA_CODE, sensitiveDataText,
+  ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, isCancelledRequestStatus,
+  isInterruptedRequestStatus, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, PROMPT_INJECTION_CODE,
+  SENSITIVE_DATA_CODE, sensitiveDataText,
 } from "@repo/contracts";
 import type { RequestStatus } from "@repo/contracts";
 import { ApiError } from "@/lib/api/authed-fetch";
@@ -15,6 +16,10 @@ export type ChatFailureCode =
   | "model_key_missing"
   | "model_key_refused"
   | "model_retired"
+  | "free_limit_reached"
+  | "free_step_limit"
+  | "free_unavailable"
+  | "admin_only_model"
   | "prompt_injection"
   | "conflict"
   | "unavailable"
@@ -35,6 +40,11 @@ export const ERROR_TEXTS: Record<ChatFailureCode, string> = {
   model_key_missing: "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores.",
   model_key_refused: "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores.",
   model_retired: "Este modelo não está mais disponível. Escolha outro em Configurações → Provedores.",
+  // O uso grátis (spec #436). O servidor traz o texto com o total (`free_limit_reached`) e o teto de passos; estes são o reserva.
+  free_limit_reached: "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.",
+  free_step_limit: "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Provedores.",
+  free_unavailable: "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores.",
+  admin_only_model: "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Provedores.",
   // Sem a origem; o pedido que terminou assim traz o texto do servidor, que diz de onde o conteudo veio.
   prompt_injection: "Parei a execução: um conteúdo externo tentava dar ordens ao agente.",
   conflict: "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
@@ -77,9 +87,18 @@ export function agentEndLabel(status: RequestStatus): string | undefined {
  */
 export const RESUMABLE: ReadonlySet<ChatFailureCode> = new Set(["connection_failed", "connection_lost", "session_expired"]);
 
-/** Os erros do modelo da pessoa que levam ao atalho de Configurações. */
-export function isModelSettingsFailure(code: ChatFailureCode | string | undefined): code is "model_key_missing" | "model_key_refused" | "model_retired" {
-  return code === "model_key_missing" || code === "model_key_refused" || code === "model_retired";
+/** Os erros do modelo da pessoa e do uso grátis, que levam ao atalho de Configurações → Provedores. */
+export type ModelSettingsFailureCode =
+  | "model_key_missing" | "model_key_refused" | "model_retired"
+  | "free_limit_reached" | "free_step_limit" | "free_unavailable" | "admin_only_model";
+
+const MODEL_SETTINGS_FAILURES: ReadonlySet<string> = new Set<ModelSettingsFailureCode>([
+  MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE,
+  FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, ADMIN_ONLY_MODEL_CODE,
+]);
+
+export function isModelSettingsFailure(code: ChatFailureCode | string | undefined): code is ModelSettingsFailureCode {
+  return code !== undefined && MODEL_SETTINGS_FAILURES.has(code);
 }
 
 /** O texto que a API escreveu para recusar o envio (o dado sensivel, com o tipo); `undefined` nas demais falhas. */
@@ -94,15 +113,13 @@ export function startFailureText(error: unknown): string {
 
 /**
  * As falhas em que o `message` do pedido diz o que o codigo sozinho nao diz: o tipo do dado sensivel, a origem do conteudo
- * barrado e, nos erros do modelo da pessoa, o provedor ou o modelo.
+ * barrado e, nos erros do modelo da pessoa e do uso grátis, o provedor, o modelo ou o total.
  */
 export function explainedByServer(code: string | undefined): boolean {
   return code !== undefined && SERVER_TEXT_CODES.has(code);
 }
 
-const SERVER_TEXT_CODES: ReadonlySet<string> = new Set([
-  SENSITIVE_DATA_CODE, PROMPT_INJECTION_CODE, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE,
-]);
+const SERVER_TEXT_CODES: ReadonlySet<string> = new Set([SENSITIVE_DATA_CODE, PROMPT_INJECTION_CODE, ...MODEL_SETTINGS_FAILURES]);
 
 /** O texto de um pedido que terminou mal: o do servidor, quando so ele explica a falha; nas demais, o do codigo. */
 export function failedRequestText(code: ChatFailureCode, message: string | undefined): string {

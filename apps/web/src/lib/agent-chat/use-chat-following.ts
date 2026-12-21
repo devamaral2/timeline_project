@@ -13,7 +13,7 @@ import { agentOf, turnAnswered, turnRunning } from "./chat-turns";
 import { agentChatStepsOf } from "./agent-chat-steps";
 import { reviewChoiceOf } from "./review-choice";
 import { isClaudeCode } from "./model-selection";
-import { currentModelOptions, currentModelSelection } from "./model-selection-store";
+import { currentModelOptions, currentModelSelection, loadModelOptions } from "./model-selection-store";
 import type { ChatSession } from "./use-chat-session";
 
 /** Quanto tempo a caixa de processo espera o servidor terminar antes de dar o pedido como perdido. */
@@ -112,6 +112,8 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       // O pedido acabou sem resposta: o rastro para de girar onde estava.
       commitTraces((current) => current.map((entry) => (entry.id === id ? { ...entry, running: false } : entry)));
       if (code === "connection_lost") onEntitiesChangedRef.current?.();
+      // O total grátis acabou: o seletor deixa de oferecê-lo, e quem já não tem provedor passa a ler o aviso certo.
+      if (code === "free_limit_reached") void loadModelOptions(true).catch(() => undefined);
     },
     [commitMessages, commitPending, commitRefused, commitTraces, followingRef, messagesRef, onEntitiesChangedRef, pendingRef],
   );
@@ -165,6 +167,8 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
   const finishRequest = useCallback(
     (id: string, view: RequestDto) => {
       applyView(id, view);
+      // O pedido gastou (ou devolveu) um pedido grátis: o seletor lê o saldo de novo, por trás.
+      if (currentModelOptions()?.free) void loadModelOptions(true).catch(() => undefined);
       if (turnAnswered(view)) {
         followingRef.current.delete(id);
         if (pendingRef.current?.id === id) commitPending(null);
