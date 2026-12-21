@@ -114,11 +114,13 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       AUTH_INTERNAL_PORT: "",
       AUTH_INTERNAL_URL: "",
       OPENROUTER_API_KEY: "e2e-mocked-key",
-      // A conferencia do que entra de fora tambem e simulada: sem a chave o conteudo ficaria retido.
+      // A roteadora e a conferencia do que entra de fora tambem sao simuladas: sem a chave o pedido iria sempre ao agente geral
+      // e o conteudo ficaria retido.
       FREE_MODEL_API_KEY: "e2e-mocked-key",
       // Cada arquivo faz dois logins pela tela; o padrao de 30 por IP em 15 min travava o login no meio da suite.
       AUTH_PASSWORD_IP_LIMIT: "100000",
-      // O chat segue Bonsai -> agente do worker; os dois sao respondidos por `model-mocks.mjs` (nada sai da maquina).
+      // O chat segue roteadora -> agente do worker, e o Bonsai atende o caminho rapido do banco; todos respondidos por
+      // `model-mocks.mjs` (nada sai da maquina).
       BONSAI_URL: "http://bonsai.e2e.invalid",
       // Os usuarios daqui nascem a cada rodada: o dono do MCP de um `.env.local` nao vale para eles. Vazio, a variavel
       // do arquivo nao a substitui.

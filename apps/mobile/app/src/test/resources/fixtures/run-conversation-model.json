@@ -146,13 +146,30 @@
           "role": "researcher",
           "roleSource": "jev"
         }
+      },
+      {
+        "seq": 16,
+        "type": "routing.decision",
+        "at": "2026-12-04T13:00:00.000Z",
+        "data": {
+          "destination": "agent",
+          "confidence": 1,
+          "answers": {},
+          "latencyMs": 620,
+          "model": "modelo-do-roteador",
+          "source": "router",
+          "role": "organizador",
+          "roleSource": "router",
+          "label": "conversa",
+          "tools": "nenhuma"
+        }
       }
     ],
-    "cursor": 15,
+    "cursor": 16,
     "finished": true
   },
   "expected": {
-    "cursor": 15,
+    "cursor": 16,
     "messages": [
       {
         "role": "user",

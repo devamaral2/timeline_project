@@ -78,6 +78,8 @@ export interface StartWorkerOptions {
   /** Outro `app.db` para este worker (os testes de queda seguram a escrita nele). */
   appDatabase?: SqliteDatabase;
   warnings?: string[];
+  /** O modelo barato na nuvem (a roteadora e a conferencia); ausente, a porta sem chave: o pedido vai ao agente geral. */
+  freeModel?: Parameters<typeof createAgentsContext>[0]["freeModel"];
   /** Handlers de outros fluxos de IA, ao lado dos do contexto. */
   handlers?: Parameters<typeof createAgentsContext>[0]["handlers"];
   /** Os destinos do turno de conversa (`chat-turn`); ausente, os de producao. */
@@ -236,6 +238,7 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         agent,
         handlers: workerOptions.handlers,
         chatTurn: workerOptions.chatTurn,
+        ...(workerOptions.freeModel ? { freeModel: workerOptions.freeModel } : {}),
         scheduled: workerOptions.scheduled,
       });
       for (const feature of context.features) await feature.start();

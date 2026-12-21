@@ -111,6 +111,14 @@ test("the routing decision names the role only for the agent destination, and sa
   expect(parseAgentRunUpdateData("routing.decision", { ...base, role: "coder", roleSource: "sorteio" })?.success).toBe(false);
 });
 
+test("the routing decision takes the router of today and keeps opening the logs of the earlier ones", () => {
+  const base = { destination: "agent", confidence: 1, answers: {}, latencyMs: 600, model: "modelo", role: "organizador" };
+  for (const source of ["router", "bonsai", "jev"]) {
+    const data = { ...base, source, roleSource: source };
+    expect(parseAgentRunUpdateData("routing.decision", data), source).toEqual({ success: true, data });
+  }
+});
+
 test("a step takes the request statuses only, and an entity may come without its name", () => {
   expect(parseAgentRunUpdateData("step.finished", { id: "s", agent: "entity", label: "x", status: "preparing" })?.success).toBe(false);
   expect(parseAgentRunUpdateData("step.finished", { id: "s", agent: "entity", label: "x", status: "failed", errorCode: "invalid_input" })?.success).toBe(true);
