@@ -201,7 +201,7 @@ de acesso são constantes do auth (`braid-auth` e `braid-api`).
 - `auth-runtime` (opcional): `BOX_CONTROLLER_TOKEN`, com que o auth entrega ao controlador o
   pedido do box de cada usuário novo. Sem ele os pedidos ficam guardados no banco do auth.
 - **As chaves do agente geral são do worker** (escopo `worker-runtime`; a API não as recebe): as dos
-  provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), `BONSAI_URL` e `BONSAI_TOKEN`, `COMPOSIO_API_KEY`,
+  provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), `COMPOSIO_API_KEY`,
   `AGENT_CONFIG_OWNER_USER_ID`, `MCP_URL`, `MCP_TOKEN` e `MCP_OWNER_USER_ID`, a chave e o modelo da conferência do que entra de
   fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`), as dos MCPs
   externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `FIRECRAWL_API_URL` opcional,

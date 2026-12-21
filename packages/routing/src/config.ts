@@ -1,5 +1,5 @@
 /**
- * A roteadora de entrada e o modelo barato na nuvem (spec #432, porta `ChoiceCompletion`), no lugar do Bonsai da ADR 0056:
+ * A roteadora de entrada e o modelo barato na nuvem (spec #432, porta `ChoiceCompletion`, ADR 0062):
  * uma chamada sem ferramentas e sem raciocinio, com a resposta presa a um rotulo da lista. O rotulo diz, nesta ordem, se o pedido traz um dado sensivel (vira erro),
  * se e uma operacao do banco do app (consulta, registro), a configuracao do app ou uma tarefa do agente geral, e neste caso
  * quais ferramentas o agente recebe: nenhuma, internet, codigo ou as duas.

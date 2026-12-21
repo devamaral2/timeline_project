@@ -167,8 +167,6 @@ spec:
             # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY e o FREE_MODEL vem do 1Password
             # (scope worker-runtime; sem FREE_MODEL vale o padrao do codigo);
             # sem ela o conteudo de fora (web, MCPs externos, navegador e arquivos do box, Gmail) nao chega ao agente.
-            # Sem efeito desde #447 (a variavel nao e mais lida).
-            - {name: AGENT_INJECTION_GUARD, value: required}
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
             - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
             - {name: AGENT_FILES_DIR, value: /data/agent-files}
