@@ -13,6 +13,7 @@ export * from "./errors";
 export * from "./food-generation-run";
 export * from "./events-repository";
 export * from "./jobs-repository";
+export * from "./provider-catalog-repository";
 export * from "./records";
 export * from "./run-logs-repository";
 export * from "./runs-repository";

@@ -42,6 +42,7 @@ export type AgentTool<P extends object = object, D = unknown> = import(
 // biome-ignore lint/suspicious/noExplicitAny: cada ferramenta tem o seu esquema de parametros; o pi tipa `AgentTool<any>`.
 export type AnyAgentTool = AgentTool<any>;
 export type Api = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).Api;
+export type Provider = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).Provider;
 export type AssistantMessage = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).AssistantMessage;
 export type Model<A extends Api = Api> = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).Model<A>;
 export type ToolCall = import("@earendil-works/pi-ai", { with: { "resolution-mode": "import" } }).ToolCall;
