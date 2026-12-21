@@ -1,9 +1,11 @@
 import { createElement, type ReactNode } from "react";
-import { createLucideIcon, Youtube } from "lucide-react";
+import { createLucideIcon } from "lucide-react";
 
 /**
  * Os desenhos próprios dos tipos: os de tarefa (refeição, sono, treino) e os de artefato que não têm tarefa de
- * mesmo nome (exercício, roteador, notícias, resumo de e-mail). A transcrição usa o ícone do YouTube do lucide. Saíram do canvas "Ícones de artefatos", na grade de 24 do lucide, só a traço.
+ * mesmo nome (exercício, roteador, notícias, resumo de e-mail, transcrição, os arquivos do Hermes e os tipos que o
+ * domínio ainda vai gravar). Saíram dos canvas "Ícones de artefatos" e "IM1 · Fio no matiz", na grade de 24 do lucide,
+ * só a traço.
  * Cada desenho existe uma vez aqui e é usado de duas formas: como ícone solto, com as mesmas props dos ícones do
  * lucide (`PlateIcon`), e como traçados dentro de um `<svg>` de quem já tem o seu (`TypeIconPaths`, no
  * `task-kind-mark.tsx`). O app Android repete os mesmos traçados em `core/designsystem/BraidIcons.kt` e
@@ -52,16 +54,14 @@ const route: IconNode = [
 
 /** Esteira: a lona vista de lado e o painel. */
 const treadmill: IconNode = [
-  ["path", { d: "M5 16h13a2.5 2.5 0 0 1 0 5H5a2.5 2.5 0 0 1 0-5z", key: "belt" }],
-  ["path", { d: "M16 16l3-12h-5", key: "console" }],
-  ["path", { d: "M6.5 18.5h.01", key: "roller-l" }],
-  ["path", { d: "M16.5 18.5h.01", key: "roller-r" }],
+  ["path", { d: "M4 17h14.5a2 2 0 0 1 0 4H4", key: "belt" }],
+  ["path", { d: "M16 17l3-12.5h-4", key: "console" }],
 ];
 
 /** Treino livre: o coração com o pulso. */
 const pulse: IconNode = [
-  ["path", { d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z", key: "heart" }],
-  ["path", { d: "M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27", key: "beat" }],
+  ["path", { d: "M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.4C20 15.4 12 20 12 20z", key: "heart" }],
+  ["path", { d: "M7.5 12.5h2.5l1.5-2.5 2 4 1.5-1.5h1.5", key: "beat" }],
 ];
 
 /** Roteador: a bússola. */
@@ -90,7 +90,69 @@ const chat: IconNode = [
   ["path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z", key: "bubble" }],
 ];
 
-export const typeIconNodes = { plate, moonStar, barbell, movement, compass, newspaper, letter, chat, route, treadmill, pulse } as const;
+/** Transcrição: a tela do vídeo com o botão de tocar. */
+const transcript: IconNode = [
+  ["rect", { x: "2.5", y: "5.5", width: "19", height: "13", rx: "4", key: "screen" }],
+  ["path", { d: "M10 9.2v5.6l4.8-2.8z", key: "play" }],
+];
+
+/** Skill: a chave de boca. */
+const wrench: IconNode = [
+  ["path", { d: "M14.5 3.5a5 5 0 0 0-4.7 6.7L3.6 16.4a2.2 2.2 0 0 0 3.1 3.1l6.2-6.2A5 5 0 0 0 19.8 8l-3 3-3.3-.5-.5-3.3 3-3a5 5 0 0 0-1.5-.7z", key: "wrench" }],
+];
+
+/** Agente: a cabeça do robô, com a antena e os olhos. */
+const robot: IconNode = [
+  ["rect", { x: "4", y: "8", width: "16", height: "11.5", rx: "3", key: "head" }],
+  ["path", { d: "M12 8V4.5", key: "antenna" }],
+  ["path", { d: "M9.2 13.5h.01", key: "eye-l" }],
+  ["path", { d: "M14.8 13.5h.01", key: "eye-r" }],
+];
+
+/** Imagem (previsto): a foto com o morro e o sol. */
+const picture: IconNode = [
+  ["rect", { x: "3", y: "4.5", width: "18", height: "15", rx: "3", key: "frame" }],
+  ["path", { d: "M3.5 17l5-5 4 4 2.5-2.5 5.5 5", key: "hills" }],
+  ["circle", { cx: "15.5", cy: "9", r: "1.6", key: "sun" }],
+];
+
+/** Vídeo (previsto): a filmadora. */
+const camera: IconNode = [
+  ["rect", { x: "3", y: "6", width: "12.5", height: "12", rx: "2.5", key: "body" }],
+  ["path", { d: "M15.5 10.5 21 7.5v9l-5.5-3", key: "lens" }],
+];
+
+/** Áudio (previsto): a onda do som. */
+const soundWave: IconNode = [
+  ["path", { d: "M4 10v4", key: "bar-1" }],
+  ["path", { d: "M8 6.5v11", key: "bar-2" }],
+  ["path", { d: "M12 3.5v17", key: "bar-3" }],
+  ["path", { d: "M16 6.5v11", key: "bar-4" }],
+  ["path", { d: "M20 10v4", key: "bar-5" }],
+];
+
+/** PDF (previsto): a folha com o canto dobrado e duas linhas. */
+const pdf: IconNode = [
+  ["path", { d: "M6 3h8l5 5v13H6z", key: "page" }],
+  ["path", { d: "M14 3v5h5", key: "fold" }],
+  ["path", { d: "M9 14.5h6", key: "line-1" }],
+  ["path", { d: "M9 17.5h4", key: "line-2" }],
+];
+
+/** Página salva (previsto): o globo. */
+const globe: IconNode = [
+  ["circle", { cx: "12", cy: "12", r: "9", key: "rim" }],
+  ["path", { d: "M3 12h18", key: "equator" }],
+  ["path", { d: "M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z", key: "meridian" }],
+];
+
+/** Código (previsto): os dois sinais. */
+const chevrons: IconNode = [
+  ["path", { d: "m8.5 7-5 5 5 5", key: "open" }],
+  ["path", { d: "m15.5 7 5 5-5 5", key: "close" }],
+];
+
+export const typeIconNodes = { plate, moonStar, barbell, movement, compass, newspaper, letter, chat, route, treadmill, pulse, transcript, wrench, robot, picture, camera, soundWave, pdf, globe, chevrons } as const;
 
 /** Os traçados de um desenho, para dentro de um `<svg>` que já define grade e traço. */
 export function TypeIconPaths({ node }: { node: IconNode }): ReactNode {
@@ -109,5 +171,12 @@ export const ChatIcon = createLucideIcon("chat", chat);
 export const RouteIcon = createLucideIcon("workout-route", route);
 export const TreadmillIcon = createLucideIcon("treadmill", treadmill);
 export const PulseIcon = createLucideIcon("heart-pulse-workout", pulse);
-/** Transcrição: o ícone do YouTube, o mesmo traço dos outros. */
-export const YoutubeIcon = Youtube;
+export const TranscriptIcon = createLucideIcon("transcript", transcript);
+export const SkillIcon = createLucideIcon("skill-wrench", wrench);
+export const AgentIcon = createLucideIcon("agent-head", robot);
+export const PictureIcon = createLucideIcon("artifact-image", picture);
+export const CameraIcon = createLucideIcon("artifact-video", camera);
+export const SoundWaveIcon = createLucideIcon("artifact-audio", soundWave);
+export const PdfIcon = createLucideIcon("artifact-pdf", pdf);
+export const WebClipIcon = createLucideIcon("artifact-web-clip", globe);
+export const CodeIcon = createLucideIcon("artifact-code", chevrons);

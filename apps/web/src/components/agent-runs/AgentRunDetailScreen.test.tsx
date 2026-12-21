@@ -84,8 +84,11 @@ test("a execucao que acaba mostra o desfecho, lista as tarefas e os artefatos cr
   api.store.table("agent-runs").set("run-1", agentRunFixture({ id: "run-1", status: "succeeded", projectId: "p-casa", finishedAt: "2026-12-11T12:00:09.000Z" }));
   act(() => FakeStream.last?.push({ seq: 5, type: "run.finished", data: { status: "succeeded", error: null } }));
 
-  await screen.findByRole("link", { name: /Comprar pão/ });
-  expect(screen.getByRole("link", { name: /Comprar pão/ })).toHaveAttribute("href", "/user-1/tarefas/task-9");
+  const taskLink = await screen.findByRole("link", { name: /Comprar pão/ });
+  expect(taskLink).toHaveAttribute("href", "/user-1/tarefas/task-9");
+  const taskMark = within(taskLink).getByRole("img", { name: "Padrão" });
+  expect(taskMark).toHaveAttribute("data-actor", "human");
+  expect(taskMark).toHaveAttribute("data-kind", "common");
   expect(screen.getByRole("link", { name: /Resumo da semana/ })).toHaveAttribute("href", "/user-1/notas/art-3");
   expect(screen.queryByRole("link", { name: /De outra execução/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Cancelar execução" })).toBeNull();

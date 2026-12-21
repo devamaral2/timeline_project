@@ -48,12 +48,12 @@ private val TYPE_HUES: Map<String, Double> =
         "food" to 72.0,
         "sleep" to 287.8,
         "training" to 134.8,
-        "walking_running" to 134.8,
+        "walking_running" to 118.0,
         "treadmill" to 232.5,
-        "free_training" to 38.0,
-        "workout" to 232.5,
-        "skill" to 212.0,
-        "agent" to 187.8,
+        "free_training" to 52.0,
+        "workout" to 205.0,
+        "skill" to 265.0,
+        "agent" to 318.0,
         "router" to 252.0,
     )
 

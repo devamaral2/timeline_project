@@ -1,5 +1,6 @@
 package app.braid.mobile.core.designsystem
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
@@ -9,6 +10,7 @@ import app.braid.mobile.data.projects.ProjectMarkCatalogDto
 import app.braid.mobile.data.projects.toDomain
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.project.ProjectMarkCatalog
+import app.braid.mobile.domain.project.glyphFrame
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
@@ -38,12 +40,15 @@ class ProjectMarkTest {
         )
 
     @Test
-    fun `a project is drawn with the catalog paths of its glyph, on the catalog grid`() {
+    fun `a project is drawn with the catalog paths of its glyph, framed by the drawing`() {
         val drawing = checkNotNull(projectMarkDrawing(projects.getValue("timeline_project"), catalog, dark = false))
 
-        assertEquals(catalog.glyphs.single { it.id == "sun" }.paths, drawing.parts.map { it.pathData })
-        assertEquals(16f, drawing.grid)
-        assertEquals(1.4f, drawing.strokeWidth)
+        val paths = catalog.glyphs.single { it.id == "sun" }.paths
+        val frame = glyphFrame(paths, 16.0, catalog.grid.toDouble())
+        assertEquals(paths, drawing.parts.map { it.pathData })
+        assertEquals(frame.side.toFloat(), drawing.side)
+        assertEquals(frame.strokeWidth.toFloat(), drawing.strokeWidth)
+        assertEquals(Offset(frame.minX.toFloat(), frame.minY.toFloat()), drawing.origin)
     }
 
     @Test

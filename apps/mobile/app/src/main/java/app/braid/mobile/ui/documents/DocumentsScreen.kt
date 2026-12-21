@@ -345,7 +345,7 @@ private fun DocumentRowBody(
                 TypeCapsule(
                     hue = artifactTypeHue(artifact.typeCode),
                     label = artifactTypeName(artifact.typeCode),
-                    glyph = DocumentIcons.glyph(artifact.type),
+                    glyph = DocumentIcons.capsuleGlyph(artifact.typeCode),
                     modifier = Modifier.clearAndSetSemantics {},
                 )
             }

@@ -1691,7 +1691,7 @@
     },
     {
       "type": "walking_running",
-      "hue": 134.8,
+      "hue": 118,
       "name": "Caminhada ou corrida"
     },
     {
@@ -1701,22 +1701,22 @@
     },
     {
       "type": "free_training",
-      "hue": 38,
+      "hue": 52,
       "name": "Treino livre"
     },
     {
       "type": "workout",
-      "hue": 232.5,
+      "hue": 205,
       "name": "Exercício"
     },
     {
       "type": "skill",
-      "hue": 212,
+      "hue": 265,
       "name": "Skill"
     },
     {
       "type": "agent",
-      "hue": 187.8,
+      "hue": 318,
       "name": "Agente"
     },
     {

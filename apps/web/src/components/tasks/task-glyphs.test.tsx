@@ -96,13 +96,13 @@ describe("TaskKindMark", () => {
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("sem código, o nome do tipo fica só no leitor de tela e o desenho é neutro na tarefa de pessoa", () => {
+  it("sem código, o nome do tipo fica só no leitor de tela e o desenho da tarefa de pessoa leva o tipo para a cor", () => {
     const { container } = render(<TaskKindMark kind="meal" showCode={false} />);
 
     expect(screen.queryByText("meal")).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Refeição" })).toBeInTheDocument();
     expect(container.querySelector("[data-neutral]")).toBeNull();
-    expect(container.querySelector("[style*='--k-hue']")).toBeNull();
+    expect(container.querySelector("[data-kind='meal'][data-actor='human']")).not.toBeNull();
   });
 
   it("na linha de agente, o desenho é o mesmo da tarefa de pessoa: sem cor e sem moldura", () => {
