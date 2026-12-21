@@ -129,7 +129,8 @@ database: those are the worker's.
 
 ### Production: one box per user
 
-`ops/production/box-controller.yaml` (applied by hand after review; the release does not build or apply it):
+The release builds `braid-agent-box` and `braid-box-controller` and applies `ops/production/box-controller.yaml` (see "The release and
+the computers"):
 
 1. **The auth asks.** Migration `0003_box_do_usuario.sql` adds `user_box_requests` and a trigger: every `INSERT INTO users` (invite,
    admin bootstrap, `create-admin`, the copy from Postgres) writes an "ensure" request in the same transaction; a status change
@@ -182,22 +183,85 @@ To see the states: `SELECT user_id, state, reason, attempts, last_error FROM use
   controller; `AGENT_BOX_MAX_AWAKE` (`3`), in the env of the auth. All in `ops/production/`. An invalid value stops the process
   at start, naming the variable.
 - **The disk limit is not enforced.** The storage is the k3s default (`local-path`): it accepts the requested size and does not
-  apply it, so one computer can fill the disk of the VPS. A new size in the configuration applies only to new volumes.
+  apply it, so one computer can fill the disk of the VPS. A new size in the configuration applies only to new volumes. The options are in
+  "Disk: storage class options".
 - **The files of the computers are not in the backup.** `ops/production/backup.sh` does not copy the volumes of `braid-boxes`: if
   the disk of the VPS is lost, they are lost.
 
-#### Applying it
+#### The release and the computers
 
-Order: put `AGENT_BOX_MASTER_SECRET` in `api-runtime` and `box-controller-runtime` (a new value, not the `AGENT_RUN_TOKEN_SECRET`),
-`BOX_CONTROLLER_TOKEN` in `box-controller-runtime` and `auth-runtime`; build and import `braid-agent-box:<sha>` and
-`braid-box-controller:<sha>`; replace `REPLACE_SHA`; `kubectl apply -f ops/production/box-controller.yaml`; deploy the auth (it
-migrates and starts delivering). Check with `kubectl -n braid-boxes get deploy,svc,pvc`: every computer is there and asleep (`0/0` replicas), so `GET /health`
-of a box only answers after a `wake`.
-`ops/production/agent-wiring.test.mjs` (in `pnpm ops:test`) checks the namespace, the ports, the policies and the role.
+Nothing is applied by hand. In every release, `ops/production/deploy-release.sh`:
 
-A new box image or a new limit reaches every existing box by itself: the controller announces a revision of the box configuration
-in `GET /health`, and the auth, when it sees another one (or when it starts), reopens every request and the controller re-applies
-each box (the volumes stay, who sleeps stays asleep and who is on restarts with the new image).
+- builds `braid-agent-box` and `braid-box-controller` by the rule of the other images (`ops/production/service-changes.sh`: build when an
+  input changed, reuse when not, build when in doubt) and imports both into k3s;
+- after the app passed its own checks, renders `ops/production/box-controller.yaml` from the checkout with the tag of each image, adds
+  the IPv4 addresses of the node to the `except` of the egress rule (a node may have a public address, and it leads to the Kubernetes
+  API and the kubelet) and applies it;
+- waits for the controller. If it does not come up, the release **warns and goes on** (the computers stay as they were), shows the
+  state of the pod without application logs and, when a variable is missing or invalid, **its name, never its value**;
+- in the image cleanup, keeps the current release, the previous one and the image of **every computer**, the sleeping ones included
+  (they have no pod, and with `imagePullPolicy: Never` a removed image would never come back). If the computers cannot be listed, no
+  computer image is removed.
+
+A new box image or a new limit reaches every existing computer by itself, also when the auth did not change: the controller comes up
+with another revision of the box configuration in `GET /health`, and the auth, when it sees it (or when it starts), reopens every
+request and the controller re-applies each box. The volumes stay, who sleeps stays asleep (and wakes on the new version) and who is on
+restarts with the new image; a run in the middle of a command follows the rule of a box restart (the journal).
+
+Going back to the previous release (`braid-deploy <sha>`, [deploy runbook, step 21](deploy-k3s.md)) brings back both images. A release
+from before this one does not touch the computers: they stay on the newest image.
+
+**Never `kubectl delete -f ops/production/box-controller.yaml`**: it deletes the namespace `braid-boxes` and, with it, everyone's files.
+
+#### First publication
+
+1. In the 1Password Environment: `AGENT_BOX_MASTER_SECRET` (a new value of 32+ characters, not the `AGENT_RUN_TOKEN_SECRET`; scopes
+   `api-runtime` and `box-controller-runtime`) and `BOX_CONTROLLER_TOKEN` (scopes `box-controller-runtime` and `auth-runtime`).
+2. **Choose the storage class now** (see "Disk: storage class options"). The first publication already creates the volume of every
+   existing user, and a volume never changes class. With the k3s default, the check of step 5 fails on the disk limit.
+3. Have disk space on the VPS: the box image carries Chromium.
+4. Publish as always. The auth and the API read 1Password only when they start: if this release reused one of them instead of building
+   it, restart it (`kubectl -n braid rollout restart deployment/auth deployment/api`).
+5. Check: `kubectl -n braid-boxes get deploy,svc,pvc` shows one computer per user, asleep (`0/0`), and then run the check below.
+
+#### Checking the computers
+
+```bash
+sudo bash /opt/braid/src/ops/production/check-computers.sh
+```
+
+Run it on the VPS after publishing. It is not part of the release. It creates two test computers (`braid-check-a` and `braid-check-b`,
+the second one only as a target; the auth does not know them), with a 384 MiB volume, and deletes both at the end, whatever happens. It
+needs memory on the node for two computers. It proves, and fails when it cannot prove:
+
+- **`restricted`**: the namespace enforces it, a privileged pod is refused (server dry run, nothing is created), and inside the computer
+  there is no root, no capability, no privilege escalation, seccomp is on and the root filesystem is read-only;
+- **network**: the computer reaches the public internet, and reaches none of the API, auth, MCP, web, controller, Kubernetes API,
+  kubelet and another computer (by Service and by pod address). Each target is first reached from a pod allowed to, so a closed port
+  is not just a service that is down;
+- **disk limit**: writing beyond the volume fails inside it, and the other computer still writes; and no existing volume is of another
+  class.
+
+If a test computer cannot be deleted, the output gives the command to delete it.
+
+#### Disk: storage class options
+
+Today the computers use the k3s default, `local-path`, which **ignores the requested size** (its README: no support for the volume
+capacity limit): one computer can fill the disk of the VPS, and the check fails. Choosing another class is the owner's decision; nothing
+in this repository installs one. The options for a single node:
+
+| Option | How it enforces | What it asks of the VPS |
+| --- | --- | --- |
+| OpenEBS Local PV Hostpath with `XFSQuota` or `EXT4Quota` | project quota on the directory of each volume (use 0% grace) | the filesystem of the `BasePath` with project quota on (XFS or ext4; a separate partition or a loop file avoids touching the root filesystem, which on ext4 must be unmounted to turn the feature on) |
+| OpenEBS Local PV LVM | one logical volume per computer | an LVM volume group (a free disk or partition, or a loop file) |
+| OpenEBS Local PV ZFS | `quota`/`refquota` of a dataset | a ZFS pool and the kernel module |
+| Longhorn | one block device per volume | `open-iscsi` and noticeably more memory and CPU; heavy for a small VPS |
+
+To use one: install it, put `- {name: AGENT_BOX_STORAGE_CLASS, value: <class>}` in the env of the controller in
+`ops/production/box-controller.yaml`, publish and run the check. It applies to **new volumes only**; who already has one keeps the old
+class. A volume still `Pending` (its computer never woke, so it has no files) can be deleted
+(`kubectl -n braid-boxes delete pvc <name>`) and is recreated in the new class after
+`kubectl -n braid rollout restart deployment/auth`. A `Bound` volume has the person's files: moving it means copying them.
 
 ## The worker side (`coder`)
 
@@ -228,7 +292,12 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 
 - **Nothing wakes or idles a box in daily use yet** (ticket #442): a `coder` of a cloud box finds it asleep and runs as
   `researcher` with `box_unavailable`.
-- **The disk limit is not enforced** and the box files are **not backed up** (see "Limits, disk and backup").
+- **The disk limit is not enforced** with the k3s storage (see "Disk: storage class options") and the box files are **not backed up**.
+- **What is outside `/workspace` does not survive a restart of the computer** (pause, wake or new image): the `HOME` is an `emptyDir`.
+  What the person logged in to outside the workspace is lost with it.
+- **The kubelet may remove an unused image under disk pressure** (its own image collection, not the release cleanup). With every
+  computer asleep the box image has no container; if a wake fails with `ErrImageNeverPull`, `echo agent-box | sudo tee
+  /opt/braid/force-rebuild` and publish again.
 - **The injection guard does not read what `bash` fetches.** Only the `browser_*` tools of the box go through the Bonsai (ADR 0057);
   a `curl` in `bash` reaches the model unchecked.
 - **The local box is reachable only where the worker can reach it.** `pnpm dev` works because worker and box share the machine. A

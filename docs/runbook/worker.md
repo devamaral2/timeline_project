@@ -197,7 +197,7 @@ pipeline lock: `flock "$XDG_RUNTIME_DIR/braid-pipeline.lock" <command>`.
   `backup.sh` copies `agents.sqlite` with the API database, from the same pod or, when the container is down, from the
   volume.
 - `ops/production/apps.template.yaml` gives the API pod `BRAID_MCP_URL` (the `mcp` Service) and `AGENT_BOX_NAMESPACE=braid-boxes`
-  (the boxes of `ops/production/box-controller.yaml`, applied by hand). Only the API pod reaches a box. `AGENT_RUN_TOKEN_SECRET` and
+  (the boxes of `ops/production/box-controller.yaml`, applied by the release). Only the API pod reaches a box. `AGENT_RUN_TOKEN_SECRET` and
   `AGENT_BOX_MASTER_SECRET` are not in the manifest: the first is the same value in `api-runtime` and `mcp-runtime`, the second in
   `api-runtime` and `box-controller-runtime`. `ops/production/agent-wiring.test.mjs` checks the wiring.
 - The memory limit is 1280Mi for the two processes (request 384Mi).
