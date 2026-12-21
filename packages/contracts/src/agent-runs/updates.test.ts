@@ -33,6 +33,9 @@ const examples: { [T in AgentRunUpdateType]: AgentRunUpdateData<T> } = {
     thinking: "Respondo em portugues e crio a tarefa sem data.",
     toolCalls: [{ id: "call-1", name: "create_task" }],
   },
+  // apps/worker `injection-guard/guard.ts`: o que a conferencia de conteudo barrou ou reteve, sem o conteudo
+  "content.blocked": { source: "web", tool: "web_read", address: "http://exemplo.com/a" },
+  "content.withheld": { source: "terminal", tool: "bash", reason: "no_key" },
   // run-agent.ts `sync`
   "message.discarded": { stopReason: "error", error: "rate limited" },
   // run-agent.ts `emit`
