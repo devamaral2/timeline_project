@@ -41,14 +41,15 @@ const seenOf = (context: { messages: readonly unknown[] }): Seen =>
   }));
 
 /**
- * Uma janela de 6500 tokens: o gatilho (`janela - reserva`) fica em 6400. O prompt de sistema do researcher passa de 3000 tokens e
- * conta na janela; com um resultado de 2000 tokens o contexto fica abaixo do gatilho, e com dois passa dele.
+ * Uma janela de 7500 tokens: o gatilho (`janela - reserva`) fica em 7400. O prompt de sistema do researcher, com as ferramentas,
+ * tem perto de 4400 tokens e conta na janela; com um resultado de 2000 tokens o contexto (6400) fica abaixo do gatilho, e com dois
+ * (8400) passa dele.
  */
 async function setup(appUrl = app.url) {
   const model = await createFauxModel();
   const options = harness.options(model, {
     yes: { web: 0.99 },
-    contextWindow: 6500,
+    contextWindow: 7500,
     // Dispara so perto do fim da janela (o gatilho e `janela - reserva`): dois resultados grandes passam dele, um nao.
     environment: { appMcpUrl: appUrl, runToken: { secret: SECRET }, compaction: { thresholdPercent: 0.99, keepRecentTokens: 150, reserveTokens: 100 } },
   });
