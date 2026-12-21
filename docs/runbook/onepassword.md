@@ -54,7 +54,8 @@ Os scopes de produção são:
   pedido do box de cada usuário novo. Sem ele os pedidos ficam guardados no banco do auth.
 - **As chaves do agente geral são do worker** (escopo `worker-runtime`; a API não as recebe): as dos
   provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), `BONSAI_URL` e `BONSAI_TOKEN`, `COMPOSIO_API_KEY`,
-  `AGENT_CONFIG_OWNER_USER_ID`, `MCP_URL`, `MCP_TOKEN` e `MCP_OWNER_USER_ID`, as dos MCPs
+  `AGENT_CONFIG_OWNER_USER_ID`, `MCP_URL`, `MCP_TOKEN` e `MCP_OWNER_USER_ID`, a chave e o modelo da conferência do que entra de
+  fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`), as dos MCPs
   externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`, `FIRECRAWL_API_URL` opcional,
   `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`), o segredo `AGENT_RUN_TOKEN_SECRET` e o segredo mestre
   dos boxes `AGENT_BOX_MASTER_SECRET`. Nenhuma é obrigatória: o servidor MCP sem a variável

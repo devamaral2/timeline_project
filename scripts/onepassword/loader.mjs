@@ -41,9 +41,11 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // O segredo com que o worker assina o token de cada execucao (ADR 0053): o mesmo no MCP e no box. Sem ele o agente roda so
   // com as ferramentas sem dominio.
   "AGENT_RUN_TOKEN_SECRET",
-  // O sanitizador do que entra da internet (ADR 0057): vazio segue o BONSAI_URL; o manifesto de producao pede required.
+  // O modelo barato da conferencia do que entra de fora (#447): sem a chave o app sobe, avisa e o conteudo de fora fica retido.
+  "FREE_MODEL_API_KEY", "FREE_MODEL",
+  // Sem efeito desde #447: segue aqui so para nao recusar um valor ja guardado.
   "AGENT_INJECTION_GUARD",
-  // O Bonsai local (ADR 0056): sem o endereco o roteador cai no agente geral e o sanitizador fica desligado em `pnpm dev`.
+  // O Bonsai local (ADR 0056): sem o endereco o roteador cai no agente geral.
   "BONSAI_URL", "BONSAI_TOKEN",
   // MCPs externos do agente geral (config/mcp.json): servidor sem a variavel fica de fora da execucao, nenhuma e obrigatoria.
   ...MCP_SERVER_KEYS,
@@ -79,7 +81,11 @@ const SCOPES = Object.freeze({
       // A roteadora do chat (o Bonsai, ADR 0056): o endereco do servidor de apps/bonsai e o token dele, se houver.
       "BONSAI_URL",
       "BONSAI_TOKEN",
-      // O sanitizador do que entra da internet (ADR 0057): o manifesto ja traz required; aqui so para nao recusar um valor.
+      // O modelo barato da conferencia do que entra de fora (#447): a chave e o id do modelo. Sem a chave o conteudo de fora fica
+      // retido.
+      "FREE_MODEL_API_KEY",
+      "FREE_MODEL",
+      // Sem efeito desde #447: o manifesto ainda o traz; aqui so para nao recusar um valor.
       "AGENT_INJECTION_GUARD",
       // O provedor `claude_code` do turno de conversa (ADR 0037) usa o MCP da agenda do dono.
       "MCP_URL",

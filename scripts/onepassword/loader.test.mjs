@@ -307,6 +307,15 @@ test("the box master secret is optional for the worker (default and worker scope
   for (const name of ["api-runtime", "mcp-runtime"]) assert.ok(!scopeKeys(name).optional.includes("AGENT_BOX_MASTER_SECRET"), name);
 });
 
+test("the content check key and model are optional for the worker (default and worker scopes): without them the app still starts", () => {
+  for (const scope of [defaultScope(), scopeKeys("worker-runtime")]) {
+    for (const key of ["FREE_MODEL_API_KEY", "FREE_MODEL"]) {
+      assert.ok(scope.optional.includes(key), key);
+      assert.ok(!scope.required.includes(key), key);
+    }
+  }
+});
+
 test("the default scope loads the external MCP keys when present but requires none", () => {
   const keys = ["EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL", "BRAID_MCP_URL", "BRAID_MCP_TOKEN"];
   for (const key of keys) {
@@ -324,7 +333,7 @@ const API_KEYS = [
 const WORKER_KEYS = [
   "AGENT_BOX_MASTER_SECRET", "AGENT_CONFIG_OWNER_USER_ID", "AGENT_INJECTION_GUARD", "AGENT_RUN_TOKEN_SECRET", "AI_MEMORY_URL",
   "ANTHROPIC_API_KEY", "BONSAI_TOKEN", "BONSAI_URL", "BRAID_MCP_TOKEN", "BRAID_MCP_URL", "COMPOSIO_API_KEY", "EXA_API_KEY",
-  "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "MCP_URL", "OPENAI_API_KEY",
+  "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "MCP_URL", "OPENAI_API_KEY",
   "OPENROUTER_API_KEY",
 ];
 const keysOf = (name) => [...scopeKeys(name).required, ...scopeKeys(name).optional].sort();
