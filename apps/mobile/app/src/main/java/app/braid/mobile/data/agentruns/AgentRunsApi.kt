@@ -8,11 +8,13 @@ import app.braid.mobile.domain.agentrun.AgentRunMeta
 import app.braid.mobile.domain.agentrun.AgentRunStatus
 import app.braid.mobile.domain.agentrun.RunUpdate
 import app.braid.mobile.domain.agentrun.RunUpdatesPage
+import app.braid.mobile.domain.computer.usesComputerScreen
 import app.braid.mobile.domain.task.TaskSituation
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PUT
@@ -88,8 +90,26 @@ private fun JsonElement?.field(key: String): String? =
         }?.takeIf { it.isString }
         ?.content
 
+private fun JsonElement?.number(key: String): Int? =
+    ((this as? JsonObject)?.get(key) as? JsonPrimitive)
+        ?.takeUnless {
+            it.isString
+        }?.intOrNull
+
 fun AgentRunUpdateDto.toDomain() =
-    RunUpdate(seq = seq, type = type, role = data.field("role"), text = data.field("text"), delta = data.field("delta"))
+    RunUpdate(
+        seq = seq,
+        type = type,
+        role = data.field("role"),
+        text = data.field("text"),
+        delta = data.field("delta"),
+        usesScreen =
+            type == "tool.started" &&
+                usesComputerScreen(data.field("name").orEmpty(), (data as? JsonObject)?.get("args")?.toString()),
+        state = data.field("state"),
+        awake = data.number("awake"),
+        max = data.number("max"),
+    )
 
 fun AgentRunUpdatesPageDto.toDomain() = RunUpdatesPage(items.map { it.toDomain() }, cursor, finished)
 

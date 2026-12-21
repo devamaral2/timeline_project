@@ -76,6 +76,8 @@ class ChatEntityLinks(
     val openDocument: ((String) -> Unit)? = null,
     /** A lista de Execuções, que são threads (o link do topo do chat, no lugar do antigo "Ver conversa"; ADR 0045). */
     val openThreads: (() -> Unit)? = null,
+    /** A tela do computador, pelo atalho da conversa. */
+    val openComputer: (() -> Unit)? = null,
 ) {
     fun opener(entity: RequestEntity): (() -> Unit)? {
         if (entity.operation == RequestOperation.Delete) return null

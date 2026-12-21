@@ -1,5 +1,6 @@
 package app.braid.mobile.ui.chat
 
+import app.braid.mobile.domain.agentrun.RunLog
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatPolling
@@ -32,6 +33,7 @@ internal class ChatFollower(
     private val repository: ChatRepository,
     private val polling: ChatPolling,
     private val scope: CoroutineScope,
+    private val runLog: RunLog,
 ) {
     private val mutableState = store.mutableState
     private val mutableEntitiesChanged = store.mutableEntitiesChanged
@@ -61,10 +63,13 @@ internal class ChatFollower(
                 if (isClaudeCode(view.model)) limit = polling.claudeCodeTimeoutMs
                 if (id !in following) return
                 if (!isTurnRunning(view.status, view.message)) {
+                    readRun(id, view)
+                    if (id !in following) return
                     finishRequest(id, view)
                     return
                 }
                 applyView(id, view)
+                readRun(id, view)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: ChatRequestException) {
@@ -85,6 +90,29 @@ internal class ChatFollower(
             delay(polling.intervalMs)
             elapsed += polling.intervalMs
         }
+    }
+
+    /**
+     * Lê, do cursor, o log da execução do turno: é dele que vêm o aviso do computador e o atalho da tela. Uma leitura que
+     * falha deixa o que havia, e a seguinte tenta de novo.
+     */
+    private suspend fun readRun(
+        id: String,
+        view: AgentRequest,
+    ) {
+        val turn = view.turns.firstOrNull { it.id == id } ?: view.turns.lastOrNull()
+        val runId = turn?.runId ?: return
+        val before = mutableState.value.run?.takeIf { it.runId == runId } ?: ChatRun(id, runId)
+        val conversation =
+            try {
+                runLog.read(runId, before.conversation)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return
+            }
+        if (id !in following) return
+        store.commit { it.copy(run = ChatRun(id, runId, conversation, active = isTurnRunning(view.status, view.message))) }
     }
 
     /**

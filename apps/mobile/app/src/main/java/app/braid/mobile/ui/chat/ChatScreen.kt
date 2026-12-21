@@ -101,6 +101,8 @@ import app.braid.mobile.domain.request.restoreRefused
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.timeline.briefDate
 import app.braid.mobile.ui.agenda.freeDurationLabel
+import app.braid.mobile.ui.computer.ComputerNotice
+import app.braid.mobile.ui.computer.ScreenShortcut
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -744,7 +746,13 @@ private fun Conversation(
     val shown = remember(state.messages) { state.messages.filter { it.inConversation() } }
     // A linha de status, quando aparece, é o último item; os ícones de situação vêm logo antes dela.
     val marks = state.review?.takeIf { state.reviewMarksShown }
-    val count = shown.size + (if (marks != null) 1 else 0) + (if (status != null) 1 else 0)
+    // O que o turno acompanhado diz do computador: o aviso e o atalho para a tela.
+    val run = state.shownRun
+    val computer = run?.conversation?.computerNotice(run.active)
+    val screen = links.openComputer?.takeIf { run?.conversation?.screenShortcut(run.active) == true }
+    val computerShown = run != null && (computer != null || screen != null)
+    val count =
+        shown.size + (if (computerShown) 1 else 0) + (if (marks != null) 1 else 0) + (if (status != null) 1 else 0)
     // Aberta pela thread (spec 364, ticket 367): rola até o turno da execução pedida, o destaca uma vez e, no "Responder", foca
     // o campo. Sem o turno entre os lidos, a conversa fica no fim.
     var flashed by remember { mutableStateOf<String?>(null) }
@@ -800,6 +808,22 @@ private fun Conversation(
                     }
                 is ChatMessage.AgentSteps -> Unit
                 is ChatMessage.Error -> ErrorBubble(message, onRetry = if (free) ({ onRetry(message.id) }) else null)
+            }
+        }
+        if (run != null && computerShown) {
+            item(key = "computer") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    computer?.let { ComputerNotice(it, run.runId) }
+                    screen?.let { open ->
+                        ScreenShortcut(
+                            waiting = run.conversation.waitingScreen,
+                            onOpen = {
+                                onClose()
+                                open()
+                            },
+                        )
+                    }
+                }
             }
         }
         // Revisada e Guardada, embaixo da última resposta, à direita.

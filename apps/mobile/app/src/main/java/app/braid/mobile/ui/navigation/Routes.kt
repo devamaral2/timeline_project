@@ -131,3 +131,10 @@ data object VaultRoute
 /** A tela "Chaves de acesso", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
 @Serializable
 data object AccessKeysRoute
+
+/** A tela do computador. O voltar reabre o que estava aberto por cima: as Configurações ou o chat. */
+@Serializable
+data class ComputerRoute(
+    val fromSettings: Boolean = false,
+    val fromChat: Boolean = false,
+)
