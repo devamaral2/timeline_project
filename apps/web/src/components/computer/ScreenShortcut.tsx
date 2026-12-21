@@ -2,6 +2,7 @@
 
 import { Monitor } from "lucide-react";
 import Link from "next/link";
+import { COMPUTER_TEXTS } from "@/lib/computer/texts";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import styles from "./computer.module.css";
 
@@ -12,7 +13,7 @@ export function ScreenShortcut({ userId, waiting }: { userId: string; waiting?: 
   return (
     <Link href={`/${userId}/computador`} className={styles.shortcut}>
       <Monitor width={16} height={16} aria-hidden />
-      {waiting ? "O agente está esperando você devolver a tela: abrir a tela" : "O agente está usando o computador: ver a tela"}
+      {waiting ? COMPUTER_TEXTS.shortcutWaiting : COMPUTER_TEXTS.shortcut}
     </Link>
   );
 }

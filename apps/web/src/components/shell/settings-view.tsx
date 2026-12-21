@@ -3,8 +3,9 @@
 import { ChevronRight, KeyRound, LogOut, Monitor, Moon, Plug, Sun, SunMoon, Vault } from "lucide-react";
 import Link from "next/link";
 import { ACCESS_KEY_TEXTS } from "@/lib/access-keys/texts";
-import { VAULT_TEXTS } from "@/lib/vault/texts";
+import { COMPUTER_TEXTS } from "@/lib/computer/texts";
 import { signOut, useCurrentUser } from "@/lib/session/use-session";
+import { VAULT_TEXTS } from "@/lib/vault/texts";
 import { ShareLinkSetting } from "./share-link-setting";
 import styles from "./shell.module.css";
 import type { ThemeChoice } from "./theme-choice";
@@ -39,7 +40,7 @@ export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: 
       {user && !user.readOnly ? (
         <Link href={`/${user.userId}/computador`} className={styles.settingsLink} onClick={onNavigate}>
           <Monitor aria-hidden />
-          <span>Computador<small>A tela do computador do agente, ao vivo</small></span>
+          <span>{COMPUTER_TEXTS.title}<small>{COMPUTER_TEXTS.settingsHint}</small></span>
           <ChevronRight aria-hidden />
         </Link>
       ) : null}
