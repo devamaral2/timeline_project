@@ -67,6 +67,7 @@ describe("deploy-release.sh com stubs", () => {
     internalStatus = "404",
     workerToken = "OK",
     authUser = "user-1",
+    appsApplyFails = false,
   }) => {
     write(join(root, "api-port-auth"), apiPort.auth ?? "ABERTA");
     write(join(root, "api-port-web"), apiPort.web ?? "FECHADA");
@@ -88,6 +89,7 @@ describe("deploy-release.sh com stubs", () => {
     write(join(root, "computers"), computers === "FALHA" ? "FALHA" : computers.join(" "));
     write(join(root, "controller-down"), controller.down ? "1" : "");
     write(join(root, "controller-apply-fails"), controller.applyFails ? "1" : "");
+    write(join(root, "apps-apply-fails"), appsApplyFails ? "1" : "");
     write(join(root, "controller-termination"), controller.termination ?? "");
     write(join(root, "extra-images"), extraImages.join("\n"));
     write(join(root, "node-ips"), nodeIps);
@@ -175,6 +177,7 @@ elif [[ "$*" == *"get deployment"* ]]; then
   printf 'braid-%s:%s' "$svc" "$(cat "$STUB_ROOT/running-$svc")"
 fi
 if [[ "$*" == *"get nodes"* ]]; then cat "$STUB_ROOT/node-ips"; fi
+if [[ "$*" == *"apply -f"*apps.yaml* && -s "$STUB_ROOT/apps-apply-fails" ]]; then echo "error: forbidden" >&2; exit 1; fi
 if [[ "$*" == *"apply -f"*box-controller.yaml* && -s "$STUB_ROOT/controller-apply-fails" ]]; then echo "error: forbidden" >&2; exit 1; fi
 if [[ "$*" == *"rollout status deployment/box-controller"* && -s "$STUB_ROOT/controller-down" ]]; then exit 1; fi
 if [[ "$*" == *"get pods -l app=box-controller"*terminated.message* ]]; then cat "$STUB_ROOT/controller-termination"; fi
@@ -311,6 +314,14 @@ exit 0
     assert.ok(at("rollout pause deployment/auth") < at("apply -f " + join(box, "k8s/apps.yaml")), "segura antes de aplicar");
     assert.ok(at("rollout status deployment/api") < at("rollout resume deployment/auth"), "solta so depois da API");
     assert.ok(at("rollout resume deployment/auth") < at("rollout status deployment/auth"), "e espera o auth depois de solto");
+  });
+
+  test("qualquer falha entre segurar e soltar o auth o solta na saida: parado ele recusaria rollout undo e restart", () => {
+    failure({ target: webChange, appsApplyFails: true });
+    const calls = readFileSync(join(root, "calls.log"), "utf8").split("\n");
+    const pause = calls.findIndex((call) => call.includes("rollout pause deployment/auth"));
+    const resume = calls.findIndex((call) => call.includes("rollout resume deployment/auth"));
+    assert.ok(pause > -1 && resume > pause, "solta depois de segurar, mesmo com o apply falhando");
   });
 
   test("se a API nao assenta, o auth e solto mesmo assim para nao ficar parado numa release que falhou", () => {

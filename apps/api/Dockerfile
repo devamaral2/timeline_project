@@ -115,7 +115,8 @@ COPY --link --from=pruner /app/.env.example ./.env.example
 
 # 127.0.0.1 dentro do container nao e alcancavel de fora dele, entao o bind
 # padrao da API nao serve aqui. Quem limita a exposicao e a rede (a
-# NetworkPolicy da API em producao), nao o bind.
+# NetworkPolicy da API em producao), nao o bind. So vale no cluster: fora dele (sem KUBERNETES_SERVICE_HOST, um `docker run`
+# solto) a API recusa subir com 0.0.0.0 (`assertLocalBind`, #470).
 ENV API_HOST=0.0.0.0
 ENV API_PORT=3001
 EXPOSE 3001

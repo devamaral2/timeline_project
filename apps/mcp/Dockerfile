@@ -62,6 +62,7 @@ COPY --link --from=builder /app/apps/mcp/dist ./apps/mcp/dist
 
 # Dentro do container o bind precisa ser 0.0.0.0; quem limita a exposicao e a
 # NetworkPolicy do cluster (so o auth chega), alem da credencial.
+# So vale no cluster: fora dele (sem KUBERNETES_SERVICE_HOST) o MCP recusa subir com 0.0.0.0 (`assertLocalBind`, #470).
 ENV MCP_HOST=0.0.0.0
 ENV MCP_PORT=3003
 EXPOSE 3003

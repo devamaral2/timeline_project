@@ -1525,10 +1525,18 @@ Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 
 
 ### Primeira publicação com a identidade do worker (#469, ADR 0069)
 
-Esta versão traz os dois caminhos: o novo (o que o auth assina) e o antigo (os segredos combinados). **Nada aqui pede valor novo no
+Tudo vai na mesma versão do deploy, sem versão intermediária (decisão do dono na #431). Esta versão traz os dois caminhos: o novo
+(o que o auth assina) e o antigo (os segredos combinados). **Nada aqui pede valor novo no
 1Password**: os segredos antigos (`AGENT_RUN_TOKEN_SECRET`, `AGENT_BOX_MASTER_SECRET`, etc.) ficam onde estão até a versão que os
 remove (#470, ADR 0070, seção "Saem os segredos antigos" abaixo), e por isso a volta para a release anterior funciona sem passo
-manual enquanto essa versão não sai. A credencial do worker é criada pelo próprio Kubernetes
+manual enquanto essa versão não sai.
+
+> **Decisão a conferir com o dono.** A decisão registrada na #431 (comentário 4) pede uma versão só, com a #470 junto desta. A
+> ticket #470 (critério da publicação) pede duas: esta primeiro e conferida, e a que remove o caminho antigo depois.
+> Seguiu-se a ticket (ADR 0070), porque a versão intermediária é o que permite voltar atrás. Se o dono preferir uma só, os
+> segredos antigos saem na mesma troca e não há volta para a release anterior sem restaurá-los.
+
+A credencial do worker é criada pelo próprio Kubernetes
 a partir da ServiceAccount `braid-worker`, e a do auth é só para ler o JWKS público do cluster.
 
 Ordem do `deploy-release.sh` (e do deploy manual equivalente), com a conferência de cada passo:

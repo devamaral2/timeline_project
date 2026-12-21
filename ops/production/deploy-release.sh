@@ -81,6 +81,8 @@ sed "${SED_ARGS[@]}" -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" o
 # A API antiga exige uma chave que o auth novo nao manda mais (#470, ADR 0070): se os dois reiniciassem juntos, todo pedido levaria 401
 # entre o auth assentar e a API assentar. A API nova serve o auth antigo e o novo (ignora a chave), entao o auth fica parado na
 # versao antiga ate a API assentar, e so depois e solto (abaixo). Sem o auth ainda no cluster, o pause nao faz nada.
+# Qualquer saida do script solta o auth: parado ele recusaria `rollout undo` e `rollout restart`.
+trap 'kubectl -n braid rollout resume deployment/auth >/dev/null 2>&1 || true' EXIT
 kubectl -n braid rollout pause deployment/auth 2>/dev/null || true
 kubectl apply -f /opt/braid/k8s/apps.yaml
 # As politicas de rede da API e do MCP mudaram de nome (so o auth chega aos dois). O `apply` nao apaga os objetos antigos: sem estas
