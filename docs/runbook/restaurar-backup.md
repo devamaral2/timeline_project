@@ -121,6 +121,13 @@ Um commit anterior à separação dos segredos (#451) só sobe com `AUTH_ISSUER`
 `AUTH_WEB_APP_URL`, `API_SERVICE_URL`, `NODE_ENV`, `BACKEND_URL` e `AUTH_SERVICE_URL` no Environment antigo, além do token e
 do `OP_ENVIRONMENT_ID` do passo 5.
 
+Depois de **20/01/2027**, um commit anterior ao #450 não lê mais o 1Password e não sobe. Se o pacote for de um deles, não
+volte o código: fique na `main`, grave o commit dela no `release.env` e siga; as migrations trazem os bancos adiante.
+
+```bash
+printf 'export SHA=%q\n' "$(git -C /opt/braid/src rev-parse HEAD)" > /opt/braid/release.env
+```
+
 ## 5. Namespaces e os segredos que não vêm do seu computador
 
 **Servidor:**

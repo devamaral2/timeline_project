@@ -10,8 +10,9 @@ Regras de todo o roteiro:
   recebe um valor, e nenhuma conferência mostra um: só nomes;
 - **não apague nem altere variável nos Environments antigos antes do passo 5.** É deles que se volta atrás. Vale também
   para o que o runbook de outra spec mandar apagar no 1Password;
-- **prazo:** os passos 1 e 2 precisam estar feitos antes de **20/01/2027**, quando o 1Password remove a leitura que a versão
-  hoje no ar usa (#450). Depois dessa data não há volta para uma release anterior ao #450: ela não lê mais o Environment.
+- **prazo:** a publicação do passo 2.1 precisa acontecer antes de **20/01/2027**, quando o 1Password remove a leitura que a
+  versão hoje no ar usa (#450). Depois dessa data não há volta para uma release anterior ao #450: ela não lê mais o
+  Environment.
 
 | Passo | Onde | Precisa do código no ar |
 | --- | --- | --- |
@@ -111,6 +112,18 @@ caminho é corrigir para frente. Só sem correção volte, e **o que foi gravado
    kubectl -n braid scale deployment/api deployment/auth --replicas=1
    for app in api auth web mcp; do kubectl -n braid rollout status "deployment/$app" --timeout=300s; done
    ```
+
+4. Se a release anterior não tinha os computadores, desligue os que a versão criou. O auth antigo não os pausa, e eles não
+   têm revisão para voltar. Os volumes ficam:
+
+   ```bash
+   kubectl -n braid scale deployment/box-controller --replicas=0
+   kubectl -n braid-boxes scale deployment --all --replicas=0
+   kubectl -n braid-boxes get deployments   # todos 0/0
+   ```
+
+   Nunca rode `kubectl delete -f` no `box-controller.yaml`: ele apaga os arquivos das pessoas. Se a release anterior já os
+   tinha, faça o que o [passo 21](./deploy-k3s.md#21-atualizar-o-código-e-voltar-à-imagem-anterior) diz para eles.
 
 Prefira este `rollout undo` a um `braid-deploy` do commit antigo: o deploy antigo roda o `backup.sh` antigo, que põe todos os
 Secrets do namespace no pacote, `worker-secrets` inclusive. Uma release anterior ao #451 precisa ainda das oito variáveis
