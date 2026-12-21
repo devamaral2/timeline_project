@@ -169,8 +169,9 @@ are written to `agents.db` by the same writer as any other run; there is no othe
 
 ## The content check
 
-Everything that comes from outside (web, external MCPs, the box's `browser_*`, `desktop_*`, `read` and `grep` tools, Gmail) is checked before
-the general agent reads it, in the chat turn and in scheduled runs, also inside a codemode script. Code:
+Everything that comes from outside (web, external MCPs, Gmail, every tool of the box but `write`, `edit` and `desktop_skills_get`,
+and the `AGENTS.md` of the repository) is checked before the general agent reads it, in the chat turn and in scheduled runs, also
+inside a codemode script. Both the result and the error message of a tool are checked. Code:
 `apps/worker/src/agents/injection-guard/` and `apps/worker/src/agents/free-model/`.
 
 - The text is split into parts of 6000 characters that overlap by 500; up to 8 parts of an execution are checked at once. Every
@@ -179,7 +180,9 @@ the general agent reads it, in the chat turn and in scheduled runs, also inside 
   `provider.require_parameters: true`, a strict response schema that only allows `sim` or `não`, no reasoning and no tools. If no
   provider meets these conditions there is no answer; the request is never sent without them. Each attempt has 15 s, with one retry.
 - A `sim` ends the run with `PromptInjectionError` (not retried). Without an answer for any part (no key, no provider, error,
-  timeout, answer outside the list) the content is withheld and the agent is told why; the run goes on.
+  timeout, answer outside the list) the content is withheld and the agent is told why; the run goes on. Both cases are recorded
+  in the run's log and in this process's log, without the content (see
+  ["A run stopped by prompt injection"](./agent-runs.md#a-run-stopped-by-prompt-injection-prompt_injection)).
 - **Account setting**: `zdr: true` follows the account's privacy settings, and self-serve OpenRouter accounts allow "Safety
   Retention" endpoints by default. Turn on "ZDR only" (for "All other models") in the privacy settings of the account that owns
   `FREE_MODEL_API_KEY`.
