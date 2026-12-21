@@ -57,6 +57,13 @@ describe("auth environment", () => {
     expect(() => getRuntimeEnv(base({ BOX_CONTROLLER_URL: "http://x", BOX_CONTROLLER_TOKEN: "curto" }))).toThrow();
   });
 
+  it("turns the internal port (ADR 0061) on only when asked, and never in production", () => {
+    expect(getRuntimeEnv(base()).internalPort).toBeUndefined();
+    expect(getRuntimeEnv(base({ AUTH_INTERNAL_PORT: "" })).internalPort).toBeUndefined();
+    expect(getRuntimeEnv(base({ NODE_ENV: "development", AUTH_INTERNAL_PORT: "3700" })).internalPort).toBe(3700);
+    expect(getRuntimeEnv(base({ NODE_ENV: "production", AUTH_INTERNAL_PORT: "3700" })).internalPort).toBeUndefined();
+  });
+
   it("uses password-login defaults without any MFA or SMTP configuration", () => {
     const env = getRuntimeEnv(base());
     expect(env.host).toBe("127.0.0.1");

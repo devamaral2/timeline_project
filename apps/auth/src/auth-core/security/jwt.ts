@@ -58,8 +58,16 @@ export function signJwt(
   claims: AccessTokenClaims,
   key: { kid: string; privateKey: KeyObject },
 ): string {
-  const header = { alg: JWT_ALGORITHM, typ: 'at+jwt', kid: key.kid };
-  const signingInput = `${encodeBase64Url(JSON.stringify(header))}.${encodeBase64Url(JSON.stringify(claims))}`;
+  return signCompactJwt('at+jwt', claims, key);
+}
+/** O JWT EdDSA com o `typ` de quem o emite: cada tipo tem o seu, e um nunca passa pelo conferidor do outro. */
+export function signCompactJwt(
+  typ: string,
+  payload: object,
+  key: { kid: string; privateKey: KeyObject },
+): string {
+  const header = { alg: JWT_ALGORITHM, typ, kid: key.kid };
+  const signingInput = `${encodeBase64Url(JSON.stringify(header))}.${encodeBase64Url(JSON.stringify(payload))}`;
   return `${signingInput}.${cryptoSign(null, Buffer.from(signingInput), key.privateKey).toString('base64url')}`;
 }
 export function verifyJwt(
