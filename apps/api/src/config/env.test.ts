@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { expect, test, vi } from "vitest";
-import { getDatabaseEnv, getServerEnv, isLoopbackHost } from "./env";
+import { getDatabaseEnv, getServerEnv } from "./env";
 
 test("reads server env from process env by key", () => {
   vi.stubEnv("OPENROUTER_API_KEY", "test-openrouter-key");
@@ -19,14 +19,6 @@ test("binds to loopback unless API_HOST says otherwise", () => {
 
   expect(getServerEnv({ API_HOST: undefined }).API_HOST).toBe("127.0.0.1");
   expect(getServerEnv({ API_HOST: "0.0.0.0" }).API_HOST).toBe("0.0.0.0");
-});
-
-test("recognizes the hosts that keep the API off the network", () => {
-  expect(isLoopbackHost("127.0.0.1")).toBe(true);
-  expect(isLoopbackHost("localhost")).toBe(true);
-  expect(isLoopbackHost("::1")).toBe(true);
-  expect(isLoopbackHost("0.0.0.0")).toBe(false);
-  expect(isLoopbackHost("192.168.0.10")).toBe(false);
 });
 
 test("puts the SQLite file of the API under the monorepo root unless told otherwise", () => {

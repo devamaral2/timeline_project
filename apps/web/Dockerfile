@@ -13,7 +13,7 @@
 #    no `docker run` nao tem efeito nenhum: o valor ja foi congelado.
 # 2. rewrites() e avaliado durante o build e serializado no routes-manifest,
 #    entao BACKEND_URL tambem e decidido aqui. Em compose isso quer dizer o
-#    nome do servico (http://api:3001), nao 127.0.0.1.
+#    nome do servico do gateway (http://auth:3002), nao 127.0.0.1.
 #
 # Por isso o .env entra como secret do BuildKit, montado so durante o RUN do
 # build: ele nao vira camada e nao aparece em `docker history`. Nunca use ARG

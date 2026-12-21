@@ -110,8 +110,8 @@ COPY --link --from=pruner /app/scripts/supervisor ./scripts/supervisor
 COPY --link --from=pruner /app/.env.example ./.env.example
 
 # 127.0.0.1 dentro do container nao e alcancavel de fora dele, entao o bind
-# padrao da API nao serve aqui. Trocar para 0.0.0.0 liga o enableCors() do
-# main.ts: quem passa a limitar a exposicao e a rede do compose, nao o bind.
+# padrao da API nao serve aqui. Quem limita a exposicao e a rede (a
+# NetworkPolicy da API em producao), nao o bind.
 ENV API_HOST=0.0.0.0
 ENV API_PORT=3001
 EXPOSE 3001

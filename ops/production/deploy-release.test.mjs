@@ -41,7 +41,11 @@ describe("deploy-release.sh com stubs", () => {
   // Estado do cenario: o que o cluster diz que roda, o que o k3s tem e o que existe no Docker.
   // `running` e a tag que todos os servicos usam; `tags` troca a de servicos especificos (um servico sem mudanca fica numa
   // imagem mais velha que a ultima release); `release` e o que o release.env registra (padrao: `running`).
-  const deploy = ({ target, running = base, tags = {}, release = running, k3sHas = SERVICES, force = "" }) => {
+  // `apiPort` e o que cada pod ve da porta da API; `apiHost` e quem atende o host publico dela.
+  const deploy = ({ target, running = base, tags = {}, release = running, k3sHas = SERVICES, force = "", apiPort = {}, apiHost = "auth" }) => {
+    write(join(root, "api-port-auth"), apiPort.auth ?? "ABERTA");
+    write(join(root, "api-port-web"), apiPort.web ?? "FECHADA");
+    write(join(root, "api-host"), apiHost);
     rmSync(join(root, "calls.log"), { force: true });
     write(join(box, "release.env"), `export SHA=${release}\n`);
     write(join(box, "previous-release.env"), `export SHA=${OLD_PREVIOUS}\n`);
@@ -54,7 +58,7 @@ describe("deploy-release.sh com stubs", () => {
     const out = execFileSync("bash", [join(root, "deploy.sh"), target], {
       cwd: root,
       encoding: "utf8",
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, STUB_ROOT: root },
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, STUB_ROOT: root, API_PORT_RETRY_DELAY: "0" },
       stdio: ["ignore", "pipe", "inherit"],
     });
     const calls = readFileSync(join(root, "calls.log"), "utf8").split("\n").filter(Boolean);
@@ -112,6 +116,11 @@ ${log}
 if [[ "$*" == *"get deployment"* ]]; then printf 'braid-%s:%s' "$5" "$(cat "$STUB_ROOT/running-$5")"; fi
 if [[ "$*" == *"get svc postgres"* ]]; then exit 1; fi
 if [[ "$*" == *"svc traefik"* ]]; then echo 10.0.0.1; fi
+if [[ "$*" == *"exec deploy/"*"node:net"* ]]; then
+  state=$(cat "$STUB_ROOT/api-port-\${4#deploy/}")
+  if [[ "$state" == EXEC_FALHOU ]]; then exit 1; fi
+  echo "$state"
+fi
 exit 0
 `,
       0o755,
@@ -133,6 +142,7 @@ exit 0
       join(bin, "curl"),
       `#!/bin/bash
 if [[ "$*" == *"/api/tasks"* ]]; then printf 401; fi
+if [[ "$*" == *"Host: api."*"/health/ready"* && "$(cat "$STUB_ROOT/api-host")" != auth ]]; then exit 22; fi
 exit 0
 `,
       0o755,
@@ -143,6 +153,38 @@ exit 0
   test("apaga a politica de rede antiga do MCP, sem falhar quando ela nao existe mais", () => {
     const { calls } = deploy({ target: webChange });
     assert.ok(calls.includes("kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found"));
+  });
+
+  test("o host publico da API vai para o auth, e nenhum Ingress aponta para o servico api", () => {
+    deploy({ target: webChange });
+    const ingresses = readFileSync(join(box, "k8s/ingresses.yaml"), "utf8").split(/^---$/m);
+    const backendOf = (host) => ingresses.find((doc) => doc.includes(`host: ${host}`)).match(/name: (\S+)\s+port:\s+number: (\d+)/).slice(1);
+    assert.deepEqual(backendOf("api.x.test"), ["auth", "3002"]);
+    assert.deepEqual(backendOf("auth.x.test"), ["auth", "3002"]);
+    assert.deepEqual(backendOf("web.x.test"), ["web", "3000"]);
+  });
+
+  test("a politica de rede da API aceita so o auth e o MCP, na porta 3001", () => {
+    const { manifest } = deploy({ target: webChange });
+    const policy = manifest.split(/^---$/m).find((doc) => doc.includes("name: api-from-auth-and-mcp-only"));
+    assert.match(policy, /podSelector:\s+matchLabels: \{app: api\}\s+policyTypes: \[Ingress\]/);
+    const allowed = [...policy.slice(policy.indexOf("ingress:")).matchAll(/matchLabels: \{app: (\w+)\}/g)].map((match) => match[1]);
+    assert.deepEqual(allowed, ["auth", "mcp"]);
+    assert.deepEqual([...policy.matchAll(/port: (\d+)/g)].map((match) => match[1]), ["3001"]);
+  });
+
+  test("o deploy falha, sem registrar a release, quando a API esta exposta ou nao da para provar o bloqueio", () => {
+    const cases = {
+      "o host da API nao chega ao auth": { apiHost: "api" },
+      "outro pod alcanca a API": { apiPort: { web: "ABERTA" } },
+      "nao deu para testar de outro pod": { apiPort: { web: "EXEC_FALHOU" } },
+      "o nome da API nao resolve": { apiPort: { web: "SEM_DNS" } },
+      "o auth nao alcanca a API": { apiPort: { auth: "FECHADA" } },
+    };
+    for (const [name, scenario] of Object.entries(cases)) {
+      assert.throws(() => deploy({ target: webChange, ...scenario }), name);
+      assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${base}\n`, name);
+    }
   });
 
   test("so o web mudou: constroi o web e reaproveita os outros tres", () => {

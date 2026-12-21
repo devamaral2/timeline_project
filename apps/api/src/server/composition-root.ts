@@ -8,7 +8,7 @@ import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
 import type { LogSink } from "@repo/runtime";
-import { getDatabaseEnv, getServerEnv, isLoopbackHost, type ServerEnv } from "../config/env";
+import { getDatabaseEnv, getServerEnv, type ServerEnv } from "../config/env";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
 import { createArtifactRoute } from "../features/create-artifact/create-artifact.route";
 import { CreateArtifactUseCase } from "../features/create-artifact/create-artifact.usecase";
@@ -491,9 +491,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
       setThreadSituationRoute(threads),
     ];
 
-    // Fora do loopback a API e alcancavel pela rede local: o CORS liga, como no Express.
     assertDeclaredOperations(routes);
-    const fastify = createFastifyInstance({ bodyLimit: options.bodyLimit, cors: !isLoopbackHost(serverEnv.API_HOST) });
+    const fastify = createFastifyInstance({ bodyLimit: options.bodyLimit });
     registerApiRoutes(fastify, routes, {
       authInternalServiceKey,
       idempotencyStore,
