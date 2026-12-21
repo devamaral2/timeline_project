@@ -207,8 +207,8 @@ const CASES: PageCase[] = [
     route: "/[userId]/provedores",
     as: "owner",
     open: ({ userId }) => `/${userId}/provedores`,
-    // O dono da varredura não tem provedor ligado: o modelo padrão começa sem escolha, com a lista de provedores do catálogo.
-    ready: (page) => expect(page.getByText("Nenhum modelo padrão escolhido.", { exact: false })).toBeVisible(),
+    // O dono da varredura não tem provedor ligado: a tela abre com a lista de provedores do catálogo (o padrão pode estar sem chave).
+    ready: (page) => expect(page.getByRole("region", { name: "Provedores" }).getByRole("listitem").first()).toBeVisible(),
   },
   {
     route: "/[userId]/conexoes",
