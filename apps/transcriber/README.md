@@ -48,7 +48,7 @@ na extensão, o endereço das opções dela.
 
 | Destino | Endereço | Chave |
 | --- | --- | --- |
-| `produção` | `TRANSCRIBER_API_URL` (1Password) | `TRANSCRIBER_DEVICE_KEY` (1Password) |
+| `produção` | `scripts/production-gateway.json` (versionado) | `TRANSCRIBER_DEVICE_KEY` (Environment `transcriber_prod`) |
 | cada worktree e a principal | `http://127.0.0.1:<AUTH_PORT do .env.local dela>` (a principal, sem a variável, usa `3002`) | `.agents/runtime/transcriber-key.json` dela, emitida no banco local |
 
 - **Descoberta.** A cada volta o serviço pergunta ao `git worktree list` quais checkouts existem e atende os que têm o
@@ -57,8 +57,10 @@ na extensão, o endereço das opções dela.
   dela `pnpm worktree:transcriber-key`. Ele só enxerga os pedidos de uma conta: `admin@admin.com`, ou o e-mail dado
   (`pnpm worktree:transcriber-key voce@exemplo.com`).
 - **Segurança.** O endereço local é sempre o loopback: o que se lê de uma worktree é a porta e a chave dela, e a chave
-  de produção nunca vai para outro endereço.
-- **Produção pela metade** (só o endereço ou só a chave) vira um aviso no log; as worktrees continuam atendidas.
+  de produção nunca vai para outro endereço. Um serviço rodando **de dentro de uma worktree** (`pnpm transcriber:start`
+  nela) não envia nada à produção: só aceita um `TRANSCRIBER_API_URL` local.
+- **A chave liga a produção.** Sem ela (ou sem resposta do 1Password) o log traz um aviso e as worktrees continuam
+  atendidas.
 - **Um pedido por vez**, alternando entre os destinos. Um destino fora do ar não atrasa os outros, e a falha dele só
   aparece no log quando muda. O serviço só recua (até 5 min) quando nenhum destino responde e a produção é um deles.
 
@@ -77,7 +79,7 @@ A escolha fica em `~/.config/braid-transcriber/mode` (ou em `TRANSCRIBER_MODE_FI
 Se você definir `TRANSCRIBER_MODE_FILE` só na unidade do systemd, exporte a mesma variável no shell onde roda
 `pnpm transcriber:mode`: sem ela o comando grava no caminho padrão e o serviço continua lendo o outro arquivo, sem erro.
 A troca vale na próxima busca, sem reiniciar, e vai ao log (`modo: …`). Um pedido já reservado termina onde começou. Pedir
-`production` sem o par `TRANSCRIBER_API_URL`/`TRANSCRIBER_DEVICE_KEY` do 1Password não atende ninguém, e o log diz isso.
+`production` sem a `TRANSCRIBER_DEVICE_KEY` não atende ninguém, e o log diz isso.
 
 ## Instalar
 
@@ -138,25 +140,58 @@ O modelo é gated: crie uma conta no Hugging Face, aceite os termos de
 `~/.local/share/braid-transcriber/venv/bin/python apps/transcriber/python/diarize.py amostra.wav` (um WAV
 16 kHz mono) deve imprimir uma lista JSON de falas.
 
-### 4. A chave de dispositivo e o 1Password
+### 4. A chave de dispositivo e o acesso ao 1Password
 
-A de produção, onde o Auth tem acesso ao banco dela (a VPS). A de uma worktree sai de `pnpm worktree:transcriber-key`
-(seção "Destinos"):
+O transcritor tem **a própria chave de dispositivo** e **o próprio acesso de leitura**, ao Environment `transcriber_prod`
+e a nada mais. Ele roda sem ninguém para aprovar, por isso esse acesso fica guardado no computador. O pipeline local tem
+os dele ([runbook](../../docs/runbook/pipeline-local.md#relato-do-deploy-ao-braid)): revogar um não para o outro.
 
-```bash
-pnpm --filter @repo/auth run device-key -- issue --email SEU_EMAIL --label "pc de casa"
-```
+1. Emita a chave onde o Auth tem acesso ao banco dele (a VPS). A de uma worktree sai de
+   `pnpm worktree:transcriber-key` (seção "Destinos").
 
-A saída traz `key=bdk_…` uma única vez. No Environment do 1Password, crie:
+   ```bash
+   pnpm --filter @repo/auth run device-key -- issue --email SEU_EMAIL --label "transcritor" --permission transcription:work
+   ```
 
-| Variável | Valor |
-| --- | --- |
-| `TRANSCRIBER_DEVICE_KEY` | a chave `bdk_…` |
-| `TRANSCRIBER_API_URL` | o endereço público do gateway (o host `auth.` do seu domínio, ex.: `https://auth.seudominio`) |
-| `HF_TOKEN` | o token do Hugging Face (pyannote) |
+   A saída traz `key=bdk_…` uma única vez, e um `keyId`, que não é segredo: anote-o para revogar. A chave só vale em
+   `/api/transcription-worker/*`.
 
-O serviço lê isso pelo carregador do projeto, no escopo `transcriber-runtime` (`scripts/onepassword/loader.mjs`),
-sem escrever nenhuma chave em arquivo. Revogar: `… device-key -- revoke --id <keyId>`; vale no pedido seguinte.
+2. No 1Password, crie o Environment `transcriber_prod` com estas duas variáveis, e só elas:
+
+   | Variável | Valor |
+   | --- | --- |
+   | `TRANSCRIBER_DEVICE_KEY` | a chave `bdk_…` |
+   | `HF_TOKEN` | o token do Hugging Face (pyannote) |
+
+   O endereço do gateway não vai para lá: é o de `scripts/production-gateway.json`.
+
+3. Crie **uma Service Account só para ele**, com acesso de leitura a `transcriber_prod`, e copie o token e o id do
+   Environment (**View environment > Manage environment > Copy environment ID**).
+
+4. Guarde os dois no `op.env` do serviço (e não no arquivo que a sessão gráfica carrega, de onde as worktrees os
+   leriam):
+
+   ```bash
+   mkdir -p ~/.config/braid-transcriber
+   umask 077
+   cat > ~/.config/braid-transcriber/op.env <<'ENV'
+   TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN=...
+   TRANSCRIBER_OP_ENVIRONMENT_ID=...
+   ENV
+   ```
+
+O serviço lê o Environment pelo carregador do projeto, no escopo `transcriber-runtime`
+(`scripts/onepassword/loader.mjs`), sem escrever a chave em arquivo. Enquanto `TRANSCRIBER_OP_…` não existir, ele aceita
+o par antigo (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`), e o log avisa que ainda usa o Environment antigo.
+Quando falta uma variável, o aviso diz o nome dela e o Environment. Sem resposta do 1Password ele tenta três vezes, sobe
+sem a chave e atende só as worktrees; depois de corrigir, `systemctl --user restart braid-transcriber`.
+
+**Revogar.** Cada um sozinho, sem parar o pipeline:
+
+- **a chave**, no Auth de produção: `pnpm --filter @repo/auth run device-key -- revoke --id <keyId>`. Vale no pedido
+  seguinte;
+- **o acesso ao 1Password**: apague (ou troque o token d)a Service Account de `transcriber_prod`. Vale na próxima vez
+  que o serviço subir; a chave que ele já leu continua valendo até ser revogada.
 
 ### 5. Ligar o serviço
 
@@ -164,18 +199,11 @@ sem escrever nenhuma chave em arquivo. Revogar: `… device-key -- revoke --id <
 pnpm install
 pnpm --filter @repo/transcriber run build
 
-mkdir -p ~/.config/systemd/user ~/.config/braid-transcriber
+mkdir -p ~/.config/systemd/user
 cp apps/transcriber/ops/braid-transcriber.service ~/.config/systemd/user/
 
-# Só o token do carregador (não é a chave de dispositivo); o arquivo é só seu.
-umask 077
-cat > ~/.config/braid-transcriber/op.env <<'ENV'
-OP_SERVICE_ACCOUNT_TOKEN=...
-OP_ENVIRONMENT_ID=...
-ENV
-
-# Confere o acesso ao 1Password antes de ligar. Se falta algo da produção, quem diz é o log do serviço:
-ONEPASSWORD_SCOPE=transcriber-runtime pnpm secrets:check
+# Confere o acesso antes de ligar; mostra só nomes.
+( set -a; . ~/.config/braid-transcriber/op.env; ONEPASSWORD_SCOPE=transcriber-runtime pnpm secrets:check )
 
 systemctl --user daemon-reload
 systemctl --user enable --now braid-transcriber
@@ -197,13 +225,15 @@ A chave de dispositivo nunca é registrada.
 
 ## Configuração
 
-Tudo é variável de ambiente, e nenhuma é obrigatória: sem o par de produção (do 1Password), o serviço atende só as
-worktrees desta máquina.
+Tudo é variável de ambiente, e nenhuma é obrigatória: sem a chave de produção, o serviço atende só as worktrees desta
+máquina. Do 1Password (`transcriber_prod`) vêm só `TRANSCRIBER_DEVICE_KEY` e `HF_TOKEN`; o resto é configuração local,
+em `Environment=` na unidade.
 
 | Variável | Padrão | Para quê |
 | --- | --- | --- |
-| `TRANSCRIBER_API_URL` | | Endereço do gateway de produção |
-| `TRANSCRIBER_DEVICE_KEY` | | Chave de dispositivo de produção (`bdk_…`) |
+| `TRANSCRIBER_DEVICE_KEY` | | Chave de dispositivo de produção (`bdk_…`); liga o destino de produção |
+| `HF_TOKEN` | | Token do Hugging Face para o pyannote |
+| `TRANSCRIBER_API_URL` | o de `scripts/production-gateway.json` | Só para apontar um teste a um gateway local |
 | `TRANSCRIBER_MODE_FILE` | `~/.config/braid-transcriber/mode` | Arquivo do modo (`production`, `local` ou `both`) |
 | `TRANSCRIBER_MAX_DURATION_HOURS` | `4` | Teto de duração do vídeo |
 | `TRANSCRIBER_MAX_AUDIO_MB` | `500` | Teto de tamanho do áudio |
@@ -219,9 +249,6 @@ worktrees desta máquina.
 | `TRANSCRIBER_WHISPER_ARGS` | | Argumentos extras do `whisper-cli` (ex.: `-t 8`) |
 | `TRANSCRIBER_DIARIZE_PYTHON` | `~/.local/share/braid-transcriber/venv/bin/python` | Python com o pyannote |
 | `TRANSCRIBER_DIARIZE_MODEL` | `pyannote/speaker-diarization-3.1` | Modelo do pyannote |
-| `HF_TOKEN` | | Token do Hugging Face para o pyannote |
-
-Para variáveis fora do 1Password, ponha `Environment=` na unidade.
 
 ## Desenvolvimento
 
@@ -235,7 +262,8 @@ pnpm --filter @repo/transcriber run typecheck
 pnpm --filter @repo/transcriber run build
 ```
 
-Rodar de verdade, no foreground, com o 1Password: `pnpm transcriber:start`. Ele atende todos os destinos, a produção
-inclusive. Para testar uma mudança neste app, pare antes o serviço instalado (`systemctl --user stop
+Rodar de verdade, no foreground, com o 1Password: na principal,
+`( set -a; . ~/.config/braid-transcriber/op.env; pnpm transcriber:start )`. Ele atende todos os destinos, a produção
+inclusive; de dentro de uma worktree, só as worktrees. Para testar uma mudança neste app, pare antes o serviço instalado (`systemctl --user stop
 braid-transcriber`) ou dê ao do terminal outra pasta de cache (`TRANSCRIBER_CACHE_DIR`): cada processo apaga
 `<cache>/work` ao subir.

@@ -121,23 +121,34 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   o fim e a seguinte abre uma execução nova. Antes de sair, o pipeline espera o que falta enviar por até
   5 minutos (dentro do lock do pipeline: uma API do Braid fora pode adiar o próximo deploy em até esse tempo) e então desiste com um aviso no log do serviço. O log de uma execução cujo texto a retenção já apagou também
   responde `410`.
-- **A chave.** Chave de dispositivo com a permissão `deploy:report`, que só abre `/api/deploy-report/*`. Em produção:
-  `pnpm --filter @repo/auth run device-key issue --email EMAIL --permission deploy:report`, guardada no 1Password
-  (Environment `timeline-local`, escopo `pipeline-runtime`): `DEPLOY_REPORT_API_URL` (o endereço público do gateway Auth, em
-  **HTTPS**: `http` só é aceito para `localhost`, `127.0.0.1` e `[::1]`, e o relator não segue redirecionamento, então
-  use o endereço final) e
-  `DEPLOY_REPORT_DEVICE_KEY` (`bdk_...`). O pipeline lê as duas variáveis do ambiente e, na falta delas, do 1Password
-  dentro do próprio processo, com prazo de 15 s: uma queda do 1Password só desliga o relato, nunca bloqueia o deploy, e
-  nada carregado entra no ambiente dos testes. O carregador usa o SDK do 1Password, que só existe depois do `pnpm install` do
-  clone: na primeira execução de um clone novo o relato fica desligado (o aviso diz isso) e volta na seguinte; para tê-lo
-  já na primeira, rode `pnpm install --frozen-lockfile` no clone antes de ligar o timer. Para o serviço do systemd chegar ao 1Password, crie
-  `~/.config/braid-pipeline/op.env` (`chmod 600`) com `OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID`; o
-  `install.sh` já aponta o serviço para ele, e depois de criar o arquivo basta reinstalar com `pnpm pipeline:install`.
-  Em uma worktree, `pnpm worktree:deploy-key` gera uma chave local descartável (`.agents/runtime/deploy-key.json`, modo
+- **A chave.** Chave de dispositivo própria do pipeline, com a permissão `deploy:report`, que só abre
+  `/api/deploy-report/*`. Em produção:
+  `pnpm --filter @repo/auth run device-key -- issue --email EMAIL --label "pipeline" --permission deploy:report`,
+  guardada no Environment `pipeline_prod` como `DEPLOY_REPORT_DEVICE_KEY`, a única variável dele. A presença da chave
+  liga o relato; o endereço é o público do gateway, versionado em `scripts/production-gateway.json`. O pipeline lê a
+  chave dentro do próprio processo, com prazo de 15 s: uma queda do 1Password só desliga o relato, com um aviso, nunca
+  bloqueia o deploy. O carregador usa o SDK do 1Password, que só existe depois do `pnpm install` do clone: na primeira
+  execução de um clone novo o relato fica desligado (o aviso diz isso) e volta na seguinte; para tê-lo já na primeira,
+  rode `pnpm install --frozen-lockfile` no clone antes de ligar o timer.
+- **O acesso ao 1Password.** O pipeline roda sem ninguém para aprovar, por isso guarda no computador um acesso só dele:
+  uma Service Account com leitura de `pipeline_prod` e de mais nada. Crie `~/.config/braid-pipeline/op.env`
+  (`chmod 600`) com `PIPELINE_OP_SERVICE_ACCOUNT_TOKEN` e `PIPELINE_OP_ENVIRONMENT_ID`; a unidade do `install.sh` já
+  aponta para ele, e a execução seguinte o usa, sem reinstalar. Não ponha esse par no arquivo que a sessão gráfica
+  carrega, de onde as worktrees o leriam. Enquanto ele não existir, vale o par antigo (`OP_SERVICE_ACCOUNT_TOKEN`,
+  `OP_ENVIRONMENT_ID`), e o log avisa que ainda usa o Environment antigo. Conferir, mostrando só nomes, no checkout
+  principal: `( set -a; . ~/.config/braid-pipeline/op.env; ONEPASSWORD_SCOPE=pipeline-runtime pnpm secrets:check )`.
+- **As etapas não veem nada disso.** Testes, build, deploy e app rodam sem nenhum par de acesso (de serviço nenhum) e
+  sem as variáveis do relator e do transcritor.
+- **Worktrees.** `pnpm worktree:deploy-key` gera uma chave local descartável (`.agents/runtime/deploy-key.json`, modo
   `0600`, fora do git): é a exceção à regra de segredo só no 1Password, como a chave do transcritor (ADR 0029), porque
-  vale só no banco local do checkout e não serve em produção.
-- **Sem a chave.** O pipeline roda como sempre, nada é enviado e o log do serviço traz um único aviso. Se só uma das
-  duas variáveis existe, o aviso diz que a configuração está incompleta.
+  vale só no banco local do checkout e não serve em produção. Uma chave dada no ambiente exige o
+  `DEPLOY_REPORT_API_URL` junto, e um pipeline rodado de dentro de uma worktree não lê a chave de produção nem envia a
+  um endereço que não seja local.
+- **Revogar.** Sem parar o transcritor: a chave, no Auth de produção, com
+  `pnpm --filter @repo/auth run device-key -- revoke --id <keyId>` (o relato se desliga no `401` e o deploy segue); o
+  acesso ao 1Password, apagando a Service Account de `pipeline_prod` (a execução seguinte avisa e segue sem relato).
+- **Sem a chave.** O pipeline roda como sempre, nada é enviado e o log do serviço traz um aviso com o nome da variável
+  e o Environment.
 - **O log das etapas.** Além do instantâneo, o relator sobe o log de cada etapa em pedaços
   (`PUT /api/deploy-report/runs/<runId>/steps/<etapa>/log`), a cada ~2 s enquanto ela roda e ao fim dela, lendo o
   arquivo de log da etapa (`logs/<sha>/<etapa>.log`) a partir do deslocamento em bytes que a API confirmou: o arquivo é a
@@ -162,11 +173,11 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   andamento recebem SIGTERM e nenhuma etapa nova inicia), e um segundo sinal sai na hora. A unit gerada pelo `install.sh` tem
   `TimeoutStopSec=60`, que cobre esse prazo (reinstale com `pnpm pipeline:install` para valer). Se o computador cair sem
   avisar, a API interrompe a execução depois de 10 minutos sem relato.
-- **Como desligar.** Apague `DEPLOY_REPORT_API_URL`/`DEPLOY_REPORT_DEVICE_KEY` do ambiente e do 1Password, ou apague
-  `~/.config/braid-pipeline/op.env` e reinicie o timer; a execução seguinte avisa uma vez que está sem relato. Para
-  revogar a chave de vez, revogue-a no Auth.
+- **Como desligar.** Apague `DEPLOY_REPORT_DEVICE_KEY` do Environment, ou apague `~/.config/braid-pipeline/op.env`
+  (vale na execução seguinte, que avisa que está sem relato; durante a transição, o par antigo da sessão ainda é
+  usado). Para revogar de vez, veja **Revogar** acima.
 - **Ver o relato sem produção.** O relato só liga em execução que implanta, então o único teste de ponta a ponta contra a
-  API de uma worktree roda o gate inteiro. Aponte `DEPLOY_REPORT_API_URL` para o gateway Auth da worktree, em `http://localhost:<AUTH_PORT do .env.local>` (a chave de dispositivo é conferida por ele, não pela API; só endereço de loopback aceita `http:`, e o alias `https://<slug>.braid.local:8443` não serve porque o Node não confia na CA do Caddy sem `NODE_EXTRA_CA_CERTS`) e a chave local em
+  API de uma worktree roda o gate inteiro. Rode na worktree, aponte `DEPLOY_REPORT_API_URL` para o gateway Auth dela, em `http://localhost:<AUTH_PORT do .env.local>` (a chave de dispositivo é conferida por ele, não pela API; só endereço de loopback aceita `http:`, e o alias `https://<slug>.braid.local:8443` não serve porque o Node não confia na CA do Caddy sem `NODE_EXTRA_CA_CERTS`) e a chave local em
   `DEPLOY_REPORT_DEVICE_KEY` e use `BRAID_DEPLOY_HOST=x.invalid pnpm pipeline --no-app`: o deploy falha na hora (o host
   não resolve), nada vai à VPS e a execução termina `failed`. Os testes automatizados (`pnpm pipeline:test`) usam uma API
   falsa e nunca implantam.

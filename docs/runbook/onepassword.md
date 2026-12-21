@@ -15,6 +15,17 @@ worker. Cada Environment tem um par de variáveis, com o prefixo do nome dele:
 | `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | o worker; a API recebe só `FREE_MODEL` e `FREE_REQUEST_LIMIT` |
 | o antigo (transição) | `OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID` | o que ainda sai nas próximas entregas (`environments.mjs`) | cada serviço, o que o contrato dele pede |
 
+O transcritor e o pipeline local não são do `pnpm dev`: rodam no computador do dono, sozinhos, cada um com o próprio
+Environment e o próprio acesso de leitura, guardado só no `op.env` dele (não no arquivo da sessão gráfica):
+
+| Environment | Par de acesso | Variáveis | Onde fica o par, e como revogar |
+| --- | --- | --- | --- |
+| `transcriber_prod` | `TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN`, `TRANSCRIBER_OP_ENVIRONMENT_ID` | `TRANSCRIBER_DEVICE_KEY`, `HF_TOKEN` | `~/.config/braid-transcriber/op.env`; [README do transcritor](../../apps/transcriber/README.md) |
+| `pipeline_prod` | `PIPELINE_OP_SERVICE_ACCOUNT_TOKEN`, `PIPELINE_OP_ENVIRONMENT_ID` | `DEPLOY_REPORT_DEVICE_KEY` | `~/.config/braid-pipeline/op.env`; [runbook do pipeline](./pipeline-local.md#relato-do-deploy-ao-braid) |
+
+Enquanto o par novo não existir, os dois aceitam o par antigo, limitado à lista acima. O endereço do gateway é versionado
+(`scripts/production-gateway.json`) e não vem de Environment nenhum.
+
 API, web e MCP não recebem segredo de `auth_dev` nem de `worker_dev`, e nenhum app recebe um par de acesso.
 
 ### Criar os dois Environments e os dois acessos
@@ -163,14 +174,10 @@ de acesso são constantes do auth (`braid-auth` e `braid-api`).
   (`ops/production/apps.template.yaml`). O box de um usuário só tem o próprio segredo,
   nenhuma chave de modelo, de MCP nem do 1Password. Ver
   [o runbook do worker](./worker.md) e [o do box](./agent-box.md).
-- `transcriber-runtime`: `TRANSCRIBER_API_URL` (o endereço público do gateway) e
-  `TRANSCRIBER_DEVICE_KEY` (a chave de dispositivo), mais `HF_TOKEN` (pyannote) e
-  ajustes opcionais. É do serviço local de transcrição, que roda no computador de
-  casa, não na VPS: ver [o README do app](../../apps/transcriber/README.md).
-- `pipeline-runtime`: `DEPLOY_REPORT_API_URL` (o endereço público do gateway) e
-  `DEPLOY_REPORT_DEVICE_KEY` (chave de dispositivo com a permissão `deploy:report`). É do
-  relator do pipeline local, que o carrega dentro do próprio processo: ver
-  [o runbook do pipeline local](./pipeline-local.md#relato-do-deploy-ao-braid).
+- `transcriber-runtime` e `pipeline-runtime` não são da VPS nem deste Environment: são o transcritor e o relator do
+  pipeline, no computador do dono, cada um com o próprio Environment (tabela em "Ambiente local", acima). Enquanto a
+  troca não for feita, leem deste caminho antigo só `TRANSCRIBER_DEVICE_KEY`, `HF_TOKEN` e `DEPLOY_REPORT_DEVICE_KEY`;
+  os endereços e os ajustes que ainda estiverem no Environment são ignorados.
 
 Não adicione ao ambiente de produção `AUTH_TEST_DATABASE_URL`, `ADMIN_PASSWORD`,
 endereços, portas ou o IP privado usado pelo mobile. O mobile continua fora do
