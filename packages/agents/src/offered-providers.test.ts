@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { providerSnapshot } from "./offered-providers";
+import { CURATED_DEFAULT_MODELS, providerSnapshot } from "./offered-providers";
 
 /** Os provedores de uma chave so do pi instalado. Um provedor novo (ou que sai) numa troca de versao do pi passa por aqui. */
 const OFFERED = [
@@ -20,6 +20,15 @@ async function installedPi() {
 }
 
 describe("providerSnapshot", () => {
+  it("o modelo padrao de cada provedor esta no catalogo, e todo padrao curado existe no pi instalado", async () => {
+    const snapshot = await providerSnapshot();
+
+    for (const provider of snapshot) expect(provider.models.map((model) => model.id), provider.id).toContain(provider.defaultModel);
+    for (const [id, model] of Object.entries(CURATED_DEFAULT_MODELS)) {
+      expect(snapshot.find((provider) => provider.id === id)?.defaultModel, id).toBe(model);
+    }
+  });
+
   it("traz os provedores de chave unica do pi instalado", async () => {
     const snapshot = await providerSnapshot();
 

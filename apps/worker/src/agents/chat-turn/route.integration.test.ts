@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { ChatTurnHandlerOptions } from "./chat-turn";
 import { createResolveDestination } from "./route";
 import { namedDestination, openTurnHost, type TurnHost } from "./test-host";
+import { fixedModels } from "../model-choice/testing";
 
 /**
  * A roteadora no handler do `chat-turn`: o destino sai da decisao do modelo barato (de mentira, pela porta do de verdade) (ou do prefixo, ou da rota do payload), a decisao fica
@@ -39,7 +40,8 @@ const options = (complete: ChoiceCompletion, extra: Partial<ChatTurnHandlerOptio
   ...extra,
 });
 
-const withModel = { agent: { provider: "teste", model: "m", resolveModel: async () => ({ model: {}, streamFn: () => undefined }) as never } };
+const resolveAnything = async () => ({ model: {}, streamFn: () => undefined }) as never;
+const withModel = { models: fixedModels({ provider: "teste", model: "m", resolveModel: resolveAnything }) };
 
 async function turn(text: string, payload: Record<string, unknown> = {}) {
   const { run } = await host.store.enqueueRun({ userId: "u1", kind: "chat-turn", payload: { text, route: "steps", ...payload } });
@@ -204,13 +206,13 @@ test("config com modelo no ambiente mas sem credencial (o catalogo recusa) tambe
   const { ModelUnavailableError } = await import("@repo/agents");
   const id = await turn("troca para o claude");
   const refusing = {
-    agent: {
+    models: fixedModels({
       provider: "openrouter",
       model: "x",
       resolveModel: async () => {
         throw new ModelUnavailableError("sem chave");
       },
-    },
+    }),
   };
 
   const run = await host.runTurn(id, options(answers("config"), refusing as never));
@@ -222,7 +224,7 @@ test("config com modelo no ambiente mas sem credencial (o catalogo recusa) tambe
 test("config com a escolha do usuario no payload usa a escolha, mesmo sem modelo no ambiente", async () => {
   const id = await turn("troca o modelo", { model: { provider: "openai", model: "gpt-x", effort: "low" } });
 
-  const run = await host.runTurn(id, options(answers("config"), { agent: { resolveModel: withModel.agent.resolveModel } }));
+  const run = await host.runTurn(id, options(answers("config"), { models: fixedModels({ resolveModel: resolveAnything }) }));
 
   expect(run.result).toEqual({ text: "config" });
 });

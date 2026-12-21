@@ -6,6 +6,7 @@ import type { ChatTurnHandlerOptions } from "../chat-turn/chat-turn";
 import { agentDestination } from "../chat-turn/destinations/agent";
 import { createResolveDestination } from "../chat-turn/route";
 import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "./environment";
+import { fixedModels } from "../model-choice/testing";
 
 /** SO PARA TESTES: o que os testes do agente com papel (no worker, ADR 0050) montam do mesmo jeito. */
 
@@ -35,7 +36,7 @@ export function roleTurnOptions(model: Awaited<ReturnType<typeof createFauxModel
   return {
     destinations: [agentDestination],
     resolveDestination: createResolveDestination({ complete: fakeRouter(options.yes) }),
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: scripted, streamFn: model.streamFn }) },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model: scripted, streamFn: model.streamFn }) }),
     generalAgent: { ...defaultGeneralAgentEnvironment(), ...options.environment },
     freeModel: options.freeModel ?? fakeContentModel(),
   };

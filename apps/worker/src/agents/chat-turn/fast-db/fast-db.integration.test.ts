@@ -22,6 +22,7 @@ import { localInstant, resolveDay, type SchemaCompletion } from "@repo/routing";
 import { createFreeSchemaModel } from "../../free-model/free-model";
 import { commandResponse } from "./db-scenario";
 import type { FakeCommand } from "./eval-cases";
+import { fixedModels } from "../../model-choice/testing";
 
 /**
  * O caminho rapido (spec #432) nos destinos `write` e `query`, pelo laco de verdade do worker, sobre `agents.db` e `app.db`
@@ -90,7 +91,7 @@ async function startWorker(destination: "write" | "query" = "write", port: Schem
   const handler = createChatTurnHandler({
     workspace,
     appDatabase: app.database,
-    agent: { provider: "faux", model: "faux", resolveModel },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel }),
     destinations: [writeDestination, queryDestination],
     resolveDestination: () => destination,
     freeSchema: port,

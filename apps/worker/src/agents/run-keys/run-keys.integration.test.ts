@@ -14,6 +14,7 @@ import { loadVaultKeyring } from "@repo/vault/open";
 import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createAgentsContext } from "..";
+import { fixedModels } from "../model-choice/testing";
 import { GMAIL_NOT_CONFIGURED } from "../gmail-capability/gmail-capability";
 import { ATTACK_MARK, fakeContentModel } from "../injection-guard/testing";
 import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "../scheduled-tasks/scheduled-run";
@@ -163,7 +164,7 @@ async function runAgents(model: Faux, runIds: string[], options: { concurrency?:
     scheduled: { sweepMs: 60_000 },
     freeModel: fakeContentModel(guarded),
     vaultKeyring: keyring,
-    chatTurn: { resolveDestination: () => "agent" },
+    chatTurn: { resolveDestination: () => "agent", models: fixedModels({ provider: "teste", model: "faux", resolveModel: model.resolveModel }) },
   });
   for (const feature of context.features) await feature.start();
   try {
@@ -272,7 +273,7 @@ describe("uma execucao completa com a chave da pessoa", () => {
       scheduled: { sweepMs: 60_000 },
       freeModel: fakeContentModel(),
       vaultKeyring: keyring,
-      chatTurn: { resolveDestination: () => "agent" },
+      chatTurn: { resolveDestination: () => "agent", models: fixedModels({ provider: "teste", model: "faux", resolveModel: model.resolveModel }) },
     });
     for (const feature of context.features) await feature.start();
     try {

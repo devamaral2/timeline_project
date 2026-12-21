@@ -22,6 +22,23 @@ const CHECK_MAX_TOKENS = 16;
 /** Os SDKs leem sozinhos, do ambiente, a organizacao e o projeto da OpenAI e os mandariam a qualquer provedor. */
 const AMBIENT_HEADERS = ["openai-organization", "openai-project"];
 
+/** Um contexto de auth que nunca consulta o ambiente nem o disco: a chave so entra explicita. */
+export const NO_AMBIENT_AUTH = { env: async () => undefined, fileExists: async () => false };
+
+/** O `fetch` que vai ao provedor: sem os cabecalhos tirados do ambiente e sem seguir redirecionamento, que levaria a chave junto. */
+export function explicitKeyFetch(base: typeof globalThis.fetch = globalThis.fetch): typeof globalThis.fetch {
+  return async (input, init) => {
+    const headers = new Headers(init?.headers);
+    for (const name of AMBIENT_HEADERS) headers.delete(name);
+    return base(input, { ...init, headers, redirect: "error" });
+  };
+}
+
+/** O Google responde 400, e nao 401, a uma chave errada. */
+export function isGoogleKeyRefusal(providerId: string, status: number, body: string): boolean {
+  return providerId === "google" && status === 400 && body.includes("API_KEY_INVALID");
+}
+
 /**
  * O mais barato dos pagos: um modelo de custo zero pode responder sem conferir a chave ou ser de acesso restrito, como os
  * `contributor`. Um provedor de assinatura tem tudo em zero, e ai vale qualquer um.
@@ -37,9 +54,7 @@ function cheapestModel({ models }: OfferedProvider): Model<Api> {
 function resultOf(providerId: string, status: number, message: string): ProviderKeyCheck {
   // 402: a chave passou e a conta esta sem credito.
   if ((status >= 200 && status < 300) || status === 402) return "accepted";
-  if (status === 401 || status === 403) return "refused";
-  // O Google responde 400, e nao 401, a uma chave errada.
-  if (providerId === "google" && status === 400 && message.includes("API_KEY_INVALID")) return "refused";
+  if (status === 401 || status === 403 || isGoogleKeyRefusal(providerId, status, message)) return "refused";
   return "unreachable";
 }
 
@@ -57,15 +72,13 @@ export async function checkProviderKey(
     const found = offered.find((item) => item.provider.id === providerId);
     if (!found) return "unreachable";
 
-    const models = pi.ai.createModels({ authContext: { env: async () => undefined, fileExists: async () => false } });
+    const models = pi.ai.createModels({ authContext: NO_AMBIENT_AUTH });
     models.setProvider(found.provider);
 
     let status: number | undefined;
+    const send = explicitKeyFetch(options.fetch);
     const fetch: typeof globalThis.fetch = async (input, init) => {
-      const headers = new Headers(init?.headers);
-      for (const name of AMBIENT_HEADERS) headers.delete(name);
-      // Um redirecionamento levaria o cabecalho com a chave a outro endereco.
-      const response = await (options.fetch ?? globalThis.fetch)(input, { ...init, headers, redirect: "error" });
+      const response = await send(input, init);
       status = response.status;
       return response;
     };

@@ -9,6 +9,7 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { SANITIZER_MAX_CHARS } from "@repo/sanitizer";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi, type MockInstance } from "vitest";
 import { createAgentsContext } from "..";
+import { fixedModels } from "../model-choice/testing";
 import { createFreeModel } from "../free-model/free-model";
 import { chatTitleOf } from "../chat-turn/title/provisional-title";
 import { CHAT_TITLE_TOOL } from "../chat-turn/prompts/chat-title";
@@ -88,6 +89,7 @@ async function host(run: () => Promise<void>) {
     logger,
     pollMs: 10,
     agent: { provider: "teste", model: "faux", resolveModel },
+    chatTurn: { models: fixedModels({ provider: "teste", model: "faux", resolveModel }) },
     scheduled: { sweepMs: 20 },
     freeModel: createFreeModel({ apiKey: "chave-de-teste", fetch: (_url, init) => globalThis.fetch(DEAD_END, init) }),
   });

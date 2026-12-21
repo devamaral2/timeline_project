@@ -19,12 +19,14 @@ export interface VaultKeyCheckOptions {
   keyring: VaultKeyring;
   checker: VaultKeyChecker;
   logger: LogSink;
+  /** Uma chave da pessoa passou a valer (a primeira de um provedor vira o modelo padrao dela, spec #434). */
+  onAccepted?: (userId: string) => Promise<unknown>;
   pollMs?: number;
   clock?: () => Date;
 }
 
 /** Uma rodada: confere o que venceu. O valor aberto vive so dentro dela e nunca vai para log, erro ou banco. */
-export async function checkDueVaultKeys({ store, keyring, checker, logger, clock = () => new Date() }: VaultKeyCheckOptions): Promise<void> {
+export async function checkDueVaultKeys({ store, keyring, checker, logger, onAccepted, clock = () => new Date() }: VaultKeyCheckOptions): Promise<void> {
   const now = clock();
   const due = await store.claimDue({ now, leaseUntil: new Date(now.getTime() + CLAIM_LEASE_MS), limit: BATCH });
 
@@ -45,7 +47,14 @@ export async function checkDueVaultKeys({ store, keyring, checker, logger, clock
       // Passou do teto sem resposta gravada (o processo caiu durante a ultima tentativa): nao tenta para sempre.
       if (key.attempts > MAX_VAULT_CHECK_ATTEMPTS) return store.postpone(key.id, null);
       const result = await resultOf(key);
-      if (result === "accepted") return store.accept(key.id, clock());
+      if (result === "accepted") {
+        await store.accept(key.id, clock());
+        // A chave ja vale: o que vem depois nao a devolve a fila, e quem le o padrao cobre o que falhar aqui.
+        await onAccepted?.(key.userId).catch((error: unknown) =>
+          logger.warn(`vault: o padrao da pessoa nao foi gravado: ${error instanceof Error ? error.message : String(error)}`),
+        );
+        return;
+      }
       if (result === "refused") return store.refuse(key.id, clock());
       const delay = key.attempts < MAX_VAULT_CHECK_ATTEMPTS ? VAULT_CHECK_RETRY_DELAYS_MS[key.attempts - 1] : undefined;
       return store.postpone(key.id, delay === undefined ? null : new Date(clock().getTime() + delay));

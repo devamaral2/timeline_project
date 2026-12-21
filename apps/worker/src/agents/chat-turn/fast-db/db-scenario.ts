@@ -6,6 +6,7 @@ import { writeDestination } from "../destinations/write";
 import { createResolveDestination } from "../route";
 import { namedDestination, type TurnHost } from "../test-host";
 import type { DbCase, FakeCommand } from "./eval-cases";
+import { fixedModels } from "../../model-choice/testing";
 
 /**
  * SO PARA TESTES: os casos do banco (`DB_CASES`) do pedido ao SQLite, pelo handler do `chat-turn` (roteadora, destino e
@@ -113,7 +114,7 @@ export async function runDbCase(host: TurnHost, item: DbCase, ports: { complete:
   const { run: queued } = await host.store.enqueueRun({ userId: SCENARIO_USER, kind: "chat-turn", payload: { text: item.text, route: "steps" } });
   const started = Date.now();
   const run = await host.runTurn(queued.id, {
-    agent: { provider: "faux", model: "faux", resolveModel },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel }),
     destinations: [writeDestination, queryDestination, namedDestination("agent"), namedDestination("config")],
     resolveDestination: createResolveDestination({ complete: ports.complete }),
     freeSchema: ports.freeSchema,

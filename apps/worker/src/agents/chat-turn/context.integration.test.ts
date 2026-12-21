@@ -7,6 +7,7 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { z } from "zod";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import type { ChatTurnPayload, ProviderTurn } from "./destination";
+import { fixedModels } from "../model-choice/testing";
 import { createTurnContext, type TurnContextInput } from "./context";
 import { createProviderRegistry } from "./registry";
 
@@ -50,13 +51,16 @@ async function turnContext(conversationId: string | undefined, turn: ChatTurnPay
   const [job] = await store.jobs.claim(["chat-turn"], 1);
   if (!job) throw new Error("no job claimed");
   const controller = new AbortController();
+  const models = extra.models ?? fixedModels({});
   const ctx = createTurnContext({
     job: { store, job, run: enqueued.run, fence: { jobId: job.id, fencingToken: job.fencingToken }, signal: controller.signal },
     turn,
     workspace,
     appDatabase: app.database,
     providers: createProviderRegistry([anthropicTurn]),
+    decision: await models.decide("u1", turn.model),
     ...extra,
+    models,
   });
   return { ctx, job, run: enqueued.run, controller, fence: { jobId: job.id, fencingToken: job.fencingToken } };
 }
@@ -92,8 +96,7 @@ describe("history", () => {
     const faux = async () => {
       const model = await createFauxModel();
       const extra: Partial<TurnContextInput> = {
-        fallback: { provider: "faux", model: "faux" },
-        resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }),
+        models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) }),
         history: SETTINGS,
       };
       return { ...model, extra };
@@ -229,28 +232,28 @@ describe("setPhase", () => {
 });
 
 describe("model", () => {
-  const fallback: ModelSelection = { provider: "openrouter", model: "x/padrao" };
+  const personDefault = { provider: "openrouter", model: "x/padrao" };
 
-  test("a escolha do usuario vence o padrao do ambiente, que entra com o esforco padrao", async () => {
+  test("a escolha da conversa vence o padrao da pessoa, que entra com o esforco padrao", async () => {
     const chosen = { provider: "anthropic", model: "claude-opus-5-5", effort: "max" } as const;
-    const withChoice = await turnContext(undefined, payload("oi", { route: "model", model: chosen }), "a", { fallback });
+    const models = fixedModels(personDefault);
+    const withChoice = await turnContext(undefined, payload("oi", { route: "model", model: chosen }), "a", { models });
     expect(withChoice.ctx.model.requested).toEqual(chosen);
-    expect(withChoice.ctx.model.fallback).toEqual({ ...fallback, effort: DEFAULT_EFFORT });
     expect(withChoice.ctx.model.choice).toEqual(chosen);
     await finishTurn(withChoice.job, { status: "cancelled" });
 
-    const withoutChoice = await turnContext(undefined, payload("oi"), "b", { fallback });
+    const withoutChoice = await turnContext(undefined, payload("oi"), "b", { models });
     expect(withoutChoice.ctx.model.requested).toBeUndefined();
-    expect(withoutChoice.ctx.model.choice).toEqual({ ...fallback, effort: DEFAULT_EFFORT });
+    expect(withoutChoice.ctx.model.choice).toEqual({ ...personDefault, effort: DEFAULT_EFFORT });
   });
 
-  test("sem escolha nem padrao, resolver recusa sem nova tentativa e diz o que falta", async () => {
+  test("sem escolha nem padrao, resolver recusa sem nova tentativa com o code proprio", async () => {
     const { ctx } = await turnContext(undefined, payload("oi"), "a");
     expect(ctx.model.choice).toBeUndefined();
     const failure = await ctx.model.resolve().catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(RunFailedError);
     expect((failure as RunFailedError).retryable).toBe(false);
-    expect((failure as RunFailedError).message).toMatch(/AGENT_LLM_PROVIDER/);
+    expect((failure as RunFailedError).message).toMatch(/^model_key_missing: /);
   });
 
   test("resolver devolve o modelo do pi com o esforco da escolha; um modelo indisponivel falha sem nova tentativa", async () => {
@@ -261,7 +264,7 @@ describe("model", () => {
       if (selection.model === "nao-existe") throw new ModelUnavailableError("sem credencial");
       return { model, streamFn };
     };
-    const { ctx } = await turnContext(undefined, payload("oi", { route: "model", model: { provider: "openai", model: "gpt-x", effort: "low" } }), "a", { resolveModel });
+    const { ctx } = await turnContext(undefined, payload("oi", { route: "model", model: { provider: "openai", model: "gpt-x", effort: "low" } }), "a", { models: fixedModels({ resolveModel }) });
 
     const resolved = await ctx.model.resolve();
     expect(resolved.effort).toBe("low");
@@ -272,34 +275,6 @@ describe("model", () => {
     expect(failure).toBeInstanceOf(RunFailedError);
     expect((failure as RunFailedError).retryable).toBe(false);
     expect((failure as RunFailedError).message).toBe("sem credencial");
-  });
-
-  test("resolver padrao aceita modelo do OpenRouter fora do catalogo do pi e recusa desconhecido de outro provedor", async () => {
-    const previousOpenRouter = process.env.OPENROUTER_API_KEY;
-    const previousAnthropic = process.env.ANTHROPIC_API_KEY;
-    process.env.OPENROUTER_API_KEY = "sk-or-test";
-    process.env.ANTHROPIC_API_KEY = "sk-ant-test";
-    try {
-      const { ctx } = await turnContext(
-        undefined,
-        payload("oi", { route: "model", model: { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash-1214", effort: "medium" } }),
-        "unlisted-openrouter",
-      );
-
-      const resolved = await ctx.model.resolve();
-      expect(resolved.model.provider).toBe("openrouter");
-      expect(resolved.model.id).toBe("deepseek/deepseek-v4.1-flash-1214");
-
-      const rejected = await ctx.model.resolve({ provider: "anthropic", model: "claude-inexistente", effort: "medium" }).catch((error: unknown) => error);
-      expect(rejected).toBeInstanceOf(RunFailedError);
-      expect((rejected as RunFailedError).retryable).toBe(false);
-      expect((rejected as RunFailedError).message).toMatch(/not in the catalog/);
-    } finally {
-      if (previousOpenRouter === undefined) delete process.env.OPENROUTER_API_KEY;
-      else process.env.OPENROUTER_API_KEY = previousOpenRouter;
-      if (previousAnthropic === undefined) delete process.env.ANTHROPIC_API_KEY;
-      else process.env.ANTHROPIC_API_KEY = previousAnthropic;
-    }
   });
 });
 

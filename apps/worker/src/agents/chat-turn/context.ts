@@ -1,15 +1,12 @@
 import {
   completeStructured,
-  DEFAULT_EFFORT,
   type HistorySettings,
   type JobContext,
   LeaseLostError,
   type ModelChoice,
-  type ModelSelection,
-  ModelUnavailableError,
-  resolveBuiltinModel,
+  type ModelDecision,
+  modelDecisionError,
   resolveHistorySettings,
-  type ResolvedModel,
   RunCancelledError,
   RunFailedError,
   runAgent,
@@ -22,7 +19,7 @@ import { Logger } from "@repo/runtime";
 import { createSchedulingCapability } from "../scheduling-capability/scheduling-capability";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
-import { NO_MODEL_CONFIGURED } from "../structured-completion/structured-completion";
+import type { PersonModels } from "../model-choice/person-models";
 import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "../general-agent/environment";
 import { askedQuestion } from "./ask-user/ask-user";
 import { loadHistory } from "./history";
@@ -42,10 +39,10 @@ export interface TurnContextInput {
   providers: ProviderTurns;
   /** A porta das chaves desta execucao; quem a abre tambem a fecha (`usingRunKeys`). Sem valor, uma sem o chaveiro do vault. */
   keys?: RunKeys;
-  /** O modelo do ambiente (`AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`), usado quando o turno nao traz escolha. */
-  fallback?: ModelSelection;
-  /** Como o modelo sai do catalogo do pi; nos testes, o provedor roteirizado. */
-  resolveModel?: (selection: ModelSelection) => Promise<ResolvedModel>;
+  /** A decisao do modelo desta execucao, tomada antes do turno (`PersonModels.decide`). */
+  decision: ModelDecision;
+  /** Quem chama o modelo com a chave da pessoa. */
+  models: PersonModels;
   /** Papeis, skills, MCPs externos e MCP do app do agente geral (lidos na partida do worker); sem ele, so os papeis e as skills. */
   generalAgent?: GeneralAgentEnvironment;
   /**
@@ -62,25 +59,17 @@ export interface TurnContextInput {
   freeSchema?: SchemaCompletion;
 }
 
-function createTurnModel(input: TurnContextInput): TurnModel {
-  const resolveModel =
-    input.resolveModel ?? ((selection: ModelSelection) => resolveBuiltinModel(selection, { unlistedOpenRouter: true }));
-  const requested: ModelChoice | undefined = input.turn.model;
-  const fallback: ModelChoice | undefined = input.fallback ? { ...input.fallback, effort: DEFAULT_EFFORT } : undefined;
-  const choice = requested ?? fallback;
+function createTurnModel(input: TurnContextInput, keys: RunKeys): TurnModel {
+  const { decision, models } = input;
+  const choice: ModelChoice | undefined = "choice" in decision ? decision.choice : undefined;
   return {
-    requested,
-    fallback,
+    requested: input.turn.model,
     choice,
     async resolve(wanted = choice) {
-      if (!wanted) throw new RunFailedError(NO_MODEL_CONFIGURED, false);
-      try {
-        const resolved = await resolveModel({ provider: wanted.provider, model: wanted.model });
-        return { ...resolved, effort: wanted.effort };
-      } catch (error) {
-        if (error instanceof ModelUnavailableError) throw new RunFailedError(error.message, false);
-        throw error;
-      }
+      const failure = modelDecisionError(decision);
+      if (failure || !wanted) throw new RunFailedError(failure ?? "There is no model for this turn", false);
+      const resolved = await models.resolve({ provider: wanted.provider, model: wanted.model }, keys);
+      return { ...resolved, effort: wanted.effort };
     },
   };
 }
@@ -90,7 +79,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
   const { store, run, fence, signal } = input.job;
   const keys = input.keys ?? createRunKeys({ store: new SqliteVaultKeyStore(input.appDatabase), logger: new Logger("ChatTurn") })(run);
   const updates = createTurnUpdates({ store, runId: run.id, fence, signal, mask: keys.mask });
-  const model = createTurnModel(input);
+  const model = createTurnModel(input, keys);
   const projects = new SqliteProjectQuery(input.appDatabase);
   const historySettings = resolveHistorySettings(input.history);
   // O primeiro sim da conferencia aborta este sinal com o motivo, e o `runAgent` sobe o motivo como o erro da execucao.

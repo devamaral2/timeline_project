@@ -11,7 +11,7 @@ import { webUrl } from "./web-url";
  * a do `agents.db`: o primeiro caso cria a conversa pela tela (o worker a roda e da o titulo), e os demais plantam a conversa
  * no `agents.db` pelas portas do worker (`seedChatConversation`) para controlar o titulo, o turno aberto e a situacao.
  */
-const { test } = signedInTest(__filename);
+const { test } = signedInTest(__filename, { model: true });
 
 test("the conversation of a chat created from the screen reopens in the chat through its thread", async ({ page, owner }) => {
   await sendChatMessage(page, owner.id, "Planeje minha semana de leitura");
