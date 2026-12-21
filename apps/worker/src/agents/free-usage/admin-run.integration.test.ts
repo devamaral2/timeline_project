@@ -40,8 +40,12 @@ const withAdmin = (isAdmin: FreeUsageOptions["isAdmin"]): FreeUsageOptions => ({
   isAdmin,
   resolveModel: (model, options) => resolveFreeModel(model, { ...options, fetch: service }),
 });
-const yes = async (userId: string) => (asked.push(userId), true);
-const no = async (userId: string) => (asked.push(userId), false);
+const answer = (value: boolean) => async (userId: string) => {
+  asked.push(userId);
+  return value;
+};
+const yes = answer(true);
+const no = answer(false);
 
 const openKeys = (): OpenRunKeys => createRunKeys({ store: new SqliteVaultKeyStore(host.app.database), logger: new Logger("test") });
 const options = (freeUsage: FreeUsageOptions): Partial<ChatTurnHandlerOptions> => ({ destinations: [modelDestination], resolveDestination: () => "model", openKeys: openKeys(), freeUsage });

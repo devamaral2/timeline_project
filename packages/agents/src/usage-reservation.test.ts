@@ -23,6 +23,12 @@ function sources(options: { connected?: string[]; default?: ModelChoice } = {}):
   };
 }
 
+/** O auth que diz sim e anota a quem perguntaram. */
+const asking = (asked: string[]) => async (userId: string) => {
+  asked.push(userId);
+  return true;
+};
+
 const other: ModelChoice = { provider: "free", model: "outro/modelo", effort };
 
 describe("o administrador na reserva de uso", () => {
@@ -71,7 +77,7 @@ describe("o administrador na reserva de uso", () => {
   describe("quando o pedido nao traz o papel, quem o diz e o auth, perguntado so se a chave do app entra em jogo", () => {
     it("pergunta, e o administrador usa o app sem limite", async () => {
       const asked: string[] = [];
-      const reserve = createUsageReservation(sources(), FREE, { isAdmin: async (userId) => (asked.push(userId), true) });
+      const reserve = createUsageReservation(sources(), FREE, { isAdmin: asking(asked) });
 
       expect(await reserve({ userId: "ana" })).toMatchObject({ credential: "admin" });
       expect(asked).toEqual(["ana"]);
@@ -80,7 +86,7 @@ describe("o administrador na reserva de uso", () => {
     it("nao pergunta a quem usa a propria chave", async () => {
       const asked: string[] = [];
       const reserve = createUsageReservation(sources({ connected: ["groq"], default: { provider: "groq", model: "gpt-oss", effort } }), FREE, {
-        isAdmin: async (userId) => (asked.push(userId), true),
+        isAdmin: asking(asked),
       });
 
       expect(await reserve({ userId: "ana" })).toMatchObject({ credential: "own" });
@@ -102,7 +108,7 @@ describe("o administrador na reserva de uso", () => {
 
     it("o papel que o pedido traz vale sem perguntar", async () => {
       const asked: string[] = [];
-      const reserve = createUsageReservation(sources(), FREE, { isAdmin: async (userId) => (asked.push(userId), true) });
+      const reserve = createUsageReservation(sources(), FREE, { isAdmin: asking(asked) });
 
       expect(await reserve({ userId: "ana", admin: false })).toMatchObject({ credential: "free" });
       expect(asked).toEqual([]);

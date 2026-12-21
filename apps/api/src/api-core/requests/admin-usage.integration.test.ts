@@ -1,5 +1,6 @@
 import { FREE_LIMIT_REACHED_CODE, FREE_PROVIDER_ID } from "@repo/contracts";
 import { sql } from "@repo/sqlite";
+import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { CreateAgentRunUseCase } from "../../features/create-agent-run/create-agent-run.usecase";
 import { startRequestRoute } from "../../features/start-request/start-request.route";
@@ -35,7 +36,7 @@ afterEach(() => {
   delete process.env.FREE_REQUEST_LIMIT;
 });
 
-async function say(app: ReturnType<typeof setup>, headers: Record<string, string>, text: string, clientMessageId: string, more: Record<string, unknown> = {}) {
+async function say(app: FastifyInstance, headers: Record<string, string>, text: string, clientMessageId: string, more: Record<string, unknown> = {}) {
   const response = await app.inject({ method: "POST", url: "/api/requests", headers, payload: { userId: headers["x-auth-user-id"], text, clientMessageId, ...more } });
   return { status: response.statusCode, body: response.body ? JSON.parse(response.body) : undefined };
 }

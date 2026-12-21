@@ -64,7 +64,10 @@ beforeEach(async () => {
     freeUsage: {
       apiKey: APP_KEY,
       settings: { model: MODEL, limit: 1 },
-      isAdmin: async (userId) => (asked.push(userId), isAdmin),
+      isAdmin: async (userId) => {
+        asked.push(userId);
+        return isAdmin;
+      },
       resolveModel: async (model, { apiKey }) => {
         appCalls.push(`agente ${model} ${apiKey}`);
         return faux;

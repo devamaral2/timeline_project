@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createAdminCheck } from "./admin-check";
 
 /**
@@ -20,7 +20,10 @@ function setup(fetch: typeof globalThis.fetch | undefined, options: { url?: stri
 describe("a pergunta ao auth", () => {
   it("pergunta pela porta interna, so com o id da pessoa, e o sim do auth vale", async () => {
     const calls: { url: string; init: RequestInit }[] = [];
-    const { isAdmin, warnings } = setup(async (url, init) => (calls.push({ url: String(url), init: init as RequestInit }), reply(200, { admin: true })));
+    const { isAdmin, warnings } = setup(async (url, init) => {
+      calls.push({ url: String(url), init: init as RequestInit });
+      return reply(200, { admin: true });
+    });
 
     expect(await isAdmin("ana")).toBe(true);
 
@@ -48,7 +51,13 @@ describe("a pergunta ao auth", () => {
       const file = join(dir, "token");
       await writeFile(file, "primeiro\n");
       const seen: (string | undefined)[] = [];
-      const { isAdmin } = setup(async (_url, init) => (seen.push((init?.headers as Record<string, string>).authorization), reply(200, { admin: true })), { credentialFile: file });
+      const { isAdmin } = setup(
+        async (_url, init) => {
+          seen.push((init?.headers as Record<string, string>).authorization);
+          return reply(200, { admin: true });
+        },
+        { credentialFile: file },
+      );
 
       await isAdmin("ana");
       await writeFile(file, "segundo\n");
@@ -83,7 +92,13 @@ describe("a pergunta ao auth", () => {
 
   it("sem caminho interno para o auth (producao antes do #469), nao pergunta, e o log diz uma vez que segue a regra comum", async () => {
     let asked = 0;
-    const { isAdmin, warnings } = setup(async () => (asked++, reply(200, { admin: true })), { url: undefined });
+    const { isAdmin, warnings } = setup(
+      async () => {
+        asked += 1;
+        return reply(200, { admin: true });
+      },
+      { url: undefined },
+    );
 
     expect(await isAdmin("ana")).toBe(false);
     expect(await isAdmin("bia")).toBe(false);

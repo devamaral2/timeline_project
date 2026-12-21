@@ -32,7 +32,9 @@ describe("a porta interna diz se a pessoa e administradora", () => {
     const response = await ask({ userId });
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    return ((await response.json()) as { admin: boolean }).admin;
+    const body: unknown = await response.json();
+    expect(body).toEqual({ admin: expect.any(Boolean) });
+    return typeof body === "object" && body !== null && "admin" in body && body.admin === true;
   };
 
   it("diz que sim para quem administra e que nao para a pessoa comum", async () => {
