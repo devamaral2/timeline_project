@@ -30,8 +30,6 @@ export interface ModelRow {
   default: boolean;
 }
 
-const PROVIDERS: readonly ModelProvider[] = ["anthropic", "openai", "openrouter"];
-
 export function isFavorite(favorites: readonly ModelFavorite[], provider: ModelProvider, model: string): boolean {
   return favorites.some((entry) => entry.provider === provider && entry.model === model);
 }
@@ -91,7 +89,8 @@ export function readStoredFavorites(): ModelFavorite[] {
     if (!Array.isArray(parsed)) return [];
     const favorites: ModelFavorite[] = [];
     for (const entry of parsed as { provider?: unknown; model?: unknown }[]) {
-      const provider = PROVIDERS.find((id) => id === entry?.provider);
+      // O catálogo de provedores é o do servidor: aqui só se confere a forma.
+      const provider = typeof entry?.provider === "string" ? entry.provider : "";
       if (provider && typeof entry.model === "string" && entry.model && !isFavorite(favorites, provider, entry.model)) {
         favorites.push({ provider, model: entry.model });
       }

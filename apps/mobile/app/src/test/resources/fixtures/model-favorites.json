@@ -10793,7 +10793,7 @@
     },
     {
       "args": [
-        "[{\"provider\":\"x\",\"model\":\"a\"},{\"model\":\"a\"},{\"provider\":1,\"model\":\"a\"},{\"provider\":\"openai\",\"model\":\"\"},{\"provider\":\"openai\"},{\"provider\":\"openai\",\"model\":7}]"
+        "[{\"provider\":\"\",\"model\":\"a\"},{\"model\":\"a\"},{\"provider\":1,\"model\":\"a\"},{\"provider\":\"openai\",\"model\":\"\"},{\"provider\":\"openai\"},{\"provider\":\"openai\",\"model\":7}]"
       ],
       "result": []
     },

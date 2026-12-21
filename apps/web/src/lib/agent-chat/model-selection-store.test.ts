@@ -57,14 +57,46 @@ test("voltar ao padrão (nova conversa) retoma o padrão do servidor depois de q
   expect(currentModelSelection()).toEqual(modelOptionsFixture().default);
 });
 
-test("abrir uma conversa fixa o modelo dela no seletor, e um modelo fora das opções volta ao padrão", async () => {
+test("abrir uma conversa fixa o modelo dela no seletor, mesmo fora das opções: nada troca de provedor sozinho", async () => {
   await loadModelOptions();
 
   setModelSelection({ provider: "openai", model: "gpt-6.2-mini", effort: "max" });
   expect(currentModelSelection()).toEqual({ provider: "openai", model: "gpt-6.2-mini", effort: "max" });
 
-  setModelSelection({ provider: "anthropic", model: "claude-antigo", effort: "low" });
-  expect(currentModelSelection()).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "low" });
+  // Modelo aposentado ou chave apagada: o pedido vai com o modelo da conversa e o servidor responde o erro próprio.
+  const retired = { provider: "groq", model: "modelo-velho", effort: "low" } as const;
+  setModelSelection(retired);
+  await loadModelOptions(true);
+  expect(currentModelSelection()).toEqual(retired);
+});
+
+test("sem escolha da pessoa, reler as opções acompanha o padrão novo do servidor", async () => {
+  await loadModelOptions();
+  const changed = { provider: "openai", model: "gpt-6.2-mini", effort: "high" } as const;
+  serve({ model: "on", modelOptions: modelOptionsFixture({ default: changed }) });
+
+  await loadModelOptions(true);
+
+  expect(currentModelSelection()).toEqual(changed);
+});
+
+test("uma escolha feita pela pessoa numa conversa nova sobrevive à releitura das opções", async () => {
+  await loadModelOptions();
+  chooseModelProvider("openai");
+
+  await loadModelOptions(true);
+
+  expect(currentModelSelection()).toMatchObject({ provider: "openai" });
+});
+
+test("o padrão da pessoa sem chave segue como o padrão: nada escolhe outro provedor por ela", async () => {
+  const mine = { provider: "groq", model: "openai/gpt-oss-120b", effort: "medium" } as const;
+  serve({ model: "on", modelOptions: modelOptionsFixture({ unavailableDefault: mine }) });
+
+  const options = await loadModelOptions();
+
+  expect(options.default).toEqual(mine);
+  expect(currentModelSelection()).toEqual(mine);
 });
 
 test("sem nenhum provedor o seletor fica desligado (off), e não com a escolha sumindo sem motivo", async () => {

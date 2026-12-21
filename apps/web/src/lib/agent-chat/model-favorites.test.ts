@@ -88,9 +88,12 @@ test("the favorites are kept on the device; broken or unknown data reads as none
   expect(readStoredFavorites()).toEqual([]);
   window.localStorage.setItem(MODEL_FAVORITES_KEY, JSON.stringify({ provider: "anthropic" }));
   expect(readStoredFavorites()).toEqual([]);
-  // Provedor desconhecido, modelo vazio, entrada que não é objeto e repetição ficam de fora.
+  // O catálogo de provedores é o do servidor: o favorito de um provedor qualquer volta depois de recarregar.
+  writeStoredFavorites([{ provider: "groq", model: "openai/gpt-oss-120b" }]);
+  expect(readStoredFavorites()).toEqual([{ provider: "groq", model: "openai/gpt-oss-120b" }]);
+  // Provedor vazio ou que não é texto, modelo vazio, entrada que não é objeto e repetição ficam de fora.
   window.localStorage.setItem(MODEL_FAVORITES_KEY, JSON.stringify([
-    { provider: "openai", model: "gpt-6.2-sol" }, { provider: "outro", model: "x" }, { provider: "openai", model: "" }, null, "texto",
+    { provider: "openai", model: "gpt-6.2-sol" }, { provider: "", model: "x" }, { provider: 1, model: "x" }, { provider: "openai", model: "" }, null, "texto",
     { provider: "openai", model: "gpt-6.2-sol" },
   ]));
   expect(readStoredFavorites()).toEqual([{ provider: "openai", model: "gpt-6.2-sol" }]);

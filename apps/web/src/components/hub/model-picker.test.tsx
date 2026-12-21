@@ -308,6 +308,25 @@ test("a message goes with the picked model and its answer carries the footer", a
   expect(within(log).getByText("gpt 6.2 sol · alto · openai")).toBeInTheDocument();
 });
 
+test("with the person's default without a key the sheet opens on an offered provider, marks nothing and never swaps the provider", async () => {
+  const mine = { provider: "groq", model: "openai/gpt-oss-120b", effort: "medium" } as const;
+  api = createFakeApi({ areas: [requestsArea({ model: "on", modelOptions: modelOptionsFixture({ unavailableDefault: mine }) })] });
+  net.authedFetch.mockImplementation(api.authedFetch);
+  await enterModelMode("/modelo");
+
+  openPanel();
+  expect(tab("Anthropic")).toHaveAttribute("aria-pressed", "true");
+  expect(models()).toEqual(["Opus 5.5", "Sonnet 5.5"]);
+  expect(document.querySelector('[data-model-row][aria-pressed="true"]')).toBeNull();
+  expect(document.querySelector("[data-model-default]")).toBeNull();
+  closeSheet();
+
+  // Vai o padrão dela: é o servidor que responde que falta a chave.
+  ask("oi");
+  await waitFor(() => expect(modelPosts()).toHaveLength(1));
+  expect(modelPosts()[0]?.body).toMatchObject({ model: mine });
+});
+
 test("only the providers with a key are offered, and the person's default is marked", async () => {
   const options = modelOptionsFixture();
   const modelOptions = {

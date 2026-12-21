@@ -42,21 +42,13 @@ export function isClaudeCode(selection: Pick<ModelSelection, "provider"> | null 
   return selection?.provider === "claude_code";
 }
 
-/**
- * O catálogo de provedores e o do servidor (spec #434): a escolha inicial é o padrão da pessoa (`options.default`),
- * não uma escolha guardada no aparelho; quem confere se uma escolha da conversa ainda vale é `resolveSelection`.
- */
-/** O modelo que o seletor marca como padrão da pessoa. */
-export function isDefaultModel(options: ModelOptionsDto, selection: Pick<ModelSelection, "provider" | "model">): boolean {
-  return options.default.provider === selection.provider && options.default.model === selection.model;
-}
-
 export function defaultSelectionState(options: ModelOptionsDto): StoredModelSelection {
   return { current: options.default, models: { [options.default.provider]: options.default.model } };
 }
 
 /**
- * Confere a escolha da conversa contra o que o servidor oferece: provedor desconhecido volta ao padrão do servidor;
+ * A escolha inicial é o padrão da pessoa (`options.default`), não uma guardada no aparelho.
+ * Confere a escolha da pessoa contra o que o servidor oferece: provedor desconhecido volta ao padrão do servidor;
  * modelo desconhecido vira o padrão do provedor; esforço desconhecido, o do padrão. Sem escolha, o padrão.
  */
 export function resolveSelection(options: ModelOptionsDto, stored: StoredModelSelection | null): StoredModelSelection {

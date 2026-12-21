@@ -33,8 +33,13 @@ let snapshot: Snapshot = EMPTY;
 let loading: Promise<ModelOptionsDto> | null = null;
 /** A ultima leitura disse que a pessoa nao tem provedor: quem so quer a escolha nao pergunta de novo a cada pedido. */
 let off: ModelOffError | null = null;
-/** A proxima leitura deve começar do padrão do servidor (nova conversa), não da escolha da conversa anterior. */
-let preferDefault = false;
+/**
+ * De onde veio a escolha em memória, que diz o que uma releitura das opções faz com ela: a do padrão acompanha o padrão
+ * novo do servidor; a da pessoa é conferida contra as opções; a de uma conversa fica como está (chave apagada ou modelo
+ * aposentado viram o erro do servidor, nunca outro provedor em silêncio).
+ */
+type SelectionOrigin = "default" | "pick" | "conversation";
+let origin: SelectionOrigin = "default";
 const listeners = new Set<() => void>();
 
 function publish(next: Snapshot): void {
@@ -51,7 +56,7 @@ function subscribe(listener: () => void): () => void {
 
 function commit(state: StoredModelSelection): void {
   // Uma escolha feita agora manda sobre a leitura em curso de uma conversa nova.
-  preferDefault = false;
+  origin = "pick";
   publish({ ...snapshot, state });
 }
 
@@ -59,7 +64,7 @@ function commit(state: StoredModelSelection): void {
  * Le as opcoes do servidor e confere a escolha contra elas. Uma leitura que deu certo vale ate `fresh` pedir outra.
  * Sem nenhum provedor com chave a API responde 404 e isto lanca `ModelOffError`, que fica lembrado ate um `fresh`
  * (o comando de modelo, "Nova conversa"); uma falha de rede nao e lembrada nem apaga o que ja foi lido.
- * `preferDefault` (depois de `resetModelSelection`) faz a escolha nascer do padrão do servidor, e não da conversa anterior.
+ * A releitura trata a escolha conforme a origem dela (`SelectionOrigin`).
  */
 export function loadModelOptions(fresh = false): Promise<ModelOptionsDto> {
   if (loading) return loading;
@@ -70,9 +75,8 @@ export function loadModelOptions(fresh = false): Promise<ModelOptionsDto> {
     (options) => {
       loading = null;
       off = null;
-      const base = preferDefault ? null : snapshot.state;
-      preferDefault = false;
-      const state = resolveSelection(options, base);
+      const state = origin === "conversation" && snapshot.state ? snapshot.state
+        : resolveSelection(options, origin === "pick" ? snapshot.state : null);
       publish({ options, state, favorites: readStoredFavorites(), status: "ready" });
       return options;
     },
@@ -119,7 +123,7 @@ export async function modelSelectionForRequest(): Promise<ModelSelection | undef
 
 /** Volta o seletor ao padrão da pessoa (conversa nova), sem tocar no padrão gravado no servidor. */
 export function resetModelSelection(): void {
-  preferDefault = true;
+  origin = "default";
   if (!snapshot.options) {
     publish({ ...snapshot, state: null });
     return;
@@ -133,12 +137,8 @@ export function setModelSelection(selection: ModelSelection | null | undefined):
     resetModelSelection();
     return;
   }
-  preferDefault = false;
-  if (!snapshot.options) {
-    publish({ ...snapshot, state: { current: selection, models: { [selection.provider]: selection.model } } });
-    return;
-  }
-  publish({ ...snapshot, state: resolveSelection(snapshot.options, { current: selection, models: {} }) });
+  origin = "conversation";
+  publish({ ...snapshot, state: { current: selection, models: { [selection.provider]: selection.model } } });
 }
 
 /** Troca de provedor: retoma o modelo que ele tinha na ultima vez. Devolve a escolha nova, ou nada se ele nao existe aqui. */
@@ -177,7 +177,7 @@ export function chooseModelEffort(effort: ModelEffort): void {
 export function resetModelSelectionStore(): void {
   loading = null;
   off = null;
-  preferDefault = false;
+  origin = "default";
   snapshot = EMPTY;
   for (const listener of listeners) listener();
 }
