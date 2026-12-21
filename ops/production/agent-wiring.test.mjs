@@ -83,6 +83,7 @@ test("cada computador tem 1 CPU, 2 GiB e 5 GiB de disco, e no maximo 3 ficam lig
   assert.equal(envOf(boxes, "AGENT_BOX_MEMORY_LIMIT"), "2Gi");
   assert.equal(envOf(boxes, "AGENT_BOX_STORAGE"), "5Gi");
   assert.equal(envOf(apps, "AGENT_BOX_MAX_AWAKE"), '"3"');
+  assert.equal(envOf(apps, "AGENT_BOX_SLEEP_AFTER_MINUTES"), '"30"');
 });
 
 test("o controlador cria, atualiza e apaga so os quatro tipos do box, so no namespace dos boxes: sem list, watch nem curinga", () => {

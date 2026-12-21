@@ -160,10 +160,9 @@ spec:
             - {name: AUTH_INTERNAL_URL, value: http://auth-internal.braid.svc.cluster.local:3700}
             - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
             - {name: AUTH_CREDENTIAL_FILE, value: /var/run/braid/auth/token}
-            # Os boxes dos usuarios (ADR 0057, ops/production/box-controller.yaml, aplicado pelo release): o worker acha o box do usuario da
-            # execucao pelo nome derivado do id dele neste namespace, e assina o token do coder com o segredo daquele box (derivado do
-            # AGENT_BOX_MASTER_SECRET, scope worker-runtime). Sem o box no ar o coder roda como researcher (role.applied: box_unavailable).
-            - {name: AGENT_BOX_NAMESPACE, value: braid-boxes}
+            # O computador de cada pessoa (ADR 0064): o worker o pede ao auth pela porta interna acima, que o liga e responde o
+            # endereco; o token do coder e o que o auth assina. Sem o computador no ar o coder roda como researcher
+            # (role.applied: box_unavailable).
             # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY e o FREE_MODEL vem do 1Password
             # (scope worker-runtime; sem FREE_MODEL vale o padrao do codigo);
             # sem ela o conteudo de fora (web, MCPs externos, navegador e arquivos do box, Gmail) nao chega ao agente.
@@ -359,6 +358,8 @@ spec:
             - {name: BOX_CONTROLLER_URL, value: http://box-controller.braid.svc.cluster.local:3810}
             # Quantos computadores podem estar ligados ao mesmo tempo (ADR 0064); quem passa disso espera a vez.
             - {name: AGENT_BOX_MAX_AWAKE, value: "3"}
+            # Quanto um computador fica ligado sem execucao nem tela aberta antes de pausar; o disco fica.
+            - {name: AGENT_BOX_SLEEP_AFTER_MINUTES, value: "30"}
             # A porta interna do token por execucao (ADR 0061 e ADR 0069), fora do Ingress, e a credencial de servico do worker que
             # ela exige: assinatura, audiencia, validade, namespace e conta de servico conferidos pelo JWKS publico do cluster.
             - {name: AUTH_INTERNAL_PORT, value: "3700"}

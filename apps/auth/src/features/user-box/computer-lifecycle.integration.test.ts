@@ -4,6 +4,7 @@ import type { AuthDatabase } from "../../db/client";
 import { FakeBoxController } from "../../testing/fake-box-controller";
 import { createAuthTestDatabase, type AuthTestDatabase } from "../../testing/sqlite-test-database";
 import { ComputerLifecycle, type ComputerLifecycleOptions } from "./computer-lifecycle";
+import { ComputerUseRepository } from "./computer-uses.repository";
 import { UserBoxRequestRepository } from "./user-box-requests.repository";
 import { UserComputerRepository } from "./user-computers.repository";
 
@@ -36,6 +37,7 @@ async function auth(options: Partial<ComputerLifecycleOptions> = {}) {
     const lifecycle = new ComputerLifecycle({
       requests: new UserBoxRequestRepository(database),
       computers: new UserComputerRepository(database),
+      uses: new ComputerUseRepository(database),
       controller,
       clock,
       maxAwake: 3,
@@ -442,5 +444,167 @@ describe("a subida do auth", () => {
     expect(await states(restarted, "a", "b", "c")).toEqual(["paused", "running", "paused"]);
     expect((await restarted.status("b"))?.awake).toBe(1);
     expect(controller.on).toEqual(["b"]);
+  });
+});
+
+const MINUTE = 60_000;
+
+/** Passa o tempo de minuto em minuto, renovando os usos que continuam e rodando o ciclo de vida a cada passo. */
+async function pass(lifecycle: ComputerLifecycle, clock: MovableClock, minutes: number, renewing: readonly [string, string, "run" | "screen"][] = []) {
+  for (let minute = 0; minute < minutes; minute += 1) {
+    clock.advance(MINUTE);
+    for (const [userId, useId, kind] of renewing) await lifecycle.use(userId, useId, kind);
+    await lifecycle.settle();
+  }
+}
+
+describe("o computador dorme sem uso e acorda no uso (ADR 0064)", () => {
+  it("um uso acorda e responde o endereco; 30 minutos depois do fim dele, pausa", async () => {
+    const { lifecycle, controller, clock, addUser } = await auth();
+    await addUser("a");
+    await lifecycle.settle();
+
+    await lifecycle.use("a", "run-1", "run");
+    await lifecycle.settle();
+    expect(await lifecycle.use("a", "run-1", "run")).toMatchObject({ state: "running", address: "http://box-of-a" });
+
+    await lifecycle.release("a", "run-1");
+    await pass(lifecycle, clock, 29);
+    expect(controller.on).toEqual(["a"]);
+    await pass(lifecycle, clock, 1);
+    expect(controller.on).toEqual([]);
+    expect(await lifecycle.status("a")).toMatchObject({ state: "paused", awake: 0 });
+  });
+
+  it("o prazo de sono e configuravel", async () => {
+    const { lifecycle, controller, clock, addUser } = await auth({ sleepAfterMs: 5 * MINUTE });
+    await addUser("a");
+    await lifecycle.use("a", "run-1", "run");
+    await lifecycle.settle();
+    await lifecycle.release("a", "run-1");
+
+    await pass(lifecycle, clock, 5);
+    expect(controller.on).toEqual([]);
+  });
+
+  it.each(["run", "screen"] as const)("um uso %s renovado por horas impede a pausa; quem some sem avisar vence e o computador dorme", async (kind) => {
+    const { lifecycle, controller, clock, addUser } = await auth();
+    await addUser("a");
+    await lifecycle.use("a", "u", kind);
+    await lifecycle.settle();
+
+    await pass(lifecycle, clock, 180, [["a", "u", kind]]);
+    expect(controller.on).toEqual(["a"]);
+
+    // Ninguem avisa: o worker caiu, ou a pagina fechou sem despedida.
+    await pass(lifecycle, clock, 29);
+    expect(controller.on).toEqual(["a"]);
+    await pass(lifecycle, clock, 1);
+    expect(controller.on).toEqual([]);
+    expect(controller.asked.filter((call) => call === "pause:a")).toHaveLength(1);
+  });
+
+  it("um uso vivo segura o computador mesmo quando outro acabou", async () => {
+    const { lifecycle, controller, clock, addUser } = await auth();
+    await addUser("a");
+    await lifecycle.use("a", "run-1", "run");
+    await lifecycle.use("a", "tela", "screen");
+    await lifecycle.settle();
+    await lifecycle.release("a", "run-1");
+
+    await pass(lifecycle, clock, 60, [["a", "tela", "screen"]]);
+    expect(controller.on).toEqual(["a"]);
+  });
+
+  it("quem espera vaga e some sai da fila, e nunca liga um computador para ninguem", async () => {
+    const { lifecycle, controller, clock, addUser } = await auth({ maxAwake: 1 });
+    await addUser("a", "b");
+    await lifecycle.use("a", "run-a", "run");
+    await lifecycle.settle();
+    expect(await lifecycle.use("b", "run-b", "run")).toMatchObject({ state: "waiting", reason: "limit", awake: 1, max: 1 });
+
+    // A execucao de `b` foi cancelada: ninguem renova. A de `a` segue.
+    await pass(lifecycle, clock, 3, [["a", "run-a", "run"]]);
+    expect(await lifecycle.status("b")).toMatchObject({ state: "paused" });
+
+    await lifecycle.release("a", "run-a");
+    await pass(lifecycle, clock, 31);
+    expect(controller.on).toEqual([]);
+    expect(controller.asked).not.toContain("wake:b");
+  });
+
+  it("quem espera e continua pedindo entra quando a vaga abre", async () => {
+    const { lifecycle, controller, clock, addUser } = await auth({ maxAwake: 1 });
+    await addUser("a", "b");
+    await lifecycle.use("a", "run-a", "run");
+    await lifecycle.settle();
+    await lifecycle.use("b", "run-b", "run");
+    await lifecycle.release("a", "run-a");
+
+    await pass(lifecycle, clock, 31, [["b", "run-b", "run"]]);
+    expect(controller.on).toEqual(["b"]);
+    expect(controller.peak).toBe(1);
+  });
+
+  it("um acordar que falhou nao fica tentando para quem desistiu; pedir de novo tenta na hora", async () => {
+    const { lifecycle, controller, clock, addUser } = await auth();
+    await addUser("a");
+    await lifecycle.settle();
+    controller.failing.add("wake:a");
+    await lifecycle.use("a", "run-1", "run");
+    await lifecycle.settle();
+    expect(await lifecycle.use("a", "run-1", "run")).toMatchObject({ reason: "start_failed" });
+
+    await lifecycle.release("a", "run-1");
+    await pass(lifecycle, clock, 5);
+    expect(controller.asked.filter((call) => call === "wake:a")).toHaveLength(1);
+    expect(await lifecycle.status("a")).toEqual({ state: "paused", address: "http://box-of-a", awake: 0, max: 3 });
+
+    controller.failing.clear();
+    await lifecycle.use("a", "tela", "screen");
+    await lifecycle.settle();
+    expect(controller.on).toEqual(["a"]);
+  });
+
+  it("tentar de novo nao espera o intervalo da nova tentativa", async () => {
+    const { lifecycle, controller, addUser } = await auth();
+    await addUser("a");
+    await lifecycle.settle();
+    controller.failing.add("wake:a");
+    await lifecycle.use("a", "tela", "screen");
+    await lifecycle.settle();
+    controller.failing.clear();
+
+    await lifecycle.use("a", "tela", "screen");
+    await lifecycle.settle();
+    expect(controller.on).toEqual([]);
+
+    await lifecycle.use("a", "tela", "screen", { retry: true });
+    await lifecycle.settle();
+    expect(controller.on).toEqual(["a"]);
+  });
+
+  it.each(["suspended", "disabled"])("%s: o pedido de uso nao acorda", async (status) => {
+    const { lifecycle, controller, addUser, setStatus } = await auth();
+    await addUser("a");
+    await lifecycle.settle();
+    await setStatus("a", status);
+
+    expect(await lifecycle.use("a", "run-1", "run")).toMatchObject({ state: "paused" });
+    await lifecycle.settle();
+    expect(controller.on).toEqual([]);
+  });
+
+  it("o ligado antes desta versao ganha o prazo inteiro antes de dormir", async () => {
+    const { db, lifecycle, controller, clock, addUser } = await auth();
+    await addUser("a");
+    await lifecycle.wake("a");
+    await lifecycle.settle();
+    await db.query("UPDATE user_computers SET used_at = NULL, updated_at = $1", [clock.now()]);
+
+    await pass(lifecycle, clock, 29);
+    expect(controller.on).toEqual(["a"]);
+    await pass(lifecycle, clock, 1);
+    expect(controller.on).toEqual([]);
   });
 });

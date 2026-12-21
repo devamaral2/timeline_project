@@ -121,8 +121,10 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
                 { name: "tmp", mountPath: "/tmp" },
               ],
               ports: [{ containerPort: USER_BOX_PORT }],
-              startupProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 5, failureThreshold: 60 },
-              readinessProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 10 },
+              // Quem acorda o computador espera o pod ficar pronto (ADR 0064): as sondas perguntam a cada segundo ou dois, para a
+              // partida nao esperar pela sonda. O prazo de partida segue de 5 minutos.
+              startupProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 1, failureThreshold: 300 },
+              readinessProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 2 },
               livenessProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 20 },
               // A memoria pedida cobre a tela parada (ADR 0065: Xvfb, openbox, Chromium e o box).
               resources: { requests: { cpu: "100m", memory: "768Mi" }, limits: { cpu: spec.cpuLimit, memory: spec.memoryLimit } },

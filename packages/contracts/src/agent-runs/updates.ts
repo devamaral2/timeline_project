@@ -90,6 +90,15 @@ export const agentRunUpdateDataSchemas = {
   "content.blocked": z.object(contentOrigin).strict(),
   /** A conferencia nao respondeu, pelo motivo dito: o conteudo ficou retido e o agente seguiu sem ele. */
   "content.withheld": z.object({ ...contentOrigin, reason: z.string().min(1) }).strict(),
+  /**
+   * O computador da pessoa enquanto a execucao o espera (ADR 0064): ligando, esperando vaga (com quantos estao ligados e o
+   * maximo), pronto, ou nao ligou (a execucao segue sem ele). Sem vaga, a execucao volta a fila e espera fora do worker.
+   */
+  "computer.state": z.object({
+    state: z.enum(["waking", "waiting", "ready", "start_failed"]),
+    awake: count.optional(),
+    max: count.optional(),
+  }).strict(),
   "message.discarded": z.object({ stopReason: z.string(), error: z.string().optional() }).strict(),
   text: z.object({ delta: z.string() }).strict(),
   "tool.started": z.object({ toolCallId: z.string(), name: z.string(), args: z.unknown().optional() }).strict(),

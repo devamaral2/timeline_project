@@ -54,3 +54,12 @@ tem de sair. Ela também pede que o lugar onde os computadores rodam possa mudar
 - O máximo vale para o que passa pelo auth. Um computador ligado por fora (um `kubectl scale`) é contado na próxima vez que o auth
   subir, e pode deixar o total acima do máximo até alguém pausar.
 - As credenciais continuam as de hoje (`BOX_CONTROLLER_TOKEN`, `AGENT_BOX_MASTER_SECRET`); trocá-las é da #431.
+
+## Uso e sono (ticket #442)
+
+- **O computador fica ligado enquanto alguém o usa.** Um uso (`user_computer_leases`, migração 0006) vale 2 minutos e é renovado a
+  cada 30 s pela execução (o worker), pela página aberta e pela tela aberta (o auth). Quem cai sem avisar deixa o uso vencer. Sem
+  uso vivo por `AGENT_BOX_SLEEP_AFTER_MINUTES` (30), o auth o pausa.
+- **O worker pede pela porta interna** (`/internal/computers/uses`, a credencial de conta de serviço da ADR 0069) e usa o endereço
+  que o auth responde; a página pede pela sessão (`POST /api/computer/wake`), que não devolve endereço.
+- **Sem vaga, a execução volta à fila** sem gastar tentativa (`RunDeferredError`) e pergunta de novo; o uso dela guarda o lugar.

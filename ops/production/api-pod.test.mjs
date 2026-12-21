@@ -56,8 +56,9 @@ describe("o pod da API", () => {
     }
     // Os dois processos leem o mesmo valor do cancelamento (ADR 0039, item 7): ou os dois o definem, ou nenhum.
     // Os dois acham os boxes pelo mesmo namespace: o worker para as ferramentas, a API para a tela (ADR 0065).
-    assert.equal(api.env.AGENT_BOX_NAMESPACE, worker.env.AGENT_BOX_NAMESPACE);
+    // A API acha a tela pelo nome derivado do id; o worker recebe o endereco do auth junto com o computador ligado (ADR 0064).
     assert.ok(api.env.AGENT_BOX_NAMESPACE);
+    assert.equal(worker.env.AGENT_BOX_NAMESPACE, undefined);
     assert.equal(api.env.WORKER_AGENTS_CANCEL_POLL_MS, worker.env.WORKER_AGENTS_CANCEL_POLL_MS);
   });
 
