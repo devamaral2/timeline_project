@@ -35,10 +35,10 @@ describe("resolveProviderModel", () => {
 
     for (const { provider, models } of await offeredProviders()) {
       const service = fakeService(401);
-      const responses: number[] = [];
+      let refusals = 0;
       const resolved = await resolveProviderModel(
         { provider: provider.id, model: (models[0] as (typeof models)[number]).id },
-        { apiKey: KEY, fetch: service.fetch, onResponse: (response) => { responses.push(response.status); } },
+        { apiKey: KEY, fetch: service.fetch, onKeyRefused: () => { refusals += 1; } },
       );
 
       const answer = await resolved.streamFn(
@@ -53,10 +53,33 @@ describe("resolveProviderModel", () => {
       const headers = [...request.headers].map(([name, value]) => `${name}: ${value}`).join("\n");
       expect(headers, provider.id).toContain(KEY);
       expect(`${request.url}\n${headers}\n${request.body}`, provider.id).not.toContain(AMBIENT);
-      expect(responses, provider.id).toContain(401);
+      expect(refusals, provider.id).toBeGreaterThanOrEqual(1);
       expect(answer.stopReason, provider.id).toBe("error");
     }
   }, 60_000);
+
+  test.each([
+    ["google", 400, '{"error":{"code":400,"message":"API key not valid.","status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}', 1],
+    ["google", 400, '{"error":{"code":400,"message":"pedido torto","status":"INVALID_ARGUMENT"}}', 0],
+    ["google", 403, "{}", 0],
+    ["groq", 400, '{"error":{"message":"API_KEY_INVALID"}}', 0],
+    ["groq", 429, "{}", 0],
+  ])("a recusa da chave em %s com %i", async (providerId, status, body, expected) => {
+    const found = (await offeredProviders()).find((item) => item.provider.id === providerId);
+    let refusals = 0;
+    const resolved = await resolveProviderModel(
+      { provider: providerId, model: found?.models[0]?.id ?? "" },
+      {
+        apiKey: KEY,
+        fetch: async () => new Response(body, { status, headers: { "content-type": "application/json" } }),
+        onKeyRefused: () => { refusals += 1; },
+      },
+    );
+
+    await resolved.streamFn(resolved.model, { messages: [{ role: "user", content: "oi", timestamp: Date.now() }] } as never, { maxTokens: 16, maxRetries: 0 }).result();
+
+    expect(Math.min(refusals, 1)).toBe(expected);
+  }, 30_000);
 
   test("o provedor ou o modelo fora do catalogo e recusado sem chamar a rede", async () => {
     const sent = fakeService(200);

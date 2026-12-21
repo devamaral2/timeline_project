@@ -50,11 +50,27 @@ function effortsOf(pi: Pi, model: Model<Api>): ModelEffort[] {
   return efforts;
 }
 
-/** O modelo padrao de um provedor: o curado quando existe no catalogo; senao o primeiro em ordem de nome. */
-const CURATED_DEFAULT_MODELS: Readonly<Record<string, string>> = {
+/**
+ * O modelo padrao de um provedor: o curado quando existe no catalogo; senao o primeiro em ordem de nome, que em varios
+ * provedores e um modelo que ninguem escolheria (de pesquisa longa, de outra casa). Um teste confere cada id.
+ */
+export const CURATED_DEFAULT_MODELS: Readonly<Record<string, string>> = {
   anthropic: "claude-haiku-5-5",
   openai: "gpt-6.2-sol",
   openrouter: "google/gemini-4-neon",
+  google: "gemini-3.8-flash",
+  mistral: "mistral-medium-latest",
+  xai: "grok-4.7",
+  moonshotai: "kimi-k3",
+  "moonshotai-cn": "kimi-k3",
+  zai: "glm-5.4",
+  groq: "openai/gpt-oss-120b",
+  huggingface: "openai/gpt-oss-120b",
+  together: "moonshotai/Kimi-K3",
+  minimax: "MiniMax-M4",
+  "minimax-cn": "MiniMax-M4",
+  opencode: "claude-haiku-5-5",
+  "vercel-ai-gateway": "anthropic/claude-haiku-5.5",
 };
 
 function defaultModelOf(providerId: string, models: readonly ProviderModelSnapshot[]): string {

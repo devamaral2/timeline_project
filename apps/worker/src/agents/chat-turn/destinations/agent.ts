@@ -1,11 +1,5 @@
 import { lookup } from "node:dns/promises";
-import {
-  createNodeHttpPort,
-  createSubAgentCapability,
-  createWebAccessCapability,
-  isCatalogProvider,
-  type ModelChoice,
-} from "@repo/agents";
+import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability } from "@repo/agents";
 import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
 import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
 import { chatCapabilities } from "../capabilities";
@@ -20,12 +14,6 @@ import { formatNow, isoNow, TIME_ZONE } from "../time";
 
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
 export const AGENT_PROGRESS = "Analisando o pedido";
-
-/** O modelo que roda o agente geral: a escolha do usuario no turno ou o padrao do ambiente. O `claude_code` e do modo modelo, nao do pi. */
-function agentChoice(ctx: TurnContext): ModelChoice | undefined {
-  const { requested, fallback } = ctx.model;
-  return requested && requested.provider !== "claude_code" ? requested : fallback;
-}
 
 /** As trocas anteriores da conversa como texto da mensagem: so o texto, da mais antiga a mais nova (para preservar cache do sistema). */
 export function historyBlock(history: readonly HistoryEntry[]): string | undefined {
@@ -54,14 +42,14 @@ const resolveAddresses = async (hostname: string): Promise<string[]> => (await l
  * `ask_user` do turno e as tools do app pelo MCP, ADR 0053). O laco e o `runAgent` do worker, que grava a transcricao, as
  * atualizacoes, a compactacao e a retomada; o `usage` das rodadas e das compactacoes vai ao `createTurnUsageRecorder`.
  */
-async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promise<TurnOutcome> {
-  const resolved = await ctx.model.resolve(choice);
+async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
+  const { choice } = ctx.model;
+  const resolved = await ctx.model.resolve();
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);
   const history = await ctx.history();
-  const catalogChoice = choice && isCatalogProvider(choice.provider) ? choice : undefined;
-  const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, resolved.model) : undefined;
-  if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);
+  const usageRecorder = choice ? createTurnUsageRecorder(ctx, choice, resolved.model) : undefined;
+  if (choice) await recordAnsweredBy(ctx, choice);
 
   // As capabilities do turno (agendar, as ferramentas da conversa, `ask_user`): o `ask_user` e do papel, o resto entra depois dele,
   // a menos que o MCP do app ja tenha a tool de mesmo nome (`mountRole` tira a repetida).
@@ -114,10 +102,10 @@ async function runRole(ctx: TurnContext, choice: ModelChoice | undefined): Promi
 
 async function run(ctx: TurnContext): Promise<TurnOutcome> {
   await ctx.updates.write("progress", { text: AGENT_PROGRESS });
-  const choice = agentChoice(ctx);
   // A conversa com o Gmail segue o caminho de antes dos papeis: dominio e Gmail no worker, sem o MCP do app.
-  if (!(await usesGmail(ctx))) return runRole(ctx, choice);
-  const resolved = await ctx.model.resolve(choice);
+  if (!(await usesGmail(ctx))) return runRole(ctx);
+  const { choice } = ctx.model;
+  const resolved = await ctx.model.resolve();
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);
 
@@ -129,9 +117,8 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
 
   const history = await ctx.history();
   const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx)).map((capability) => ctx.guardInternet(capability, "gmail"))];
-  const catalogChoice = choice && isCatalogProvider(choice.provider) ? choice : undefined;
-  const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, resolved.model) : undefined;
-  if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);
+  const usageRecorder = choice ? createTurnUsageRecorder(ctx, choice, resolved.model) : undefined;
+  if (choice) await recordAnsweredBy(ctx, choice);
 
   try {
     const result = await ctx.runAgent({

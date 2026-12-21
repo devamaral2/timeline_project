@@ -21,11 +21,11 @@ function httpStatusOf(error: unknown): number | undefined {
 
 /**
  * O Gmail da execucao com a chave do Composio de quem a pediu (porta `run-keys`); quem nao salvou nenhuma segue no caminho de
- * antes, com a chave do ambiente do worker (ate a #476). O que o Composio devolve e o erro dele saem mascarados daqui, antes da
+ * antes, com a chave do ambiente do worker (ate a #476), que e da instalacao: com `shared: false` ela nao e usada. O que o Composio devolve e o erro dele saem mascarados daqui, antes da
  * conferencia de conteudo e do modelo. So o 401 recusa a chave: 403, limite de pedidos, erro dele e rede sao passageiros ou de
  * permissao de uma ferramenta.
  */
-export function personGmailPort(keys: RunKeys): GmailPort {
+export function personGmailPort(keys: RunKeys, options: { shared?: boolean } = {}): GmailPort {
   let own: ExternalToolExecutor | undefined;
   let shared: ExternalToolExecutor | undefined;
   return {
@@ -33,7 +33,7 @@ export function personGmailPort(keys: RunKeys): GmailPort {
       const key = await keys.get("composio");
       let port: ExternalToolExecutor | undefined;
       if (key) port = own ??= new ComposioToolExecutor(key);
-      else {
+      else if (options.shared !== false) {
         keys.mask.add(process.env.COMPOSIO_API_KEY ?? "");
         port = shared ??= composioToolExecutorFromEnv();
       }

@@ -4,13 +4,18 @@
  */
 
 /**
- * Os provedores que os clientes antigos conheciam: a Anthropic, a OpenAI, o OpenRouter e o Claude Code da assinatura
- * (`claude_code`, ADR 0037). O contrato aceita tambem os ids do catalogo publicado no vault (spec #434); o tipo fica a
- * lista fechada para os clientes que ainda nao conhecem os outros.
+ * Os provedores com nome e marca proprios nas telas: a Anthropic, a OpenAI, o OpenRouter e o Claude Code da assinatura
+ * (`claude_code`, ADR 0037), que roda o turno inteiro com as ferramentas e os comandos dele.
  */
-export type ModelProvider = "anthropic" | "openai" | "openrouter" | "claude_code";
+export type KnownModelProvider = "anthropic" | "openai" | "openrouter" | "claude_code";
 
-/** Os `code` dos erros proprios do modelo padrao (spec #434, #479). O texto da execucao comeca com `<code>: `. */
+/** Quem atende o modelo: um dos conhecidos ou o id de um provedor do catalogo, que e o nome da chave no vault (spec #434). */
+export type ModelProvider = KnownModelProvider | (string & {});
+
+/**
+ * Os `code` dos erros proprios do modelo (spec #434, #479): o `errorCode` do pedido e o comeco do texto do erro da execucao
+ * (`<code>: <texto>`). As telas os transformam num atalho para Configuracoes.
+ */
 export const MODEL_KEY_MISSING_CODE = "model_key_missing" as const;
 export const MODEL_KEY_REFUSED_CODE = "model_key_refused" as const;
 export const MODEL_RETIRED_CODE = "model_retired" as const;

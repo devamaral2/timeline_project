@@ -7,6 +7,7 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createChatTurnHandler } from "../chat-turn";
 import { queryDestination } from "../destinations/query";
+import { fixedModels } from "../../model-choice/testing";
 
 /**
  * O destino `query` rodado pelo laco de verdade do worker, sobre `agents.db` e `app.db` de verdade e o modelo roteirizado do
@@ -63,7 +64,7 @@ async function startWorker() {
   const handler = createChatTurnHandler({
     workspace,
     appDatabase: app.database,
-    agent: { provider: "faux", model: "faux", resolveModel },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel }),
     destinations: [queryDestination],
     resolveDestination: () => "query",
   });

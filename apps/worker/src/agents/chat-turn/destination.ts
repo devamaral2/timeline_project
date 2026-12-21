@@ -28,7 +28,7 @@ import type { z } from "zod";
 /** O payload do turno, ja validado por `@repo/contracts/agent-runs`. */
 export type ChatTurnPayload = AgentRunPayload<"chat-turn">;
 
-/** Os provedores que o seletor de modelo conhece (`anthropic`, `openai`, `openrouter`, `claude_code`). */
+/** O id do provedor de uma escolha: um do catalogo (spec #434) ou `claude_code`. */
 export type ModelProvider = AgentRunUpdateData<"answered.by">["provider"];
 
 /**
@@ -128,15 +128,16 @@ export interface TurnScheduling {
 
 /** A escolha de modelo do turno, como dado; resolver no pi e `resolve`. O `claude_code` nao passa pelo pi. */
 export interface TurnModel {
-  /** O que o usuario escolheu no turno (`payload.model`). */
+  /** O que a conversa escolheu (`payload.model`), inclusive o `claude_code`, que nao passa pelo pi. */
   readonly requested: ModelChoice | undefined;
-  /** O padrao do ambiente (`AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`, esforco `DEFAULT_EFFORT`); ausente se nao configurado. */
-  readonly fallback: ModelChoice | undefined;
-  /** `requested ?? fallback`. */
+  /**
+   * A escolha das chamadas do pi neste turno (`decideModel`): a da conversa, senao o padrao da pessoa. Ausente quando ela
+   * nao tem nenhuma; presente tambem quando nao da para usar, e ai `resolve` diz por que.
+   */
   readonly choice: ModelChoice | undefined;
   /**
-   * O modelo do pi para a escolha dada (por padrao `choice`). Sem escolha, ou um modelo que o pi nao tem, ou sem
-   * credencial: `RunFailedError` sem nova tentativa, com a razao.
+   * O modelo do pi para a escolha (por padrao `choice`), com a chave da pessoa. Sem escolha, sem chave, com a chave recusada
+   * ou com o modelo fora do catalogo: `RunFailedError` sem nova tentativa, com o `code` (`model_key_missing`...).
    */
   resolve(choice?: ModelChoice): Promise<ResolvedChoice>;
 }
@@ -157,6 +158,8 @@ export interface ProviderTurnRequest {
  */
 export interface ProviderTurn {
   readonly providers: readonly ModelProvider[];
+  /** Serve tambem os provedores do catalogo que nenhum turno declara (o do pi); nunca o `claude_code`. */
+  readonly catalog?: boolean;
   run(ctx: TurnContext, request: ProviderTurnRequest): Promise<TurnOutcome>;
 }
 

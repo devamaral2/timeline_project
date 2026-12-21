@@ -1,143 +1,170 @@
 import { describe, expect, it } from "vitest";
 import {
-  connectedProviderIds,
-  defaultModelOfProvider,
-  defaultModelStatus,
   decideModel,
+  defaultModelProblem,
+  defaultModelStatus,
   initialDefaultModel,
-  MODEL_KEY_MISSING_CODE,
-  MODEL_RETIRED_CODE,
-  modelDecisionFailure,
+  modelDecisionError,
+  providerKeyStates,
+  readModelState,
   type DecisionProvider,
   type ModelDecisionInput,
+  type VaultKeyLike,
 } from "./model-decision";
+import type { ModelChoice } from "./model-catalog";
 
-const ANTHROPIC: DecisionProvider = {
-  id: "anthropic",
-  name: "Anthropic",
-  defaultModel: "claude-haiku-5-5",
-  models: [
-    { id: "claude-haiku-5-5", efforts: ["low", "medium", "high"] },
-    { id: "claude-opus-5-5", efforts: ["low", "medium", "high", "max"] },
-  ],
-};
-const GROQ: DecisionProvider = {
-  id: "groq",
-  name: "Groq",
-  defaultModel: "openai/gpt-oss-120b",
-  models: [{ id: "openai/gpt-oss-120b", efforts: ["high"] }],
-};
-const CATALOG = [ANTHROPIC, GROQ];
+const CATALOG: DecisionProvider[] = [
+  {
+    id: "anthropic",
+    name: "Anthropic",
+    defaultModel: "claude-haiku-5-5",
+    models: [{ id: "claude-haiku-5-5", efforts: ["low", "medium", "high"] }, { id: "claude-opus-5-5", efforts: ["low", "medium", "high", "max"] }],
+  },
+  { id: "groq", name: "Groq", models: [{ id: "gpt-oss", efforts: ["high"] }, { id: "llama", efforts: [] }] },
+];
 
-const anthropic = { provider: "anthropic", model: "claude-opus-5-5", effort: "high" as const };
-const groq = { provider: "groq", model: "openai/gpt-oss-120b", effort: "medium" as const };
+const conversation: ModelChoice = { provider: "anthropic", model: "claude-opus-5-5", effort: "high" };
+const personDefault: ModelChoice = { provider: "groq", model: "gpt-oss", effort: "high" };
 
-describe("decideModel: a escolha da conversa vence o padrao da pessoa", () => {
-  const cases: Array<[string, Omit<ModelDecisionInput, "connected" | "catalog">, string[], string]> = [
-    ["sem escolha e sem padrao", {}, ["anthropic"], "not_configured"],
-    ["sem nenhum provedor ligado", { default: anthropic }, [], "missing_key"],
-    ["padrao com chave propria", { default: anthropic }, ["anthropic"], "ok"],
-    ["escolha da conversa com chave propria", { conversation: anthropic, default: groq }, ["anthropic"], "ok"],
-    ["escolha da conversa sem chave nao cai no padrao", { conversation: groq, default: anthropic }, ["anthropic"], "missing_key"],
-    ["padrao sem chave", { default: groq }, ["anthropic"], "missing_key"],
-    ["padrao de modelo aposentado", { default: { provider: "anthropic", model: "claude-velho", effort: "low" } }, ["anthropic"], "retired"],
-    ["escolha de provedor fora do catalogo", { conversation: { provider: "nenhum", model: "x", effort: "low" }, default: anthropic }, ["anthropic", "nenhum"], "retired"],
-    ["escolha aposentada vence modelo padrao valido", { conversation: { provider: "groq", model: "modelo-velho", effort: "high" }, default: anthropic }, ["anthropic", "groq"], "retired"],
-  ];
-  it.each(cases)("%s", (_label, input, connected, expected) => {
-    const decision = decideModel({ ...input, connected, catalog: CATALOG });
+/** Todas as combinacoes de escolha da conversa, padrao e o estado da chave do provedor que vale. */
+describe("decideModel: todas as combinacoes de chave, escolha da conversa e padrao", () => {
+  type KeyState = "com chave" | "sem chave" | "chave recusada";
+  const combinations = [true, false].flatMap((hasConversation) =>
+    [true, false].flatMap((hasDefault) =>
+      (["com chave", "sem chave", "chave recusada"] as KeyState[]).flatMap((winner) =>
+        // O estado do provedor que NAO vale nao pode mudar o resultado.
+        (["com chave", "sem chave"] as KeyState[]).map((other) => ({ hasConversation, hasDefault, winner, other })),
+      ),
+    ),
+  );
 
-    if (expected === "ok") {
-      expect(decision).toMatchObject({
+  it.each(combinations)("conversa=$hasConversation padrao=$hasDefault chave=$winner outra=$other", ({ hasConversation, hasDefault, winner, other }) => {
+    const chosen = hasConversation ? conversation : hasDefault ? personDefault : undefined;
+    const winnerId = chosen?.provider;
+    const otherId = winnerId === "anthropic" ? "groq" : "anthropic";
+    const connected = [...(winner === "com chave" && winnerId ? [winnerId] : []), ...(other === "com chave" ? [otherId] : [])];
+    const refused = winner === "chave recusada" && winnerId ? [winnerId] : [];
+
+    const decision = decideModel({
+      conversation: hasConversation ? conversation : undefined,
+      default: hasDefault ? personDefault : undefined,
+      connected,
+      refused,
+      catalog: CATALOG,
+    });
+
+    if (!chosen) expect(decision).toEqual({ ok: false, reason: "not_configured" });
+    else if (winner === "com chave") {
+      expect(decision).toEqual({
         ok: true,
-        choice: input.conversation ?? input.default,
-        source: input.conversation ? "conversation" : "default",
-        credential: { owner: "person", provider: (input.conversation ?? input.default)?.provider },
+        choice: chosen,
+        source: hasConversation ? "conversation" : "default",
+        credential: { owner: "person", provider: chosen.provider },
       });
     } else {
-      expect(decision).toMatchObject({ ok: false, reason: expected });
+      expect(decision).toMatchObject({ ok: false, reason: winner === "sem chave" ? "missing_key" : "refused", choice: chosen });
     }
   });
 
-  it("a escolha da conversa decide a fonte e a credencial mesmo quando coincide com o padrao", () => {
-    expect(decideModel({ conversation: anthropic, default: anthropic, connected: ["anthropic"], catalog: CATALOG })).toEqual({
-      ok: true,
-      choice: anthropic,
-      source: "conversation",
-      credential: { owner: "person", provider: "anthropic" },
-    });
+  it.each<[string, Partial<ModelDecisionInput>]>([
+    ["modelo que saiu do catalogo", { default: { provider: "anthropic", model: "velho", effort: "low" } }],
+    ["provedor que saiu do catalogo", { default: { provider: "sumiu", model: "x", effort: "low" } }],
+    ["a escolha aposentada nao cai no padrao valido", { conversation: { provider: "groq", model: "velho", effort: "low" }, default: conversation }],
+  ])("%s pede outra escolha", (_label, input) => {
+    expect(decideModel({ ...input, connected: ["anthropic", "groq"], catalog: CATALOG })).toMatchObject({ ok: false, reason: "retired" });
   });
 
-  it("sem escolha da conversa, o padrao decide e a credencial e da pessoa", () => {
-    expect(decideModel({ default: groq, connected: ["groq"], catalog: CATALOG })).toEqual({
+  it("o claude_code da conversa nao e escolha das chamadas do pi: vale o padrao", () => {
+    const claude: ModelChoice = { provider: "claude_code", model: "default", effort: "low" };
+    expect(decideModel({ conversation: claude, default: personDefault, connected: ["groq"], catalog: CATALOG })).toMatchObject({
       ok: true,
-      choice: groq,
+      choice: personDefault,
       source: "default",
-      credential: { owner: "person", provider: "groq" },
     });
-  });
-
-  it("so o provedor escolhido precisa de chave: outro provedor ligado nao salva o padrao sem chave", () => {
-    const decision = decideModel({ default: groq, connected: ["anthropic"], catalog: CATALOG });
-    expect(decision).toMatchObject({ ok: false, reason: "missing_key", source: "default", providerName: "Groq" });
   });
 });
 
-describe("o erro proprio da decisao", () => {
-  it("padrao sem chave tem o codigo model_key_missing", () => {
-    const failure = modelDecisionFailure(decideModel({ default: groq, connected: [], catalog: CATALOG }));
-    expect(failure).toEqual({ code: MODEL_KEY_MISSING_CODE, message: expect.stringContaining("Groq") });
-  });
+describe("o erro proprio", () => {
+  const error = (input: Partial<ModelDecisionInput>) => modelDecisionError(decideModel({ connected: [], catalog: CATALOG, ...input }));
 
-  it("sem escolha nem padrao tambem leva a pessoa aos provedores", () => {
-    const failure = modelDecisionFailure(decideModel({ connected: [], catalog: CATALOG }));
-    expect(failure).toEqual({ code: MODEL_KEY_MISSING_CODE, message: expect.stringContaining("Configurações → Provedores") });
-  });
-
-  it("modelo aposentado tem o codigo model_retired e nao troca de provedor", () => {
-    const failure = modelDecisionFailure(
-      decideModel({ default: { provider: "anthropic", model: "claude-velho", effort: "low" }, connected: ["anthropic", "groq"], catalog: CATALOG }),
-    );
-    expect(failure).toEqual({ code: MODEL_RETIRED_CODE, message: expect.stringContaining("claude-velho") });
-  });
-
-  it("decisao valida nao tem falha", () => {
-    expect(modelDecisionFailure(decideModel({ default: anthropic, connected: ["anthropic"], catalog: CATALOG }))).toBeUndefined();
+  it("comeca com o code, para a API o entregar ao cliente", () => {
+    expect(error({ default: personDefault })).toMatch(/^model_key_missing: .*Groq.*Configurações → Provedores/);
+    expect(error({ default: personDefault, refused: ["groq"] })).toMatch(/^model_key_refused: .*Groq/);
+    expect(error({ default: { ...personDefault, model: "velho" } })).toMatch(/^model_retired: .*velho/);
+    expect(error({})).toMatch(/^model_key_missing: /);
+    expect(error({ default: personDefault, connected: ["groq"] })).toBeUndefined();
   });
 });
 
-describe("o padrao inicial e o estado para a tela", () => {
-  it("o primeiro provedor ligado vira o padrao, com o modelo padrao dele e o esforco padrao", () => {
-    expect(initialDefaultModel(CATALOG, ["groq", "anthropic"])).toEqual({
-      provider: "groq",
-      model: "openai/gpt-oss-120b",
-      effort: "medium",
-    });
-    expect(initialDefaultModel(CATALOG, [])).toBeUndefined();
-    expect(initialDefaultModel(CATALOG, ["servico-fora-do-catalogo"])).toBeUndefined();
-  });
+const key = (name: string, at: number, extra: Partial<VaultKeyLike> = {}): VaultKeyLike => ({
+  name,
+  slot: "current",
+  status: "valid",
+  savedAt: new Date(at),
+  checkedAt: new Date(at),
+  ...extra,
+});
 
-  it("a ordem das chaves aceitas decide qual foi a primeira ligada, e servicos ficam fora", () => {
+describe("o padrao inicial, o que se grava e o estado para a tela", () => {
+  it("as chaves em vigor saem na ordem em que foram aceitas; servicos e candidatas ficam fora", () => {
     const records = [
-      { name: "anthropic", slot: "current" as const, status: "valid" as const, savedAt: new Date(1000), checkedAt: new Date(2000) },
-      { name: "composio", slot: "current" as const, status: "valid" as const, savedAt: new Date(500), checkedAt: new Date(500) },
-      { name: "groq", slot: "current" as const, status: "valid" as const, savedAt: new Date(3000), checkedAt: new Date(3500) },
-      { name: "openai", slot: "candidate" as const, status: "checking" as const, savedAt: new Date(100), checkedAt: null },
+      key("groq", 3000),
+      key("composio", 500),
+      key("anthropic", 2000),
+      key("openai", 100, { slot: "candidate", status: "checking" }),
     ];
-    expect(connectedProviderIds(CATALOG, records)).toEqual(["anthropic", "groq"]);
-    expect(initialDefaultModel(CATALOG, connectedProviderIds(CATALOG, records))).toMatchObject({ provider: "anthropic", model: "claude-haiku-5-5" });
+    expect(providerKeyStates(CATALOG, records)).toEqual({ connected: ["anthropic", "groq"], refused: [] });
   });
 
-  it("um provedor sem defaultModel declarado usa o primeiro modelo da lista", () => {
-    expect(defaultModelOfProvider({ id: "x", models: [{ id: "b" }, { id: "a" }] })).toBe("b");
-    expect(defaultModelOfProvider({ id: "x", defaultModel: "a", models: [{ id: "b" }, { id: "a" }] })).toBe("a");
-    expect(defaultModelOfProvider({ id: "x", defaultModel: "nao-existe", models: [{ id: "b" }] })).toBe("b");
+  it("uma chave recusada so conta quando nao ha outra em vigor", () => {
+    expect(providerKeyStates(CATALOG, [key("groq", 1, { status: "rejected" })])).toEqual({ connected: [], refused: ["groq"] });
+    expect(providerKeyStates(CATALOG, [key("groq", 1), key("groq", 2, { slot: "candidate", status: "rejected" })])).toEqual({ connected: ["groq"], refused: [] });
   });
 
-  it("o estado do padrao para a tela distingue sem escolha, pronto, sem chave e aposentado", () => {
-    expect(defaultModelStatus({ default: undefined, connected: [], catalog: CATALOG })).toBe("unset");
-    expect(defaultModelStatus({ default: anthropic, connected: ["anthropic"], catalog: CATALOG })).toBe("ready");
-    expect(defaultModelStatus({ default: groq, connected: ["anthropic"], catalog: CATALOG })).toBe("missing_key");
-    expect(defaultModelStatus({ default: { provider: "anthropic", model: "claude-velho", effort: "low" }, connected: ["anthropic"], catalog: CATALOG })).toBe("retired");
+  it("o padrao inicial e o modelo padrao do primeiro provedor, num esforco que o modelo tem", () => {
+    expect(initialDefaultModel(CATALOG, ["groq", "anthropic"])).toEqual({ provider: "groq", model: "gpt-oss", effort: "high" });
+    expect(initialDefaultModel(CATALOG, ["anthropic"])).toEqual({ provider: "anthropic", model: "claude-haiku-5-5", effort: "medium" });
+    expect(initialDefaultModel(CATALOG, ["fora"])).toBeUndefined();
+  });
+
+  it("so se grava um padrao com chave, no catalogo e num esforco que o modelo tem", () => {
+    const input = { connected: ["groq"], catalog: CATALOG };
+    expect(defaultModelProblem(personDefault, input)).toBeUndefined();
+    expect(defaultModelProblem({ provider: "groq", model: "llama", effort: "low" }, input)).toBeUndefined();
+    expect(defaultModelProblem({ ...personDefault, effort: "low" }, input)).toMatchObject({ code: "invalid_input" });
+    expect(defaultModelProblem(conversation, input)).toMatchObject({ code: "model_key_missing" });
+    expect(defaultModelProblem({ ...personDefault, model: "velho" }, input)).toMatchObject({ code: "model_retired" });
+    expect(defaultModelProblem({ provider: "claude_code", model: "default", effort: "low" }, input)).toBeDefined();
+  });
+
+  it("o estado para a tela", () => {
+    const input = { connected: ["anthropic"], refused: ["groq"], catalog: CATALOG };
+    expect(defaultModelStatus({ default: undefined, ...input })).toBe("unset");
+    expect(defaultModelStatus({ default: conversation, ...input })).toBe("ready");
+    expect(defaultModelStatus({ default: personDefault, ...input })).toBe("missing_key");
+    expect(defaultModelStatus({ default: { ...conversation, model: "velho" }, ...input })).toBe("retired");
+  });
+
+  it("a primeira leitura grava o padrao, e apagar a chave dele nao troca de provedor", async () => {
+    const saved = new Map<string, ModelChoice>();
+    let records = [key("anthropic", 1000), key("groq", 2000)];
+    const sources = {
+      catalog: async () => CATALOG,
+      keys: async () => records,
+      preferences: {
+        get: async (userId: string) => saved.get(userId),
+        setIfAbsent: async (userId: string, choice: ModelChoice) => {
+          if (!saved.has(userId)) saved.set(userId, choice);
+          return saved.get(userId) as ModelChoice;
+        },
+      },
+    };
+
+    expect((await readModelState(sources, "ana")).default).toMatchObject({ provider: "anthropic" });
+    records = [key("groq", 2000)];
+    const after = await readModelState(sources, "ana");
+
+    expect(after.default).toMatchObject({ provider: "anthropic" });
+    expect(decideModel({ default: after.default, ...after })).toMatchObject({ ok: false, reason: "missing_key" });
   });
 });

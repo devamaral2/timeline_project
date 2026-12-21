@@ -4,7 +4,6 @@
  */
 export * from "./assemble-agent";
 export * from "./builtin-model";
-export * from "./provider-model";
 export * from "./cache-metrics";
 export * from "./compaction";
 export * from "./capabilities";
@@ -13,7 +12,6 @@ export * from "./context-compactor";
 export * from "./errors";
 export * from "./loop-update";
 export * from "./model-catalog";
-export * from "./model-decision";
 export * from "./pi";
 export * from "./run-loop";
 export * from "./stream-at-effort";

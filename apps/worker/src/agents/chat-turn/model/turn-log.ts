@@ -1,7 +1,6 @@
 import { buildUsageUpdatePayload, type Api, type AssistantMessage, type Model, type ModelChoice } from "@repo/agents";
 import type { AgentRunUpdateType } from "@repo/contracts/agent-runs";
 import type { TurnContext } from "../destination";
-import { providerOf } from "./model-mode";
 
 /** O que o turno le da mensagem do assistente na transcricao: os tokens e o custo da chamada. */
 interface SpentMessage {
@@ -37,7 +36,7 @@ export async function countUpdates(
 /** `answered.by`: quem responde, uma vez por execucao (o `provider` e o da escolha do usuario, nao o id interno do modelo do pi). */
 export async function recordAnsweredBy(ctx: TurnContext, choice: ModelChoice): Promise<void> {
   if ((await countUpdates(ctx, "answered.by")) > 0) return;
-  await ctx.updates.write("answered.by", { provider: providerOf(choice), model: choice.model, effort: choice.effort });
+  await ctx.updates.write("answered.by", { provider: choice.provider, model: choice.model, effort: choice.effort });
 }
 
 export interface TurnUsageRecorder {
@@ -56,7 +55,7 @@ const countRounds = (ctx: TurnContext) => countUpdates(ctx, "usage", (payload) =
  */
 export function createTurnUsageRecorder(ctx: TurnContext, choice: ModelChoice, model?: Model<Api>): TurnUsageRecorder {
   let recorded: number | undefined;
-  const provider = providerOf(choice);
+  const provider = choice.provider;
 
   const writeRound = async (usage: AssistantMessage["usage"], round: number, timestamp?: number, afterCompaction?: boolean) => {
     await ctx.updates.write(

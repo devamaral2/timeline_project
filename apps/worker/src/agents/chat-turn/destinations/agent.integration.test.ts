@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import type { ChatTurnHandlerOptions } from "../chat-turn";
 import { openTurnHost, type TurnHost } from "../test-host";
 import { agentDestination } from "./agent";
+import { fixedModels } from "../../model-choice/testing";
 
 /**
  * O destino do agente geral no handler do `chat-turn`: o pedido que a roteadora nao entregou a uma rota fixa vai ao agente
@@ -25,7 +26,7 @@ async function faux() {
   const choice: Partial<ChatTurnHandlerOptions> = {
     destinations: [agentDestination],
     resolveDestination: () => "agent",
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) }),
   };
   return { ...model, options: choice };
 }
@@ -182,7 +183,7 @@ test("preserva sessionId entre turnos da conversa para acertar cache de prompt",
   const options: Partial<ChatTurnHandlerOptions> = {
     destinations: [agentDestination],
     resolveDestination: () => "agent",
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) }),
   };
   const first = await turn("turno um", { model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "low" } }, conversation.id);
   await host.runTurn(first, options);
@@ -204,20 +205,20 @@ test("a escolha de modelo do turno e a que roda o agente", async () => {
   await host.runTurn(id, {
     destinations: [agentDestination],
     resolveDestination: () => "agent",
-    agent: {
+    models: fixedModels({
       provider: "faux",
       model: "faux",
       resolveModel: async (selection) => {
         picked.push(selection);
         return { model: model.model, streamFn: model.streamFn };
       },
-    },
+    }),
   });
 
   expect(picked).toEqual([{ provider: "openai", model: "gpt-x" }]);
 });
 
-test("com o claude_code escolhido o agente geral usa o modelo do ambiente: o claude_code nao passa pelo pi", async () => {
+test("com o claude_code escolhido o agente geral usa o padrao da pessoa: o claude_code nao passa pelo pi", async () => {
   const picked: unknown[] = [];
   const model = await createFauxModel();
   model.faux.setResponses([model.ai.fauxAssistantMessage("ok")]);
@@ -226,27 +227,27 @@ test("com o claude_code escolhido o agente geral usa o modelo do ambiente: o cla
   const run = await host.runTurn(id, {
     destinations: [agentDestination],
     resolveDestination: () => "agent",
-    agent: {
+    models: fixedModels({
       provider: "faux",
       model: "faux",
       resolveModel: async (selection) => {
         picked.push(selection);
         return { model: model.model, streamFn: model.streamFn };
       },
-    },
+    }),
   });
 
   expect(run.status).toBe("succeeded");
   expect(picked).toEqual([{ provider: "faux", model: "faux" }]);
 });
 
-test("sem modelo no ambiente nem no turno a execucao falha sem nova tentativa, dizendo o que falta", async () => {
+test("sem modelo padrao nem escolha no turno a execucao falha sem nova tentativa, com o erro proprio", async () => {
   const id = await turn("oi");
 
   const run = await host.runTurn(id, { destinations: [agentDestination], resolveDestination: () => "agent" });
 
   expect(run.status).toBe("failed");
-  expect(run.error).toMatch(/AGENT_LLM_PROVIDER/);
+  expect(run.error).toMatch(/^model_key_missing: /);
   expect((await host.store.jobs.forRun(id))?.attempts).toBe(1);
 });
 
@@ -258,7 +259,7 @@ test("provedor do catalogo: o turno registra quem respondeu e o uso (answered.by
   await host.runTurn(id, {
     destinations: [agentDestination],
     resolveDestination: () => "agent",
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) }),
   });
 
   const log = await host.log(id);
@@ -282,7 +283,7 @@ test("compactacao: o resumo conta em usage com purpose compaction e a primeira c
   const run = await host.runTurn(id, {
     destinations: [agentDestination],
     resolveDestination: () => "agent",
-    agent: { provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) },
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model: model.model, streamFn: model.streamFn }) }),
   });
 
   expect(run.status).toBe("succeeded");
