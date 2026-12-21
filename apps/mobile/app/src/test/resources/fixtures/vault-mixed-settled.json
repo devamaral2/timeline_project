@@ -1,0 +1,87 @@
+{
+  "ready": true,
+  "keys": [
+    {
+      "name": "openrouter",
+      "current": {
+        "lastFour": "or01",
+        "status": "valid",
+        "checkFailed": false,
+        "savedAt": "2026-12-10T12:00:00.000Z",
+        "checkedAt": "2026-12-10T12:00:03.000Z"
+      },
+      "candidate": null
+    },
+    {
+      "name": "anthropic",
+      "current": {
+        "lastFour": "an02",
+        "status": "rejected",
+        "checkFailed": false,
+        "savedAt": "2026-12-10T12:00:00.000Z",
+        "checkedAt": "2026-12-10T12:00:03.000Z"
+      },
+      "candidate": null
+    },
+    {
+      "name": "openai",
+      "current": {
+        "lastFour": "oa04",
+        "status": "valid",
+        "checkFailed": false,
+        "savedAt": "2026-12-10T12:00:00.000Z",
+        "checkedAt": "2026-12-10T12:00:03.000Z"
+      },
+      "candidate": null
+    },
+    {
+      "name": "composio",
+      "current": null,
+      "candidate": {
+        "lastFour": "co05",
+        "status": "rejected",
+        "checkFailed": false,
+        "savedAt": "2026-12-10T12:00:00.000Z",
+        "checkedAt": "2026-12-10T12:00:03.000Z"
+      }
+    },
+    {
+      "name": "exa",
+      "current": {
+        "lastFour": "ex06",
+        "status": "valid",
+        "checkFailed": false,
+        "savedAt": "2026-12-10T12:00:00.000Z",
+        "checkedAt": "2026-12-10T12:00:03.000Z"
+      },
+      "candidate": {
+        "lastFour": "ex07",
+        "status": "checking",
+        "checkFailed": true,
+        "savedAt": "2026-12-10T12:00:00.000Z",
+        "checkedAt": null
+      }
+    },
+    {
+      "name": "firecrawl",
+      "current": {
+        "lastFour": null,
+        "status": "valid",
+        "checkFailed": false,
+        "savedAt": "2026-12-10T12:00:00.000Z",
+        "checkedAt": "2026-12-10T12:00:03.000Z"
+      },
+      "candidate": null
+    },
+    {
+      "name": "github",
+      "current": null,
+      "candidate": null
+    },
+    {
+      "name": "ai-memory",
+      "current": null,
+      "candidate": null
+    }
+  ]
+}

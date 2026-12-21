@@ -55,14 +55,14 @@ import app.braid.mobile.ui.reminders.ReminderCheckSection
 private val DockReserve = 90.dp
 
 /**
- * "Configurações", aberta pelo `/configuracoes` do chat: a escolha de tema (Claro, Escuro ou Preto), o assistente do celular, as Conexões do Composio, o "Sair da conta" e os ajustes dos lembretes.
- * [onBack] volta ao chat; [onConnections] abre a tela "Conexões"; ao sair, a sessão perdida leva ao login pela navegação.
+ * "Configurações", aberta pelo `/configuracoes` do chat: a escolha de tema (Claro, Escuro ou Preto), o assistente do celular, as linhas de [SettingsLink], o "Sair da conta" e os ajustes dos lembretes.
+ * [onBack] volta ao chat; [onOpen] abre a tela da linha tocada; ao sair, a sessão perdida leva ao login pela navegação.
  */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
-    onConnections: () -> Unit,
+    onOpen: (SettingsLink) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -84,7 +84,7 @@ fun SettingsScreen(
         signedIn = state.signedIn,
         signingOut = state.signingOut,
         onBack = onBack,
-        onConnections = onConnections,
+        onOpen = onOpen,
         onTheme = viewModel::selectTheme,
         onSignOut = viewModel::signOut,
         modifier = modifier,
@@ -100,7 +100,7 @@ fun SettingsContent(
     signedIn: Boolean,
     signingOut: Boolean,
     onBack: () -> Unit,
-    onConnections: () -> Unit,
+    onOpen: (SettingsLink) -> Unit,
     onTheme: (ThemeChoice) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
@@ -145,15 +145,17 @@ fun SettingsContent(
                 onClick = onAssistant,
             )
             if (signedIn) {
-                // As contas do Composio são de quem entrou, como os lembretes.
-                SettingsRow(
-                    icon = SettingsIcons.plug,
-                    label = "Conexões",
-                    enabled = true,
-                    onClick = onConnections,
-                    detail = "Contas ligadas no Composio para os agentes",
-                    chevron = true,
-                )
+                // As contas, as chaves e o resto são de quem entrou, como os lembretes.
+                for (link in SettingsLink.entries) {
+                    SettingsRow(
+                        icon = link.icon,
+                        label = link.label,
+                        enabled = true,
+                        onClick = { onOpen(link) },
+                        detail = link.detail,
+                        chevron = true,
+                    )
+                }
                 SettingsRow(icon = SettingsIcons.logOut, label = "Sair da conta", enabled = !signingOut, onClick = onSignOut)
                 // Os lembretes são de quem entrou: sem sessão não há nenhum para chegar.
                 reminders()

@@ -67,6 +67,7 @@ import app.braid.mobile.ui.scheduled.ScheduledTaskPage
 import app.braid.mobile.ui.search.SearchResult
 import app.braid.mobile.ui.search.SearchScreen
 import app.braid.mobile.ui.search.SearchViewModel
+import app.braid.mobile.ui.settings.SettingsLink
 import app.braid.mobile.ui.settings.SettingsScreen
 import app.braid.mobile.ui.settings.SettingsViewModel
 import app.braid.mobile.ui.shell.BraidBottomBar
@@ -90,6 +91,7 @@ import app.braid.mobile.ui.tasks.TasksScreen
 import app.braid.mobile.ui.threads.ThreadConversationPage
 import app.braid.mobile.ui.threads.ThreadPage
 import app.braid.mobile.ui.threads.ThreadsPage
+import app.braid.mobile.ui.vault.VaultScreen
 import kotlinx.coroutines.delay
 
 @Composable
@@ -478,16 +480,20 @@ fun AppNavHost(
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                     )
                 }
+                // O voltar de uma tela aberta por Configurações volta onde a pessoa estava: elas, dentro do chat.
+                val backToSettings: () -> Unit = {
+                    navController.popBackStack()
+                    chat.open()
+                    settingsOpen = true
+                }
                 composable<ConnectionsRoute> {
                     ConnectionsScreen(
-                        onBack = {
-                            navController.popBackStack()
-                            // Volta onde a pessoa estava: as Configurações dentro do chat.
-                            chat.open()
-                            settingsOpen = true
-                        },
+                        onBack = backToSettings,
                         onOpenToolkit = { slug -> navController.navigate(ConnectionDetailRoute(slug)) },
                     )
+                }
+                composable<VaultRoute> {
+                    VaultScreen(onBack = backToSettings)
                 }
                 composable<ConnectionDetailRoute> {
                     ConnectionDetailScreen(
@@ -519,10 +525,13 @@ fun AppNavHost(
                     SettingsScreen(
                         settings,
                         onBack = { settingsOpen = false },
-                        // A tela das Conexões troca o chat; o voltar dela reabre as Configurações.
-                        onConnections = {
+                        // A tela da linha troca o chat; o voltar dela reabre as Configurações.
+                        onOpen = { link ->
                             chat.close()
-                            navController.navigate(ConnectionsRoute)
+                            when (link) {
+                                SettingsLink.Connections -> navController.navigate(ConnectionsRoute)
+                                SettingsLink.Vault -> navController.navigate(VaultRoute)
+                            }
                         },
                     )
                 }

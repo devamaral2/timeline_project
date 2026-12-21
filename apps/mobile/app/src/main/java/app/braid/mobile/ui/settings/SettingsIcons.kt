@@ -2,6 +2,7 @@ package app.braid.mobile.ui.settings
 
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.svgCircle
+import app.braid.mobile.core.designsystem.svgRect
 
 /** Os ícones da tela de configurações: os mesmos SVG do web (lucide), na grade de 24. */
 internal object SettingsIcons {
@@ -35,6 +36,19 @@ internal object SettingsIcons {
             SvgPart("M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"),
             SvgPart("M19 10v2a7 7 0 0 1-14 0v-2"),
             SvgPart("M12 19v3"),
+        )
+    val vault =
+        listOf(
+            SvgPart(svgRect(3f, 3f, 18f, 18f, 2f)),
+            SvgPart(svgCircle(7.5f, 7.5f, 0.5f), fill = true),
+            SvgPart("m7.9 7.9 2.7 2.7"),
+            SvgPart(svgCircle(16.5f, 7.5f, 0.5f), fill = true),
+            SvgPart("m13.4 10.6 2.7-2.7"),
+            SvgPart(svgCircle(7.5f, 16.5f, 0.5f), fill = true),
+            SvgPart("m7.9 16.1 2.7-2.7"),
+            SvgPart(svgCircle(16.5f, 16.5f, 0.5f), fill = true),
+            SvgPart("m13.4 13.4 2.7 2.7"),
+            SvgPart(svgCircle(12f, 12f, 2f)),
         )
     val plug =
         listOf(

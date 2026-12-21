@@ -1,0 +1,4 @@
+{
+  "error": "O vault não está pronto neste ambiente.",
+  "code": "vault_not_ready"
+}

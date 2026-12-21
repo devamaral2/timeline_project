@@ -1,0 +1,154 @@
+package app.braid.mobile.domain.vault
+
+import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.vault.VaultDto
+import app.braid.mobile.data.vault.VaultEntryDto
+import app.braid.mobile.data.vault.toDomain
+import app.braid.mobile.support.FixtureCase
+import app.braid.mobile.support.Fixtures
+import app.braid.mobile.support.fixtureCases
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private const val TEXTS = "vault-texts"
+private const val LABELS = "vault-labels"
+
+/** O contrato do vault e a tela do web: os DTOs abrem as respostas, e os textos e rótulos dizem o mesmo que `lib/vault`. */
+class VaultContractTest {
+    private fun list(name: String): VaultOverview = BraidJson.decodeFromString<VaultDto>(Fixtures.text(name)).toDomain()
+
+    private fun entry(json: String): VaultEntry = BraidJson.decodeFromString<VaultEntryDto>(json).toDomain()
+
+    @Test
+    fun `the list and the saved entry open, with every situation`() {
+        val mixed = list("vault-mixed")
+
+        assertTrue(mixed.ready)
+        assertEquals(
+            listOf("openrouter", "anthropic", "openai", "composio", "exa", "firecrawl", "github", "ai-memory"),
+            mixed.entries.map { it.name },
+        )
+        val byName = mixed.entries.associateBy { it.name }
+        assertEquals(VaultKey("or01", VaultKeyStatus.Valid, false), byName.getValue("openrouter").current)
+        assertEquals(VaultKeyStatus.Rejected, byName.getValue("anthropic").current?.status)
+        assertEquals(VaultKey("oa04", VaultKeyStatus.Checking, false), byName.getValue("openai").candidate)
+        assertEquals(true, byName.getValue("exa").candidate?.checkFailed)
+        assertNull(byName.getValue("firecrawl").current?.lastFour)
+        assertEquals(false, byName.getValue("github").hasKey)
+        assertEquals(false, list("vault-not-ready").ready)
+
+        val saved = entry(Fixtures.text("vault-saved"))
+        assertEquals(VaultEntry("openrouter", null, VaultKey("z9z9", VaultKeyStatus.Checking, false)), saved)
+    }
+
+    @Test
+    fun `a service the app does not know keeps its own name`() {
+        val overview = list("vault-unknown-name")
+
+        assertEquals("mistral", overview.entries.last().name)
+        assertEquals("mistral", vaultServiceLabel(overview.entries.last().name))
+    }
+
+    @Test
+    fun `every text of the web screen is said the same way`() {
+        val texts = Fixtures.json(TEXTS).jsonObject
+        val plain = texts.getValue("plain").jsonObject.mapValues { it.value.jsonPrimitive.content }
+
+        assertEquals(
+            plain,
+            mapOf(
+                "eyebrow" to VaultTexts.EYEBROW,
+                "title" to VaultTexts.TITLE,
+                "settingsHint" to VaultTexts.SETTINGS_HINT,
+                "intro" to VaultTexts.INTRO,
+                "loading" to VaultTexts.LOADING,
+                "empty" to VaultTexts.EMPTY,
+                "listFailure" to VaultTexts.LIST_FAILURE,
+                "retry" to VaultTexts.RETRY,
+                "sessionExpired" to VaultTexts.SESSION_EXPIRED,
+                "signInAgain" to VaultTexts.SIGN_IN_AGAIN,
+                "notReady" to VaultTexts.NOT_READY,
+                "notReadySave" to VaultTexts.NOT_READY_SAVE,
+                "servicesTitle" to VaultTexts.SERVICES_TITLE,
+                "noKeySaved" to VaultTexts.NO_KEY_SAVED,
+                "lastFourHidden" to VaultTexts.LAST_FOUR_HIDDEN,
+                "swapKeepingPrevious" to VaultTexts.SWAP_KEEPING_PREVIOUS,
+                "candidateRejectedKeepingPrevious" to VaultTexts.CANDIDATE_REJECTED_KEEPING_PREVIOUS,
+                "currentRejected" to VaultTexts.CURRENT_REJECTED,
+                "candidateRejected" to VaultTexts.CANDIDATE_REJECTED,
+                "checkFailed" to VaultTexts.CHECK_FAILED,
+                "checkFailedKeepingPrevious" to VaultTexts.CHECK_FAILED_KEEPING_PREVIOUS,
+                "keyPlaceholder" to VaultTexts.KEY_PLACEHOLDER,
+                "save" to VaultTexts.SAVE,
+                "replace" to VaultTexts.REPLACE,
+                "saving" to VaultTexts.SAVING,
+                "saveFailure" to VaultTexts.SAVE_FAILURE,
+                "invalidKey" to VaultTexts.INVALID_KEY,
+                "delete" to VaultTexts.DELETE,
+                "deleteNow" to VaultTexts.DELETE_NOW,
+                "deleting" to VaultTexts.DELETING,
+                "deleteFailure" to VaultTexts.DELETE_FAILURE,
+                "cancel" to VaultTexts.CANCEL,
+            ),
+        )
+        val limits = texts.getValue("limits").jsonObject
+        assertEquals(limits.getValue("min").jsonPrimitive.int, VAULT_KEY_MIN_LENGTH)
+        assertEquals(limits.getValue("max").jsonPrimitive.int, VAULT_KEY_MAX_LENGTH)
+    }
+
+    @Test
+    fun `every text with a value in it is built the same way`() {
+        fun check(
+            function: String,
+            build: (FixtureCase) -> String,
+        ) = fixtureCases(TEXTS, function).forEach { assertEquals("$function $it", it.resultString, build(it)) }
+
+        fun FixtureCase.flag(index: Int) = args[index].jsonPrimitive.boolean
+
+        check("lastFour") { VaultTexts.lastFour(it.string(0)) }
+        check("currentLine") { VaultTexts.currentLine(it.string(0)) }
+        check("candidateLine") { VaultTexts.candidateLine(it.nullableString(0), it.string(1)) }
+        check("formLabel") { VaultTexts.formLabel(it.string(0)) }
+        check("keyField") { VaultTexts.keyField(it.string(0)) }
+        check("keyRequired") { VaultTexts.keyRequired(it.string(0)) }
+        check("saveLabel") { VaultTexts.saveLabel(it.string(0), it.flag(1)) }
+        check("rateLimited") { VaultTexts.rateLimited(it.string(0)) }
+        check("savedAnnouncement") { VaultTexts.savedAnnouncement(it.string(0), it.flag(1)) }
+        check("deleteLabel") { VaultTexts.deleteLabel(it.string(0)) }
+        check("deleteConfirmation") { VaultTexts.deleteConfirmation(it.string(0)) }
+        check("deleted") { VaultTexts.deleted(it.string(0)) }
+    }
+
+    @Test
+    fun `names, situations, waits and announcements follow the web functions`() {
+        fun FixtureCase.status() = VaultKeyStatus.entries.single { it.name.lowercase() == string(0) }
+
+        fun FixtureCase.failed() = args[1].jsonPrimitive.boolean
+
+        fun FixtureCase.entries(index: Int) = args[index].jsonArray.map { entry(it.toString()) }
+
+        fixtureCases(LABELS, "serviceLabel").forEach { assertEquals(it.resultString, vaultServiceLabel(it.string(0))) }
+        fixtureCases(LABELS, "statusLabel").forEach {
+            assertEquals("$it", it.resultString, vaultStatusLabel(VaultKey(null, it.status(), it.failed())))
+        }
+        fixtureCases(LABELS, "statusTone").forEach {
+            assertEquals("$it", it.resultString, vaultStatusTone(it.status(), it.failed()).name.lowercase())
+        }
+        fixtureCases(LABELS, "entryPending").forEach {
+            assertEquals("$it", it.resultBoolean, vaultEntryPending(entry(it.args[0].toString())))
+        }
+        fixtureCases(LABELS, "waitLabel").forEach {
+            assertEquals("$it", it.resultString, vaultWaitLabel(it.nullableString(0)?.toLong()))
+        }
+        fixtureCases(LABELS, "announcements").forEach {
+            assertEquals("$it", it.resultStrings, vaultStatusAnnouncements(it.entries(0), it.entries(1)))
+        }
+    }
+}
