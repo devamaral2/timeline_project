@@ -44,7 +44,10 @@ copy_agent_files() {
   timeout 600 kubectl -n braid exec "$target" -c "$container" -- env DIR_VAR="$variable" sh -c '
     dir=$(printenv "$DIR_VAR")
     if [ -z "$dir" ] || [ ! -d "$dir" ]; then echo "sem pasta de skills e agentes" >&2; exit 3; fi
-    exec tar -C "$(dirname "$dir")" -cf - "$(basename "$dir")"
+    tar -C "$(dirname "$dir")" -cf - "$(basename "$dir")"
+    # 1 e "um arquivo mudou enquanto era lido" (uma skill salva durante o backup): o tar sai inteiro. O resto e falha.
+    status=$?
+    [ "$status" -le 1 ] || exit "$status"
   ' > "$DEST/$output" || return $?
   tar -tf "$DEST/$output" > /dev/null || { echo "A copia de $variable saiu cortada" >&2; return 1; }
 }

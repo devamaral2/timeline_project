@@ -39,14 +39,15 @@ for spec in "${DATABASES[@]}"; do
   read -r file _ _ <<<"$spec"
   [[ -f "$BANKS/$file" ]] || fail "Falta $file em $BANKS: os tres bancos voltam juntos, senao um deles fica de uma release que a outra nao conhece."
 done
-git -C "$SRC" cat-file -e "$OLD^{commit}" 2>/dev/null \
+git_src() { git -c safe.directory="$SRC" -C "$SRC" "$@"; }
+git_src cat-file -e "$OLD^{commit}" 2>/dev/null \
   || fail "O commit $OLD nao esta no clone $SRC: rode git fetch la (por SHA) e tente de novo."
 
 RUNNING=$(kubectl -n braid get pods -l 'app in (api,auth)' -o name)
 [[ -z "$RUNNING" ]] || fail "A API ou o auth ainda tem pod ($RUNNING): rode 'kubectl -n braid scale deployment/api deployment/auth --replicas=0', espere os pods sairem e tente de novo."
 
 # As migrations que a imagem de volta conhece, uma lista por banco.
-known() { git -C "$SRC" ls-tree --name-only "$OLD" -- "$1/" | sed 's|.*/||' | grep -E '\.sql$' | LC_ALL=C sort || true; }
+known() { git_src ls-tree --name-only "$OLD" -- "$1/" | sed 's|.*/||' | grep -E '\.sql$' | LC_ALL=C sort || true; }
 
 PODS=()
 trap 'cleanup' EXIT

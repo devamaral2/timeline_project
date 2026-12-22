@@ -67,20 +67,28 @@ Juntar o #419 na `main` já publica ([pipeline local](./pipeline-local.md)): fa�
 - No Environment de produção **antigo**, confira que existem `AGENT_BOX_MASTER_SECRET` e `BOX_CONTROLLER_TOKEN`. São **novos e
   obrigatórios** nesta versão, por causa dos computadores das pessoas ([primeira publicação](./agent-box.md#first-publication)):
   - **os dois com 32 caracteres ou mais**; gere cada um no próprio aplicativo (o gerador de senhas, ou `openssl rand -hex 32`,
-    64 caracteres) e **o mestre tem de ser diferente do `AGENT_RUN_TOKEN_SECRET`**. Um mestre com menos de 32 caracteres, ou igual
-    ao `AGENT_RUN_TOKEN_SECRET`, **derruba a subida do container `worker`** (e do controlador): não é só os computadores que ficam
-    de fora;
-  - sem os dois, o controlador dos computadores não sobe (o deploy avisa e segue) e ninguém tem computador; o auth guarda os
-    pedidos até ele existir;
-  - **confira**, no seu computador, com o par antigo ainda no arquivo da sessão (só nomes):
+    64 caracteres) e **o mestre tem de ser diferente do `AGENT_RUN_TOKEN_SECRET`**. Valor curto derruba a subida, e não só os
+    computadores: um `BOX_CONTROLLER_TOKEN` com menos de 32 caracteres impede o **auth** de subir (ninguém entra), e um mestre
+    com menos de 32, ou igual ao `AGENT_RUN_TOKEN_SECRET`, impede o container `worker` (e o controlador) de subir;
+  - sem os dois (ausentes, não curtos), o controlador dos computadores não sobe (o deploy avisa e segue) e ninguém tem
+    computador; o auth guarda os pedidos até ele existir;
+  - **confira**, no servidor, com o token de **produção** (só nomes). O par `OP_SERVICE_ACCOUNT_TOKEN`/`OP_ENVIRONMENT_ID` do
+    arquivo da sessão do seu computador é o do Environment de desenvolvimento antigo: não prova nada sobre a produção. O
+    comando é o de [validar o ambiente de produção](./onepassword.md#ambiente-de-produção-caminho-antigo), com o escopo que
+    exige os dois nomes (é o mesmo que o runbook do 1Password manda rodar no servidor, na cópia `/opt/braid/src`, com o Node e as
+    dependências instalados):
 
     ```bash
-    ONEPASSWORD_SCOPE=box-controller-runtime pnpm secrets:check
+    cd /opt/braid/src
+    OP_SERVICE_ACCOUNT_TOKEN="$(sudo cat /opt/braid/private/onepassword-token)" \
+      OP_ENVIRONMENT_ID="$OP_ENVIRONMENT_ID" \
+      ONEPASSWORD_SCOPE=box-controller-runtime node scripts/onepassword/check.mjs
     ```
 
+    (é o `pnpm secrets:check` com o escopo `box-controller-runtime`; no seu computador só vale se o seu par for o de produção).
     O esperado é `faltam: nenhuma` e `acesso confirmado`. Essa conferência só vê **se o nome existe e não está vazio**: o
     tamanho (32 ou mais) e a diferença do `AGENT_RUN_TOKEN_SECRET` você confere no aplicativo, com os valores ocultos. Quem
-    aplica o tamanho é a subida do controlador e do worker.
+    aplica o tamanho é a subida do auth, do controlador e do worker.
   - Os dois saem do ambiente só no #470 (ponto de merge do #461).
 - No Environment de produção **antigo**, confira que `FREE_MODEL_API_KEY`, `FREE_MODEL` e `FREE_REQUEST_LIMIT` existem, com
   valor (os mesmos de `worker_prod`, sem imprimir): até o 2.3 é de lá que o worker os lê, e a roteadora e a conferência de conteúdo dependem

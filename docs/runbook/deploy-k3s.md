@@ -1616,10 +1616,10 @@ voltar só o banco que falhou: a release migra três (`api.sqlite` e `agents.sql
 juntos, com `ops/production/rollback-data.sh`, e o script faz a conferência de `schema_migrations` de cada um.
 
 **A origem dos bancos** é o pacote cifrado que o deploy fez antes de aplicar a release: o `backup.sh` roda antes do `apply` e
-leva os três bancos. Use o **primeiro** backup da publicação. Uma nova tentativa de deploy depois da falha faz outro backup, já
-com o banco migrado, e esse o script recusa (tem migration que o commit de volta não conhece). As cópias
-`<banco>.antes-de-<migration>.sqlite` do volume são outra origem possível, mas só existem para o banco que tinha migration
-pendente: as três juntas só o pacote tem.
+leva os três bancos juntos. Use o **primeiro** backup da publicação. Uma nova tentativa de deploy depois da falha faz outro
+backup, já com o banco migrado, e esse o script recusa (tem migration que o commit de volta não conhece). As cópias
+`<banco>.antes-de-<migration>.sqlite` que cada banco com migration pendente deixa no próprio volume são outra origem possível,
+mas o pacote é o caminho mais simples: já traz os três, sem achar a pasta do volume.
 
 **1. Pare quem grava** e espere os pods saírem. Se o auth já tinha subido, o que ele gravou depois (sessões, logins) se perde:
 
@@ -1663,9 +1663,10 @@ sudo rm -rf "$OPEN"
 ```
 
 Depois, para `api`, `auth`, `web` e `mcp`, `rollout undo --to-revision=<N>` com a revisão da release de volta (as que você
-anotou antes de publicar) e `kubectl -n braid scale deployment/api deployment/auth --replicas=1`. **Confira**:
-`kubectl -n braid logs deploy/api -c migrate` termina em `pronto`, sem `migrated by a newer build`, e o `rollout status` de
-`api` e `auth` passa. Só então registre a release anterior (`cp /opt/braid/previous-release.env /opt/braid/release.env`).
+anotou antes de publicar) e `kubectl -n braid scale deployment/api deployment/auth --replicas=1`. **Confira** o `rollout status`
+de `api` e `auth` e o log da API, que não pode dizer `migrated by a newer build`: `kubectl -n braid logs deploy/api --all-containers --tail=100`
+(uma release com o container `migrate`, a #453, mostra o `pronto` dele; a anterior migra dentro do próprio container `api`).
+Só então registre a release anterior (`cp /opt/braid/previous-release.env /opt/braid/release.env`).
 O `guardado-<carimbo>/` de cada volume guarda os bancos de depois da publicação: apague-o a mão, no volume, quando não
 precisar mais deles.
 

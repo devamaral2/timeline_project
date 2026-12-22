@@ -29,7 +29,7 @@ describe("backup.sh com kubectl de mentira", () => {
   // `api` e `auth`: o estado do deployment. `up` (no ar), `down` (sem container), `starting` (container de pe, ainda nao
   // pronto), `broken` (no ar, mas a copia falha), `empty` (no ar, sem arquivo de banco).
   // `helper`: o que acontece no pod auxiliar. `ok`, `never-ready`, `broken`, `empty`, `stuck` (o delete falha).
-  // `files`: a pasta das skills e dos agentes. `ok`, `absent` (nunca criada), `broken` (o tar falha) e `cut` (o tar sai cortado).
+  // `files`: a pasta das skills e dos agentes. `ok`, `absent` (nunca criada), `broken` (o tar falha), `changed` (um arquivo mudou durante a leitura: o tar sai inteiro, com 1), `failed` (o tar sai com 2) e `cut` (o tar sai cortado).
   // `leftover`: pods que uma execucao interrompida deixou. O stub guarda os pods que existem, em `pods/`.
   const backup = ({ api = "up", auth = "up", helper = "ok", leftover = [], keepBackups = false, postgres = false, real = false, files = "ok" } = {}) => {
     for (const file of ["calls.log", "manifests.yaml", "files-from.log"]) rmSync(join(root, file), { force: true });
@@ -171,6 +171,13 @@ if [[ "$args" == *" exec deploy/"* || "$args" == *" exec pod/backup-"* ]]; then
       absent) echo "sem pasta de skills e agentes" >&2; exit 3 ;;
       broken) echo "tar: erro" >&2; exit 1 ;;
       cut) tar -C "$STUB_ROOT/fixtures" -cf - agent-files | head -c 100; exit 0 ;;
+      # O comando de verdade do backup.sh, com um tar que termina com 1 (um arquivo mudou durante a leitura) ou 2 (falha).
+      changed|failed)
+        [[ "$(cat "$STUB_ROOT/files")" == changed ]] && status=1 || status=2
+        printf '#!/bin/bash\n/usr/bin/tar "$@"\nexit %s\n' "$status" > "$STUB_ROOT/faketar/tar"
+        chmod +x "$STUB_ROOT/faketar/tar"
+        DIR_VAR=AGENT_FILES_DIR AGENT_FILES_DIR="$STUB_ROOT/fixtures/agent-files" PATH="$STUB_ROOT/faketar:$PATH" bash -c "\${@: -1}"
+        exit $? ;;
     esac
     echo "$4" >> "$STUB_ROOT/files-from.log"
     tar -C "$STUB_ROOT/fixtures" -cf - agent-files
@@ -211,6 +218,7 @@ exit 0
       0o755,
     );
     mkdirSync(join(root, "fixtures"));
+    mkdirSync(join(root, "faketar"));
     write(join(root, "fixtures/agent-files/hermes/skills/exemplo/SKILL.md"), "# skill de teste\n");
     write(join(root, "fixtures/agent-files/hermes/agents/exemplo.md"), "# agente de teste\n");
     for (const [variable, table] of [["API_DATABASE_PATH", "tasks"], ["AGENTS_DATABASE_PATH", "runs"], ["AUTH_DATABASE_PATH", "users"]]) {
@@ -532,6 +540,16 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
       assert.deepEqual(loose(), []);
     });
   }
+
+  test("um arquivo que muda durante a leitura (tar com 1) nao para o deploy; uma falha do tar (2) para", () => {
+    const changed = backup({ files: "changed" });
+    assert.equal(changed.status, 0, changed.stderr);
+    assert.equal(agentFilesListing()?.includes("agent-files/hermes/skills/exemplo/SKILL.md"), true);
+    const failed = backup({ files: "failed" });
+    assert.equal(failed.status, 1);
+    assert.match(failed.stderr, /Backup da pasta de skills e agentes falhou/);
+    assert.deepEqual(loose(), []);
+  });
 
   test("API fora do ar: a pasta das skills sai do volume pelo pod auxiliar, que e removido", () => {
     const result = backup({ api: "down" });
