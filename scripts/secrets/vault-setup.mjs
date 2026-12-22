@@ -40,7 +40,8 @@ function read(environment, env) {
 /** O valor vai pela entrada padrao. A publica nao e segredo e fica visivel no aplicativo. */
 function write(environment, name, value, { exists, concealed }, env) {
   const verb = exists ? "edit" : "create";
-  const result = run("op", ["environment", "secret", verb, name, "-", "--environment", environment], {
+  // O `op` so le a entrada padrao de um pipe, e o `input` do Node chega como socket: o `cat` faz o pipe.
+  const result = run("sh", ["-c", 'cat | op "$@"', "sh", "environment", "secret", verb, name, "-", "--environment", environment], {
     env,
     input: JSON.stringify({ value, concealed }),
     stdio: ["pipe", "ignore", "pipe"],

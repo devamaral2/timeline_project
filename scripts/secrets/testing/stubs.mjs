@@ -1,6 +1,6 @@
 // Os dubles do `secrets:push` e do `vault:setup`: o mesmo arquivo faz o papel de `op`, `kubectl` e `k3s`, conforme o primeiro argumento. O cofre
 // (`vault.json`) e o cluster (`cluster.json`) sao os dois unicos lugares onde um valor pode estar.
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, fstatSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LAB = process.env.LAB_DIR;
@@ -25,6 +25,8 @@ function op() {
     const [name, stdinMarker, flag, target] = args.slice(3);
     const variables = vault.environments[target];
     if (stdinMarker !== "-" || flag !== "--environment" || !variables) fail("op: gravacao inesperada");
+    // Como o `op` real: a entrada precisa ser um pipe. O `input` do Node chega como socket e e recusado.
+    if (!fstatSync(0).isFIFO()) fail("[ERROR] Expected JSON on stdin but none was piped.");
     const { value } = JSON.parse(readFileSync(0, "utf8"));
     // O erro de verdade pode repetir o que recebeu.
     if (vault.failWrite === name) fail(`[ERROR] could not save ${value}`);
