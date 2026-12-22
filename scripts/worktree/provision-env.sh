@@ -188,14 +188,15 @@ step 6 "Usuario admin ${ADMIN_EMAIL}"
 pnpm --filter @repo/auth run create-admin
 # Com a chave, o servico de transcricao desta maquina passa a atender os pedidos desta worktree.
 bash "$SCRIPT_DIR/transcriber-key.sh"
-# O dono da maquina (MCP_OWNER_USER_ID: o modelo `claude_code`, o modo modelo e o box local). Cada worktree tem o proprio banco do Auth, logo o proprio id do
-# admin: sem isto, o que o MCP cria aqui fica com o dono do 1Password e some da tela. A principal nao muda.
+# O dono da maquina (ADR 0037: o modelo `claude_code`, o box local): nao e um id, e a chave de acesso do admin desta worktree, no
+# `.env.local`. Cada worktree tem o proprio banco do Auth, logo o proprio admin: sem a chave dele, o `claude_code` e o box local
+# ficam desligados. A principal nao muda: o dono dela e a chave que a pessoa guarda.
 if [ "$(worktree_root)" != "$MAIN_ROOT" ]; then
-  ADMIN_USER_ID="$(sqlite_value .data/auth.sqlite "SELECT id FROM users WHERE email = ?" "$ADMIN_EMAIL")"
-  if [ "$(read_env_var "$ENV_FILE" MCP_OWNER_USER_ID)" != "$ADMIN_USER_ID" ]; then
+  OWNER_KEY_RESULT="$(bash "$SCRIPT_DIR/owner-key.sh" "$ADMIN_EMAIL")"
+  printf '%s\n' "$OWNER_KEY_RESULT" | sed 1d
+  # Os servidores que ja estavam no ar nao leram a chave nova: sobem de novo no passo 7.
+  if [ "$(printf '%s\n' "$OWNER_KEY_RESULT" | head -1)" = "owner-key=issued" ]; then
     bash "$SCRIPT_DIR/stop-dev.sh"
-    set_env_var "$ENV_FILE" MCP_OWNER_USER_ID "$ADMIN_USER_ID"
-    echo "MCP_OWNER_USER_ID desta worktree gravado no $ENV_FILE."
   fi
 fi
 

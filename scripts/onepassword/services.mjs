@@ -4,7 +4,7 @@
  * portas, a configuracao da worktree) passa inteiro.
  */
 import { isAccessName } from "./access.mjs";
-import { API_COPY, ENVIRONMENTS, READABLE_NAMES } from "./environments.mjs";
+import { API_COPY, ENVIRONMENTS, OWNER_KEY_NAME, READABLE_NAMES } from "./environments.mjs";
 
 export const DEV_SERVICES = Object.freeze({
   web: [],
@@ -18,10 +18,20 @@ export const DEV_SERVICES = Object.freeze({
   "agent-box": [],
 });
 
+/**
+ * Quem recebe a chave de acesso do dono da maquina (`BRAID_OWNER_ACCESS_KEY`, ADR 0037): quem precisa saber de quem ela e. A API e o
+ * worker perguntam ao auth; o box local so a le no script que o sobe (`apps/agent-box/scripts/local-owner.mjs`, que a tira do
+ * ambiente do box). O web, o auth e o MCP nao a recebem.
+ */
+export const OWNER_KEY_SERVICES = Object.freeze(["api", "worker", "agent-box"]);
+
 export function serviceEnv(service, env) {
   if (!Object.hasOwn(DEV_SERVICES, service)) throw new Error(`[1Password] servico desconhecido: '${service}'`);
   const own = new Set(DEV_SERVICES[service]);
+  const ownerKey = OWNER_KEY_SERVICES.includes(service);
   return Object.fromEntries(
-    Object.entries(env).filter(([name]) => !isAccessName(name) && (!READABLE_NAMES.has(name) || own.has(name))),
+    Object.entries(env).filter(
+      ([name]) => !isAccessName(name) && (name !== OWNER_KEY_NAME || ownerKey) && (!READABLE_NAMES.has(name) || own.has(name)),
+    ),
   );
 }

@@ -236,10 +236,24 @@ test("in development addresses and ports come from the project and the worktree 
   assert.equal(worktree.API_SERVICE_URL, "http://127.0.0.1:3101");
 });
 
-test("the machine owner is an id in the worktree's .env.local, never read from 1Password (#431 pending the owner)", async () => {
-  const env = await load({ auth: { AUTH_KEY_ENCRYPTION_KEY: "k", ADMIN_PASSWORD: "k", MCP_OWNER_USER_ID: "do-environment" }, localOverrides: { MCP_OWNER_USER_ID: "da-worktree" } });
-  assert.equal(env.MCP_OWNER_USER_ID, "da-worktree");
-  assert.equal((await load({})).MCP_OWNER_USER_ID, undefined);
+test("the machine owner is the access key kept in the machine's .env.local, never read from 1Password", async () => {
+  const env = await load({
+    auth: { AUTH_KEY_ENCRYPTION_KEY: "k", ADMIN_PASSWORD: "k", BRAID_OWNER_ACCESS_KEY: "bak_do-environment" },
+    localOverrides: { BRAID_OWNER_ACCESS_KEY: "bak_da-worktree" },
+  });
+  assert.equal(env.BRAID_OWNER_ACCESS_KEY, "bak_da-worktree");
+  assert.equal((await load({})).BRAID_OWNER_ACCESS_KEY, undefined);
+});
+
+test("the owner access key is read from .env.local by readLocalOverrides, and the old id names are not", () => {
+  const dir = mkdtempSync(join(tmpdir(), "owner-key-"));
+  const file = join(dir, ".env.local");
+  writeFileSync(file, "BRAID_OWNER_ACCESS_KEY=bak_local\nMCP_OWNER_USER_ID=antigo\nAGENT_BOX_LOCAL_OWNER_USER_ID=antigo\n");
+  try {
+    assert.deepEqual(readLocalOverrides(file), { BRAID_OWNER_ACCESS_KEY: "bak_local" });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("a copia da API e um pedaco da lista do worker, sem a chave do vault nem a do modelo", () => {

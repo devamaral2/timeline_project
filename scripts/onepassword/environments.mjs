@@ -42,7 +42,15 @@ export const VERSIONED_NAMES = Object.freeze([
   "TRANSCRIBER_CACHE_DIR", "TRANSCRIBER_CACHE_DAYS", "TRANSCRIBER_POLL_SECONDS",
   // A publica do vault (ADR 0066) nao e segredo: a privada, sim, e fica em worker_prod e worker_dev.
   "VAULT_PUBLIC_KEY",
-  // O id do admin da worktree (dono da maquina, pendente do dono na #431): um id, nao um segredo. Em desenvolvimento vem do
-  // .env.local (scripts/worktree/provision-env.sh o grava); em producao ninguem o define e o `claude_code` fica desligado.
-  "MCP_OWNER_USER_ID",
 ]);
+
+/**
+ * A chave de acesso do dono da maquina (ADR 0037): o `claude_code` e o box local so servem a pessoa a quem ela pertence, e o auth
+ * diz quem e. E segredo, mas nao e de nenhum Environment nem de manifesto: fica so no `.env.local` da maquina (em desenvolvimento,
+ * `scripts/worktree/provision-env.sh` a cria para o admin da worktree), e em producao ninguem a define, entao o `claude_code` e o
+ * box local ficam desligados. Nunca entra em `ENVIRONMENTS`, em `VERSIONED_NAMES` nem em `ops/production`.
+ */
+export const OWNER_KEY_NAME = "BRAID_OWNER_ACCESS_KEY";
+
+/** Os segredos que so existem no `.env.local` de cada maquina: nem do 1Password, nem versionados, nem de um manifesto. */
+export const LOCAL_SECRET_NAMES = Object.freeze([OWNER_KEY_NAME]);

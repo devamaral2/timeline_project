@@ -250,9 +250,10 @@ Nenhum pod, nenhuma imagem e nenhum passo do deploy usa o 1Password (#461). As i
 
 **Nenhuma chave de provedor de modelo nem de serviço externo (Exa, Firecrawl, GitHub, ai-memory) vem do 1Password** (#487,
 [ADR 0067](../adr/0067-chave-explicita-e-modelo-padrao-da-pessoa.md)): cada pessoa salva as suas no Vault. O dono da configuração
-do agente (skills, agentes) é quem tem o papel `admin`: a variável `AGENT_CONFIG_OWNER_USER_ID` saiu (#461). `MCP_OWNER_USER_ID`
-(quem usa o modo modelo e o `claude_code` na máquina) é um id, não um segredo: vem do `.env.local` da worktree e, em produção,
-ninguém o define, e o `claude_code` fica desligado (pendente do dono, #431). Ver [o runbook do worker](./worker.md).
+do agente (skills, agentes) é quem tem o papel `admin`: a variável `AGENT_CONFIG_OWNER_USER_ID` saiu (#461). O dono da máquina
+(quem usa o modo modelo e o `claude_code` na máquina, e o computador local) não é um id combinado: é o usuário da chave de acesso
+(`bak_`) que a máquina guarda em `BRAID_OWNER_ACCESS_KEY`, no `.env.local` (nunca no 1Password, nunca num manifesto). Em produção
+ninguém a define, e o `claude_code` e o box local ficam desligados. Ver [o runbook do worker](./worker.md).
 
 O transcritor e o pipeline não são da VPS: rodam no computador do dono, cada um com o próprio Environment (tabela em "Ambiente
 local", acima), e leem só `TRANSCRIBER_DEVICE_KEY`, `HF_TOKEN` e `DEPLOY_REPORT_DEVICE_KEY`; os endereços e os ajustes que

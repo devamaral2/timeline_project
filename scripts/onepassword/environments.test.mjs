@@ -7,8 +7,9 @@ import assert from "node:assert/strict";
 import * as lists from "./environments.mjs";
 import { readEnvKeys, scopeKeys, scopeNames } from "./loader.mjs";
 
-const { ENVIRONMENTS, IN_TRANSITION, READABLE_NAMES, VERSIONED_NAMES } = lists;
+const { ENVIRONMENTS, IN_TRANSITION, LOCAL_SECRET_NAMES, READABLE_NAMES, VERSIONED_NAMES } = lists;
 const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, "../..");
 const WORKER = ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT"];
 
 test("a lista fechada, por Environment", () => {
@@ -51,16 +52,26 @@ test("nenhum scope pede ao 1Password um nome fora das duas listas", () => {
   }
 });
 
-test("toda variavel do .env.example e segredo de uma das listas ou configuracao versionada", () => {
+test("toda variavel do .env.example e segredo de uma das listas, configuracao versionada ou segredo so da maquina", () => {
   assert.deepEqual(
-    readEnvKeys().filter((name) => !READABLE_NAMES.has(name) && !VERSIONED_NAMES.includes(name)),
+    readEnvKeys().filter((name) => !READABLE_NAMES.has(name) && !VERSIONED_NAMES.includes(name) && !LOCAL_SECRET_NAMES.includes(name)),
     [],
   );
 });
 
+test("o segredo so da maquina nao e do 1Password, nao e versionado e nenhum manifesto de producao o define", () => {
+  assert.deepEqual(LOCAL_SECRET_NAMES, ["BRAID_OWNER_ACCESS_KEY"]);
+  for (const name of LOCAL_SECRET_NAMES) {
+    assert.ok(!READABLE_NAMES.has(name), name);
+    assert.ok(!VERSIONED_NAMES.includes(name), name);
+    for (const file of ["ops/production/apps.template.yaml", "ops/production/box-controller.yaml"]) {
+      assert.ok(!readFileSync(join(ROOT, file), "utf8").includes(name), `${file}: ${name}`);
+    }
+  }
+});
+
 // O teste da lista cobre tudo o que os servicos leem (#461): cada nome que um manifesto de producao define, que o .env.example traz ou
 // que um Environment tem esta em UM so lugar: segredo da lista, configuracao versionada ou nome so de desenvolvimento.
-const ROOT = join(HERE, "../..");
 const manifestNames = () =>
   [...readFileSync(join(ROOT, "ops/production/apps.template.yaml"), "utf8").matchAll(/- \{name: ([A-Z][A-Z0-9_]*), value:/g)].map((match) => match[1]);
 
