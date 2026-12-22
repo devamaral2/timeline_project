@@ -5,7 +5,7 @@ date: 2026-12-12
 
 # Dois bancos SQLite e dois processos: o domínio em `app.db`, os agentes em `agents.db`
 
-> Nota ([ADR 0058](./0058-api-e-worker-em-dois-containers.md)): o item 3 mudou: os dois processos continuam na mesma imagem e no mesmo pod, agora um por container, sem `scripts/supervisor`; um que cai não derruba o outro.
+> Nota ([ADR 0058](./0058-api-e-worker-em-dois-containers.md)): o item 3 mudou: os dois processos continuam na mesma imagem e no mesmo pod, agora um por container, sem `scripts/supervisor`; um que cai não derruba o outro. A [ADR 0071](./0071-api-e-worker-em-dois-pods.md) os põe em dois pods (o volume `ReadWriteOnce` é por nó, e o k3s tem um só).
 
 Estende a [ADR 0024](./0024-api-em-sqlite-sem-orm.md) (a API em SQLite, com SQL à mão) e emenda a
 [ADR 0038](./0038-worker-em-segundo-processo-sob-supervisor.md) (o worker como segundo processo): o que ficou na API ali

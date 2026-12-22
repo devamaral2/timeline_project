@@ -5,7 +5,7 @@ date: 2026-12-21
 
 # Um Secret por serviço, enviado do computador do dono por `pnpm secrets:push`
 
-Continua a [ADR 0058](./0058-api-e-worker-em-dois-containers.md), que separou os containers para cada um poder ter o
+Continua a [ADR 0058](./0058-api-e-worker-em-dois-containers.md) (agora [ADR 0071](./0071-api-e-worker-em-dois-pods.md)), que separou os containers para cada um poder ter o
 próprio segredo (spec #430).
 
 ## Contexto
@@ -26,13 +26,14 @@ entregar isso a cada um sem que o servidor leia o 1Password.
 3. **Um Secret por serviço**: `auth-secrets` (de `auth_prod`) e `worker-secrets` (de `worker_prod`), cada um montado só no
    container dele. A API não tem segredo, mas tem o próprio Environment (`api_prod`: `VAULT_PUBLIC_KEY`, `FREE_MODEL` e
    `FREE_REQUEST_LIMIT`), que vai num ConfigMap, `api-config`. Os dois últimos a API e o worker leem: ficam nos dois
-   Environments, o comando recusa valores diferentes e envia os dois serviços sempre juntos.
+   Environments, o comando recusa valores diferentes e envia os dois serviços sempre juntos. *(Trocado pela ADR 0071: cada
+   variável é de um serviço só, e a API lê a oferta grátis do `agents.db`.)*
 4. **Entrega pelo SSH administrativo do dono** (`BRAID_VPS_ADMIN_HOST`, sem padrão e fora do repositório), com o objeto
    inteiro na entrada padrão de `kubectl create -f -` ou `kubectl replace -f -`. Não se usa `kubectl apply`, que grava o
    conteúdo na anotação `last-applied-configuration`. Para dizer se um valor é novo, trocado ou igual, o objeto atual
    volta pela saída do SSH, só para a memória do processo. O acesso do deploy não muda.
-5. **Só reinicia o que mudou.** O auth com `rollout restart`. A API e o worker dividem o pod, então o comando encerra o
-   processo 1 do container (`kill 1`): o kubelet recria só aquele, que lê o Secret e o ConfigMap de novo.
+5. **Só reinicia o que mudou.** O auth com `rollout restart`. A API e o worker dividiam o pod, então o comando encerrava o
+   processo 1 do container (`kill 1`). *(Com a ADR 0071 cada serviço é um Deployment, e os três reiniciam por `rollout restart`.)*
 6. **Envio interrompido se resolve repetindo.** Cada objeto é gravado numa chamada, com a anotação
    `braid.dev/reinicio-pendente`, que sai quando o serviço volta. Com ela, o envio seguinte reinicia mesmo com os valores
    iguais.
@@ -53,7 +54,7 @@ entregar isso a cada um sem que o servidor leia o 1Password.
 
 - **`kubectl apply`**, mesmo do lado do servidor: o do lado do cliente anota os valores; o do lado do servidor mantém
   chaves que outro tenha posto no objeto, e o Secret deixa de ser trocado por inteiro.
-- **`rollout restart` da API**: recria os três containers do pod; trocar um segredo do worker derrubaria a API.
+- **`rollout restart` da API**: recriava os três containers do pod; trocar um segredo do worker derrubaria a API. *(Deixou de valer com os dois pods, ADR 0071.)*
 - **Anotar um resumo dos valores** para saber o que mudou: deixaria no objeto algo derivado do segredo, sem necessidade.
 - **Operador ou Service Account no servidor** que busque no 1Password: volta a deixar um acesso de produção guardado lá.
 - **Credential Broker do 1Password**: exige o plano Business.
