@@ -3,7 +3,7 @@
 // ar e quando nao ha container onde entrar (migration que falha na subida). O tar e o openssl sao os de verdade.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -29,15 +29,17 @@ describe("backup.sh com kubectl de mentira", () => {
   // `api` e `auth`: o estado do deployment. `up` (no ar), `down` (sem container), `starting` (container de pe, ainda nao
   // pronto), `broken` (no ar, mas a copia falha), `empty` (no ar, sem arquivo de banco).
   // `helper`: o que acontece no pod auxiliar. `ok`, `never-ready`, `broken`, `empty`, `stuck` (o delete falha).
+  // `files`: a pasta das skills e dos agentes. `ok`, `absent` (nunca criada), `broken` (o tar falha) e `cut` (o tar sai cortado).
   // `leftover`: pods que uma execucao interrompida deixou. O stub guarda os pods que existem, em `pods/`.
-  const backup = ({ api = "up", auth = "up", helper = "ok", leftover = [], keepBackups = false, postgres = false, real = false } = {}) => {
-    for (const file of ["calls.log", "manifests.yaml"]) rmSync(join(root, file), { force: true });
+  const backup = ({ api = "up", auth = "up", helper = "ok", leftover = [], keepBackups = false, postgres = false, real = false, files = "ok" } = {}) => {
+    for (const file of ["calls.log", "manifests.yaml", "files-from.log"]) rmSync(join(root, file), { force: true });
     for (const dir of [...(keepBackups ? [] : [join(box, "backups")]), join(root, "pods")]) rmSync(dir, { recursive: true, force: true });
     mkdirSync(join(root, "pods"));
     for (const pod of leftover) write(join(root, "pods", pod), "");
     write(join(root, "state-api"), api);
     write(join(root, "state-auth"), auth);
     write(join(root, "helper"), helper);
+    write(join(root, "files"), files);
     write(join(root, "postgres"), postgres ? "up" : "gone");
     // Com `real`, o que sai do pod sao os arquivos SQLite de `fixtures/`; sem ele, um texto que diz de onde a copia saiu.
     write(join(root, "real"), real ? "sim" : "nao");
@@ -88,6 +90,22 @@ describe("backup.sh com kubectl de mentira", () => {
     );
   };
 
+  /** A listagem do agent-files.tar de dentro do pacote cifrado, ou null quando ele nao entrou. */
+  const agentFilesListing = () => {
+    const stamp = newest();
+    const bundle = execFileSync("openssl", [
+      "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "200000",
+      "-pass", `file:${join(box, "private/backup-passphrase")}`,
+      "-in", join(destination(), "bundle.tar.gz.enc"),
+    ]);
+    const inner = spawnSync("tar", ["-xzOf", "-", `backups/${stamp}/agent-files.tar`], { input: bundle });
+    if (inner.status !== 0) return null;
+    return execFileSync("tar", ["-tf", "-"], { input: inner.stdout, encoding: "utf8" }).split("\n").filter(Boolean).sort();
+  };
+
+  /** O que sai do pod com `kubectl exec ... DIR_VAR=`, de onde a pasta foi copiada. */
+  const filesFrom = () => (existsSync(join(root, "files-from.log")) ? readFileSync(join(root, "files-from.log"), "utf8").trim().split("\n") : []);
+
   /** O que sobrou na pasta do backup, fora de dentro do pacote. */
   const loose = (dir = destination()) => readdirSync(dir).sort();
   const ENCRYPTED_ONLY = ["bundle.tar.gz.enc", "bundle.tar.gz.enc.sha256"];
@@ -134,6 +152,7 @@ if [[ "$args" == *"get deployment"* ]]; then
   case "$args" in
     *readyReplicas*) [[ "$state" == down || "$state" == starting ]] || echo 1 ;;
     *AGENTS_DATABASE_PATH*".value}"*) echo "/data/agents.sqlite" ;;
+    *AGENT_FILES_DIR*".value}"*) echo "/data/agent-files" ;;
     *".value}"*) echo "/data/$app.sqlite" ;;
     *".image}"*) echo "braid-$app:abc123" ;;
   esac
@@ -147,6 +166,16 @@ if [[ "$args" == *" exec deploy/"* || "$args" == *" exec pod/backup-"* ]]; then
     state=$(cat "$STUB_ROOT/state-\${target#deploy/}")
   fi
   [[ "$state" != down ]] || { echo "error: unable to upgrade connection: container not found" >&2; exit 1; }
+  if [[ "$args" == *DIR_VAR=* ]]; then
+    case "$(cat "$STUB_ROOT/files")" in
+      absent) echo "sem pasta de skills e agentes" >&2; exit 3 ;;
+      broken) echo "tar: erro" >&2; exit 1 ;;
+      cut) tar -C "$STUB_ROOT/fixtures" -cf - agent-files | head -c 100; exit 0 ;;
+    esac
+    echo "$4" >> "$STUB_ROOT/files-from.log"
+    tar -C "$STUB_ROOT/fixtures" -cf - agent-files
+    exit 0
+  fi
   if [[ "$args" == *DB_VAR=* ]]; then var=\${args#*DB_VAR=}; echo "\${var%% *}" > "$STUB_ROOT/last-var"; fi
   if [[ "$args" == *"cat /data/.backup.sqlite"* ]]; then
     if [[ "$(cat "$STUB_ROOT/real")" == sim ]]; then cat "$STUB_ROOT/fixtures/$(cat "$STUB_ROOT/last-var")"; else echo "copia de $target"; fi
@@ -182,6 +211,8 @@ exit 0
       0o755,
     );
     mkdirSync(join(root, "fixtures"));
+    write(join(root, "fixtures/agent-files/hermes/skills/exemplo/SKILL.md"), "# skill de teste\n");
+    write(join(root, "fixtures/agent-files/hermes/agents/exemplo.md"), "# agente de teste\n");
     for (const [variable, table] of [["API_DATABASE_PATH", "tasks"], ["AGENTS_DATABASE_PATH", "runs"], ["AUTH_DATABASE_PATH", "users"]]) {
       const db = new DatabaseSync(join(root, "fixtures", variable));
       db.exec(`CREATE TABLE ${table} (id TEXT)`);
@@ -357,6 +388,33 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
     assert.match(result.stderr, /pacote antigo, com credenciais/);
   });
 
+  test("o ensaio recusa um agent-files.tar com atalho ou com caminho fora da pasta", () => {
+    for (const [kind, message] of [["link", /atalhos/], ["outside", /entradas fora da pasta/]]) {
+      rmSync(join(box, "backups"), { recursive: true, force: true });
+      assert.equal(backup({ real: true }).status, 0);
+      const stamp = newest();
+      const open = mkdtempSync(join(root, "aberto-"));
+      execFileSync("bash", ["-c", 'openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$0" -in "$1" | tar -xzf - -C "$2"',
+        join(box, "private/backup-passphrase"), join(destination(), "bundle.tar.gz.enc"), open]);
+      const folder = mkdtempSync(join(root, "pasta-"));
+      write(join(folder, "agent-files/hermes/x.md"), "x\n");
+      const tar = join(open, "backups", stamp, "agent-files.tar");
+      if (kind === "link") {
+        symlinkSync("/etc/passwd", join(folder, "agent-files/atalho"));
+        execFileSync("tar", ["-C", folder, "-cf", tar, "agent-files"]);
+      } else {
+        execFileSync("tar", ["-P", "-cf", tar, join(folder, "agent-files/hermes/x.md")]);
+      }
+      const dir = mkdtempSync(join(root, "alterado-"));
+      execFileSync("bash", ["-c", 'tar -C "$1" -czf - . | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass "file:$0" -out "$2/bundle.tar.gz.enc" && cd "$2" && sha256sum bundle.tar.gz.enc > bundle.tar.gz.enc.sha256',
+        join(box, "private/backup-passphrase"), open, dir]);
+      const result = rehearse(dir);
+      assert.equal(result.status, 1, kind);
+      assert.match(result.stderr, message);
+      assert.deepEqual(result.left, []);
+    }
+  });
+
   for (const app of ["api", "auth"]) {
     test(`${app} sem container no ar: a copia sai do volume por um pod auxiliar, que e removido`, () => {
       const result = backup({ [app]: "down" });
@@ -431,5 +489,71 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stderr, /auth ainda sem banco SQLite/);
     assert.deepEqual(helperCalls(result), []);
+  });
+  test("a pasta das skills e dos agentes entra no pacote cifrado como agent-files.tar, e nada dela fica em claro", () => {
+    const result = backup();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(agentFilesListing(), [
+      "agent-files/",
+      "agent-files/hermes/",
+      "agent-files/hermes/agents/",
+      "agent-files/hermes/agents/exemplo.md",
+      "agent-files/hermes/skills/",
+      "agent-files/hermes/skills/exemplo/",
+      "agent-files/hermes/skills/exemplo/SKILL.md",
+    ]);
+    // Sai do pod da API, que e quem tem o volume, e so por exec: nenhum pod auxiliar com a aplicacao no ar.
+    assert.deepEqual(filesFrom(), ["deploy/api"]);
+    assert.deepEqual(helperCalls(result), []);
+    assert.deepEqual(loose(), ENCRYPTED_ONLY);
+  });
+
+  test("a pasta que o backup.sh copia e a que o manifesto de producao da ao container da API e ao worker", () => {
+    for (const container of ["api", "worker"]) {
+      assert.equal(podOf("apps.template.yaml", "api").containers.find((each) => each.name === container).env.AGENT_FILES_DIR, "/data/agent-files");
+    }
+    assert.match(readFileSync(join(HERE, "backup.sh"), "utf8"), /backup_item copy_agent_files api AGENT_FILES_DIR agent-files\.tar/);
+  });
+
+  test("pasta das skills ainda nao criada: o backup segue sem ela e avisa", () => {
+    const result = backup({ files: "absent" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /A pasta de skills e agentes ainda nao existe/);
+    assert.equal(agentFilesListing(), null);
+    assert.equal(archived("api.sqlite"), "copia de deploy/api");
+    assert.deepEqual(loose(), ENCRYPTED_ONLY);
+  });
+
+  for (const files of ["broken", "cut"]) {
+    test(`copia da pasta das skills ${files}: o backup para e nada fica em claro`, () => {
+      const result = backup({ files });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /Backup da pasta de skills e agentes falhou/);
+      assert.deepEqual(loose(), []);
+    });
+  }
+
+  test("API fora do ar: a pasta das skills sai do volume pelo pod auxiliar, que e removido", () => {
+    const result = backup({ api: "down" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(filesFrom(), ["pod/backup-api"]);
+    assert.match(result.manifests, /name: AGENT_FILES_DIR, value: "\/data\/agent-files"/);
+    assert.deepEqual(result.pods, []);
+    assert.equal(agentFilesListing()?.includes("agent-files/hermes/skills/exemplo/SKILL.md"), true);
+  });
+
+  test("o ensaio de restauracao confere a pasta das skills e avisa quando o pacote nao a tem", () => {
+    rmSync(join(box, "backups"), { recursive: true, force: true });
+    assert.equal(backup({ real: true }).status, 0);
+    const complete = rehearse(destination());
+    assert.equal(complete.status, 0, complete.stderr);
+    assert.match(complete.stdout, /agent-files\.tar: 2 arquivo\(s\)/);
+    assert.doesNotMatch(complete.stderr, /agent-files/);
+
+    rmSync(join(box, "backups"), { recursive: true, force: true });
+    assert.equal(backup({ real: true, files: "absent" }).status, 0);
+    const without = rehearse(destination());
+    assert.equal(without.status, 0, without.stderr);
+    assert.match(without.stderr, /AVISO: o pacote nao tem a pasta das skills e dos agentes/);
   });
 });
