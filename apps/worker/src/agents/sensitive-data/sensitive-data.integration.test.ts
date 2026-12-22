@@ -204,7 +204,7 @@ describe("o pedido com dado sensivel nao sai do worker", () => {
 
     expectNothingLeft();
     const stored = await new SqliteArtifactRepository(app.db).findById(food.id);
-    expect((stored?.data as { generation?: { status?: string } }).generation?.status).toBe("failed");
+    expect((stored?.data as { generation?: { status?: string } } | undefined)?.generation?.status).toBe("failed");
   });
 
   test("alimento: o mesmo pedido sem o valor passa e chama o modelo", async () => {
