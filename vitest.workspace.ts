@@ -147,7 +147,7 @@ export default defineWorkspace([
       name: "agent-box",
       root: "./apps/agent-box",
       environment: "node",
-      include: ["src/**/*.{test,spec}.ts"],
+      include: ["src/**/*.{test,spec}.ts", "scripts/**/*.test.mjs"],
     },
   },
   {

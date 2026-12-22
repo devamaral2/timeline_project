@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "dev": {
-      "passThroughEnv": ["FREE_REQUEST_LIMIT"]
+      "passThroughEnv": ["FREE_REQUEST_LIMIT", "BRAID_OWNER_ACCESS_KEY"]
     }
   }
 }
