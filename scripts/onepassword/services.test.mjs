@@ -12,7 +12,7 @@ import { DEV_SERVICES, OWNER_KEY_SERVICES, serviceEnv } from "./services.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
-const PAIRS = ["", "AUTH_", "WORKER_", "TRANSCRIBER_", "PIPELINE_", "OUTRO_"].flatMap((prefix) => [
+const PAIRS = ["", "AUTH_", "API_", "WORKER_", "TRANSCRIBER_", "PIPELINE_", "OUTRO_"].flatMap((prefix) => [
   `${prefix}OP_SERVICE_ACCOUNT_TOKEN`, `${prefix}OP_ENVIRONMENT_ID`,
 ]);
 const VERSIONED = [...VERSIONED_NAMES, "PATH", "HOME", "WORKTREE_SLUG", "MCP_PORT", "AGENT_BOX_PORT"];
@@ -23,7 +23,7 @@ const EXPECTED = {
   web: [],
   api: ["FREE_MODEL", "FREE_REQUEST_LIMIT", "VAULT_PUBLIC_KEY"],
   auth: ["ADMIN_PASSWORD", "AUTH_KEY_ENCRYPTION_KEY"],
-  worker: ["FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "FREE_VISION_MODEL", "VAULT_PRIVATE_KEY", "VAULT_PUBLIC_KEY"],
+  worker: ["FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "FREE_VISION_MODEL", "VAULT_PRIVATE_KEY"],
   mcp: [],
   "agent-box": [],
 };
@@ -130,6 +130,7 @@ test("o turbo entrega cada segredo de auth_dev, de worker_dev e a raiz da tela s
 test("do 1Password ate o processo: o que o Environment tem fora da lista dele nao chega a ninguem", async () => {
   const environments = {
     auth: { AUTH_KEY_ENCRYPTION_KEY: "kek", ADMIN_PASSWORD: "senha", SOBRA_DO_AUTH: "1", EXA_API_KEY: "fora-de-auth_dev" },
+    api: { VAULT_PUBLIC_KEY: "publica", FREE_MODEL: "modelo", FREE_REQUEST_LIMIT: "20" },
     worker: { VAULT_PRIVATE_KEY: "vault", FREE_MODEL: "modelo", FREE_REQUEST_LIMIT: "20", SOBRA_DO_WORKER: "1" },
   };
   const createClient = async (token) => ({
@@ -139,6 +140,7 @@ test("do 1Password ate o processo: o que o Environment tem fora da lista dele na
   });
   const source = {
     AUTH_OP_SERVICE_ACCOUNT_TOKEN: "auth", AUTH_OP_ENVIRONMENT_ID: "2",
+    API_OP_SERVICE_ACCOUNT_TOKEN: "api", API_OP_ENVIRONMENT_ID: "4",
     WORKER_OP_SERVICE_ACCOUNT_TOKEN: "worker", WORKER_OP_ENVIRONMENT_ID: "3",
   };
   const { env } = await loadOnePasswordEnvironment(source, { createClient, localOverrides: {} });
@@ -152,4 +154,6 @@ test("do 1Password ate o processo: o que o Environment tem fora da lista dele na
   assert.equal(serviceEnv("worker", env).VAULT_PRIVATE_KEY, "vault");
   assert.equal(serviceEnv("api", env).FREE_REQUEST_LIMIT, "20");
   assert.equal(serviceEnv("api", env).VAULT_PRIVATE_KEY, undefined);
+  assert.equal(serviceEnv("api", env).VAULT_PUBLIC_KEY, "publica");
+  assert.equal(serviceEnv("worker", env).VAULT_PUBLIC_KEY, undefined);
 });

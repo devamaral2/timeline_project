@@ -7,18 +7,27 @@ import { createLab } from "./testing/lab.mjs";
 
 const SENTINEL = "SENTINELA-9f3c1a";
 const AUTH = { AUTH_KEY_ENCRYPTION_KEY: `${SENTINEL}-auth` };
+const API = {
+  VAULT_PUBLIC_KEY: `${SENTINEL}-publica-do-vault`,
+  FREE_MODEL: `${SENTINEL}-nome-do-modelo`,
+  FREE_REQUEST_LIMIT: `${SENTINEL}-limite`,
+};
 const WORKER = {
   VAULT_PRIVATE_KEY: `${SENTINEL}-vault`,
   FREE_MODEL_API_KEY: `${SENTINEL}-modelo`,
   FREE_MODEL: `${SENTINEL}-nome-do-modelo`,
-  VAULT_PUBLIC_KEY: `${SENTINEL}-publica-do-vault`,
   FREE_VISION_MODEL: `${SENTINEL}-nome-do-modelo-com-visao`,
   FREE_REQUEST_LIMIT: `${SENTINEL}-limite`,
 };
 
 let lab;
+/** Um valor em comum muda nos dois Environments, como o dono faz. */
+const setShared = (name, value) => {
+  lab.setEnvironment("api_prod", { ...API, [name]: value });
+  lab.setEnvironment("worker_prod", { ...WORKER, [name]: value });
+};
 beforeEach(() => {
-  lab = createLab({ auth_prod: AUTH, worker_prod: WORKER });
+  lab = createLab({ auth_prod: AUTH, api_prod: API, worker_prod: WORKER });
 });
 afterEach(() => {
   // Vale para todo caso, inclusive os de erro.
@@ -36,22 +45,35 @@ describe("envio", () => {
     assert.deepEqual(run.restarted, ["auth"]);
     assert.deepEqual(lab.object("secret", "auth-secrets").metadata.annotations ?? {}, {});
     assert.equal(lab.object("secret", "worker-secrets"), undefined);
+    assert.equal(lab.object("configmap", "api-config"), undefined);
     assert.deepEqual(run.reads, ["auth_prod"]);
   });
 
-  test("sem servico, envia os dois; o worker leva o Secret dele e a API so a copia do modelo e do limite", () => {
+  test("sem servico, envia os tres; o worker leva o Secret dele e a API o ConfigMap dela", () => {
     const run = lab.push();
 
     assert.equal(run.status, 0, run.all);
     assert.deepEqual(lab.data("secret", "auth-secrets"), AUTH);
     assert.deepEqual(lab.data("secret", "worker-secrets"), WORKER);
-    assert.deepEqual(lab.data("configmap", "api-config"), { VAULT_PUBLIC_KEY: WORKER.VAULT_PUBLIC_KEY, FREE_MODEL: WORKER.FREE_MODEL, FREE_REQUEST_LIMIT: WORKER.FREE_REQUEST_LIMIT });
+    assert.deepEqual(lab.data("configmap", "api-config"), API);
     assert.deepEqual(run.restarted.sort(), ["api", "auth", "worker"]);
+  });
+
+  test("a API e o worker vao sempre juntos, porque tem valores em comum", () => {
+    for (const service of ["api", "worker"]) {
+      const run = lab.push(service);
+
+      assert.equal(run.status, 0, run.all);
+      assert.deepEqual(run.reads.sort(), ["api_prod", "worker_prod"]);
+      assert.deepEqual(lab.data("secret", "worker-secrets"), WORKER);
+      assert.deepEqual(lab.data("configmap", "api-config"), API);
+      assert.equal(lab.object("secret", "auth-secrets"), undefined);
+    }
   });
 
   test("os objetos sao criados e trocados por inteiro, sem `apply` (que anota o conteudo no objeto)", () => {
     lab.push();
-    lab.setEnvironment("worker_prod", { ...WORKER, FREE_MODEL: `${SENTINEL}-outro` });
+    setShared("FREE_MODEL", `${SENTINEL}-outro`);
     const run = lab.push("worker");
 
     assert.equal(run.status, 0, run.all);
@@ -99,8 +121,16 @@ describe("reinicio", () => {
     assert.deepEqual(run.kubectl.filter((line) => / rollout | delete /.test(line)), []);
   });
 
-  test("mudar o limite reinicia o worker e a API, que leem a copia dele, e nao o auth", () => {
-    lab.setEnvironment("worker_prod", { ...WORKER, FREE_REQUEST_LIMIT: `${SENTINEL}-20` });
+  test("trocar a publica do vault reinicia so a API", () => {
+    lab.setEnvironment("api_prod", { ...API, VAULT_PUBLIC_KEY: `${SENTINEL}-v2` });
+    const run = lab.push();
+
+    assert.equal(run.status, 0, run.all);
+    assert.deepEqual(run.restarted, ["api"]);
+  });
+
+  test("mudar o limite reinicia o worker e a API, que leem os dois, e nao o auth", () => {
+    setShared("FREE_REQUEST_LIMIT", `${SENTINEL}-20`);
     const run = lab.push();
 
     assert.equal(run.status, 0, run.all);
@@ -141,7 +171,7 @@ describe("reinicio", () => {
   });
 
   test("uma falha no meio do envio nao deixa objeto pela metade, e repetir o comando resolve", () => {
-    lab.setEnvironment("worker_prod", { ...WORKER, FREE_MODEL: `${SENTINEL}-novo` });
+    setShared("FREE_MODEL", `${SENTINEL}-novo`);
     lab.editCluster((state) => {
       state.failWrite = "api-config";
     });
@@ -173,6 +203,16 @@ describe("conferencia da lista fechada", () => {
     const { VAULT_PRIVATE_KEY: _out, ...rest } = WORKER;
     lab.setEnvironment("worker_prod", rest);
     refused(lab.push("worker"), /worker_prod: VAULT_PRIVATE_KEY falta/);
+  });
+
+  test("o modelo ou o limite diferentes entre api_prod e worker_prod: diz o nome, antes de abrir o SSH", () => {
+    lab.setEnvironment("api_prod", { ...API, FREE_REQUEST_LIMIT: `${SENTINEL}-outro` });
+    refused(lab.push("api"), /api_prod e worker_prod: FREE_REQUEST_LIMIT/);
+  });
+
+  test("a publica do vault posta no worker sobra la", () => {
+    lab.setEnvironment("worker_prod", { ...WORKER, VAULT_PUBLIC_KEY: `${SENTINEL}-publica` });
+    refused(lab.push("worker"), /worker_prod: VAULT_PUBLIC_KEY sobra/);
   });
 
   test("variavel vazia", () => {
@@ -254,10 +294,10 @@ describe("acesso ao servidor", () => {
   });
 
   test("um servico desconhecido e recusado", () => {
-    const run = lab.push("api");
+    const run = lab.push("mcp");
 
     assert.equal(run.status, 2, run.all);
-    assert.match(run.stderr, /auth.*worker/);
+    assert.match(run.stderr, /auth.*worker.*api/);
     assert.deepEqual(run.op, []);
   });
 });

@@ -24,7 +24,9 @@ entregar isso a cada um sem que o servidor leia o 1Password.
 2. **A lista fechada é conferida antes de qualquer SSH**, para todos os serviços pedidos: variável que falta, sobra, está
    vazia ou repetida para o comando.
 3. **Um Secret por serviço**: `auth-secrets` (de `auth_prod`) e `worker-secrets` (de `worker_prod`), cada um montado só no
-   container dele. A API não tem segredo: recebe `FREE_MODEL` e `FREE_REQUEST_LIMIT` num ConfigMap, `api-config`.
+   container dele. A API não tem segredo, mas tem o próprio Environment (`api_prod`: `VAULT_PUBLIC_KEY`, `FREE_MODEL` e
+   `FREE_REQUEST_LIMIT`), que vai num ConfigMap, `api-config`. Os dois últimos a API e o worker leem: ficam nos dois
+   Environments, o comando recusa valores diferentes e envia os dois serviços sempre juntos.
 4. **Entrega pelo SSH administrativo do dono** (`BRAID_VPS_ADMIN_HOST`, sem padrão e fora do repositório), com o objeto
    inteiro na entrada padrão de `kubectl create -f -` ou `kubectl replace -f -`. Não se usa `kubectl apply`, que grava o
    conteúdo na anotação `last-applied-configuration`. Para dizer se um valor é novo, trocado ou igual, o objeto atual

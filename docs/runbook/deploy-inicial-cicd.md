@@ -53,15 +53,18 @@ novo Auth no passo 5. Trocar antes disso pode interromper o mobile. O Service
 
 Cada serviço tem o próprio Environment e a própria Service Account de leitura
 ([1Password](./onepassword.md), [ADR 0059](../adr/0059-um-secret-por-servico-enviado-do-computador-do-dono.md)).
-Em produção, o que serve ao cluster são **dois** Environments, `auth_prod` e
-`worker_prod`. Eles ficam no **computador do dono**: o `pnpm secrets:push`
+Em produção, o que serve ao cluster são **três** Environments, `auth_prod`,
+`api_prod` e `worker_prod`. Eles ficam no **computador do dono**: o `pnpm secrets:push`
 lê cada um e cria o Secret do serviço no cluster. A VPS não tem token do
 1Password, nem em arquivo nem em Secret, e nenhuma imagem leva o SDK.
 
 | Environment   | Variáveis                                                                | Vai ao cluster como |
 | ------------- | ------------------------------------------------------------------------ | ------------------- |
 | `auth_prod`   | `AUTH_KEY_ENCRYPTION_KEY`                                                | `auth-secrets`      |
-| `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | `worker-secrets`    |
+| `api_prod`    | `VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT`                   | ConfigMap `api-config` |
+| `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` | `worker-secrets`    |
+
+`FREE_MODEL` e `FREE_REQUEST_LIMIT` têm o mesmo valor em `api_prod` e `worker_prod`.
 
 Endereços, portas, `NODE_ENV` e limites de senha **não** vão para o Environment:
 vêm dos manifests versionados (`ops/production/apps.template.yaml`), e o endereço
@@ -264,8 +267,8 @@ ssh -p "$PROD_PORT" -i "$HOME/.ssh/timeline-actions" \
 
 ## 5. Primeiro deploy e verificação
 
-Antes do merge, revise as migrations e confira que os Environments `auth_prod`
-e `worker_prod` têm os valores da tabela do passo 2. O procedimento de deploy
+Antes do merge, revise as migrations e confira que os Environments `auth_prod`,
+`api_prod` e `worker_prod` têm os valores da tabela do passo 2. O procedimento de deploy
 constrói as imagens **na VPS**, faz backup, aplica os manifests, importa as
 imagens no k3s e atualiza os três Deployments. Não configure GHCR nem token do
 1Password no runner nem na VPS: as imagens não levam o carregador, e o `api` e o

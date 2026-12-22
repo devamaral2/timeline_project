@@ -95,7 +95,7 @@ corepack enable pnpm
 pnpm install
 ```
 
-2. Crie no 1Password os Environments `auth_dev` (o do auth) e `worker_dev` (o do worker), cada um com a própria Service Account de leitura, e exporte no shell `AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID`, `WORKER_OP_SERVICE_ACCOUNT_TOKEN` e `WORKER_OP_ENVIRONMENT_ID`. O par sem prefixo (`OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID`), do Environment único antigo, não vale mais. Só segredo vem do 1Password; o resto usa o valor do `.env.example`. O passo a passo está em [`docs/runbook/onepassword.md`](docs/runbook/onepassword.md). `pnpm secrets:check` mostra, por Environment, os nomes resolvidos e os que faltam.
+2. Crie no 1Password os Environments `auth_dev` (o do auth), `api_dev` (o da API) e `worker_dev` (o do worker), cada um com a própria Service Account de leitura, e exporte no shell `AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID`, `API_OP_SERVICE_ACCOUNT_TOKEN`, `API_OP_ENVIRONMENT_ID`, `WORKER_OP_SERVICE_ACCOUNT_TOKEN` e `WORKER_OP_ENVIRONMENT_ID`. O par sem prefixo (`OP_SERVICE_ACCOUNT_TOKEN` e `OP_ENVIRONMENT_ID`), do Environment único antigo, não vale mais. Só segredo vem do 1Password; o resto usa o valor do `.env.example`. O passo a passo está em [`docs/runbook/onepassword.md`](docs/runbook/onepassword.md). `pnpm secrets:check` mostra, por Environment, os nomes resolvidos e os que faltam.
 3. Suba os serviços:
 
 ```bash

@@ -10,12 +10,15 @@ import { readEnvKeys, scopeKeys, scopeNames } from "./loader.mjs";
 const { ENVIRONMENTS, IN_TRANSITION, LOCAL_SECRET_NAMES, READABLE_NAMES, VERSIONED_NAMES } = lists;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "../..");
-const WORKER = ["VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT"];
+const API = ["VAULT_PUBLIC_KEY", "FREE_MODEL", "FREE_REQUEST_LIMIT"];
+const WORKER = ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT"];
 
 test("a lista fechada, por Environment", () => {
   assert.deepEqual(ENVIRONMENTS, {
     auth_prod: ["AUTH_KEY_ENCRYPTION_KEY"],
     auth_dev: ["AUTH_KEY_ENCRYPTION_KEY", "ADMIN_PASSWORD"],
+    api_prod: API,
+    api_dev: API,
     worker_prod: WORKER,
     worker_dev: WORKER,
     transcriber_prod: ["TRANSCRIBER_DEVICE_KEY", "HF_TOKEN"],
@@ -79,12 +82,24 @@ test("nenhuma variavel de um manifesto de producao e segredo da lista: o que o m
   assert.deepEqual(manifestNames().filter((name) => READABLE_NAMES.has(name)), []);
 });
 
-test("a chave do vault e a do modelo nao ficam no manifesto, e a copia da API e so a que nao e segredo", () => {
+test("a chave do vault e a do modelo nao ficam no manifesto", () => {
   const names = new Set(manifestNames());
   for (const name of ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT", "AUTH_KEY_ENCRYPTION_KEY"]) {
     assert.ok(!names.has(name), name);
   }
-  assert.deepEqual(lists.API_COPY.filter((name) => ENVIRONMENTS.worker_prod.includes(name)), lists.API_COPY);
+});
+
+test("a API tem o proprio Environment, sem segredo do worker; em comum so o modelo e o limite, que os dois leem", () => {
+  for (const name of ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_VISION_MODEL"]) assert.ok(!ENVIRONMENTS.api_prod.includes(name), name);
+  assert.ok(!ENVIRONMENTS.worker_prod.includes("VAULT_PUBLIC_KEY"), "o worker nao le a publica");
+  assert.deepEqual(ENVIRONMENTS.api_prod.filter((name) => ENVIRONMENTS.worker_prod.includes(name)), lists.SHARED_NAMES);
+});
+
+test("um valor em comum diferente, ou que so um dos dois tem, e apontado pelo nome", () => {
+  const api = new Map([["FREE_MODEL", "m"], ["FREE_REQUEST_LIMIT", "20"]]);
+  assert.deepEqual(lists.divergentShared(api, new Map([["FREE_MODEL", "m "], ["FREE_REQUEST_LIMIT", "20"]])), []);
+  assert.deepEqual(lists.divergentShared(api, new Map([["FREE_MODEL", "outro"]])), ["FREE_MODEL", "FREE_REQUEST_LIMIT"]);
+  assert.deepEqual(lists.divergentShared(new Map(), new Map()), []);
 });
 
 test("nenhum nome removido da lista (a transicao inteira) volta a ser lido do 1Password", () => {

@@ -3,12 +3,12 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { accessNames, accessPrefix, isAccessName } from "./access.mjs";
-import { ENVIRONMENTS, READABLE_NAMES } from "./environments.mjs";
+import { divergentShared, ENVIRONMENTS, READABLE_NAMES } from "./environments.mjs";
 
 const ROOT = resolve(new URL("../..", import.meta.url).pathname);
 const ENV_EXAMPLE = resolve(ROOT, ".env.example");
 /** Os Environments de desenvolvimento, um por servico, cada um com o proprio par de acesso (#457). */
-const DEV_ENVIRONMENTS = Object.freeze(["auth_dev", "worker_dev"]);
+const DEV_ENVIRONMENTS = Object.freeze(["auth_dev", "api_dev", "worker_dev"]);
 const INITIAL_VALUES = {
   API_PORT: "3001",
   API_SERVICE_URL: "http://127.0.0.1:3001",
@@ -27,8 +27,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // O modelo barato da conferencia do que entra de fora (#447): sem a chave o app sobe, avisa e o conteudo de fora fica retido.
   // O de visao confere as imagens e as capturas de tela (ADR 0062): sem ele vale o padrao do codigo.
   "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL",
-  // O vault (ADR 0066): sem o par o app sobe, e o vault responde que nao esta pronto. A privada e o limite de pedidos sao o
-  // resto de worker_dev (#457): em desenvolvimento o worker sobe sem eles, com um aviso.
+  // O vault (ADR 0066): sem o par o app sobe, e o vault responde que nao esta pronto. A publica e de api_dev, a privada de
+  // worker_dev (#457); sem elas e sem o limite de pedidos o app sobe, com um aviso.
   "VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY", "FREE_REQUEST_LIMIT",
 ]);
 /**
@@ -222,8 +222,8 @@ function legacyNote(source) {
 }
 
 /**
- * Desenvolvimento: `auth_dev` e `worker_dev`, cada um com o proprio par. O do auth e obrigatorio (a chave de cifra e a senha do
- * admin saem dele); sem o do worker o app sobe e o worker avisa o que fica sem (o vault e o uso gratis).
+ * Desenvolvimento: `auth_dev`, `api_dev` e `worker_dev`, cada um com o proprio par. O do auth e obrigatorio (a chave de cifra e a
+ * senha do admin saem dele); sem o da API ou o do worker o app sobe e o aviso diz o que fica sem (o vault e o uso gratis).
  */
 async function readDevelopment(source, options) {
   const dedicated = DEV_ENVIRONMENTS.map((name) => ({ name, access: readAccess(source, accessPrefix(name)) }));
@@ -237,12 +237,14 @@ async function readDevelopment(source, options) {
 
   const variables = new Map();
   const report = [];
+  const read = new Map();
   for (const { name, access } of dedicated) {
     if (!access) {
       report.push({ name, configured: false, resolved: [], missing: [] });
       continue;
     }
     const values = await readWith(access, name, new Set(ENVIRONMENTS[name]), options);
+    read.set(name, values);
     for (const key of ENVIRONMENTS[name]) if (values.get(key)) variables.set(key, values.get(key));
     report.push({
       name,
@@ -250,6 +252,11 @@ async function readDevelopment(source, options) {
       resolved: ENVIRONMENTS[name].filter((key) => values.get(key)),
       missing: ENVIRONMENTS[name].filter((key) => !values.get(key)),
     });
+  }
+  // Os dois processos recebem um valor so de cada nome em comum: com valores diferentes, um deles rodaria com o do outro.
+  if (read.has("api_dev") && read.has("worker_dev")) {
+    const different = divergentShared(read.get("api_dev"), read.get("worker_dev"));
+    if (different.length > 0) throw error(`${different.join(", ")}: o valor tem de ser o mesmo em api_dev e worker_dev`);
   }
   return { variables, report };
 }
@@ -322,13 +329,14 @@ export async function resolveOnePasswordSecret(key, source = process.env, option
   return value;
 }
 
-/** Os avisos de desenvolvimento: o que o worker nao vai ter. */
+/** Os avisos de desenvolvimento: o que a API e o worker nao vao ter. */
 function developmentWarnings(environment, { report }) {
   const warnings = [];
-  const worker = report.find(({ name }) => name === "worker_dev");
-  if (!worker.configured) warnings.push(`aviso: o par de worker_dev (${pairOf("worker_dev")}) não está definido`);
-  const absent = ENVIRONMENTS.worker_dev.filter((key) => !environment[key]);
-  if (absent.length > 0) warnings.push(`aviso: o worker sobe sem ${absent.join(", ")} (faltam em worker_dev)`);
+  for (const [name, who] of [["api_dev", "a API"], ["worker_dev", "o worker"]]) {
+    if (!report.find((entry) => entry.name === name).configured) warnings.push(`aviso: o par de ${name} (${pairOf(name)}) não está definido`);
+    const absent = ENVIRONMENTS[name].filter((key) => !environment[key]);
+    if (absent.length > 0) warnings.push(`aviso: ${who} sobe sem ${absent.join(", ")} (faltam em ${name})`);
+  }
   return warnings.map((warning) => `[1Password] ${warning}`);
 }
 
@@ -337,7 +345,7 @@ function developmentWarnings(environment, { report }) {
  * `report`, por Environment, os nomes resolvidos e os que faltam (`secrets:check`).
  *
  * Com scope (o transcritor e o pipeline, no computador do dono), o que o processo ja recebeu vence, e so o Environment do
- * servico e lido (`readServiceScope`). Sem scope (`pnpm dev`), valem `auth_dev` e `worker_dev`, o .env.local da worktree e os
+ * servico e lido (`readServiceScope`). Sem scope (`pnpm dev`), valem `auth_dev`, `api_dev` e `worker_dev`, o .env.local da worktree e os
  * padroes do projeto. `client`, `createClient` e `localOverrides` so sao passados pelos testes.
  */
 export async function inspectOnePasswordEnvironment(source = process.env, { localOverrides = readLocalOverrides(), ...options } = {}) {

@@ -19,7 +19,7 @@ Regras de todo o roteiro:
 | 1. Criar os Environments e os acessos | aplicativo do 1Password | não |
 | 2. Preparar, publicar e conferir | seu computador e servidor | é a publicação |
 | 3. Cada pessoa salva as próprias chaves | tela do Vault | sim |
-| 4. Desenvolvimento em `auth_dev` e `worker_dev` | seu computador | na sua cópia principal |
+| 4. Desenvolvimento em `auth_dev`, `api_dev` e `worker_dev` | seu computador | na sua cópia principal |
 | 5. Transcritor e pipeline com acesso próprio | computador de casa | na sua cópia principal |
 | 6. Depois de estável: revogar o acesso antigo e apagar o Environment antigo | 1Password, servidor e computadores | sim |
 
@@ -31,15 +31,17 @@ Regras de todo o roteiro:
 | Environment | Variáveis | De onde vem cada valor | Service Account |
 | --- | --- | --- | --- |
 | `auth_prod` | `AUTH_KEY_ENCRYPTION_KEY` | **o mesmo valor** do Environment de produção antigo | não: você aprova no aplicativo |
-| `worker_prod` | `VAULT_PUBLIC_KEY`, `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` (`deepseek/deepseek-v4.1-flash-1214`), `FREE_REQUEST_LIMIT` | o par do vault é novo ([o par do vault](./onepassword.md#o-par-de-chaves-do-vault), passos 1 e 2, sem o envio ainda); a chave do modelo é a de produção | não |
+| `api_prod` | `VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | a pública do par novo do vault ([o par do vault](./onepassword.md#o-par-de-chaves-do-vault), passos 1 e 2, sem o envio ainda); o modelo e o limite iguais aos de `worker_prod` | não |
+| `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` (`deepseek/deepseek-v4.1-flash-1214`), `FREE_REQUEST_LIMIT` | a privada do mesmo par; a chave do modelo é a de produção | não |
 | `auth_dev` | `AUTH_KEY_ENCRYPTION_KEY`, `ADMIN_PASSWORD` | os do Environment de desenvolvimento antigo | uma, só leitura |
-| `worker_dev` | as seis de `worker_prod` | valores **próprios** de desenvolvimento | uma, só leitura |
+| `api_dev` | as três de `api_prod` | valores **próprios** de desenvolvimento; o modelo e o limite iguais aos de `worker_dev` | uma, só leitura |
+| `worker_dev` | as cinco de `worker_prod` | valores **próprios** de desenvolvimento | uma, só leitura |
 | `transcriber_prod` | `TRANSCRIBER_DEVICE_KEY`, `HF_TOKEN` | os de hoje ([README](../../apps/transcriber/README.md)) | uma, só leitura |
 | `pipeline_prod` | `DEPLOY_REPORT_DEVICE_KEY` | a de hoje ([runbook](./pipeline-local.md#relato-do-deploy-ao-braid)) | uma, só leitura |
 
 Cada Service Account lê um Environment e mais nada. Anote o id de cada um com **Manage environment > Copy environment ID**.
 
-**Confira**, no aplicativo, que os seis existem, um de cada nome, com aquelas variáveis e nenhuma a mais, com os valores
+**Confira**, no aplicativo, que os oito existem, um de cada nome, com aquelas variáveis e nenhuma a mais, com os valores
 ocultos. A conferência que vale é a dos passos seguintes: o envio e o carregador dizem, por nome, o que falta ou sobra.
 
 **Voltar atrás:** apague os Environments e as Service Accounts novos. Nada os lê ainda.
@@ -88,7 +90,7 @@ Juntar o #419 na `main` já publica ([pipeline local](./pipeline-local.md)): fa�
 
 ```bash
 pnpm secrets:push auth
-pnpm secrets:push worker
+pnpm secrets:push worker   # leva também a API
 ```
 
 A release que está no ar não lê nenhum dos dois Secrets, então enviar antes não muda o comportamento dela. O `auth` mostra
@@ -165,7 +167,7 @@ descartáveis, **não num cluster**.
 
 ```bash
 pnpm secrets:push auth     # igual, e Nada mudou
-pnpm secrets:push worker   # igual, reinicia o que ficou pendente: worker pronto
+pnpm secrets:push worker   # igual (worker e API), reinicia o que ficou pendente: worker pronto
 ```
 
 **Confira**, no servidor (a resposta é só `presente` ou `ausente`):
@@ -193,15 +195,15 @@ projeto dela. As contas do projeto antigo não vêm junto; apagá-las, e a chave
 
 **Voltar atrás:** apague a chave na tela do Vault.
 
-## 4. Passar o desenvolvimento para `auth_dev` e `worker_dev`
+## 4. Passar o desenvolvimento para `auth_dev`, `api_dev` e `worker_dev`
 
-**Faça:** ponha os quatro pares (`AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID`,
-`WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID`) no arquivo da sessão, pelo editor
-([onepassword.md](./onepassword.md#criar-os-dois-environments-e-os-dois-acessos), passos 4 e 5). Pode deixar pronto antes da
+**Faça:** ponha os três pares (`AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID`,
+`API_OP_SERVICE_ACCOUNT_TOKEN`, `API_OP_ENVIRONMENT_ID`, `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID`) no arquivo da sessão, pelo editor
+([onepassword.md](./onepassword.md#criar-os-environments-e-os-acessos), passos 4 e 5). Pode deixar pronto antes da
 publicação: a versão antiga não os lê. Se quiser o Claude Code local, crie uma chave de acesso na tela "Chaves de acesso" e
 ponha-a em `BRAID_OWNER_ACCESS_KEY` no `.env.local`.
 
-**Confira:** num terminal novo, `pnpm secrets:check` mostra `faltam: nenhuma` para `auth_dev` e para `worker_dev`, sem o aviso
+**Confira:** num terminal novo, `pnpm secrets:check` mostra `faltam: nenhuma` para `auth_dev`, `api_dev` e `worker_dev`, sem o aviso
 de par não definido. Numa worktree nova, o app sobe e o `admin@admin.com` entra.
 
 **Se faltar:** a versão nova só lê o par novo, e a mensagem aponta o que falta.
@@ -262,7 +264,7 @@ runbook).
 
 **Faça:** no aplicativo, apague os Environments antigos.
 
-**Confira:** a lista de Environments tem só os seis; rode de novo as conferências de 6.1.
+**Confira:** a lista de Environments tem só os oito; rode de novo as conferências de 6.1.
 
 **Voltar atrás:** **não há.** O Environment apagado não volta, e uma versão anterior ao #419 não sobe sem os valores dele.
 

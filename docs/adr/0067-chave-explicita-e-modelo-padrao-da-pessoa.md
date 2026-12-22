@@ -47,7 +47,7 @@ dono e valiam para todos. As tickets 1/10 a 9/10 puseram o caminho da pessoa ao 
 ## Consequências
 
 - Subir o app (`pnpm dev`, worktree nova, login de teste, testes de ponta a ponta) não pede nenhuma chave de provedor: o
-  Environment antigo deixa de ser obrigatório em desenvolvimento, e os dois pares novos (`auth_dev` e `worker_dev`) bastam. Sem
+  Environment antigo deixa de ser obrigatório em desenvolvimento, e os pares novos (`auth_dev`, `api_dev` e `worker_dev`) bastam. Sem
   chave nenhuma, o app sobe, e quem tenta falar com o agente lê "Falta a chave do provedor… Salve a chave em Configurações →
   Provedores" (ou "Nenhum modelo padrão escolhido").
 - **Antes de publicar, cada pessoa, inclusive o dono, precisa salvar as próprias chaves no Vault.** O que se apaga no 1Password fica

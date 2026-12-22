@@ -7,15 +7,18 @@ import { inspectOnePasswordEnvironment, loadOnePasswordEnvironment, resolveOnePa
 
 const LEGACY = { OP_SERVICE_ACCOUNT_TOKEN: "token-antigo-xyz", OP_ENVIRONMENT_ID: "id-antigo-xyz" };
 const AUTH = { AUTH_OP_SERVICE_ACCOUNT_TOKEN: "token-auth-xyz", AUTH_OP_ENVIRONMENT_ID: "id-auth-xyz" };
+const API = { API_OP_SERVICE_ACCOUNT_TOKEN: "token-api-xyz", API_OP_ENVIRONMENT_ID: "id-api-xyz" };
 const WORKER = { WORKER_OP_SERVICE_ACCOUNT_TOKEN: "token-worker-xyz", WORKER_OP_ENVIRONMENT_ID: "id-worker-xyz" };
 
 const AUTH_VALUES = { AUTH_KEY_ENCRYPTION_KEY: "kek-nova", ADMIN_PASSWORD: "senha-nova" };
-const WORKER_VALUES = { VAULT_PUBLIC_KEY: "v1:publica-nova", VAULT_PRIVATE_KEY: "vault-nova", FREE_MODEL_API_KEY: "free-nova", FREE_MODEL: "modelo", FREE_VISION_MODEL: "modelo-com-visao", FREE_REQUEST_LIMIT: "20" };
+const API_VALUES = { VAULT_PUBLIC_KEY: "v1:publica-nova", FREE_MODEL: "modelo", FREE_REQUEST_LIMIT: "20" };
+const WORKER_VALUES = { VAULT_PRIVATE_KEY: "vault-nova", FREE_MODEL_API_KEY: "free-nova", FREE_MODEL: "modelo", FREE_VISION_MODEL: "modelo-com-visao", FREE_REQUEST_LIMIT: "20" };
 
 /** Os Environments de mentira: cada token abre so o proprio, como uma Service Account de leitura de um Environment. */
-function onePassword({ auth = AUTH_VALUES, worker = WORKER_VALUES } = {}) {
+function onePassword({ auth = AUTH_VALUES, api = API_VALUES, worker = WORKER_VALUES } = {}) {
   const environments = {
     "token-auth-xyz": ["id-auth-xyz", auth],
+    "token-api-xyz": ["id-api-xyz", api],
     "token-worker-xyz": ["id-worker-xyz", worker],
   };
   const reads = [];
@@ -47,13 +50,13 @@ test("o prefixo do par de acesso sai do nome do Environment, e vale para qualque
   assert.deepEqual(accessNames("PIPELINE"), { token: "PIPELINE_OP_SERVICE_ACCOUNT_TOKEN", environmentId: "PIPELINE_OP_ENVIRONMENT_ID" });
 });
 
-test("com os dois pares, cada Environment e lido com o proprio token e entrega so a propria lista", async () => {
+test("com os tres pares, cada Environment e lido com o proprio token e entrega so a propria lista", async () => {
   const fake = onePassword({
     auth: { ...AUTH_VALUES, VAULT_PRIVATE_KEY: "vault-no-lugar-errado", OPENROUTER_API_KEY: "fora-da-lista", BRAID_OWNER_ACCESS_KEY: "bak_do-environment" },
     worker: { ...WORKER_VALUES, AUTH_KEY_ENCRYPTION_KEY: "kek-no-lugar-errado", DESCONHECIDA: "nada" },
   });
 
-  const { env } = await loadOnePasswordEnvironment({ ...AUTH, ...WORKER }, { createClient: fake.createClient, localOverrides: {} });
+  const { env } = await loadOnePasswordEnvironment({ ...AUTH, ...API, ...WORKER }, { createClient: fake.createClient, localOverrides: {} });
 
   assert.equal(env.AUTH_KEY_ENCRYPTION_KEY, "kek-nova");
   assert.equal(env.ADMIN_PASSWORD, "senha-nova");
@@ -62,7 +65,8 @@ test("com os dois pares, cada Environment e lido com o proprio token e entrega s
   assert.equal(env.OPENROUTER_API_KEY, undefined);
   assert.equal(env.BRAID_OWNER_ACCESS_KEY, undefined, "a chave do dono da maquina nao e do 1Password: vem do .env.local");
   assert.equal(env.DESCONHECIDA, undefined);
-  assert.deepEqual(fake.reads.sort(), ["id-auth-xyz", "id-worker-xyz"]);
+  assert.equal(env.VAULT_PUBLIC_KEY, "v1:publica-nova");
+  assert.deepEqual(fake.reads.sort(), ["id-api-xyz", "id-auth-xyz", "id-worker-xyz"]);
 });
 
 test("o par antigo nao e mais aceito: sozinho nao abre nada, e a mensagem aponta os pares novos", async () => {
@@ -70,7 +74,7 @@ test("o par antigo nao e mais aceito: sozinho nao abre nada, e a mensagem aponta
   await assert.rejects(
     loadOnePasswordEnvironment(LEGACY, { createClient: fake.createClient, localOverrides: {} }),
     (cause) => {
-      for (const name of ["AUTH_OP_SERVICE_ACCOUNT_TOKEN", "AUTH_OP_ENVIRONMENT_ID", "WORKER_OP_SERVICE_ACCOUNT_TOKEN", "WORKER_OP_ENVIRONMENT_ID"]) {
+      for (const name of ["AUTH_OP_SERVICE_ACCOUNT_TOKEN", "AUTH_OP_ENVIRONMENT_ID", "API_OP_SERVICE_ACCOUNT_TOKEN", "API_OP_ENVIRONMENT_ID", "WORKER_OP_SERVICE_ACCOUNT_TOKEN", "WORKER_OP_ENVIRONMENT_ID"]) {
         assert.ok(cause.message.includes(name), name);
       }
       assert.match(cause.message, /par antigo \(OP_SERVICE_ACCOUNT_TOKEN, OP_ENVIRONMENT_ID\) não vale mais/);
@@ -83,38 +87,54 @@ test("o par antigo nao e mais aceito: sozinho nao abre nada, e a mensagem aponta
 
 test("com os pares novos, o par antigo no ambiente e ignorado: nada e lido com ele", async () => {
   const fake = onePassword();
-  const { env } = await loadOnePasswordEnvironment({ ...LEGACY, ...AUTH, ...WORKER }, { createClient: fake.createClient, localOverrides: {} });
+  const { env } = await loadOnePasswordEnvironment({ ...LEGACY, ...AUTH, ...API, ...WORKER }, { createClient: fake.createClient, localOverrides: {} });
   assert.equal(env.AUTH_KEY_ENCRYPTION_KEY, "kek-nova");
-  assert.deepEqual(fake.reads.sort(), ["id-auth-xyz", "id-worker-xyz"]);
+  assert.deepEqual(fake.reads.sort(), ["id-api-xyz", "id-auth-xyz", "id-worker-xyz"]);
 });
 
-test("sem o par do worker o app sobe e avisa o que o worker fica sem, so por nome", async () => {
+test("sem os pares da API e do worker o app sobe e avisa o que cada um fica sem, so por nome", async () => {
   const { env, warnings } = await load(AUTH);
 
   assert.equal(env.AUTH_KEY_ENCRYPTION_KEY, "kek-nova");
   assert.equal(env.VAULT_PRIVATE_KEY, undefined);
   const text = warnings.join("\n");
   assert.match(text, /par de worker_dev \(WORKER_OP_SERVICE_ACCOUNT_TOKEN, WORKER_OP_ENVIRONMENT_ID\) não está definido/);
-  assert.match(text, /o worker sobe sem VAULT_PUBLIC_KEY, VAULT_PRIVATE_KEY, FREE_MODEL_API_KEY, FREE_MODEL, FREE_VISION_MODEL, FREE_REQUEST_LIMIT/);
+  assert.match(text, /par de api_dev \(API_OP_SERVICE_ACCOUNT_TOKEN, API_OP_ENVIRONMENT_ID\) não está definido/);
+  assert.match(text, /a API sobe sem VAULT_PUBLIC_KEY, FREE_MODEL, FREE_REQUEST_LIMIT/);
+  assert.match(text, /o worker sobe sem VAULT_PRIVATE_KEY, FREE_MODEL_API_KEY, FREE_MODEL, FREE_VISION_MODEL, FREE_REQUEST_LIMIT/);
   assert.doesNotMatch(text, NEVER_PRINTED);
 });
 
 test("sem a chave do vault ou as FREE_*, o carregador entrega o resto e avisa o nome e o Environment", async () => {
-  const { env, warnings } = await load({ ...AUTH, ...WORKER }, { worker: { FREE_MODEL: "modelo", FREE_VISION_MODEL: "modelo-com-visao" } });
+  const { env, warnings } = await load({ ...AUTH, ...API, ...WORKER }, { api: { FREE_MODEL: "modelo" }, worker: { FREE_MODEL: "modelo", FREE_VISION_MODEL: "modelo-com-visao" } });
 
   assert.equal(env.VAULT_PRIVATE_KEY, undefined);
   const warning = warnings.find((line) => line.includes("o worker sobe sem"));
-  assert.match(warning, /VAULT_PUBLIC_KEY, VAULT_PRIVATE_KEY, FREE_MODEL_API_KEY, FREE_REQUEST_LIMIT/);
+  assert.match(warning, /VAULT_PRIVATE_KEY, FREE_MODEL_API_KEY, FREE_REQUEST_LIMIT/);
   assert.match(warning, /worker_dev/);
+  assert.match(warnings.join("\n"), /a API sobe sem VAULT_PUBLIC_KEY, FREE_REQUEST_LIMIT \(faltam em api_dev\)/);
 });
 
 test("o que falta e dito por variavel e Environment, sem valor nem id", async () => {
-  await assert.rejects(load({ ...AUTH, ...WORKER }, { auth: {} }), (cause) => {
+  await assert.rejects(load({ ...AUTH, ...API, ...WORKER }, { auth: {} }), (cause) => {
     assert.match(cause.message, /ADMIN_PASSWORD: falta no Environment auth_dev/);
     assert.match(cause.message, /AUTH_KEY_ENCRYPTION_KEY: falta no Environment auth_dev/);
     assert.doesNotMatch(cause.message, NEVER_PRINTED);
     return true;
   });
+});
+
+test("com os pares da API e do worker, o modelo e o limite tem de ser os mesmos nos dois", async () => {
+  for (const [api, name] of [
+    [{ ...API_VALUES, FREE_REQUEST_LIMIT: "99" }, "FREE_REQUEST_LIMIT"],
+    [{ VAULT_PUBLIC_KEY: "v1:publica-nova", FREE_REQUEST_LIMIT: "20" }, "FREE_MODEL"],
+  ]) {
+    await assert.rejects(load({ ...AUTH, ...API, ...WORKER }, { api }), (cause) => {
+      assert.match(cause.message, new RegExp(`${name}: .*api_dev e worker_dev`));
+      assert.doesNotMatch(cause.message, NEVER_PRINTED);
+      return true;
+    });
+  }
 });
 
 test("um par pela metade diz qual metade falta", async () => {
@@ -157,7 +177,7 @@ test("o relatorio do secrets:check separa por Environment o que resolveu e o que
   assert.deepEqual(of.auth_dev.resolved, ["ADMIN_PASSWORD"]);
   assert.deepEqual(of.auth_dev.missing, ["AUTH_KEY_ENCRYPTION_KEY"]);
   assert.equal(of.worker_dev.configured, false);
-  assert.deepEqual(Object.keys(of).sort(), ["auth_dev", "worker_dev"], "nenhum Environment antigo no relatorio");
+  assert.deepEqual(Object.keys(of).sort(), ["api_dev", "auth_dev", "worker_dev"], "nenhum Environment antigo no relatorio");
   assert.deepEqual(missing, ["AUTH_KEY_ENCRYPTION_KEY"]);
   assert.doesNotMatch(JSON.stringify(report), NEVER_PRINTED);
 });
@@ -170,7 +190,7 @@ test("secrets:check-one acha a variavel no Environment novo, e so as da lista", 
 test("um scope que nao e do transcritor nem do pipeline nao existe mais: os contratos do cluster saem do Secret, nao do 1Password", async () => {
   for (const scope of ["auth-runtime", "api-runtime", "worker-runtime", "mcp-runtime"]) {
     await assert.rejects(
-      loadOnePasswordEnvironment({ ...AUTH, ...WORKER, ONEPASSWORD_SCOPE: scope }, { createClient: onePassword().createClient, localOverrides: {} }),
+      loadOnePasswordEnvironment({ ...AUTH, ...API, ...WORKER, ONEPASSWORD_SCOPE: scope }, { createClient: onePassword().createClient, localOverrides: {} }),
       /scope desconhecido/,
       scope,
     );

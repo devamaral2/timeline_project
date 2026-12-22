@@ -13,7 +13,7 @@ volumes (`restore-data.sh`) foi provado num k3s descartável (1.34).
 
 - o `bundle.tar.gz.enc` e o `.sha256` dele, copiados para fora do servidor antigo ([passo 20](./deploy-k3s.md));
 - a **passphrase do backup**, do seu gerenciador de senhas. Sem ela o pacote não abre;
-- o 1Password no seu computador, com `auth_prod` e `worker_prod` ([a troca](./troca-segredos-por-servico.md) feita): nenhum
+- o 1Password no seu computador, com `auth_prod`, `api_prod` e `worker_prod` ([a troca](./troca-segredos-por-servico.md) feita): nenhum
   valor sai do servidor antigo, e o servidor novo não lê o 1Password;
 - acesso ao GitHub e à conta da Cloudflare.
 
@@ -227,7 +227,7 @@ do `pnpm secrets:push` acima, ponha na `VAULT_PRIVATE_KEY` do `worker_prod`, no 
 arquivada atrás: `v2:…,v1:…`. O worker abre as duas e recifra as linhas para a `v2`
 ([a troca do par](./onepassword.md#trocar-o-par-do-vault)).
 
-- A API cifra com a `VAULT_PUBLIC_KEY` que o `pnpm secrets:push worker` enviar. Enquanto ela for a `v1`, o worker segue
+- A API cifra com a `VAULT_PUBLIC_KEY` do `api_prod` que o `pnpm secrets:push` enviar. Enquanto ela for a `v1`, o worker segue
   recifrando. Só tire a `v1` depois de enviar a `v2` e de o log dizer que ela pode sair
   (passos 4 a 6 da troca). Um commit anterior à recifragem (#477) abre as duas versões, mas só recifra quando a `main` voltar.
 - **Sem a privada antiga**, aquelas chaves não voltam. O app funciona, o log do worker diz

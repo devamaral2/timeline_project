@@ -490,8 +490,9 @@ seu computador depois que os manifests estiverem aplicados (passo 13), como diz 
 | Serviço | Secret | Environment (1Password) | Variáveis |
 | --- | --- | --- | --- |
 | auth | `auth-secrets` | `auth_prod` | `AUTH_KEY_ENCRYPTION_KEY` |
-| worker (container do pod da API) | `worker-secrets` e o ConfigMap `api-config` | `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` |
-| API, web, MCP | nenhum | — | — |
+| worker (container do pod da API) | `worker-secrets` | `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` |
+| API (sem segredo) | ConfigMap `api-config` | `api_prod` | `VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` |
+| web, MCP | nenhum | — | — |
 
 Os Environments e o primeiro envio estão no [roteiro do dono](./troca-segredos-por-servico.md). `AUTH_KEY_ENCRYPTION_KEY` de uma
 instalação nova nasce no seu computador (`openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`) e vai direto para o
@@ -502,8 +503,8 @@ Endereços, portas, `NODE_ENV` e limites de senha vêm dos manifests versionados
 da instalação (`https://web.DOMAIN`) e o emissor e o público do token são
 constantes do auth.
 
-Se a aplicação usar IA, configure também o par de chaves do vault (`VAULT_PUBLIC_KEY` e `VAULT_PRIVATE_KEY` no `worker_prod`:
-cada pessoa usa o modelo e a chave dela) e o modelo do app (`FREE_MODEL_API_KEY`, `FREE_MODEL`,
+Se a aplicação usar IA, configure também o par de chaves do vault (`VAULT_PUBLIC_KEY` no `api_prod` e `VAULT_PRIVATE_KEY` no
+`worker_prod`: cada pessoa usa o modelo e a chave dela) e o modelo do app (`FREE_MODEL_API_KEY`, `FREE_MODEL`,
 `FREE_REQUEST_LIMIT`; a lista completa está em [worker.md](./worker.md) e os pré-requisitos de produção em
 [agent-runs.md](./agent-runs.md)). Sem elas, os recursos de IA ficam indisponíveis, mas o serviço de autenticação não depende
 delas.
@@ -1194,7 +1195,7 @@ compatível com a release anterior; se a release trouxe migrations, a volta rest
 ### Antes de publicar a saída do modelo local (ADR 0062)
 
 `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT` precisam existir, com valor, em `worker_prod`
-e ter sido enviados antes da publicação ([troca para um segredo por serviço](./troca-segredos-por-servico.md#antes-de-publicar)).
+(`FREE_MODEL` e `FREE_REQUEST_LIMIT` também em `api_prod`, iguais) e ter sido enviados antes da publicação ([troca para um segredo por serviço](./troca-segredos-por-servico.md#antes-de-publicar)).
 Sem a chave o app sobe, mas todo turno vai ao agente geral e o conteúdo de fora não chega ao agente.
 
 Antes de atualizar, execute o backup do passo 20, copie-o para fora e confira

@@ -4,12 +4,11 @@
  * portas, a configuracao da worktree) passa inteiro.
  */
 import { isAccessName } from "./access.mjs";
-import { API_COPY, ENVIRONMENTS, OWNER_KEY_NAME, READABLE_NAMES } from "./environments.mjs";
+import { ENVIRONMENTS, OWNER_KEY_NAME, READABLE_NAMES } from "./environments.mjs";
 
 export const DEV_SERVICES = Object.freeze({
   web: [],
-  // A API recebe de worker_dev so a copia que nao e segredo (#489).
-  api: [...API_COPY],
+  api: [...ENVIRONMENTS.api_dev],
   auth: [...ENVIRONMENTS.auth_dev],
   worker: [...ENVIRONMENTS.worker_dev],
   // O MCP nao tem segredo proprio: so a configuracao versionada (porta, enderecos).

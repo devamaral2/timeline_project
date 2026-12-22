@@ -7,13 +7,17 @@ aplicação e nunca deve ser incluído no `.env.example`, em imagens ou em manif
 
 ## Ambiente local
 
-Em desenvolvimento cada serviço lê o próprio Environment, com o próprio acesso: `auth_dev` para o auth e `worker_dev` para o
-worker. Cada Environment tem um par de variáveis, com o prefixo do nome dele:
+Em desenvolvimento cada serviço lê o próprio Environment, com o próprio acesso: `auth_dev` para o auth, `api_dev` para a API e
+`worker_dev` para o worker. Cada Environment tem um par de variáveis, com o prefixo do nome dele:
 
 | Environment | Par de acesso | Variáveis | Quem recebe no `pnpm dev` |
 | --- | --- | --- | --- |
 | `auth_dev` | `AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID` | `AUTH_KEY_ENCRYPTION_KEY`, `ADMIN_PASSWORD` | o auth |
-| `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PUBLIC_KEY`, `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` | o worker; a API recebe só `VAULT_PUBLIC_KEY`, `FREE_MODEL` e `FREE_REQUEST_LIMIT` |
+| `api_dev` | `API_OP_SERVICE_ACCOUNT_TOKEN`, `API_OP_ENVIRONMENT_ID` | `VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | a API |
+| `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` | o worker |
+
+`FREE_MODEL` e `FREE_REQUEST_LIMIT` os dois processos leem: cada Environment tem o seu, e o valor tem de ser **o mesmo**. O
+`pnpm dev` e o `secrets:push` param se não for.
 
 O transcritor e o pipeline local não são do `pnpm dev`: rodam no computador do dono, sozinhos, cada um com o próprio
 Environment e o próprio acesso de leitura, guardado só no `op.env` dele (não no arquivo da sessão gráfica):
@@ -29,26 +33,26 @@ O endereço do gateway é versionado (`scripts/production-gateway.json`) e não 
 aceita mais. Quem ainda o tem no ambiente recebe, junto da mensagem que aponta o par novo que falta, o aviso de que ele não vale
 e pode ser tirado.
 
-API, web e MCP não recebem segredo de `auth_dev` nem de `worker_dev`, e nenhum app recebe um par de acesso.
+A API, o web e o MCP não recebem segredo nenhum, e nenhum app recebe um par de acesso.
 
-### Criar os dois Environments e os dois acessos
+### Criar os Environments e os acessos
 
 1. No aplicativo do 1Password, em **Developer > View Environments**, crie o Environment `auth_dev` com
    `AUTH_KEY_ENCRYPTION_KEY` e `ADMIN_PASSWORD`. **Copie os valores que o Environment antigo tem hoje**: a chave abre o que
    está cifrado nos bancos locais do auth (da principal e das worktrees).
-2. Crie o `worker_dev` com as seis variáveis da tabela. Sem `VAULT_PRIVATE_KEY` ou `FREE_*` o worker sobe e o carregador
-   avisa quais faltam. A chave do vault e a do modelo de desenvolvimento são próprias, não as de produção.
+2. Crie o `api_dev` e o `worker_dev` com as variáveis da tabela. Sem elas o app sobe e o carregador avisa quais faltam. O par
+   do vault e a chave do modelo de desenvolvimento são próprios, não os de produção.
 3. Copie o id de cada um: **View environment > Manage environment > Copy environment ID**.
 4. Crie **uma Service Account por Environment**, com acesso só de leitura a ele e a nada mais
    ([Developer Tools > Service Accounts](https://www.1password.dev/service-accounts/get-started)). O token aparece uma vez.
-5. Guarde os quatro valores no arquivo que a sessão gráfica carrega (por padrão
+5. Guarde os seis valores no arquivo que a sessão gráfica carrega (por padrão
    `~/.config/uwsm/env.d/90-secrets`, com `chmod 600`; `BRAID_OP_ENV_FILE` troca o arquivo), uma variável por linha:
    `export AUTH_OP_SERVICE_ACCOUNT_TOKEN=...`. Os hooks de worktree leem de lá todo par, com qualquer prefixo.
 6. Abra um terminal novo e rode `pnpm secrets:check`: ele mostra, por Environment, só os nomes resolvidos e os que faltam.
-   Sem o aviso de "par não está definido", o desenvolvimento usa os dois.
+   Sem o aviso de "par não está definido", o desenvolvimento usa os três.
 
 Sem o par do `auth_dev`, o `pnpm dev` e a criação de worktree param e dizem qual par falta (o auth precisa da chave de cifra).
-Sem o do `worker_dev`, o worker sobe sem vault nem modelo grátis, e o carregador avisa o que falta.
+Sem o do `api_dev` ou o do `worker_dev`, o app sobe sem vault nem modelo grátis, e o carregador avisa o que falta.
 
 ### O que o carregador faz
 
@@ -59,7 +63,7 @@ Sem o do `worker_dev`, o worker sobe sem vault nem modelo grátis, e o carregado
 - O `pnpm dev` lê o 1Password uma vez, e o `dev` de cada app passa por `scripts/onepassword/service.mjs`, que entrega só a
   lista daquele processo (`services.mjs`) e a configuração versionada.
 
-O loader usa `.env.example` como contrato no modo padrão, mais as listas de `auth_dev` e `worker_dev`. Só segredo precisa
+O loader usa `.env.example` como contrato no modo padrão, mais as listas de `auth_dev`, `api_dev` e `worker_dev`. Só segredo precisa
 estar num Environment de desenvolvimento. Endereços, portas, `NODE_ENV` e limites de senha **nunca** vêm do 1Password, mesmo
 que ainda estejam lá: vêm do `.env.example` e, numa worktree, do `.env.local`, que não entra no Git. Um segredo fica vazio no
 `.env.example` e, se for obrigatório e faltar, o loader para e diz qual é.
@@ -67,7 +71,7 @@ que ainda estejam lá: vêm do `.env.example` e, numa worktree, do `.env.local`,
 ## A lista fechada
 
 `scripts/onepassword/environments.mjs` é o único lugar que diz o que cada Environment tem
-(`auth_prod`, `auth_dev`, `worker_prod`, `worker_dev`, `transcriber_prod`, `pipeline_prod`),
+(`auth_prod`, `auth_dev`, `api_prod`, `api_dev`, `worker_prod`, `worker_dev`, `transcriber_prod`, `pipeline_prod`),
 e quais são configuração versionada. A lista é fechada (#461): não há segundo conjunto "em transição". O loader lê do
 1Password só os nomes dela e ignora o resto. Acrescentar uma variável é acrescentá-la ali e no teste
 (`environments.test.mjs`); o teste `test/arquitetura/lista-fechada.test.ts` falha se um nome removido (o par sem prefixo, o
@@ -86,14 +90,17 @@ caminho.
 | Comando | Lê | Grava | Reinicia, se mudou |
 | --- | --- | --- | --- |
 | `pnpm secrets:push auth` | `auth_prod` | Secret `auth-secrets` | o auth |
-| `pnpm secrets:push worker` | `worker_prod` | Secret `worker-secrets` e ConfigMap `api-config` (`VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT`) | o container `worker`; o `api` só quando a cópia dele muda |
-| `pnpm secrets:push` | os dois | os três | o que mudou |
+| `pnpm secrets:push worker` ou `api` | `worker_prod` e `api_prod` | Secret `worker-secrets` e ConfigMap `api-config` | o container `worker`, o `api`, ou os dois: só o que mudou |
+| `pnpm secrets:push` | os três | os três | o que mudou |
+
+A API e o worker vão sempre juntos porque leem `FREE_MODEL` e `FREE_REQUEST_LIMIT`: assim o cluster não fica com o valor novo
+num e o antigo no outro.
 
 Uma vez, no computador do dono:
 
 - 1Password CLI 2.42.0 ou mais nova, com a [integração com o aplicativo](https://www.1password.dev/cli/app-integration)
   ligada. O comando ignora um token de Service Account que esteja no terminal e pede a aprovação no aplicativo.
-- Os Environments `auth_prod` e `worker_prod`, com esses nomes (um só de cada) e exatamente as variáveis de
+- Os Environments `auth_prod`, `api_prod` e `worker_prod`, com esses nomes (um só de cada) e exatamente as variáveis de
   `scripts/onepassword/environments.mjs`.
 - `BRAID_VPS_ADMIN_HOST`, no shell ou no `.env.local`: o `Host` do `~/.ssh/config` com o **seu** usuário no servidor, que
   precisa estar no grupo `k3s-admin` (é quem lê o kubeconfig). Não é o `braid-deploy`, que só roda o deploy.
@@ -105,14 +112,15 @@ pnpm secrets:push auth
 ```
 
 A saída mostra só nomes, cada um `novo`, `trocado`, `igual` ou `removido` (estava no cluster e saiu da lista). Com uma
-variável faltando, sobrando ou vazia, nada é enviado; com os dois serviços, um problema em um impede o envio dos dois.
+variável faltando, sobrando ou vazia, ou com o modelo ou o limite diferentes entre `api_prod` e `worker_prod`, nada é enviado;
+com mais de um serviço, um problema em um impede o envio de todos.
 Se o comando parar no meio, ou um serviço não ficar pronto, corrija e rode de novo: o que ficou gravado sem reiniciar é
 reiniciado.
 
 **No primeiro envio:**
 
-- Comece por `pnpm secrets:push auth`. O do worker é recusado enquanto `worker_prod` não tiver `VAULT_PRIVATE_KEY` e as
-  quatro `FREE_*` (`FREE_VISION_MODEL`, o modelo das imagens da conferência, é novo: `deepseek/deepseek-v4.1-flash-1214`).
+- Comece por `pnpm secrets:push auth`. O do worker é recusado enquanto `api_prod` e `worker_prod` não tiverem o par do vault e
+  as `FREE_*` (`FREE_VISION_MODEL`, o modelo das imagens da conferência, é novo: `deepseek/deepseek-v4.1-flash-1214`).
 - `AUTH_KEY_ENCRYPTION_KEY` em `auth_prod` tem de ser **o mesmo valor que o auth usa hoje**: ela abre o que está cifrado
   no banco dele. O comando não compara com o Environment antigo e mostra `novo`.
 - Publique antes uma release com os manifests que referenciam os Secrets. Antes dela o envio grava, mas o serviço só
@@ -149,19 +157,19 @@ vault diz que não está pronto e nada é gravado.
 
    O comando mostra a chave pública (`v1:…`) e grava a privada em `~/.braid/vault/vault-private-v1.key`, legível só por
    você. A privada não aparece na tela.
-2. **As duas** vão para o Environment `worker_prod`: a pública em `VAULT_PUBLIC_KEY` e o conteúdo do arquivo, sem a quebra
-   de linha, em `VAULT_PRIVATE_KEY`. A pública não é segredo; fica junto para o par ter um lugar só.
+2. **Cada uma vai para o Environment de quem a usa:** a pública em `VAULT_PUBLIC_KEY` do `api_prod` e o conteúdo do arquivo,
+   sem a quebra de linha, em `VAULT_PRIVATE_KEY` do `worker_prod`.
 3. `pnpm secrets:push worker` leva o par ao cluster: a privada ao Secret `worker-secrets`, que só o container do worker
    recebe, e a pública ao ConfigMap `api-config`, que a API lê. Guarde o arquivo num lugar seguro ou apague-o: perder a
    privada obriga cada pessoa a salvar as chaves de novo.
 
 | Parte | Onde fica | Quem lê |
 | --- | --- | --- |
-| `VAULT_PUBLIC_KEY` | `worker_prod` no 1Password e o ConfigMap `api-config` | a API, que só cifra |
+| `VAULT_PUBLIC_KEY` | `api_prod` no 1Password e o ConfigMap `api-config` | a API, que só cifra |
 | `VAULT_PRIVATE_KEY` | `worker_prod` no 1Password e o Secret `worker-secrets` | só o worker |
 
 Em desenvolvimento, gere um par descartável e ponha as duas linhas no `.env.local` da worktree, que vale sobre o
-Environment `worker_dev`:
+Environment `api_dev` e o `worker_dev`:
 
 ```bash
 pnpm vault:keygen --out /tmp/vault-dev.key
@@ -198,8 +206,7 @@ versão nova antes de a API cifrar com ela. Ao contrário, o que for salvo no me
 
    Se disser `atual v1, anterior v2`, a ordem está invertida e o worker está recifrando para a versão antiga: corrija e envie
    de novo.
-4. **Depois a API.** No `worker_prod`, a `VAULT_PUBLIC_KEY` passa a ser a nova (`v2:…`), e `pnpm secrets:push worker` de
-   novo. **Confira** no servidor (a resposta é `v2`):
+4. **Depois a API.** No `api_prod`, a `VAULT_PUBLIC_KEY` passa a ser a nova (`v2:…`), e `pnpm secrets:push api`. **Confira** no servidor (a resposta é `v2`):
 
    ```bash
    kubectl -n braid exec deploy/api -c api -- sh -c 'echo "${VAULT_PUBLIC_KEY%%:*}"'
@@ -236,9 +243,9 @@ Nenhum pod, nenhuma imagem e nenhum passo do deploy usa o 1Password (#461). As i
 `.env.example`; mudar o carregador não reconstrói imagem nenhuma. O que cada container lê:
 
 - `api`: nenhum segredo (o banco é um arquivo SQLite no volume do pod, ADR 0024; ela só é alcançada pelo auth e confia nos
-  cabeçalhos `x-auth-*` dele, sem chave combinada, ADR 0070). Lê o ConfigMap `api-config` (`VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT`).
+  cabeçalhos `x-auth-*` dele, sem chave combinada, ADR 0070). Lê o ConfigMap `api-config` (o `api_prod`: `VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT`).
 - `worker` (o segundo container do pod da API, [ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)): o Secret
-  `worker-secrets`, com `VAULT_PUBLIC_KEY`, `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT`.
+  `worker-secrets`, com `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT`.
 - `auth`: o Secret `auth-secrets`, com `AUTH_KEY_ENCRYPTION_KEY`. É o auth que assina o token de cada execução, o pedido ao
   controlador dos boxes e a credencial da tela; os outros serviços conferem pela chave pública dele (JWKS), sem segredo combinado.
 - `web`, `mcp`, o controlador dos boxes e o box de cada usuário: nenhum Secret. O MCP só confere a chave de acesso da pessoa ou o
@@ -269,7 +276,7 @@ fora do deploy k3s.
 ### Tirar o que sobrou do caminho antigo (passos do dono)
 
 O repositório não toca na VPS, no cluster nem no 1Password. Depois da release que publica estes manifests e do `pnpm
-secrets:push` dos dois serviços (ver o [roteiro do dono](./troca-segredos-por-servico.md)):
+secrets:push` dos três serviços (ver o [roteiro do dono](./troca-segredos-por-servico.md)):
 
 1. `kubectl -n braid delete secret onepassword-loader` e, na VPS, apague `/opt/braid/private/onepassword-token` e a linha
    `OP_ENVIRONMENT_ID` de `/opt/braid/env.sh`.

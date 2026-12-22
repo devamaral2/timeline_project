@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { API_COPY, ENVIRONMENTS } from "./environments.mjs";
+import { ENVIRONMENTS } from "./environments.mjs";
 import {
   applyLocalOverrides, defaultScope, loadOnePasswordEnvironment, localDefaults, missingRequired, readEnvKeys, readLocalOverrides,
   scopeKeys, scopeNames,
@@ -18,7 +18,7 @@ test("uses the env example as the complete allowlist", () => {
 
 test("does not treat loader credentials as application variables", () => {
   const keys = readEnvKeys();
-  for (const key of ["OP_SERVICE_ACCOUNT_TOKEN", "OP_ENVIRONMENT_ID", "AUTH_OP_SERVICE_ACCOUNT_TOKEN", "WORKER_OP_ENVIRONMENT_ID"]) {
+  for (const key of ["OP_SERVICE_ACCOUNT_TOKEN", "OP_ENVIRONMENT_ID", "AUTH_OP_SERVICE_ACCOUNT_TOKEN", "API_OP_ENVIRONMENT_ID", "WORKER_OP_ENVIRONMENT_ID"]) {
     assert.equal(keys.includes(key), false, key);
   }
 });
@@ -153,13 +153,14 @@ const REMOVED_PROVIDER_KEYS = [
 
 /** Os Environments de mentira, sem SDK: o que `listSecrets` devolveria para cada par. */
 const AUTH = { AUTH_OP_SERVICE_ACCOUNT_TOKEN: "token-auth", AUTH_OP_ENVIRONMENT_ID: "id-auth" };
+const API = { API_OP_SERVICE_ACCOUNT_TOKEN: "token-api", API_OP_ENVIRONMENT_ID: "id-api" };
 const WORKER = { WORKER_OP_SERVICE_ACCOUNT_TOKEN: "token-worker", WORKER_OP_ENVIRONMENT_ID: "id-worker" };
-const load = async ({ auth = { AUTH_KEY_ENCRYPTION_KEY: "kek", ADMIN_PASSWORD: "senha" }, worker = {}, localOverrides = {}, source = {} }) =>
-  (await loadOnePasswordEnvironment({ ...AUTH, ...WORKER, ...source }, {
+const load = async ({ auth = { AUTH_KEY_ENCRYPTION_KEY: "kek", ADMIN_PASSWORD: "senha" }, api = {}, worker = {}, localOverrides = {}, source = {} }) =>
+  (await loadOnePasswordEnvironment({ ...AUTH, ...API, ...WORKER, ...source }, {
     createClient: async (token) => ({
       environments: {
         listSecrets: async () =>
-          Object.entries(token === "token-auth" ? auth : worker).map(([name, value]) => ({ name, value, concealed: true })),
+          Object.entries({ "token-auth": auth, "token-api": api, "token-worker": worker }[token]).map(([name, value]) => ({ name, value, concealed: true })),
       },
     }),
     localOverrides,
@@ -254,9 +255,4 @@ test("the owner access key is read from .env.local by readLocalOverrides, and th
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-});
-
-test("a copia da API e um pedaco da lista do worker, sem a chave do vault nem a do modelo", () => {
-  assert.deepEqual(API_COPY, ["VAULT_PUBLIC_KEY", "FREE_MODEL", "FREE_REQUEST_LIMIT"]);
-  assert.deepEqual(API_COPY.filter((name) => !ENVIRONMENTS.worker_prod.includes(name)), []);
 });

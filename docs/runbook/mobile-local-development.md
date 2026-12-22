@@ -100,7 +100,7 @@ execução carregam as variáveis pelo 1Password SDK.
 
 Você precisa ter:
 
-- uma Service Account de leitura para cada Environment de desenvolvimento (`auth_dev` e `worker_dev`);
+- uma Service Account de leitura para cada Environment de desenvolvimento (`auth_dev`, `api_dev` e `worker_dev`);
 - o token de cada uma;
 - o identificador de cada Environment;
 - acesso às variáveis descritas em `.env.example`.
@@ -508,13 +508,15 @@ backend precisa estar rodando no computador, e não dentro do emulador.
 
 ### 6.1 Definir as credenciais do 1Password
 
-No terminal usado para iniciar os serviços, defina os pares de acesso do auth
-e do worker (um Environment e uma Service Account de leitura para cada um,
+No terminal usado para iniciar os serviços, defina os pares de acesso do auth,
+da API e do worker (um Environment e uma Service Account de leitura para cada um,
 [1Password](./onepassword.md)):
 
 ```bash
 export AUTH_OP_SERVICE_ACCOUNT_TOKEN='COLE_AQUI_O_TOKEN_DO_AUTH'
 export AUTH_OP_ENVIRONMENT_ID='COLE_AQUI_O_ID_DE_auth_dev'
+export API_OP_SERVICE_ACCOUNT_TOKEN='COLE_AQUI_O_TOKEN_DA_API'
+export API_OP_ENVIRONMENT_ID='COLE_AQUI_O_ID_DE_api_dev'
 export WORKER_OP_SERVICE_ACCOUNT_TOKEN='COLE_AQUI_O_TOKEN_DO_WORKER'
 export WORKER_OP_ENVIRONMENT_ID='COLE_AQUI_O_ID_DE_worker_dev'
 ```
@@ -644,7 +646,7 @@ O script é idempotente: reaproveita o `.env.local` e os bancos que já existem.
 ## 8. Subir API e Auth
 
 Mantenha dois terminais abertos na raiz do repositório. Ambos precisam ter os pares
-`AUTH_OP_*` e `WORKER_OP_*` configurados.
+`AUTH_OP_*`, `API_OP_*` e `WORKER_OP_*` configurados.
 
 ### Terminal A — API
 
@@ -978,13 +980,13 @@ Verifique, nesta ordem:
 1. Verifique os tokens sem imprimi-los:
 
    ```bash
-   for v in AUTH_OP_SERVICE_ACCOUNT_TOKEN WORKER_OP_SERVICE_ACCOUNT_TOKEN; do
+   for v in AUTH_OP_SERVICE_ACCOUNT_TOKEN API_OP_SERVICE_ACCOUNT_TOKEN WORKER_OP_SERVICE_ACCOUNT_TOKEN; do
      if [ -n "${!v:-}" ]; then echo "$v definido"; else echo "$v ausente"; fi
    done
    ```
 
    Se algum estiver ausente, exporte-o novamente.
-2. `AUTH_OP_ENVIRONMENT_ID` e `WORKER_OP_ENVIRONMENT_ID` apontam para `auth_dev` e `worker_dev`.
+2. `AUTH_OP_ENVIRONMENT_ID`, `API_OP_ENVIRONMENT_ID` e `WORKER_OP_ENVIRONMENT_ID` apontam para `auth_dev`, `api_dev` e `worker_dev`.
 3. Cada Service Account tem acesso ao Environment dela.
 4. As variáveis de cada Environment (lista em [1Password](./onepassword.md)) estão preenchidas no 1Password.
 

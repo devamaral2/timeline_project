@@ -35,7 +35,7 @@ load_hook_environment() {
   if [ -n "${AUTH_OP_SERVICE_ACCOUNT_TOKEN:-}" ] && [ -n "${AUTH_OP_ENVIRONMENT_ID:-}" ]; then
     return 0
   fi
-  echo "Falta o par de acesso de auth_dev ao 1Password: defina AUTH_OP_SERVICE_ACCOUNT_TOKEN e AUTH_OP_ENVIRONMENT_ID (e, para o worker, WORKER_OP_SERVICE_ACCOUNT_TOKEN e WORKER_OP_ENVIRONMENT_ID) no ambiente ou em $file (BRAID_OP_ENV_FILE troca o arquivo). O par sem prefixo, do Environment antigo, nao vale mais." >&2
+  echo "Falta o par de acesso de auth_dev ao 1Password: defina AUTH_OP_SERVICE_ACCOUNT_TOKEN e AUTH_OP_ENVIRONMENT_ID (e os de api_dev e worker_dev: API_OP_SERVICE_ACCOUNT_TOKEN, API_OP_ENVIRONMENT_ID, WORKER_OP_SERVICE_ACCOUNT_TOKEN e WORKER_OP_ENVIRONMENT_ID) no ambiente ou em $file (BRAID_OP_ENV_FILE troca o arquivo). O par sem prefixo, do Environment antigo, nao vale mais." >&2
   return 1
 }
 

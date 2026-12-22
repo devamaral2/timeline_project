@@ -2,12 +2,16 @@
  * O unico lugar que diz quais variaveis cada Environment do 1Password tem (spec #430). Sem dependencias: o carregador, o
  * `secrets:push` (#455) e os testes leem daqui. A lista e fechada (#461): cada nome pertence a um Environment e so a ele.
  */
-const WORKER = Object.freeze(["VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT"]);
+/** O que a API le: nada aqui e segredo (a publica do vault so tranca, ADR 0066). */
+const API = Object.freeze(["VAULT_PUBLIC_KEY", "FREE_MODEL", "FREE_REQUEST_LIMIT"]);
+const WORKER = Object.freeze(["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT"]);
 
 /** A lista fechada: o que cada Environment tem quando as specs terminarem. */
 export const ENVIRONMENTS = Object.freeze({
   auth_prod: Object.freeze(["AUTH_KEY_ENCRYPTION_KEY"]),
   auth_dev: Object.freeze(["AUTH_KEY_ENCRYPTION_KEY", "ADMIN_PASSWORD"]),
+  api_prod: API,
+  api_dev: API,
   worker_prod: WORKER,
   worker_dev: WORKER,
   transcriber_prod: Object.freeze(["TRANSCRIBER_DEVICE_KEY", "HF_TOKEN"]),
@@ -15,11 +19,13 @@ export const ENVIRONMENTS = Object.freeze({
 });
 
 /**
- * O que a API le de `worker_prod` e `worker_dev` sem ser segredo: o `secrets:push` a entrega num ConfigMap dela, sem a
- * privada do vault nem a chave do modelo. A publica do vault (ADR 0066) nao e segredo; mora junto da privada para o par
- * ser um so lugar.
+ * O que a API e o worker leem os dois: o modelo gratis e o limite de pedidos. Cada Environment tem o seu, e o valor tem de ser o
+ * mesmo nos dois, senao a API ofereceria um uso gratis que o worker nao atende: o `pnpm dev` e o `secrets:push` conferem.
  */
-export const API_COPY = Object.freeze(["VAULT_PUBLIC_KEY", "FREE_MODEL", "FREE_REQUEST_LIMIT"]);
+export const SHARED_NAMES = Object.freeze(API.filter((name) => WORKER.includes(name)));
+
+/** Os nomes em comum em que os dois Environments nao batem (valor diferente, ou so um tem). So nomes. */
+export const divergentShared = (api, worker) => SHARED_NAMES.filter((name) => (api.get(name) ?? "").trim() !== (worker.get(name) ?? "").trim());
 
 /** Os nomes que o carregador aceita de um Environment: os da lista fechada. Qualquer outro e ignorado. */
 export const READABLE_NAMES = new Set(Object.values(ENVIRONMENTS).flat());

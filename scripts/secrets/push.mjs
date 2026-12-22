@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * `pnpm secrets:push [auth] [worker]` (ADR 0059): roda no computador do dono, le os Environments de producao pelo `op`, com a
+ * `pnpm secrets:push [auth] [worker] [api]` (ADR 0059): roda no computador do dono, le os Environments de producao pelo `op`, com a
  * aprovacao no aplicativo do 1Password, confere a lista fechada e entrega um Secret por servico ao cluster, pela entrada
  * padrao do SSH.
+ *
+ * A API e o worker vao sempre juntos: cada um tem o proprio Environment, com o modelo gratis e o limite nos dois.
  *
  * Um valor existe so na memoria deste processo e na entrada e saida do `op` e do `ssh`: nunca em argumento, arquivo ou
  * mensagem. Por isso nenhum erro daqui repete o que o `op`, o `kubectl` de gravacao ou o JSON trouxeram.
@@ -10,7 +12,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { API_COPY, ENVIRONMENTS } from "../onepassword/environments.mjs";
+import { divergentShared, ENVIRONMENTS } from "../onepassword/environments.mjs";
 
 const SERVICES = {
   auth: {
@@ -19,13 +21,16 @@ const SERVICES = {
   },
   worker: {
     environment: "worker_prod",
-    objects: [
-      { kind: "Secret", name: "worker-secrets", keys: ENVIRONMENTS.worker_prod, restarts: "worker" },
-      // A API nao tem segredo: recebe so a copia do que nao e, num ConfigMap dela.
-      { kind: "ConfigMap", name: "api-config", keys: API_COPY, restarts: "api" },
-    ],
+    objects: [{ kind: "Secret", name: "worker-secrets", keys: ENVIRONMENTS.worker_prod, restarts: "worker" }],
+  },
+  // A API nao tem segredo: o que ela le vai num ConfigMap dela. Vem depois do worker: numa troca do vault, ele ganha a privada antes.
+  api: {
+    environment: "api_prod",
+    objects: [{ kind: "ConfigMap", name: "api-config", keys: ENVIRONMENTS.api_prod, restarts: "api" }],
   },
 };
+/** Com valores em comum, pedir um envia os dois: o cluster nunca fica com o valor novo num e o antigo no outro. */
+const TOGETHER = ["worker", "api"];
 const MIN_OP = [2, 42, 0];
 const HOST_VARIABLE = "BRAID_VPS_ADMIN_HOST";
 const KUBECTL = "KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n braid";
@@ -112,10 +117,14 @@ function readValues(services) {
   run("op", ["signout"], { env, stdio: "ignore" });
   const read = services.map((service) => [service, readEnvironment(SERVICES[service].environment, env)]);
   const problems = read.flatMap(([service, items]) => problemsOf(SERVICES[service].environment, items));
-  if (problems.length > 0) {
-    throw new Stop(`a lista fechada (scripts/onepassword/environments.mjs) não bate; nada foi enviado:\n- ${problems.join("\n- ")}`);
+  const values = new Map(read.map(([service, items]) => [service, new Map(items.map(({ name, value }) => [name, value]))]));
+  if (problems.length === 0 && values.has("api")) {
+    problems.push(...divergentShared(values.get("api"), values.get("worker")).map((name) => `api_prod e worker_prod: ${name} tem valores diferentes`));
   }
-  return new Map(read.map(([service, items]) => [service, new Map(items.map(({ name, value }) => [name, value]))]));
+  if (problems.length > 0) {
+    throw new Stop(`os Environments não batem com a lista fechada (scripts/onepassword/environments.mjs); nada foi enviado:\n- ${problems.join("\n- ")}`);
+  }
+  return values;
 }
 
 function sshHost(file = new URL("../../.env.local", import.meta.url)) {
@@ -239,7 +248,8 @@ async function push(argv) {
   if (asked.some((name) => !Object.hasOwn(SERVICES, name))) {
     throw new Stop(`uso: pnpm secrets:push [${Object.keys(SERVICES).join("] [")}]. Sem serviço, envia todos.`, 2);
   }
-  const services = asked.length > 0 ? asked : Object.keys(SERVICES);
+  const together = asked.some((name) => TOGETHER.includes(name));
+  const services = Object.keys(SERVICES).filter((name) => asked.length === 0 || asked.includes(name) || (together && TOGETHER.includes(name)));
   const host = sshHost();
   const values = readValues(services);
 

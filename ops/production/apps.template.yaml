@@ -111,7 +111,7 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /data}
           # O que a API le e nao e segredo: a publica do vault (ADR 0066, com ela a API so cifra), FREE_MODEL e FREE_REQUEST_LIMIT.
-          # Quem os grava e o `pnpm secrets:push worker` (ADR 0059). A privada do vault nunca passa por este container.
+          # Quem os grava e o `pnpm secrets:push api` (ADR 0059). A privada do vault nunca passa por este container.
           # A API nao referencia Secret nenhum. O ConfigMap e opcional de proposito: sem ele valem os padroes do codigo, e a API
           # sobe antes do primeiro envio.
           envFrom:

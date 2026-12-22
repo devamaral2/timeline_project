@@ -19,10 +19,10 @@ Com um par de chaves, ele não consegue.
 
 ## Decisão
 
-1. **Um par de chaves X25519, com versão.** A pública (`VAULT_PUBLIC_KEY`) não é segredo; fica no 1Password junto da privada
-   (`worker_prod` e `worker_dev`), para o par ter um lugar só, e o `secrets:push` a entrega à API num ConfigMap, então a API
-   **só cifra**. A privada (`VAULT_PRIVATE_KEY`) é segredo e **só o worker a recebe**: ele é o
-   único que abre. Não há outra chave que abra, nem caminho que a devolva a uma tela.
+1. **Um par de chaves X25519, com versão.** A pública (`VAULT_PUBLIC_KEY`) não é segredo; fica no Environment da API
+   (`api_prod` e `api_dev`), e o `secrets:push` a entrega a ela num ConfigMap, então a API **só cifra**. A privada
+   (`VAULT_PRIVATE_KEY`) é segredo, fica no Environment do worker (`worker_prod` e `worker_dev`) e **só o worker a recebe**: ele
+   é o único que abre. Não há outra chave que abra, nem caminho que a devolva a uma tela.
 2. **O esquema é a HPKE da [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180), modo base**: DHKEM(X25519, HKDF-SHA256),
    HKDF-SHA256 e AES-256-GCM, uma mensagem por encapsulamento, sobre o `node:crypto`. O KEM é o `crypto.encapsulate` /
    `crypto.decapsulate` do Node (24.7 ou mais novo, com OpenSSL 3.2 ou mais novo) e a cifra é a AES-GCM dele. O Node não
