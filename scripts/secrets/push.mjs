@@ -4,7 +4,7 @@
  * aprovacao no aplicativo do 1Password, confere a lista fechada e entrega um Secret por servico ao cluster, pela entrada
  * padrao do SSH.
  *
- * A API e o worker vao sempre juntos: cada um tem o proprio Environment, com o modelo gratis e o limite nos dois.
+ * Cada servico le so o proprio Environment e leva so o proprio objeto: a API a publica do vault, o worker o resto (ADR 0071).
  *
  * Um valor existe so na memoria deste processo e na entrada e saida do `op` e do `ssh`: nunca em argumento, arquivo ou
  * mensagem. Por isso nenhum erro daqui repete o que o `op`, o `kubectl` de gravacao ou o JSON trouxeram.
@@ -12,7 +12,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { divergentShared, ENVIRONMENTS } from "../onepassword/environments.mjs";
+import { ENVIRONMENTS } from "../onepassword/environments.mjs";
 
 const SERVICES = {
   auth: {
@@ -29,8 +29,6 @@ const SERVICES = {
     objects: [{ kind: "ConfigMap", name: "api-config", keys: ENVIRONMENTS.api_prod, restarts: "api" }],
   },
 };
-/** Com valores em comum, pedir um envia os dois: o cluster nunca fica com o valor novo num e o antigo no outro. */
-const TOGETHER = ["worker", "api"];
 const MIN_OP = [2, 42, 0];
 const HOST_VARIABLE = "BRAID_VPS_ADMIN_HOST";
 const KUBECTL = "KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n braid";
@@ -117,14 +115,10 @@ function readValues(services) {
   run("op", ["signout"], { env, stdio: "ignore" });
   const read = services.map((service) => [service, readEnvironment(SERVICES[service].environment, env)]);
   const problems = read.flatMap(([service, items]) => problemsOf(SERVICES[service].environment, items));
-  const values = new Map(read.map(([service, items]) => [service, new Map(items.map(({ name, value }) => [name, value]))]));
-  if (problems.length === 0 && values.has("api")) {
-    problems.push(...divergentShared(values.get("api"), values.get("worker")).map((name) => `api_prod e worker_prod: ${name} tem valores diferentes`));
-  }
   if (problems.length > 0) {
     throw new Stop(`os Environments não batem com a lista fechada (scripts/onepassword/environments.mjs); nada foi enviado:\n- ${problems.join("\n- ")}`);
   }
-  return values;
+  return new Map(read.map(([service, items]) => [service, new Map(items.map(({ name, value }) => [name, value]))]));
 }
 
 function sshHost(file = new URL("../../.env.local", import.meta.url)) {
@@ -248,8 +242,7 @@ async function push(argv) {
   if (asked.some((name) => !Object.hasOwn(SERVICES, name))) {
     throw new Stop(`uso: pnpm secrets:push [${Object.keys(SERVICES).join("] [")}]. Sem serviço, envia todos.`, 2);
   }
-  const together = asked.some((name) => TOGETHER.includes(name));
-  const services = Object.keys(SERVICES).filter((name) => asked.length === 0 || asked.includes(name) || (together && TOGETHER.includes(name)));
+  const services = Object.keys(SERVICES).filter((name) => asked.length === 0 || asked.includes(name));
   const host = sshHost();
   const values = readValues(services);
 

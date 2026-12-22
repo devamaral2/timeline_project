@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { accessNames, accessPrefix, isAccessName } from "./access.mjs";
-import { divergentShared, ENVIRONMENTS, READABLE_NAMES } from "./environments.mjs";
+import { ENVIRONMENTS, READABLE_NAMES } from "./environments.mjs";
 
 const ROOT = resolve(new URL("../..", import.meta.url).pathname);
 const ENV_EXAMPLE = resolve(ROOT, ".env.example");
@@ -27,8 +27,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // O modelo barato da conferencia do que entra de fora (#447): sem a chave o app sobe, avisa e o conteudo de fora fica retido.
   // O de visao confere as imagens e as capturas de tela (ADR 0062): sem ele vale o padrao do codigo.
   "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL",
-  // O vault (ADR 0066): sem o par o app sobe, e o vault responde que nao esta pronto. A publica e de api_dev, a privada de
-  // worker_dev (#457); sem elas e sem o limite de pedidos o app sobe, com um aviso.
+  // O vault (ADR 0066): sem o par o app sobe, e o vault responde que nao esta pronto. A publica e de api_dev, a privada e o limite
+  // de pedidos de worker_dev (#457); sem elas o app sobe, com um aviso.
   "VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY", "FREE_REQUEST_LIMIT",
 ]);
 /**
@@ -237,14 +237,12 @@ async function readDevelopment(source, options) {
 
   const variables = new Map();
   const report = [];
-  const read = new Map();
   for (const { name, access } of dedicated) {
     if (!access) {
       report.push({ name, configured: false, resolved: [], missing: [] });
       continue;
     }
     const values = await readWith(access, name, new Set(ENVIRONMENTS[name]), options);
-    read.set(name, values);
     for (const key of ENVIRONMENTS[name]) if (values.get(key)) variables.set(key, values.get(key));
     report.push({
       name,
@@ -252,11 +250,6 @@ async function readDevelopment(source, options) {
       resolved: ENVIRONMENTS[name].filter((key) => values.get(key)),
       missing: ENVIRONMENTS[name].filter((key) => !values.get(key)),
     });
-  }
-  // Os dois processos recebem um valor so de cada nome em comum: com valores diferentes, um deles rodaria com o do outro.
-  if (read.has("api_dev") && read.has("worker_dev")) {
-    const different = divergentShared(read.get("api_dev"), read.get("worker_dev"));
-    if (different.length > 0) throw error(`${different.join(", ")}: o valor tem de ser o mesmo em api_dev e worker_dev`);
   }
   return { variables, report };
 }

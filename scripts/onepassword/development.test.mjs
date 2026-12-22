@@ -11,7 +11,7 @@ const API = { API_OP_SERVICE_ACCOUNT_TOKEN: "token-api-xyz", API_OP_ENVIRONMENT_
 const WORKER = { WORKER_OP_SERVICE_ACCOUNT_TOKEN: "token-worker-xyz", WORKER_OP_ENVIRONMENT_ID: "id-worker-xyz" };
 
 const AUTH_VALUES = { AUTH_KEY_ENCRYPTION_KEY: "kek-nova", ADMIN_PASSWORD: "senha-nova" };
-const API_VALUES = { VAULT_PUBLIC_KEY: "v1:publica-nova", FREE_MODEL: "modelo", FREE_REQUEST_LIMIT: "20" };
+const API_VALUES = { VAULT_PUBLIC_KEY: "v1:publica-nova" };
 const WORKER_VALUES = { VAULT_PRIVATE_KEY: "vault-nova", FREE_MODEL_API_KEY: "free-nova", FREE_MODEL: "modelo", FREE_VISION_MODEL: "modelo-com-visao", FREE_REQUEST_LIMIT: "20" };
 
 /** Os Environments de mentira: cada token abre so o proprio, como uma Service Account de leitura de um Environment. */
@@ -100,19 +100,19 @@ test("sem os pares da API e do worker o app sobe e avisa o que cada um fica sem,
   const text = warnings.join("\n");
   assert.match(text, /par de worker_dev \(WORKER_OP_SERVICE_ACCOUNT_TOKEN, WORKER_OP_ENVIRONMENT_ID\) não está definido/);
   assert.match(text, /par de api_dev \(API_OP_SERVICE_ACCOUNT_TOKEN, API_OP_ENVIRONMENT_ID\) não está definido/);
-  assert.match(text, /a API sobe sem VAULT_PUBLIC_KEY, FREE_MODEL, FREE_REQUEST_LIMIT/);
+  assert.match(text, /a API sobe sem VAULT_PUBLIC_KEY \(faltam em api_dev\)/);
   assert.match(text, /o worker sobe sem VAULT_PRIVATE_KEY, FREE_MODEL_API_KEY, FREE_MODEL, FREE_VISION_MODEL, FREE_REQUEST_LIMIT/);
   assert.doesNotMatch(text, NEVER_PRINTED);
 });
 
-test("sem a chave do vault ou as FREE_*, o carregador entrega o resto e avisa o nome e o Environment", async () => {
-  const { env, warnings } = await load({ ...AUTH, ...API, ...WORKER }, { api: { FREE_MODEL: "modelo" }, worker: { FREE_MODEL: "modelo", FREE_VISION_MODEL: "modelo-com-visao" } });
+test("sem a chave do vault ou as FREE_*, ou sem a publica, o carregador entrega o resto e avisa o nome e o Environment", async () => {
+  const { env, warnings } = await load({ ...AUTH, ...API, ...WORKER }, { api: {}, worker: { FREE_MODEL: "modelo", FREE_VISION_MODEL: "modelo-com-visao" } });
 
   assert.equal(env.VAULT_PRIVATE_KEY, undefined);
   const warning = warnings.find((line) => line.includes("o worker sobe sem"));
   assert.match(warning, /VAULT_PRIVATE_KEY, FREE_MODEL_API_KEY, FREE_REQUEST_LIMIT/);
   assert.match(warning, /worker_dev/);
-  assert.match(warnings.join("\n"), /a API sobe sem VAULT_PUBLIC_KEY, FREE_REQUEST_LIMIT \(faltam em api_dev\)/);
+  assert.match(warnings.join("\n"), /a API sobe sem VAULT_PUBLIC_KEY \(faltam em api_dev\)/);
 });
 
 test("o que falta e dito por variavel e Environment, sem valor nem id", async () => {
@@ -122,19 +122,6 @@ test("o que falta e dito por variavel e Environment, sem valor nem id", async ()
     assert.doesNotMatch(cause.message, NEVER_PRINTED);
     return true;
   });
-});
-
-test("com os pares da API e do worker, o modelo e o limite tem de ser os mesmos nos dois", async () => {
-  for (const [api, name] of [
-    [{ ...API_VALUES, FREE_REQUEST_LIMIT: "99" }, "FREE_REQUEST_LIMIT"],
-    [{ VAULT_PUBLIC_KEY: "v1:publica-nova", FREE_REQUEST_LIMIT: "20" }, "FREE_MODEL"],
-  ]) {
-    await assert.rejects(load({ ...AUTH, ...API, ...WORKER }, { api }), (cause) => {
-      assert.match(cause.message, new RegExp(`${name}: .*api_dev e worker_dev`));
-      assert.doesNotMatch(cause.message, NEVER_PRINTED);
-      return true;
-    });
-  }
 });
 
 test("um par pela metade diz qual metade falta", async () => {

@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "dev": {
-      "passThroughEnv": ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "BRAID_OWNER_ACCESS_KEY"]
+      "passThroughEnv": ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT", "BRAID_OWNER_ACCESS_KEY"]
     }
   }
 }
