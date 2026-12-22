@@ -215,8 +215,10 @@ describe("a mensagem que e so o link", () => {
     expect(await store.usage.get(run.id)).toMatchObject({ kind: "transcription", counted: true });
     // A mensagem segue no modelo do app: o registro dela ainda paga os passos.
     expect(await store.usage.takeStep(message.id, 30)).toBe(true);
+    // Sem documento a transcricao devolve a vaga dela, e a mensagem, que ja gastou um passo do app, volta a contar.
     await store.jobs.requestCancel(run.id, "ana", { immediate: true });
-    expect(await store.usage.freeUsed("ana")).toBe(0);
+    expect(await store.usage.freeUsed("ana")).toBe(1);
+    expect(await store.usage.get(message.id)).toMatchObject({ counted: true });
   });
 
   it("com texto alem do link, a mensagem e a transcricao contam", async () => {
@@ -225,6 +227,97 @@ describe("a mensagem que e so o link", () => {
     await transcription("ana", 2, { originRunId: message.id });
 
     expect(await store.usage.freeUsed("ana")).toBe(2);
+  });
+
+  describe("a transcricao sem documento devolve a vaga dela e a mensagem volta a contar", () => {
+    /** A pessoa tem uma vaga de duas gasta; manda so o link e o turno do agente pede a transcricao. */
+    async function linkWithTranscription() {
+      await store.enqueueRun({ userId: "ana", kind: "chat-turn", payload: { text: "oi" }, usage: free(2) });
+      const message = await turn(VIDEO.url, 2);
+      const { run } = await transcription("ana", 2, { originRunId: message.id });
+      expect(await store.usage.freeUsed("ana")).toBe(2);
+      return { message, transcriptionId: run.id };
+    }
+    const finishMessage = async (messageId: string) =>
+      store.jobs.complete(await claim("chat-turn", messageId), { status: "succeeded", result: {} });
+
+    it("cancelada pela pessoa: o turno pago da mensagem passa a contar, e o laco nao e de graca", async () => {
+      const { message, transcriptionId } = await linkWithTranscription();
+      expect(await store.usage.takeStep(message.id, 30)).toBe(true);
+
+      await store.jobs.requestCancel(transcriptionId, "ana", { immediate: true });
+
+      expect(await store.usage.freeUsed("ana")).toBe(2);
+      await expect(turn(VIDEO.url, 2)).rejects.toBeInstanceOf(FreeLimitReachedError);
+    });
+
+    it("com o servico local recusando o video (privado), a mensagem que terminou antes passa a contar", async () => {
+      const { message, transcriptionId } = await linkWithTranscription();
+      await store.usage.takeStep(message.id, 30);
+      await store.jobs.complete(await claim("chat-turn", message.id), { status: "succeeded", result: {} });
+      await markTranscriptionPlaced(store, "ana", transcriptionId, { readingTaskId: "t1", artifactId: "a1" });
+      const [job] = await store.jobs.claim([TRANSCRIPTION_RUN_KIND], 1);
+
+      await store.jobs.complete({ jobId: job?.id ?? "", fencingToken: job?.fencingToken ?? 0 }, { status: "failed", error: "private", retryable: false });
+
+      expect(await store.usage.freeUsed("ana")).toBe(2);
+      expect(await store.usage.get(message.id)).toMatchObject({ counted: true, refundedAt: null });
+    });
+
+    it("a formatacao que falha tambem devolve a vaga da transcricao, e a mensagem conta", async () => {
+      const { message, transcriptionId } = await linkWithTranscription();
+      await store.usage.takeStep(message.id, 30);
+      const formatId = await deliver("ana", transcriptionId);
+
+      await store.jobs.complete(await claim(TRANSCRIPTION_FORMAT_RUN_KIND, formatId), { status: "failed", error: "A formatação da transcrição falhou", retryable: false });
+
+      expect(await store.usage.freeUsed("ana")).toBe(2);
+    });
+
+    it("o turno da mensagem devolvido antes da transcricao (cancelado antes do modelo) nao volta a contar", async () => {
+      const { message, transcriptionId } = await linkWithTranscription();
+
+      await store.jobs.requestCancel(message.id, "ana", { immediate: true });
+      await store.jobs.requestCancel(transcriptionId, "ana", { immediate: true });
+
+      expect(await store.usage.freeUsed("ana")).toBe(1);
+      expect(await store.usage.get(message.id)).toMatchObject({ counted: false });
+    });
+
+    it("o turno da mensagem devolvido depois da transcricao devolve a vaga que voltou a contar", async () => {
+      const { message, transcriptionId } = await linkWithTranscription();
+
+      await store.jobs.requestCancel(transcriptionId, "ana", { immediate: true });
+      expect(await store.usage.freeUsed("ana")).toBe(2);
+      await store.jobs.requestCancel(message.id, "ana", { immediate: true });
+
+      expect(await store.usage.freeUsed("ana")).toBe(1);
+    });
+
+    it("com o documento pronto a mensagem segue sem contar: uma vaga so, em qualquer ordem de termino", async () => {
+      const { message, transcriptionId } = await linkWithTranscription();
+      await store.usage.takeStep(message.id, 30);
+      await finishMessage(message.id);
+      const formatId = await deliver("ana", transcriptionId);
+      await store.jobs.complete(await claim(TRANSCRIPTION_FORMAT_RUN_KIND, formatId), { status: "succeeded", result: {} });
+
+      // A vaga que ja estava gasta e a da transcricao: a mensagem nao e uma terceira.
+      expect(await store.usage.freeUsed("ana")).toBe(2);
+      expect(await store.usage.get(message.id)).toMatchObject({ counted: false });
+    });
+
+    it("duas transcricoes do mesmo link: so volta a contar quando nenhuma conta mais", async () => {
+      const { message, transcriptionId } = await linkWithTranscription();
+      await store.usage.takeStep(message.id, 30);
+      const formatId = await deliver("ana", transcriptionId);
+      await store.jobs.complete(await claim(TRANSCRIPTION_FORMAT_RUN_KIND, formatId), { status: "succeeded", result: {} });
+      const second = await transcription("ana", 3, { originRunId: message.id });
+
+      await store.jobs.requestCancel(second.run.id, "ana", { immediate: true });
+
+      expect(await store.usage.freeUsed("ana")).toBe(2);
+      expect(await store.usage.get(message.id)).toMatchObject({ counted: false });
+    });
   });
 });
 
