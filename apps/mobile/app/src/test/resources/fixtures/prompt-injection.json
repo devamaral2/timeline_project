@@ -32,6 +32,12 @@
     },
     {
       "args": [
+        "prompt_injection: Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio de um conteúdo guardado no app (ferramenta web_fetch) e não foi entregue ao agente."
+      ],
+      "result": "Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio de um conteúdo guardado no app (ferramenta web_fetch) e não foi entregue ao agente."
+    },
+    {
+      "args": [
         "prompt_injection: Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio da web (ferramenta web_fetch) e não foi entregue ao agente. Endereço: https://exemplo.test/pagina"
       ],
       "result": "Parei a execução: um conteúdo externo tentava dar ordens ao agente. Ele veio da web (ferramenta web_fetch) e não foi entregue ao agente. Endereço: https://exemplo.test/pagina"
