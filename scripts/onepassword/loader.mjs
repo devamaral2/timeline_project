@@ -20,8 +20,8 @@ const INITIAL_VALUES = {
 // Chaves do .env.example que o carregador padrao usa quando existem, mas que nao impedem `pnpm dev` de subir. Nenhuma chave de
 // provedor de modelo nem de MCP externo vem daqui (#487): cada pessoa salva as suas no Vault.
 const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
-  // O dono da maquina (pendente do dono, #431): o id do admin da worktree, no .env.local. Nao e segredo e nao vem do 1Password.
-  "MCP_OWNER_USER_ID",
+  // A chave de acesso do dono da maquina (ADR 0037): segredo local, so do .env.local; nunca vem do 1Password.
+  "BRAID_OWNER_ACCESS_KEY",
   // O box do coder no computador do dono (ADR 0057, modo local): sem o endereco o `coder` usa o box do usuario na nuvem, se houver.
   "AGENT_LOCAL_BOX_URL",
   // O modelo barato da conferencia do que entra de fora (#447): sem a chave o app sobe, avisa e o conteudo de fora fica retido.
@@ -58,15 +58,15 @@ const LOCAL_OVERRIDE_KEYS = new Set([
   // Por worktree: a porta interna do auth (faixa 3700-3799), e o endereco por onde o worker a chama.
   "AUTH_INTERNAL_PORT",
   "AUTH_INTERNAL_URL",
-  // Por worktree: a porta do MCP e o id do admin da base dessa worktree (pendente do dono, #431).
+  // Por worktree: a porta do MCP.
   "MCP_PORT",
-  "MCP_OWNER_USER_ID",
+  // A chave de acesso do dono da maquina (a do admin da base dessa worktree, ou a do dono no computador dele): so do .env.local.
+  "BRAID_OWNER_ACCESS_KEY",
   // Por worktree: a porta do box do coder (faixa 3800-3899).
   "AGENT_BOX_PORT",
   // O endereco do box local da worktree: sem ele o `.env.local` deriva da AGENT_BOX_PORT (`applyLocalOverrides`).
   "AGENT_LOCAL_BOX_URL",
-  // O dono do box local de `pnpm dev` (o id do usuario) e a pasta onde ele trabalha.
-  "AGENT_BOX_LOCAL_OWNER_USER_ID",
+  // A pasta em que o box local de `pnpm dev` trabalha (o dono dele e o da chave de acesso acima).
   "AGENT_BOX_LOCAL_ROOT",
   "BACKEND_URL",
   "AUTH_WEB_APP_URL",

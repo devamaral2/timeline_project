@@ -2,7 +2,10 @@ import { mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { createMachineOwner } from "@repo/runtime/machine-owner";
 import { claudeChildEnv, claudeCodeCwd, claudeCodeEnabled, claudeCodeEnvFrom, claudeCodeOwner } from "./claude-code-env";
+
+const KEY = "bak_chave-do-dono";
 
 describe("o ambiente do claude que a API abre (ADR 0037)", () => {
   test("sai sem credencial da Anthropic, sem a sessao do Claude Code que abriu a API e sem os segredos da API", () => {
@@ -17,6 +20,9 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
       CLAUDE_CODE_ENTRYPOINT: "cli",
       OPENAI_API_KEY: "sk-oa",
       MCP_TOKEN: "mcp",
+      // A chave do dono desta maquina e o endereco interno do auth ficam no processo da API e do worker: o `claude` roda comandos.
+      BRAID_OWNER_ACCESS_KEY: KEY,
+      AUTH_INTERNAL_URL: "http://127.0.0.1:3700",
       DATABASE_URL: "file:x",
       GITHUB_TOKEN: "gh",
       AWS_SECRET_ACCESS_KEY: "aws",
@@ -73,19 +79,40 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
 
   test("liga sozinho so em desenvolvimento; a variavel manda em qualquer ambiente", () => {
     const env = (values: Record<string, string>) =>
-      claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", BRAID_CLAUDE_CODE: "", MCP_OWNER_USER_ID: "dono", ...values });
+      claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", BRAID_CLAUDE_CODE: "", BRAID_OWNER_ACCESS_KEY: KEY, ...values });
     expect(claudeCodeEnabled(env({ NODE_ENV: "development" }))).toBe(true);
     expect(claudeCodeEnabled(env({ NODE_ENV: "production" }))).toBe(false);
     expect(claudeCodeEnabled(env({ NODE_ENV: "production", BRAID_CLAUDE_CODE: "on" }))).toBe(true);
     expect(claudeCodeEnabled(env({ NODE_ENV: "development", BRAID_CLAUDE_CODE: "off" }))).toBe(false);
   });
 
-  test("sem o dono da maquina nunca liga: nao haveria a quem restringir os comandos", () => {
-    const env = (values: Record<string, string>) => claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", MCP_OWNER_USER_ID: "", ...values });
+  test("sem a chave de acesso do dono nunca liga: nao haveria a quem restringir os comandos", () => {
+    const env = (values: Record<string, string>) => claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", BRAID_OWNER_ACCESS_KEY: "", ...values });
     expect(claudeCodeEnabled(env({ NODE_ENV: "development" }))).toBe(false);
     expect(claudeCodeEnabled(env({ NODE_ENV: "production", BRAID_CLAUDE_CODE: "on" }))).toBe(false);
-    expect(claudeCodeOwner(env({}))).toBeUndefined();
-    expect(claudeCodeOwner(env({ MCP_OWNER_USER_ID: "dono" }))).toBe("dono");
+    // So uma chave de acesso conta: uma chave de dispositivo ou um JWT colados ali nao ligam nada.
+    expect(claudeCodeEnabled(env({ NODE_ENV: "development", BRAID_OWNER_ACCESS_KEY: "bdk_dispositivo" }))).toBe(false);
+    expect(claudeCodeEnabled(env({ NODE_ENV: "development", BRAID_OWNER_ACCESS_KEY: KEY }))).toBe(true);
+  });
+
+  test("o dono e o usuario que o auth devolve para a chave; sem chave, recusada ou com o auth fora, ninguem", async () => {
+    const ask = async (status: number | "falha", body: unknown = { userId: "ana" }, values: Record<string, string> = {}) => {
+      const env = claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", BRAID_OWNER_ACCESS_KEY: KEY, AUTH_INTERNAL_URL: "http://127.0.0.1:3700", ...values });
+      const owner = createMachineOwner({
+        key: env.BRAID_OWNER_ACCESS_KEY,
+        authInternalUrl: env.AUTH_INTERNAL_URL,
+        fetch: (async () => {
+          if (status === "falha") throw new TypeError("fetch failed");
+          return new Response(JSON.stringify(body), { status });
+        }) as unknown as typeof fetch,
+      });
+      return claudeCodeOwner(env, owner);
+    };
+    expect(await ask(200)).toBe("ana");
+    expect(await ask(401, {})).toBeUndefined();
+    expect(await ask("falha")).toBeUndefined();
+    expect(await ask(200, { userId: "ana" }, { BRAID_OWNER_ACCESS_KEY: "" })).toBeUndefined();
+    expect(await ask(200, { userId: "ana" }, { AUTH_INTERNAL_URL: "" })).toBeUndefined();
   });
 
   test("BRAID_CLAUDE_CODE sem diferenciar maiusculas; um valor estranho desliga em vez de derrubar a API", () => {
@@ -114,9 +141,12 @@ describe("a leitura do ambiente do processo (o worker nao tem a configuracao da 
     expect(claudeCodeEnvFrom({ BRAID_CLAUDE_EXECUTABLE: "/opt/claude" }).BRAID_CLAUDE_EXECUTABLE).toBe("/opt/claude");
   });
 
-  test("le o dono, a pasta e o ambiente de execucao", () => {
-    expect(claudeCodeEnvFrom({ MCP_OWNER_USER_ID: "dono", BRAID_CLAUDE_CWD: "/srv", NODE_ENV: "development" })).toMatchObject({
-      MCP_OWNER_USER_ID: "dono",
+  test("le a chave do dono, o auth, a pasta e o ambiente de execucao", () => {
+    expect(
+      claudeCodeEnvFrom({ BRAID_OWNER_ACCESS_KEY: KEY, AUTH_INTERNAL_URL: "http://127.0.0.1:3700", BRAID_CLAUDE_CWD: "/srv", NODE_ENV: "development" }),
+    ).toMatchObject({
+      BRAID_OWNER_ACCESS_KEY: KEY,
+      AUTH_INTERNAL_URL: "http://127.0.0.1:3700",
       BRAID_CLAUDE_CWD: "/srv",
       NODE_ENV: "development",
     });

@@ -67,6 +67,16 @@ set_env_var() {
   mv "$tmp" "$file"
 }
 
+# Tira a variavel `key` do arquivo de ambiente (sem erro se ela nao esta la nem o arquivo existe).
+drop_env_var() {
+  local file="$1" key="$2" tmp
+  [ -f "$file" ] || return 0
+  grep -q -E "^${key}=" "$file" || return 0
+  tmp="$(mktemp "${file}.XXXXXX")"
+  { grep -v -E "^${key}=" "$file" || true; } > "$tmp"
+  mv "$tmp" "$file"
+}
+
 # Raiz do checkout git atual (a worktree onde o script foi chamado).
 worktree_root() {
   git rev-parse --show-toplevel

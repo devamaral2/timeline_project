@@ -49,7 +49,7 @@ test("o prefixo do par de acesso sai do nome do Environment, e vale para qualque
 
 test("com os dois pares, cada Environment e lido com o proprio token e entrega so a propria lista", async () => {
   const fake = onePassword({
-    auth: { ...AUTH_VALUES, VAULT_PRIVATE_KEY: "vault-no-lugar-errado", OPENROUTER_API_KEY: "fora-da-lista", MCP_OWNER_USER_ID: "dono" },
+    auth: { ...AUTH_VALUES, VAULT_PRIVATE_KEY: "vault-no-lugar-errado", OPENROUTER_API_KEY: "fora-da-lista", BRAID_OWNER_ACCESS_KEY: "bak_do-environment" },
     worker: { ...WORKER_VALUES, AUTH_KEY_ENCRYPTION_KEY: "kek-no-lugar-errado", DESCONHECIDA: "nada" },
   });
 
@@ -60,7 +60,7 @@ test("com os dois pares, cada Environment e lido com o proprio token e entrega s
   assert.equal(env.VAULT_PRIVATE_KEY, "vault-nova");
   assert.equal(env.FREE_REQUEST_LIMIT, "20");
   assert.equal(env.OPENROUTER_API_KEY, undefined);
-  assert.equal(env.MCP_OWNER_USER_ID, undefined, "o dono da maquina nao e do 1Password: vem do .env.local");
+  assert.equal(env.BRAID_OWNER_ACCESS_KEY, undefined, "a chave do dono da maquina nao e do 1Password: vem do .env.local");
   assert.equal(env.DESCONHECIDA, undefined);
   assert.deepEqual(fake.reads.sort(), ["id-auth-xyz", "id-worker-xyz"]);
 });

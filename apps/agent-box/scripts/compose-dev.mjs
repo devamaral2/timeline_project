@@ -10,6 +10,7 @@
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { boxInheritedEnv, resolveLocalOwner } from "./local-owner.mjs";
 
 const compose = resolve(dirname(fileURLToPath(import.meta.url)), "../compose.yaml");
 
@@ -18,11 +19,13 @@ const fail = (why) => {
   process.exit(1);
 };
 
-const owner = process.env.AGENT_BOX_LOCAL_OWNER_USER_ID?.trim() || process.env.MCP_OWNER_USER_ID?.trim();
-if (!owner) fail("sem dono: defina AGENT_BOX_LOCAL_OWNER_USER_ID (ou o MCP_OWNER_USER_ID da worktree)");
+// O dono e o usuario que o auth devolve para a chave de acesso que esta maquina guarda (BRAID_OWNER_ACCESS_KEY, local-owner.mjs).
+const { owner, reason } = await resolveLocalOwner(process.env);
+if (!owner) fail(`sem dono: ${reason}`);
 
-// O box nao herda o acesso de nenhum Environment do 1Password (`AUTH_OP_…`, `WORKER_OP_…`, …): so o que e dele.
-const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/(^|_)OP_(SERVICE_ACCOUNT_TOKEN|ENVIRONMENT_ID)$/.test(name)));
+// O box nao herda o acesso de nenhum Environment do 1Password (`AUTH_OP_…`, `WORKER_OP_…`, …), a chave do modelo da conferencia nem a
+// chave do dono: so o que e dele.
+const inherited = boxInheritedEnv(process.env);
 const args = process.argv.slice(2);
 // O auth do `pnpm dev` escuta no host: o box o alcanca por host.docker.internal (extra_hosts do compose).
 const authPort = process.env.AUTH_PORT || "3002";

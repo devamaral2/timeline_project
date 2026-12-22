@@ -1,14 +1,20 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { type MachineOwner, machineOwnerKeyFrom, sharedMachineOwner } from "@repo/runtime/machine-owner";
 
 /**
  * O que o Claude Code da assinatura le do ambiente (ADR 0037). Cada app passa o que ja leu (`ServerEnv` da API serve como
  * esta), ou o pacote o le de `process.env` por `claudeCodeEnvFrom`.
  */
 export interface ClaudeCodeEnv {
-  /** O usuario dono desta maquina (o mesmo que o MCP representa). */
-  MCP_OWNER_USER_ID?: string | undefined;
+  /**
+   * A chave de acesso (`bak_`) do dono desta maquina: segredo, so do `.env.local`. O dono e o usuario que o auth devolve para ela
+   * (`claudeCodeOwner`); sem chave, o Claude Code fica desligado.
+   */
+  BRAID_OWNER_ACCESS_KEY?: string | undefined;
+  /** A porta interna do auth, por onde a chave vira o usuario dono. */
+  AUTH_INTERNAL_URL?: string | undefined;
   /** `on` liga em qualquer ambiente, `off` desliga; sem valor, so em desenvolvimento. */
   BRAID_CLAUDE_CODE?: "on" | "off" | undefined;
   /** O executavel do `claude`; sem valor, o do PATH. */
@@ -30,7 +36,8 @@ export function claudeCodeEnvFrom(source: Record<string, string | undefined> = p
   const read = (key: string) => (source[key] === "" ? undefined : source[key]);
   const toggle = read("BRAID_CLAUDE_CODE")?.trim().toLowerCase();
   return {
-    MCP_OWNER_USER_ID: read("MCP_OWNER_USER_ID"),
+    BRAID_OWNER_ACCESS_KEY: machineOwnerKeyFrom(source),
+    AUTH_INTERNAL_URL: read("AUTH_INTERNAL_URL"),
     ...(toggle === undefined ? {} : { BRAID_CLAUDE_CODE: toggle === "on" ? "on" : "off" }),
     BRAID_CLAUDE_EXECUTABLE: read("BRAID_CLAUDE_EXECUTABLE") ?? DEFAULT_CLAUDE_EXECUTABLE,
     BRAID_CLAUDE_CWD: read("BRAID_CLAUDE_CWD"),
@@ -39,20 +46,23 @@ export function claudeCodeEnvFrom(source: Record<string, string | undefined> = p
 }
 
 /**
- * O dono desta maquina (`MCP_OWNER_USER_ID`, o mesmo usuario que o MCP representa): o `claude` roda com as permissoes
- * dele, entao so os pedidos dele chegam ao Claude Code da assinatura, com ou sem as ferramentas da agenda ligadas.
+ * O dono desta maquina: o usuario que o auth devolve para a chave de acesso que a maquina guarda (`BRAID_OWNER_ACCESS_KEY`). O
+ * `claude` roda com as permissoes dele, entao so os pedidos dele chegam ao Claude Code da assinatura, com ou sem as ferramentas da
+ * agenda ligadas. Sem chave, com a chave recusada (revogada, vencida) ou com o auth fora do ar, ninguem: falha fechada. A resposta
+ * do auth fica guardada por pouco tempo, entao revogar a chave vale em segundos.
  */
-export function claudeCodeOwner(env: ClaudeCodeEnv = claudeCodeEnvFrom()): string | undefined {
-  return env.MCP_OWNER_USER_ID;
+export async function claudeCodeOwner(env: ClaudeCodeEnv = claudeCodeEnvFrom(), owner?: MachineOwner): Promise<string | undefined> {
+  return (owner ?? sharedMachineOwner({ BRAID_OWNER_ACCESS_KEY: env.BRAID_OWNER_ACCESS_KEY, AUTH_INTERNAL_URL: env.AUTH_INTERNAL_URL })).resolve();
 }
 
 /**
  * O Claude Code com a assinatura esta ligado neste ambiente (ADR 0037): `BRAID_CLAUDE_CODE=on` liga em qualquer um,
  * `off` desliga; sem valor, so em desenvolvimento, porque so ali a API roda na maquina em que o `claude` tem login.
- * Sem o dono conhecido ([claudeCodeOwner]) nunca liga: nao haveria a quem restringir os comandos que ele roda.
+ * Sem a chave de acesso do dono nunca liga: nao haveria a quem restringir os comandos que ele roda. Isto so olha o ambiente; quem
+ * e o dono, e se a chave ainda vale, [claudeCodeOwner] pergunta ao auth.
  */
 export function claudeCodeEnabled(env: ClaudeCodeEnv = claudeCodeEnvFrom()): boolean {
-  if (!claudeCodeOwner(env)) return false;
+  if (!machineOwnerKeyFrom({ BRAID_OWNER_ACCESS_KEY: env.BRAID_OWNER_ACCESS_KEY })) return false;
   if (env.BRAID_CLAUDE_CODE) return env.BRAID_CLAUDE_CODE === "on";
   return env.NODE_ENV === "development";
 }

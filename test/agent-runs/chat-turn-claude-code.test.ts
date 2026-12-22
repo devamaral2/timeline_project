@@ -44,11 +44,13 @@ const reply = (text: string): ClaudeCodeReply => ({
   costUsd: 0.0123,
 });
 
-function turns(script: (input: ClaudeCodeTurnInput) => Promise<ClaudeCodeReply>, env: Record<string, string> = { MCP_OWNER_USER_ID: OWNER, BRAID_CLAUDE_CODE: "on" }) {
+function turns(script: (input: ClaudeCodeTurnInput) => Promise<ClaudeCodeReply>, env: Record<string, string> = { BRAID_OWNER_ACCESS_KEY: `bak_${OWNER}`, BRAID_CLAUDE_CODE: "on" }) {
   const seen: ClaudeCodeTurnInput[] = [];
   const providers = [
     createClaudeCodeProviderTurn({
       env: () => env,
+      // O auth de mentira: a chave `bak_<usuario>` e do `<usuario>`.
+      owner: { resolve: async () => env.BRAID_OWNER_ACCESS_KEY?.replace(/^bak_/, "") },
       createAgent: (config): ClaudeCodeChat => ({
         owner: config.owner,
         chat: async (input) => {
