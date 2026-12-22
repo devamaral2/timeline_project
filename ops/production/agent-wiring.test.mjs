@@ -1,4 +1,4 @@
-// O agente geral roda no worker, que mora no pod da API (ADR 0050), e cada usuario tem o proprio box (ADR 0057). Este teste confere
+// O agente geral roda no worker, que tem pod proprio (ADR 0050 e 0071), e cada usuario tem o proprio box (ADR 0057). Este teste confere
 // a fiacao dos manifestos: o pod da API acha os boxes pelo namespace deles e alcanca o MCP do app; o auth pede o box de cada usuario
 // ao controlador; so o pod da API entra num box, um box nao alcanca outro, e o controlador so mexe no namespace dos boxes. Os
 // limites de cada computador e o maximo de ligados (ADR 0064) ficam nos manifestos.
@@ -19,7 +19,7 @@ const envOf = (text, name) => text.match(new RegExp(`\\{name: ${name}, value: ([
 /** Um documento YAML do arquivo pelo `kind` e pelo `name`. */
 const documentOf = (text, kind, name) => text.split(/^---$/m).find((doc) => doc.includes(`kind: ${kind}\n`) && new RegExp(`^  name: ${name}$`, "m").test(doc)) ?? "";
 
-test("o worker, no pod da API, acha os boxes pelo namespace deles, o mesmo em que o controlador os cria; o box compartilhado nao existe mais", () => {
+test("o worker acha os boxes pelo namespace deles, o mesmo em que o controlador os cria; o box compartilhado nao existe mais", () => {
   assert.equal(envOf(apps, "AGENT_BOX_NAMESPACE"), "braid-boxes");
   assert.equal(envOf(boxes, "AGENT_BOX_NAMESPACE"), "braid-boxes");
   assert.equal(envOf(apps, "AGENT_BOX_URL"), undefined);
@@ -71,11 +71,11 @@ test("o controlador le as chaves do auth por dentro do cluster, e cada computado
   assert.match(read("ops/production/deploy-release.sh"), /s\/REPLACE_DOMAIN\/\$DOMAIN\/g" -e [^\n]*box-controller\.yaml/);
 });
 
-test("no namespace dos boxes tudo e negado, menos o pod da API entrando e o box saindo para a internet publica", () => {
+test("no namespace dos boxes tudo e negado, menos os pods da API e do worker entrando e o box saindo para a internet publica", () => {
   assert.match(documentOf(boxes, "NetworkPolicy", "default-deny"), /podSelector: \{\}\n  policyTypes: \[Ingress, Egress\]/);
   assert.match(
     documentOf(boxes, "NetworkPolicy", "boxes-from-api-only"),
-    /- from:\n        - namespaceSelector:\n            matchLabels: \{kubernetes.io\/metadata.name: braid\}\n          podSelector:\n            matchLabels: \{app: api\}/,
+    /- from:\n        - namespaceSelector:\n            matchLabels: \{kubernetes.io\/metadata.name: braid\}\n          podSelector:\n            matchExpressions:\n              - \{key: app, operator: In, values: \[api, worker\]\}/,
   );
   const egress = documentOf(boxes, "NetworkPolicy", "boxes-egress-internet-only");
   for (const range of ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]) assert.ok(egress.includes(range), range);
@@ -121,7 +121,8 @@ test("os segredos antigos sairam das listas, dos escopos e dos manifestos: so o 
 test("em producao o worker usa a porta interna do auth e a credencial de conta de servico projetada so no container worker (ADR 0069)", () => {
   const apiPod = podOf("apps.template.yaml", "api");
   const [migrate] = apiPod.initContainers;
-  const [api, worker] = apiPod.containers;
+  const [api] = apiPod.containers;
+  const [worker] = podOf("apps.template.yaml", "worker").containers;
   assert.equal(worker.env.AUTH_INTERNAL_URL, "http://auth-internal.braid.svc.cluster.local:3700");
   assert.equal(worker.env.AUTH_SERVICE_URL, "http://auth.braid.svc.cluster.local:3002");
   assert.equal(worker.env.AUTH_CREDENTIAL_FILE, "/var/run/braid/auth/token");
@@ -143,10 +144,12 @@ test("em producao o worker usa a porta interna do auth e a credencial de conta d
   assert.equal(auth.env.NODE_EXTRA_CA_CERTS, "/var/run/braid/kube-ca/ca.crt");
 
   const apiDeployment = documentOf(apps, "Deployment", "api");
-  assert.match(apiDeployment, /^      serviceAccountName: braid-worker$/m);
-  assert.match(apiDeployment, /^      automountServiceAccountToken: false$/m);
+  const workerDeployment = documentOf(apps, "Deployment", "worker");
+  assert.doesNotMatch(apiDeployment, /braid-worker|serviceAccountToken|auth-credential/, "a API nao recebe a credencial do worker");
+  assert.match(workerDeployment, /^      serviceAccountName: braid-worker$/m);
+  assert.match(workerDeployment, /^      automountServiceAccountToken: false$/m);
   assert.match(
-    apiDeployment,
+    workerDeployment,
     /- name: auth-credential\n\s+projected:\n\s+sources:\n\s+- serviceAccountToken:\n\s+audience: braid-auth\n\s+expirationSeconds: 3600\n\s+path: token/,
   );
   assert.match(documentOf(apps, "ServiceAccount", "braid-worker"), /^automountServiceAccountToken: false$/m);
@@ -168,7 +171,7 @@ test("em producao o worker usa a porta interna do auth e a credencial de conta d
 });
 
 test("a API acha o box de cada pessoa e abre so a tela, sem segredo: repassa a credencial que o auth assina (ADR 0065)", () => {
-  const api = apps.slice(apps.indexOf("        - name: api\n"), apps.indexOf("        - name: worker\n"));
+  const api = documentOf(apps, "Deployment", "api");
   assert.equal(envOf(api, "AGENT_BOX_NAMESPACE"), "braid-boxes");
   assert.doesNotMatch(api, /AGENT_BOX_MASTER_SECRET|AGENT_BOX_TOKEN_SECRET|SCREEN_(ROOT_)?SECRET/);
   const sources = readdirSync(join(ROOT, "apps/api/src"), { recursive: true }).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
@@ -191,10 +194,10 @@ test("a porta interna do auth tem Service proprio fora do Ingress, e a regra de 
 
   const policy = documentOf(apps, "NetworkPolicy", "auth-internal-from-worker-only");
   assert.match(policy, /podSelector:\n    matchLabels: \{app: auth\}\n  policyTypes: \[Ingress\]/);
-  // A porta publica continua aberta; a interna so aceita o pod da API, onde o worker roda.
+  // A porta publica continua aberta; a interna so aceita o pod do worker.
   assert.deepEqual([...policy.matchAll(/port: (\d+)/g)].map((match) => match[1]), ["3002", "3700"]);
   assert.equal((policy.match(/- from:/g) ?? []).length, 1);
-  assert.match(policy, /- from:\n        - podSelector:\n            matchLabels: \{app: api\}\n      ports:\n        - \{protocol: TCP, port: 3700\}/);
+  assert.match(policy, /- from:\n        - podSelector:\n            matchLabels: \{app: worker\}\n      ports:\n        - \{protocol: TCP, port: 3700\}/);
 });
 
 test("em producao AUTH_INTERNAL_* e a credencial ficam no manifesto, nao no 1Password: nao sao segredo (ADR 0069)", async () => {

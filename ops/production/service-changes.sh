@@ -20,7 +20,7 @@ SHARED_INPUTS=(
 )
 
 declare -A SERVICE_INPUTS=(
-  # A imagem da API leva o worker e o passo de migrations (ADR 0058): os tres containers do pod da API usam a mesma.
+  # A imagem da API leva o worker e o passo de migrations (ADR 0071): os pods da API e do worker usam a mesma.
   [api]="apps/api apps/worker packages/agent-files packages/agents packages/claude-code packages/connections packages/contracts packages/domain packages/normalization packages/routing packages/runtime packages/sanitizer packages/sqlite packages/timeline packages/vault packages/voice scripts/db"
   [auth]="apps/auth packages/contracts packages/normalization packages/runtime packages/sqlite"
   # O MCP confere o token por execucao do auth e fala com a API pelo auth (a imagem leva o dist do runtime).

@@ -510,8 +510,8 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
   });
 
   test("a pasta que o backup.sh copia e a que o manifesto de producao da ao container da API e ao worker", () => {
-    for (const container of ["api", "worker"]) {
-      assert.equal(podOf("apps.template.yaml", "api").containers.find((each) => each.name === container).env.AGENT_FILES_DIR, "/data/agent-files");
+    for (const deployment of ["api", "worker"]) {
+      assert.equal(podOf("apps.template.yaml", deployment).containers.find((each) => each.name === deployment).env.AGENT_FILES_DIR, "/data/agent-files");
     }
     assert.match(readFileSync(join(HERE, "backup.sh"), "utf8"), /backup_item copy_agent_files api AGENT_FILES_DIR agent-files\.tar/);
   });
