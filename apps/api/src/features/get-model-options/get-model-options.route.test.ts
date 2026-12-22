@@ -91,7 +91,6 @@ const freeSources = (over: Partial<FreeOfferSources> = {}): FreeOfferSources => 
 function setupWithFree(over: Partial<FreeOfferSources> = {}) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [getModelOptionsRoute(async (userId) => people[userId] ?? { providers: [] }, (actor) => freeOfferOf(freeSources(over), actor))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;
