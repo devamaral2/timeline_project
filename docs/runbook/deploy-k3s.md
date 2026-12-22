@@ -1193,14 +1193,9 @@ compatível com a release anterior; se a release trouxe migrations, a volta rest
 
 ### Antes de publicar a saída do modelo local (ADR 0062)
 
-Uma vez só, **antes** de a versão sem o modelo local chegar à `main` (o pipeline publica sozinho):
-
-1. No aplicativo do 1Password, confira que `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT` existem, com valor, no Environment de
-   produção antigo e, se já o criou, em `worker_prod` (o roteiro inteiro está em
-   [troca para um segredo por serviço](./troca-segredos-por-servico.md#antes-de-publicar)). Sem a chave o app sobe, mas todo
-   turno vai ao agente geral e o conteúdo de fora não chega ao agente. Não imprima os valores.
-2. Depois que a versão nova estiver no ar, apague as variáveis antigas listadas em "Passo do dono" da
-   [ADR 0062](../adr/0062-sanitizador-e-modelo-barato-na-nuvem.md#passo-do-dono). Elas não têm mais efeito.
+`FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT` precisam existir, com valor, em `worker_prod`
+e ter sido enviados antes da publicação ([troca para um segredo por serviço](./troca-segredos-por-servico.md#antes-de-publicar)).
+Sem a chave o app sobe, mas todo turno vai ao agente geral e o conteúdo de fora não chega ao agente.
 
 Antes de atualizar, execute o backup do passo 20, copie-o para fora e confira
 as migrations do commit novo. **Não aplique migrations que removem/renomeiam
@@ -1397,14 +1392,11 @@ Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 
 ### Primeira publicação com a identidade do worker (#469, ADR 0069)
 
 Tudo vai na mesma versão do deploy, sem versão intermediária (decisão do dono na #431, mantida na ADR 0070): o que o auth assina
-entra e os segredos combinados à mão saem juntos. **A identidade do worker em si não pede valor novo no 1Password**: a
-credencial do worker é criada pelo próprio Kubernetes a partir da ServiceAccount `braid-worker`, e a do auth é só para ler o JWKS
-público do cluster. **A release como um todo pede dois:** os computadores das pessoas exigem `AGENT_BOX_MASTER_SECRET` e
-`BOX_CONTROLLER_TOKEN`, de 32 caracteres ou mais, no Environment de produção antes de publicar (e o mestre precisa ser diferente
-do `AGENT_RUN_TOKEN_SECRET`); a lista e a conferência estão em
-[Antes de publicar](./troca-segredos-por-servico.md#antes-de-publicar). Os demais segredos antigos (`AGENT_RUN_TOKEN_SECRET`, etc.)
-ficam guardados no 1Password até o dono apagá-los, depois de a release estar estável (#470, ADR 0070, seção "Saem os segredos
-antigos" abaixo).
+entra e os segredos combinados à mão saem juntos. A identidade do worker não pede valor novo no 1Password: a credencial do
+worker é criada pelo próprio Kubernetes a partir da ServiceAccount `braid-worker`, e a do auth é só para ler o JWKS público do
+cluster. Os computadores das pessoas também não pedem segredo. O que a release pede são os Secrets por serviço, enviados antes
+([Antes de publicar](./troca-segredos-por-servico.md#antes-de-publicar)). Os segredos antigos ficam no Environment antigo até a
+release estar estável.
 
 **Esta release não volta com `rollout undo` nem com `braid-deploy <sha anterior>`.** Ela migra `app.db`, `agents.db` e o
 `auth.sqlite`, e a imagem anterior recusa um banco que uma release mais nova migrou. Voltar é restaurar os três bancos

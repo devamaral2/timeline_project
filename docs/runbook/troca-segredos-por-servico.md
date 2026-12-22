@@ -2,26 +2,26 @@
 
 Sai o caminho antigo (um token de produção no servidor que abre um Environment inteiro) e entra o novo: um Environment por
 serviço, um Secret por serviço e o 1Password lido só nos seus computadores ([ADR 0059](../adr/0059-um-secret-por-servico-enviado-do-computador-do-dono.md)).
+É **uma publicação só**, a do #419: ela já não tem o caminho antigo, então os Secrets precisam estar no cluster **antes** dela.
 
 Regras de todo o roteiro:
 
 - siga em ordem, e só avance com a conferência do passo certa;
 - um valor só é digitado ou copiado **dentro do aplicativo do 1Password** ou num arquivo seu, pelo editor. Nenhum comando
   recebe um valor, e nenhuma conferência mostra um: só nomes;
-- **não apague nem altere variável nos Environments antigos antes do passo 5.** É deles que se volta atrás. Vale também
+- **não apague nem altere variável nos Environments antigos antes do passo 6.** É deles que se volta atrás. Vale também
   para o que o runbook de outra spec mandar apagar no 1Password;
-- **prazo:** a publicação do passo 2.1 precisa acontecer antes de **20/01/2027**, quando o 1Password remove a leitura que a
-  versão hoje no ar usa (#450). Depois dessa data não há volta para uma release anterior ao #450: ela não lê mais o
-  Environment.
+- **prazo:** a publicação precisa acontecer antes de **20/01/2027**, quando o 1Password remove a leitura que a versão hoje
+  no ar usa (#450). Depois dessa data não há volta para uma release anterior ao #450: ela não lê mais o Environment.
 
-| Passo | Onde | Precisa do código no ar |
+| Passo | Onde | Precisa do #419 no ar |
 | --- | --- | --- |
 | 1. Criar os Environments e os acessos | aplicativo do 1Password | não |
-| 2. Publicar, enviar os segredos e conferir | seu computador e servidor | uma publicação **com** o #460 e **sem** o #461 |
-| 3. Desenvolvimento em `auth_dev` e `worker_dev` | seu computador | na sua cópia principal |
-| 4. Transcritor e pipeline com acesso próprio | computador de casa | na sua cópia principal |
-| **Ponto de merge do #461** | GitHub | — |
-| 5. Revogar o acesso antigo e apagar o Environment antigo | 1Password, servidor e computadores | a publicação com o #461 |
+| 2. Preparar, publicar e conferir | seu computador e servidor | é a publicação |
+| 3. Cada pessoa salva as próprias chaves | tela do Vault | sim |
+| 4. Desenvolvimento em `auth_dev` e `worker_dev` | seu computador | na sua cópia principal |
+| 5. Transcritor e pipeline com acesso próprio | computador de casa | na sua cópia principal |
+| 6. Depois de estável: revogar o acesso antigo e apagar o Environment antigo | 1Password, servidor e computadores | sim |
 
 ## 1. Criar e preencher os Environments novos
 
@@ -44,17 +44,17 @@ ocultos. A conferência que vale é a dos passos seguintes: o envio e o carregad
 
 **Voltar atrás:** apague os Environments e as Service Accounts novos. Nada os lê ainda.
 
-## 2. Publicar, enviar os segredos e conferir cada serviço
+## 2. Preparar, publicar e conferir
 
 ### O que vai nessa versão
 
-- **Com o #460.** O deploy faz um backup com o script do commit que está publicando, antes de aplicar os manifests: com o
-  #460, esse pacote já sai sem segredos.
-- **Sem o #461.**
-- **O #470 vai junto com o #419**, como você decidiu na #431. A ordem de aplicação dentro da versão está no runbook dele.
-- **O #487 pede escolha sua.** Cada pessoa precisa salvar as próprias chaves no Vault antes dele, e o Vault chega nesta
-  versão. Se o #487 for junto, ninguém consegue salvar antes: o que usa a chave da pessoa fica parado até ela salvar, depois
-  do passo 2.4. Para não parar, publique o #487 numa versão posterior a este passo.
+- Tudo das specs #430 a #436 numa versão só. Não há convivência entre o jeito antigo e o novo.
+- O deploy faz um backup com o script do commit que está publicando, antes de aplicar os manifests, e esse pacote já sai sem
+  segredos.
+- **Há alguns segundos de 401:** a API nova só aceita pedido assinado pelo auth novo, e os dois reiniciam juntos
+  ([ADR 0070](../adr/0070-saem-os-segredos-combinados.md)).
+- **O que usa a chave de cada pessoa para até ela salvar a dela** (passo 3). O chat ainda tem o uso grátis, com limite. As
+  contas do Composio precisam ser religadas.
 
 ### Antes de publicar
 
@@ -64,36 +64,10 @@ Juntar o #419 na `main` já publica ([pipeline local](./pipeline-local.md)): fa�
   `AUTH_WEB_APP_URL`, `API_SERVICE_URL`, `NODE_ENV`, `BACKEND_URL` e `AUTH_SERVICE_URL`. A versão nova não os lê de lá, mas
   uma versão anterior à separação dos segredos (#451) só sobe com eles. Falta algum, acrescente-o no aplicativo.
 - No servidor continuam `/opt/braid/private/onepassword-token` e o `OP_ENVIRONMENT_ID` no `/opt/braid/env.sh`.
-- No Environment de produção **antigo**, confira que existem `AGENT_BOX_MASTER_SECRET` e `BOX_CONTROLLER_TOKEN`. São **novos e
-  obrigatórios** nesta versão, por causa dos computadores das pessoas ([primeira publicação](./agent-box.md#first-publication)):
-  - **os dois com 32 caracteres ou mais**; gere cada um no próprio aplicativo (o gerador de senhas, ou `openssl rand -hex 32`,
-    64 caracteres) e **o mestre tem de ser diferente do `AGENT_RUN_TOKEN_SECRET`**. Valor curto derruba a subida, e não só os
-    computadores: um `BOX_CONTROLLER_TOKEN` com menos de 32 caracteres impede o **auth** de subir (ninguém entra), e um mestre
-    com menos de 32, ou igual ao `AGENT_RUN_TOKEN_SECRET`, impede o container `worker` (e o controlador) de subir;
-  - sem os dois (ausentes, não curtos), o controlador dos computadores não sobe (o deploy avisa e segue) e ninguém tem
-    computador; o auth guarda os pedidos até ele existir;
-  - **confira**, no servidor, com o token de **produção** (só nomes). O par `OP_SERVICE_ACCOUNT_TOKEN`/`OP_ENVIRONMENT_ID` do
-    arquivo da sessão do seu computador é o do Environment de desenvolvimento antigo: não prova nada sobre a produção. O
-    comando é o de [validar o ambiente de produção](./onepassword.md#ambiente-de-produção-caminho-antigo), com o escopo que
-    exige os dois nomes (é o mesmo que o runbook do 1Password manda rodar no servidor, na cópia `/opt/braid/src`, com o Node e as
-    dependências instalados):
-
-    ```bash
-    cd /opt/braid/src
-    OP_SERVICE_ACCOUNT_TOKEN="$(sudo cat /opt/braid/private/onepassword-token)" \
-      OP_ENVIRONMENT_ID="$OP_ENVIRONMENT_ID" \
-      ONEPASSWORD_SCOPE=box-controller-runtime node scripts/onepassword/check.mjs
-    ```
-
-    (é o `pnpm secrets:check` com o escopo `box-controller-runtime`; no seu computador só vale se o seu par for o de produção).
-    O esperado é `faltam: nenhuma` e `acesso confirmado`. Essa conferência só vê **se o nome existe e não está vazio**: o
-    tamanho (32 ou mais) e a diferença do `AGENT_RUN_TOKEN_SECRET` você confere no aplicativo, com os valores ocultos. Quem
-    aplica o tamanho é a subida do auth, do controlador e do worker.
-  - Os dois saem do ambiente só no #470 (ponto de merge do #461).
-- No Environment de produção **antigo**, confira que `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT` existem, com
-  valor (os mesmos de `worker_prod`, sem imprimir): até o 2.3 é de lá que o worker os lê, e a roteadora e a conferência de conteúdo dependem
-  deles. Depois que a versão estiver no ar, apague as variáveis do modelo local listadas no
-  [passo do dono da ADR 0062](../adr/0062-sanitizador-e-modelo-barato-na-nuvem.md#passo-do-dono).
+- A sua conta tem o papel `admin`: quem edita skills e agentes passa a ser quem o tem, e sem o papel as telas de
+  configuração do agente respondem 403.
+- **A chave pública do vault** está no manifesto, na própria branch do #419: passo 3 de
+  [o par de chaves do vault](./onepassword.md#o-par-de-chaves-do-vault) (`VAULT_PUBLIC_KEY`). A pública pode ir no repositório.
 - No seu computador: 1Password CLI **2.42.0 ou mais nova** (`op --version`) com a integração do aplicativo ligada, e
   `BRAID_VPS_ADMIN_HOST` no `.env.local` ([detalhes](./onepassword.md#um-secret-por-serviço-pnpm-secretspush)).
 - No servidor, anote o commit no ar, as migrations que a versão traz e a revisão de cada Deployment. É o que a volta usa. O
@@ -112,14 +86,33 @@ Juntar o #419 na `main` já publica ([pipeline local](./pipeline-local.md)): fa�
 
   Se o `fetch` recusar o SHA, use `git fetch origin pull/<número do PR>/head`, que também sobrevive à branch apagada.
 
+**Envie os segredos**, numa cópia da branch do #419 (a `main` ainda não tem o comando), e aprove no aplicativo:
+
+```bash
+pnpm secrets:push auth
+pnpm secrets:push worker
+```
+
+A release que está no ar não lê nenhum dos dois Secrets, então enviar antes não muda o comportamento dela. O `auth` mostra
+`AUTH_KEY_ENCRYPTION_KEY: novo` e `auth pronto`. O `worker` lista as cinco variáveis, mostra `api pronto` e **termina com
+`worker não ficou pronto`**: o pod da release no ar não tem o container `worker`. Os valores já ficaram no cluster, e o
+passo 2.2 repete o envio. No servidor, confira que os dois existem e que a cifra está ativa:
+
+```bash
+kubectl -n braid get secret auth-secrets worker-secrets
+sudo k3s secrets-encrypt status   # Encryption Status: Enabled
+```
+
+Web e MCP não têm segredo próprio: não há o que enviar.
+
 ### 2.1 Publicar
 
-**Faça:** junte o #419 na `main` (publicar é uma autorização sua). O `onepassword-loader` continua valendo. Faça os passos
-2.2 e 2.3 em seguida: até o 2.3, o worker só tem a `FREE_MODEL_API_KEY` se ela estiver no Environment antigo, e sem ela o
-conteúdo de fora (web, MCPs externos, navegador, arquivos do computador e Gmail) não chega ao agente.
+**Faça:** junte o #419 na `main` (publicar é uma autorização sua).
 
-**Confira:** `kubectl -n braid get pods` sem reinícios, login e uma tarefa nova. A cópia do backup instalada no servidor não
-se atualiza sozinha; reinstale-a, faça um backup e guarde esse pacote sem segredos fora do servidor:
+**Confira:** `kubectl -n braid get pods` sem reinícios, login e uma tarefa nova. Se um container ficar em
+`CreateContainerConfigError`, falta o Secret dele: rode o `secrets:push` do serviço que o deploy indicar. A cópia do backup
+instalada no servidor não se atualiza sozinha; reinstale-a, faça um backup e guarde esse pacote sem segredos fora do
+servidor:
 
 ```bash
 sudo install -m 0750 -o root -g root /opt/braid/src/ops/production/backup.sh /opt/braid/bin/backup.sh
@@ -168,90 +161,54 @@ acima no Environment antigo, do arquivo do token e do `OP_ENVIRONMENT_ID`. A pas
 (`/data/agent-files`) não é mexida pela volta. A troca dos bancos foi testada com `kubectl` de mentira e ensaiada em contêineres
 descartáveis, **não num cluster**.
 
-### 2.2 Auth
+### 2.2 Conferir cada serviço
 
-**Faça**, no seu computador, e aprove no aplicativo:
+**Faça**, no seu computador:
 
 ```bash
-pnpm secrets:push auth
+pnpm secrets:push auth     # igual, e Nada mudou
+pnpm secrets:push worker   # igual, reinicia o que ficou pendente: worker pronto
 ```
 
-**Confira:**
-
-- a saída mostra `AUTH_KEY_ENCRYPTION_KEY: novo` e `auth pronto`; rodando de novo, `igual` e `Nada mudou`;
-- no servidor, `sudo k3s secrets-encrypt status` diz `Encryption Status: Enabled`;
-- no servidor, o nome está no container (a resposta é só `presente`):
-
-  ```bash
-  kubectl -n braid exec deploy/auth -- sh -c 'test -n "$AUTH_KEY_ENCRYPTION_KEY" && echo presente || echo ausente'
-  ```
-
-- o login funciona. Se o auth não voltar, ou o login falhar, o valor não é o mesmo: volte atrás.
-
-**Voltar atrás**, no servidor (**só enquanto o #461 não estiver no ar**: o serviço volta a ler o Environment antigo; depois dele, apagar o Secret derruba o serviço):
+**Confira**, no servidor (a resposta é só `presente` ou `ausente`):
 
 ```bash
-kubectl -n braid delete secret auth-secrets && kubectl -n braid rollout restart deployment/auth
-```
-
-### 2.3 Worker e API
-
-**Faça:**
-
-```bash
-pnpm secrets:push worker
-```
-
-**Confira:** a saída lista as quatro variáveis e a cópia da API, só com nomes, e `worker pronto` e `api pronto`. No servidor,
-a chave do vault está no worker e **não** está na API:
-
-```bash
+kubectl -n braid exec deploy/auth -- sh -c 'test -n "$AUTH_KEY_ENCRYPTION_KEY" && echo presente || echo ausente'
 kubectl -n braid exec deploy/api -c worker -- sh -c 'test -n "$VAULT_PRIVATE_KEY" && echo presente || echo ausente'
 kubectl -n braid exec deploy/api -c api -- sh -c 'test -n "$VAULT_PRIVATE_KEY" && echo presente || echo ausente'
 kubectl -n braid exec deploy/api -c api -- sh -c 'test -n "$FREE_MODEL" && echo presente || echo ausente'
-```
-
-Esperado, nesta ordem: `presente`, `ausente`, `presente`. Mande uma mensagem no chat e veja a resposta.
-
-**Voltar atrás**, no servidor (também só antes do #461):
-
-```bash
-kubectl -n braid delete secret worker-secrets && kubectl -n braid exec deploy/api -c worker -- sh -c 'kill 1'
-kubectl -n braid delete configmap api-config && kubectl -n braid exec deploy/api -c api -- sh -c 'kill 1'
-```
-
-### 2.4 A chave pública do vault
-
-**Faça** o passo 3 de [o par de chaves do vault](./onepassword.md#o-par-de-chaves-do-vault): a pública em
-`VAULT_PUBLIC_KEY` no manifesto, num PR, e publique.
-
-**Confira**, no servidor, que os pods ficam prontos e que a API recebeu a pública (a resposta é só `presente`):
-
-```bash
-kubectl -n braid rollout status deployment/api --timeout=300s
 kubectl -n braid exec deploy/api -c api -- sh -c 'test -n "$VAULT_PUBLIC_KEY" && echo presente || echo ausente'
 ```
 
-Quando a tela do Vault existir (#473), salve nela uma chave e veja-a passar a conferida: é o que prova o par inteiro.
+Esperado, nesta ordem: `presente`, `presente`, `ausente`, `presente`, `presente`. Mande uma mensagem no chat e veja a
+resposta. Se o auth não voltar, ou o login falhar, a `AUTH_KEY_ENCRYPTION_KEY` de `auth_prod` não é a mesma do Environment
+antigo: corrija no aplicativo e envie de novo.
 
-**Voltar atrás:** volte `VAULT_PUBLIC_KEY` a vazia e publique: o vault diz que não está pronto e nada é gravado.
+Trocar o par do vault mais tarde é outro roteiro, com ordem própria: [trocar o par do vault](./onepassword.md#trocar-o-par-do-vault).
 
-Trocar esse par mais tarde é outro roteiro, com ordem própria: [trocar o par do vault](./onepassword.md#trocar-o-par-do-vault).
+## 3. Cada pessoa salva as próprias chaves
 
-Web e MCP não têm segredo próprio: não há o que enviar.
+**Faça:** cada pessoa salva na tela do Vault as chaves dos provedores e serviços que usa, e religa as contas do Composio no
+projeto dela. As contas do projeto antigo não vêm junto; apagá-las, e a chave antiga, é passo seu.
 
-## 3. Passar o desenvolvimento para `auth_dev` e `worker_dev`
+**Confira:** cada chave salva passa a conferida (é também o que prova o par do vault inteiro).
+
+**Voltar atrás:** apague a chave na tela do Vault.
+
+## 4. Passar o desenvolvimento para `auth_dev` e `worker_dev`
 
 **Faça:** ponha os quatro pares (`AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID`,
-`WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID`) no arquivo da sessão, pelo editor, ao lado do par antigo
-([onepassword.md](./onepassword.md#criar-os-dois-environments-e-os-dois-acessos), passos 4 e 5).
+`WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID`) no arquivo da sessão, pelo editor
+([onepassword.md](./onepassword.md#criar-os-dois-environments-e-os-dois-acessos), passos 4 e 5). Pode deixar pronto antes da
+publicação: a versão antiga não os lê. Se quiser o Claude Code local, crie uma chave de acesso na tela "Chaves de acesso" e
+ponha-a em `BRAID_OWNER_ACCESS_KEY` no `.env.local`.
 
 **Confira:** num terminal novo, `pnpm secrets:check` mostra `faltam: nenhuma` para `auth_dev` e para `worker_dev`, sem o aviso
 de par não definido. Numa worktree nova, o app sobe e o `admin@admin.com` entra.
 
-**Voltar atrás:** tire as quatro variáveis novas do arquivo e abra um terminal novo. O par antigo volta a valer, até o #461 entrar: depois dele nada o aceita, e é o par novo que falta que a mensagem aponta.
+**Se faltar:** a versão nova só lê o par novo, e a mensagem aponta o que falta.
 
-## 4. Passar o transcritor e o pipeline para os acessos próprios
+## 5. Passar o transcritor e o pipeline para os acessos próprios
 
 **Faça**, no computador de casa, o que está em [README do transcritor, passo 4](../../apps/transcriber/README.md) e em
 [relato do deploy](./pipeline-local.md#relato-do-deploy-ao-braid): cada um com o seu `op.env` em `chmod 600`
@@ -270,35 +227,14 @@ journalctl --user -u braid-transcriber --since "5 minutes ago"
 O log não pode dizer `usando o Environment antigo`. Peça uma transcrição em produção e veja o próximo deploy aparecer em
 Execuções.
 
-**Voltar atrás:** apague o `op.env` do serviço e reinicie-o. Enquanto o #461 não entrar, ele volta a usar o par antigo da
-sessão.
+**Voltar atrás:** corrija o `op.env` do serviço e reinicie-o.
 
-## Ponto de merge do #461
+## 6. Depois de estável: revogar o acesso antigo e apagar o Environment antigo
 
-O último ticket desta spec (#461) remove o caminho antigo: os Secrets passam a ser obrigatórios. **Publicado antes de os
-passos 1 a 4 estarem conferidos, ele derruba a produção.** Merge só com tudo isto:
+Confira login, chat, uma transcrição e um deploy antes de começar. Faça em duas partes, com alguns dias entre elas: enquanto
+o passo 6.1 não for feito, ainda dá para voltar à release anterior.
 
-- [ ] passos 1 a 4 feitos e conferidos, em produção e no computador de casa;
-- [ ] da spec #431: o #470 no ar (saem `AUTH_INTERNAL_SERVICE_KEY`, o segredo do token de execução, o mestre dos
-  computadores, o token do controlador e o `MCP_TOKEN`; o dono da máquina deixa de ser um id: é o usuário da chave de acesso que o `.env.local` guarda, ADR 0070);
-- [ ] da spec #432: o #458 no ar (o modelo local sai de vez, com o que ele pedia, ADR 0062);
-- [ ] da spec #434: o #487 no ar (nenhuma chave de provedor ou de serviço vem mais do ambiente), com cada pessoa já com as
-  próprias chaves salvas no vault e as contas do Composio religadas;
-- [ ] da spec #435: o par do vault em produção (passos 2.3 e 2.4) e o #476 no ar (o `COMPOSIO_API_KEY` sai do ambiente),
-  com cada pessoa já com a própria chave do Composio no Vault e as contas religadas no projeto dela (as contas do projeto antigo
-  não vêm junto; apagá-las, e a chave antiga, é passo do dono);
-- [ ] a sua conta tem o papel `admin`: quem edita skills e agentes passa a ser quem o tem (a variável `AGENT_CONFIG_OWNER_USER_ID` sai no #461), e sem o papel as telas de configuração do agente respondem 403;
-- [ ] no PR do #461, a sua confirmação de que a troca foi feita.
-
-Enquanto aquelas specs não entrarem, as variáveis delas continuam só no Environment antigo. O #461 é sempre uma **segunda
-publicação**, depois da do passo 2: numa versão só, não há como conferir cada serviço antes nem voltar ao caminho antigo.
-
-## 5. Depois do #461: revogar o acesso antigo e apagar o Environment antigo
-
-Publique o #461 e confira login, chat, uma transcrição e um deploy antes de começar. Faça em duas partes, com alguns dias
-entre elas.
-
-### 5.1 Revogar
+### 6.1 Revogar
 
 **Faça:**
 
@@ -311,7 +247,7 @@ entre elas.
    rm /opt/braid/private/onepassword-token
    ```
 
-3. O PostgreSQL antigo saiu do deploy e do backup (#461). Se o cluster ainda tiver o `postgres` (StatefulSet, Service e volume) ou o
+3. O PostgreSQL antigo saiu do deploy e do backup. Se o cluster ainda tiver o `postgres` (StatefulSet, Service e volume) ou o
    Secret `postgres-env`, confira que nada os usa e remova-os: `kubectl -n braid delete secret postgres-env` e o resto, com o
    cuidado de guardar antes um `pg_dump` se quiser o banco. O repositório não os apaga.
 4. Tire `OP_ENVIRONMENT_ID` do `/opt/braid/env.sh`, e o par antigo (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`) do
@@ -320,17 +256,17 @@ entre elas.
 **Confira:** `kubectl -n braid get secrets` não lista `onepassword-loader`; depois de um reinício do servidor os pods voltam
 sozinhos; `pnpm secrets:check` num terminal novo, `pnpm secrets:push` e os dois serviços de casa funcionam.
 
-**Voltar atrás:** crie uma Service Account nova para o Environment antigo, que ainda existe, e, numa versão anterior ao #461,
+**Voltar atrás:** crie uma Service Account nova para o Environment antigo, que ainda existe, e, numa versão anterior ao #419,
 recrie o Secret `onepassword-loader` como o `onepassword.md` daquele commit descreve (o caminho antigo não está mais neste
 runbook).
 
-### 5.2 Apagar
+### 6.2 Apagar
 
 **Faça:** no aplicativo, apague os Environments antigos.
 
-**Confira:** a lista de Environments tem só os seis; rode de novo as conferências de 5.1.
+**Confira:** a lista de Environments tem só os seis; rode de novo as conferências de 6.1.
 
-**Voltar atrás:** **não há.** O Environment apagado não volta, e uma versão anterior ao #461 não sobe sem os valores dele.
+**Voltar atrás:** **não há.** O Environment apagado não volta, e uma versão anterior ao #419 não sobe sem os valores dele.
 
 **Os pacotes de backup antigos** (feitos pelo `backup.sh` anterior ao #460) continuam levando o token antigo, a chave do
 repositório, as senhas geradas e a passphrase. Um pacote antigo feito depois de um `pnpm secrets:push` leva também
