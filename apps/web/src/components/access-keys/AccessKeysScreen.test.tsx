@@ -92,7 +92,8 @@ test("ao criar, mostra a chave uma vez, com aviso, leva o foco a ela e a copia c
   const panel = await createKey();
 
   expect(client.createAccessKey).toHaveBeenCalledWith({ name: "agente novo" });
-  expect(within(panel).getByRole("button", { name: "Copiar chave" })).toHaveFocus();
+  // O foco vem de um efeito, depois de o painel aparecer: com a maquina ocupada ele ainda nao rodou.
+  await waitFor(() => expect(within(panel).getByRole("button", { name: "Copiar chave" })).toHaveFocus());
   expect(within(panel).getByRole("button", { name: "Copiar chave" })).toHaveAccessibleDescription("Copie agora: esta chave não será mostrada de novo.");
   expect(within(panel).getByRole("textbox", { name: "Chave nova" })).toHaveValue(SECRET);
   expect(panel).toHaveTextContent("Copie agora: esta chave não será mostrada de novo.");
