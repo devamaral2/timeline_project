@@ -5,8 +5,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { DETECTORS } from "./detectors";
-import { maskSensitiveData, SANITIZER_MAX_CHARS, sanitize } from "./index";
-import { viewOf } from "./view";
+import { maskSensitiveData, SANITIZER_MAX_CHARS, sanitize, stripHiddenText } from "./index";
+import { viewOf, viewsOf } from "./view";
 
 /**
  * Folgado: a maquina e dividida e a suite roda em paralelo. O pior padrao custa perto de 110 ms sozinho e quatro vezes isso
@@ -69,6 +69,31 @@ const HOSTILE: Record<string, readonly string[]> = {
 };
 for (const id of Object.keys(HOSTILE)) if (HOSTILE[`${id}_any`] === undefined && DETECTORS.some((item) => item.id === `${id}_any`)) HOSTILE[`${id}_any`] = HOSTILE[id] as string[];
 
+/** As camadas que esvaziam ou leem o texto antes dos padroes: terminal, escapes de JSON, invisiveis, acentos e etiquetas. */
+const LAYERS: readonly string[] = [
+  fill("\u001b["),
+  fill("\u001b[1;"),
+  fill("\u001b[;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;"),
+  fill("\u001b]0;"),
+  fill("\u001b]"),
+  fill("\u001b"),
+  fill("\u001b[0m", "sk-"),
+  fill("\\u"),
+  fill("\\u00"),
+  fill("\\ud800"),
+  fill("\\ud83d\\ude00"),
+  fill("\\\\"),
+  fill('\\"'),
+  fill("\\u0073k-"),
+  fill("\\", "a"),
+  fill("\\n\u200b"),
+  fill("\u202e\u2066\u2061"),
+  fill("\u{e0041}"),
+  fill("🏴\u{e0067}\u{e0062}"),
+  fill("\ufeff"),
+  fill("\u0007"),
+];
+
 const elapsed = (run: () => unknown) => {
   const started = performance.now();
   run();
@@ -83,18 +108,34 @@ describe("entradas hostis no tamanho maximo", () => {
   it.each(DETECTORS.map((detector) => [detector.id, detector] as const))("%s responde dentro do teto", (id, detector) => {
     for (const [index, input] of (HOSTILE[id] ?? []).entries()) {
       expect(input.length).toBe(SANITIZER_MAX_CHARS);
-      const view = viewOf(input).text;
-      expect(elapsed(() => detector.find(view)), `${id}, entrada ${index}: ${input.slice(0, 40)}`).toBeLessThan(CEILING_MS);
+      for (const view of viewsOf(input)) {
+        expect(elapsed(() => detector.find(view.text)), `${id}, entrada ${index}: ${input.slice(0, 40)}`).toBeLessThan(CEILING_MS);
+      }
     }
   }, 60_000);
 
   it("o texto inteiro, com todos os padroes juntos, tambem responde", () => {
-    const inputs = [...new Set(Object.values(HOSTILE).flat()), fill("\u200b"), fill("é\u200b"), fill("é".normalize("NFD")), fill("\u0301", "a")];
+    const inputs = [...new Set(Object.values(HOSTILE).flat()), ...LAYERS, fill("\u200b"), fill("é\u200b"), fill("é".normalize("NFD")), fill("\u0301", "a")];
     for (const [index, input] of inputs.entries()) {
       expect(elapsed(() => sanitize(input)), `sanitize, entrada ${index}: ${input.slice(0, 40)}`).toBeLessThan(CEILING_MS * 4);
       expect(elapsed(() => maskSensitiveData(input)), `mascara, entrada ${index}: ${input.slice(0, 40)}`).toBeLessThan(CEILING_MS * 4);
     }
   }, 120_000);
+});
+
+describe("as camadas de texto no tamanho maximo", () => {
+  it.each(LAYERS.map((input, index) => [index, input] as const))("a entrada %i responde dentro do teto, em todas as vistas", (index, input) => {
+    expect(input.length).toBe(SANITIZER_MAX_CHARS);
+    expect(elapsed(() => viewsOf(input)), `vistas, entrada ${index}`).toBeLessThan(CEILING_MS);
+    expect(elapsed(() => stripHiddenText(input)), `strip, entrada ${index}`).toBeLessThan(CEILING_MS);
+  });
+
+  it("os varios fechos de uma sequencia de terminal nao custam quadrado", () => {
+    // Cada ESC abre uma procura que para no proximo ESC: dezenas de milhares de aberturas sem fim continuam lineares.
+    const opens = "\u001b]0;a".repeat(SANITIZER_MAX_CHARS / 5);
+    expect(elapsed(() => stripHiddenText(opens))).toBeLessThan(CEILING_MS);
+    expect(elapsed(() => viewsOf(opens))).toBeLessThan(CEILING_MS);
+  });
 });
 
 describe("tamanho maximo", () => {
