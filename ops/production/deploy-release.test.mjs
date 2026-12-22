@@ -68,10 +68,18 @@ describe("deploy-release.sh com stubs", () => {
     internalStatus = "404",
     workerToken = "OK",
     authUser = "user-1",
+    worker = "existe",
+    workerPodsLeft = 0,
   }) => {
     write(join(root, "api-port-auth"), apiPort.auth ?? "ABERTA");
     write(join(root, "api-port-web"), apiPort.web ?? "FECHADA");
     write(join(root, "api-port-mcp"), apiPort.mcp ?? "FECHADA");
+    write(join(root, "api-port-worker"), apiPort.worker ?? "FECHADA");
+    // `worker`: o Deployment do worker ja existe no cluster ("existe") ou e a primeira release dele ("ausente").
+    // `workerPodsLeft`: quantas consultas ainda veem um pod do worker depois do `scale ... --replicas=0` ("sempre": nunca sai).
+    if (worker === "existe") write(join(root, "running-worker"), "x");
+    else rmSync(join(root, "running-worker"), { force: true });
+    write(join(root, "worker-pods-left"), String(workerPodsLeft));
     write(join(root, "api-host"), apiHost);
     write(join(root, "stuck"), stuck ?? "");
     write(join(root, "statuses"), statuses);
@@ -99,7 +107,7 @@ describe("deploy-release.sh com stubs", () => {
     const run = spawnSync("bash", [join(root, "deploy.sh"), target], {
       cwd: root,
       encoding: "utf8",
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, STUB_ROOT: root, API_PORT_RETRY_DELAY: "0" },
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, STUB_ROOT: root, API_PORT_RETRY_DELAY: "0", WORKER_STOP_RETRY_DELAY: "0", WORKER_STOP_ATTEMPTS: "5" },
     });
     if (run.status !== 0) throw Object.assign(new Error(`deploy saiu com ${run.status}: ${run.stderr}`), { stderr: run.stderr });
     const calls = readFileSync(join(root, "calls.log"), "utf8").split("\n").filter(Boolean);
@@ -170,6 +178,14 @@ ${log}
 if [[ "$*" == *"-n braid-boxes get deployments"* ]]; then
   [[ "$(cat "$STUB_ROOT/computers")" == FALHA ]] && exit 1
   cat "$STUB_ROOT/computers"
+elif [[ "$*" == "-n braid get deployment worker --ignore-not-found -o name" ]]; then
+  [[ -f "$STUB_ROOT/running-worker" ]] && echo deployment.apps/worker
+elif [[ "$*" == "-n braid get pods -l app=worker -o name" ]]; then
+  left=$(cat "$STUB_ROOT/worker-pods-left")
+  if [[ "$left" == erro ]]; then exit 1
+  elif [[ "$left" == sempre ]]; then echo pod/worker-x
+  elif [[ "$left" -gt 0 ]]; then echo pod/worker-x; echo $((left - 1)) > "$STUB_ROOT/worker-pods-left"
+  fi
 elif [[ "$*" == *"get deployment"* ]]; then
   # A imagem do computador nao tem Deployment proprio: e a variavel que o controlador manda aos computadores.
   svc=$5; [[ "$*" == *AGENT_BOX_IMAGE* ]] && svc=agent-box
@@ -182,7 +198,7 @@ if [[ "$*" == *"rollout status deployment/box-controller"* && -s "$STUB_ROOT/con
 if [[ "$*" == *"get pods -l app=box-controller"*terminated.message* ]]; then cat "$STUB_ROOT/controller-termination"; fi
 if [[ "$*" == *"rollout status deployment/"* && "$*" == *"deployment/$(cat "$STUB_ROOT/stuck") "* ]]; then exit 1; fi
 if [[ "$*" == *"exec deploy/auth"* && "$*" == *"ORDER BY created_at"* ]]; then cat "$STUB_ROOT/auth-user"; fi
-if [[ "$*" == *"exec deploy/api -c worker"* ]]; then cat "$STUB_ROOT/worker-token"; [[ "$(cat "$STUB_ROOT/worker-token")" == "OK" ]]; fi
+if [[ "$*" == *"exec deploy/worker"* && "$*" != *"node:net"* ]]; then cat "$STUB_ROOT/worker-token"; [[ "$(cat "$STUB_ROOT/worker-token")" == "OK" ]]; fi
 if [[ "$*" == *"get pods -l app="*"jsonpath"* && "$*" != *terminated.message* ]]; then echo pod-x; fi
 if [[ "$*" == *"get pod pod-x"*".ready}"* ]]; then cat "$STUB_ROOT/statuses"; fi
 if [[ "$*" == *"get pod pod-x"*"waiting.message"* && "$*" != *".ready}"* ]]; then cat "$STUB_ROOT/waiting"; fi
@@ -235,7 +251,7 @@ exit 0
     assert.deepEqual(refs, {
       "api/migrate": [],
       "api/api": [own("configMapRef", "api-config")],
-      "api/worker": [own("secretRef", "worker-secrets")],
+      "worker/worker": [own("secretRef", "worker-secrets")],
       "web/web": [],
       "auth/auth": [own("secretRef", "auth-secrets")],
       "mcp/mcp": [],
@@ -253,7 +269,7 @@ exit 0
     assert.doesNotMatch(rendered["api/api"].raw, /VAULT_PUBLIC_KEY, value: /);
     assert.ok(rendered["api/api"].envFrom.some((ref) => ref.name === "api-config"));
     for (const [name, { raw, envFrom }] of Object.entries(rendered)) {
-      if (name === "api/worker") continue;
+      if (name === "worker/worker") continue;
       assert.doesNotMatch(raw, /VAULT_PRIVATE_KEY/, name);
       assert.ok(!envFrom.some((ref) => ref.name === "worker-secrets"), name);
     }
@@ -263,17 +279,18 @@ exit 0
     const result = deploy({ target: docsChange, running: webChange });
     const rendered = containersOfText(`${result.manifest}\n---\n${result.boxes}`);
     for (const [name, { raw, envFrom }] of Object.entries(rendered)) {
-      if (name === "api/worker") continue;
+      if (name === "worker/worker") continue;
       assert.doesNotMatch(raw, /FREE_MODEL_API_KEY/, name);
       assert.ok(!envFrom.some((ref) => ref.name === "worker-secrets"), name);
     }
-    assert.ok(rendered["api/worker"].envFrom.some((ref) => ref.name === "worker-secrets"));
+    assert.ok(rendered["worker/worker"].envFrom.some((ref) => ref.name === "worker-secrets"));
   });
 
-  test("o passo de migrations, a API e o worker saem com a mesma imagem", () => {
+  test("o passo de migrations, a API e o worker saem com a mesma imagem, em dois Deployments", () => {
     const { manifest } = deploy({ target: docsChange, running: webChange, force: "api" });
     const tags = [...manifest.matchAll(/image: braid-api:(\S+)/g)].map((match) => match[1]);
     assert.deepEqual(tags, [docsChange, docsChange, docsChange]);
+    assert.deepEqual(Object.keys(containersOfText(manifest)).filter((name) => /^(api|worker)\//.test(name)), ["api/migrate", "api/api", "worker/worker"]);
   });
 
   /** O stderr de um deploy que nao termina. */
@@ -287,7 +304,8 @@ exit 0
   };
 
   test("o deploy nao termina com o worker fora, e o diagnostico diz qual container nao ficou pronto", () => {
-    const stderr = failure({ target: webChange, stuck: "api", statuses: "init migrate true\napp api true\napp worker false\n" });
+    const stderr = failure({ target: webChange, stuck: "worker", statuses: "app worker false\n" });
+    assert.match(stderr, /Diagnostico do rollout de worker/);
     assert.match(stderr, /Nao ficou pronto: worker/);
     assert.doesNotMatch(stderr, /Nao ficou pronto: (api|migrate)/);
     assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${base}\n`);
@@ -297,21 +315,24 @@ exit 0
     for (const [secret, service] of [["worker-secrets", "worker"], ["auth-secrets", "auth"]]) {
       const stderr = failure({
         target: webChange,
-        stuck: service === "worker" ? "api" : "auth",
-        statuses: "app api true\napp worker false\n",
+        stuck: service,
+        statuses: "app worker false\n",
         waiting: `worker CreateContainerConfigError secret "${secret}" not found\n`,
       });
       assert.match(stderr, new RegExp(`Falta o Secret ${secret}`));
       assert.match(stderr, new RegExp(`pnpm secrets:push ${service}`));
     }
-    const stderr = failure({ target: webChange, stuck: "api", statuses: "app worker false\n", waiting: "worker ImagePullBackOff back-off\n" });
+    const stderr = failure({ target: webChange, stuck: "worker", statuses: "app worker false\n", waiting: "worker ImagePullBackOff back-off\n" });
     assert.doesNotMatch(stderr, /Falta o Secret/);
   });
 
   test("migration que falha: o diagnostico aponta o passo de migrations, e nao os dois que nem subiram", () => {
-    const stderr = failure({ target: webChange, stuck: "api", statuses: "init migrate false\napp api false\napp worker false\n" });
+    const scenario = { target: webChange, stuck: "api", statuses: "init migrate false\napp api false\n" };
+    const stderr = failure(scenario);
     assert.match(stderr, /Nao ficou pronto: migrate/);
     assert.doesNotMatch(stderr, /Nao ficou pronto: (api|worker)/);
+    // O worker nem e subido: nunca roda contra um banco que nao migrou.
+    assert.doesNotMatch(readFileSync(join(root, "calls.log"), "utf8"), /scale deployment\/worker --replicas=1|rollout status deployment\/worker/);
   });
 
   test("apaga a politica de rede antiga do MCP, sem falhar quando ela nao existe mais", () => {
@@ -351,7 +372,8 @@ exit 0
 
   test("depois de o worker subir, a release confere que ele consegue um token; se nao, avisa com o motivo e sem imprimir credencial", () => {
     const ok = deploy({ target: webChange });
-    assert.ok(ok.calls.some((call) => call.includes("exec deploy/api -c worker")));
+    assert.ok(ok.calls.some((call) => call.includes("exec deploy/worker")));
+    assert.ok(!ok.calls.some((call) => call.includes("-c worker")));
     assert.match(ok.out, /Worker: o auth emitiu o token da execucao com a credencial de servico/);
     assert.doesNotMatch(ok.all, /::warning title=Token do worker/);
 
@@ -395,6 +417,64 @@ exit 0
       assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${base}\n`, name);
       assert.doesNotMatch(readFileSync(join(root, "calls.log"), "utf8"), /apply -f \S*box-controller/, `${name}: os computadores ficam na versao antiga`);
     }
+  });
+
+  describe("a ordem do worker: parar, migrar, subir (ADR 0071)", () => {
+    const at = (calls, part) => calls.findIndex((call) => call.includes(part));
+    const APPLY = () => "apply -f " + join(box, "k8s/apps.yaml");
+
+    test("o worker para antes do apply e so sobe depois de a API (e das migrations dela) assentar", () => {
+      const { calls } = deploy({ target: webChange });
+      const stop = at(calls, "scale deployment/worker --replicas=0");
+      const apply = at(calls, APPLY());
+      const apiReady = at(calls, "rollout status deployment/api");
+      const start = at(calls, "scale deployment/worker --replicas=1");
+      const workerReady = at(calls, "rollout status deployment/worker");
+      assert.ok(stop >= 0, "o worker e parado");
+      assert.ok(stop < at(calls, "get pods -l app=worker -o name"), "espera os pods do worker sairem");
+      assert.ok(at(calls, "get pods -l app=worker -o name") < apply, "o apply (que migra) so vem depois de o worker sair");
+      assert.ok(apply < apiReady && apiReady < start && start < workerReady, "api assenta, depois o worker sobe e assenta");
+      assert.equal(calls.filter((call) => call.includes("scale deployment/worker")).length, 2);
+      // O worker nunca e reiniciado a espera das migrations: nenhum rollout restart, e o unico `scale` para cima vem depois da API.
+      assert.ok(!calls.some((call) => call.includes("rollout restart")));
+    });
+
+    test("o worker so e subido com a API pronta, tambem antes do auth e do web (um worker caido nao trava a API, mas o contrario sim)", () => {
+      const { calls } = deploy({ target: webChange });
+      assert.ok(at(calls, "rollout status deployment/worker") < at(calls, "rollout status deployment/auth"));
+    });
+
+    test("o worker que ainda tem pod ao parar: o deploy espera, e so aplica quando saiu", () => {
+      const { calls } = deploy({ target: webChange, workerPodsLeft: 2 });
+      assert.equal(calls.filter((call) => call === "kubectl -n braid get pods -l app=worker -o name").length, 3);
+      assert.ok(at(calls, APPLY()) > calls.map((call, index) => (call === "kubectl -n braid get pods -l app=worker -o name" ? index : -1)).at(-1));
+    });
+
+    test("o worker que nao sai: o deploy para antes de aplicar, nada migra e a release nao e registrada", () => {
+      const error = failure({ target: webChange, workerPodsLeft: "sempre" });
+      assert.match(error, /O worker ainda tem pod/);
+      assert.doesNotMatch(readFileSync(join(root, "calls.log"), "utf8"), /apply -f \S*apps\.yaml/);
+      assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${base}\n`);
+    });
+
+    test("a primeira release com o worker separado: nao ha o que parar, e o worker so sobe depois da API", () => {
+      const { calls } = deploy({ target: webChange, worker: "ausente" });
+      assert.ok(!calls.some((call) => call.includes("scale deployment/worker --replicas=0")));
+      assert.ok(at(calls, APPLY()) < at(calls, "rollout status deployment/api"));
+      assert.ok(at(calls, "rollout status deployment/api") < at(calls, "scale deployment/worker --replicas=1"));
+    });
+
+    test("o worker e o unico pod que nao pode abrir a porta da API: a prova vale tambem para ele", () => {
+      deploy({ target: webChange });
+      assert.match(readFileSync(join(root, "calls.log"), "utf8"), /exec deploy\/worker -- node -e\s+const socket = require\("node:net"\)/);
+      assert.throws(() => deploy({ target: webChange, apiPort: { worker: "ABERTA" } }));
+      assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${base}\n`);
+    });
+
+    test("um kubectl que falha ao listar os pods do worker nao conta como \"sem pod\"", () => {
+      assert.match(failure({ target: webChange, workerPodsLeft: "erro" }), /nao deu para listar os pods do worker/i);
+      assert.doesNotMatch(readFileSync(join(root, "calls.log"), "utf8"), /apply -f \S*apps\.yaml/);
+    });
   });
 
   test("so o web mudou: constroi o web e reaproveita os outros", () => {

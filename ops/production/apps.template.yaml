@@ -1,6 +1,6 @@
 ---
-# A conta de servico do worker (ADR 0069): a credencial projetada, de audiencia propria do auth, e montada so no container `worker`.
-# O pod da API continua sem a credencial automatica do Kubernetes (`automountServiceAccountToken: false`).
+# A conta de servico do worker (ADR 0069): a credencial projetada, de audiencia propria do auth, e montada so no pod do worker (ADR 0071).
+# O pod da API nao tem conta de servico nem a credencial automatica do Kubernetes (`automountServiceAccountToken: false`).
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -24,44 +24,30 @@ metadata:
   namespace: braid
 spec:
   replicas: 1
-  # Os bancos da API e do worker (app.db e agents.db) sao arquivos SQLite no volume do pod (ADR 0024): o pod novo so sobe
-  # depois que o antigo saiu, para dois pods nunca abrirem os arquivos ao mesmo tempo. Dentro do pod, a API e o worker sao
-  # dois containers (ADR 0058) que montam o mesmo volume, cada um com a sua conexao: sobem, caem, reiniciam e recebem
-  # variaveis por conta propria.
+  # Os bancos (app.db e agents.db) sao arquivos SQLite no volume `api-data` (ADR 0024): o pod novo so sobe depois que o antigo
+  # saiu. A API e o worker sao dois Deployments da mesma imagem (ADR 0071) que montam o mesmo volume, cada um no proprio pod, com
+  # as proprias variaveis e o proprio reinicio. So este pod migra os bancos, no initContainer; o deploy para o worker antes e o
+  # sobe depois (ops/production/deploy-release.sh).
   strategy: {type: Recreate}
   selector:
     matchLabels: {app: api}
   template:
     metadata:
       labels: {app: api}
-      annotations:
-        # `kubectl logs` e `kubectl exec` em `deploy/api` sem `-c` caem na API.
-        kubectl.kubernetes.io/default-container: api
     spec:
-      # A credencial de servico do Kubernetes e a do worker (ADR 0069), projetada so no container `worker`; nada aqui fala com o
-      # Kubernetes, e o pod continua sem a credencial automatica do cluster.
-      serviceAccountName: braid-worker
+      # Nada aqui fala com o Kubernetes: sem conta de servico e sem a credencial automatica do cluster. A credencial do worker
+      # (ADR 0069) e do pod dele.
       automountServiceAccountToken: false
-      # A API e o worker recebem o SIGTERM juntos; o worker devolve a fila o job em andamento.
-      terminationGracePeriodSeconds: 30
       securityContext:
         # O usuario `node` da imagem (uid 1000) grava no volume.
         fsGroup: 1000
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: api-data}
-        # A credencial do worker para o auth (ADR 0069): conta de servico projetada, audiencia `braid-auth` (o proprio auth),
-        # de vida curta e renovada pelo kubelet no mesmo arquivo. So o container `worker` a monta; a API e as migrations nao.
-        - name: auth-credential
-          projected:
-            sources:
-              - serviceAccountToken:
-                  audience: braid-auth
-                  expirationSeconds: 3600
-                  path: token
       initContainers:
-        # As migrations de app.db e de agents.db, nessa ordem, uma vez por subida do pod, antes dos dois containers. Se
-        # falharem, nenhum deles sobe. Nao tem segredo nenhum.
+        # As migrations de app.db e de agents.db, nessa ordem, uma vez por subida do pod, antes da API. Se falharem, a API nao
+        # sobe. E o unico lugar que migra (ADR 0071): o deploy so sobe o worker depois de este pod ficar pronto, e o worker
+        # recusa um banco com migration pendente. Sem uma migration pendente, rodar de novo nao muda nada. Nao tem segredo nenhum.
         - name: migrate
           image: braid-api:REPLACE_SHA
           imagePullPolicy: Never
@@ -110,10 +96,10 @@ spec:
             - {name: AGENT_FILES_DIR, value: /data/agent-files}
           volumeMounts:
             - {name: data, mountPath: /data}
-          # O que a API le e nao e segredo: a publica do vault (ADR 0066, com ela a API so cifra), FREE_MODEL e FREE_REQUEST_LIMIT.
-          # Quem os grava e o `pnpm secrets:push api` (ADR 0059). A privada do vault nunca passa por este container.
-          # A API nao referencia Secret nenhum. O ConfigMap e opcional de proposito: sem ele valem os padroes do codigo, e a API
-          # sobe antes do primeiro envio.
+          # O que a API le de fora do manifesto e a publica do vault (ADR 0066, com ela a API so cifra), que nao e segredo. Quem a
+          # grava e o `pnpm secrets:push api` (ADR 0059). O modelo e o limite do uso gratis ela le do agents.db, onde o worker os
+          # grava (ADR 0071). A privada do vault nunca passa por este pod. A API nao referencia Secret nenhum. O ConfigMap e opcional
+          # de proposito: sem ele o vault diz que nao esta pronto, e a API sobe antes do primeiro envio.
           envFrom:
             - configMapRef: {name: api-config, optional: true}
           ports:
@@ -131,9 +117,52 @@ spec:
           resources:
             requests: {cpu: 100m, memory: 192Mi}
             limits: {cpu: "1", memory: 768Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: braid
+spec:
+  # Zero no manifesto de proposito (ADR 0071): o `kubectl apply` nunca sobe o worker. Quem o sobe e o deploy-release.sh, com
+  # `kubectl scale`, depois de as migrations do pod da API terem terminado; e quem o desce antes e o mesmo script. Assim nenhum
+  # worker, antigo ou novo, roda contra o banco enquanto ele migra, e o worker nunca reinicia a espera de migration.
+  replicas: 0
+  # O worker e a API abrem os mesmos arquivos SQLite no volume `api-data` (ADR 0024), cada um no proprio pod: o do worker tambem
+  # so sobe depois que o antigo saiu. Um no so, volume ReadWriteOnce: dois pods no mesmo no montam o mesmo volume.
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: worker}
+  template:
+    metadata:
+      labels: {app: worker}
+    spec:
+      # A conta de servico do worker (ADR 0069): so este pod tem a credencial projetada para o auth. O token automatico do
+      # Kubernetes continua desligado.
+      serviceAccountName: braid-worker
+      automountServiceAccountToken: false
+      # O worker devolve a fila o job em andamento ao receber o SIGTERM.
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        # O usuario `node` da imagem (uid 1000) grava no volume.
+        fsGroup: 1000
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: api-data}
+        # A credencial do worker para o auth (ADR 0069): conta de servico projetada, audiencia `braid-auth` (o proprio auth),
+        # de vida curta e renovada pelo kubelet no mesmo arquivo.
+        - name: auth-credential
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: braid-auth
+                  expirationSeconds: 3600
+                  path: token
+      containers:
         - name: worker
           image: braid-api:REPLACE_SHA
           imagePullPolicy: Never
+          # A mesma imagem da API, outro comando.
           command: ["node", "apps/worker/dist/main.js"]
           securityContext:
             runAsNonRoot: true
@@ -153,7 +182,8 @@ spec:
             # endereco; o token do coder e o que o auth assina. Sem o computador no ar o coder roda como researcher
             # (role.applied: box_unavailable).
             # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY, o FREE_MODEL e o FREE_VISION_MODEL
-            # (o das imagens e capturas de tela, ADR 0062) vem do Secret `worker-secrets` (sem os modelos valem os padroes do codigo);
+            # (o das imagens e capturas de tela, ADR 0062), e o limite do uso gratis, vem do Secret `worker-secrets` (sem os modelos
+            # valem os padroes do codigo; o worker grava a oferta do uso gratis no agents.db, ADR 0071);
             # sem a chave o conteudo de fora (web, MCPs externos, o que o app guarda, imagens, navegador e arquivos do box, Gmail) nao
             # chega ao agente.
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
@@ -166,7 +196,7 @@ spec:
             - {name: auth-credential, mountPath: /var/run/braid/auth, readOnly: true}
           # O Secret proprio do worker (`pnpm secrets:push worker`, ADR 0059) e a unica fonte dos segredos dele, e e obrigatorio:
           # sem ele o container nao sobe (`CreateContainerConfigError: secret "worker-secrets" not found`) e o deploy diz o que
-          # falta e qual comando envia. Nenhum outro container do pod o recebe.
+          # falta e qual comando envia. Nenhum outro pod o recebe.
           envFrom:
             - secretRef: {name: worker-secrets}
           # O worker nao escuta porta: saudavel e o laco de jobs ter completado uma rodada no ultimo minuto. Um laco parado
@@ -209,9 +239,6 @@ metadata:
   namespace: braid
 spec:
   type: ClusterIP
-  # O pod so fica "pronto" com os dois containers prontos; sem isto um worker caido tiraria a API do Service (ADR 0058).
-  # O deploy continua esperando os dois: o `rollout status` olha o pod, nao o Service.
-  publishNotReadyAddresses: true
   selector: {app: api}
   ports:
     - {port: 3001, targetPort: 3001}
@@ -426,10 +453,10 @@ spec:
     # A porta publica continua aberta como antes (Traefik, MCP e os demais pods).
     - ports:
         - {protocol: TCP, port: 3002}
-    # A porta interna so aceita o pod em que o worker roda (o pod da API), na porta 3700.
+    # A porta interna so aceita o pod do worker, na porta 3700.
     - from:
         - podSelector:
-            matchLabels: {app: api}
+            matchLabels: {app: worker}
       ports:
         - {protocol: TCP, port: 3700}
 ---
