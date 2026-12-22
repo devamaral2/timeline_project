@@ -142,6 +142,14 @@ describe("as camadas de texto no tamanho maximo", () => {
     expect(elapsed(() => stripHiddenText(opens))).toBeLessThan(CEILING_MS);
     expect(elapsed(() => viewsOf(opens))).toBeLessThan(CEILING_MS);
   });
+
+  it("a mascara de um registro longo continua linear depois de o processo aquecer", () => {
+    // O V8 ja otimizado le uma corda de pedacos caractere por caractere em tempo quadrado: o texto tem de ser juntado de uma vez.
+    for (let round = 0; round < 3; round += 1) sanitize("\u001b]0;a".repeat(1_600));
+    const colored = "\u001b[32mok\u001b[0m linha de log\n".repeat(10_000);
+    const secrets = "senha é Tigre#2024 e segue\n".repeat(8_000);
+    for (const log of [colored, `\u0007${secrets}`]) expect(elapsed(() => maskSensitiveData(log))).toBeLessThan(CEILING_MS);
+  }, 120_000);
 });
 
 describe("tamanho maximo", () => {

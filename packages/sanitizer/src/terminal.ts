@@ -1,7 +1,7 @@
 /**
  * O que so serve para esconder ou reescrever texto, como o `ai-memory` o trata em `strip_control` (`sanitize.rs`): sequencias
- * de terminal, controles, sobreposicoes de direcao, caracteres de etiqueta e operadores matematicos invisiveis. Sem expressao
- * regular: cada varredura anda para a frente e nunca volta, entao um texto montado para isso custa linear.
+ * de terminal, controles, sobreposicoes de direcao, caracteres de etiqueta e operadores matematicos invisiveis. Cada varredura
+ * anda para a frente e nunca volta, entao um texto montado para isso custa linear.
  */
 
 const between = (code: number, low: number, high: number) => code >= low && code <= high;
@@ -60,14 +60,11 @@ function flagTagsLength(text: string, from: number): number {
   }
 }
 
-/** Ha algo que `stripHiddenText` tiraria? Uma passada sem alocar, para o texto comum nao pagar nada. */
-function hasHiddenText(text: string): boolean {
-  for (let index = 0; index < text.length; index += 1) {
-    const code = text.charCodeAt(index);
-    if (isControl(code) || between(code, 0x202a, 0x202e) || between(code, 0x2061, 0x2064) || between(code, 0x2066, 0x2069) || code === 0xfeff || code === 0xdb40) return true;
-  }
-  return false;
-}
+/**
+ * Ha algo que `stripHiddenText` tiraria? Uma classe de caracteres, sem volta atras. Ser expressao regular importa: ela junta
+ * numa so a corda que o V8 guarda (um texto feito de `+=`), e sem isso ler caractere por caractere custa o quadrado.
+ */
+const HIDDEN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2061-\u2064\u2066-\u2069\ufeff\udb40]/;
 
 /**
  * O texto sem o que so serve para esconder ou reescrever: as sequencias de terminal inteiras (a cor, o titulo da janela), os
@@ -76,31 +73,36 @@ function hasHiddenText(text: string): boolean {
  * deles (persa, indicas) e emojis compostos nao mudam. Sem nada a tirar, devolve o proprio texto.
  */
 export function stripHiddenText(text: string): string {
-  if (!hasHiddenText(text)) return text;
-  let withoutSequences = "";
+  if (!HIDDEN.test(text)) return text;
+  // Os pedacos vao para uma lista e saem juntos num `join`: um `+=` por pedaco deixaria uma corda de milhares de nos.
+  const kept: string[] = [];
   let copied = 0;
   for (let at = text.indexOf("\u001b"); at !== -1; at = text.indexOf("\u001b", at + 1)) {
     const end = terminalSequenceEnd(text, at);
     if (end === 0) continue;
-    withoutSequences += text.slice(copied, at);
+    kept.push(text.slice(copied, at));
     copied = end;
     at = end - 1;
   }
-  const source = withoutSequences + text.slice(copied);
+  kept.push(text.slice(copied));
+  const source = kept.join("");
 
-  let out = "";
+  const out: string[] = [];
+  let from = 0;
   let index = 0;
   while (index < source.length) {
     const code = source.codePointAt(index) as number;
     const width = code > 0xffff ? 2 : 1;
     if (code === FLAG) {
-      const tags = flagTagsLength(source, index + width);
-      out += source.slice(index, index + width + tags);
-      index += width + tags;
+      index += width + flagTagsLength(source, index + width);
       continue;
     }
-    if (!isStripped(code) && !(code === 0xfeff && index > 0)) out += source.slice(index, index + width);
+    if (isStripped(code) || (code === 0xfeff && index > 0)) {
+      out.push(source.slice(from, index));
+      from = index + width;
+    }
     index += width;
   }
-  return out;
+  out.push(source.slice(from));
+  return out.join("");
 }

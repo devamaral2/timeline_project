@@ -88,13 +88,15 @@ function originalSpans(text: string): Finding[] {
  * tirar, devolve o proprio texto.
  */
 export function maskSensitiveData(text: string): string {
-  let masked = "";
+  const parts: string[] = [];
   let copied = 0;
   for (const { kind, start, end } of originalSpans(text)) {
-    masked += text.slice(copied, start) + maskOf(kind);
+    parts.push(text.slice(copied, start), maskOf(kind));
     copied = end;
   }
-  return stripHiddenText(masked + text.slice(copied));
+  parts.push(text.slice(copied));
+  // Juntado de uma vez: ver `HIDDEN` em `terminal.ts`.
+  return stripHiddenText(parts.join(""));
 }
 
 /** O codigo de erro da execucao ou da resposta recusada: o que a aplicacao reconhece. */
