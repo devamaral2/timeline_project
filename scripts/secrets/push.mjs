@@ -9,10 +9,10 @@
  * Um valor existe so na memoria deste processo e na entrada e saida do `op` e do `ssh`: nunca em argumento, arquivo ou
  * mensagem. Por isso nenhum erro daqui repete o que o `op`, o `kubectl` de gravacao ou o JSON trouxeram.
  */
-import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { divergentShared, ENVIRONMENTS } from "../onepassword/environments.mjs";
+import { checkOpVersion, opEnvironment, parseJson, run, Stop } from "./op.mjs";
 
 const SERVICES = {
   auth: {
@@ -31,57 +31,14 @@ const SERVICES = {
 };
 /** Com valores em comum, pedir um envia os dois: o cluster nunca fica com o valor novo num e o antigo no outro. */
 const TOGETHER = ["worker", "api"];
-const MIN_OP = [2, 42, 0];
 const HOST_VARIABLE = "BRAID_VPS_ADMIN_HOST";
 const KUBECTL = "KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n braid";
 /** Fica no objeto ate o servico dele voltar: um envio que falhou no meio reinicia ao ser repetido. Nao leva valor nenhum. */
 const PENDING = "braid.dev/reinicio-pendente";
 
-/** Uma parada esperada: a mensagem e mostrada como esta, e por isso nunca leva um valor. */
-class Stop extends Error {
-  constructor(message, status = 1) {
-    super(message);
-    this.status = status;
-  }
-}
-
 const seconds = (name, fallback) => Number(process.env[name]) || fallback;
 const WAIT_SECONDS = seconds("BRAID_SECRETS_WAIT_SECONDS", 300);
 const POLL_SECONDS = seconds("BRAID_SECRETS_POLL_SECONDS", 3);
-
-function run(command, args, options = {}) {
-  const result = spawnSync(command, args, { encoding: "utf8", ...options });
-  if (result.error) throw new Stop(`não consegui rodar \`${command}\` (${result.error.code ?? result.error.name}).`);
-  return result;
-}
-
-function parseJson(text) {
-  try {
-    return JSON.parse(text);
-  } catch {
-    // A mensagem do JSON.parse repete um trecho do texto, que pode ser um valor.
-    return undefined;
-  }
-}
-
-/** O `op` so com o aplicativo do 1Password: um token de conta de servico, o Connect ou uma sessao do terminal nao pedem aprovacao. */
-function opEnvironment() {
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !/^OP_(SERVICE_ACCOUNT_TOKEN|CONNECT_HOST|CONNECT_TOKEN|SESSION.*)$/.test(name)),
-  );
-  return { ...env, OP_BIOMETRIC_UNLOCK_ENABLED: "true" };
-}
-
-function checkOpVersion(env) {
-  const version = run("op", ["--version"], { env }).stdout?.trim() ?? "";
-  const parts = version.match(/^(\d+)\.(\d+)\.(\d+)/)?.slice(1).map(Number);
-  const older = !parts || MIN_OP.reduce((order, minimum, index) => order || Math.sign(parts[index] - minimum), 0) < 0;
-  if (older) {
-    throw new Stop(
-      `o \`op\` daqui é ${version || "de versão desconhecida"} e o envio precisa da ${MIN_OP.join(".")} ou mais nova. Atualize o 1Password CLI (https://www.1password.dev/cli/get-started) e rode de novo.`,
-    );
-  }
-}
 
 function readEnvironment(name, env) {
   const result = run("op", ["environment", "secret", "list", name, "--reveal", "--format=json"], {

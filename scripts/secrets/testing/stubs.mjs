@@ -1,4 +1,4 @@
-// Os dubles do `secrets:push`: o mesmo arquivo faz o papel de `op`, `kubectl` e `k3s`, conforme o primeiro argumento. O cofre
+// Os dubles do `secrets:push` e do `vault:setup`: o mesmo arquivo faz o papel de `op`, `kubectl` e `k3s`, conforme o primeiro argumento. O cofre
 // (`vault.json`) e o cluster (`cluster.json`) sao os dois unicos lugares onde um valor pode estar.
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +19,20 @@ function op() {
   const vault = read("vault.json");
   if (args[0] === "--version") return console.log(vault.version);
   if (args[0] === "signout") return;
-  if (args.slice(0, 3).join(" ") !== "environment secret list") fail(`op: comando inesperado`);
+  const command = args.slice(0, 3).join(" ");
+  if (command === "environment secret create" || command === "environment secret edit") {
+    // <verbo> NOME - --environment ALVO, com o valor na entrada padrao.
+    const [name, stdinMarker, flag, target] = args.slice(3);
+    const variables = vault.environments[target];
+    if (stdinMarker !== "-" || flag !== "--environment" || !variables) fail("op: gravacao inesperada");
+    const { value } = JSON.parse(readFileSync(0, "utf8"));
+    // O erro de verdade pode repetir o que recebeu.
+    if (vault.failWrite === name) fail(`[ERROR] could not save ${value}`);
+    if (command.endsWith("create") === name in variables) fail(`op: ${command} no estado errado`);
+    variables[name] = value;
+    return save("vault.json", vault);
+  }
+  if (command !== "environment secret list") fail(`op: comando inesperado`);
   const environment = vault.environments[args[3]];
   if (environment === null || environment === undefined) fail(`[ERROR] no Environment named ${args[3]}`);
   if (typeof environment === "string") return process.stdout.write(environment);

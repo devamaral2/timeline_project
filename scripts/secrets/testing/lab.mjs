@@ -1,4 +1,4 @@
-// Uma bancada de mentira para o `secrets:push`: pasta propria, `HOME` e `TMPDIR` vazios e os dubles no PATH.
+// Uma bancada de mentira para o `secrets:push` e o `vault:setup`: pasta propria, `HOME` e `TMPDIR` vazios e os dubles no PATH.
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUSH = join(HERE, "..", "push.mjs");
+const VAULT_SETUP = join(HERE, "..", "vault-setup.mjs");
+const ROOT = join(HERE, "..", "..", "..");
 const STUBS = join(HERE, "stubs.mjs");
 // Onde um valor pode existir: o cofre e o cluster de mentira.
 const HOLDERS = ["vault.json", "cluster.json"];
@@ -75,8 +77,24 @@ export function createLab(environments) {
   const files = (folder) =>
     readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(join(folder, entry.name)) : [join(folder, entry.name)]));
 
+  const vaultSetup = (...targets) => {
+    rmSync(join(dir, "calls.log"), { force: true });
+    const run = spawnSync(process.execPath, ["--import", "tsx", VAULT_SETUP, ...targets], {
+      cwd: ROOT,
+      encoding: "utf8",
+      env: { PATH: `${bin}:/usr/bin:/bin`, HOME: join(dir, "home"), TMPDIR: join(dir, "tmp"), LAB_DIR: dir },
+    });
+    const op = lines("calls.log").map((line) => JSON.parse(line));
+    output += run.stdout + run.stderr + JSON.stringify(op);
+    const writes = op.filter((call) => ["create", "edit"].includes(call.args[2])).map((call) => `${call.args[2]} ${call.args[3]} ${call.args[6]}`);
+    return { status: run.status, stdout: run.stdout, stderr: run.stderr, all: run.stdout + run.stderr, writes };
+  };
+
   return {
     push,
+    vaultSetup,
+    environment: (name) => json("vault.json").environments[name],
+    failWrite: (name) => edit("vault.json", (vault) => (vault.failWrite = name)),
     setEnvironment: (name, variables) => edit("vault.json", (vault) => (vault.environments[name] = variables)),
     setRawEnvironment: (name, raw) => edit("vault.json", (vault) => (vault.environments[name] = raw)),
     setOpVersion: (version) => edit("vault.json", (vault) => (vault.version = version)),

@@ -31,7 +31,7 @@ Regras de todo o roteiro:
 | Environment | Variáveis | De onde vem cada valor | Service Account |
 | --- | --- | --- | --- |
 | `auth_prod` | `AUTH_KEY_ENCRYPTION_KEY` | **o mesmo valor** do Environment de produção antigo | não: você aprova no aplicativo |
-| `api_prod` | `VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | a pública do par novo do vault ([o par do vault](./onepassword.md#o-par-de-chaves-do-vault), passos 1 e 2, sem o envio ainda); o modelo e o limite iguais aos de `worker_prod` | não |
+| `api_prod` | `VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | a pública do par novo do vault, que `pnpm vault:setup prod` grava junto com a privada em `worker_prod` ([o par do vault](./onepassword.md#o-par-de-chaves-do-vault); sem o envio ainda); o modelo e o limite iguais aos de `worker_prod` | não |
 | `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` (`deepseek/deepseek-v4.1-flash-1214`), `FREE_REQUEST_LIMIT` | a privada do mesmo par; a chave do modelo é a de produção | não |
 | `auth_dev` | `AUTH_KEY_ENCRYPTION_KEY`, `ADMIN_PASSWORD` | os do Environment de desenvolvimento antigo | uma, só leitura |
 | `api_dev` | as três de `api_prod` | valores **próprios** de desenvolvimento; o modelo e o limite iguais aos de `worker_dev` | uma, só leitura |

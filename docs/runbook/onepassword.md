@@ -40,8 +40,9 @@ A API, o web e o MCP não recebem segredo nenhum, e nenhum app recebe um par de 
 1. No aplicativo do 1Password, em **Developer > View Environments**, crie o Environment `auth_dev` com
    `AUTH_KEY_ENCRYPTION_KEY` e `ADMIN_PASSWORD`. **Copie os valores que o Environment antigo tem hoje**: a chave abre o que
    está cifrado nos bancos locais do auth (da principal e das worktrees).
-2. Crie o `api_dev` e o `worker_dev` com as variáveis da tabela. Sem elas o app sobe e o carregador avisa quais faltam. O par
-   do vault e a chave do modelo de desenvolvimento são próprios, não os de produção.
+2. Crie o `api_dev` e o `worker_dev` com as variáveis da tabela. Sem elas o app sobe e o carregador avisa quais faltam. A
+   chave do modelo de desenvolvimento é própria, não a de produção, e o par do vault vem de `pnpm vault:setup dev`
+   ([abaixo](#o-par-de-chaves-do-vault)).
 3. Copie o id de cada um: **View environment > Manage environment > Copy environment ID**.
 4. Crie **uma Service Account por Environment**, com acesso só de leitura a ele e a nada mais
    ([Developer Tools > Service Accounts](https://www.1password.dev/service-accounts/get-started)). O token aparece uma vez.
@@ -149,31 +150,23 @@ O vault guarda as chaves de cada pessoa cifradas ([ADR 0066](../adr/0066-vault-c
 chave **pública** e só o worker abre, com a **privada**. Criar o par de produção é passo do dono. Sem ele o app funciona, o
 vault diz que não está pronto e nada é gravado.
 
-1. No computador do dono, numa cópia do repositório:
+Um comando deixa cada chave no Environment de quem a usa, em desenvolvimento (`api_dev` e `worker_dev`) e em produção
+(`api_prod` e `worker_prod`), que são pares diferentes. Crie antes os Environments no aplicativo, e rode no computador do
+dono, numa cópia do repositório:
 
-   ```bash
-   pnpm vault:keygen
-   ```
+```bash
+pnpm vault:setup        # os dois; `pnpm vault:setup dev` ou `prod` faz um só
+```
 
-   O comando mostra a chave pública (`v1:…`) e grava a privada em `~/.braid/vault/vault-private-v1.key`, legível só por
-   você. A privada não aparece na tela.
-2. **Cada uma vai para o Environment de quem a usa:** a pública em `VAULT_PUBLIC_KEY` do `api_prod` e o conteúdo do arquivo,
-   sem a quebra de linha, em `VAULT_PRIVATE_KEY` do `worker_prod`.
-3. `pnpm secrets:push worker` leva o par ao cluster: a privada ao Secret `worker-secrets`, que só o container do worker
-   recebe, e a pública ao ConfigMap `api-config`, que a API lê. Guarde o arquivo num lugar seguro ou apague-o: perder a
-   privada obriga cada pessoa a salvar as chaves de novo.
+O aplicativo do 1Password pede a sua aprovação. A privada não aparece na tela nem vira arquivo. Repetir o comando é seguro:
+uma privada que já existe nunca é trocada, e dela sai a pública, gravada se faltar ou se não combinar. Em produção, depois
+dele vem `pnpm secrets:push worker`, que leva a privada ao Secret `worker-secrets`, que só o container do worker recebe, e a
+pública ao ConfigMap `api-config`, que a API lê. Perder a privada obriga cada pessoa a salvar as chaves de novo.
 
 | Parte | Onde fica | Quem lê |
 | --- | --- | --- |
 | `VAULT_PUBLIC_KEY` | `api_prod` no 1Password e o ConfigMap `api-config` | a API, que só cifra |
 | `VAULT_PRIVATE_KEY` | `worker_prod` no 1Password e o Secret `worker-secrets` | só o worker |
-
-Em desenvolvimento, gere um par descartável e ponha as duas linhas no `.env.local` da worktree, que vale sobre o
-Environment `api_dev` e o `worker_dev`:
-
-```bash
-pnpm vault:keygen --out /tmp/vault-dev.key
-```
 
 ### Trocar o par do vault
 

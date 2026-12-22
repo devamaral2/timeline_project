@@ -38,6 +38,8 @@ Com um par de chaves, ele não consegue.
    e, durante uma troca, `atual,anterior` (duas versões diferentes, a atual primeiro). `pnpm vault:keygen` gera o par: mostra
    a pública e grava a privada num arquivo novo, legível só pelo dono, fora de qualquer repositório git
    (`~/.braid/vault/vault-private-vN.key`, ou o `--out`; `--version N` numa troca). A privada nunca vai para a tela.
+   O primeiro par de cada ambiente vem de `pnpm vault:setup`, que grava a pública no `api_*` e a privada no `worker_*`, sem
+   arquivo, e nunca troca uma privada que já existe.
 6. **O que se guarda** no `app.db`: pessoa, nome, versão do par, o `enc` da HPKE (32 bytes), o texto cifrado com a etiqueta
    do GCM, os **4 últimos caracteres em claro**, a situação (conferindo, válida, recusada) e as datas. Os 4 caracteres são
    para a pessoa saber qual chave está salva; uma chave com menos de 20 caracteres não mostra nenhum. O nome vem de uma
