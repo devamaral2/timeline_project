@@ -14,7 +14,7 @@ export interface FreeUsageSettings {
 }
 
 /**
- * Le `FREE_MODEL` e `FREE_REQUEST_LIMIT`. O uso gratis so existe com os dois: o modelo escrito e o limite um inteiro acima de
+ * Le `FREE_MODEL` e `FREE_REQUEST_LIMIT` (so o worker, que grava o resultado no `agents.db`; a API le dali, ADR 0071). O uso gratis so existe com os dois: o modelo escrito e o limite um inteiro acima de
  * zero. Senao, `settings` falta e `warning` diz o que falta ao terminal. (O modelo barato da roteadora e da conferencia tem um
  * padrao no codigo; o uso gratis, nao.) A chave, `FREE_MODEL_API_KEY`, e so do worker.
  */
