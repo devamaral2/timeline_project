@@ -108,12 +108,20 @@ test("a situacao se troca pelo seletor (PUT na thread), e escolher a que ja esta
   pick("Aguardando revisão");
   expect(putCalls()).toEqual([]);
 
+  // O nome do seletor muda na hora, mas ele fica desabilitado ate o servidor responder: so entao se escolhe de novo. A gravacao
+  // demora um pouco aqui para a ordem nao depender da carga da maquina.
+  const answer = api.authedFetch;
+  net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (init?.method === "PUT") await new Promise((resolve) => setTimeout(resolve, 150));
+    return answer(path, init);
+  });
+  const settled = (name: string) => waitFor(() => expect(screen.getByRole("button", { name: new RegExp(`^Situação: ${name}\\.`) })).toBeEnabled());
   openSituation("Aguardando revisão");
   pick("Reservadas");
-  await waitFor(() => expect(screen.getByRole("button", { name: /^Situação: Reservadas\./ })).toBeInTheDocument());
+  await settled("Reservadas");
   openSituation("Reservadas");
   pick("Finalizadas");
-  await waitFor(() => expect(screen.getByRole("button", { name: /^Situação: Finalizadas\./ })).toBeInTheDocument());
+  await settled("Finalizadas");
 
   expect(putCalls().map((call) => [call.pathname, call.body])).toEqual([
     ["/api/threads/t1/situation", { situation: "reserved" }],

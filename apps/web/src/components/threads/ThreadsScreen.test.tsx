@@ -140,7 +140,9 @@ test("a barra tem Nova tarefa agendada e Nova conversa, e nao leva mais a lista 
   expect(screen.queryByRole("searchbox")).toBeNull();
 });
 
-test("a thread aguardando resposta mostra Aguardando resposta na linha, fica no grupo da decisao e nao dispara releitura automatica", async () => {
+// O relogio e simulado, mas o trabalho nao: 60 s simulados sao uma renderizacao por segundo da tela, e com a CPU disputada isso
+// passa dos 5 s padrao. Se o teste estourar, o `finally` so roda depois, e o relogio falso vaza para o teste seguinte.
+test("a thread aguardando resposta mostra Aguardando resposta na linha, fica no grupo da decisao e nao dispara releitura automatica", { timeout: 20_000 }, async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
     install({
