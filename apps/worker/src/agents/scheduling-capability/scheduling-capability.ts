@@ -3,6 +3,7 @@ import type { AgentsStore } from "@repo/agents/store";
 import { MAX_ACTIVE_SCHEDULED_TASKS, type Schedule } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
 import { TIME_ZONE } from "@repo/domain";
+import { sanitize } from "@repo/sanitizer";
 import { defaultSchedule, nextRuns, scheduleLabel, scheduleProblem } from "@repo/timeline";
 
 /**
@@ -146,6 +147,16 @@ export function createSchedulingCapability(options: SchedulingCapabilityOptions)
       if (!name) return text("The name is missing: give the scheduled task a short name.");
       const instruction = stringOf(params, "instruction", INSTRUCTION_MAX);
       if (!instruction) return text("The instruction is missing: what must the assistant do at each run?");
+      // O nome entra no prompt de sistema e a instrucao vira o pedido de cada execucao: a tarefa que o carrega nao e gravada (#446).
+      for (const [field, value] of [["name", name], ["instruction", instruction]] as const) {
+        const verdict = sanitize(value);
+        if (verdict.ok) continue;
+        return text(
+          verdict.reason === "too_long"
+            ? `Nothing was created: the ${field} is too long.`
+            : `Nothing was created: the ${field} carries a sensitive value (${verdict.kind}). Do not repeat it: tell the user the task was not created because it would store sensitive data, and offer to create it without the value.`,
+        );
+      }
       const mode = stringOf(params, "mode", 6);
       if (mode !== undefined && mode !== "once" && mode !== "repeat" && mode !== "cron") return text('The mode must be "once", "repeat" or "cron".');
       const gap = missing(params, mode);

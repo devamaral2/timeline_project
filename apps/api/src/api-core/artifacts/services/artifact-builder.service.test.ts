@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { ArtifactValidationError } from "@repo/domain";
 import { InMemoryWorkoutCatalog } from "../../tasks/testing/in-memory-workout.catalog";
+import { SensitiveDataRefusedError } from "../../requests/sensitive-data";
 import { ArtifactBuilder } from "./artifact-builder.service";
 
 const userId = "auth-user-1";
@@ -80,6 +81,18 @@ describe("fromCreateInput", () => {
       await expect(builder.fromCreateInput({ type: "food", data: { inputText: "   " } }, userId, noon)).rejects.toThrow(
         "Food description cannot be empty",
       );
+    });
+
+    test("a food whose description or name carries a sensitive value is refused before it is built, so no calculation is queued", async () => {
+      const password = ["Tigre", "#2024"].join("");
+      await expect(builder.fromCreateInput({ type: "food", data: { inputText: `arroz e a senha é ${password}` } }, userId, noon)).rejects.toBeInstanceOf(
+        SensitiveDataRefusedError,
+      );
+      await expect(builder.fromCreateInput({ type: "food", name: `Almoço, minha senha é ${password}`, data: { inputText: "arroz" } }, userId, noon)).rejects.toMatchObject({
+        status: 400,
+        kind: "password",
+      });
+      await expect(builder.fromCreateInput({ type: "food", data: { inputText: "arroz com senha de feijão" } }, userId, noon)).resolves.toBeDefined();
     });
 
     test("each pending food has its own totals object", async () => {

@@ -7,6 +7,7 @@ import {
   RuleError,
 } from "@repo/domain";
 import { BadRequestError } from "../../common/http-errors";
+import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 
 const KEYS = ["tasks", "notes", "taskEdits", "artifactEdits", "series", "seriesEdits", "projectId"];
@@ -35,6 +36,8 @@ export class ApplyAgentChangesUseCase {
 
   async execute(body: unknown, actor: AuthenticatedUser, context: ApplyAgentChangesContext = {}): Promise<ApplyAgentChangesResponse> {
     const parsed = parse(body);
+    // A refeicao cria o alimento pendente, que vira o pedido de calcular os nutrientes: o nome, a descricao e o que foi comido vao a um modelo.
+    for (const task of parsed.tasks) if (task.kind === "meal") refuseSensitiveData(...[task.name, task.foodName, task.foods, task.description].filter((text): text is string => text !== undefined));
     const salt = context.idempotencyKey ?? randomUUID();
     try {
       const result = await this.workspace.applyChanges({

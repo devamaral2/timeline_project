@@ -158,6 +158,14 @@ const CASES: Array<[string, Case]> = [
     route: "PUT /api/requests/scheduled/:taskId", method: "PUT", path: () => `/api/requests/scheduled/${scheduledId}`,
     body: () => ({ name: "Resumo", description: `a chave é ${API_KEY}`, schedule }), value: API_KEY, kind: "api_key",
   }],
+  ["criar alimento (descricao)", {
+    route: "POST /api/artifacts", method: "POST", path: () => "/api/artifacts",
+    body: () => ({ type: "food", data: { inputText: `arroz e a senha é ${PASSWORD}` } }), value: PASSWORD, kind: "password",
+  }],
+  ["criar alimento (nome)", {
+    route: "POST /api/artifacts", method: "POST", path: () => "/api/artifacts",
+    body: () => ({ type: "food", name: `Almoço, CPF ${CPF}`, data: { inputText: "arroz" } }), value: CPF, kind: "cpf",
+  }],
 ];
 
 describe("a API recusa o dado sensivel antes de gravar", () => {

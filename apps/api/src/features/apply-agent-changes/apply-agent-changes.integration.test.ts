@@ -66,6 +66,24 @@ const batch = {
   notes: [{ name: "Receita", content: "# Receita", taskIndex: 0 }],
 };
 
+describe("POST /api/agent/changes: dado sensivel", () => {
+  test("a refeicao cujo alimento leva um valor sensivel e recusada inteira, sem gravar nada, e a recusa nao repete o valor", async () => {
+    const userId = newUser();
+    const password = ["Tigre", "#2024"].join("");
+    const meal = (extra: Record<string, unknown>) => ({ tasks: [{ name: "Almoco", kind: "meal", status: "done", foodName: "Almoco", ...extra }, { name: "Lavar a louca", status: "todo", subtaskOf: 0 }] });
+
+    for (const body of [meal({ foods: `arroz e a senha é ${password}` }), meal({ foods: "arroz", description: `minha senha é ${password}` }), meal({ foods: "arroz", foodName: `Almoço, a senha é ${password}` })]) {
+      const response = await apply(userId, body);
+      expect(response.status).toBe(400);
+      expect(response.json).toMatchObject({ code: "sensitive_data", kind: "password" });
+      expect(JSON.stringify(response.json)).not.toContain(password);
+    }
+    expect(await count("tasks", userId)).toBe(0);
+    expect(await count("artifacts", userId)).toBe(0);
+    expect((await apply(userId, meal({ foods: "arroz e feijao" }))).status).toBe(200);
+  });
+});
+
 describe("POST /api/agent/changes", () => {
   test("cria tarefas e notas ligadas num passo so, no nome do usuario e com a execucao em created_by_run_id", async () => {
     const userId = newUser();

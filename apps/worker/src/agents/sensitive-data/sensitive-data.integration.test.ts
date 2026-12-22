@@ -8,7 +8,10 @@ import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { SANITIZER_MAX_CHARS } from "@repo/sanitizer";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi, type MockInstance } from "vitest";
-import { createAgentsContext } from "..";
+import { Artifact } from "@repo/domain";
+import { SqliteArtifactRepository } from "@repo/domain/persistence";
+import { pendingFoodData } from "@repo/domain/testing";
+import { createAgentHandlers, createAgentsContext } from "..";
 import { fixedModels } from "../model-choice/testing";
 import { createFreeModel } from "../free-model/free-model";
 import { chatTitleOf } from "../chat-turn/title/provisional-title";
@@ -114,6 +117,12 @@ async function turn(kind: string, conversationId: string, payload: Record<string
 
 const chatTurn = async (payload: Record<string, unknown>) => turn("chat-turn", await conversation(), payload);
 
+/** Um alimento que nasceu pendente (a pessoa o escreveu, ou o agente a partir do que ela disse), e a execucao que o calcula. */
+async function pendingFood(description: string, name = "Almoço") {
+  const food = await new SqliteArtifactRepository(app.db).save(Artifact.create({ userId: USER, type: "food", name, data: pendingFoodData(description) }));
+  return { food, run: await enqueue("food-generation", { artifactId: food.id, expectedRevision: food.revision, name: food.name, description }) };
+}
+
 const NEVER = new Date("2099-01-01T00:00:00Z");
 async function scheduled(instruction: string, name = "resumo") {
   const { agentId } = await store.schedules.create({
@@ -180,6 +189,32 @@ describe("o pedido com dado sensivel nao sai do worker", () => {
     });
 
     expectNothingLeft();
+  });
+
+  test.each([
+    ["a descricao", `arroz, feijao e a senha ${PASSWORD}`, "Almoço"],
+    ["o nome", "arroz e feijao", `Almoço, a senha é ${PASSWORD}`],
+  ])("alimento (%s): falha antes do modelo e o alimento fica falho, nao pendente", async (_what, description, name) => {
+    const { food, run } = await pendingFood(description, name);
+
+    await host(async () => {
+      await expectRefused(run.id, "password", PASSWORD);
+    });
+
+    expectNothingLeft();
+    const stored = await new SqliteArtifactRepository(app.db).findById(food.id);
+    expect((stored?.data as { generation?: { status?: string } }).generation?.status).toBe("failed");
+  });
+
+  test("alimento: o mesmo pedido sem o valor passa e chama o modelo", async () => {
+    faux.faux.setResponses([faux.ai.fauxAssistantMessage("{}")]);
+    const { run } = await pendingFood("arroz e feijao");
+
+    await host(async () => {
+      expect((await finished(run.id)).error ?? "").not.toContain("sensitive_data");
+    });
+
+    expect(resolveModel).toHaveBeenCalled();
   });
 
   test.each([
@@ -261,4 +296,19 @@ test("o turno seguinte a um recusado nao leva o texto dele ao modelo do titulo, 
   expect(seen.length).toBeGreaterThan(0);
   expect(seen.join("\n")).not.toContain(PASSWORD);
   expect((await store.conversations.get(conversationId, USER))?.title).toBe("Extrato do banco");
+});
+
+/**
+ * Todo tipo de execucao que o worker atende esta numa lista: ou leva o texto de uma pessoa a um modelo (e tem o teste acima,
+ * que prova que nada sai), ou nao leva, e o motivo esta escrito. Um tipo novo quebra este teste ate entrar numa das duas.
+ */
+test("todo tipo de execucao do worker leva ou nao leva texto da pessoa a um modelo, e esta dito qual", () => {
+  const handlers = createAgentHandlers({ store, appDatabase: app.database, logger, models: fixedModels({ provider: "teste", model: "faux", resolveModel }) });
+  const checked = ["chat-turn", "voice", "entity-edit", "agent-file-edit", "general-agent", "scheduled-run", "food-generation"];
+  const withoutPersonText: Record<string, string> = {
+    "transcription-format": "o modelo le a fala de um video que a pessoa mandou transcrever, e nao o que ela escreveu: o pedido e so o endereco do video",
+    "toolkit-guide": "o prompt e a descricao do servico que o catalogo do Composio devolve; da pessoa vem so o nome do servico, que o catalogo confere",
+  };
+  expect([...checked, ...Object.keys(withoutPersonText)].sort()).toEqual(Object.keys(handlers).sort());
+  for (const reason of Object.values(withoutPersonText)) expect(reason.length).toBeGreaterThan(20);
 });

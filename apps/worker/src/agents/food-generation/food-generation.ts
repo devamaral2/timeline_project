@@ -21,6 +21,7 @@ import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { parseFoodDescription } from "@repo/voice";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
+import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
 import { structuredCompletionFor } from "../structured-completion/structured-completion";
 
@@ -140,6 +141,9 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
     }
 
     try {
+      // A descricao e o que a pessoa escreveu (ou o que o agente tirou do que ela disse): confere antes de qualquer chamada, a que
+      // renova credencial inclusive. A falha definitiva fecha o alimento como `failed`, que ela edita; pendente ele a travaria.
+      refuseSensitiveData(payload.description, payload.name);
       await coverFreeFood(options.reserve, context, artifact.createdByRunId);
       const estimate = await withPersonModel(options, context, async ({ model, signal: modelSignal }) => {
         const complete = structuredCompletionFor({
