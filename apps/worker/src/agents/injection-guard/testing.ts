@@ -22,3 +22,16 @@ export function fakeContentModel(asked: string[] = [], images: ChoiceImage[] = [
     return { answer: (attacks(request) ? "sim" : "não") as C, model: "conferencia-teste" };
   };
 }
+
+/**
+ * SO PARA TESTES: o modelo barato de um worker de teste que so tem a conferencia de conteudo. A conferencia (`sim`/`não`) e
+ * respondida como em `fakeContentModel`; qualquer outra pergunta (a roteadora, o caminho rapido do banco) fica sem resposta, como
+ * sem a chave: o turno vai ao agente geral.
+ */
+export function contentOnlyModel(): ChoiceCompletion {
+  const content = fakeContentModel();
+  return async <C extends string>(request: ChoiceRequest<C>) =>
+    request.choices.length === 2 && request.choices.includes("sim" as C) && request.choices.includes("não" as C)
+      ? content(request)
+      : { answer: null, reason: "no_key" as const };
+}
