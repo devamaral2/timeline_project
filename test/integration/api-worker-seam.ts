@@ -9,6 +9,7 @@ import { openUpToDateAppDatabase } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { setupServer } from "msw/node";
+import { as } from "../../apps/api/src/testing/auth-badges";
 import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { createAgentsContext } from "../../apps/worker/src/agents";
 import { fixedModels } from "../../apps/worker/src/agents/model-choice/testing";
@@ -159,11 +160,7 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
   );
 
   // Quem administra (#461): so a sessao que o auth marca com o papel `admin` mexe na configuracao do agente.
-  const headers = (userId: string): Record<string, string> => ({
-    "x-auth-user-id": userId,
-    "x-auth-session-id": `session-${userId}`,
-    ...(userId === SEAM_ADMIN ? { "x-auth-credential": "session", "x-auth-admin": "true" } : {}),
-  });
+  const headers = (userId: string): Record<string, string> => as(userId, { sessionId: `session-${userId}`, admin: userId === SEAM_ADMIN });
 
   async function call<T = unknown>(userId: string, method: string, path: string, body?: unknown): Promise<{ status: number; json: T }> {
     const response = await fetch(`${app.url}${path}`, {

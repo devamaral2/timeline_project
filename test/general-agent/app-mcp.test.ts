@@ -7,6 +7,7 @@ import { HUMAN_KINDS, HUMAN_STATUSES, PRIORITIES, WEEKDAYS, WORKOUT_CODES } from
 import { openAgentsDatabase } from "@repo/agents/store";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { as } from "../../apps/api/src/testing/auth-badges";
 import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { createAppCapability } from "../../apps/worker/src/agents/general-agent/capabilities/app";
 import { startFakeHttpMcp } from "../../apps/worker/src/agents/general-agent/mcp/testing/fake-http-server";
@@ -92,7 +93,7 @@ const token = async (userId = USER, runId = "run-1", projectId?: string) => {
 
 const apiGet = async (userId: string, path: string) => {
   const response = await fetch(`${api.url}${path}`, {
-    headers: { "x-auth-user-id": userId, "x-auth-session-id": `s-${userId}` },
+    headers: as(userId, { sessionId: `s-${userId}` }),
   });
   return { status: response.status, json: (await response.json()) as unknown };
 };

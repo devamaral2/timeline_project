@@ -2,6 +2,7 @@ import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import type { TranscriptionResult } from "@repo/contracts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { TRANSCRIPTION_FORMAT_KIND } from "../../apps/worker/src/agents/format-transcription/format-transcription";
+import { as } from "../../apps/api/src/testing/auth-badges";
 import { type ApiWorkerSeam, startApiWorkerSeam } from "../integration/api-worker-seam";
 
 /**
@@ -31,7 +32,7 @@ afterAll(async () => {
   await seam?.close();
 });
 
-const device = (): Record<string, string> => ({ ...seam.headers(USER), "x-auth-device-key-id": "device-key-1", "x-auth-permissions": "transcription:work" });
+const device = (): Record<string, string> => (as(USER, { credential: "device-key", permission: "transcription:work" }));
 async function post<T>(path: string, headers: Record<string, string>, body?: unknown): Promise<{ status: number; json: T }> {
   const response = await fetch(`${seam.app.url}${path}`, {
     method: "POST",

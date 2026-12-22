@@ -4,6 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { ApiClient, type RunCaller } from "./api-client";
 import type { McpConfig } from "./config";
+import { type AuthBadgeClaims, BADGE_HEADER, verifyAuthBadge } from "@repo/runtime/auth-badge";
 import { AUTH_RUN_TOKEN_TYPE, type AuthPublicKeys, createAuthPublicKeys, jwksFetcher, verifyAuthRunToken } from "@repo/runtime/auth-run-token";
 import { registerTools } from "./tools";
 
@@ -13,6 +14,15 @@ const IDEMPOTENCY_KEY_FORMAT = /^[A-Za-z0-9._:-]{1,128}$/;
 
 /** `relayed`: a credencial com que o MCP chama a API de volta, pelo auth (a chave de acesso ou o token por execucao do auth). */
 type Caller = { kind: "access-key"; relayed: string } | { kind: "run"; run: RunCaller; relayed: string };
+
+/**
+ * O que o cracha do auth diz tem de bater com a credencial do Bearer: o token por execucao e da execucao e da pessoa do cracha; a
+ * chave de acesso chega como chave de acesso. Um cracha de uma coisa com a credencial de outra e pedido que nao e do auth.
+ */
+function agrees(badge: AuthBadgeClaims, caller: Caller): boolean {
+  if (caller.kind === "access-key") return badge.credential === "access-key";
+  return badge.credential === "run-token" && badge.userId === caller.run.userId && badge.runId === caller.run.runId;
+}
 
 /** O que a conferencia do token por execucao do auth usa: as chaves publicas dele e, nos testes, o relogio. */
 export interface McpServerOptions {
@@ -87,8 +97,13 @@ export function createMcpHttpServer(config: McpConfig, api = new ApiClient(confi
       const path = (req.url ?? "").split("?")[0];
       if (req.method === "GET" && path === "/health") return reply(res, 200, { status: "ok" });
       if (path !== MCP_PATH) return reply(res, 404, { error: "not_found" });
-      const caller = await authenticate(req.headers.authorization, keys, options.now?.());
-      if (!caller) return reply(res, 401, { error: "unauthorized" });
+      // So o auth chega aqui (ADR 0070): o cracha dele cobre este metodo e este caminho, com a audiencia do MCP. Sem ele, nada passa.
+      const presentedBadge = header(req, BADGE_HEADER);
+      const badge = presentedBadge
+        ? await verifyAuthBadge(presentedBadge, { keys, audience: "mcp", method: req.method ?? "", path: req.url ?? "", now: options.now?.() })
+        : undefined;
+      const caller = badge ? await authenticate(req.headers.authorization, keys, options.now?.()) : undefined;
+      if (!badge || !caller || !agrees(badge, caller)) return reply(res, 401, { error: "unauthorized" });
       if (req.method !== "POST") {
         res.setHeader("allow", "POST");
         return reply(res, 405, { error: "method_not_allowed" });

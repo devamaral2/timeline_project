@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { ApiClient } from "./api-client";
 import { readConfig } from "./config";
 import { createMcpHttpServer } from "./server";
+import { badgedFetch, type BadgeSigning, mcpBadge } from "./testing/badges";
 
 /**
  * O MCP servindo uma execucao com o token por execucao do auth (ADR 0061): ele confere o token com a chave publica do auth, so
@@ -17,6 +18,7 @@ import { createMcpHttpServer } from "./server";
 const NOW = Date.UTC(2026, 11, 21, 12, 0, 0);
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const jwk = { ...publicKey.export({ format: "jwk" }), kid: "chave-1" };
+const signing: BadgeSigning = { privateKey, kid: "chave-1" };
 
 function runToken(claims: Record<string, unknown> = {}): string {
   const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -55,8 +57,9 @@ describe("o MCP com o token por execucao do auth", () => {
     for (const open of [server, jwks]) await new Promise((resolve) => open.close(resolve));
   });
 
+  const badged = badgedFetch({ signing, now: () => now });
   const post = (token: string, body: unknown, headers: Record<string, string> = {}) =>
-    fetch(url, {
+    badged(url, {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream", ...headers },
       body: JSON.stringify(body),
@@ -70,6 +73,7 @@ describe("o MCP com o token por execucao do auth", () => {
     const client = new Client({ name: "test", version: "0.0.0" });
     await client.connect(
       new StreamableHTTPClientTransport(new URL(url), {
+        fetch: badged,
         requestInit: { headers: { authorization: `Bearer ${token}`, "idempotency-key": "run-9:c1", "x-auth-user-id": "outra" } },
       }),
     );
@@ -104,6 +108,43 @@ describe("o MCP com o token por execucao do auth", () => {
   ])("recusa com 401 o token %s", async (_, make) => {
     expect((await post(make(), LIST)).status).toBe(401);
     expect(fetchApi).not.toHaveBeenCalled();
+  });
+
+  describe("o cracha do auth em cada pedido (ADR 0070)", () => {
+    const sign = (options: Parameters<typeof mcpBadge>[1] = {}, bearer = runToken()) => mcpBadge(bearer, { signing, now: NOW, ...options });
+    const rawPost = (headers: Record<string, string>, token = runToken()) =>
+      fetch(url, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream", ...headers },
+        body: JSON.stringify(LIST),
+      });
+
+    it("aceita o cracha certo, assinado para este metodo e este caminho", async () => {
+      expect((await rawPost(sign())).status).toBe(200);
+    });
+
+    it.each([
+      ["sem cracha, so o token e os cabecalhos de identidade", () => ({ "x-auth-user-id": "u-7", "x-auth-credential": "run-token" })],
+      ["de outra audiencia (a da API)", () => sign({ audience: "api" })],
+      ["de outro caminho", () => sign({ path: "/api/tasks" })],
+      ["de outro metodo", () => sign({ method: "GET" })],
+      ["vencido", () => sign({ now: NOW - 3_600_000 })],
+      ["de uma pessoa que nao e a do token", () => mcpBadge(runToken({ sub: "u-8" }), { signing, now: NOW })],
+      ["de outra execucao", () => mcpBadge(runToken({ run: "run-10" }), { signing, now: NOW })],
+      ["de chave de acesso, com o token por execucao no Bearer", () => mcpBadge(`bak_${"a".repeat(43)}`, { signing, now: NOW })],
+      ["assinado por uma chave que o auth nao publica", () => sign({ signing: { privateKey: generateKeyPairSync("ed25519").privateKey, kid: "chave-1" } })],
+      ["com o corpo trocado depois de assinado", () => {
+        const [header, , signature] = sign()["x-auth-badge"]?.split(".") ?? [];
+        return { "x-auth-badge": `${header}.${sign({}, runToken({ sub: "u-8" }))["x-auth-badge"]?.split(".")[1]}.${signature}` };
+      }],
+    ])("recusa com 401 o pedido %s", async (_, headers) => {
+      expect((await rawPost(headers())).status).toBe(401);
+      expect(fetchApi).not.toHaveBeenCalled();
+    });
+
+    it("o /health segue aberto, sem cracha", async () => {
+      expect((await fetch(url.replace("/mcp", "/health"))).status).toBe(200);
+    });
   });
 
   it("o mesmo token deixa de entrar quando vence", async () => {
