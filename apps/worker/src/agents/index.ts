@@ -32,6 +32,7 @@ import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./f
 import type { FreeUsageOptions } from "./free-usage/free-run";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
 import { createPersonModels, modelStateSources, type PersonModels } from "./model-choice/person-models";
+import { createFreeOfferFeature } from "./free-offer/free-offer";
 import { createProviderCatalogFeature } from "./provider-catalog/provider-catalog";
 import { createPendingFoodsFeature } from "./reported-runs/food/pending-foods";
 import { createLocalChatTurnsFeature } from "./reported-runs/local-chat/local-chat-turns";
@@ -140,6 +141,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
     features: [
       // Antes das execucoes: a decisao do modelo le o catalogo publicado.
       createProviderCatalogFeature({ store: options.store, logger: options.logger }),
+      createFreeOfferFeature({ store: options.store, settings: options.freeUsage?.settings, logger: options.logger }),
       createAgentJobsFeature({
         store: options.store,
         handlers: createAgentHandlers({ ...options, connections }),

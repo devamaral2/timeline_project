@@ -18,6 +18,7 @@ import { UsageRepository, type UsageReservation } from "./usage-repository";
 import { ConversationNotFoundError } from "./errors";
 import { RunEventsRepository } from "./events-repository";
 import { JobsRepository } from "./jobs-repository";
+import { SqliteFreeOfferRepository } from "./free-offer-repository";
 import { SqliteProviderCatalogRepository } from "./provider-catalog-repository";
 import type { AgentRun } from "./records";
 import { getRunIn } from "./run-insert";
@@ -95,6 +96,7 @@ export class AgentsStore {
   readonly usage: UsageRepository;
   /** O retrato dos provedores de modelos: o worker publica, a API le (spec #434). */
   readonly providerCatalog: SqliteProviderCatalogRepository;
+  readonly freeOffer: SqliteFreeOfferRepository;
   readonly composioRequests: SqliteComposioRequestRepository;
   private readonly context: StoreContext;
   /** Quanto dura o lease de um claim e de cada heartbeat. */
@@ -117,6 +119,7 @@ export class AgentsStore {
     this.toolkitGuides = new SqliteComposioToolkitGuideRepository(this.context);
     this.usage = new UsageRepository(this.context);
     this.providerCatalog = new SqliteProviderCatalogRepository(database);
+    this.freeOffer = new SqliteFreeOfferRepository(database);
     this.composioRequests = new SqliteComposioRequestRepository(database);
   }
 

@@ -12,6 +12,7 @@ export * from "./enqueue";
 export * from "./env";
 export * from "./errors";
 export * from "./food-generation-run";
+export * from "./free-offer-repository";
 export * from "./events-repository";
 export * from "./jobs-repository";
 export * from "./provider-catalog-repository";
