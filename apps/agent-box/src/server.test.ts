@@ -94,6 +94,11 @@ async function call(url: string, name: string, args: Record<string, unknown>, op
 const post = (url: string, path: string, options: { token?: string } = {}) =>
   fetch(`${url}${path}`, { method: "POST", headers: options.token ? { authorization: `Bearer ${options.token}` } : {} });
 
+/**
+ * Estes testes sobem o box de verdade (HTTP, MCP) e disparam processos (bash) com `sleep` de 0,3 a 1 s: levam 0,5 a 1 s numa maquina
+ * livre e passam dos 5 s padrao quando a CPU esta disputada, porque cada processo espera a vez de rodar.
+ */
+const BOX_TEST_TIMEOUT_MS = 30_000;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // O prazo cobre a maquina ocupada: o comando de teste so comeca quando o processo dele ganha a vez da CPU.
 async function waitFor(check: () => Promise<boolean>, what: string, timeoutMs = 20_000): Promise<void> {
@@ -107,7 +112,7 @@ async function waitFor(check: () => Promise<boolean>, what: string, timeoutMs = 
 const exists = (path: string) => stat(path).then(() => true, () => false);
 const lines = async (path: string) => (await readFile(path, "utf8")).split("\n").filter(Boolean);
 
-describe("a credencial", () => {
+describe("a credencial", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("GET /health responde ok sem credencial", async () => {
     const { url } = await start();
 
@@ -169,7 +174,7 @@ describe("a credencial", () => {
   });
 });
 
-describe("o box e de um usuario so (ADR 0057)", () => {
+describe("o box e de um usuario so (ADR 0057)", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("um token assinado com o segredo deste box, mas de outro usuario, e 403 em toda rota, e nada e tocado", async () => {
     const { url } = await start();
     const other = token({ userId: "u-2" });
@@ -220,7 +225,7 @@ describe("o box e de um usuario so (ADR 0057)", () => {
   });
 });
 
-describe("o modo local: acesso completo no computador do dono", () => {
+describe("o modo local: acesso completo no computador do dono", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("o bash roda na pasta escolhida, um caminho absoluto fora dela vale, e o estado do box fica fora da pasta", async () => {
     const folder = join(root, "meus-arquivos");
     const elsewhere = join(root, "outra-pasta");
@@ -257,7 +262,7 @@ describe("o modo local: acesso completo no computador do dono", () => {
   });
 });
 
-describe("o MCP do box", () => {
+describe("o MCP do box", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("um cliente MCP de verdade lista as sete ferramentas do workspace (e as do navegador, `browser_*`) e chama uma", async () => {
     const { url } = await start();
     const client = new Client({ name: "teste", version: "0.0.0" });
@@ -329,7 +334,7 @@ describe("o MCP do box", () => {
   });
 });
 
-describe("o confinamento ao projeto do token", () => {
+describe("o confinamento ao projeto do token", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("o workspace de cada projeto e `WORKSPACE_ROOT/<projectId>`, criado na primeira chamada", async () => {
     const { url } = await start();
     expect(await exists(join(root, "proj-a"))).toBe(false);
@@ -393,7 +398,7 @@ describe("o confinamento ao projeto do token", () => {
   });
 });
 
-describe("o diario de chamadas", () => {
+describe("o diario de chamadas", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("a chamada repetida devolve o resultado guardado sem rodar de novo: o bash que escreve num arquivo roda uma vez", async () => {
     const { url } = await start();
     const command = "echo rodou >> contador.txt; echo saida-$(wc -l < contador.txt)";
@@ -501,7 +506,7 @@ describe("o diario de chamadas", () => {
   });
 });
 
-describe("o cancelamento", () => {
+describe("o cancelamento", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("POST /v1/runs/self/cancel mata o comando em andamento e libera a posse", async () => {
     const { url } = await start();
     // O `sleep` e um filho do shell, em segundo plano: matar so o shell deixaria o filho vivo.
@@ -537,7 +542,7 @@ describe("o cancelamento", () => {
   });
 });
 
-describe("a posse do workspace", () => {
+describe("a posse do workspace", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   const runB = () => token({ runId: "run-2" });
 
   it("a segunda execucao no mesmo projeto recebe `workspace ocupado`, e a de outro projeto roda", async () => {
@@ -623,7 +628,7 @@ describe("a posse do workspace", () => {
   });
 });
 
-describe("GET /v1/workspace/instructions", () => {
+describe("GET /v1/workspace/instructions", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   const get = (url: string, options: { token?: string } = {}) => fetch(`${url}/v1/workspace/instructions`, { headers: { authorization: `Bearer ${options.token ?? token()}` } });
 
   it("sem AGENTS.md no workspace (ou sem pasta ainda) e 204", async () => {
@@ -651,7 +656,7 @@ describe("GET /v1/workspace/instructions", () => {
   });
 });
 
-describe("o estado do box", () => {
+describe("o estado do box", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("o diario e as posses ficam em `.box/`, fora da pasta de qualquer projeto", async () => {
     const { url } = await start();
 
@@ -678,7 +683,7 @@ describe("o estado do box", () => {
   });
 });
 
-describe("a conexao fechada no meio de uma resposta nao derruba o processo", () => {
+describe("a conexao fechada no meio de uma resposta nao derruba o processo", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("um cliente que corta a requisicao com o socket nao deixa um erro sem tratamento", async () => {
     const { url } = await start();
     const port = new URL(url).port;

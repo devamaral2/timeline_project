@@ -148,10 +148,6 @@ export default defineWorkspace([
       root: "./apps/agent-box",
       environment: "node",
       include: ["src/**/*.{test,spec}.ts"],
-      // Estes testes sobem o box de verdade (HTTP, MCP) e disparam processos (bash, node) com `sleep` de 0,3 a 1 s: levam 0,5 a 1 s
-      // numa maquina livre e passam dos 5 s padrao quando a CPU esta disputada, porque cada processo espera a vez de rodar.
-      testTimeout: 30_000,
-      hookTimeout: 30_000,
     },
   },
   {
