@@ -3,12 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openAgentsDatabase } from "@repo/agents/store";
 import { sensitiveDataText, type SensitiveDataKind } from "@repo/contracts";
-import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { DatabaseSync } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
-import { as } from "../testing/auth-badges";
+import { as, asAdmin } from "../testing/auth-badges";
 
 /**
  * A API recusa o pedido com dado sensivel antes de gravar (#448): em toda rota que cria um pedido ao agente, nada entra em
@@ -133,7 +132,7 @@ const CASES: Array<[string, Case]> = [
     route: "POST /api/ai/config/edit-request", method: "POST", path: () => "/api/ai/config/edit-request",
     body: () => ({ path: "skills/resumo.md", request: `use a chave ${API_KEY}`, clientMessageId: "arquivo-1" }), value: API_KEY, kind: "api_key",
     // So quem tem o papel admin chega a checagem do texto (#461).
-    headers: { "x-auth-credential": "session", "x-auth-admin": "true" },
+    headers: asAdmin(OWNER),
   }],
   ["execucao avulsa", {
     route: "POST /api/agent-runs", method: "POST", path: () => "/api/agent-runs",
@@ -151,7 +150,7 @@ const CASES: Array<[string, Case]> = [
   ["criar tarefa agendada pelo MCP do app (nome)", {
     route: "POST /api/requests/scheduled", method: "POST", path: () => "/api/requests/scheduled",
     body: () => ({ name: `CPF ${CPF}`, description: "Consulte o CPF", schedule }), value: CPF, kind: "cpf",
-    headers: { "idempotency-key": "agendada-2", [CREDENTIAL_HEADER]: "access-key" },
+    headers: { "idempotency-key": "agendada-2", ...as(OWNER, { credential: "access-key" }) },
   }],
   ["alterar tarefa agendada", {
     route: "PUT /api/requests/scheduled/:taskId", method: "PUT", path: () => `/api/requests/scheduled/${scheduledId}`,
@@ -162,7 +161,7 @@ const CASES: Array<[string, Case]> = [
 describe("a API recusa o dado sensivel antes de gravar", () => {
   test.each(CASES)("%s", async (_label, item) => {
     // A primeira chamada de quem administra cria os artefatos das skills e dos agentes (#461): isso nao e o que o teste mede.
-    if (item.headers?.["x-auth-admin"]) await call("GET", "/api/ai/config", undefined, item.headers);
+    if (item.headers?.["x-test-identity"]?.includes("\"admin\":true")) await call("GET", "/api/ai/config", undefined, item.headers);
     const before = snapshot();
 
     const response = await call(item.method, item.path(), item.body(), item.headers);

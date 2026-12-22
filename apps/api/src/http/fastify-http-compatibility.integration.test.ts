@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { idempotencyRequestHash } from "../http/idempotency/idempotency-key";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { type ApiTestApp, createApiTestApp } from "../testing/create-api-test-app";
-import { as } from "../testing/auth-badges";
+import { as, asAdmin } from "../testing/auth-badges";
 
 /**
  * A compatibilidade HTTP do servidor Fastify: trailing slash, HEAD, CORS,
@@ -21,12 +21,11 @@ let app: ApiTestApp;
 let agentFilesDir: string;
 
 const session = (userId: string): Record<string, string> => ({
-  ...as(userId),
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
 });
 
 // Quem administra (#461): so a sessao que o auth marca com o papel `admin` mexe na configuracao do agente.
-const adminSession = (userId: string): Record<string, string> => ({ ...session(userId), "x-auth-credential": "session", "x-auth-admin": "true" });
+const adminSession = (userId: string): Record<string, string> => (asAdmin(userId));
 
 interface Response {
   status: number;

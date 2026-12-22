@@ -25,7 +25,7 @@ test("GET /api/requests/:requestId devolve o pedido com os passos", async () => 
 
   expect(response.statusCode).toBe(200);
   expect(JSON.parse(response.body)).toEqual(detailed);
-  expect(view).toHaveBeenCalledWith("r1", { userId: "owner-1" });
+  expect(view).toHaveBeenCalledWith("r1", { userId: "owner-1", credential: "session" });
   await app.close();
 });
 

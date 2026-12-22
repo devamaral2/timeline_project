@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BADGE_HEADER } from "@repo/runtime/auth-badge";
 import {
   documentedOperations,
   documentedSchemas,
@@ -133,21 +134,20 @@ export function apiOpenApiDocument(operations: readonly ApiRouteOperation[]): Ap
     info: {
       title: "Braid API",
       description:
-        "Backend de tarefas, artefatos, séries e pedidos ao agente. Só o gateway Auth chega aqui, com os dois headers abaixo.",
+        "Backend de tarefas, artefatos, séries e pedidos ao agente. Só o gateway Auth chega aqui, com o crachá abaixo em cada pedido.",
       version: "1.0.0",
     },
     paths,
     components: {
-      // A API nao aceita bearer: quem chama e o gateway Auth, que encaminha o usuario ja validado. O esquema `gateway-key` ficou so
-      // como marca da API interna: `scripts/mobile/release.sh` o procura no openapi para recusar que o app aponte para ela (#470).
-      // A chave que ele nomeia nao vale mais nada: a API ignora o cabecalho; quem a alcanca e so o auth, pela regra de rede.
+      // A API nao aceita bearer: quem chama e o gateway Auth, que encaminha a pessoa ja validada com o cracha que assina em cada
+      // pedido (ADR 0070). O documento so e servido a quem traz o cracha; para `scripts/mobile/release.sh` isso e a marca da API
+      // interna: o host da API responde 401 ao `/openapi.json`, o do Auth o serve aberto.
       securitySchemes: {
-        "gateway-key": { type: "apiKey", in: "header", name: "x-auth-gateway-key", description: "Ignorado: marca da API interna." },
-        "user-id": { type: "apiKey", in: "header", name: "x-auth-user-id" },
+        badge: { type: "apiKey", in: "header", name: BADGE_HEADER, description: "O cracha curto que o auth assina em cada pedido: pessoa, credencial, papel, metodo e caminho." },
       },
       schemas,
     },
-    security: [{ "gateway-key": [], "user-id": [] }],
+    security: [{ badge: [] }],
     tags: documentedTags.map((tag) => ({ ...tag })),
   };
 }

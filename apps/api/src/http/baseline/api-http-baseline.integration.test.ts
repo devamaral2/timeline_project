@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
 import { API_HTTP_OPERATIONS, operationKey } from "./api-http-operations";
-import { as } from "../../testing/auth-badges";
+import { as, asAdmin } from "../../testing/auth-badges";
 
 /**
  * A linha de base do comportamento HTTP da API, rodando contra o servidor
@@ -15,7 +15,6 @@ import { as } from "../../testing/auth-badges";
  * da migração, e continua verde sem mudar nenhuma expectativa.
  */
 
-const GATEWAY_KEY = "baseline-gateway-key-with-32-characters";
 const OWNER = "baseline-owner";
 
 let ctx: SqliteTestContext;
@@ -24,14 +23,11 @@ let agentFilesDir: string;
 let agentsDir: string;
 
 const sessionHeaders = (userId: string): Record<string, string> => ({
-  ...as(userId),
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
 });
 
 const deviceHeaders = (userId = OWNER): Record<string, string> => ({
-  ...as(userId),
-  "x-auth-device-key-id": "device-key-1",
-  "x-auth-permissions": "transcription:work",
+  ...as(userId, { credential: "device-key", permission: "transcription:work" }),
 });
 
 interface ApiResponse {
@@ -95,7 +91,7 @@ afterAll(async () => {
 });
 
 describe("inventário e autenticação", () => {
-  test("toda operação inventariada recusa quem não veio pelo gateway, com 401", async () => {
+  test("toda operação inventariada recusa quem não traz o crachá do auth, com 401", async () => {
     for (const operation of API_HTTP_OPERATIONS) {
       const response = await call(operation.method, concrete(operation.path));
       expect(response.status, operationKey(operation)).toBe(401);
@@ -103,8 +99,11 @@ describe("inventário e autenticação", () => {
     }
   });
 
-  test("a documentação é pública: o documento OpenAPI e a referência não exigem identidade", async () => {
-    const documented = await call("GET", "/openapi.json");
+  test("a documentação também exige o crachá: sem ele o documento OpenAPI e a referência são 401", async () => {
+    expect((await call("GET", "/openapi.json")).status).toBe(401);
+    expect((await call("GET", "/docs")).status).toBe(401);
+
+    const documented = await call("GET", "/openapi.json", { headers: sessionHeaders(OWNER) });
     expect(documented.status).toBe(200);
     expect(documented.headers.get("content-type")).toContain("application/json");
     const document = documented.json as { paths: Record<string, unknown> };
@@ -113,29 +112,17 @@ describe("inventário e autenticação", () => {
       [...new Set(API_HTTP_OPERATIONS.map((operation) => operation.path))].sort(),
     );
 
-    const docs = await call("GET", "/docs");
+    const docs = await call("GET", "/docs", { headers: sessionHeaders(OWNER) });
     expect(docs.status).toBe(200);
     expect(docs.headers.get("content-type")).toContain("text/html");
     expect(docs.text).toContain("Braid API");
   });
 
-  test("a chave antiga do gateway é ignorada, a identidade sem usuário é 401 e a chave de dispositivo não serve nas rotas de sessão", async () => {
-    const wrongKey = await call("GET", "/api/tasks", {
-      headers: { "x-auth-gateway-key": "x".repeat(GATEWAY_KEY.length), "x-auth-user-id": OWNER },
-    });
-    expect(wrongKey.status).toBe(200);
+  test("cabeçalho de identidade solto não vale: só o crachá do auth dá identidade, e a chave de dispositivo não serve nas rotas de sessão", async () => {
+    const loose = await call("GET", "/api/tasks", { headers: { "x-auth-user-id": OWNER, "x-auth-credential": "session" } });
+    expect(loose.status).toBe(401);
 
-    const shortKey = await call("GET", "/api/tasks", {
-      headers: { "x-auth-gateway-key": "short", "x-auth-user-id": OWNER },
-    });
-    expect(shortKey.status).toBe(200);
-
-    const noUser = await call("GET", "/api/tasks", { headers: { "x-auth-gateway-key": GATEWAY_KEY } });
-    expect(noUser.status).toBe(401);
-
-    const deviceOnSession = await call("GET", "/api/tasks", {
-      headers: { ...sessionHeaders(OWNER), "x-auth-permissions": "transcription:work" },
-    });
+    const deviceOnSession = await call("GET", "/api/tasks", { headers: deviceHeaders() });
     expect(deviceOnSession.status).toBe(403);
   });
 
@@ -145,7 +132,7 @@ describe("inventário e autenticação", () => {
     expect(sessionOnWorker.json).toEqual({ error: "Forbidden" });
 
     const deviceWithoutPermission = await call("POST", "/api/transcription-worker/next", {
-      headers: { ...deviceHeaders(), "x-auth-permissions": "task:manage" },
+      headers: as(OWNER, { credential: "device-key", permission: "task:manage" }),
     });
     expect(deviceWithoutPermission.status).toBe(403);
   });
@@ -171,7 +158,7 @@ describe("status de sucesso", () => {
 
     // O restore não declara status: o 201 é o padrão do POST, herdado da linha de base.
     const restore = await call("POST", "/api/ai/config/restore", {
-      headers: { ...sessionHeaders(OWNER), "x-auth-credential": "session", "x-auth-admin": "true" },
+      headers: asAdmin(OWNER),
       body: { path: "hermes/skills/foo/SKILL.md", backupId: "20260101T000000000Z.bak" },
     });
     expect(restore.status).toBe(201);

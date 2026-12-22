@@ -3,9 +3,9 @@ import { freeUsageOf, type FreeOfferSources } from "../../api-core/requests/free
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance } from "../../server/route-registrar";
 import { getFreeUsageRoute } from "./free-usage.route";
-import { as, registerApiRoutes } from "../../testing/auth-badges";
+import { as, asAdmin, registerApiRoutes } from "../../testing/auth-badges";
 
-const session = { ...as("ana"), "x-auth-credential": "session" };
+const session = as("ana");
 const sources: FreeOfferSources = { settings: { model: "m", limit: 5 }, used: async () => 2, published: async () => undefined };
 
 function setup(over: Partial<FreeOfferSources> = {}) {
@@ -22,11 +22,11 @@ test("GET /api/ai/free-usage diz o que a pessoa usou e o que resta", async () =>
   await app.close();
 });
 
-test("o administrador, que o auth diz em sessao, nao tem limite; o cabecalho sem sessao nao vale", async () => {
+test("o administrador, que o auth diz em sessao, nao tem limite; o papel de administrador so vale numa sessao", async () => {
   const app = setup();
-  const admin = await app.inject({ method: "GET", url: "/api/ai/free-usage", headers: { ...session, "x-auth-admin": "true" } });
+  const admin = await app.inject({ method: "GET", url: "/api/ai/free-usage", headers: asAdmin("ana") });
   expect(JSON.parse(admin.body)).toEqual({ status: "unlimited", model: "m" });
-  const pretender = await app.inject({ method: "GET", url: "/api/ai/free-usage", headers: { ...as("ana"), "x-auth-admin": "true" } });
+  const pretender = await app.inject({ method: "GET", url: "/api/ai/free-usage", headers: as("ana", { credential: "access-key", admin: true }) });
   expect(pretender.statusCode).toBe(403);
   await app.close();
 });

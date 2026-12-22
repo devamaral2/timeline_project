@@ -39,7 +39,7 @@ test("POST /api/tasks/daily-reading/whatsapp-summary entrega o resumo e a identi
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ taskId: "t1", artifactId: "a1", taskCreated: true, artifactCreated: true });
-  expect(execute).toHaveBeenCalledWith(summary, { userId: "owner-1" }, undefined);
+  expect(execute).toHaveBeenCalledWith(summary, { userId: "owner-1", credential: "session" }, undefined);
   await app.close();
 });
 
@@ -48,7 +48,7 @@ test("os cabeçalhos do modelo viram o modelo que escreveu o resumo", async () =
 
   await post(app, summary, { "x-braid-model-provider": "openai", "x-braid-model": "gpt-6.2-sol" });
 
-  expect(execute).toHaveBeenCalledWith(summary, { userId: "owner-1" }, { provider: "openai", model: "gpt-6.2-sol" });
+  expect(execute).toHaveBeenCalledWith(summary, { userId: "owner-1", credential: "session" }, { provider: "openai", model: "gpt-6.2-sol" });
   await app.close();
 });
 

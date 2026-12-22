@@ -25,8 +25,7 @@ const credentialOf = (userId: string) => `credencial-da-tela-de-${userId}`;
 
 /** Os cabecalhos que o auth manda numa sessao, com a credencial da tela que ele assinou. */
 const session = (userId: string): Record<string, string> => ({
-  ...as(userId),
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
   "x-auth-credential": "session",
   "x-auth-screen-credential": credentialOf(userId),
 });

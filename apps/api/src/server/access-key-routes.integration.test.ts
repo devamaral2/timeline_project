@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openAgentsDatabase } from "@repo/agents/store";
-import { ACCESS_KEY_ROUTES, accessKeyAllows, CREDENTIAL_HEADER } from "@repo/contracts/access-key";
+import { ACCESS_KEY_ROUTES, accessKeyAllows } from "@repo/contracts/access-key";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
@@ -65,7 +65,7 @@ describe("o alcance da chave de acesso", () => {
   it.each(DECLARED_API_OPERATIONS.map((operation) => [operation.method, operation.path] as const))(
     "%s %s",
     async (method, path) => {
-      const response = await call(method, concrete(path), { [CREDENTIAL_HEADER]: "access-key" });
+      const response = await call(method, concrete(path), as("pessoa-1", { credential: "access-key" }));
       await response.body?.cancel();
 
       // Fora da lista, 403; na lista, qualquer outra resposta.
@@ -74,8 +74,8 @@ describe("o alcance da chave de acesso", () => {
   );
 
   it("um tipo de credencial que a API nao conhece nunca vira sessao", async () => {
-    expect((await call("GET", "/api/tasks", { [CREDENTIAL_HEADER]: "outra" })).status).toBe(403);
-    expect((await call("GET", "/api/tasks", { [CREDENTIAL_HEADER]: "session" })).status).toBe(200);
-    expect((await call("POST", "/api/transcription-worker/next", { [CREDENTIAL_HEADER]: "access-key", "x-auth-permissions": "transcription:work" })).status).toBe(403);
+    expect((await call("GET", "/api/tasks", as("pessoa-1", { credential: "outra" as never }))).status).toBe(403);
+    expect((await call("GET", "/api/tasks", as("pessoa-1"))).status).toBe(200);
+    expect((await call("POST", "/api/transcription-worker/next", as("pessoa-1", { credential: "access-key", permission: "transcription:work" }))).status).toBe(403);
   });
 });

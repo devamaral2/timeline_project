@@ -66,7 +66,7 @@ test("GET /api/artifacts/:artifactId de artefato global traz o artefato sem tare
   const response = await app.inject({
     method: "GET",
     url: "/api/artifacts/run-1",
-    headers: { ...session, "x-auth-user-id": "someone-else" },
+    headers: as("someone-else"),
   });
 
   expect(response.statusCode).toBe(200);

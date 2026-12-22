@@ -3,14 +3,14 @@ import { AgentFileNotFoundError, type AgentFilesService } from "@repo/agent-file
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance } from "../../server/route-registrar";
 import { listAgentFileBackupsRoute } from "./list-agent-file-backups.route";
-import { as, registerApiRoutes } from "../../testing/auth-badges";
+import { as, asAdmin, registerApiRoutes } from "../../testing/auth-badges";
 
 const OWNER = "owner-1";
 const PATH = "hermes/skills/a/SKILL.md";
 
 const headers = (userId: string) => (as(userId));
 // O papel (#461) vem do auth, so numa sessao: `x-auth-credential: session` e `x-auth-admin: true`.
-const adminHeaders = (userId: string) => ({ ...headers(userId), "x-auth-credential": "session", "x-auth-admin": "true" });
+const adminHeaders = (userId: string) => (asAdmin(userId));
 
 async function setup() {
   const listBackups = vi.fn(async (path: string) => {

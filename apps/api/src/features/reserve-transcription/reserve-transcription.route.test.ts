@@ -6,9 +6,7 @@ import { reserveTranscriptionRoute } from "./reserve-transcription.route";
 import { as, registerApiRoutes } from "../../testing/auth-badges";
 
 const device = {
-  ...as("owner-1"),
-  "x-auth-device-key-id": "device-key-1",
-  "x-auth-permissions": "transcription:work",
+  ...as("owner-1", { credential: "device-key", permission: "transcription:work" }),
 };
 
 const reservation = {
@@ -35,7 +33,7 @@ test("POST /api/transcription-worker/next responde 200 com o pedido reservado e 
 
   expect(response.statusCode).toBe(200);
   expect(JSON.parse(response.body)).toEqual(reservation);
-  expect(reserve).toHaveBeenCalledWith({ userId: "owner-1", permissions: ["transcription:work"] });
+  expect(reserve).toHaveBeenCalledWith({ userId: "owner-1", credential: "device-key", permissions: ["transcription:work"] });
   await app.close();
 });
 
@@ -64,7 +62,7 @@ test("a sessão comum e a chave sem a permissão de transcrição são 403, e se
   const withoutPermission = await app.inject({
     method: "POST",
     url: "/api/transcription-worker/next",
-    headers: { ...device, "x-auth-permissions": "task:manage" },
+    headers: { ...as("owner-1", { credential: "device-key", permission: "task:manage" }) },
   });
   expect(withoutPermission.statusCode).toBe(403);
 

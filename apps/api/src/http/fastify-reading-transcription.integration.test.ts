@@ -23,14 +23,11 @@ let agentsDir: string;
 let agentsStore: AgentsStore;
 
 const session = (userId: string): Record<string, string> => ({
-  ...as(userId),
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
 });
 
 const device = (userId: string, permissions = "transcription:work"): Record<string, string> => ({
-  ...as(userId),
-  "x-auth-device-key-id": "device-key-1",
-  "x-auth-permissions": permissions,
+  ...as(userId, { credential: "device-key", permission: permissions }),
 });
 
 const newUser = () => `reading-user-${randomUUID()}`;

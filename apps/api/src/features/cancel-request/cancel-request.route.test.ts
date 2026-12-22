@@ -44,7 +44,7 @@ test("POST /api/requests/:requestId/cancel responde 200 com o pedido cancelado",
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ id: "r1", status: "cancelled" });
-  expect(requests.cancel).toHaveBeenCalledWith("r1", { userId: "owner-1" });
+  expect(requests.cancel).toHaveBeenCalledWith("r1", { userId: "owner-1", credential: "session" });
   expect(order).toEqual(["cancel"]);
   await app.close();
 });
@@ -54,7 +54,7 @@ test("o pedido de transcricao acerta o documento e a leitura antes de o pedido s
 
   await post(app);
 
-  expect(transcription.execute).toHaveBeenCalledWith("r1", { userId: "owner-1" });
+  expect(transcription.execute).toHaveBeenCalledWith("r1", { userId: "owner-1", credential: "session" });
   expect(order).toEqual(["transcription", "cancel"]);
   await app.close();
 });
@@ -65,6 +65,6 @@ test.each(["request", "save_content"])("o pedido do tipo %s so cancela o pedido"
   await post(app);
 
   expect(transcription.execute).not.toHaveBeenCalled();
-  expect(requests.cancel).toHaveBeenCalledWith("r1", { userId: "owner-1" });
+  expect(requests.cancel).toHaveBeenCalledWith("r1", { userId: "owner-1", credential: "session" });
   await app.close();
 });

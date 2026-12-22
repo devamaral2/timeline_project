@@ -40,7 +40,7 @@ test("POST /api/tasks/daily-reading entrega a página e a identidade ao caso de 
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ taskId: "t1", artifactId: "a1", taskCreated: true, artifactCreated: true });
-  expect(execute).toHaveBeenCalledWith(page, { userId: "owner-1" });
+  expect(execute).toHaveBeenCalledWith(page, { userId: "owner-1", credential: "session" });
   await app.close();
 });
 

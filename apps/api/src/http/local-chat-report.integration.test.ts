@@ -24,8 +24,7 @@ let agentsDir: string;
 let agents: AgentsStore;
 
 const session = (userId: string): Record<string, string> => ({
-  ...as(userId),
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
 });
 
 const newUser = () => `local-chat-user-${randomUUID()}`;

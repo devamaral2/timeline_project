@@ -54,7 +54,7 @@ test("requires the gateway identity and refuses the device key, like every sessi
   const device = await app.inject({
     method: "GET",
     url: "/api/tags?query=gym",
-    headers: { ...session, "x-auth-permissions": "transcription:work" },
+    headers: as("auth-user-1", { credential: "device-key", permission: "transcription:work" }),
   });
   expect(device.statusCode).toBe(403);
   await app.close();

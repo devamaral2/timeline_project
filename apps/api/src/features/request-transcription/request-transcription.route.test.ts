@@ -35,7 +35,7 @@ test("POST /api/tasks/transcription-requests entrega o link e a identidade ao ca
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ requestId: "r1", taskId: "t1", artifactId: "a1", created: true });
-  expect(execute).toHaveBeenCalledWith(body, { userId: "owner-1" });
+  expect(execute).toHaveBeenCalledWith(body, { userId: "owner-1", credential: "session" });
   await app.close();
 });
 

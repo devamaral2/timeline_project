@@ -7,9 +7,7 @@ import { deliverTranscriptionRoute } from "./deliver-transcription.route";
 import { as, registerApiRoutes } from "../../testing/auth-badges";
 
 const device = {
-  ...as("owner-1"),
-  "x-auth-device-key-id": "device-key-1",
-  "x-auth-permissions": "transcription:work",
+  ...as("owner-1", { credential: "device-key", permission: "transcription:work" }),
 };
 
 const result = {
@@ -48,7 +46,7 @@ test("POST /api/transcription-worker/deliver entrega o resultado e a identidade 
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ requestId: "p1", status: "running" });
-  expect(deliver).toHaveBeenCalledWith(body, { userId: "owner-1", permissions: ["transcription:work"] });
+  expect(deliver).toHaveBeenCalledWith(body, { userId: "owner-1", credential: "device-key", permissions: ["transcription:work"] });
   await app.close();
 });
 
@@ -61,7 +59,7 @@ test("a falha com código fechado também é 200 com o estado do pedido", async 
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ requestId: "p1", status: "failed", code: "private" });
-  expect(deliver).toHaveBeenCalledWith(body, { userId: "owner-1", permissions: ["transcription:work"] });
+  expect(deliver).toHaveBeenCalledWith(body, { userId: "owner-1", credential: "device-key", permissions: ["transcription:work"] });
   await app.close();
 });
 
@@ -110,7 +108,7 @@ test("a entrega só abre para a chave de dispositivo com a permissão de transcr
   const withoutPermission = await app.inject({
     method: "POST",
     url: "/api/transcription-worker/deliver",
-    headers: { ...device, "x-auth-permissions": "task:manage", "content-type": "application/json" },
+    headers: { ...as("owner-1", { credential: "device-key", permission: "task:manage" }), "content-type": "application/json" },
     payload,
   });
   expect(withoutPermission.statusCode).toBe(403);

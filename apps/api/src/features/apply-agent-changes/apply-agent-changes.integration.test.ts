@@ -13,8 +13,7 @@ let ctx: SqliteTestContext;
 let app: ApiTestApp;
 
 const session = (userId: string, extra: Record<string, string> = {}): Record<string, string> => ({
-  ...as(userId),
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
   ...extra,
 });
 const newUser = () => `changes-user-${randomUUID()}`;
@@ -37,8 +36,12 @@ interface Changes {
   message: string;
 }
 
-const apply = (userId: string, body: unknown, headers: Record<string, string> = {}) =>
-  call("POST", "/api/agent/changes", { headers: session(userId, headers), body });
+/** `runId` e a execucao que o auth poe no cracha (token por execucao); sem ela e o dono pelo MCP ou pela tela. */
+const apply = (userId: string, body: unknown, headers: Record<string, string> = {}, runId?: string) =>
+  call("POST", "/api/agent/changes", {
+    headers: { ...(runId ? as(userId, { credential: "run-token", runId }) : session(userId)), ...headers },
+    body,
+  });
 
 const count = async (table: "tasks" | "artifacts", userId: string) =>
   Number((await ctx.query<{ n: string }>(`SELECT count(*) AS n FROM ${table} WHERE user_id = $1`, [userId])).rows[0]?.n);
@@ -65,7 +68,7 @@ describe("POST /api/agent/changes", () => {
   test("cria tarefas e notas ligadas num passo so, no nome do usuario e com a execucao em created_by_run_id", async () => {
     const userId = newUser();
 
-    const response = await apply(userId, batch, { "idempotency-key": "run-1:call-1", "x-braid-run-id": "run-1" });
+    const response = await apply(userId, batch, { "idempotency-key": "run-1:call-1" }, "run-1");
 
     expect(response.status).toBe(200);
     const saved = response.json as Changes;
@@ -80,12 +83,12 @@ describe("POST /api/agent/changes", () => {
 
   test("repetir a chamada com a mesma chave devolve o mesmo resultado e nao cria nada", async () => {
     const userId = newUser();
-    const headers = { "idempotency-key": "run-2:call-1", "x-braid-run-id": "run-2" };
-    const first = await apply(userId, batch, headers);
+    const headers = { "idempotency-key": "run-2:call-1" };
+    const first = await apply(userId, batch, headers, "run-2");
     const tasks = await count("tasks", userId);
     const artifacts = await count("artifacts", userId);
 
-    const again = await apply(userId, batch, headers);
+    const again = await apply(userId, batch, headers, "run-2");
 
     expect(again.status).toBe(200);
     expect(again.headers.get("idempotent-replayed")).toBe("true");
@@ -95,10 +98,10 @@ describe("POST /api/agent/changes", () => {
 
   test("a chave de outro usuario nao devolve o lote do primeiro", async () => {
     const [one, other] = [newUser(), newUser()];
-    const headers = { "idempotency-key": "run-3:call-1", "x-braid-run-id": "run-3" };
-    const first = (await apply(one, batch, headers)).json as Changes;
+    const headers = { "idempotency-key": "run-3:call-1" };
+    const first = (await apply(one, batch, headers, "run-3")).json as Changes;
 
-    const second = (await apply(other, batch, headers)).json as Changes;
+    const second = (await apply(other, batch, headers, "run-3")).json as Changes;
 
     expect(second.replayed).toBe(false);
     expect(second.taskIds).not.toEqual(first.taskIds);

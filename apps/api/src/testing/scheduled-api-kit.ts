@@ -44,8 +44,7 @@ export async function startScheduledApi(options: { clock?: () => Date; mcpOwner?
 
   async function call(method: string, path: string, userId: string, body?: unknown, extra: Record<string, string> = {}) {
     const headers: Record<string, string> = {
-      ...as(userId),
-      "x-auth-session-id": `session-${userId}`,
+      ...as(userId, { sessionId: `session-${userId}` }),
       ...extra,
     };
     if (body !== undefined) headers["content-type"] = "application/json";

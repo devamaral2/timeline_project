@@ -373,7 +373,7 @@ test("first visit enqueues toolkit-guide idempotently, serves cached ready guide
   const second = await app.inject({
     method: "GET",
     url: "/api/ai/connections/toolkits/gmail",
-    headers: { ...session, "x-auth-user-id": "other-user" },
+    headers: as("other-user"),
   });
   expect(second.statusCode).toBe(200);
   expect(JSON.parse(second.body).guide.status).toBe("generating");
@@ -598,7 +598,7 @@ test("o guia e escrito com o modelo de quem abre: quem nao tem modelo nao o enfi
     getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(connections, agents, modelProblem)),
     refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(connections, agents, modelProblem)),
   ], { idempotencyStore: new InMemoryIdempotencyStore() });
-  const other = { ...session, "x-auth-user-id": "other-user" };
+  const other = as("other-user");
   const open = async (headers: Record<string, string>) =>
     JSON.parse((await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/gmail", headers })).body).guide;
 

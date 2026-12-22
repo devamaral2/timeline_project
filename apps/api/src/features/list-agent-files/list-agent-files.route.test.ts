@@ -3,13 +3,13 @@ import type { AgentFilesService } from "@repo/agent-files";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance } from "../../server/route-registrar";
 import { listAgentFilesRoute } from "./list-agent-files.route";
-import { as, registerApiRoutes } from "../../testing/auth-badges";
+import { as, asAdmin, registerApiRoutes } from "../../testing/auth-badges";
 
 const OWNER = "admin-1";
 
 const headers = (userId: string) => (as(userId));
 // O papel (#461) vem do auth, so numa sessao: `x-auth-credential: session` e `x-auth-admin: true`.
-const adminHeaders = (userId: string) => ({ ...headers(userId), "x-auth-credential": "session", "x-auth-admin": "true" });
+const adminHeaders = (userId: string) => (asAdmin(userId));
 
 async function setup() {
   const entries = vi.fn(() => [{ path: "hermes/skills/a/SKILL.md", kind: "skill" as const, hash: "h", missing: false, tags: [], description: "a" }]);
@@ -32,18 +32,15 @@ describe("GET /api/ai/config (arquivos do agente)", () => {
     await app.close();
   });
 
-  test("quem nao administra recebe 403, mesmo em sessao; chamador interno e cabecalho solto tambem", async () => {
+  test("quem nao administra recebe 403, mesmo em sessao; o cabecalho solto nao o faz administrador", async () => {
     const { app, entries } = await setup();
-    const session = { ...headers("someone-else"), "x-auth-credential": "session" };
+    const session = headers("someone-else");
 
     const common = await app.inject({ method: "GET", url: "/api/ai/config", headers: session });
     expect(common.statusCode).toBe(403);
     expect(common.json()).toEqual({ error: "Só quem administra altera a configuração do agente." });
 
-    const internal = await app.inject({ method: "GET", url: "/api/ai/config", headers: headers("someone-else") });
-    expect(internal.statusCode).toBe(403);
-
-    // O papel so vale numa sessao: o cabecalho sozinho (chamador interno) nunca administra.
+    // O papel vem so do cracha do auth, e so numa sessao: o cabecalho solto nunca administra.
     const forged = await app.inject({ method: "GET", url: "/api/ai/config", headers: { ...headers(OWNER), "x-auth-admin": "true" } });
     expect(forged.statusCode).toBe(403);
     expect(entries).not.toHaveBeenCalled();

@@ -21,8 +21,7 @@ let app: ApiTestApp;
 let agentsDir: string;
 
 const session = (userId: string): Record<string, string> => ({
-  ...as(userId),
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
 });
 
 const newUser = () => `requests-user-${randomUUID()}`;

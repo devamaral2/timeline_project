@@ -29,7 +29,7 @@ test("GET /api/requests devolve os pedidos do usuario, do mais novo para o mais 
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual(listed);
-  expect(list).toHaveBeenCalledWith({ userId: "owner-1" }, undefined);
+  expect(list).toHaveBeenCalledWith({ userId: "owner-1", credential: "session" }, undefined);
   await app.close();
 });
 
@@ -37,7 +37,7 @@ test("o limite vem da query, como antes", async () => {
   const { app, list } = setup();
 
   expect((await get(app, "/api/requests?limit=3")).status).toBe(200);
-  expect(list).toHaveBeenCalledWith({ userId: "owner-1" }, 3);
+  expect(list).toHaveBeenCalledWith({ userId: "owner-1", credential: "session" }, 3);
   await app.close();
 });
 

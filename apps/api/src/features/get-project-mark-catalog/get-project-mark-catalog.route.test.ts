@@ -110,7 +110,7 @@ describe("GET /api/projects/mark-catalog", () => {
   test("o visitante do link da agenda tambem le (ADR 0027)", async () => {
     const { app } = setup();
 
-    const response = await app.inject({ method: "GET", url, headers: { ...session, "x-auth-access": "shared" } });
+    const response = await app.inject({ method: "GET", url, headers: as("auth-user-1", { credential: "share-link" }) });
 
     expect(response.statusCode).toBe(200);
     expect((JSON.parse(response.body) as ProjectMarkCatalogDto).glyphs.length).toBeGreaterThan(0);

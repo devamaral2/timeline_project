@@ -5,16 +5,15 @@ import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test
 import { as } from "../../testing/auth-badges";
 
 /**
- * A proveniencia das escritas do MCP (P2): `x-braid-run-id`, que o `apps/mcp` poe em toda escrita de uma execucao do servico do
- * agente, vira `created_by_run_id` da tarefa e do artefato que nascem, como ja acontece no `apply_changes`. Sem o cabecalho (o
+ * A proveniencia das escritas do MCP (P2): a execucao do token que o auth assina no cracha (`run`), que o MCP usa em toda escrita de uma execucao do servico do
+ * agente, vira `created_by_run_id` da tarefa e do artefato que nascem, como ja acontece no `apply_changes`. Sem a execucao no cracha (o
  * dono, a tela) nada e gravado.
  */
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 
 const session = (userId: string, extra: Record<string, string> = {}): Record<string, string> => ({
-  ...as(userId),
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
   ...extra,
 });
 
@@ -43,11 +42,11 @@ afterAll(async () => {
 
 const newUser = () => `provenance-user-${randomUUID()}`;
 
-describe("x-braid-run-id nas criacoes do MCP", () => {
+describe("a execucao do cracha nas criacoes do MCP", () => {
   test("POST /api/tasks grava a execucao em created_by_run_id", async () => {
     const userId = newUser();
 
-    const created = await call("POST", "/api/tasks", session(userId, { "x-braid-run-id": "run-77" }), { name: "Pintar a sala", status: "todo" });
+    const created = await call("POST", "/api/tasks", { ...as(userId, { credential: "run-token", runId: "run-77" }) }, { name: "Pintar a sala", status: "todo" });
 
     expect(created.status).toBe(201);
     const task = await call("GET", `/api/tasks/${created.json.taskId}`, session(userId));
@@ -57,7 +56,7 @@ describe("x-braid-run-id nas criacoes do MCP", () => {
   test("POST /api/artifacts grava a execucao em created_by_run_id", async () => {
     const userId = newUser();
 
-    const created = await call("POST", "/api/artifacts", session(userId, { "x-braid-run-id": "run-78" }), { name: "Tintas", type: "text", data: { body: "Branco e cinza." } });
+    const created = await call("POST", "/api/artifacts", { ...as(userId, { credential: "run-token", runId: "run-78" }) }, { name: "Tintas", type: "text", data: { body: "Branco e cinza." } });
 
     expect(created.status).toBe(201);
     const artifact = await call("GET", `/api/artifacts/${created.json.artifactId}`, session(userId));
@@ -76,7 +75,7 @@ describe("x-braid-run-id nas criacoes do MCP", () => {
 
   test("repetir a criacao com a mesma chave devolve a mesma tarefa, ainda com a execucao", async () => {
     const userId = newUser();
-    const headers = session(userId, { "x-braid-run-id": "run-79", "idempotency-key": "run-79:c1" });
+    const headers = { ...as(userId, { credential: "run-token", runId: "run-79" }), "idempotency-key": "run-79:c1" };
 
     const first = await call("POST", "/api/tasks", headers, { name: "Receita", status: "todo" });
     const again = await call("POST", "/api/tasks", headers, { name: "Receita", status: "todo" });
