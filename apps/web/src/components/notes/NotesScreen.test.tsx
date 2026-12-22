@@ -4,6 +4,7 @@ import { requestAgendaRefresh } from "@/components/agenda/agenda-refresh";
 import { SWIPE_STOP_PX } from "@/components/threads/SwipeRow";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
 import { artifactFixture, artifactsArea } from "@/test/fake-api/artifacts";
+import { motion } from "@repo/theme";
 
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 vi.mock("@/lib/api/authed-fetch", async (original) => ({
@@ -292,6 +293,26 @@ describe("Salvos", () => {
 
     expect(await screen.findByRole("alert", undefined, { timeout: 3000 })).toHaveTextContent("Não foi possível guardar a mudança em Salvos.");
     expect(rowOf("Livros para ler").queryByRole("img", { name: "Salvo" })).not.toBeInTheDocument();
+  });
+
+  test("a recusa que chega antes da animacao fechar nao deixa o fim do gesto salvar o artefato", async () => {
+    renderScreen();
+    await screen.findByRole("heading", { level: 1, name: "3 artefatos" });
+    api.failNext("PUT", "/api/artifacts/art-velho/bookmark", 500);
+
+    // A recusa chega antes da animacao assentar, mas a tela so a desenha depois (a maquina ocupada): o relogio do gesto dispara
+    // entre as duas coisas. Os tempos sao controlados para a ordem nao depender da carga.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      drag(sliderOf("Livros para ler"), FAR);
+      for (let turn = 0; turn < 30; turn++) await Promise.resolve();
+      vi.advanceTimersByTime(motion.swipeConfirm + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(await screen.findByRole("alert", undefined, { timeout: 3000 })).toHaveTextContent("Não foi possível guardar a mudança em Salvos.");
+    await waitFor(() => expect(rowOf("Livros para ler").queryByRole("img", { name: "Salvo" })).not.toBeInTheDocument());
   });
 
   test("o aviso de Salvos que nao gravou fica mesmo que uma releitura da lista de certo; o proximo gesto o tira", async () => {
