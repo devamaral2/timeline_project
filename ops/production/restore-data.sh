@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Poe os bancos de um pacote ja aberto nos volumes de um cluster novo, antes de o app subir (docs/runbook/restaurar-backup.md).
+# Poe os bancos e a pasta das skills e dos agentes (agent-files.tar) de um pacote ja aberto nos volumes de um cluster novo, antes de o app subir (docs/runbook/restaurar-backup.md).
 # Se um pod do app subisse antes, as migrations criariam bancos vazios. Cria so os volumes do manifesto, entra em cada um
 # por um pod auxiliar e grava o arquivo pela entrada padrao. Recusa um cluster em que o app ja existe e nunca substitui um
-# banco: um volume que ja tem outro arquivo para o script. Pode ser repetido.
+# banco: um volume que ja tem outro arquivo para o script, e a pasta so e gravada onde nao ha nenhuma. Pode ser repetido.
 # Uso: restore-data.sh <pasta dos bancos: backups/<carimbo> do pacote aberto>
 set -euo pipefail
 
@@ -37,12 +37,9 @@ trap remove_helper EXIT
 
 in_volume() { kubectl -n braid exec "pod/$HELPER" -c restore -- sh -c "$1"; }
 
-# Uso: restore_volume <app> <arquivo>...; o volume do app e <app>-data.
-restore_volume() {
-  local app=$1 file want have files=()
-  shift
-  for file in "$@"; do [[ ! -f "$BANKS/$file" ]] || files+=("$file"); done
-  [[ ${#files[@]} -gt 0 ]] || return 0
+# Um pod auxiliar monta o volume `<app>-data`, sem rede e sem privilegio, com a imagem da API da release restaurada.
+start_helper() {
+  local app=$1
   HELPER="restore-$app"
   kubectl -n braid delete pod "$HELPER" --ignore-not-found >&2
   kubectl apply -f - <<YAML
@@ -69,6 +66,15 @@ spec:
         - {name: data, mountPath: /data}
 YAML
   kubectl -n braid wait --for=condition=Ready "pod/$HELPER" --timeout=300s >&2
+}
+
+# Uso: restore_volume <app> <arquivo>...; o volume do app e <app>-data.
+restore_volume() {
+  local app=$1 file want have files=()
+  shift
+  for file in "$@"; do [[ ! -f "$BANKS/$file" ]] || files+=("$file"); done
+  [[ ${#files[@]} -gt 0 ]] || return 0
+  start_helper "$app"
   for file in "${files[@]}"; do
     want=$(sha256sum < "$BANKS/$file" | cut -d' ' -f1)
     # A resposta diz o que ha la: se o `exec` falhar, o script para em vez de concluir que o volume esta vazio.
@@ -84,6 +90,47 @@ YAML
   remove_helper
 }
 
+# A pasta das skills e dos agentes (`AGENT_FILES_DIR`, ADR 0005) fica no volume da API. So e gravada onde nao ha nenhuma (ou
+# ha uma vazia): uma pasta com arquivos nunca e substituida nem mesclada. Repetir o script com a pasta ja restaurada (os
+# mesmos caminhos) nao muda nada. Um pacote de antes de a pasta entrar no backup nao a tem: avisa e segue.
+restore_agent_files() {
+  local archive="$BANKS/agent-files.tar" listing details want have
+  if [[ ! -f "$archive" ]]; then
+    echo "AVISO: o pacote esta sem agent-files.tar; a pasta das skills e dos agentes comeca vazia." >&2
+    return 0
+  fi
+  listing=$(tar -tf "$archive") || fail "O agent-files.tar do pacote nao abre."
+  # Confinada a pasta, sem atalho: o que a ADR 0005 proibe na pasta tambem nao entra pela restauracao.
+  if grep -qvE '^agent-files(/|$)' <<<"$listing" || grep -qE '(^|/)\.\.(/|$)' <<<"$listing"; then
+    fail "O agent-files.tar tem entradas fora da pasta agent-files: nada foi gravado."
+  fi
+  details=$(tar -tvf "$archive")
+  if grep -qE '^[lh]' <<<"$details"; then fail "O agent-files.tar tem atalhos (link): nada foi gravado."; fi
+  want=$(sed 's|/$||' <<<"$listing" | LC_ALL=C sort)
+  start_helper api
+  have=$(in_volume 'if [ -d /data/agent-files ] && [ -n "$(ls -A /data/agent-files)" ]; then cd /data/ && find agent-files | LC_ALL=C sort; else echo vazia; fi')
+  if [[ "$have" == "$want" ]]; then
+    echo "A pasta agent-files ja esta no volume api-data."
+  else
+    [[ "$have" == vazia ]] || fail "O volume api-data ja tem uma pasta agent-files diferente: nada foi substituido."
+    # Num diretorio de passagem do proprio script, para que uma transferencia cortada nao deixe meia pasta no lugar.
+    in_volume "rm -rf /data/.agent-files.part && mkdir /data/.agent-files.part"
+    if ! kubectl -n braid exec -i "pod/$HELPER" -c restore -- sh -c "tar -xf - -C /data/.agent-files.part" < "$archive"; then
+      in_volume "rm -rf /data/.agent-files.part"
+      fail "A pasta agent-files chegou cortada ao volume; nada foi gravado. Rode de novo."
+    fi
+    have=$(in_volume 'cd /data/.agent-files.part && find agent-files | LC_ALL=C sort')
+    if [[ "$have" != "$want" ]]; then
+      in_volume "rm -rf /data/.agent-files.part"
+      fail "A pasta agent-files chegou diferente ao volume; nada foi gravado. Rode de novo."
+    fi
+    in_volume "rm -rf /data/agent-files && mv /data/.agent-files.part/agent-files /data/agent-files && rmdir /data/.agent-files.part"
+    echo "A pasta agent-files foi restaurada no volume api-data."
+  fi
+  remove_helper
+}
+
 restore_volume api api.sqlite agents.sqlite
 restore_volume auth auth.sqlite
-echo "Bancos nos volumes. Agora o app pode subir."
+restore_agent_files
+echo "Bancos e pasta das skills nos volumes. Agora o app pode subir."

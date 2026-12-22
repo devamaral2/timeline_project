@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ensaio de restauracao (docs/runbook/restaurar-backup.md): abre o pacote de um backup numa pasta temporaria, confere o
-# que ha dentro e a integridade de cada banco, e apaga tudo na saida. Nao toca no cluster nem nos bancos em uso.
+# que ha dentro, a integridade de cada banco e a listagem da pasta das skills e dos agentes, e apaga tudo na saida. Nao toca no cluster nem nos bancos em uso.
 # Uso: restore-check.sh <pasta com bundle.tar.gz.enc e bundle.tar.gz.enc.sha256>
 set -euo pipefail
 umask 077
@@ -45,6 +45,22 @@ docker run --rm --user "$(id -u):$(id -g)" -v "${BANKS[0]}:/restore" "$IMAGE" no
     if (check !== "ok" || n === 0) process.exitCode = 1;
   }
 ' api.sqlite agents.sqlite auth.sqlite || fail "Um banco do pacote nao passou"
+
+# A pasta das skills e dos agentes (agent-files.tar). Um pacote de antes de ela entrar no backup nao a tem: so avisa.
+if [[ -f "${BANKS[0]}/agent-files.tar" ]]; then
+  LISTING=$(tar -tf "${BANKS[0]}/agent-files.tar") || fail "O agent-files.tar do pacote nao abre"
+  # Confinado a pasta: o que sai dela (caminho absoluto, `..`) nao e uma copia da pasta.
+  OUTSIDE=$(grep -vE '^agent-files(/|$)' <<<"$LISTING" || true)
+  [[ -z "$OUTSIDE" ]] || fail "O agent-files.tar tem entradas fora da pasta agent-files"
+  ! grep -qE '(^|/)\.\.(/|$)' <<<"$LISTING" || fail "O agent-files.tar tem entradas com .."
+  # A ADR 0005 proibe atalho (link) na pasta; a restauracao tambem os recusa.
+  DETAILS=$(tar -tvf "${BANKS[0]}/agent-files.tar")
+  ! grep -qE '^[lh]' <<<"$DETAILS" || fail "O agent-files.tar tem atalhos (link)"
+  FILES=$(grep -vc '/$' <<<"$LISTING" || true)
+  echo "agent-files.tar: ${FILES:-0} arquivo(s)"
+else
+  echo "AVISO: o pacote nao tem a pasta das skills e dos agentes (agent-files.tar): foi feito antes de ela entrar no backup, ou a pasta ainda nao existia." >&2
+fi
 
 if [[ -f "$WORK/release.env" ]]; then
   echo "Release do pacote: $(grep -oE '[0-9a-f]{40}' "$WORK/release.env" | head -1)"

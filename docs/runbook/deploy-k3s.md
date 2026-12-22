@@ -1232,7 +1232,7 @@ O deploy do GitHub Actions executa este mesmo backup antes de cada release. A
 cópia para fora da VPS e a rotina diária continuam manuais; não há alerta
 configurado.
 
-O pacote leva os bancos (e os dumps do PostgreSQL antigo, enquanto ele existir), os manifests e a configuração. **Não
+O pacote leva os bancos (e os dumps do PostgreSQL antigo, enquanto ele existir), a pasta das skills e dos agentes (`agent-files.tar`), os manifests e a configuração. **Não
 leva segredo nenhum**: nem Secret do cluster, nem a pasta `/opt/braid/private`. Quem restaura os repõe
 ([restaurar um backup](./restaurar-backup.md)).
 A cópia cifrada precisa sair da VPS para sobreviver à perda do servidor.
@@ -1294,9 +1294,10 @@ cluster vazio ao app no ar, está em [restaurar um backup](./restaurar-backup.md
 
 Este backup não inclui os volumes de Prometheus/Grafana.
 É proteção dos dados da aplicação e de sua configuração. O `agents.db` (os jobs e
-as execuções de IA) é o arquivo `agents.sqlite` do volume da API: o `backup.sh` o copia junto do `api.sqlite`, e a pasta
-`AGENT_FILES_DIR` (as skills e os agentes) precisa estar no backup também (ver "What changed for operators" em
-[agent-runs.md](./agent-runs.md)).
+as execuções de IA) é o arquivo `agents.sqlite` do volume da API: o `backup.sh` o copia junto do `api.sqlite`, e leva também a
+pasta `AGENT_FILES_DIR` (as skills e os agentes, `/data/agent-files`) como `agent-files.tar` dentro do mesmo pacote cifrado. O
+`restore-check.sh` lista essa pasta (e avisa num pacote de antes dela), e o `restore-data.sh` a devolve ao volume de um cluster
+novo ([restaurar-backup.md](./restaurar-backup.md)).
 Exporte dashboards personalizados do Grafana se criar algum.
 
 ## 21. Atualizar o código e voltar à imagem anterior
@@ -1320,7 +1321,8 @@ de um `ssh-keyscan` executado automaticamente pelo workflow.
 
 O workflow serializa os deploys. Se a migration ou o rollout falhar, ele para
 sem tentar desfazer o banco. Só faça rollback da imagem se o schema continuar
-compatível com a release anterior.
+compatível com a release anterior; se a release trouxe migrations, a volta restaura os bancos
+([Voltar à release anterior](#migration-que-falha-na-subida-api-ou-auth-reiniciando)).
 
 ### Antes de publicar a saída do modelo local (ADR 0062)
 
@@ -1528,10 +1530,18 @@ Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 
 
 ### Primeira publicação com a identidade do worker (#469, ADR 0069)
 
-Tudo vai na mesma versão do deploy, sem versão intermediária (decisão do dono na #431). **Nada aqui pede valor novo no
-1Password**: os segredos antigos (`AGENT_RUN_TOKEN_SECRET`, `AGENT_BOX_MASTER_SECRET`, etc.) ficam onde estão até o #470, e
-por isso a volta para a release anterior funciona sem passo manual. A credencial do worker é criada pelo próprio Kubernetes
-a partir da ServiceAccount `braid-worker`, e a do auth é só para ler o JWKS público do cluster.
+Tudo vai na mesma versão do deploy, sem versão intermediária (decisão do dono na #431). **A identidade do worker em si não
+pede valor novo no 1Password**: a credencial do worker é criada pelo próprio Kubernetes a partir da ServiceAccount
+`braid-worker`, e a do auth é só para ler o JWKS público do cluster. **A release como um todo pede dois:** os computadores das
+pessoas exigem `AGENT_BOX_MASTER_SECRET` e `BOX_CONTROLLER_TOKEN`, de 32 caracteres ou mais, no Environment de produção antes
+de publicar (e o mestre precisa ser diferente do `AGENT_RUN_TOKEN_SECRET`); a lista e a conferência estão em
+[Antes de publicar](./troca-segredos-por-servico.md#antes-de-publicar). Os demais segredos antigos
+(`AGENT_RUN_TOKEN_SECRET`, etc.) ficam onde estão até o #470.
+
+**Esta release não volta com `rollout undo` nem com `braid-deploy <sha anterior>`.** Ela migra `app.db`, `agents.db` e o
+`auth.sqlite`, e a imagem anterior recusa um banco que uma release mais nova migrou. Voltar é restaurar os três bancos
+(perdendo o que foi gravado depois da publicação) e só então voltar os Deployments: o roteiro está em
+[Voltar atrás, no passo 2.1 da troca de segredos](./troca-segredos-por-servico.md#21-publicar).
 
 Ordem do `deploy-release.sh` (e do deploy manual equivalente), com a conferência de cada passo:
 
@@ -1569,15 +1579,13 @@ Ordem do `deploy-release.sh` (e do deploy manual equivalente), com a conferênci
 5. **Confirmar o caminho novo no uso normal**: uma execução do agente geral com papel `coder` usa o token do auth para o
    computador e para o MCP do app; o runbook do worker mostra os sintomas de cada falha.
 
-**Voltar à release anterior depois desta publicação** traz o caminho anterior de volta sem passo manual: os segredos antigos
-continuam no 1Password e nos Secrets do worker/MCP/controlador até o #470. Como esta release mudou o manifesto dos pods
-`api` e `auth`, use `rollout undo` dos dois (o `set image` só troca a imagem e manteria as variáveis novas no pod):
-
-```bash
-kubectl -n braid rollout undo deployment/api
-kubectl -n braid rollout undo deployment/auth
-for app in api auth; do kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1; done
-```
+**Voltar à release anterior depois desta publicação não é só desfazer o manifesto.** Os segredos antigos continuam no
+1Password e nos Secrets, e o `rollout undo` de `api` e `auth` devolve os manifestos (o `set image` só troca a imagem e
+manteria as variáveis novas no pod), mas sozinho **não sobe**: a imagem anterior recusa os bancos que esta release migrou
+(`The database was migrated by a newer build`). Primeiro os três bancos voltam ao que eram antes da publicação
+(`ops/production/rollback-data.sh`), com o `api` e o `auth` parados, e **o que foi gravado depois da publicação se perde**. Siga
+o "Voltar atrás" do [passo 2.1 da troca de segredos](./troca-segredos-por-servico.md#21-publicar): ele traz a ordem inteira
+(parar, restaurar os bancos, `rollout undo` com as revisões que você anotou, subir, e o que fazer com os computadores).
 
 O Service `auth-internal` e a NetworkPolicy extra podem ficar no cluster: a imagem anterior do auth não escuta essa porta.
 Depois de confirmar o worker pronto (`kubectl -n braid logs deploy/api -c worker --tail=20`), registre a release anterior
@@ -1602,33 +1610,71 @@ subir, o deploy para; veja o motivo com
 O pod pode ficar reiniciando enquanto a correção não sai: no volume ficam, de cada migration que falha, só a cópia da
 primeira tentativa (`api.sqlite.antes-de-<migration>.sqlite`) e a da última (`…-ultima.sqlite`).
 
-**Voltar à release anterior** só quando não houver correção. A cópia sem `-ultima` da **primeira** migration da release
-é o banco como estava antes dela; como a aplicação não chegou a ficar pronta depois, não há escrita posterior a perder.
-Pare a aplicação, ache a pasta do volume e troque os arquivos, guardando os atuais (para o auth, troque `api` por
-`auth`):
+**Voltar à release anterior** só quando não houver correção, e **o que foi gravado depois da publicação se perde**. Não adianta
+voltar só o banco que falhou: a release migra três (`api.sqlite` e `agents.sqlite` no volume `api-data`, `auth.sqlite` no
+`auth-data`), as migrations dos que passaram ficam aplicadas, e a imagem anterior recusa qualquer um deles. Os três voltam
+juntos, com `ops/production/rollback-data.sh`, e o script faz a conferência de `schema_migrations` de cada um.
+
+**A origem dos bancos** é o pacote cifrado que o deploy fez antes de aplicar a release: o `backup.sh` roda antes do `apply` e
+leva os três bancos juntos. Use o **primeiro** backup da publicação. Uma nova tentativa de deploy depois da falha faz outro
+backup, já com o banco migrado, e esse o script recusa (tem migration que o commit de volta não conhece). As cópias
+`<banco>.antes-de-<migration>.sqlite` que cada banco com migration pendente deixa no próprio volume são outra origem possível,
+mas o pacote é o caminho mais simples: já traz os três, sem achar a pasta do volume.
+
+**1. Pare quem grava** e espere os pods saírem. Se o auth já tinha subido, o que ele gravou depois (sessões, logins) se perde:
 
 ```bash
-kubectl -n braid scale deployment/api --replicas=0
-VOLUME=$(kubectl -n braid get pvc api-data -o jsonpath='{.spec.volumeName}')
-sudo ls -l "$(kubectl get pv "$VOLUME" -o jsonpath='{.spec.hostPath.path}{.spec.local.path}')"
+kubectl -n braid scale deployment/api deployment/auth --replicas=0
+kubectl -n braid wait --for=delete pod -l 'app in (api,auth)' --timeout=120s || true   # "no matching resources" é esperado
 ```
+
+**2. Abra o pacote anterior à release** (o carimbo é o do primeiro backup da publicação: `ls -t /opt/braid/backups`) e confira
+que ele é da release de volta: o ensaio imprime `Release do pacote: <sha>`, que tem de ser o `SHA` de `previous-release.env`.
 
 ```bash
-DIR=$(kubectl get pv "$VOLUME" -o jsonpath='{.spec.hostPath.path}{.spec.local.path}')
-kubectl -n braid wait --for=delete pod -l app=api --timeout=120s || true   # "no matching resources" é esperado
-read -rp "Nome da cópia, ex. api.sqlite.antes-de-0015_nome.sqlite: " COPY
-sudo test -f "$DIR/$COPY" &&
-  sudo sh -c "cd '$DIR' && mkdir guardado &&
-    for f in api.sqlite api.sqlite-wal api.sqlite-shm; do [ ! -e \$f ] || mv \$f guardado/; done &&
-    cp '$COPY' api.sqlite && chown 1000:1000 api.sqlite"
+source /opt/braid/previous-release.env   # o SHA da release de volta
+STAMP=<carimbo do backup, ex. 20261221T180000Z>
+sudo bash /opt/braid/src/ops/production/restore-check.sh "/opt/braid/backups/$STAMP"
+OPEN=$(sudo mktemp -d /opt/braid/backups/volta.XXXXXX)
+sudo sh -c "openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/opt/braid/private/backup-passphrase \
+  -in /opt/braid/backups/$STAMP/bundle.tar.gz.enc | tar -xzf - -C $OPEN"
 ```
 
-Depois publique a imagem anterior pelos comandos de rollback acima. Eles só trocam a imagem e não devolvem a réplica:
-com o Deployment em zero, o `rollout status` termina na hora sem subir pod. Antes do bloco que registra a release,
-suba-o com `kubectl -n braid scale deployment/api --replicas=1` e espere
-`kubectl -n braid rollout status deployment/api --timeout=300s`; sem pod pronto, o registro se recusa. Sem essa cópia no
-volume, o `api.sqlite` está no pacote cifrado do backup (o ensaio de restauração do passo 20 mostra como abri-lo).
-Estes comandos de troca de arquivo não foram ensaiados no cluster.
+**3. Restaure os três bancos**, com a imagem `braid-api:$SHA` ainda no k3s (a limpeza de imagens guarda a anterior):
+
+```bash
+sudo bash /opt/braid/src/ops/production/rollback-data.sh "$OPEN/backups/$STAMP" "$SHA"
+```
+
+O script recusa se a API ou o auth tiverem pod ou se faltar um dos três bancos. Ele põe cada cópia no volume com o nome
+`<banco>.rollback`, confere o resumo, o `integrity_check` e as migrations de `schema_migrations` contra as pastas de
+migrations do commit `$SHA` (`packages/domain/migrations`, `packages/agents/migrations` e `apps/auth/migrations`), e **só com os
+três conferidos** troca: o banco atual, o `-wal` e o `-shm` vão para `guardado-<carimbo>/` do mesmo volume (nada é apagado) e
+a cópia ocupa o lugar. Depois da troca ele abre de novo os arquivos no lugar onde a imagem anterior os procura. Saída esperada,
+por banco: `<banco>: integro, N migrations, a ultima e <nome>; todas conhecidas por <sha>.` e `<banco> restaurado no volume ...`.
+Uma cópia com migration que `$SHA` não tem (a de depois da release) faz o script parar antes de tocar em qualquer banco. Repetir
+o script com os bancos já restaurados não muda nada.
+
+**4. Apague o que abriu** (são os bancos em claro) e siga com a volta dos Deployments e a subida, como no
+[passo 2.1 da troca de segredos](./troca-segredos-por-servico.md#21-publicar):
+
+```bash
+sudo rm -rf "$OPEN"
+```
+
+Depois, para `api`, `auth`, `web` e `mcp`, `rollout undo --to-revision=<N>` com a revisão da release de volta (as que você
+anotou antes de publicar) e `kubectl -n braid scale deployment/api deployment/auth --replicas=1`. **Confira** o `rollout status`
+de `api` e `auth` e o log da API, que não pode dizer `migrated by a newer build`: `kubectl -n braid logs deploy/api -c api --tail=100`
+(uma release com o container `migrate`, a #453, mostra o `pronto` dele em `logs deploy/api -c migrate`; a anterior migra dentro
+do próprio container `api`).
+Só então registre a release anterior (`cp /opt/braid/previous-release.env /opt/braid/release.env`).
+O `guardado-<carimbo>/` de cada volume guarda os bancos de depois da publicação: apague-o a mão, no volume, quando não
+precisar mais deles.
+
+A pasta das skills e dos agentes (`/data/agent-files`) não é tocada por este roteiro: ela só é restaurada, de
+`agent-files.tar` do pacote, num cluster novo ([restaurar-backup.md](./restaurar-backup.md)). O script foi ensaiado com
+contêineres descartáveis da imagem base (`node:24-bookworm-slim`) e testado com `kubectl` de mentira (`pnpm ops:test`); a troca
+**não foi ensaiada num cluster**.
 
 ### Quais imagens cada release reconstrói
 

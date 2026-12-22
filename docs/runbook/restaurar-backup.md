@@ -1,6 +1,6 @@
 # Restaurar um backup: do cluster vazio ao app no ar
 
-O pacote do `ops/production/backup.sh` leva os bancos, os manifests e a configuração. **Não leva segredo nenhum**: nem Secret
+O pacote do `ops/production/backup.sh` leva os bancos, a pasta das skills e dos agentes (`agent-files.tar`), os manifests e a configuração. **Não leva segredo nenhum**: nem Secret
 do cluster, nem `/opt/braid/private`. Este roteiro monta o cluster de novo, põe os bancos no lugar e repõe cada segredo.
 
 Os blocos marcados **servidor** rodam no servidor novo, com o seu usuário; os marcados **seu computador**, numa cópia do
@@ -21,7 +21,6 @@ volumes (`restore-data.sh`) foi provado num k3s descartável (1.34).
 ## O que não volta
 
 - os arquivos dos computadores das pessoas (os volumes de `braid-boxes`): cada computador é recriado vazio;
-- a pasta das skills e dos agentes (`/data/agent-files`, no volume da API), que o backup ainda não copia;
 - o volume do ai-memory, que tem o [backup próprio](./ai-memory-vps.md);
 - os volumes do Prometheus e do Grafana.
 
@@ -179,8 +178,11 @@ RESTORE_CHECK_IMAGE="braid-api:$SHA" bash /opt/braid/bin/restore-check.sh /opt/b
 bash /opt/braid/bin/restore-data.sh "/opt/braid/restore/backups/<CARIMBO>"
 ```
 
-O primeiro abre o pacote numa pasta temporária e confere a integridade dos três bancos. O segundo cria só os dois volumes,
-grava os arquivos e confere que chegaram idênticos. Ele recusa um cluster onde o app já existe e nunca substitui um banco.
+O primeiro abre o pacote numa pasta temporária, confere a integridade dos três bancos e lista a pasta das skills e dos agentes
+(`agent-files: N arquivo(s)`; um pacote de antes de ela entrar no backup só avisa). O segundo cria só os dois volumes, grava os
+arquivos e confere que chegaram idênticos, e devolve a pasta `agent-files` ao volume da API. Ele recusa um cluster onde o app já
+existe, nunca substitui um banco e só grava a pasta onde não há nenhuma: um `agent-files.tar` com entrada fora da pasta ou com
+atalho (link) é recusado.
 
 ## 8. Subir o app e enviar os segredos
 
