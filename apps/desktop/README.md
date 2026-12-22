@@ -1,11 +1,35 @@
 # Candeia desktop
 
-The native Omarchy app of Candeia (Braid): the chat tasks, agenda and artifacts of a Candeia
+The native Linux app of Candeia (Braid): the chat tasks, agenda and artifacts of a Candeia
 server in one window, driven from the keyboard. C++ and Qt Quick, built with CMake into one
-binary, `candeia`. It follows the Omarchy theme (light or dark), language and window rounding
-live, and signs in against the auth gateway, which also proxies the API.
+binary, `candeia`. It signs in against the auth gateway, which also proxies the API.
+
+The window is the same everywhere; where its look comes from depends on the desktop:
+
+| | Linux Mint 22 (any desktop without an Omarchy theme) | Omarchy |
+|---|---|---|
+| Colours | the design system's Névoa (light) and Noite (dark), following Mint's light/dark setting live | derived live from the Omarchy theme |
+| Fonts | Figtree, Newsreader (titles), JetBrains Mono, inside the binary | the system's |
+| Rounding | the design system's radii | the Omarchy window rounding |
+| Language | the system's (`pt` or `en`) | Omarchy's, live |
+
+`CANDEIA_THEME=light|dark|black` fixes a design system theme instead of following the desktop.
 
 It is not a pnpm package: build and test it from this folder.
+
+## Linux Mint
+
+Linux Mint 22 (Ubuntu 24.04 base, Qt 6.4.2) is the oldest system supported; Mint 21 has Qt 6.2, which is too old.
+
+```sh
+bin/setup-mint       # once: the packages the build needs (asks for sudo)
+bin/package          # build-package/candeia_<version>_amd64.deb
+sudo apt install ./build-package/candeia_*_amd64.deb
+```
+
+The package brings the menu entry and the icon. Remove it with `sudo apt remove candeia`.
+
+## Building and testing
 
 ```sh
 bin/build            # cmake into build/
@@ -13,7 +37,7 @@ bin/test             # builds, then runs every test offscreen (QTest drives the 
 cmake --install build --prefix ~/.local   # the binary, the .desktop entry and the icon (app launcher)
 ```
 
-On this machine the heavy commands go through the machine-wide lock described in
+On the Omarchy machine the heavy commands go through the machine-wide lock described in
 `.agents/local/desktop-omarchy/` of the monorepo checkout (`heavy.sh bin/build`).
 
 ## Running
@@ -44,6 +68,8 @@ Look at the window without a display (never run the binary directly from a shell
 ```sh
 omarchy agent look app --size 1440x900 -- ./build/candeia --demo
 omarchy agent look app --theme catppuccin-latte --language pt --keys "]" -- ./build/candeia --demo
+# without Omarchy: takes the picture and quits
+QT_QPA_PLATFORM=offscreen CANDEIA_THEME=dark OMARCHY_LOOK_SCREENSHOT=look.png OMARCHY_LOOK_SIZE=1440x900 ./build/candeia --demo
 ```
 
 ## Shortcuts
@@ -75,7 +101,10 @@ QML owns layout and keys, and every key binding is a `Shortcut` in `Main.qml`. `
 and a new file needs no change to `CMakeLists.txt` (QML files and catalogs are collected into the
 resources, and `tests/*_tests.cpp` are each their own test executable).
 
-- `theme`, `translator`: the live Omarchy palette (Braid tokens derived from it), rounding and language.
+- `theme`, `translator`: the palette (the design system's, or Braid tokens derived from the live Omarchy one), rounding,
+  fonts and language. `braidtokens.h` is generated from `packages/theme` (`pnpm generate:desktop-tokens`, at the root);
+  a test of that package fails when it is out of date. Radii are `theme.corners[N]`, where N is the size on Omarchy.
+- `appearance`: the desktop's light/dark preference, from the XDG settings portal (`xdg-desktop-portal-xapp` on Mint).
 - `apiclient.h` is the interface for everything the app asks of the server; `httpapiclient` is the real
   one, `fakeapiclient` serves the tests and `--demo` (`demo.cpp` holds the made-up data).
 - `tasklist`: the left bar's list. Its chats (and the execution drawer) come from `GET /api/requests?limit=50`
@@ -187,3 +216,14 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
 
 Every visible string is `qsTr("...")` with an entry in `src/i18n/en.json` and in `pt.json`; the
 catalog test fails on a missing or extra key or a different placeholder.
+
+## Keeping Qt 6.4 working
+
+Mint 22 has Qt 6.4.2 and Omarchy a much newer Qt. What only shows on the old one:
+
+- A layout inside a layout, made by a `Repeater` or a view, keeps the first height of a wrapped text or a `Flow`. Use
+  a `Column` with widths there (see `TurnView`, `ClaudeTraceEntry`), or wrap the inner layout in an `Item`.
+- A layout may read a child that was just removed if the window is resized before the next frame, and crash:
+  `layoutguard` prevents it, and the lists of the left bar are `Column`s.
+- `Shape` has no curve renderer: draw with `SmoothShape`, or thin lines vanish at 100% scale.
+- Properties newer than 6.4 (`Layout.verticalStretchFactor`, for one) stop the whole window from loading.

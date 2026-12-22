@@ -14,12 +14,11 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    Shape {
+    SmoothShape {
         width: 16
         height: 16
         scale: root.size / 16
         transformOrigin: Item.TopLeft
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: theme.border

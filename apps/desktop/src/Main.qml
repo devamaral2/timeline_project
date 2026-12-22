@@ -19,6 +19,15 @@ ApplicationWindow {
     Material.background: theme.bg
     Material.foreground: theme.fg
 
+    // The controls take the window's family; without this the Material style picks Roboto or Noto
+    // where they are installed. On Omarchy the desktop's font stays.
+    Binding {
+        target: win
+        property: "font.family"
+        value: theme.sans
+        when: theme.designSystem
+    }
+
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
     readonly property bool signedIn: session.state === "signedIn"
     // Single-key shortcuts give way while a text field has the keyboard;

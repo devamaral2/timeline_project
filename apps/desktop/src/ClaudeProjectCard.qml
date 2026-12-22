@@ -23,7 +23,7 @@ ColumnLayout {
         Icon {
             name: "claude"
             size: 18
-            color: theme.brand
+            color: theme.brandText
         }
         Label {
             objectName: "claudeProjectTitle"

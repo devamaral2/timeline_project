@@ -15,7 +15,7 @@ Rectangle {
     visible: slash.active
     z: 3
     height: slash.loading && items.length === 0 ? 40 : Math.min(list.contentHeight, Math.round(8.5 * 34)) + 12
-    radius: Math.min(8, theme.radius)
+    radius: theme.corners[8]
     color: theme.surface
     border.width: 1
     border.color: theme.border
@@ -73,7 +73,7 @@ Rectangle {
             objectName: "slashOption_" + modelData.label
             width: list.width
             height: 34
-            radius: Math.min(4, theme.radius)
+            radius: theme.corners[4]
             color: current ? theme.surfaceAlt : "transparent"
 
             RowLayout {

@@ -10,10 +10,11 @@
 #include <QLocale>
 #include <QRegularExpression>
 
-Translator::Translator(const QString &languageFile, const QString &catalogDirectory, QObject *parent)
+Translator::Translator(const QString &languageFile, const QString &catalogDirectory, QObject *parent,
+                       const QString &systemLanguage)
     : QTranslator(parent),
       m_languageFile(languageFile.isEmpty() ? QDir::homePath() + "/.config/omarchy/language" : languageFile),
-      m_catalogDirectory(catalogDirectory) {
+      m_catalogDirectory(catalogDirectory), m_systemLanguage(systemLanguage) {
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(80);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_debounce.start(); });
@@ -38,6 +39,14 @@ bool Translator::isEmpty() const {
 Translator::~Translator() {
     if (QCoreApplication::instance())
         QCoreApplication::removeTranslator(this);
+}
+
+QString Translator::systemLanguage(const QStringList &preferred) {
+    static const QRegularExpression valid("^[a-z]{2,3}(-[A-Z]{2})?$");
+    for (const QString &language : preferred)
+        if (valid.match(language).hasMatch())
+            return language;
+    return "en";
 }
 
 // One registry code on the first line; anything else, or no file, is English.
@@ -129,7 +138,8 @@ void Translator::reload() {
         m_watcher.addPath(m_languageFile);
 
     // Catalogs are compiled in, so only a different language needs a reload.
-    const QString language = readLanguage(m_languageFile);
+    const bool omarchy = QFileInfo::exists(QFileInfo(m_languageFile).absolutePath());
+    const QString language = omarchy ? readLanguage(m_languageFile) : m_systemLanguage;
     if (language == this->language())
         return;
 

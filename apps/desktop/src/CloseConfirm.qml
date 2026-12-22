@@ -25,7 +25,7 @@ Rectangle {
         width: Math.min(Math.round(420 * theme.textScale), parent.width - 32)
         implicitHeight: card.implicitHeight + 40
         height: implicitHeight
-        radius: Math.min(14, theme.radius)
+        radius: theme.corners[14]
         color: theme.surface
         border.width: 1
         border.color: theme.border
@@ -71,7 +71,7 @@ Rectangle {
                     objectName: "closeConfirmKeep"
                     implicitWidth: keepLabel.implicitWidth + 24
                     implicitHeight: 30
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: keepHover.hovered ? theme.hover : "transparent"
                     border.width: 1
                     border.color: theme.border
@@ -98,7 +98,7 @@ Rectangle {
                     objectName: "closeConfirmStop"
                     implicitWidth: stopLabel.implicitWidth + 24
                     implicitHeight: 30
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: theme.destructive
 
                     Accessible.role: Accessible.Button

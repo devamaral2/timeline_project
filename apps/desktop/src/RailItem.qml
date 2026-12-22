@@ -31,7 +31,7 @@ Rectangle {
     Layout.fillWidth: !folded
     Layout.preferredWidth: folded ? 30 : -1
     Layout.alignment: folded ? Qt.AlignHCenter : Qt.AlignLeft
-    radius: Math.min(4, theme.radius)
+    radius: theme.corners[4]
     color: active ? theme.brandSoft : hover.hovered ? theme.surface : "transparent"
     border.width: 1
     border.color: active && folded ? theme.brand : "transparent"
@@ -62,7 +62,7 @@ Rectangle {
                 visible: root.icon !== ""
                 name: root.icon
                 size: 14
-                color: root.active ? theme.brand : theme.muted
+                color: root.active ? theme.brandText : theme.muted
             }
         }
         Text {
@@ -70,7 +70,7 @@ Rectangle {
             visible: !root.folded
             Layout.fillWidth: true
             text: root.label
-            color: root.active ? theme.brand : root.labelColor
+            color: root.active ? theme.brandText : root.labelColor
             font.pixelSize: root.mono || root.bold ? theme.textLabel : theme.textBody
             font.family: root.mono ? theme.mono : root.textFamily
             font.weight: root.bold ? Font.DemiBold : Font.Normal

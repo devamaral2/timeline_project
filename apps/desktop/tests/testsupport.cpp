@@ -1,7 +1,10 @@
 #include "testsupport.h"
 
+#include "layoutguard.h"
+
 #include <QFile>
 #include <QCoreApplication>
+#include <QPointer>
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickStyle>
@@ -177,6 +180,7 @@ bool Harness::load() {
     m_window = qobject_cast<QQuickWindow *>(m_engine.rootObjects().first());
     if (!m_window)
         return false;
+    new LayoutGuard(m_window, m_window);
     m_window->resize(1280, 800);
     if (!QTest::qWaitForWindowExposed(m_window))
         return false;
@@ -206,8 +210,20 @@ bool Harness::shown(const QString &objectName) const {
     return target != nullptr;
 }
 
+// Nobody clicks what was not drawn yet: an item just made is where it belongs only after the next
+// frame, so the click waits until it stays in place. A list may be rebuilt meanwhile: the click
+// then goes to the same place, where the new item is.
 void Harness::click(QQuickItem *target) {
-    QTest::mouseClick(m_window, Qt::LeftButton, {}, target->mapToScene(QPointF(target->width() / 2, target->height() / 2)).toPoint());
+    QPointer<QQuickItem> item(target);
+    QPoint at;
+    auto centre = [&] { return !item ? at : item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint(); };
+    at = centre();
+    for (int still = 0, tries = 0; still < 2 && tries < 30; ++tries) {
+        QTest::qWait(17);
+        still = centre() == at ? still + 1 : 0;
+        at = centre();
+    }
+    QTest::mouseClick(m_window, Qt::LeftButton, {}, at);
 }
 
 void Harness::key(Qt::Key key, Qt::KeyboardModifiers modifiers) {

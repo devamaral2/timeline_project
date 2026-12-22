@@ -59,7 +59,7 @@ Rectangle {
 
     implicitWidth: Math.round(size * theme.textScale)
     implicitHeight: implicitWidth
-    radius: Math.min(5, theme.radius)
+    radius: theme.corners[5]
     color: Qt.rgba(tone.r, tone.g, tone.b, 0.14)
     border.width: 1
     border.color: Qt.rgba(tone.r, tone.g, tone.b, 0.24)

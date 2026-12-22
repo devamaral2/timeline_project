@@ -15,7 +15,7 @@ Rectangle {
 
     implicitWidth: 28
     implicitHeight: 28
-    radius: Math.min(4, theme.radius)
+    radius: theme.corners[4]
     color: active ? theme.brandSoft : hover.hovered ? theme.surface : "transparent"
     border.width: 1
     border.color: active ? theme.brand : (outlined || hover.hovered) ? theme.border : "transparent"
@@ -27,7 +27,7 @@ Rectangle {
         anchors.centerIn: parent
         name: root.icon
         size: root.iconSize
-        color: root.active ? theme.brand : theme.muted
+        color: root.active ? theme.brandText : theme.muted
     }
 
     HoverHandler {

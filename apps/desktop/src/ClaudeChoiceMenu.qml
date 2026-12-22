@@ -109,7 +109,7 @@ Rectangle {
     Component.onCompleted: showChoices()
 
     height: choices.length === 0 ? 40 : Math.min(list.contentHeight, 250) + 12
-    radius: Math.min(8, theme.radius)
+    radius: theme.corners[8]
     color: theme.surface
     border.width: 1
     border.color: theme.border
@@ -144,7 +144,7 @@ Rectangle {
             objectName: root.optionPrefix + modelData.value
             width: list.width
             height: 34
-            radius: Math.min(4, theme.radius)
+            radius: theme.corners[4]
             color: choiceHover.hovered ? theme.surfaceAlt : "transparent"
 
             activeFocusOnTab: true

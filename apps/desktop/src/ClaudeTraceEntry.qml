@@ -7,7 +7,9 @@ import QtQuick.Layouts
 // report). `entry` is a trace entry of ClaudeConversation (see
 // claudeconversation.h); whether it is open lives in the chat (`chat.toggleEntry`),
 // because the rows are rebuilt on every line the session writes.
-ColumnLayout {
+// Columns, not layouts: a layout inside a layout keeps the first height of a wrapped
+// text on Qt 6.4, and an open section would be as tall as its text one letter wide.
+Column {
     id: root
 
     required property var entry
@@ -80,9 +82,9 @@ ColumnLayout {
         id: head
 
         objectName: "claudeEntryHead"
-        Layout.fillWidth: true
+        width: root.width
         implicitHeight: headRow.implicitHeight + 8
-        radius: Math.min(4, theme.radius)
+        radius: theme.corners[4]
         color: root.expandable && headHover.hovered ? theme.surfaceAlt : "transparent"
 
         Accessible.role: Accessible.Button
@@ -151,14 +153,14 @@ ColumnLayout {
     Repeater {
         model: root.open ? root.entry.sections : []
 
-        ColumnLayout {
+        Column {
             id: section
 
             required property var modelData
 
             objectName: "claudeSection-" + modelData.title
-            Layout.fillWidth: true
-            Layout.leftMargin: 14
+            x: 14
+            width: root.width - x
             spacing: 3
 
             Text {
@@ -170,9 +172,9 @@ ColumnLayout {
             // A diff: one tinted line per line of the patch.
             Rectangle {
                 visible: section.modelData.diff
-                Layout.fillWidth: true
+                width: section.width
                 implicitHeight: diffColumn.implicitHeight + 12
-                radius: Math.min(4, theme.radius)
+                radius: theme.corners[4]
                 color: theme.surfaceAlt
                 clip: true
 
@@ -217,9 +219,9 @@ ColumnLayout {
             // Anything else: code in a box, prose as it is.
             Rectangle {
                 visible: !section.modelData.diff
-                Layout.fillWidth: true
+                width: section.width
                 implicitHeight: bodyText.implicitHeight + (section.modelData.code ? 12 : 0)
-                radius: Math.min(4, theme.radius)
+                radius: theme.corners[4]
                 color: section.modelData.code ? theme.surfaceAlt : "transparent"
 
                 Text {
@@ -235,7 +237,7 @@ ColumnLayout {
                     font.pixelSize: theme.textBody
                     wrapMode: section.modelData.code ? Text.WrapAnywhere : Text.Wrap
                     textFormat: section.modelData.title === "report" || section.modelData.title === "say" ? Text.MarkdownText : Text.PlainText
-                    linkColor: theme.brand
+                    linkColor: theme.brandText
                     onLinkActivated: link => Qt.openUrlExternally(link)
                 }
             }

@@ -59,7 +59,7 @@ Rectangle {
                 objectName: "agendaStart"
                 visible: root.row && !root.row.allDay
                 text: root.row ? root.row.start : ""
-                color: root.current ? theme.brand : theme.fg
+                color: root.current ? theme.brandText : theme.fg
                 font.pixelSize: theme.textBody
                 font.weight: Font.Medium
                 font.family: theme.mono

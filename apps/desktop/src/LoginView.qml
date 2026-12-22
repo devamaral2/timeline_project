@@ -35,7 +35,8 @@ Rectangle {
             text: "Candeia"
             color: theme.fg
             font.pixelSize: theme.textDisplay
-            font.weight: Font.DemiBold
+            font.family: theme.display
+            font.weight: theme.designSystem ? Font.Normal : Font.DemiBold
         }
         Label {
             Layout.alignment: Qt.AlignHCenter
@@ -109,7 +110,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.topMargin: 6
             implicitHeight: 36
-            radius: Math.min(4, theme.radius)
+            radius: theme.corners[4]
             color: theme.primary
             opacity: root.ready ? 1 : 0.5
 

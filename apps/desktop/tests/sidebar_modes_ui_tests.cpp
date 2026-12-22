@@ -11,7 +11,7 @@ namespace {
 
 // 10:00 in America/Sao_Paulo.
 QDateTime morning() {
-    return QDateTime(QDate(2026, 12, 5), QTime(13, 0), QTimeZone::UTC);
+    return QDateTime(QDate(2026, 12, 5), QTime(13, 0), QTimeZone::utc());
 }
 
 TaskItem block(const QString &id, const QString &name, const QString &start, const QString &finish,
@@ -184,7 +184,7 @@ private slots:
         QVERIFY2(rent.contains("Pay the rent") && !rent.contains("00:00"), qPrintable(rent.join('|')));
         // Oldest first: the day without hour on top, the chat block at the bottom.
         auto y = [&](const char *id) { return o.h.find(QString("agendaRow-") + id)->mapToScene(QPointF(0, 0)).y(); };
-        QVERIFY(y("R") < y("G"));
+        QTRY_VERIFY(y("R") < y("G"));
         QVERIFY(y("G") < y("A"));
         QVERIFY(y("A") < y("B"));
         QVERIFY_NO_QML_WARNINGS(o.h);

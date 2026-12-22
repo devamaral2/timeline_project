@@ -27,7 +27,7 @@ Rectangle {
         width: Math.min(Math.round(520 * theme.textScale), parent.width - 32)
         implicitHeight: card.implicitHeight + 40
         height: implicitHeight
-        radius: Math.min(14, theme.radius)
+        radius: theme.corners[14]
         color: theme.surface
         border.width: 1
         border.color: theme.border
@@ -49,7 +49,7 @@ Rectangle {
                 Icon {
                     name: "claude"
                     size: 14
-                    color: theme.brand
+                    color: theme.brandText
                 }
                 Text {
                     objectName: "openFolderTitle"
@@ -58,6 +58,7 @@ Rectangle {
                           : qsTr("New chat in %1").arg(claudeOpen.projectName)
                     color: theme.fg
                     font.pixelSize: theme.textHeadline
+                    font.family: theme.display
                     elide: Text.ElideRight
                 }
                 IconButton {
@@ -89,7 +90,7 @@ Rectangle {
                     Icon {
                         name: "files"
                         size: 16
-                        color: theme.brand
+                        color: theme.brandText
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -157,7 +158,7 @@ Rectangle {
                         Layout.preferredWidth: 18
                         Layout.preferredHeight: 18
                         Layout.alignment: Qt.AlignTop
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: claudeOpen.useWorktree ? theme.brand : "transparent"
                         border.width: 1
                         border.color: claudeOpen.useWorktree ? theme.brand : theme.input

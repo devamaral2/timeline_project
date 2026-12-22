@@ -19,6 +19,7 @@
 #include <QStandardPaths>
 
 #include "agenda.h"
+#include "appearance.h"
 #include "artifactlist.h"
 #include "chat.h"
 #include "claudecode.h"
@@ -33,6 +34,7 @@
 #include "folderlinks.h"
 #include "httpapiclient.h"
 #include "inspector.h"
+#include "layoutguard.h"
 #include "localchatreporter.h"
 #include "markcatalog.h"
 #include "preview.h"
@@ -89,10 +91,34 @@ int main(int argc, char *argv[]) {
 
     // Installed before anything is translated, and every qsTr() binding is
     // re-evaluated when the Omarchy language changes.
-    Translator translator;
+    Translator translator({}, ":/i18n", nullptr, Translator::systemLanguage());
     app.installTranslator(&translator);
 
+    Theme::loadFonts();
     Theme theme;
+    // The design system's light or dark theme, as the desktop asks (light without a preference, like
+    // the web). $CANDEIA_THEME (light, dark or black) fixes one.
+    Appearance appearance;
+    const QString fixedTheme = qEnvironmentVariable("CANDEIA_THEME");
+    if (fixedTheme.isEmpty()) {
+        QObject::connect(&appearance, &Appearance::changed, &theme, [&] {
+            theme.setScheme(appearance.scheme() == Appearance::PrefersDark ? Theme::Dark : Theme::Light);
+        });
+        appearance.start();
+    } else {
+        theme.setScheme(fixedTheme == "dark" ? Theme::Dark : fixedTheme == "black" ? Theme::Black : Theme::Light);
+    }
+    // What is not a control (plain Text) takes the application's font.
+    const QFont desktopFont = app.font();
+    auto useFont = [&] {
+        QFont font = desktopFont;
+        if (theme.designSystem())
+            font.setFamily(theme.sans());
+        if (font != app.font())
+            app.setFont(font);
+    };
+    QObject::connect(&theme, &Theme::changed, &app, useFont);
+    useFont();
     Workspace workspace;
 
     // The server address is CANDEIA_URL, else the last one used, else the main
@@ -226,6 +252,7 @@ int main(int argc, char *argv[]) {
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
+    LayoutGuard layoutGuard(qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()));
     session.restore();
     // `--demo` opens two made-up conversations: one running, then a finished one
     // with its trace open, so a look shows tabs, turns and trace.

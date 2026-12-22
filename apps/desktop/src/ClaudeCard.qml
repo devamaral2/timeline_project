@@ -27,7 +27,7 @@ Rectangle {
 
     objectName: "claudeCard_" + card.id
     implicitHeight: body.implicitHeight + 24
-    radius: Math.min(8, theme.radius)
+    radius: theme.corners[8]
     color: theme.surface
     border.width: 1
     border.color: pending ? theme.brand : theme.hairline
@@ -135,7 +135,7 @@ Rectangle {
                 font.pixelSize: theme.textBody
                 wrapMode: Text.Wrap
                 textFormat: Text.MarkdownText
-                linkColor: theme.brand
+                linkColor: theme.brandText
                 onLinkActivated: link => Qt.openUrlExternally(link)
             }
         }
@@ -144,7 +144,9 @@ Rectangle {
         Repeater {
             model: root.question ? root.card.questions : []
 
-            ColumnLayout {
+            // A positioner, not a ColumnLayout: before Qt 6.5 a layout made by a Repeater does not
+            // notice that the Flow in it grew, and the options would sit under the field below.
+            Column {
                 id: questionBlock
 
                 required property var modelData
@@ -154,13 +156,14 @@ Rectangle {
                 spacing: 6
 
                 RowLayout {
+                    width: questionBlock.width
                     spacing: 8
 
                     Rectangle {
                         visible: questionBlock.modelData.header !== ""
                         implicitWidth: headerLabel.implicitWidth + 14
                         implicitHeight: 20
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: theme.surfaceAlt
 
                         Text {
@@ -188,7 +191,7 @@ Rectangle {
                     font.pixelSize: theme.textSmall
                 }
                 Flow {
-                    Layout.fillWidth: true
+                    width: questionBlock.width
                     spacing: 6
 
                     Repeater {
@@ -203,7 +206,7 @@ Rectangle {
                             objectName: "claudeCardOption_" + root.card.id + "_" + questionBlock.index + "_" + modelData.label
                             implicitWidth: Math.min(optionColumn.implicitWidth + 24, body.width)
                             implicitHeight: optionColumn.implicitHeight + 14
-                            radius: Math.min(4, theme.radius)
+                            radius: theme.corners[4]
                             color: picked ? theme.brandSoft : optionHover.hovered && root.pending ? theme.hover : "transparent"
                             border.width: 1
                             border.color: picked ? theme.brand : theme.border
@@ -262,7 +265,7 @@ Rectangle {
 
                 // The user's own words ("Other"): written in the field and used, or taken back.
                 RowLayout {
-                    Layout.fillWidth: true
+                    width: questionBlock.width
                     visible: root.pending && questionBlock.modelData.allowsOther
                     spacing: 6
 
@@ -290,7 +293,7 @@ Rectangle {
                     visible: root.pending && questionBlock.modelData.other !== ""
                     implicitWidth: Math.min(pickedLabel.implicitWidth + 24, body.width)
                     implicitHeight: pickedLabel.implicitHeight + 14
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: theme.brandSoft
                     border.width: 1
                     border.color: theme.brand

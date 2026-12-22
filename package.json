@@ -15,6 +15,7 @@
     "transcriber:start": "cross-env ONEPASSWORD_SCOPE=transcriber-runtime node scripts/onepassword/exec.mjs pnpm --filter @repo/transcriber run serve",
     "dev:mobile": "bash scripts/mobile/dev.sh",
     "generate:motion": "tsx scripts/theme/generate-motion.ts",
+    "generate:desktop-tokens": "tsx scripts/theme/generate-desktop-tokens.ts",
     "dev:mobile:all": "bash scripts/mobile/dev-all.sh",
     "release:mobile": "bash scripts/mobile/release.sh",
     "secrets:check": "node scripts/onepassword/check.mjs",

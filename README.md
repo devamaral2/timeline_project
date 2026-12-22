@@ -14,7 +14,7 @@ O repositório é um monorepo Turborepo com workspace pnpm (`braid-monorepo`). O
 | `apps/worker` | Segundo processo do contêiner da API: executa as execuções de agente (`agents`) e os jobs sem IA (`domain`), uma pasta por funcionalidade. | Node, pi-ai, SQLite |
 | `apps/auth` | Identidade: convite, login, sessão e permissões, e proxy de autenticação na frente da API (porta 3002). | Fastify, SQLite |
 | `apps/mcp` | Servidor MCP que expõe as entidades da agenda a agentes. | MCP SDK |
-| `apps/desktop` | App desktop do Omarchy, fora do pnpm. | C++, Qt Quick, CMake |
+| `apps/desktop` | App desktop para Linux Mint 22 e Omarchy, fora do pnpm. | C++, Qt Quick, CMake |
 | `apps/extension` | Extensão do Chrome “Leitura diária”: guarda a página aberta em markdown ou pede a transcrição de um vídeo do YouTube. | Chrome MV3 |
 | `apps/transcriber` | Serviço local (systemd de usuário) que baixa e transcreve os vídeos pedidos. | Node, Python, yt-dlp, whisper.cpp, pyannote |
 | `packages/contracts` | Contratos de dados compartilhados (`@repo/contracts`). | Zod |

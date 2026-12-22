@@ -91,7 +91,7 @@ Rectangle {
                     objectName: "artifactAttach-" + root.rowId
                     implicitWidth: attachLabel.implicitWidth + 12
                     implicitHeight: 20
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: attachHover.hovered ? theme.brandSoft : "transparent"
                     border.width: 1
                     border.color: attachHover.hovered ? theme.brand : theme.border
@@ -103,7 +103,7 @@ Rectangle {
                         id: attachLabel
                         anchors.centerIn: parent
                         text: qsTr("+ @ attach")
-                        color: attachHover.hovered ? theme.brand : theme.muted
+                        color: attachHover.hovered ? theme.brandText : theme.muted
                         font.pixelSize: theme.textSmall
                         font.family: theme.mono
                     }

@@ -9,7 +9,14 @@
 #include <QTimer>
 #include <QVariantMap>
 
-// Follows the Omarchy theme live: its whole palette, whether it is light or
+#include "braidtokens.h"
+
+// Two sources for the look, chosen by whether the desktop has a palette of its own:
+//
+// - Linux Mint (any desktop without Omarchy's files): the design system's own tokens
+//   (packages/theme, in braidtokens.h), fonts and corner radii. Névoa when the desktop is light,
+//   Noite when it is dark; main.cpp hands over the desktop's choice (see Appearance).
+// - Omarchy: follows its theme live: its whole palette, whether it is light or
 // dark, Hyprland's window rounding as radius, and the desktop's text size
 // (`[font] base-size` of the shell's config) as the type scale.
 class Theme : public QObject {
@@ -22,9 +29,11 @@ class Theme : public QObject {
     Q_PROPERTY(bool light READ light NOTIFY changed)
     Q_PROPERTY(int radius READ radius NOTIFY changed)
 
-    // Braid's tokens, all derived from the Omarchy palette so QML never
-    // hard-codes a colour: surfaces are the background mixed toward the
-    // foreground by a few percent.
+    // Whether the look is the design system's own (no palette of the desktop's to follow).
+    Q_PROPERTY(bool designSystem READ designSystem NOTIFY changed)
+
+    // Braid's tokens, so QML never hard-codes a colour. From an Omarchy palette they are all
+    // derived: surfaces are the background mixed toward the foreground by a few percent.
     Q_PROPERTY(QColor bg READ bg NOTIFY changed)
     Q_PROPERTY(QColor surface READ surface NOTIFY changed)
     Q_PROPERTY(QColor surfaceAlt READ surfaceAlt NOTIFY changed)
@@ -35,12 +44,24 @@ class Theme : public QObject {
     Q_PROPERTY(QColor hairline READ hairline NOTIFY changed)
     Q_PROPERTY(QColor input READ input NOTIFY changed)
     Q_PROPERTY(QColor brand READ brand NOTIFY changed)
+    // The brand in small text and thin icons: a darker step on a light surface.
+    Q_PROPERTY(QColor brandText READ brandText NOTIFY changed)
     Q_PROPERTY(QColor brandSoft READ brandSoft NOTIFY changed)
     Q_PROPERTY(QColor primary READ primary NOTIFY changed)
     Q_PROPERTY(QColor primaryFg READ primaryFg NOTIFY changed)
     Q_PROPERTY(QColor warning READ warning NOTIFY changed)
     Q_PROPERTY(QColor destructive READ destructive NOTIFY changed)
     Q_PROPERTY(QColor routine READ routine NOTIFY changed)
+
+    // The emblem's three strands.
+    Q_PROPERTY(QColor strandBack READ strandBack NOTIFY changed)
+    Q_PROPERTY(QColor strandBrand READ strandBrand NOTIFY changed)
+    Q_PROPERTY(QColor strandInk READ strandInk NOTIFY changed)
+
+    // The corner radius of a shape, by the radius it has at most in this app's design:
+    // `theme.corners[4]` for a button or a field, 6 and 8 for cards, 14 for dialogs. The design
+    // system answers with its own scale (5, 8, 10, 14, 18); Omarchy caps it at the window rounding.
+    Q_PROPERTY(QVariantMap corners READ corners NOTIFY changed)
 
     // Text follows the desktop's size: `baseSize` is the shell's `[font]
     // base-size` (12 by default) and `textScale` is baseSize / 12. The named
@@ -63,9 +84,12 @@ class Theme : public QObject {
     Q_PROPERTY(int textDisplay READ textDisplay NOTIFY textSizeChanged)
     Q_PROPERTY(int textHero READ textHero NOTIFY textSizeChanged)
 
-    // The one family for branch names, keys, counters and paths. "monospace"
-    // is resolved by fontconfig to the Omarchy font.
-    Q_PROPERTY(QString mono READ mono CONSTANT)
+    // The one family for branch names, keys, counters and paths. On Omarchy
+    // "monospace", resolved by fontconfig to its font.
+    Q_PROPERTY(QString mono READ mono NOTIFY changed)
+    // The families of the interface and of titles; on Omarchy both are the desktop's font.
+    Q_PROPERTY(QString sans READ sans NOTIFY changed)
+    Q_PROPERTY(QString display READ display NOTIFY changed)
     // The dim layer behind an overlay.
     Q_PROPERTY(QColor scrim READ scrim NOTIFY changed)
 
@@ -79,32 +103,47 @@ public:
                    const QString &hyprlandEvents = {}, const QString &userShell = {});
     ~Theme() override;
 
+    enum Scheme { Light, Dark, Black };
+    // The design system's palette to use while the desktop has none of its own.
+    void setScheme(Scheme scheme);
+    Scheme scheme() const { return m_scheme; }
+    bool designSystem() const { return m_colors.isEmpty(); }
+    // Makes the fonts compiled into the app available. Once, before the first window.
+    static void loadFonts();
+
     QColor accent() const { return color("accent"); }
     QColor accentForeground() const;
     QColor background() const { return color("background"); }
     QColor foreground() const { return color("foreground"); }
     QVariantMap colors() const;
     bool light() const { return m_light; }
-    int radius() const { return m_radius; }
+    int radius() const { return designSystem() ? BraidTokens::kRadiusXl : m_radius; }
 
     QColor bg() const { return background(); }
     QColor fg() const { return foreground(); }
     QColor brand() const { return accent(); }
-    QColor primary() const { return foreground(); }
-    QColor primaryFg() const { return background(); }
-    QColor surface() const { return mixed(0.04); }
-    QColor surfaceAlt() const { return mixed(0.07); }
-    QColor hover() const { return mixed(0.10); }
+    QColor brandText() const { return designSystem() ? own().brandAccent : accent(); }
+    QColor primary() const { return designSystem() ? own().primary : foreground(); }
+    QColor primaryFg() const { return designSystem() ? own().primaryForeground : background(); }
+    QColor surface() const { return designSystem() ? own().card : mixed(0.04); }
+    QColor surfaceAlt() const { return designSystem() ? own().secondary : mixed(0.07); }
+    QColor hover() const { return designSystem() ? own().accent : mixed(0.10); }
     QColor muted() const;
-    QColor border() const { return mixed(0.14); }
-    QColor hairline() const { return mixed(0.09); }
-    QColor input() const { return mixed(0.35); }
+    QColor border() const { return designSystem() ? own().border : mixed(0.14); }
+    QColor hairline() const { return designSystem() ? own().hairline : mixed(0.09); }
+    QColor input() const { return designSystem() ? own().input : mixed(0.35); }
     QColor brandSoft() const;
     QColor warning() const { return color("yellow"); }
     QColor destructive() const { return color("red"); }
     QColor routine() const { return color("blue"); }
-    QColor scrim() const { return QColor(0, 0, 0, 140); }
-    QString mono() const { return QStringLiteral("monospace"); }
+    QColor strandBack() const;
+    QColor strandBrand() const { return designSystem() ? own().strandDestaque : accent(); }
+    QColor strandInk() const { return designSystem() ? own().strandTinta : foreground(); }
+    QColor scrim() const;
+    QVariantMap corners() const;
+    QString mono() const;
+    QString sans() const;
+    QString display() const;
 
     int baseSize() const { return m_baseSize; }
     qreal textScale() const { return m_baseSize / 12.0; }
@@ -141,6 +180,7 @@ signals:
     void textSizeChanged();
 
 private:
+    const BraidTokens::Palette &own() const;
     QColor color(const QString &key) const;
     // The background moved `amount` of the way toward the foreground.
     QColor mixed(double amount) const;
@@ -152,7 +192,8 @@ private:
     QString m_userShell;
     int m_baseSize = 12;
     QHash<QString, QColor> m_colors;
-    bool m_light = false;
+    Scheme m_scheme = Light;
+    bool m_light = true;
     QFileSystemWatcher m_watcher;
     QTimer m_debounce;
     QString m_hyprctl;

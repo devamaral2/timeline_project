@@ -68,6 +68,8 @@ ClaudeLiveSession::ClaudeLiveSession(ClaudeCode *code, ClaudeConversation *conve
     m_worktreeTimer.setSingleShot(true);
     connect(&m_worktreeTimer, &QTimer::timeout, this, &ClaudeLiveSession::worktreeStartTimedOut);
     m_elapsedTimer.setInterval(1000);
+    // A coarse timer may tick a little before the second is over, and the clock would still show the last one.
+    m_elapsedTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_elapsedTimer, &QTimer::timeout, this, [this] {
         if (!creatingWorktree()) {
             m_elapsedTimer.stop();

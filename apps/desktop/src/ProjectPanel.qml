@@ -112,7 +112,7 @@ Item {
                         Layout.fillWidth: true
                         implicitHeight: 32
                         visible: modelData.id !== inspector.projectId
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: pickHover.hovered ? theme.surface : "transparent"
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData.name
@@ -276,7 +276,7 @@ Item {
                     objectName: "projectRetry"
                     implicitWidth: retryLabel.implicitWidth + 16
                     implicitHeight: 24
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: retryHover.hovered ? theme.surfaceAlt : "transparent"
                     border.width: 1
                     border.color: theme.border
@@ -343,7 +343,7 @@ Item {
                         objectName: "projectTask-" + modelData.id
                         Layout.fillWidth: true
                         implicitHeight: 32
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: taskHover.hovered && modelData.kind === "chat" ? theme.surface : "transparent"
 
                         RowLayout {
@@ -420,7 +420,7 @@ Item {
                         objectName: "projectArtifact-" + modelData.id
                         Layout.fillWidth: true
                         implicitHeight: 32
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: artifactHover.hovered ? theme.surface : "transparent"
 
                         RowLayout {
