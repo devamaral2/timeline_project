@@ -9,7 +9,7 @@ import type { SqliteDatabase } from "@repo/sqlite";
 import { createFreeModel } from "../free-model/free-model";
 import { type FreeRun, type FreeUsageOptions, openFreeRun } from "../free-usage/free-run";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
-import { createPersonModels, modelStateSources, type PersonModels } from "../model-choice/person-models";
+import { createPersonModels, hasUsableProviderKey, modelStateSources, type PersonModels } from "../model-choice/person-models";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { createRunKeys, type OpenRunKeys, usingRunKeys } from "../run-keys/run-keys";
 import { askedQuestion } from "./ask-user/ask-user";
@@ -113,9 +113,10 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
         const compact = ctx.model.requested?.provider === "claude_code" ? null : parseCompactCommand(ctx.turn.text);
         if (compact) return { outcome: { text: await compactConversation(ctx, compact) } };
         // Quem nao tem saldo nem chave nao gasta o modelo do app: a roteadora e o caminho rapido sao dele e ficam atras do mesmo
-        // portao do modelo da pessoa. Quem tem chave salva, ainda sem modelo escolhido, segue. Com `resolveDestination` injetada (testes), nao ha portao (#491).
+        // portao do modelo da pessoa. Quem tem chave de provedor de modelo utilizavel, ainda sem modelo escolhido, segue; a de
+        // servico (Exa, GitHub) ou a recusada nao conta. Com `resolveDestination` injetada (testes), nao ha portao (#491).
         const failure = options.resolveDestination || free || decision.ok || ctx.model.requested?.provider === "claude_code" ? undefined : modelDecisionError(decision);
-        if (failure && (await new SqliteVaultKeyStore(options.appDatabase).list(job.run.userId)).length === 0) throw new RunFailedError(failure, false);
+        if (failure && !(await hasUsableProviderKey(modelStateSources(job.store, options.appDatabase), job.run.userId))) throw new RunFailedError(failure, false);
         const destination = destinations.require(await resolveDestination(ctx));
         const outcome = await destination.run(ctx);
         if (typeof (outcome as { text?: unknown } | undefined)?.text !== "string") {
