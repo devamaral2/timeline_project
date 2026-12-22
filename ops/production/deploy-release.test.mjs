@@ -517,8 +517,21 @@ exit 0
     assert.ok(egress(withPublicIp).includes("10.0.0.0/8"), "as faixas privadas continuam fora");
     assert.equal(egress(withPublicIp).filter((entry) => entry.includes(":")).length, 0, "so IPv4");
 
-    const withoutNodes = deploy({ target: docsChange, running: webChange, nodeIps: "" });
-    assert.equal(egress(withoutNodes).length, 6);
-    assert.match(withoutNodes.all, /::warning.*no do cluster/);
+  });
+
+  test("sem nenhum IPv4 dos nos a release falha, e a saida dos computadores nao e liberada", () => {
+    // Uma listagem vazia, uma que so traz IPv6 e uma sem IPv4 valido: nenhuma deixa o `except` sem o endereco do no.
+    for (const nodeIps of ["", "fe80::1", "  ", "no-1 nao-e-ip"]) {
+      rmSync(join(box, "k8s/box-controller.yaml"), { force: true }); // sobra de uma release anterior do cenario
+      assert.throws(
+        () => deploy({ target: docsChange, running: webChange, nodeIps }),
+        (error) => /::error title=Rede dos computadores::/.test(error.stderr) && /check-computers\.sh/.test(error.stderr),
+        JSON.stringify(nodeIps),
+      );
+      const calls = readFileSync(join(root, "calls.log"), "utf8");
+      assert.doesNotMatch(calls, /apply -f .*box-controller\.yaml/, "a politica dos computadores nao e aplicada");
+      assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${webChange}\n`, "a release que falhou nao vira a atual");
+      assert.equal(existsSync(join(box, "k8s/box-controller.yaml")), false, "o manifesto sem o no nem chega a ser escrito");
+    }
   });
 });

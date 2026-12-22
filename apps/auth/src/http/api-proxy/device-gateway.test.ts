@@ -148,7 +148,7 @@ describe("device key at the gateway", () => {
       expect(upstream.requests).toHaveLength(0);
     });
 
-    it("não passa para a rota do outro pelo caminho com `..`: vale o caminho que a API recebe", async () => {
+    it("não passa para a rota do outro pelo caminho com `..`: o caminho com segmento de ponto é recusado com 400", async () => {
       const deploy = await issueDeploy();
       const target = new URL(app.url);
 
@@ -162,7 +162,7 @@ describe("device key at the gateway", () => {
         req.end("{}");
       });
 
-      expect(status).toBe(403);
+      expect(status).toBe(400);
       expect(upstream.requests).toHaveLength(0);
     });
   });

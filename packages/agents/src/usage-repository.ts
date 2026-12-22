@@ -34,6 +34,8 @@ export interface UsageRecord {
   refundedAt: Date | null;
   /** `false`: o gratis o atende sem gastar vaga (a mensagem que virou transcricao, o calculo de um alimento). */
   counted: boolean;
+  /** A mensagem (so o link) que esta transcricao cobre: ao devolver a vaga, ela volta a contar. */
+  covers: string | null;
 }
 
 /** O registro que o app paga sem gastar vaga (ver `UsageRepository.cover`). */
@@ -75,11 +77,14 @@ export async function reserveUsageIn(
   at: Date,
 ): Promise<void> {
   const { usage } = entry;
-  // O mesmo pedido em outra execucao (a mensagem que e so o link): quem conta passa a ser esta.
+  // O mesmo pedido em outra execucao (a mensagem que e so o link): quem conta passa a ser esta. A mensagem que ainda conta
+  // (nao devolvida) e a coberta; se esta devolver a vaga, ela volta a contar (`recountCoveredIn`).
+  let covered: string | undefined;
   if (entry.covers !== undefined && usage.credential === "free") {
-    await tx.execute(
-      sql`UPDATE agent_usage SET counted = 0 WHERE run_id = ${entry.covers} AND user_id = ${entry.userId} AND credential = 'free' AND refunded_at IS NULL`,
+    const row = await tx.get<{ runId: string }>(
+      sql`UPDATE agent_usage SET counted = 0 WHERE run_id = ${entry.covers} AND user_id = ${entry.userId} AND credential = 'free' AND refunded_at IS NULL RETURNING run_id AS "runId"`,
     );
+    covered = row?.runId;
   }
   const refusal = await freeRefusalIn(tx, entry.userId, usage);
   if (refusal) throw refusal;
@@ -95,7 +100,21 @@ export async function reserveUsageIn(
       createdAt: at,
       refundedAt: null,
       counted: true,
+      covers: covered ?? null,
     }),
+  );
+}
+
+/**
+ * A mensagem que a transcricao cobria volta a contar: o turno dela rodou na chave do app e a vaga que o cobria foi devolvida. So
+ * se o turno dela nao foi ele mesmo devolvido (`refunded_at`) e nenhuma outra transcricao do mesmo link ainda conta. Nunca passa
+ * do total: a vaga que a transcricao devolve e a que a mensagem tinha antes de cede-la.
+ */
+async function recountCoveredIn(tx: Tx, messageRunId: string): Promise<void> {
+  await tx.execute(
+    sql`UPDATE agent_usage SET counted = 1
+      WHERE run_id = ${messageRunId} AND credential = 'free' AND counted = 0 AND refunded_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM agent_usage t WHERE t.covers = agent_usage.run_id AND t.counted = 1 AND t.refunded_at IS NULL)`,
   );
 }
 
@@ -105,12 +124,18 @@ export async function reserveUsageIn(
  * `free` ou nao conta nunca e marcado.
  *
  * A transcricao so gasta a vaga com o documento pronto: o registro e o do pedido (`transcription`), e tanto o fim dele quanto
- * o da formatacao (`transcription-format`, que nao tem registro proprio) que nao seja concluida o devolvem.
+ * o da formatacao (`transcription-format`, que nao tem registro proprio) que nao seja concluida o devolvem. Ao devolver, a
+ * mensagem que ela cobria (so o link) volta a contar.
+ *
+ * A mensagem coberta (`counted = 0` por uma transcricao) tambem e classificada ao acabar, em qualquer ordem: o turno devolvido
+ * fica marcado e a transcricao devolvida depois nao a faz contar de novo.
  */
 export async function refundFreeSlotIn(tx: Tx, context: StoreContext, runId: string, end: RunEnd, at: Date): Promise<void> {
-  const record = await tx.get<{ runId: string; kind: string; steps: number }>(
-    sql`SELECT run_id AS "runId", kind, steps FROM agent_usage
-      WHERE credential = 'free' AND refunded_at IS NULL AND counted = 1 AND run_id = coalesce(
+  const record = await tx.get<{ runId: string; kind: string; steps: number; covers: string | null }>(
+    sql`SELECT run_id AS "runId", kind, steps, covers FROM agent_usage
+      WHERE credential = 'free' AND refunded_at IS NULL
+        AND (counted = 1 OR EXISTS (SELECT 1 FROM agent_usage t WHERE t.covers = agent_usage.run_id))
+        AND run_id = coalesce(
         (SELECT json_extract(payload, '$.transcriptionRunId') FROM agent_runs WHERE id = ${runId} AND kind = ${TRANSCRIPTION_FORMAT_RUN_KIND}),
         ${runId}
       )`,
@@ -120,6 +145,7 @@ export async function refundFreeSlotIn(tx: Tx, context: StoreContext, runId: str
     record.kind === TRANSCRIPTION_RUN_KIND ? { refund: end.status !== "succeeded" } : freeSlotVerdict({ ...end, steps: record.steps });
   if (!verdict.refund) return;
   await tx.execute(sql`UPDATE agent_usage SET refunded_at = ${at} WHERE run_id = ${record.runId}`);
+  if (record.covers !== null) await recountCoveredIn(tx, record.covers);
   if ("unclassified" in verdict && verdict.unclassified !== undefined) {
     context.warn(`Vaga gratis devolvida por um motivo sem classificacao: execucao=${runId} tipo=${record.kind} motivo=${verdict.unclassified}`);
   }
