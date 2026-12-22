@@ -13,9 +13,10 @@ const repositorio = resolve(__dirname, "../..");
 const CATALOGO = ["packages/agents/src/model-catalog.ts", "packages/agents/src/offered-providers.ts"];
 
 /** Os nomes fora do catalogo que valem, cada um com o motivo. Um nome novo aqui precisa de um motivo desse peso. */
-const PERMITIDOS: Record<string, string> = {
-  // O modelo barato do roteador e da conferencia de conteudo, que correm com a chave do app (#432, #481).
-  "apps/worker/src/agents/free-model/free-model.ts": "~deepseek/deepseek-flash-latest",
+const PERMITIDOS: Record<string, readonly string[]> = {
+  // O modelo barato do roteador e da conferencia de conteudo, que correm com a chave do app (#432, #481), e o dele com visao, que
+  // confere as imagens e capturas de tela (ADR 0062).
+  "apps/worker/src/agents/free-model/free-model.ts": ["~deepseek/deepseek-flash-latest", "deepseek/deepseek-v4.1-flash-1214"],
 };
 
 const FAMILIAS = "claude-(?:opus|sonnet|haiku|fable|[0-9])|gpt-(?:[0-9]|oss)|gemini-[0-9]|llama-?[0-9]|deepseek|qwen|grok-[0-9]|mistral|ministral|kimi|o[134]-";
@@ -50,7 +51,7 @@ describe("o modelo e o da pessoa", () => {
   it("nao ha nome de modelo fixo fora do catalogo e dos testes", () => {
     const achados = codigo().flatMap((arquivo) =>
       nomesDe(ler(arquivo))
-        .filter((nome) => PERMITIDOS[arquivo] !== nome)
+        .filter((nome) => !PERMITIDOS[arquivo]?.includes(nome))
         .map((nome) => `${arquivo}: ${nome}`),
     );
 
