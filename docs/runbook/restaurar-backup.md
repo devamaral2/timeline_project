@@ -208,7 +208,7 @@ O comando pede a aprovação no aplicativo do 1Password, mostra só nomes e rein
 `AUTH_KEY_ENCRYPTION_KEY` abre as chaves de assinatura do `auth.sqlite`, e `VAULT_PRIVATE_KEY` abre o que as pessoas salvaram
 no vault.
 
-Os Secrets são obrigatórios: até este envio, os pods do auth e da API esperam por eles
+Os Secrets são obrigatórios: até este envio, os pods do auth e do worker esperam por eles
 (`CreateContainerConfigError: secret "…" not found`) e sobem sozinhos quando o Secret aparece. Por isso o primeiro envio pode
 dizer `auth não ficou pronto`, `worker não ficou pronto` ou `api não ficou pronto`, e os valores **já estão no cluster**: veja
 `kubectl -n braid get pods` no servidor e rode `pnpm secrets:push` de novo, que reinicia o que ficou marcado como pendente e
@@ -217,7 +217,9 @@ fecha com tudo pronto.
 **Servidor:**
 
 ```bash
-for app in api auth web; do kubectl -n braid rollout status "deployment/$app" --timeout=300s || break; done
+# O manifesto deixa o worker em zero réplicas (ADR 0071); com o Secret dele no cluster, ele sobe depois da API:
+kubectl -n braid rollout status deployment/api --timeout=300s && kubectl -n braid scale deployment/worker --replicas=1
+for app in worker auth web; do kubectl -n braid rollout status "deployment/$app" --timeout=300s || break; done
 ```
 
 ### Backup de antes de uma troca do par do vault

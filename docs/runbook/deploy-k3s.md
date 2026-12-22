@@ -490,8 +490,8 @@ seu computador depois que os manifests estiverem aplicados (passo 13), como diz 
 | Serviço | Secret | Environment (1Password) | Variáveis |
 | --- | --- | --- | --- |
 | auth | `auth-secrets` | `auth_prod` | `AUTH_KEY_ENCRYPTION_KEY` |
-| worker (container do pod da API) | `worker-secrets` | `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` |
-| API (sem segredo) | ConfigMap `api-config` | `api_prod` | `VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` |
+| worker (pod próprio, ADR 0071) | `worker-secrets` | `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` |
+| API (sem segredo) | ConfigMap `api-config` | `api_prod` | `VAULT_PUBLIC_KEY` |
 | web, MCP | nenhum | — | — |
 
 Os Environments e o primeiro envio estão no [roteiro do dono](./troca-segredos-por-servico.md). `AUTH_KEY_ENCRYPTION_KEY` de uma
@@ -567,8 +567,8 @@ Service, volume) ou o Secret `postgres-env`, são restos: remova-os quando confe
 
 As execuções de IA ficam no `agents.db`, um arquivo SQLite no volume `api-data`
 do pod ([ADR 0024](../adr/0024-api-em-sqlite-sem-orm.md)), criado pelas
-migrations que o `initContainer` `migrate` aplica antes de o pod subir. O worker é o segundo
-container do pod da API ([ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)) e lê esse banco; não há broker, Service, Secret nem variável obrigatória
+migrations que o `initContainer` `migrate` aplica antes de o pod da API subir. O worker é um pod
+próprio ([ADR 0071](../adr/0071-api-e-worker-em-dois-pods.md)), ligado só depois da API, e lê esse banco; não há broker, Service, Secret nem variável obrigatória
 para a fila. O runbook das execuções é [agent-runs.md](./agent-runs.md).
 
 Se esta VPS já recebeu uma versão anterior deste roteiro, ela ainda tem o
@@ -644,13 +644,17 @@ kubectl apply -f /opt/braid/k8s/apps.yaml
 kubectl -n braid get pods
 ```
 
-Os pods do auth e da API **esperam o Secret deles**: sem `auth-secrets` e `worker-secrets` ficam em
-`CreateContainerConfigError: secret "…" not found`, e o `web` e o MCP, que não têm Secret, sobem. Do seu computador, envie
+O manifesto deixa o `worker` com zero réplicas de propósito (ADR 0071): ele só sobe depois da API, pelo deploy, ou à mão com
+`kubectl -n braid scale deployment/worker --replicas=1` depois de `worker-secrets` existir. Os pods do auth e do worker **esperam
+o Secret deles**: sem `auth-secrets` e `worker-secrets` ficam em `CreateContainerConfigError: secret "…" not found`, e a API, o
+`web` e o MCP, que não têm Secret, sobem. Do seu computador, envie
 os dois (primeiro o auth) e espere ([detalhes e o que fazer se o envio disser `não ficou pronto`](./onepassword.md#um-secret-por-serviço-pnpm-secretspush)):
 
 ```bash
 pnpm secrets:push auth
+pnpm secrets:push api
 pnpm secrets:push worker
+kubectl -n braid scale deployment/worker --replicas=1   # no servidor, se o worker ainda estiver parado
 ```
 
 **Servidor / Bash:**
@@ -1245,8 +1249,13 @@ Só se todos terminarem com sucesso:
 source /opt/braid/release.env
 source /opt/braid/env.sh
 sed -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" /opt/braid/src/ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
+# O worker sai antes de qualquer migration e volta depois da API (ADR 0071); o manifesto o deixa com zero réplicas.
+kubectl -n braid get deployment worker --ignore-not-found -o name | xargs -r kubectl -n braid scale --replicas=0
+kubectl -n braid wait --for=delete pod -l app=worker --timeout=120s
 kubectl apply -f /opt/braid/k8s/apps.yaml
-for app in api auth web; do
+kubectl -n braid rollout status deployment/api --timeout=300s || exit 1
+kubectl -n braid scale deployment/worker --replicas=1
+for app in worker auth web; do
   kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1
 done
 ```
@@ -1268,24 +1277,32 @@ K3S_IMAGES=$(sudo k3s ctr -n k8s.io images list -q)
 for svc in api auth mcp web; do
   grep -qE "(^|/)braid-$svc:$SHA\$" <<<"$K3S_IMAGES" || { echo "Falta braid-$svc:$SHA no k3s; nada foi alterado"; exit 1; }
 done
-# O pod da API tem tres containers da mesma imagem (as migrations, a API e o worker): os tres voltam juntos.
-kubectl -n braid set image deployment/api "migrate=braid-api:$SHA" "api=braid-api:$SHA" "worker=braid-api:$SHA" \
+# O worker sai antes de a API e as migrations dela voltarem (ADR 0071): nenhum worker no banco enquanto se migra.
+kubectl -n braid scale deployment/worker --replicas=0 && kubectl -n braid wait --for=delete pod -l app=worker --timeout=120s \
+  || { echo "O worker ainda tem pod; nada foi trocado"; exit 1; }
+# O pod da API tem o passo de migrations e a API; o do worker tem o worker; as imagens são a mesma.
+kubectl -n braid set image deployment/api "migrate=braid-api:$SHA" "api=braid-api:$SHA" \
   || { echo "Falhou ao trocar a imagem de api; a release não foi registrada"; exit 1; }
+kubectl -n braid set image deployment/worker "worker=braid-api:$SHA" \
+  || { echo "Falhou ao trocar a imagem de worker; a release não foi registrada"; exit 1; }
 for svc in auth mcp web; do
   kubectl -n braid set image "deployment/$svc" "$svc=braid-$svc:$SHA" \
     || { echo "Falhou ao trocar a imagem de $svc; a release não foi registrada"; exit 1; }
 done
-for app in api auth web; do
+kubectl -n braid rollout status deployment/api --timeout=300s || exit 1
+# Só com a API pronta (as migrations dela já rodaram) o worker volta.
+kubectl -n braid scale deployment/worker --replicas=1
+for app in worker auth web; do
   kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1
 done
 # Como no deploy, o MCP não trava a volta: web, auth e API não dependem dele.
 kubectl -n braid rollout status deployment/mcp --timeout=300s || echo "O MCP não assentou na imagem anterior"
 ```
 
-**Voltar para uma release anterior aos dois containers no pod da API** (ADR 0058): a imagem antiga sobe a API e o
-worker juntos, sob um supervisor, e não tem o passo de migrations que o pod novo pede. Trocar só a imagem não serve
-(o `set image` acima falha, ou o `initContainer` não acha `scripts/db`): volte o Deployment da API à revisão dela com
-`kubectl -n braid rollout undo deployment/api --to-revision=<N>` (abaixo), que traz o manifesto junto.
+**Voltar para uma release anterior à ADR 0071** (o worker ainda container do pod da API, ADR 0058): não existe o Deployment
+`worker`, então o `set image` acima falha nele. Pare e apague o worker (`kubectl -n braid scale deployment/worker --replicas=0`,
+depois `kubectl -n braid delete deployment/worker`), volte o Deployment da API à revisão dela com
+`kubectl -n braid rollout undo deployment/api --to-revision=<N>` (abaixo), que traz o manifesto antigo, com o worker dentro do pod da API.
 
 **Voltar com `braid-deploy` para um commit anterior à NetworkPolicy da API:** aquele checkout aponta o host da API
 direto para ela, e a política, que o `apply` não apaga, bloqueia o Traefik; o deploy falha no teste final. Apague-a
@@ -1302,23 +1319,24 @@ Confira antes de registrar a release, e pare se algum resultado for diferente:
 ```bash
 # Vazio: o web não tem envFrom.
 kubectl -n braid get deploy web -o jsonpath='{.spec.template.spec.containers[0].envFrom}{"\n"}'
-# `true` em todos os containers (o pod da API tem tres: as migrations, a API e o worker).
-kubectl -n braid get deploy api auth mcp web \
+# `true` em todos os containers (o pod da API tem as migrations e a API; o worker tem o dele).
+kubectl -n braid get deploy api worker auth mcp web \
   -o jsonpath='{range .items[*]}{.metadata.name}{" runAsNonRoot="}{.spec.template.spec.initContainers[*].securityContext.runAsNonRoot}{" "}{.spec.template.spec.containers[*].securityContext.runAsNonRoot}{"\n"}{end}'
 ```
 
 Registre a release no mesmo terminal (o `$SHA` é o da release anterior). O registro só
-acontece se os quatro Deployments estiverem na imagem pedida e se API, auth e web tiverem
+acontece se os cinco Deployments estiverem na imagem pedida e se API, worker, auth e web tiverem
 pod pronto; um Deployment que ficou em zero réplica passa no `rollout status` sem subir nada.
 
 ```bash
-for svc in api auth mcp web; do
-  # Todos os containers do Deployment, o `initContainer` da API incluído.
+for svc in api worker auth mcp web; do
+  # Todos os containers do Deployment, o `initContainer` da API incluído. O worker usa a imagem da API.
+  IMAGE_NAME=$svc; [ "$svc" = worker ] && IMAGE_NAME=api
   for IMAGE in $(kubectl -n braid get deploy "$svc" -o jsonpath='{.spec.template.spec.initContainers[*].image} {.spec.template.spec.containers[*].image}'); do
-    test "$IMAGE" = "braid-$svc:$SHA" || { echo "$svc usa $IMAGE; a release não foi registrada"; exit 1; }
+    test "$IMAGE" = "braid-$IMAGE_NAME:$SHA" || { echo "$svc usa $IMAGE; a release não foi registrada"; exit 1; }
   done
 done
-for svc in api auth web; do
+for svc in api worker auth web; do
   READY=$(kubectl -n braid get deploy "$svc" -o jsonpath='{.status.readyReplicas}')
   test "${READY:-0}" -ge 1 || { echo "$svc sem pod pronto; a release não foi registrada"; exit 1; }
 done
@@ -1368,7 +1386,7 @@ mudou nela segue com a tag de uma release mais velha, o que é esperado.
 
 ```bash
 cat /opt/braid/previous-release.env
-kubectl -n braid get deploy api auth mcp web \
+kubectl -n braid get deploy api worker auth mcp web \
   -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.spec.template.spec.containers[0].image}{"\n"}{end}'
 ```
 
@@ -1411,14 +1429,14 @@ Ordem do `deploy-release.sh` (e do deploy manual equivalente), com a conferênci
    `auth-internal-from-worker-only` e as variáveis novas do worker e do auth. Conferir:
    ```bash
    kubectl -n braid get service auth auth-internal
-   # auth: 3002 (público); auth-internal: 3700 (só o pod app=api)
+   # auth: 3002 (público); auth-internal: 3700 (só o pod app=worker)
    kubectl -n braid get networkpolicy auth-internal-from-worker-only
-   kubectl -n braid get pod -l app=api -o jsonpath='{range .items[*].spec.containers[*]}{.name}{" "}{range .volumeMounts[*]}{.name}{" "}{end}{"\n"}{end}'
-   # migrate: data; api: data; worker: data auth-credential
+   kubectl -n braid get pod -l 'app in (api,worker)' -o jsonpath='{range .items[*].spec.containers[*]}{.name}{" "}{range .volumeMounts[*]}{.name}{" "}{end}{"\n"}{end}'
+   # api: data; worker: data auth-credential
    ```
    Nenhum Ingress e nenhum Service público aponta a 3700; o Service `auth` continua só na 3002.
-2. **Esperar `rollout status` de `api`, `auth` e `web`.** O auth precisa estar pronto com a porta interna antes de o worker
-   pedir o primeiro token; o worker sobe junto com a API, mas só pede token numa execução.
+2. **Esperar `rollout status` de `api`, `worker`, `auth` e `web`.** O auth precisa estar pronto com a porta interna antes de o worker
+   pedir o primeiro token; o worker sobe depois da API, mas só pede token numa execução.
 3. **Conferir a rota de emissão no endereço público** (tem de ser 404 nos dois hosts que chegam ao auth):
    ```bash
    for host in auth."$DOMAIN" api."$DOMAIN"; do
@@ -1428,12 +1446,12 @@ Ordem do `deploy-release.sh` (e do deploy manual equivalente), com a conferênci
    # esperado: auth.<dominio> 404 e api.<dominio> 404
    ```
 4. **Conferir que o worker consegue um token depois de subir.** O `deploy-release.sh` faz o pedido de emissão de dentro do
-   contêiner `worker` (com a credencial montada) para uma pessoa ativa do banco, sem imprimir credencial nem token, e mostra
+   pod `worker` (com a credencial montada) para uma pessoa ativa do banco, sem imprimir credencial nem token, e mostra
    `Worker: o auth emitiu o token da execucao com a credencial de servico.` Na falta dele, procura no log do deploy o aviso
    `::warning title=Token do worker::`, cujo motivo é um dos códigos impressos pela conferência (`SEM_CREDENCIAL`,
    `RECUSADO: ...`, `SEM_PESSOA_ATIVA`, `FALHA: ...`). Para conferir só o arquivo montado, sem mostrar o conteúdo:
    ```bash
-   kubectl -n braid exec deploy/api -c worker -- sh -c 'test -s "$AUTH_CREDENTIAL_FILE" && echo credencial-montada'
+   kubectl -n braid exec deploy/worker -- sh -c 'test -s "$AUTH_CREDENTIAL_FILE" && echo credencial-montada'
    ```
    Se falhar, confira a ServiceAccount/volume projetado, o log de `deploy/auth` (JWKS/CA) e as variáveis
    `AUTH_WORKER_*`/`AUTH_KUBERNETES_TOKEN_FILE` no manifesto.
@@ -1449,7 +1467,7 @@ o "Voltar atrás" do [passo 2.1 da troca de segredos](./troca-segredos-por-servi
 (parar, restaurar os bancos, `rollout undo` com as revisões que você anotou, subir, e o que fazer com os computadores).
 
 O Service `auth-internal` e a NetworkPolicy extra podem ficar no cluster: a imagem anterior do auth não escuta essa porta.
-Depois de confirmar o worker pronto (`kubectl -n braid logs deploy/api -c worker --tail=20`), registre a release anterior
+Depois de confirmar o worker pronto (`kubectl -n braid logs deploy/worker --tail=20`), registre a release anterior
 como nos comandos acima desta seção.
 
 ### Saem os segredos antigos e entra o crachá do auth (#470, ADR 0070)
@@ -1675,7 +1693,7 @@ kubectl get pods -A
 kubectl -n braid get events --sort-by=.lastTimestamp
 kubectl -n braid logs deployment/api -c migrate --tail=40
 kubectl -n braid logs deployment/api -c api --tail=80
-kubectl -n braid logs deployment/api -c worker --tail=80
+kubectl -n braid logs deployment/worker --tail=80
 kubectl -n braid logs deployment/auth --tail=80
 kubectl -n braid logs deployment/web --tail=80
 kubectl -n edge logs deployment/cloudflared --tail=80

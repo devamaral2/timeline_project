@@ -31,10 +31,10 @@ Regras de todo o roteiro:
 | Environment | Variáveis | De onde vem cada valor | Service Account |
 | --- | --- | --- | --- |
 | `auth_prod` | `AUTH_KEY_ENCRYPTION_KEY` | **o mesmo valor** do Environment de produção antigo | não: você aprova no aplicativo |
-| `api_prod` | `VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | a pública do par novo do vault ([o par do vault](./onepassword.md#o-par-de-chaves-do-vault), passos 1 e 2, sem o envio ainda); o modelo e o limite iguais aos de `worker_prod` | não |
+| `api_prod` | `VAULT_PUBLIC_KEY` | a pública do par novo do vault ([o par do vault](./onepassword.md#o-par-de-chaves-do-vault), passos 1 e 2, sem o envio ainda) | não |
 | `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` (`deepseek/deepseek-v4.1-flash-1214`), `FREE_REQUEST_LIMIT` | a privada do mesmo par; a chave do modelo é a de produção | não |
 | `auth_dev` | `AUTH_KEY_ENCRYPTION_KEY`, `ADMIN_PASSWORD` | os do Environment de desenvolvimento antigo | uma, só leitura |
-| `api_dev` | as três de `api_prod` | valores **próprios** de desenvolvimento; o modelo e o limite iguais aos de `worker_dev` | uma, só leitura |
+| `api_dev` | a de `api_prod` | valor **próprio** de desenvolvimento | uma, só leitura |
 | `worker_dev` | as cinco de `worker_prod` | valores **próprios** de desenvolvimento | uma, só leitura |
 | `transcriber_prod` | `TRANSCRIBER_DEVICE_KEY`, `HF_TOKEN` | os de hoje ([README](../../apps/transcriber/README.md)) | uma, só leitura |
 | `pipeline_prod` | `DEPLOY_REPORT_DEVICE_KEY` | a de hoje ([runbook](./pipeline-local.md#relato-do-deploy-ao-braid)) | uma, só leitura |
@@ -90,13 +90,14 @@ Juntar o #419 na `main` já publica ([pipeline local](./pipeline-local.md)): fa�
 
 ```bash
 pnpm secrets:push auth
-pnpm secrets:push worker   # leva também a API
+pnpm secrets:push api
+pnpm secrets:push worker
 ```
 
 A release que está no ar não lê nenhum dos dois Secrets, então enviar antes não muda o comportamento dela. O `auth` mostra
-`AUTH_KEY_ENCRYPTION_KEY: novo` e `auth pronto`. O `worker` lista as variáveis, mostra `api pronto` e **termina com
-`worker não ficou pronto`**: o pod da release no ar não tem o container `worker`. Os valores já ficaram no cluster, e o
-passo 2.2 repete o envio. No servidor, confira que os dois existem e que a cifra está ativa:
+`AUTH_KEY_ENCRYPTION_KEY: novo` e `auth pronto`. O `api` grava o ConfigMap e mostra `api pronto`. O `worker` lista as variáveis
+e **termina com `worker não ficou pronto`**: o cluster ainda não tem o Deployment `worker` (ele nasce nesta release, ADR 0071).
+Os valores já ficaram no cluster, e o passo 2.2 repete o envio. No servidor, confira que os dois existem e que a cifra está ativa:
 
 ```bash
 kubectl -n braid get secret auth-secrets worker-secrets
@@ -125,7 +126,7 @@ migrations nos três bancos), **`rollout undo` e `braid-deploy <commit anterior>
 sobe sobre o banco migrado, ela recusa um banco mais novo. O primeiro caminho é corrigir para frente. Só sem correção volte, e
 **o que foi gravado desde a publicação se perde** (tarefas, conversas, logins, chaves salvas no Vault):
 
-1. Pare quem grava nos bancos: `kubectl -n braid scale deployment/api deployment/auth --replicas=0`, e espere os pods saírem.
+1. Pare quem grava nos bancos: `kubectl -n braid scale deployment/api deployment/worker deployment/auth --replicas=0`, e espere os pods saírem.
 2. Ponha os três bancos (`api.sqlite` e `agents.sqlite` do volume `api-data`, `auth.sqlite` do `auth-data`) como estavam antes, com
    o `ops/production/rollback-data.sh`. O roteiro, com os comandos (abrir o pacote que o deploy fez antes de aplicar, rodar o
    script, apagar o que abriu), está em
@@ -141,6 +142,8 @@ sobe sobre o banco migrado, ela recusa um banco mais novo. O primeiro caminho é
    done
    kubectl -n braid scale deployment/api deployment/auth --replicas=1
    for app in api auth web mcp; do kubectl -n braid rollout status "deployment/$app" --timeout=300s; done
+   # a release anterior à 0071 não tem o Deployment worker: se ele existir, deixe-o parado
+   kubectl -n braid get deployment worker --ignore-not-found -o name | xargs -r kubectl -n braid scale --replicas=0
    ```
 
 4. Se a release anterior não tinha os computadores, desligue os que a versão criou. O auth antigo não os pausa, e eles não
@@ -167,20 +170,21 @@ descartáveis, **não num cluster**.
 
 ```bash
 pnpm secrets:push auth     # igual, e Nada mudou
-pnpm secrets:push worker   # igual (worker e API), reinicia o que ficou pendente: worker pronto
+pnpm secrets:push api      # igual, reinicia o que ficou pendente: api pronto
+pnpm secrets:push worker   # igual, reinicia o que ficou pendente: worker pronto
 ```
 
 **Confira**, no servidor (a resposta é só `presente` ou `ausente`):
 
 ```bash
 kubectl -n braid exec deploy/auth -- sh -c 'test -n "$AUTH_KEY_ENCRYPTION_KEY" && echo presente || echo ausente'
-kubectl -n braid exec deploy/api -c worker -- sh -c 'test -n "$VAULT_PRIVATE_KEY" && echo presente || echo ausente'
+kubectl -n braid exec deploy/worker -- sh -c 'test -n "$VAULT_PRIVATE_KEY" && echo presente || echo ausente'
 kubectl -n braid exec deploy/api -c api -- sh -c 'test -n "$VAULT_PRIVATE_KEY" && echo presente || echo ausente'
 kubectl -n braid exec deploy/api -c api -- sh -c 'test -n "$FREE_MODEL" && echo presente || echo ausente'
 kubectl -n braid exec deploy/api -c api -- sh -c 'test -n "$VAULT_PUBLIC_KEY" && echo presente || echo ausente'
 ```
 
-Esperado, nesta ordem: `presente`, `presente`, `ausente`, `presente`, `presente`. Mande uma mensagem no chat e veja a
+Esperado, nesta ordem: `presente`, `presente`, `ausente`, `ausente`, `presente`. Mande uma mensagem no chat e veja a
 resposta. Se o auth não voltar, ou o login falhar, a `AUTH_KEY_ENCRYPTION_KEY` de `auth_prod` não é a mesma do Environment
 antigo: corrija no aplicativo e envie de novo.
 

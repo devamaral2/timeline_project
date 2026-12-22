@@ -5,6 +5,8 @@ date: 2026-12-21
 
 # A identidade do worker em produção é a credencial de conta de serviço do Kubernetes
 
+> Nota ([ADR 0071](./0071-api-e-worker-em-dois-pods.md)): o worker agora é um pod próprio (`app: worker`). A conta `braid-worker`, o volume projetado e a regra de rede da porta 3700 são dele, e a API não monta a credencial.
+
 Continua a [ADR 0058](./0058-api-e-worker-em-dois-containers.md) (a API e o worker são dois contêineres do mesmo pod) e
 completa a [ADR 0061](./0061-token-por-execucao-assinado-pelo-auth.md): lá, a emissão do token por execução existia só fora de
 produção, em `127.0.0.1`, porque o worker ainda não tinha identidade.

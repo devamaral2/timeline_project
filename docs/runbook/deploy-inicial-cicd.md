@@ -61,10 +61,10 @@ lê cada um e cria o Secret do serviço no cluster. A VPS não tem token do
 | Environment   | Variáveis                                                                | Vai ao cluster como |
 | ------------- | ------------------------------------------------------------------------ | ------------------- |
 | `auth_prod`   | `AUTH_KEY_ENCRYPTION_KEY`                                                | `auth-secrets`      |
-| `api_prod`    | `VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT`                   | ConfigMap `api-config` |
+| `api_prod`    | `VAULT_PUBLIC_KEY`                                                       | ConfigMap `api-config` |
 | `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` | `worker-secrets`    |
 
-`FREE_MODEL` e `FREE_REQUEST_LIMIT` têm o mesmo valor em `api_prod` e `worker_prod`.
+Cada variável é de um Environment só ([ADR 0071](../adr/0071-api-e-worker-em-dois-pods.md)): a API lê a oferta do uso grátis do `agents.db`, onde o worker a grava.
 
 Endereços, portas, `NODE_ENV` e limites de senha **não** vão para o Environment:
 vêm dos manifests versionados (`ops/production/apps.template.yaml`), e o endereço
@@ -270,7 +270,7 @@ ssh -p "$PROD_PORT" -i "$HOME/.ssh/timeline-actions" \
 Antes do merge, revise as migrations e confira que os Environments `auth_prod`,
 `api_prod` e `worker_prod` têm os valores da tabela do passo 2. O procedimento de deploy
 constrói as imagens **na VPS**, faz backup, aplica os manifests, importa as
-imagens no k3s e atualiza os três Deployments. Não configure GHCR nem token do
+imagens no k3s e atualiza os Deployments (o `worker` é parado antes das migrations e ligado depois da API). Não configure GHCR nem token do
 1Password no runner nem na VPS: as imagens não levam o carregador, e o `api` e o
 `worker` só sobem com o Secret do próprio serviço (`CreateContainerConfigError`
 enquanto ele não existir).
@@ -286,6 +286,7 @@ deploy os pods `api` e `auth` esperam os Secrets, de propósito):
 
 ```bash
 pnpm secrets:push auth
+pnpm secrets:push api
 pnpm secrets:push worker
 ```
 
@@ -331,7 +332,7 @@ compatível. O `braid-deploy` recusa commits fora da `main`, desde que a cópia
 instalada em `/opt/braid/bin` seja a atual (comandos de instalação acima).
 
 Se uma variável do Environment mudar, troque o valor no 1Password e rode
-`pnpm secrets:push auth` ou `pnpm secrets:push worker`: o comando escreve o
+`pnpm secrets:push auth`, `api` ou `worker`: o comando escreve o
 Secret e reinicia o serviço. Não edite o Secret à mão. Endereços não são variáveis do Environment:
 mudam no manifesto ou no `apps/web/Dockerfile`, por um deploy.
 Se rotacionar o token da Service Account de um serviço, troque-o no arquivo de
@@ -344,11 +345,12 @@ Se um job falhar, veja o log do Actions e, na VPS:
 ```bash
 kubectl -n braid get pods
 kubectl -n braid describe deployment api
+kubectl -n braid describe deployment worker
 kubectl -n braid describe deployment auth
 kubectl -n braid describe deployment web
 kubectl -n braid logs deployment/api -c migrate --tail=40
 kubectl -n braid logs deployment/api -c api --tail=100
-kubectl -n braid logs deployment/api -c worker --tail=100
+kubectl -n braid logs deployment/worker --tail=100
 kubectl -n braid logs deployment/auth --tail=100
 kubectl -n braid logs deployment/web --tail=100
 ```

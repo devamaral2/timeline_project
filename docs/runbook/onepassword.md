@@ -13,11 +13,11 @@ Em desenvolvimento cada serviço lê o próprio Environment, com o próprio aces
 | Environment | Par de acesso | Variáveis | Quem recebe no `pnpm dev` |
 | --- | --- | --- | --- |
 | `auth_dev` | `AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID` | `AUTH_KEY_ENCRYPTION_KEY`, `ADMIN_PASSWORD` | o auth |
-| `api_dev` | `API_OP_SERVICE_ACCOUNT_TOKEN`, `API_OP_ENVIRONMENT_ID` | `VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | a API |
+| `api_dev` | `API_OP_SERVICE_ACCOUNT_TOKEN`, `API_OP_ENVIRONMENT_ID` | `VAULT_PUBLIC_KEY` | a API |
 | `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` | o worker |
 
-`FREE_MODEL` e `FREE_REQUEST_LIMIT` os dois processos leem: cada Environment tem o seu, e o valor tem de ser **o mesmo**. O
-`pnpm dev` e o `secrets:push` param se não for.
+Cada variável é de um Environment só ([ADR 0071](../adr/0071-api-e-worker-em-dois-pods.md)). A API não lê `FREE_MODEL` nem
+`FREE_REQUEST_LIMIT`: o worker grava a oferta do uso grátis no `agents.db` ao subir, e a API lê de lá.
 
 O transcritor e o pipeline local não são do `pnpm dev`: rodam no computador do dono, sozinhos, cada um com o próprio
 Environment e o próprio acesso de leitura, guardado só no `op.env` dele (não no arquivo da sessão gráfica):
@@ -90,11 +90,12 @@ caminho.
 | Comando | Lê | Grava | Reinicia, se mudou |
 | --- | --- | --- | --- |
 | `pnpm secrets:push auth` | `auth_prod` | Secret `auth-secrets` | o auth |
-| `pnpm secrets:push worker` ou `api` | `worker_prod` e `api_prod` | Secret `worker-secrets` e ConfigMap `api-config` | o container `worker`, o `api`, ou os dois: só o que mudou |
+| `pnpm secrets:push worker` | `worker_prod` | Secret `worker-secrets` | o Deployment `worker`, se mudou |
+| `pnpm secrets:push api` | `api_prod` | ConfigMap `api-config` | o Deployment `api`, se mudou (o `migrate` roda de novo e não muda nada) |
 | `pnpm secrets:push` | os três | os três | o que mudou |
 
-A API e o worker vão sempre juntos porque leem `FREE_MODEL` e `FREE_REQUEST_LIMIT`: assim o cluster não fica com o valor novo
-num e o antigo no outro.
+Cada serviço lê só o próprio Environment, então um envio não toca no outro. O worker reiniciado grava no `agents.db` o
+modelo e o limite grátis de agora, e a API passa a valer com eles sem reiniciar.
 
 Uma vez, no computador do dono:
 
@@ -201,7 +202,7 @@ versão nova antes de a API cifrar com ela. Ao contrário, o que for salvo no me
    (só contagem e versão, nunca valor):
 
    ```bash
-   kubectl -n braid logs deploy/api -c worker | grep 'vault:'
+   kubectl -n braid logs deploy/worker | grep 'vault:'
    ```
 
    Se disser `atual v1, anterior v2`, a ordem está invertida e o worker está recifrando para a versão antiga: corrija e envie
@@ -240,11 +241,11 @@ abrindo com a privada antiga: cada pessoa precisa trocar as próprias chaves nos
 ## Produção
 
 Nenhum pod, nenhuma imagem e nenhum passo do deploy usa o 1Password (#461). As imagens não levam o carregador, o SDK nem o
-`.env.example`; mudar o carregador não reconstrói imagem nenhuma. O que cada container lê:
+`.env.example`; mudar o carregador não reconstrói imagem nenhuma. O que cada serviço lê:
 
 - `api`: nenhum segredo (o banco é um arquivo SQLite no volume do pod, ADR 0024; ela só é alcançada pelo auth e confia nos
-  cabeçalhos `x-auth-*` dele, sem chave combinada, ADR 0070). Lê o ConfigMap `api-config` (o `api_prod`: `VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT`).
-- `worker` (o segundo container do pod da API, [ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)): o Secret
+  cabeçalhos `x-auth-*` dele, sem chave combinada, ADR 0070). Lê o ConfigMap `api-config` (o `api_prod`: só `VAULT_PUBLIC_KEY`).
+- `worker` (pod próprio, [ADR 0071](../adr/0071-api-e-worker-em-dois-pods.md)): o Secret
   `worker-secrets`, com `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT`.
 - `auth`: o Secret `auth-secrets`, com `AUTH_KEY_ENCRYPTION_KEY`. É o auth que assina o token de cada execução, o pedido ao
   controlador dos boxes e a credencial da tela; os outros serviços conferem pela chave pública dele (JWKS), sem segredo combinado.

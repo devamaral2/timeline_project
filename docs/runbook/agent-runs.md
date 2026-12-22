@@ -288,8 +288,8 @@ subida" in `docs/runbook/deploy-k3s.md` and the backup the release takes first).
 
 ### Production prerequisites (ops)
 
-1. `AGENT_FILES_DIR` in the `api` and `worker` containers: both get `/data/agent-files`, on the volume they share
-   (`ops/production/apps.template.yaml`, ADR 0058). `ops/production/backup.sh` takes that folder into the encrypted package as
+1. `AGENT_FILES_DIR` in the `api` and `worker` pods: both get `/data/agent-files`, on the volume they share
+   (`ops/production/apps.template.yaml`, ADR 0071). `ops/production/backup.sh` takes that folder into the encrypted package as
    `agent-files.tar`, and `restore-data.sh` puts it back on a new cluster (`docs/runbook/restaurar-backup.md`). Whoever edits
    skills and agents needs the `admin` role (#461).
 2. The models of each run are the ones of the person, with their own key in the vault (`VAULT_PRIVATE_KEY` in the worker;
@@ -432,8 +432,8 @@ paths, methods and bodies. Without `agentsDatabasePath` they answer 503.
   was off (the variable is gone; web maps a 404 to `AgentFileNotFoundError`, "file not found"). The `model` of an
   `edit-request` / skill edit is not used (the worker uses its own configured model, as for the other file edits). A
   `claude_code` choice is dropped from an `entity-edit` (it only converses, ADR 0037).
-- PRODUCTION: the `api` and `worker` containers get `AGENT_FILES_DIR=/data/agent-files`, on the volume they share
-  ([ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)). The folder starts empty (the owner puts the skill and agent files
+- PRODUCTION: the `api` and `worker` pods get `AGENT_FILES_DIR=/data/agent-files`, on the volume they share
+  ([ADR 0071](../adr/0071-api-e-worker-em-dois-pods.md)). The folder starts empty (the owner puts the skill and agent files
   there) and `backup.sh` takes it into the encrypted package (`agent-files.tar`). See "Production prerequisites" in "Cutover (S22b)".
 
 ### Food generation trigger
@@ -610,7 +610,7 @@ repeated here.
 
 **Before the first deploy**
 
-1. The owner's account with the `admin` role, the skill and agent files in `/data/agent-files` (the folder both containers get as
+1. The owner's account with the `admin` role, the skill and agent files in `/data/agent-files` (the folder both pods get as
    `AGENT_FILES_DIR`); `ops/production/backup.sh` takes the folder into the backup by itself. See "Production
    prerequisites (ops)" under "Cutover (S22b)".
 2. The worker needs `VAULT_PRIVATE_KEY` (each person's model key), `FREE_MODEL_API_KEY` (and `FREE_MODEL`) and, for the

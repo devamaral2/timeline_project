@@ -14,7 +14,7 @@ gasta sem contagem.
 ## Decisão
 
 1. **Três variáveis.** `FREE_MODEL_API_KEY` (a chave do OpenRouter do app, só o worker), `FREE_MODEL` (o modelo; não é
-   segredo) e `FREE_REQUEST_LIMIT` (o total de pedidos grátis por pessoa; não é segredo). A API recebe só as duas últimas. Sem
+   segredo) e `FREE_REQUEST_LIMIT` (o total de pedidos grátis por pessoa; não é segredo). A API recebe só as duas últimas. *(Mudado pela [ADR 0071](./0071-api-e-worker-em-dois-pods.md): a API não lê as duas do ambiente; o worker grava a oferta no `agents.db` ao subir e a API lê de lá.)* Sem
    `FREE_MODEL` escrito ou com o limite ausente, inválido ou zero, não há uso grátis, e o terminal avisa.
 2. **Um total único por pessoa, que não renova.** Subir `FREE_REQUEST_LIMIT` libera na hora, contando o que já foi usado.
 3. **Conta um:** cada mensagem ao agente, por qualquer rota que crie execução. Não contam o título, o resumo da conversa, a
