@@ -7,12 +7,16 @@ import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { type ClaudeCodeAgentConfig, type ClaudeCodeChat, type ClaudeCodeReply, emptyUsage } from "@repo/claude-code";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
-import { seedPerson } from "../../apps/auth/src/testing/access-key-fixtures";
+import { type Person, seedPerson, signIn } from "../../apps/auth/src/testing/access-key-fixtures";
 import { createTestApp, type TestApp } from "../../apps/auth/src/testing/create-test-app";
 import { type McpConfig, readConfig } from "../../apps/mcp/src/config";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
 import { Client, StreamableHTTPClientTransport } from "../../apps/mcp/src/testing/mcp-client";
-import { createClaudeCodeProviderTurn } from "../../apps/worker/src/agents/chat-turn/claude-code/claude-code-turn";
+import {
+  CLAUDE_CODE_OFF_MESSAGE,
+  CLAUDE_CODE_OWNER_ONLY_MESSAGE,
+  createClaudeCodeProviderTurn,
+} from "../../apps/worker/src/agents/chat-turn/claude-code/claude-code-turn";
 import { createRunTokenIssuer, type RunTokenIssuer } from "../../apps/worker/src/agents/run-token/run-token-issuer";
 import { RUN_USER_INACTIVE_MESSAGE } from "../../apps/worker/src/agents/run-token/run-token-issuer";
 import { createFauxModel, openRoleHarness, startHoldingProxy, waitFor, type HoldingProxy, type RoleHarness } from "./harness";
@@ -33,6 +37,10 @@ let auth: TestApp;
 let mcp: Server;
 let mcpConfig: McpConfig;
 let agents: AgentsStore;
+let ana: Person;
+let bruno: Person;
+/** A chave de acesso de ANA que a maquina de teste guarda como a do dono. */
+let ownerKey: string;
 let proxy: HoldingProxy | undefined;
 let flaky: FlakyProxy | undefined;
 
@@ -172,6 +180,17 @@ const rows = (table: "tasks" | "artifacts" | "projects", like: string): Row[] =>
     .prepare(`SELECT name, user_id, created_by_run_id AS run FROM ${table} WHERE name LIKE ? ORDER BY name`)
     .all(like) as unknown as Row[];
 
+/** Uma chave de acesso de verdade da pessoa, pela porta publica do auth. */
+async function createAccessKey(person: Person): Promise<{ id: string; key: string }> {
+  const response = await fetch(`${auth.url}/auth/access-keys`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${person.accessToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ name: "dono da maquina" }),
+  });
+  if (response.status !== 201) throw new Error(`access key creation failed with ${response.status}`);
+  return (await response.json()) as { id: string; key: string };
+}
+
 const jobOf = (runId: string) => harness.store.jobs.forRun(runId);
 
 beforeAll(async () => {
@@ -187,8 +206,10 @@ beforeAll(async () => {
     { ensureSigningKey: true, internalPort: 0, clock: { now: () => new Date(now()) } },
   );
   mcpConfig.AUTH_SERVICE_URL = auth.url;
-  await seedPerson(auth.core.database, "ana");
-  await seedPerson(auth.core.database, "bruno");
+  ana = await signIn(auth, await seedPerson(auth.core.database, "ana"));
+  bruno = await signIn(auth, await seedPerson(auth.core.database, "bruno"));
+  // A maquina guarda a chave de acesso do dono (ADR 0037): quem e o dono, o auth diz.
+  ownerKey = (await createAccessKey(ana)).key;
 }, 120_000);
 
 afterEach(async () => {
@@ -394,7 +415,7 @@ describe("as ferramentas do app com o token por execução do auth", () => {
 
 describe("o claude_code com o token por execução do auth", () => {
   const CHOICE = { provider: "claude_code", model: "haiku", effort: "low" } as const;
-  const env = () => ({ MCP_OWNER_USER_ID: ANA, BRAID_CLAUDE_CODE: "on", AUTH_INTERNAL_URL: auth.internalUrl, AUTH_SERVICE_URL: auth.url });
+  const env = (key: string = ownerKey) => ({ BRAID_OWNER_ACCESS_KEY: key, BRAID_CLAUDE_CODE: "on", AUTH_INTERNAL_URL: auth.internalUrl, AUTH_SERVICE_URL: auth.url });
   const reply: ClaudeCodeReply = {
     text: "feito",
     trace: { route: "model", status: "done", startedAt: "2026-12-12T00:00:00.000Z", fields: [], entries: [] },
@@ -404,11 +425,14 @@ describe("o claude_code com o token por execução do auth", () => {
   };
 
   /** Um `claude` de mentira que usa o MCP que recebeu, como o de verdade: um cliente MCP com os cabecalhos da configuracao. */
-  async function claudeTurn(use: (tool: (name: string, args: Record<string, unknown>) => Promise<Result>, config: ClaudeCodeAgentConfig) => Promise<void>) {
+  async function claudeTurn(
+    use: (tool: (name: string, args: Record<string, unknown>) => Promise<Result>, config: ClaudeCodeAgentConfig) => Promise<void>,
+    key: string = ownerKey,
+  ) {
     let config: ClaudeCodeAgentConfig | undefined;
     let toolUse = 0;
     const provider = createClaudeCodeProviderTurn({
-      env,
+      env: () => env(key),
       createIssuer: () => issuer(),
       createAgent: (given): ClaudeCodeChat => {
         config = given;
@@ -460,6 +484,34 @@ describe("o claude_code com o token por execução do auth", () => {
     // Acabado o turno, o relay fecha.
     await expect(fetch(config().agenda?.url as string, { method: "POST" })).rejects.toThrow();
     expect(config().system).not.toContain("idempotencyKey");
+  });
+
+  it("o dono e quem o auth diz para a chave guardada: a chave de outra pessoa deixa o turno de ANA de fora", async () => {
+    const { key } = await createAccessKey(bruno);
+    let opened = false;
+
+    const { done } = await claudeTurn(async () => {
+      opened = true;
+    }, key);
+
+    expect(opened).toBe(false);
+    expect(done).toMatchObject({ status: "failed", error: expect.stringContaining(CLAUDE_CODE_OWNER_ONLY_MESSAGE) });
+    expect(JSON.stringify(done)).not.toContain(key);
+  });
+
+  it("revogar a chave desliga o Claude Code (falha fechada), e a chave nao aparece no erro", async () => {
+    const { id, key } = await createAccessKey(ana);
+    const revoked = await fetch(`${auth.url}/auth/access-keys/${id}`, { method: "DELETE", headers: { authorization: `Bearer ${ana.accessToken}` } });
+    expect(revoked.status).toBe(204);
+    let opened = false;
+
+    const { done } = await claudeTurn(async () => {
+      opened = true;
+    }, key);
+
+    expect(opened).toBe(false);
+    expect(done).toMatchObject({ status: "failed", error: expect.stringContaining(CLAUDE_CODE_OFF_MESSAGE) });
+    expect(JSON.stringify(done)).not.toContain(key);
   });
 
   it("suspender a pessoa no meio encerra o turno com o motivo", async () => {

@@ -1,6 +1,7 @@
 import { LeaseLostError, RunCancelledError, RunFailedError } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
+import type { MachineOwner } from "@repo/runtime/machine-owner";
 import { type ClaudeCodeChat, ClaudeCodeError, type ClaudeCodeReply, type ClaudeCodeTurnInput, emptyUsage } from "@repo/claude-code";
 import type { AgentWorkspace } from "@repo/domain";
 import { type SqliteDatabase, sql } from "@repo/sqlite";
@@ -17,7 +18,10 @@ import { CLAUDE_CODE_INTERRUPTED_MESSAGE, CLAUDE_CODE_OFF_MESSAGE, CLAUDE_CODE_O
  * se repete).
  */
 const OWNER = "dono";
-const ENV = { MCP_OWNER_USER_ID: OWNER, BRAID_CLAUDE_CODE: "on" };
+const KEY = "bak_chave-do-dono-da-maquina";
+const ENV = { BRAID_OWNER_ACCESS_KEY: KEY, BRAID_CLAUDE_CODE: "on" };
+/** O auth de mentira: diz de quem e a chave da maquina (ou de ninguem, quando a recusa). */
+const ownedBy = (userId: string | undefined): MachineOwner => ({ resolve: async () => userId });
 const CHOICE = { provider: "claude_code", model: "haiku", effort: "low" } as const;
 const REQUEST = (prompt: string): ProviderTurnRequest => ({ choice: CHOICE, prompt, history: [{ role: "user", text: "ignorado" }] });
 
@@ -71,9 +75,10 @@ const reply = (text: string, extra: Partial<ClaudeCodeReply> = {}): ClaudeCodeRe
 function fakeClaude(script: (input: ClaudeCodeTurnInput) => Promise<ClaudeCodeReply>) {
   const chat = vi.fn(script);
   const configs: Parameters<NonNullable<Parameters<typeof createClaudeCodeProviderTurn>[0]>["createAgent"] & {}>[0][] = [];
-  const provider = (env: Record<string, string | undefined> = ENV) =>
+  const provider = (env: Record<string, string | undefined> = ENV, owner: MachineOwner = ownedBy(OWNER)) =>
     createClaudeCodeProviderTurn({
       env: () => env,
+      owner,
       now: () => new Date("2026-12-12T15:00:00.000Z"),
       createAgent: (config) => {
         configs.push(config);
@@ -210,6 +215,7 @@ describe("a agenda (MCP)", () => {
     const { ctx } = await turn("oi");
     const leased: unknown[] = [];
     const provider = createClaudeCodeProviderTurn({
+      owner: ownedBy(OWNER),
       env: () => ({ ...ENV, AUTH_INTERNAL_URL: "http://auth-internal:3700", AUTH_SERVICE_URL: "http://auth.test:3002" }),
       now: () => new Date("2026-12-12T15:00:00.000Z"),
       createIssuer: () => ({
@@ -248,8 +254,9 @@ describe("a agenda (MCP)", () => {
 describe("quem pode e quando", () => {
   test.each([
     ["o provedor desligado (BRAID_CLAUDE_CODE=off)", { ...ENV, BRAID_CLAUDE_CODE: "off" }],
-    ["sem o dono configurado", { BRAID_CLAUDE_CODE: "on" }],
-    ["fora de desenvolvimento sem BRAID_CLAUDE_CODE", { MCP_OWNER_USER_ID: OWNER, NODE_ENV: "production" }],
+    ["sem a chave de acesso do dono", { BRAID_CLAUDE_CODE: "on" }],
+    ["uma chave que nao e de acesso", { BRAID_CLAUDE_CODE: "on", BRAID_OWNER_ACCESS_KEY: "bdk_dispositivo" }],
+    ["fora de desenvolvimento sem BRAID_CLAUDE_CODE", { BRAID_OWNER_ACCESS_KEY: KEY, NODE_ENV: "production" }],
   ])("%s: o turno falha sem nova tentativa e o claude nem abre", async (_name, env) => {
     const claude = fakeClaude(async () => reply("nao devia"));
     const { ctx, run } = await turn("oi");
@@ -262,11 +269,45 @@ describe("quem pode e quando", () => {
     expect(await types(run.id)).toEqual([]);
   });
 
+  test("a chave recusada pelo auth (revogada, vencida) ou o auth fora do ar desligam: o dono de antes tambem fica sem, e a chave nao vai a erro nem a log", async () => {
+    const claude = fakeClaude(async () => reply("nao devia"));
+    const { ctx, run } = await turn("oi");
+
+    const failure = await claude.provider(ENV, ownedBy(undefined)).run(ctx, REQUEST("oi")).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(RunFailedError);
+    expect(failure).toMatchObject({ message: CLAUDE_CODE_OFF_MESSAGE, retryable: false });
+    expect(JSON.stringify([(failure as Error).message, (failure as Error).stack, await log(run.id)])).not.toContain(KEY);
+    expect(claude.chat).not.toHaveBeenCalled();
+    expect(await types(run.id)).toEqual([]);
+  });
+
+  test("o dono e o que o auth diz agora, a cada turno: a mesma maquina muda de dono sem reiniciar", async () => {
+    const claude = fakeClaude(async () => reply("ok"));
+    let current: string | undefined = OWNER;
+    const owner: MachineOwner = { resolve: async () => current };
+
+    await expect(claude.provider(ENV, owner).run((await turn("um")).ctx, REQUEST("um"))).resolves.toEqual({ text: "ok" });
+    current = "outra-pessoa";
+    const failure = await claude.provider(ENV, owner).run((await turn("dois")).ctx, REQUEST("dois")).catch((error: unknown) => error);
+    expect(failure).toMatchObject({ message: CLAUDE_CODE_OWNER_ONLY_MESSAGE });
+  });
+
+  test("a chave do dono nao chega ao agente: so o dono e o resto do ambiente", async () => {
+    const claude = fakeClaude(async () => reply("ok"));
+    const { ctx } = await turn("oi");
+
+    await claude.provider().run(ctx, REQUEST("oi"));
+
+    expect(claude.configs[0]?.owner).toBe(OWNER);
+    expect(JSON.stringify(claude.configs[0]?.env?.())).not.toContain(KEY);
+  });
+
   test("so em desenvolvimento ele liga sozinho", async () => {
     const claude = fakeClaude(async () => reply("ok"));
     const { ctx } = await turn("oi");
 
-    await expect(claude.provider({ MCP_OWNER_USER_ID: OWNER, NODE_ENV: "development" }).run(ctx, REQUEST("oi"))).resolves.toEqual({ text: "ok" });
+    await expect(claude.provider({ BRAID_OWNER_ACCESS_KEY: KEY, NODE_ENV: "development" }).run(ctx, REQUEST("oi"))).resolves.toEqual({ text: "ok" });
   });
 
   test("o turno de outra pessoa (nao o dono desta maquina) falha sem chegar ao claude", async () => {

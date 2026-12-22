@@ -1,6 +1,6 @@
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { chatSelectionProblem, type PublishedProviders } from "../../api-core/requests/model-catalog";
-import { modelOwnerFor } from "../../api-core/requests/model-owner";
+import { modelOwnerFor, ownerOnly } from "../../api-core/requests/model-owner";
 import { startModelRequestBody } from "../../api-core/requests/request-input.schemas";
 import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
 import type { StartChatRequests } from "../../api-core/requests/start-chat-requests";
@@ -28,7 +28,9 @@ export function startModelRequestRoute(chat: Pick<StartChatRequests, "startModel
       const parsed = startModelRequestBody.safeParse(body);
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
       refuseSensitiveData(parsed.data.text);
-      const owner = modelOwnerFor(parsed.data.model);
+      const owner = await modelOwnerFor(parsed.data.model);
+      // So do dono, e sem dono (sem chave, chave recusada, auth fora do ar) ninguem passa: o provedor nao esta ligado.
+      if (ownerOnly(parsed.data.model) && owner === undefined) throw new InvalidInputError(`O provedor ${parsed.data.model.provider} não está ligado neste ambiente.`);
       if (owner !== undefined && actor.userId !== owner) throw new ForbiddenError();
       const problem = await chatSelectionProblem(parsed.data.model, await catalog(), undefined, undefined, { admin: actor.admin === true });
       if (problem) throw new HttpError(problem.status ?? 400, problem.message, problem.code ? { code: problem.code } : undefined);

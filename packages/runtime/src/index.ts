@@ -5,5 +5,6 @@
 export * from "./lifecycle-sweeper";
 export * from "./local-bind";
 export * from "./load-env";
+export * from "./machine-owner";
 export * from "./logger";
 export * from "./secret-mask";

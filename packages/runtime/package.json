@@ -17,6 +17,10 @@
       "types": "./dist/auth-run-token.d.ts",
       "default": "./dist/auth-run-token.js"
     },
+    "./machine-owner": {
+      "types": "./dist/machine-owner.d.ts",
+      "default": "./dist/machine-owner.js"
+    },
     "./local-bind": {
       "types": "./dist/local-bind.d.ts",
       "default": "./dist/local-bind.js"
