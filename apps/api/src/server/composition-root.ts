@@ -237,6 +237,8 @@ export interface CreateApiRuntimeOptions {
    * quem pede, entao a API nao sobe; os testes dao as de um auth de mentira.
    */
   authKeys: AuthPublicKeys;
+  /** O relogio (ms) com que o cracha e conferido; so os testes que movem o tempo junto com o do auth o trocam. */
+  badgeClock?: () => number;
   /** O arquivo SQLite da API (ADR 0024). Sem valor, usa `API_DATABASE_PATH` do ambiente. */
   databasePath?: string;
   /**
@@ -567,20 +569,17 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     ];
 
     assertDeclaredOperations(routes);
-    // O cracha vence em 30 s pelo relogio do runtime; quem injeta um relogio (testes) o move junto.
-    const { clock } = options;
-    const badgeClock = clock ? () => clock().getTime() : undefined;
     const fastify = createFastifyInstance({ bodyLimit: options.bodyLimit });
     registerApiRoutes(fastify, routes, {
       authKeys: options.authKeys,
-      badgeClock,
+      badgeClock: options.badgeClock,
       idempotencyStore,
       logger: options.logger,
       onAdmin: (userId) => agentFilesBootstrap.adopt(userId),
     });
     await registerDocumentation(fastify, routes);
     // A tela do computador (ADR 0065) e um WebSocket: fora das rotas declaradas, no servidor HTTP.
-    const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes, authKeys: options.authKeys, badgeClock });
+    const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes, authKeys: options.authKeys, badgeClock: options.badgeClock });
     fastify.addHook("preClose", async () => detachScreen());
 
     const lifecycle = createRuntimeLifecycle({

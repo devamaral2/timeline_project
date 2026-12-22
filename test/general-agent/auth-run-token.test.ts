@@ -197,7 +197,7 @@ beforeAll(async () => {
   harness = await openRoleHarness();
   dir = mkdtempSync(join(tmpdir(), "run-token-"));
   const trust = trustAuth();
-  api = await createApiTestApp({ API_DATABASE_PATH: harness.app.path }, { agentsDatabasePath: harness.temp.path, alsoTrust: trust.keys, clock: () => new Date(now()) });
+  api = await createApiTestApp({ API_DATABASE_PATH: harness.app.path }, { agentsDatabasePath: harness.temp.path, alsoTrust: trust.keys, badgeClock: now });
   agents = new AgentsStore(openUpToDateAgentsDatabase(harness.temp.path));
   // O MCP nao tem segredo proprio: com o token do auth ele so fala com o auth.
   mcpConfig = readConfig({ AUTH_SERVICE_URL: "http://127.0.0.1:1" });
