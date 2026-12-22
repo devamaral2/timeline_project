@@ -7,6 +7,7 @@ import { COMPUTER_SCREEN_PATH, SCREEN_PROTOCOL, SCREEN_TICKET_PROTOCOL_PREFIX } 
 import { SCREEN_CREDENTIAL_HEADER } from "@repo/runtime/screen-token";
 import type { ScreenIdentity, ScreenTickets } from "../../features/computer-screen/screen-tickets";
 import type { UpgradeProxyLogger } from "./api-upgrade-proxy";
+import { gatewayUrlOf } from "./gateway-path";
 
 /**
  * O WebSocket da tela do computador (ADR 0065): troca o bilhete pela identidade da sessao, assina a credencial da tela dela e
@@ -62,7 +63,13 @@ export class ScreenUpgradeProxy {
   }
 
   private readonly onUpgrade = (request: IncomingMessage, socket: Duplex, head: Buffer): void => {
-    const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+    let pathname: string;
+    try {
+      pathname = gatewayUrlOf(request.url, "http://localhost").pathname;
+    } catch {
+      socket.destroy();
+      return;
+    }
     if (pathname !== COMPUTER_SCREEN_PATH) return;
     socket.on("error", () => socket.destroy());
     // O servidor HTTP aceita meia conexao; num WebSocket, o fim de um lado e o fim dos dois.
