@@ -296,7 +296,9 @@ describe("o detalhe da tarefa agendada", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("aguardando o horário, nota sem pressa que a execução começou; a de uma vez termina e para de se reler", async () => {
+  // O relogio e simulado, mas o trabalho nao: ~105 s simulados avancam o relogio de 1 s da tela e a releitura de 3 s, uma
+  // renderizacao por batida: 0,7 s de CPU numa maquina livre e 4 a 5 s com a CPU disputada, ao pe do limite padrao de 5 s. O teste nao espera nada.
+  it("aguardando o horário, nota sem pressa que a execução começou; a de uma vez termina e para de se reler", { timeout: 20_000 }, async () => {
     const once: ScheduledTaskDto = { ...parent, schedule: { ...WEEKDAYS_AT_SEVEN, mode: "once", date: "2026-12-07", time: "10:01" }, runs: [] };
     show(once);
     await screen.findByText("Uma vez, 7 dez · 10:01");
