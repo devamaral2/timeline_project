@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,7 +65,8 @@ fun svgLine(
 private const val DEFAULT_GRID = 24f
 
 /**
- * Desenha [parts] numa caixa quadrada de [size], escalando a grade de [grid] (24 na maioria dos ícones).
+ * Desenha [parts] numa caixa quadrada de [size], escalando a grade de [grid] (24 na maioria dos ícones). [origin] é o canto da
+ * caixa na grade, o `minX`/`minY` do `viewBox`.
  * O traço é redondo nas pontas e nas quinas, como o `stroke-linecap: round` do web.
  */
 @Composable
@@ -75,26 +77,29 @@ fun SvgIcon(
     color: Color = LocalContentColor.current,
     strokeWidth: Float = 2f,
     grid: Float = DEFAULT_GRID,
+    origin: Offset = Offset.Zero,
 ) {
     val paths = remember(parts) { parts.map { PathParser().parsePathString(it.pathData).toPath() } }
     Canvas(modifier.size(size)) {
         val factor = this.size.width / grid
         scale(factor, factor, pivot = Offset.Zero) {
-            parts.forEachIndexed { index, part ->
-                val path = paths[index]
-                val tint = part.color ?: color
-                if (part.fill) {
-                    drawPath(path, tint, style = Fill)
-                    part.outline?.let {
-                        drawPath(path, it, style = Stroke(width = part.outlineWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            translate(-origin.x, -origin.y) {
+                parts.forEachIndexed { index, part ->
+                    val path = paths[index]
+                    val tint = part.color ?: color
+                    if (part.fill) {
+                        drawPath(path, tint, style = Fill)
+                        part.outline?.let {
+                            drawPath(path, it, style = Stroke(width = part.outlineWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        }
+                    } else {
+                        val effect = part.dash?.let { PathEffect.dashPathEffect(it.toFloatArray()) }
+                        drawPath(
+                            path,
+                            tint,
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect),
+                        )
                     }
-                } else {
-                    val effect = part.dash?.let { PathEffect.dashPathEffect(it.toFloatArray()) }
-                    drawPath(
-                        path,
-                        tint,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect),
-                    )
                 }
             }
         }

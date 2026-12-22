@@ -1,6 +1,6 @@
 "use client";
 
-import { SENSITIVE_DATA_CODE } from "@repo/contracts";
+import { ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, SENSITIVE_DATA_CODE } from "@repo/contracts";
 import { isReadOnly } from "@/lib/session/read-only-store";
 import { refreshSessionOutcome } from "@/lib/session/refresh-session";
 import { loadSession } from "@/lib/session/use-session";
@@ -15,7 +15,7 @@ export class ApiError extends Error {
     message: string,
     /** O `code` do corpo, quando a API manda um para separar recusas de mesmo status. */
     readonly code?: string,
-    /** O texto que a API escreveu para a pessoa; so a recusa por dado sensivel o traz. */
+    /** O texto que a API escreveu para a pessoa; so as recusas de `SERVER_TEXT_REFUSALS` o trazem. */
     readonly userText?: string,
     /** A espera que a API pediu numa recusa 429 (em segundos), quando o corpo a traz. */
     readonly retryAfterSeconds?: number,
@@ -24,6 +24,9 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
+
+/** As recusas cujo `error` o servidor escreveu para a pessoa ler: o dado sensivel, o fim do uso gratis e o modelo so do administrador. */
+const SERVER_TEXT_REFUSALS: ReadonlySet<string> = new Set([SENSITIVE_DATA_CODE, FREE_LIMIT_REACHED_CODE, ADMIN_ONLY_MODEL_CODE]);
 
 /**
  * O `code` do corpo de uma recusa, o texto para a pessoa na de dado sensivel e a espera do 429; sem corpo JSON ou sem o
@@ -37,7 +40,7 @@ async function refusalBody(response: Response): Promise<{ code?: string; userTex
       typeof body?.retryAfterSeconds === "number" && Number.isFinite(body.retryAfterSeconds) && body.retryAfterSeconds > 0
         ? body.retryAfterSeconds
         : undefined;
-    return { code, userText: code === SENSITIVE_DATA_CODE && typeof body?.error === "string" ? body.error : undefined, retryAfterSeconds };
+    return { code, userText: code !== undefined && SERVER_TEXT_REFUSALS.has(code) && typeof body?.error === "string" ? body.error : undefined, retryAfterSeconds };
   } catch {
     return {};
   }

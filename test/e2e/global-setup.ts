@@ -7,6 +7,8 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
 
+import { FREE_MODEL, FREE_REQUEST_LIMIT } from "./model-mocks.mjs";
+
 const root = resolve(__dirname, "../..");
 /** O lease dos jobs de agente no e2e (o cancelamento nao depende dele: ver `AGENTS_CANCEL_POLL_MS`). */
 const AGENTS_LEASE_MS = 9000;
@@ -131,6 +133,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       // A roteadora e a conferencia do que entra de fora tambem sao simuladas: sem a chave o pedido iria sempre ao agente geral
       // e o conteudo ficaria retido.
       FREE_MODEL_API_KEY: "e2e-mocked-key",
+      // O uso gratis (spec #436): cada pessoa nova tem este total de pedidos no modelo do app, simulado por `model-mocks.mjs`.
+      // Pequeno para `uso-gratis.e2e.spec.ts` esgota-lo; os cenarios que ligam um provedor nao o gastam.
+      FREE_MODEL,
+      FREE_REQUEST_LIMIT: String(FREE_REQUEST_LIMIT),
       // Cada arquivo faz dois logins pela tela; o padrao de 30 por IP em 15 min travava o login no meio da suite.
       AUTH_PASSWORD_IP_LIMIT: "100000",
       // O chat segue roteadora -> agente do worker, e o caminho rapido do banco usa o mesmo modelo barato; todos respondidos por

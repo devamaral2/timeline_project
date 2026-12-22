@@ -517,11 +517,16 @@ class ChatOpenConversationTest {
     fun `a conversation opened in the model mode sends the next message with the model of the conversation`() =
         runTest {
             serve("chat-open-model")
+            // O padrão do servidor é outro (groq): a conversa abre com o modelo dela, não com o padrão.
+            backend.route("GET", "$requestsPath/model/options", fixture("chat-model-options-extra-provider"))
             backend.route("POST", "$requestsPath/model", fixture("chat-model-accepted", 202))
             val chat = newViewModel()
+            chat.open()
+            chat.until { it.picker != null }
             chat.openConversation(chatId)
             val open = chat.until { it.conversation != null }
             assertEquals(sonnet, open.conversationModel)
+            assertEquals(sonnet, open.picker?.selection)
 
             chat.send("obrigado")
             chat.until { it.pending?.requestId != null }

@@ -27,7 +27,7 @@ class ModelSearchTest {
 
     @Test
     fun `an empty list says why, as the web does`() {
-        val provider = ModelTab.OfProvider(ModelProvider.entries.first())
+        val provider = ModelTab.OfProvider(ModelProvider.Anthropic)
         assertEquals("Nenhum modelo com esse nome.", emptyModelListMessage(ModelTab.Favorites, "gpt"))
         assertEquals("Nenhum modelo com esse nome.", emptyModelListMessage(provider, "gpt"))
         assertEquals(

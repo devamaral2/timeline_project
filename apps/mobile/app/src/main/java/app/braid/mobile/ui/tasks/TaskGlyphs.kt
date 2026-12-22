@@ -23,6 +23,7 @@ import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
+import app.braid.mobile.core.designsystem.documentTokens
 import app.braid.mobile.core.designsystem.svgCircle
 import app.braid.mobile.domain.task.REFERENCE_STATUS_NAME
 import app.braid.mobile.domain.task.TaskActor
@@ -119,7 +120,27 @@ fun TaskStatusGlyph(
     )
 }
 
-/** O ícone do tipo nas linhas de Tarefas e da Agenda: 16 (18 no card), no tom apagado; [name] é o que o leitor de tela anuncia. */
+/**
+ * A cor do símbolo de um tipo de tarefa de pessoa, a mesma dos tokens de refeição, sono, treino e do azul de rotina
+ * (o "Só agenda"); o tipo de agente segue apagado, salvo o green da marca no detalhe. Nulo para os tipos sem cor.
+ */
+@Composable
+internal fun taskKindColor(kind: TaskKind): Color? {
+    if (kind.actor != TaskActor.Human) return null
+    return when (kind) {
+        TaskKind.Common -> braidTokens().routine
+        TaskKind.Meal -> documentTokens().meal
+        TaskKind.Sleep -> documentTokens().sleep
+        TaskKind.Training -> documentTokens().training
+        else -> null
+    }
+}
+
+/** A cor do símbolo do tipo no tema: a do tipo de pessoa, ou o tom apagado do tipo de agente e dos tipos sem cor. */
+@Composable
+internal fun taskKindTone(kind: TaskKind): Color = taskKindColor(kind) ?: MaterialTheme.colorScheme.onSurfaceVariant
+
+/** O ícone do tipo nas linhas de Tarefas e da Agenda: 16 (18 no card), na cor do tipo de pessoa; [name] é o que o leitor de tela anuncia. */
 @Composable
 fun TaskKindIcon(
     kind: TaskKind,
@@ -130,7 +151,7 @@ fun TaskKindIcon(
     SvgIcon(
         BraidIcons.taskKind(kind.code),
         size = size,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = taskKindTone(kind),
         strokeWidth = 1.9f,
         modifier =
             modifier.semantics {
@@ -141,9 +162,9 @@ fun TaskKindIcon(
 }
 
 /**
- * O ícone do tipo com o código escrito em mono ao lado; o código é o que o leitor de tela anuncia. Com [brand] (o detalhe),
- * o tipo de agente sai no contorno verde da marca, sem borda e sem fundo; o de pessoa segue neutro. Sem [showCode] só o
- * desenho fica, e o nome do tipo é o que o leitor de tela anuncia.
+ * O ícone do tipo com o código escrito em mono ao lado; o código é o que o leitor de tela anuncia. O de pessoa leva a
+ * cor do tipo, como a cápsula dos artefatos; com [brand] (o detalhe), o de agente sai no contorno verde da marca, sem
+ * borda e sem fundo. Sem [showCode] só o desenho fica, e o nome do tipo é o que o leitor de tela anuncia.
  */
 @Composable
 fun TaskKindMark(
@@ -152,7 +173,12 @@ fun TaskKindMark(
     brand: Boolean = false,
     showCode: Boolean = true,
 ) {
-    val tone = if (brand && kind.actor == TaskActor.Agent) braidTokens().brand else MaterialTheme.colorScheme.onSurfaceVariant
+    val tone =
+        if (brand && kind.actor == TaskActor.Agent) {
+            braidTokens().brand
+        } else {
+            taskKindTone(kind)
+        }
     if (!showCode) {
         SvgIcon(
             BraidIcons.taskKind(kind.code),

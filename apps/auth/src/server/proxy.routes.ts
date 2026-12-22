@@ -24,6 +24,7 @@ import type { Clock } from "../common/clock";
 import type { RuntimeEnv } from "../config/env";
 import { type DeviceKeyIdentity, permissionAllowsPath } from "../domain/device-keys/device-key";
 import { forwardToApi, forwardToMcp } from "../http/api-proxy/api-gateway.forward";
+import { gatewayUrlOf } from "../http/api-proxy/gateway-path";
 import { policiesFor, sharedReadResourceFor } from "../http/api-proxy/gateway-policy";
 import { AccessDeniedError, AuthenticationFailedError } from "../common/errors";
 import type { ResolveShareLinkUseCase } from "../features/share-link/usecases/share-link.usecases";
@@ -71,8 +72,6 @@ const headerCarrier = (request: FastifyRequest): HeaderCarrier => ({
   header: (name) => firstHeader(request.headers[name.toLowerCase()]),
 });
 
-const pathnameOf = (url: string | undefined): string => (url ?? "/").split("?")[0] ?? "/";
-
 /** O `userId` do corpo só vira alvo do recurso `agent`, como no contrato atual. */
 function targetUserIdOf(body: unknown): string | undefined {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return undefined;
@@ -104,10 +103,10 @@ const verifiedRun = (deps: ApiProxyDependencies, token: string) =>
 
 /**
  * O que uma credencial que age por uma pessoa (chave de acesso ou token por execucao) alcanca: a lista fechada de rotas, no
- * caminho que a API vai receber, e depois o papel da pessoa. O `userId` do corpo nao e lido.
+ * caminho que a API vai receber (`gatewayUrlOf`), e depois o papel da pessoa. O `userId` do corpo nao e lido.
  */
 async function authorizeOwnRoute(deps: ApiProxyDependencies, userId: string, request: FastifyRequest): Promise<void> {
-  const pathname = new URL(request.url, deps.env.apiServiceUrl).pathname;
+  const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
   if (!accessKeyAllows(request.method, pathname)) throw new AccessDeniedError("this credential does not open this route");
   for (const policy of policiesFor(request.method, pathname)) {
     await deps.authorization.executeAccessKey({ userId, ...policy });
@@ -163,6 +162,7 @@ async function runTokenForward(
  */
 const mcpForward = (deps: ApiProxyDependencies): ProxyHandler =>
   async (request: FastifyRequest, reply: FastifyReply) => {
+    gatewayUrlOf(request.url, deps.env.mcpServiceUrl);
     const accessKey = accessKeyOf(request);
     const runToken = runTokenOf(request);
     if (accessKey) await deps.accessKeys.execute(accessKey, request.authContext);
@@ -173,7 +173,7 @@ const mcpForward = (deps: ApiProxyDependencies): ProxyHandler =>
 
 /**
  * O visitante com o link da agenda: so leitura, so da lista fechada e com a identidade do dono marcada como visitante.
- * O caminho conferido e o mesmo que `forwardToApi` monta (com `..` e barra invertida ja resolvidos).
+ * O caminho conferido e o mesmo que `forwardToApi` encaminha (`gatewayUrlOf`).
  */
 async function sharedForward(
   deps: ApiProxyDependencies,
@@ -181,8 +181,9 @@ async function sharedForward(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<void> {
+  const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
   const owner = await deps.shareLinks.execute(token);
-  const resource = sharedReadResourceFor(request.method, new URL(request.url, deps.env.apiServiceUrl).pathname);
+  const resource = sharedReadResourceFor(request.method, pathname);
   if (!resource) throw new AccessDeniedError("shared link only reads the agenda");
   await deps.authorization.executeSharedRead({ userId: owner.userId, resource });
 
@@ -195,6 +196,8 @@ async function sharedForward(
 
 const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
   async (request: FastifyRequest, reply: FastifyReply) => {
+    // O caminho e conferido antes de qualquer credencial: um pedido que o `URL` normalizaria diferente nao chega a politica.
+    const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
     // O link so entra sem `Authorization`: um bearer vencido continua 401, para o cliente renovar a sessao em vez
     // de cair calado na leitura de visitante.
     const shareToken = firstHeader(request.headers[SHARE_TOKEN_HEADER]);
@@ -221,7 +224,7 @@ const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
       audience: deps.env.audience,
     });
     let admin = false;
-    for (const policy of policiesFor(request.method, pathnameOf(request.url))) {
+    for (const policy of policiesFor(request.method, pathname)) {
       ({ admin } = await deps.authorization.execute({
         userId: actor.userId,
         sessionId: actor.sessionId,
@@ -232,7 +235,7 @@ const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
     }
 
     // `GET /api/computer/screen` diz como a tela esta, perguntando ao box: a API leva a credencial que o auth assina aqui.
-    const asksScreen = request.method === "GET" && new URL(request.url, deps.env.apiServiceUrl).pathname === COMPUTER_SCREEN_PATH;
+    const asksScreen = request.method === "GET" && pathname === COMPUTER_SCREEN_PATH;
 
     await forwardToApi(deps.env, request, reply, {
       "x-auth-user-id": actor.userId,
@@ -246,6 +249,7 @@ const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
 
 const deviceForward = (deps: ApiProxyDependencies): ProxyHandler =>
   async (request: FastifyRequest, reply: FastifyReply) => {
+    const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
     const accessKey = accessKeyOf(request);
     if (accessKey) {
       await accessKeyForward(deps, accessKey, request, reply);
@@ -253,8 +257,8 @@ const deviceForward = (deps: ApiProxyDependencies): ProxyHandler =>
     }
 
     const key: DeviceKeyIdentity = await authenticateDeviceKey(headerCarrier(request), deps.deviceKeyAuthenticator);
-    // A chave vale só no prefixo da permissão dela, conferido no caminho que a API vai receber (com `..` resolvido).
-    if (!permissionAllowsPath(key.permission, new URL(request.url, deps.env.apiServiceUrl).pathname)) {
+    // A chave vale só no prefixo da permissão dela, conferido no caminho que a API vai receber.
+    if (!permissionAllowsPath(key.permission, pathname)) {
       throw new AccessDeniedError("device key does not open this route");
     }
     await forwardToApi(deps.env, request, reply, {

@@ -105,6 +105,7 @@ class ModelFavoritesFixturesTest {
                         name = json.getValue("name").jsonPrimitive.content,
                         favorite = json.getValue("favorite").jsonPrimitive.boolean,
                         selected = json.getValue("selected").jsonPrimitive.boolean,
+                        default = json.getValue("default").jsonPrimitive.boolean,
                     )
                 }
             val actual =

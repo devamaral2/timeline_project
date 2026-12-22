@@ -26,6 +26,15 @@ export const MODEL_RETIRED_CODE = "model_retired" as const;
  */
 export const FREE_LIMIT_REACHED_CODE = "free_limit_reached" as const;
 
+/**
+ * Os outros `code` do uso gratis (spec #436, ADR 0068), os mesmos de `@repo/agents`: o teto de passos de um pedido gratis, o
+ * app sem a chave ou o modelo gratis, e o modelo do app que so o administrador usa. Nas execucoes o texto do erro comeca com
+ * `<code>: `; as telas os transformam num atalho para Configuracoes → Provedores, como os erros do modelo da pessoa.
+ */
+export const FREE_STEP_LIMIT_CODE = "free_step_limit" as const;
+export const FREE_UNAVAILABLE_CODE = "free_unavailable" as const;
+export const ADMIN_ONLY_MODEL_CODE = "admin_only_model" as const;
+
 export interface FreeLimitReachedErrorBody {
   /** O texto para a pessoa. */
   error: string;
@@ -33,6 +42,17 @@ export interface FreeLimitReachedErrorBody {
   used: number;
   limit: number;
 }
+
+/**
+ * O uso gratis de quem pergunta (spec #436): `GET /api/ai/free-usage`, e o `free` de `ModelOptionsDto`.
+ * - `off`: este ambiente nao tem o uso gratis (modelo ou limite nao definidos);
+ * - `limited`: o total unico de pedidos da pessoa, `used` gastos de `limit`; `remaining` e zero quando acabou;
+ * - `unlimited`: a pessoa administra o app e nao tem limite (papel que o auth diz, nunca o cliente).
+ */
+export type FreeUsageDto =
+  | { status: "off" }
+  | { status: "limited"; model: string; used: number; limit: number; remaining: number }
+  | { status: "unlimited"; model: string };
 
 /** O provedor que a escolha do uso gratis leva (`ModelSelection.provider`), distinto do OpenRouter com a chave da pessoa. */
 export const FREE_PROVIDER_ID = "free" as const;
@@ -76,6 +96,11 @@ export interface ModelOptionsDto {
    * então o primeiro provedor ligado. Quem não pode trocar de provedor em silêncio (spec #434) usa este no lugar.
    */
   unavailableDefault?: ModelSelection;
+  /**
+   * O uso gratis da pessoa (spec #436), quando o ambiente o tem. O modelo gratis entra em `providers` como o provedor
+   * `free` enquanto houver saldo (e sempre, para o administrador); aqui vem o quanto resta, para o seletor mostrar.
+   */
+  free?: FreeUsageDto;
 }
 
 /**

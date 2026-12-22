@@ -2,6 +2,7 @@ package app.braid.mobile.ui.taskdetail
 
 import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatRequestException
+import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.markdown.youtubeVideoOf
 import app.braid.mobile.domain.transcription.TranscriptionRepository
 import app.braid.mobile.domain.transcription.TranscriptionText
@@ -20,6 +21,8 @@ data class AddVideoState(
     val busy: Boolean = false,
     /** O aviso de link recusado ou de falha ao pedir, sob o campo. */
     val error: String? = null,
+    /** O erro é o fim do uso grátis (spec #436): o texto é o do servidor, e o formulário leva a Provedores. */
+    val freeRefused: Boolean = false,
     /** O aviso de que o pedido foi gravado, sob o botão. */
     val notice: String? = null,
 )
@@ -45,7 +48,7 @@ class AddVideoForm(
     }
 
     /** Digitar de novo tira o aviso de link recusado. */
-    fun type(text: String) = mutableState.update { it.copy(link = text, error = null) }
+    fun type(text: String) = mutableState.update { it.copy(link = text, error = null, freeRefused = false) }
 
     fun submit() {
         val current = mutableState.value
@@ -55,7 +58,7 @@ class AddVideoForm(
             mutableState.update { it.copy(error = TranscriptionText.INVALID_LINK) }
             return
         }
-        mutableState.update { it.copy(busy = true, error = null) }
+        mutableState.update { it.copy(busy = true, error = null, freeRefused = false) }
         scope.launch {
             try {
                 val result = transcription.request(url)
@@ -66,8 +69,19 @@ class AddVideoForm(
                 throw cancelled
             } catch (failure: ChatRequestException) {
                 val refused = failure.failure == ChatFailureCode.InvalidInput
+                // O fim do uso grátis: o texto do servidor diz o total, e o atalho leva a Provedores; a conexão segue como falha comum.
+                val free = failure.failure == ChatFailureCode.FreeLimitReached || failure.failure == ChatFailureCode.AdminOnlyModel
                 mutableState.update {
-                    it.copy(busy = false, error = if (refused) TranscriptionText.INVALID_LINK else TranscriptionText.FORM_FAILED)
+                    it.copy(
+                        busy = false,
+                        error =
+                            when {
+                                free -> failure.text ?: chatFailureText(failure.failure)
+                                refused -> TranscriptionText.INVALID_LINK
+                                else -> TranscriptionText.FORM_FAILED
+                            },
+                        freeRefused = free,
+                    )
                 }
             } catch (failure: Exception) {
                 mutableState.update { it.copy(busy = false, error = TranscriptionText.FORM_FAILED) }

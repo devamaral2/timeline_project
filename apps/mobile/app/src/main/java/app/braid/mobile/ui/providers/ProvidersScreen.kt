@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -39,16 +41,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -76,7 +81,12 @@ import app.braid.mobile.domain.providers.providerKeyStatusTone
 import app.braid.mobile.domain.providers.routerModelBadge
 import app.braid.mobile.domain.providers.routerModelStatusTone
 import app.braid.mobile.domain.providers.routerStatusText
+import app.braid.mobile.domain.request.FreeUsage
+import app.braid.mobile.domain.request.FreeUsageState
+import app.braid.mobile.domain.request.FreeUsageTexts
+import app.braid.mobile.domain.request.FreeUsageTone
 import app.braid.mobile.domain.request.ModelEffort
+import app.braid.mobile.domain.request.freeUsageView
 import app.braid.mobile.domain.vault.VaultKey
 import app.braid.mobile.domain.vault.VaultKeyStatus
 import app.braid.mobile.domain.vault.VaultStatusTone
@@ -88,6 +98,7 @@ import app.braid.mobile.ui.taskdetail.DetailTopBar
 import app.braid.mobile.ui.taskdetail.Message
 import app.braid.mobile.ui.taskdetail.NoticeLine
 import app.braid.mobile.ui.taskdetail.Section
+import kotlinx.coroutines.launch
 
 /** O que a tela pede ao ViewModel. */
 data class ProvidersActions(
@@ -242,10 +253,66 @@ private fun Body(
     if (catalog == null || defaultModel == null || routerModel == null) return
     state.listError?.let { NoticeLine(it) }
     if (!catalog.ready) StatusBox(StatusTone.Warning, badge = null, text = ProvidersTexts.NOT_READY)
+    // "Ligar um provedor", com o total grátis esgotado, leva à lista dos provedores (o foco da lista, no web).
+    val list = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    state.freeUsage?.let { FreeUsageSection(it, onConnect = { scope.launch { list.bringIntoView() } }) }
     DefaultSection(state, actions)
     RouterSection(state, actions)
-    ProvidersSection(state, actions)
+    Box(Modifier.bringIntoViewRequester(list)) { ProvidersSection(state, actions) }
 }
+
+/** "Uso grátis": quanto do total de pedidos grátis a pessoa já usou, o que resta e, esgotado, o caminho para ligar um provedor. */
+@Composable
+private fun FreeUsageSection(
+    usage: FreeUsage,
+    onConnect: () -> Unit,
+) {
+    val view = freeUsageView(usage) ?: return
+    Section(FreeUsageTexts.TITLE) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusBox(
+                    tone = if (view.tone == FreeUsageTone.Warning) StatusTone.Warning else StatusTone.Ok,
+                    badge = view.badge,
+                    text = view.text,
+                )
+                val used = view.used
+                val limit = view.limit
+                if (used != null && limit != null) FreeUsageMeter(used, limit)
+            }
+            view.hint?.let { Fact(it) }
+            Fact(FreeUsageTexts.INTRO)
+            if (view.state == FreeUsageState.Spent) {
+                EditorialActionButton(label = FreeUsageTexts.CONNECT, enabled = true, tone = ActionTone.PrimarySolid, onClick = onConnect)
+            }
+        }
+    }
+}
+
+/** A barra de pedidos grátis usados (o `role="progressbar"` do web): preenche `used` de `limit`. */
+@Composable
+private fun FreeUsageMeter(
+    used: Int,
+    limit: Int,
+) {
+    val tokens = braidTokens()
+    val shown = used.coerceIn(0, limit)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .background(hairlineColor())
+            .semantics {
+                contentDescription = FREE_USAGE_METER_LABEL
+                progressBarRangeInfo = ProgressBarRangeInfo(shown.toFloat(), 0f..limit.toFloat())
+            },
+    ) {
+        Box(Modifier.fillMaxWidth(shown.toFloat() / limit).fillMaxHeight().background(tokens.brandAccent))
+    }
+}
+
+private const val FREE_USAGE_METER_LABEL = "Pedidos grátis usados"
 
 @Composable
 private fun DefaultSection(

@@ -30,7 +30,7 @@ import { nextTurnIsClaudeCode, useClaudeCommands } from "@/lib/agent-chat/claude
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
 import { isModelSettingsFailure } from "@/lib/agent-chat/chat-failures";
 import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
-import { MODEL_OFF_TEXT } from "@/lib/agent-chat/chat-texts";
+import { chatOffText } from "@/lib/providers/free-usage";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
 import type { ClaudeCommandDto, ModelOptionsDto, RequestScreenContext, TaskSituation } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
@@ -592,7 +592,7 @@ export function AgentChatPanel({
         {chat.readOnly ? <p className={styles.hubComposerHint}>{LOCAL_READ_ONLY_TEXT}</p> : null}
         {chat.model.status === "off" && chat.userId && !chat.readOnly ? (
           <p className={styles.hubComposerHint} data-model-off>
-            {MODEL_OFF_TEXT}{" "}
+            {chatOffText(chat.model.free)}{" "}
             <Link href={modelSettingsHref(chat.userId)} className={styles.chatConfigLink}>{MODEL_SETTINGS_LINK_TEXT}</Link>
           </p>
         ) : null}

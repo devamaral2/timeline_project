@@ -1,7 +1,7 @@
 import type { DefaultModelDto, ProviderDto, ProvidersDto, RouterModelDto } from "@repo/contracts/providers";
 import type { VaultEntryDto, VaultKeyDto } from "@repo/contracts/vault";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { VaultNotReadyError, VaultRateLimitError } from "@/lib/api/vault";
@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({
 
 const client = vi.hoisted(() => ({
   listProviders: vi.fn(),
+  getFreeUsage: vi.fn(),
   getDefaultModel: vi.fn(),
   setDefaultModel: vi.fn(),
   getRouterModel: vi.fn(),
@@ -98,6 +99,7 @@ const routerModel = (patch: Partial<RouterModelDto> = {}): RouterModelDto => ({
 beforeEach(() => {
   for (const fn of Object.values(client)) fn.mockReset();
   client.listProviders.mockResolvedValue(providers());
+  client.getFreeUsage.mockResolvedValue({ status: "off" });
   client.getDefaultModel.mockResolvedValue(defaultModel());
   client.getRouterModel.mockResolvedValue(routerModel());
   client.saveVaultKey.mockResolvedValue({
@@ -544,4 +546,56 @@ test("uma releitura começada antes de gravar não desfaz na tela o que acabou d
   await waitFor(() => expect(announcement()).toHaveTextContent("Chave de OpenAI salva"));
   await act(releaseBeforeKey);
   expect(providerRow("openai")).toHaveTextContent("Nova chave: termina em 2222 · Conferindo…");
+});
+
+describe("o uso grátis (#493)", () => {
+  const MODEL = "~deepseek/deepseek-flash-latest";
+  const limited = (used: number, limit = 10) => ({ status: "limited", model: MODEL, used, limit, remaining: Math.max(0, limit - used) }) as const;
+
+  test("sem o uso grátis neste ambiente a tela não ganha seção nenhuma", async () => {
+    await readyScreen();
+    expect(screen.queryByRole("region", { name: "Uso grátis" })).not.toBeInTheDocument();
+  });
+
+  test("mostra quantos pedidos grátis já usou e quantos restam, e que o que sobrar segue no seletor", async () => {
+    client.getFreeUsage.mockResolvedValue(limited(3));
+    await readyScreen();
+
+    const free = region("Uso grátis");
+    expect(within(free).getByText("Você usou 3 de 10 pedidos grátis. Restam 7.")).toBeInTheDocument();
+    expect(within(free).getByText("Grátis")).toBeInTheDocument();
+    expect(within(free).getByRole("progressbar", { name: "Pedidos grátis usados" })).toHaveAttribute("aria-valuenow", "3");
+    expect(within(free).getByRole("progressbar", { name: "Pedidos grátis usados" })).toHaveAttribute("aria-valuemax", "10");
+    expect(within(free).getByText(/mesmo com a sua chave salva/)).toBeInTheDocument();
+    expect(within(free).queryByRole("button", { name: "Ligar um provedor" })).not.toBeInTheDocument();
+  });
+
+  test("acabou o total: o aviso explica e leva à lista de provedores", async () => {
+    client.getFreeUsage.mockResolvedValue(limited(10));
+    await readyScreen();
+
+    const free = region("Uso grátis");
+    expect(within(free).getByRole("alert")).toHaveTextContent("Você usou os seus 10 pedidos grátis. Salve a chave de um provedor abaixo para continuar.");
+    expect(within(free).getByText("Esgotado")).toBeInTheDocument();
+    fireEvent.click(within(free).getByRole("button", { name: "Ligar um provedor" }));
+    await waitFor(() => expect(document.activeElement).toContainElement(region("Provedores")));
+  });
+
+  test("o administrador vê que não tem limite", async () => {
+    client.getFreeUsage.mockResolvedValue({ status: "unlimited", model: MODEL });
+    await readyScreen();
+
+    const free = region("Uso grátis");
+    expect(within(free).getByText("Sem limite")).toBeInTheDocument();
+    expect(within(free).getByText(/não tem limite de pedidos/)).toBeInTheDocument();
+    expect(within(free).queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
+  test("a falha de ler o uso grátis não derruba a tela dos provedores", async () => {
+    client.getFreeUsage.mockRejectedValue(new TypeError("Failed to fetch"));
+    await readyScreen();
+
+    expect(screen.queryByRole("region", { name: "Uso grátis" })).not.toBeInTheDocument();
+    expect(within(region("Provedores")).getAllByRole("listitem")).toHaveLength(3);
+  });
 });

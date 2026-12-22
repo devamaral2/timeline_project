@@ -1,5 +1,6 @@
 package app.braid.mobile.domain.providers
 
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.vault.VaultKey
 
@@ -92,6 +93,12 @@ interface ProvidersRepository {
 
     /** `DELETE`: volta ao modelo do app. */
     suspend fun clearRouterModel(): RouterModel
+
+    /**
+     * O uso grátis da pessoa (spec #436). É um extra da tela: qualquer falha (rede, servidor, sessão) vale `null`, e a tela
+     * segue sem a seção.
+     */
+    suspend fun freeUsage(): FreeUsage?
 }
 
 /** A API recusou a escolha; [code] é o `code` do corpo (`model_key_missing`, `model_retired`…), quando veio. */

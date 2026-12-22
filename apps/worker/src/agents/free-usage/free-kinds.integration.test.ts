@@ -1,14 +1,16 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { JobContext, JobHandler } from "@repo/agents";
+import { type JobContext, type JobHandler, providerSnapshot } from "@repo/agents";
 import { AgentsStore, type UsageReservation } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import type { TranscriptionResult } from "@repo/contracts";
 import { Artifact, Task } from "@repo/domain";
-import { SqliteArtifactRepository, SqliteTaskRepository } from "@repo/domain/persistence";
+import { SqliteArtifactRepository, SqliteTaskRepository, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, pendingFoodData, type SqliteTestContext } from "@repo/domain/testing";
 import { Logger } from "@repo/runtime";
+import { generateVaultKeyPair } from "@repo/vault/keygen";
+import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAgentHandlers } from "..";
 
@@ -193,6 +195,56 @@ describe.each(Object.keys(scenarios))("%s", (kind) => {
     await handle(kind, await scenario(usage));
 
     expect(appCalls).toEqual([]);
+  });
+});
+
+/**
+ * O portao "sem saldo e sem chave" (#491): so a chave de um provedor de modelo, aceita e em vigor, tira a pessoa do modelo do app.
+ * A chave de um servico (Exa, GitHub) ou a de provedor recusada nao a tira, e o cofre nao-vazio nao basta.
+ */
+describe("o portao sem saldo e sem chave olha so chaves de provedor de modelo utilizaveis", () => {
+  const publicKey = loadVaultPublicKey(generateVaultKeyPair(1).publicKey);
+
+  async function saveKey(name: string, status: "accepted" | "rejected"): Promise<void> {
+    const vault = new SqliteVaultKeyStore(app.database);
+    const value = `chave-de-mentira-${name}-0123456789`;
+    const now = new Date();
+    await vault.saveCandidate({
+      userId: USER, name, sealed: sealSecret(publicKey, { userId: USER, name }, value), lastFour: value.slice(-4), now,
+      limit: { max: 50, windowMs: 3_600_000 },
+    });
+    const [due] = await vault.claimDue({ now, leaseUntil: new Date(now.getTime() + 60_000), limit: 1 });
+    if (!due) throw new Error("a chave nao entrou na fila de conferencia");
+    await vault.accept(due.id, now);
+    if (status === "rejected") await vault.refuseCurrent(due.id, now);
+  }
+
+  const chat = () => born("chat-turn", { text: "o que tenho hoje?", route: "steps" }, { credential: "own" });
+
+  beforeEach(async () => {
+    await store.providerCatalog.publish(await providerSnapshot());
+    await store.enqueueRun({ userId: USER, kind: "gasto", usage: free });
+  });
+
+  it.each([
+    ["so com a chave do Exa", [["exa", "accepted"]]],
+    ["so com a chave do GitHub", [["github", "accepted"]]],
+    ["com a chave de um provedor de modelo recusada", [["groq", "rejected"]]],
+    ["com a chave de servico e a de provedor recusada", [["exa", "accepted"], ["groq", "rejected"]]],
+  ] as const)("nao gasta o modelo do app %s", async (_name, keys) => {
+    for (const [name, status] of keys) await saveKey(name, status);
+
+    await handle("chat-turn", await chat());
+
+    expect(appCalls).toEqual([]);
+  });
+
+  it("com a chave aceita de um provedor de modelo, sem modelo escolhido, segue como antes", async () => {
+    await saveKey("groq", "accepted");
+
+    await handle("chat-turn", await chat());
+
+    expect(appCalls).toContain("roteadora");
   });
 });
 

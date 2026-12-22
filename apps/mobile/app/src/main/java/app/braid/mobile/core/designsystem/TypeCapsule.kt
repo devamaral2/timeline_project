@@ -1,6 +1,5 @@
 package app.braid.mobile.core.designsystem
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -16,8 +15,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-private const val CAPSULE_BACKGROUND_ALPHA = 0.14f
-private const val CAPSULE_BORDER_ALPHA = 0.24f
+private const val CAPSULE_BORDER_ALPHA_LIGHT = 0.5f
+private const val CAPSULE_BORDER_ALPHA_DARK = 0.45f
+private const val CAPSULE_BORDER_ALPHA_BLACK = 0.5f
 
 /** A cor sólida do tipo de matiz [hue] no tema ativo: a luminosidade e o croma de `kind` do tema. */
 @Composable
@@ -33,9 +33,10 @@ fun kindColor(hue: Double): Color {
 }
 
 /**
- * A cápsula de tipo das linhas (`TypeCapsule` do web): 20×20, raio 5, o desenho de 13 no meio, fundo e borda na cor do
- * tipo a 14% e 24%. [hue] nulo é o tipo que o app não conhece: a cápsula sai neutra em vez de inventar uma cor. [label]
- * é o nome do tipo para o leitor de tela, que não vê a cor.
+ * A cápsula de tipo das linhas (`TypeCapsule` do web): 20×20, raio 5, sem fundo, o desenho de 14 no meio e um fio na
+ * cor do tipo, com a mesma presença visual do claro ao escuro (50% no claro, 45% no Noite e 50% no Preto, onde o matiz
+ * claro do tema pesa mais). [hue] nulo é o tipo que o app não conhece: a cápsula sai neutra em vez de inventar uma cor.
+ * [label] é o nome do tipo para o leitor de tela, que não vê a cor.
  */
 @Composable
 fun TypeCapsule(
@@ -46,21 +47,23 @@ fun TypeCapsule(
 ) {
     val shape = RoundedCornerShape(5.dp)
     val color: Color
-    val background: Color
     val border: Color
     if (hue == null) {
         color = MaterialTheme.colorScheme.onSurfaceVariant
-        background = MaterialTheme.colorScheme.secondary
         border = MaterialTheme.colorScheme.outline
     } else {
         color = kindColor(hue)
-        background = color.copy(alpha = CAPSULE_BACKGROUND_ALPHA)
-        border = color.copy(alpha = CAPSULE_BORDER_ALPHA)
+        val alpha =
+            when {
+                LocalBraidDarkTheme.current && LocalBraidBlackTheme.current -> CAPSULE_BORDER_ALPHA_BLACK
+                LocalBraidDarkTheme.current -> CAPSULE_BORDER_ALPHA_DARK
+                else -> CAPSULE_BORDER_ALPHA_LIGHT
+            }
+        border = color.copy(alpha = alpha)
     }
     Box(
         modifier
             .size(20.dp)
-            .background(background, shape)
             .border(1.dp, border, shape)
             .semantics {
                 contentDescription = label
@@ -68,6 +71,7 @@ fun TypeCapsule(
             },
         contentAlignment = Alignment.Center,
     ) {
-        SvgIcon(glyph, size = 13.dp, color = color, strokeWidth = 1.85f)
+        // 1,4 dp na tela: o desenho vem da grade de 24.
+        SvgIcon(glyph, size = 14.dp, color = color, strokeWidth = 2.4f)
     }
 }

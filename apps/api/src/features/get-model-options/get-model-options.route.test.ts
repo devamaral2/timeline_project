@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { PersonProviders } from "../../api-core/requests/model-catalog";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { freeOfferOf, type FreeOfferSources } from "../../api-core/requests/free-offer";
 import { getModelOptionsRoute } from "./get-model-options.route";
 
 // O `claude` desta maquina nunca roda no teste: o Claude Code da assinatura responde como se tivesse login.
@@ -77,5 +78,61 @@ test("quando o Claude Code e o unico provedor, os outros usuarios veem o modo co
   const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: { ...session, "x-auth-user-id": "someone-else" } });
 
   expect(response.statusCode).toBe(404);
+  await app.close();
+});
+
+const freeSources = (over: Partial<FreeOfferSources> = {}): FreeOfferSources => ({
+  settings: { model: "~deepseek/deepseek-flash-latest", limit: 3 },
+  used: async () => 1,
+  published: async () => [{ id: "openrouter", name: "OpenRouter", models: [{ id: "x-ai/grok-4.7", name: "Grok 4.7" }] }],
+  ...over,
+});
+
+function setupWithFree(over: Partial<FreeOfferSources> = {}) {
+  const app = createFastifyInstance();
+  registerApiRoutes(app, [getModelOptionsRoute(async (userId) => people[userId] ?? { providers: [] }, (actor) => freeOfferOf(freeSources(over), actor))], {
+    authInternalServiceKey: KEY,
+    idempotencyStore: new InMemoryIdempotencyStore(),
+  });
+  return app;
+}
+
+test("quem nao tem provedor mas tem pedidos gratis recebe o modelo gratis, com o que resta, em vez do 404", async () => {
+  people = {};
+  const app = setupWithFree();
+
+  const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: session });
+
+  expect(response.statusCode).toBe(200);
+  const body = JSON.parse(response.body);
+  expect(body.providers.map((provider: { id: string }) => provider.id)).toEqual(["free"]);
+  expect(body.default).toMatchObject({ provider: "free", model: "~deepseek/deepseek-flash-latest" });
+  expect(body.free).toEqual({ status: "limited", model: "~deepseek/deepseek-flash-latest", used: 1, limit: 3, remaining: 2 });
+  await app.close();
+});
+
+test("esgotado o total e sem provedor, o modo some (404); com a chave salva, so o gratis sai do seletor", async () => {
+  people = {};
+  const spent = await setupWithFree({ used: async () => 3 }).inject({ method: "GET", url: "/api/requests/model/options", headers: session });
+  expect(spent.statusCode).toBe(404);
+
+  people = { "someone-else": { providers: [anthropic] } };
+  const keyed = setupWithFree({ used: async () => 3 });
+  const response = await keyed.inject({ method: "GET", url: "/api/requests/model/options", headers: { ...session, "x-auth-user-id": "someone-else" } });
+  const body = JSON.parse(response.body);
+  expect(body.providers.map((provider: { id: string }) => provider.id)).toEqual(["anthropic"]);
+  expect(body.free).toMatchObject({ status: "limited", remaining: 0 });
+});
+
+test("o administrador, que o auth diz em sessao, ve os outros modelos do OpenRouter; o cabecalho sem sessao nao o faz administrador", async () => {
+  people = {};
+  const app = setupWithFree();
+  const admin = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: { ...session, "x-auth-credential": "session", "x-auth-admin": "true" } });
+  const body = JSON.parse(admin.body);
+  expect(body.free).toEqual({ status: "unlimited", model: "~deepseek/deepseek-flash-latest" });
+  expect(body.providers[0].models.map((model: { id: string }) => model.id)).toEqual(["~deepseek/deepseek-flash-latest", "x-ai/grok-4.7"]);
+
+  const common = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: session });
+  expect(JSON.parse(common.body).providers[0].models).toHaveLength(1);
   await app.close();
 });

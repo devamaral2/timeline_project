@@ -1,8 +1,11 @@
 "use client";
 
 import { Video } from "lucide-react";
+import Link from "next/link";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { ApiRequestError } from "@/lib/api/client-request";
+import { freeRefusalText } from "@/lib/providers/free-refusal";
 import { requestTranscription } from "@/lib/api/transcription";
 import { youtubeVideoOf } from "@/lib/notes/youtube";
 import { TRANSCRIPTION_TEXTS as TEXTS } from "@/lib/transcription/texts";
@@ -12,6 +15,8 @@ import styles from "./task-add-video.module.css";
 
 
 interface TaskAddVideoProps {
+  /** A pessoa: o atalho para Provedores, quando o total grátis acabou, leva à tela dela. */
+  userId: string;
   /** O pedido foi gravado: a tela relê a tarefa (o artefato do vídeo já está nela). */
   onRequested: () => void;
 }
@@ -21,7 +26,7 @@ interface TaskAddVideoProps {
  * chat e da extensão (spec #39). Link que não é de vídeo do YouTube (canal, playlist, busca) é recusado antes de
  * chamar a API, com o mesmo aviso que a API daria.
  */
-export function TaskAddVideo({ onRequested }: TaskAddVideoProps) {
+export function TaskAddVideo({ userId, onRequested }: TaskAddVideoProps) {
   const fieldId = useId();
   const errorId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
@@ -29,6 +34,8 @@ export function TaskAddVideo({ onRequested }: TaskAddVideoProps) {
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** O erro é o fim do uso grátis: ele leva a Provedores. */
+  const [freeRefused, setFreeRefused] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   // O campo recebe o foco ao abrir, como antes, sem o atributo que o leitor de tela estranha.
@@ -57,13 +64,16 @@ export function TaskAddVideo({ onRequested }: TaskAddVideoProps) {
     }
     setBusy(true);
     setError(null);
+    setFreeRefused(false);
     try {
       const result = await requestTranscription(url);
       hide();
       setNotice(result.created ? TEXTS.formQueued : TEXTS.alreadyQueued);
       onRequested();
     } catch (cause) {
-      setError(cause instanceof ApiRequestError && cause.kind === "invalid_input" ? TEXTS.invalidLink : TEXTS.formFailed);
+      const refusal = freeRefusalText(cause);
+      setFreeRefused(refusal !== undefined);
+      setError(refusal ?? (cause instanceof ApiRequestError && cause.kind === "invalid_input" ? TEXTS.invalidLink : TEXTS.formFailed));
     } finally {
       setBusy(false);
     }
@@ -90,7 +100,12 @@ export function TaskAddVideo({ onRequested }: TaskAddVideoProps) {
               setError(null);
             }}
           />
-          {error ? <p id={errorId} className={styles.error} role="alert">{error}</p> : null}
+          {error ? (
+            <p id={errorId} className={styles.error} role="alert">
+              {error}
+              {freeRefused ? <> <Link href={modelSettingsHref(userId)}>{MODEL_SETTINGS_LINK_TEXT}</Link></> : null}
+            </p>
+          ) : null}
           <div className={styles.actions}>
             <button type="submit" className={controls.primaryButton} disabled={busy}>Pedir transcrição</button>
             <button type="button" className={controls.outlineButton} onClick={hide} disabled={busy}>Cancelar</button>

@@ -7,6 +7,7 @@ import {
   type ModelSelection,
   type ModelStateSources,
   ModelUnavailableError,
+  providerKeyStates,
   readModelState,
   type ResolvedModel,
   resolveProviderModel,
@@ -36,6 +37,16 @@ export function modelStateSources(store: Pick<AgentsStore, "providerCatalog">, a
     keys: (userId) => vault.list(userId),
     preferences: new SqliteModelPreferenceStore(appDatabase),
   };
+}
+
+/**
+ * A pessoa tem uma chave de provedor de modelo que o catalogo conhece, aceita e em vigor (a mesma regra da decisao). A chave
+ * de um servico (Exa, GitHub...), a recusada e a ainda em conferencia nao contam: quem so tem elas fica no uso gratis, que o
+ * saldo limita (#491).
+ */
+export async function hasUsableProviderKey(sources: Pick<ModelStateSources, "catalog" | "keys">, userId: string): Promise<boolean> {
+  const [catalog = [], keys] = await Promise.all([sources.catalog(), sources.keys(userId)]);
+  return providerKeyStates(catalog, keys).connected.length > 0;
 }
 
 export interface PersonModelsOptions {

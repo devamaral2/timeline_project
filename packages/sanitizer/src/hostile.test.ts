@@ -38,6 +38,8 @@ const HOSTILE: Record<string, readonly string[]> = {
   gitlab: [...prefixed("glpat-"), fill(".a", `glpat-${"a".repeat(20)}`)],
   npm: prefixed("npm_"),
   pypi: prefixed("pypi-AgE"),
+  braid_key: [...prefixed("bak_"), ...prefixed("bdk_"), fill("-", "bak_"), fill("_", "bdk_"), fill("bak_"), fill("%3Dbak_")],
+  onepassword: [...prefixed("ops_"), fill("-", "ops_"), fill("ops_")],
   ai_memory: prefixed("aim_"),
   aws: prefixed("AKIA", "A"),
   google: prefixed("AIza"),

@@ -1,0 +1,6 @@
+{
+  "error": "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.",
+  "code": "free_limit_reached",
+  "used": 10,
+  "limit": 10
+}

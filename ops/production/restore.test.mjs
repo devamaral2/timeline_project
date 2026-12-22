@@ -2,8 +2,8 @@
 // mesmo comando na pasta do volume que o pod montou. Cobre o que um cluster novo precisa: os volumes antes do app, os
 // bancos identicos ao do pacote, e a recusa de tocar num cluster ou num volume que ja tem dados.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
@@ -27,8 +27,31 @@ describe("restore-data.sh com kubectl de mentira", () => {
   const read = (path) => (existsSync(path) ? readFileSync(path, "utf8") : "");
   const volume = (claim, file = "") => join(root, "volumes", claim, file);
 
+  /**
+   * O agent-files.tar de um pacote. `ok`: a pasta como o backup a leva; `empty`: so a pasta; `outside`: uma entrada com caminho
+   * absoluto; `link`: um atalho dentro da pasta.
+   */
+  const writeFolderArchive = (target, kind) => {
+    const source = mkdtempSync(join(root, "pasta-"));
+    mkdirSync(join(source, "agent-files"));
+    if (kind !== "empty") {
+      write(join(source, "agent-files/hermes/skills/exemplo/SKILL.md"), "# skill de teste\n");
+      write(join(source, "agent-files/hermes/agents/exemplo.md"), "# agente de teste\n");
+    }
+    if (kind === "link") symlinkSync("/etc/passwd", join(source, "agent-files/atalho"));
+    if (kind === "outside") {
+      write(join(source, "fora.md"), "fora\n");
+      execFileSync("tar", ["-P", "-cf", target, join(source, "fora.md")]);
+    } else {
+      execFileSync("tar", ["-C", source, "-cf", target, "agent-files"]);
+    }
+  };
+  const FOLDER = ["agent-files", "agent-files/hermes", "agent-files/hermes/agents", "agent-files/hermes/agents/exemplo.md", "agent-files/hermes/skills", "agent-files/hermes/skills/exemplo", "agent-files/hermes/skills/exemplo/SKILL.md"];
+  const listVolume = (claim) =>
+    readdirSync(volume(claim), { recursive: true }).map((entry) => `${entry}`).filter((entry) => entry.startsWith("agent-files")).sort();
+
   /** Uma pasta de bancos como a de um pacote aberto. `deployed`: o app ja existe. `cut`: a transferencia chega pela metade. */
-  const restore = ({ banks = Object.keys(BANKS), deployed = false, cut = false, keep = false } = {}) => {
+  const restore = ({ banks = Object.keys(BANKS), deployed = false, cut = false, keep = false, folder = null } = {}) => {
     for (const path of ["calls.log", "manifests.yaml", "deployed", "cut", "pods", "banks", ...(keep ? [] : ["volumes"])]) {
       rmSync(join(root, path), { recursive: true, force: true });
     }
@@ -36,8 +59,9 @@ describe("restore-data.sh com kubectl de mentira", () => {
     mkdirSync(join(root, "pods"));
     mkdirSync(join(root, "banks"));
     for (const file of banks) write(join(root, "banks", file), `conteudo de ${file}\n`);
+    if (folder) writeFolderArchive(join(root, "banks", "agent-files.tar"), folder);
     if (deployed) write(join(root, "deployed"), "");
-    if (cut) write(join(root, "cut"), "");
+    if (cut) write(join(root, "cut"), cut === "folder" ? "folder" : "tudo");
     const run = spawnSync("bash", [join(root, "restore-data.sh"), join(root, "banks")], {
       encoding: "utf8",
       env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}`, STUB_ROOT: root, RESTORE_TEMPLATE: TEMPLATE },
@@ -77,7 +101,7 @@ if [[ "$args" == *" exec "* ]]; then
   claim=$(cat "$STUB_ROOT/pods/\${pod#pod/}") || exit 1
   script=\${!#}
   script=\${script//\\/data\\//$STUB_ROOT\\/volumes\\/$claim\\/}
-  if [[ -e "$STUB_ROOT/cut" && "$script" == *"cat >"* ]]; then head -c 4 | bash -c "$script"; else bash -c "$script"; fi
+  if [[ -e "$STUB_ROOT/cut" && ( "$script" == *"tar -xf"* || ( "$script" == *"cat >"* && "$(cat "$STUB_ROOT/cut")" == tudo ) ) ]]; then head -c 4 | bash -c "$script"; else bash -c "$script"; fi
   exit
 fi
 exit 0
@@ -148,5 +172,67 @@ exit 0
     const empty = restore({ banks: [] });
     assert.equal(empty.status, 1);
     assert.equal(empty.manifests, "");
+  });
+  test("a pasta das skills e dos agentes volta para o volume da API, sem sobra, e o pod auxiliar sai", () => {
+    const result = restore({ folder: "ok" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(listVolume("api-data"), FOLDER);
+    assert.equal(read(volume("api-data", "agent-files/hermes/skills/exemplo/SKILL.md")), "# skill de teste\n");
+    assert.deepEqual(readdirSync(volume("api-data")).sort(), ["agent-files", "agents.sqlite", "api.sqlite"]);
+    assert.deepEqual(readdirSync(volume("auth-data")), ["auth.sqlite"]);
+    assert.deepEqual(result.pods, []);
+    assert.match(result.stdout, /A pasta agent-files foi restaurada no volume api-data/);
+  });
+
+  test("repetir com a pasta ja restaurada nao muda nada; uma pasta diferente no volume nao e substituida nem mesclada", () => {
+    assert.equal(restore({ folder: "ok" }).status, 0);
+    const again = restore({ folder: "ok", keep: true });
+    assert.equal(again.status, 0, again.stderr);
+    assert.match(again.stdout, /A pasta agent-files ja esta no volume api-data/);
+    assert.deepEqual(listVolume("api-data"), FOLDER);
+
+    write(volume("api-data", "agent-files/hermes/skills/outra/SKILL.md"), "nova\n");
+    const refused = restore({ folder: "ok", keep: true });
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /ja tem uma pasta agent-files diferente/);
+    assert.equal(read(volume("api-data", "agent-files/hermes/skills/outra/SKILL.md")), "nova\n");
+    assert.deepEqual(refused.pods, []);
+  });
+
+  test("pasta vazia no volume e preenchida; pasta vazia no pacote cria a pasta vazia", () => {
+    assert.equal(restore().status, 0);
+    mkdirSync(volume("api-data", "agent-files"), { recursive: true });
+    const filled = restore({ folder: "ok", keep: true });
+    assert.equal(filled.status, 0, filled.stderr);
+    assert.deepEqual(listVolume("api-data"), FOLDER);
+
+    const empty = restore({ folder: "empty" });
+    assert.equal(empty.status, 0, empty.stderr);
+    assert.deepEqual(listVolume("api-data"), ["agent-files"]);
+  });
+
+  test("pasta cortada no caminho: nada fica no lugar, nem a pasta de passagem", () => {
+    const result = restore({ folder: "ok", cut: "folder" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /chegou cortada/);
+    assert.deepEqual(readdirSync(volume("api-data")).sort(), ["agents.sqlite", "api.sqlite"]);
+    assert.deepEqual(result.pods, []);
+  });
+
+  for (const folder of ["outside", "link"]) {
+    test(`pacote com ${folder === "link" ? "atalho" : "entrada fora da pasta"} no agent-files.tar: recusa sem gravar a pasta`, () => {
+      const result = restore({ folder });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, folder === "link" ? /atalhos/ : /entradas fora da pasta/);
+      assert.deepEqual(listVolume("api-data"), []);
+      assert.deepEqual(result.pods, []);
+    });
+  }
+
+  test("pacote de antes de a pasta entrar no backup: avisa e restaura os bancos", () => {
+    const result = restore();
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /sem agent-files\.tar; a pasta das skills e dos agentes comeca vazia/);
+    assert.deepEqual(listVolume("api-data"), []);
   });
 });

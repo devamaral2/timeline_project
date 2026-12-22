@@ -813,6 +813,12 @@ export const claudeCommandsSchema = z.object({
   }).strict()),
 }).strict();
 
+export const freeUsageSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("off") }).strict(),
+  z.object({ status: z.literal("limited"), model: z.string(), used: z.number().int().nonnegative(), limit: z.number().int().positive(), remaining: z.number().int().nonnegative() }).strict(),
+  z.object({ status: z.literal("unlimited"), model: z.string() }).strict(),
+]);
+
 export const modelOptionsSchema = z.object({
   providers: z.array(z.object({
     id: modelProviderSchema,
@@ -823,6 +829,7 @@ export const modelOptionsSchema = z.object({
   efforts: z.array(modelEffortSchema),
   default: modelSelectionSchema,
   unavailableDefault: modelSelectionSchema.optional(),
+  free: freeUsageSchema.optional(),
 }).strict();
 
 /** `RequestQueryResult`: as linhas de uma consulta, limitadas pelo servidor. */
@@ -855,7 +862,7 @@ export const requestEditEntityTypeSchema = z.enum([
 const requestRouteSchema = z.enum(["steps", "model", "voice", "food", "local"]);
 const requestErrorCodeSchema = z.enum([
   "invalid_input", "forbidden", "limit_reached", "sensitive_data", "prompt_injection", "conflict", "unavailable", "cancelled",
-  "model_key_missing", "model_key_refused", "model_retired", "internal",
+  "model_key_missing", "model_key_refused", "model_retired", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal",
 ]);
 
 /** Um turno da conversa (`RequestTurnDto`). */
@@ -1050,6 +1057,7 @@ export const contractSchemas = {
   threadPage: threadPageSchema,
   setThreadSituationInput: setThreadSituationInputSchema,
   modelOptions: modelOptionsSchema,
+  freeUsage: freeUsageSchema,
   agendaPage: agendaPageSchema,
   project: projectSchema,
   projectInfo: projectInfoSchema,

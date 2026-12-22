@@ -287,8 +287,9 @@ subida" in `docs/runbook/deploy-k3s.md` and the backup the release takes first).
 ### Production prerequisites (ops)
 
 1. `AGENT_FILES_DIR` in the `api` and `worker` containers: both get `/data/agent-files`, on the volume they share
-   (`ops/production/apps.template.yaml`, ADR 0058). Still missing: `ops/production/backup.sh` does not take that folder into
-   the backup. `AGENT_CONFIG_OWNER_USER_ID` must be set as well (it already is for the config screens).
+   (`ops/production/apps.template.yaml`, ADR 0058). `ops/production/backup.sh` takes that folder into the encrypted package as
+   `agent-files.tar`, and `restore-data.sh` puts it back on a new cluster (`docs/runbook/restaurar-backup.md`).
+   `AGENT_CONFIG_OWNER_USER_ID` must be set as well (it already is for the config screens).
 2. The models of each run are the ones of the person, with their own key in the vault (`VAULT_PRIVATE_KEY` in the worker;
    see "The model" below). The worker still needs `FREE_MODEL_API_KEY` (routing and the fast database path; without it every
    turn goes to the general agent) and, for the `claude_code` provider, the `MCP_*`/`BRAID_CLAUDE_*` variables listed in
@@ -431,7 +432,7 @@ paths, methods and bodies. Without `agentsDatabasePath` they answer 503.
   `claude_code` choice is dropped from an `entity-edit` (it only converses, ADR 0037).
 - PRODUCTION: the `api` and `worker` containers get `AGENT_FILES_DIR=/data/agent-files`, on the volume they share
   ([ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)). The folder starts empty (the owner puts the skill and agent files
-  there) and `backup.sh` does not cover it yet. See "Production prerequisites" in "Cutover (S22b)".
+  there) and `backup.sh` takes it into the encrypted package (`agent-files.tar`). See "Production prerequisites" in "Cutover (S22b)".
 
 ### Food generation trigger
 
@@ -608,7 +609,7 @@ repeated here.
 **Before the first deploy**
 
 1. `AGENT_CONFIG_OWNER_USER_ID` set, the skill and agent files in `/data/agent-files` (the folder both containers get as
-   `AGENT_FILES_DIR`), and `ops/production/backup.sh` taking the folder into the backup (not done yet). See "Production
+   `AGENT_FILES_DIR`); `ops/production/backup.sh` takes the folder into the backup by itself. See "Production
    prerequisites (ops)" under "Cutover (S22b)".
 2. The worker needs `VAULT_PRIVATE_KEY` (each person's model key), `FREE_MODEL_API_KEY` (and `FREE_MODEL`) and, for the
    `claude_code` provider, the `MCP_*` and `BRAID_CLAUDE_*` variables. The full list, with who reads each one, is in `docs/runbook/worker.md` ("Settings"). They come from the

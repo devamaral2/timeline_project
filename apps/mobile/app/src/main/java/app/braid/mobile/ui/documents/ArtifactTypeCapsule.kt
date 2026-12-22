@@ -3,7 +3,6 @@ package app.braid.mobile.ui.documents
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.braid.mobile.core.designsystem.TypeCapsule
-import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactTypeHue
 import app.braid.mobile.domain.artifact.artifactTypeName
 
@@ -19,7 +18,7 @@ fun ArtifactTypeCapsule(
     TypeCapsule(
         hue = artifactTypeHue(typeCode),
         label = artifactTypeName(typeCode),
-        glyph = DocumentIcons.glyph(ArtifactType.fromCode(typeCode)),
+        glyph = DocumentIcons.capsuleGlyph(typeCode),
         modifier = modifier,
     )
 }
