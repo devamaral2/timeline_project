@@ -107,7 +107,7 @@ describe("reinicio", () => {
     assert.deepEqual(run.kubectl.filter((line) => / (create|replace|annotate|exec|rollout) /.test(line)), []);
   });
 
-  test("trocar um segredo do worker reinicia so o container do worker, nem a API (mesmo pod) nem o auth", () => {
+  test("trocar um segredo do worker reinicia so o Deployment do worker, nem a API nem o auth", () => {
     lab.setEnvironment("worker_prod", { ...WORKER, FREE_MODEL_API_KEY: `${SENTINEL}-nova` });
     const run = lab.push();
 
@@ -115,7 +115,10 @@ describe("reinicio", () => {
     assert.match(run.stdout, /FREE_MODEL_API_KEY: trocado/);
     assert.match(run.stdout, /VAULT_PRIVATE_KEY: igual/);
     assert.deepEqual(run.restarted, ["worker"]);
-    assert.deepEqual(run.kubectl.filter((line) => / rollout | delete /.test(line)), []);
+    assert.deepEqual(run.kubectl.filter((line) => / rollout | delete /.test(line)), [
+      "-n braid rollout restart deployment/worker",
+      "-n braid rollout status deployment/worker --timeout=1s",
+    ]);
   });
 
   test("trocar a publica do vault reinicia so a API", () => {
