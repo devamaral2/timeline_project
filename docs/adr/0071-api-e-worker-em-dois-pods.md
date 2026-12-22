@@ -55,11 +55,14 @@ juntos" para o `secrets:push`. A ADR 0058 recusou dois pods por dois riscos; est
 
 ## Consequências
 
+- **Todo deploy reinicia o worker**: o manifesto o põe em zero réplicas e o `apply` o desliga, então a release o para e o religa
+  sempre, mesmo sem mudança de imagem. A execução em andamento volta à fila (o `SIGTERM` a devolve) e segue quando ele volta.
 - Um worker caído não derruba a API, e a API reiniciada (por exemplo pelo `secrets:push api`) não derruba o worker. Os dois
   serviços reiniciam por `rollout restart` do próprio Deployment; o `kill 1` do `secrets:push` sai.
 - Reiniciar a API roda de novo o `migrate`, que não muda nada com a mesma imagem. O worker segue ligado nesse intervalo.
 - **O manifesto só deve ser aplicado pelo deploy.** Um `kubectl apply` à mão devolve o worker a zero réplicas; para ligar:
-  `kubectl -n braid scale deployment/worker --replicas=1`. Uma release que falha depois de parar o worker o deixa parado até
+  `kubectl -n braid scale deployment/worker --replicas=1`, só depois de `rollout status deployment/api` passar (senão ele sobe
+  enquanto as migrations ainda tentam). Uma release que falha depois de parar o worker o deixa parado até
   a próxima release ou esse comando.
 - A primeira release com o worker separado não acha Deployment `worker` para parar: o worker antigo era container do pod da
   API, que o `Recreate` leva junto, e o novo sobe depois da API.

@@ -86,9 +86,9 @@ of the databases at `/data` (`ReadWriteOnce` is per node, and k3s has one). Both
 
 **The order of a release** (`ops/production/deploy-release.sh`): the worker is scaled to zero and the deploy waits for its pod to
 leave; then it applies the manifests and waits for the API (and its `migrate`); only then it scales the worker to one and waits for
-it. So no worker, old or new, runs against the databases while they are migrated. The manifest says `replicas: 0` for the worker on
+it. Every release therefore restarts the worker (the run in progress goes back to the queue). So no worker, old or new, runs against the databases while they are migrated. The manifest says `replicas: 0` for the worker on
 purpose: **apply `apps.yaml` only through the deploy.** A manual `kubectl apply` leaves the worker stopped; turn it on with
-`kubectl -n braid scale deployment/worker --replicas=1`. A release that fails after stopping the worker leaves it stopped until the
+`kubectl -n braid scale deployment/worker --replicas=1`, only after `rollout status deployment/api` passes (otherwise it starts while the migrations are still retrying). A release that fails after stopping the worker leaves it stopped until the
 next release or that command.
 
 **Each pod restarts on its own.** A worker that crashes is restarted alone and the API goes on answering, and the other way round.

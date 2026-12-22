@@ -502,7 +502,7 @@ exit 0
     assert.ok(!removed.includes(docsChange), "a release atual fica");
   });
 
-  test("nada que entre em imagem mudou: nao constroi nada e nao recria nenhum pod", () => {
+  test("nada que entre em imagem mudou: nao constroi nada e todo servico segue na imagem em uso (so o worker reinicia, como em toda release)", () => {
     const result = deploy({ target: docsChange, running: webChange });
     assert.deepEqual(built(result), []);
     for (const service of SERVICES) assert.equal(imageOf(result, service), webChange);

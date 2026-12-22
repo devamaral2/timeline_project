@@ -645,7 +645,7 @@ kubectl -n braid get pods
 ```
 
 O manifesto deixa o `worker` com zero réplicas de propósito (ADR 0071): ele só sobe depois da API, pelo deploy, ou à mão com
-`kubectl -n braid scale deployment/worker --replicas=1` depois de `worker-secrets` existir. Os pods do auth e do worker **esperam
+`kubectl -n braid scale deployment/worker --replicas=1` depois de `worker-secrets` existir e de a API estar pronta (`rollout status deployment/api`). Os pods do auth e do worker **esperam
 o Secret deles**: sem `auth-secrets` e `worker-secrets` ficam em `CreateContainerConfigError: secret "…" not found`, e a API, o
 `web` e o MCP, que não têm Secret, sobem. Do seu computador, envie
 os dois (primeiro o auth) e espere ([detalhes e o que fazer se o envio disser `não ficou pronto`](./onepassword.md#um-secret-por-serviço-pnpm-secretspush)):
@@ -1251,7 +1251,8 @@ source /opt/braid/env.sh
 sed -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" /opt/braid/src/ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
 # O worker sai antes de qualquer migration e volta depois da API (ADR 0071); o manifesto o deixa com zero réplicas.
 kubectl -n braid get deployment worker --ignore-not-found -o name | xargs -r kubectl -n braid scale --replicas=0
-kubectl -n braid wait --for=delete pod -l app=worker --timeout=120s
+# Espera o pod do worker sair (um `kubectl wait` sem pod pode falhar, conforme a versão):
+until [ -z "$(kubectl -n braid get pods -l app=worker -o name)" ]; do sleep 2; done
 kubectl apply -f /opt/braid/k8s/apps.yaml
 kubectl -n braid rollout status deployment/api --timeout=300s || exit 1
 kubectl -n braid scale deployment/worker --replicas=1
@@ -1278,8 +1279,8 @@ for svc in api auth mcp web; do
   grep -qE "(^|/)braid-$svc:$SHA\$" <<<"$K3S_IMAGES" || { echo "Falta braid-$svc:$SHA no k3s; nada foi alterado"; exit 1; }
 done
 # O worker sai antes de a API e as migrations dela voltarem (ADR 0071): nenhum worker no banco enquanto se migra.
-kubectl -n braid scale deployment/worker --replicas=0 && kubectl -n braid wait --for=delete pod -l app=worker --timeout=120s \
-  || { echo "O worker ainda tem pod; nada foi trocado"; exit 1; }
+kubectl -n braid scale deployment/worker --replicas=0 || exit 1
+until [ -z "$(kubectl -n braid get pods -l app=worker -o name)" ]; do sleep 2; done
 # O pod da API tem o passo de migrations e a API; o do worker tem o worker; as imagens são a mesma.
 kubectl -n braid set image deployment/api "migrate=braid-api:$SHA" "api=braid-api:$SHA" \
   || { echo "Falhou ao trocar a imagem de api; a release não foi registrada"; exit 1; }
