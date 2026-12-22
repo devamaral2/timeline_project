@@ -70,12 +70,16 @@ gasta sem contagem.
 - A transcrição devolve a vaga sempre que acaba sem documento (falha, recusa, cancelamento, também a formatação); a
   formatação não tem registro próprio, usa o da transcrição. Uma mensagem que é só o link de um vídeo conta como uma
   transcrição, não também como mensagem: a coluna `counted` (migração 0012 do `agents.db`) marca o registro **coberto**,
-  que ainda é grátis (o app paga, os passos contam) mas não entra no total.
+  que ainda é grátis (o app paga, os passos contam) mas não entra no total. A transcrição guarda a mensagem que cobriu
+  (`covers`, migração 0013): quando ela devolve a vaga, a mensagem **volta a contar** (o turno dela rodou na chave do app),
+  salvo se o turno dela mesmo foi devolvido ou se outra transcrição do mesmo link ainda conta. O turno coberto é
+  classificado ao acabar em qualquer ordem, então o total nunca passa do limite nem conta o link duas vezes.
 - O cálculo de comida nascido de um pedido segue a credencial desse pedido (grátis cobre sem contar; chave própria usa a
   da pessoa). Sem pedido de origem usa o modelo padrão da pessoa; sem chave, o app paga só enquanto ela tem saldo, sem
   gastá-lo.
 - Sem saldo e sem chave nenhum caminho gasta o modelo do app: a execução falha com o motivo antes da roteadora e do
-  caminho rápido, e `free-kinds.integration.test.ts` percorre todos os tipos de execução do worker.
+  caminho rápido. "Sem chave" é sem chave de **provedor de modelo** aceita e em vigor (`providerKeyStates`): a de serviço
+  (Exa, GitHub) e a recusada não contam, e `free-kinds.integration.test.ts` percorre todos os tipos de execução do worker.
 - **O administrador não tem limite e usa qualquer modelo do OpenRouter com a chave do app (#492).** O papel vem sempre do
   auth, nunca do cliente, e na dúvida a pessoa é comum:
   - Nos pedidos, a API usa `AuthenticatedUser.admin` (o cabeçalho `x-auth-admin`, só em sessão, #488) e grava no registro
