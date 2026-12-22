@@ -82,12 +82,11 @@ describe("service-changes.sh num repositorio temporario", () => {
     for (const service of ALL) assert.equal(decide(service, from, lock), "build");
   });
 
-  test("carregador do 1Password e .env.example reconstroem quem os leva na imagem, e o web e o computador nao", () => {
-    for (const path of ["scripts/onepassword/loader.mjs", ".env.example"]) {
+  test("mudar o carregador do 1Password, o envio de segredos ou o contrato das variaveis nao reconstroi imagem nenhuma (#461)", () => {
+    for (const path of ["scripts/onepassword/loader.mjs", "scripts/onepassword/environments.mjs", "scripts/secrets/push.mjs", ".env.example"]) {
       const from = git(repo, "rev-parse", "HEAD");
       const head = commit({ [path]: "x" }, `muda ${path}`);
-      for (const service of ["api", "auth", "mcp", "box-controller"]) assert.equal(decide(service, from, head), "build", `${service} com ${path}`);
-      for (const service of ["web", "agent-box"]) assert.equal(decide(service, from, head), "reuse", `${service} com ${path}`);
+      for (const service of ALL) assert.equal(decide(service, from, head), "reuse", `${service} com ${path}`);
     }
   });
 
@@ -100,10 +99,10 @@ describe("service-changes.sh num repositorio temporario", () => {
     }
   });
 
-  test("@repo/runtime (o token por execucao) reconstroi a API, o auth e o MCP, que o importam, e so eles", () => {
+  test("@repo/runtime (o token por execucao do auth) reconstroi a API, o auth, o MCP, o controlador e o box, que o importam", () => {
     const from = git(repo, "rev-parse", "HEAD");
-    const head = commit({ "packages/runtime/src/run-token.ts": "1" }, "muda o token");
-    for (const service of ["api", "auth", "mcp"]) assert.equal(decide(service, from, head), "build", service);
+    const head = commit({ "packages/runtime/src/auth-run-token.ts": "1" }, "muda o token");
+    for (const service of ["api", "auth", "mcp", "box-controller", "agent-box"]) assert.equal(decide(service, from, head), "build", service);
     assert.equal(decide("web", from, head), "reuse");
   });
 

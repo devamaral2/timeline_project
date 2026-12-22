@@ -9,19 +9,13 @@ const HTTP_URL = z.url({ protocol: /^https?$/ });
 const schema = z.object({
   BOX_CONTROLLER_PORT: z.coerce.number().int().positive().default(3810),
   BOX_CONTROLLER_HOST: z.string().min(1).default("127.0.0.1"),
-  /**
-   * A credencial anterior do auth (`Authorization: Bearer`), aceita ate ela sair: o auth tambem assina cada pedido (ADR 0061).
-   */
-  BOX_CONTROLLER_TOKEN: z.string().min(32),
-  /** O JWKS do auth por dentro do cluster, com o qual o controlador confere o pedido assinado. Sem ele so o token anterior vale. */
+  /** O JWKS do auth por dentro do cluster, com o qual o controlador confere o pedido assinado. */
   BOX_CONTROLLER_AUTH_JWKS_URL: HTTP_URL.optional(),
   /**
    * O JWKS do auth pelo endereco **publico** dele, que cada computador le para conferir o token por execucao: um box so alcanca a
-   * internet publica (ADR 0057). Sem ele o box so aceita a credencial anterior.
+   * internet publica (ADR 0057). Sem ele o box nao tem como conferir a credencial e nao sobe.
    */
   AGENT_BOX_AUTH_JWKS_URL: HTTP_URL.optional(),
-  /** O segredo mestre dos boxes: daqui sai o segredo de cada box, gravado so no Secret daquele usuario. */
-  AGENT_BOX_MASTER_SECRET: z.string().min(32),
   /** O namespace dos boxes (o mesmo `AGENT_BOX_NAMESPACE` do worker). */
   AGENT_BOX_NAMESPACE: z.string().regex(DNS_LABEL).default("braid-boxes"),
   /** A imagem do box (`apps/agent-box/Dockerfile`), ex.: `braid-agent-box:<sha>`. */
@@ -51,8 +45,6 @@ const schema = z.object({
 export interface BoxControllerConfig {
   port: number;
   host: string;
-  token: string;
-  masterSecret: string;
   box: BoxSpec;
   /** `BOX_CONTROLLER_AUTH_JWKS_URL`. */
   authJwksUrl?: string;
@@ -101,8 +93,6 @@ export function readConfig(source: Readonly<Record<string, string | undefined>> 
   return {
     port: env.BOX_CONTROLLER_PORT,
     host: env.BOX_CONTROLLER_HOST,
-    token: env.BOX_CONTROLLER_TOKEN,
-    masterSecret: env.AGENT_BOX_MASTER_SECRET,
     box,
     ...(env.BOX_CONTROLLER_AUTH_JWKS_URL ? { authJwksUrl: env.BOX_CONTROLLER_AUTH_JWKS_URL } : {}),
     revision: createHash("sha256").update(JSON.stringify(box)).digest("hex").slice(0, 16),

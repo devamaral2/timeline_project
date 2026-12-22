@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { Server as McpServer } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import type { RunTokenClaims } from "@repo/runtime/run-token";
+import type { AuthRunClaims } from "@repo/runtime/auth-run-token";
 import { verifyScreenToken } from "@repo/runtime/screen-token";
 import { userBoxId } from "@repo/runtime/user-box";
 import type { Box } from "./box/box";
@@ -18,7 +18,7 @@ const MAX_BODY_BYTES = 16 * 1024 * 1024;
 /** O formato da chave que o `apps/mcp` e a API aceitam no `idempotency-key` (a mesma regra). */
 const IDEMPOTENCY_KEY_FORMAT = /^[A-Za-z0-9._:-]{1,128}$/;
 
-/** A credencial (`authKeys`, `tokenSecret`, `ownerUserId`, `now`) e a de `./credential`. */
+/** A credencial (`authKeys`, `ownerUserId`, `now`) e a de `./credential`. */
 export interface AgentBoxOptions extends BoxCredentialOptions {
   host?: string;
   /** 0 escolhe uma porta livre (testes). */
@@ -90,13 +90,13 @@ export function createAgentBox(options: AgentBoxOptions = {}): AgentBox {
   }
 
   /** Quem chama (`./credential`). Responde 401 ou 403 e devolve `undefined` quando nao vale. */
-  async function authenticate(req: IncomingMessage, res: ServerResponse): Promise<RunTokenClaims | undefined> {
+  async function authenticate(req: IncomingMessage, res: ServerResponse): Promise<AuthRunClaims | undefined> {
     const credential = await checkCredential(header(req, "authorization"), options);
     if ("claims" in credential) return credential.claims;
     return void reply(res, credential.status, credential.body);
   }
 
-  async function handleMcp(box: Box, req: IncomingMessage, res: ServerResponse, claims: RunTokenClaims): Promise<void> {
+  async function handleMcp(box: Box, req: IncomingMessage, res: ServerResponse, claims: AuthRunClaims): Promise<void> {
     if (req.method !== "POST") {
       res.setHeader("allow", "POST");
       return reply(res, 405, { error: "method_not_allowed" });

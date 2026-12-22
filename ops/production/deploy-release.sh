@@ -78,11 +78,19 @@ SED_ARGS=()
 for svc in "${SERVICES[@]}"; do SED_ARGS+=(-e "s|braid-$svc:REPLACE_SHA|braid-$svc:${TAG[$svc]}|"); done
 # O dominio da instalacao monta o endereco publico do web (AUTH_WEB_APP_URL), como nos Ingress abaixo.
 sed "${SED_ARGS[@]}" -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
+# A API antiga exige uma chave que o auth novo nao manda mais (#470, ADR 0070): se os dois reiniciassem juntos, todo pedido levaria 401
+# entre o auth assentar e a API assentar. A API nova serve o auth antigo e o novo (ignora a chave), entao o auth fica parado na
+# versao antiga ate a API assentar, e so depois e solto (abaixo). Sem o auth ainda no cluster, o pause nao faz nada.
+# Qualquer saida do script solta o auth: parado ele recusaria `rollout undo` e `rollout restart`.
+trap 'kubectl -n braid rollout resume deployment/auth >/dev/null 2>&1 || true' EXIT
+kubectl -n braid rollout pause deployment/auth 2>/dev/null || true
 kubectl apply -f /opt/braid/k8s/apps.yaml
-# A politica de rede do MCP mudou de nome (so a API e o auth chegam la). O `apply` nao apaga o objeto antigo: sem estas linhas
-# ele ficaria no cluster para sempre. Idempotente: depois da primeira release nao ha mais nada a apagar.
+# As politicas de rede da API e do MCP mudaram de nome (so o auth chega aos dois). O `apply` nao apaga os objetos antigos: sem estas
+# linhas eles ficariam no cluster para sempre. Idempotente: depois da primeira release nao ha mais nada a apagar.
 kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found
 kubectl -n braid delete networkpolicy mcp-from-api-only --ignore-not-found
+kubectl -n braid delete networkpolicy api-from-auth-and-mcp-only --ignore-not-found
+kubectl -n braid delete networkpolicy mcp-from-api-and-auth-only --ignore-not-found
 # Os Ingress tambem vem do checkout: o deploy substitui o dominio e reaplica os tres, sem depender do que estiver na
 # copia manual de /opt/braid/k8s.
 sed "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/ingress.template.yaml > /opt/braid/k8s/ingresses.yaml
@@ -90,6 +98,18 @@ kubectl apply -f /opt/braid/k8s/ingresses.yaml
 # Se um rollout nao assenta, mostra por que antes de falhar: qual container nao
 # ficou pronto, status dos pods, ultimo encerramento de cada um e eventos. Sem `kubectl logs`: o log do
 # Actions e publico e o log da aplicacao pode carregar dados sensiveis.
+# O Secret de cada servico e obrigatorio (#461): sem ele o container nao sobe (`CreateContainerConfigError: secret "x" not found`).
+# O aviso diz qual Secret falta e o comando que o envia, so com nomes. Os outros motivos de espera nao entram aqui.
+missing_secret_hint() {
+  local pod=$1 secret service
+  kubectl -n braid get pod "$pod" -o jsonpath='{range .status.initContainerStatuses[*]}{.name} {.state.waiting.reason} {.state.waiting.message}{"\n"}{end}{range .status.containerStatuses[*]}{.name} {.state.waiting.reason} {.state.waiting.message}{"\n"}{end}' 2>/dev/null \
+    | grep -E ' CreateContainerConfigError ' | grep -oE '(worker|auth)-secrets' | sort -u \
+    | while read -r secret; do
+        service=${secret%-secrets}
+        echo "Falta o Secret ${secret}: no computador do dono, rode 'pnpm secrets:push ${service}' (docs/runbook/troca-segredos-por-servico.md)." >&2
+      done || true
+}
+
 rollout_diagnostics() {
   local app=$1 pod
   echo "::group::Diagnostico do rollout de $app" >&2
@@ -102,41 +122,27 @@ rollout_diagnostics() {
     kubectl -n braid get pod "$pod" -o jsonpath='{range .status.initContainerStatuses[*]}{.name}: ready={.ready} restarts={.restartCount} waiting={.state.waiting.reason} lastExit={.lastState.terminated.exitCode} lastReason={.lastState.terminated.reason}{"\n"}{end}{range .status.containerStatuses[*]}{.name}: ready={.ready} restarts={.restartCount} waiting={.state.waiting.reason} lastExit={.lastState.terminated.exitCode} lastReason={.lastState.terminated.reason}{"\n"}{end}' >&2 || true
     kubectl -n braid get events --field-selector "involvedObject.name=$pod" --sort-by=.lastTimestamp \
       -o custom-columns=TYPE:.type,REASON:.reason,MESSAGE:.message >&2 || true
+    missing_secret_hint "$pod"
   done
   echo "::endgroup::" >&2
 }
 
-for app in api auth web; do
+if ! kubectl -n braid rollout status deployment/api --timeout=300s; then
+  rollout_diagnostics api
+  # Solta o auth mesmo assim: parado, ele ficaria preso na versao antiga numa release que ja falhou.
+  kubectl -n braid rollout resume deployment/auth 2>/dev/null || true
+  exit 1
+fi
+kubectl -n braid rollout resume deployment/auth 2>/dev/null || true
+for app in auth web; do
   if ! kubectl -n braid rollout status "deployment/$app" --timeout=300s; then
     rollout_diagnostics "$app"
     exit 1
   fi
 done
 
-# Virada do auth para SQLite (ADR 0025): o primeiro pod sobe com o arquivo sem usuarios. Enquanto o Postgres antigo
-# existir, os dados de acesso vem dele uma vez (usuarios, papeis, chaves de dispositivo e de assinatura, auditoria) e o
-# auth reinicia. Com usuarios no arquivo, o passo nao faz nada. A senha do Postgres vai pela entrada padrao.
-auth_users() {
-  kubectl -n braid exec deploy/auth -- node -e '
-    const db = new (process.getBuiltinModule("node:sqlite").DatabaseSync)(process.env.AUTH_DATABASE_PATH, { readOnly: true });
-    console.log(db.prepare("SELECT count(*) AS n FROM users").get().n);'
-}
-if kubectl -n braid get svc postgres >/dev/null 2>&1 && [[ "$(auth_users)" == "0" ]]; then
-  OWNER_PW=$(kubectl -n braid get secret postgres-env -o "jsonpath={.data.AUTH_OWNER_PASSWORD}" | base64 -d)
-  printf 'postgres://auth_owner:%s@postgres.braid.svc.cluster.local:5432/braid_auth' "$OWNER_PW" \
-    | kubectl -n braid exec -i deploy/auth -- node apps/auth/dist/db/copy-from-postgres.cli.js --url-from-stdin
-  unset OWNER_PW
-  kubectl -n braid rollout restart deployment/auth
-  if ! kubectl -n braid rollout status deployment/auth --timeout=300s; then
-    rollout_diagnostics auth
-    exit 1
-  fi
-  echo "Auth: dados copiados do Postgres para o SQLite ($(auth_users) usuario(s))."
-fi
-
 # O MCP atende os agentes das pessoas (ADR 0060) e o do app; web, auth e API nao dependem dele. Se nao
-# subir, avisa e segue: nao trava a release das aplicacoes. Causa comum: faltam
-# campos do scope mcp-runtime no Environment do 1Password (docs/runbook/onepassword.md).
+# subir, avisa e segue: nao trava a release das aplicacoes. O MCP nao tem segredo: confira o log do pod.
 MCP_READY=1
 if ! kubectl -n braid rollout status deployment/mcp --timeout=300s; then
   rollout_diagnostics mcp
@@ -216,8 +222,8 @@ else
   echo "::warning title=Token do worker::O worker nao conseguiu um token do auth depois de subir: ${REASON}. Confira a credencial projetada e a porta interna (docs/runbook/deploy-k3s.md)." >&2
 fi
 
-# A API so aceita conexao do auth e do MCP (NetworkPolicy api-from-auth-and-mcp-only). Tenta abrir a porta de dentro de
-# um pod e imprime ABERTA ou FECHADA; se o proprio `exec` falhar nao imprime nenhuma das duas, e isso nao conta como bloqueio.
+# A API so aceita conexao do auth (NetworkPolicy api-from-auth-only). Tenta abrir a porta de dentro de um pod e imprime
+# ABERTA ou FECHADA; se o proprio `exec` falhar nao imprime nenhuma das duas, e isso nao conta como bloqueio.
 api_port_from() {
   kubectl -n braid exec "deploy/$1" -- node -e '
     const socket = require("node:net").connect({ host: "api.braid.svc.cluster.local", port: 3001 });
@@ -235,11 +241,12 @@ expect_api_port() {
     [[ "$state" == "$expected" ]] && return 0
     sleep "${API_PORT_RETRY_DELAY:-3}"
   done
-  echo "Porta da API vista do pod $app: esperado $expected, veio ${state:-nada}. Confira a NetworkPolicy api-from-auth-and-mcp-only." >&2
+  echo "Porta da API vista do pod $app: esperado $expected, veio ${state:-nada}. Confira a NetworkPolicy api-from-auth-only." >&2
   return 1
 }
 expect_api_port auth ABERTA
 expect_api_port web FECHADA
+expect_api_port mcp FECHADA
 
 # Os computadores das pessoas (ADR 0057 e 0064), so depois de o app passar: uma release que falha antes disto os deixa como
 # estavam. Os manifestos saem deste checkout com a tag de cada imagem. O controlador novo sobe com a AGENT_BOX_IMAGE nova, anuncia
@@ -259,11 +266,11 @@ fi
 sed "${SED_ARGS[@]}" -e "s/REPLACE_DOMAIN/$DOMAIN/g" -e "s|except: \[|except: [$NODE_ADDRESSES|" ops/production/box-controller.yaml > /opt/braid/k8s/box-controller.yaml
 
 # Como o MCP, o controlador nao trava a release das aplicacoes: avisa e segue. O aviso traz so NOMES de variavel, tirados da
-# mensagem de termino do container (que o carregador do 1Password e o controlador escrevem), nunca o log nem um valor.
+# mensagem de termino do container (que o controlador escreve), nunca o log nem um valor.
 missing_box_variables() {
   kubectl -n braid get pods -l app=box-controller \
     -o jsonpath='{.items[*].status.containerStatuses[*].lastState.terminated.message} {.items[*].status.containerStatuses[*].state.terminated.message}' 2>/dev/null \
-    | grep -oE '\b(AGENT_BOX|BOX_CONTROLLER|OP)_[A-Z0-9_]+\b' | sort -u | tr '\n' ' ' || true
+    | grep -oE '\b(AGENT_BOX|BOX_CONTROLLER)_[A-Z0-9_]+\b' | sort -u | tr '\n' ' ' || true
 }
 BOX_READY=1
 if ! kubectl apply -f /opt/braid/k8s/box-controller.yaml; then

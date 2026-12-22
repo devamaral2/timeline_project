@@ -5,21 +5,17 @@
  */
 import { isAccessName } from "./access.mjs";
 import { API_COPY, ENVIRONMENTS, READABLE_NAMES } from "./environments.mjs";
-import { scopeKeys } from "./loader.mjs";
-
-const keysOf = (scope) => [...scopeKeys(scope).required, ...scopeKeys(scope).optional];
 
 export const DEV_SERVICES = Object.freeze({
   web: [],
   // A API recebe de worker_dev so a copia que nao e segredo (#489).
-  api: [...keysOf("api-runtime"), ...API_COPY],
-  auth: [...keysOf("auth-runtime"), ...ENVIRONMENTS.auth_dev],
-  // AGENT_LLM_*: o worker as le, e em desenvolvimento elas vem do 1Password, fora do contrato de producao dele.
-  worker: [...keysOf("worker-runtime"), ...ENVIRONMENTS.worker_dev, "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL"],
-  mcp: keysOf("mcp-runtime"),
-  // O box local e de um usuario so: sem AGENT_BOX_LOCAL_OWNER_USER_ID, o dono dele e o MCP_OWNER_USER_ID, que e um id e nao um
-  // segredo; sem os dois ele nao sobe. Do segredo mestre ele deriva o proprio segredo, e o `scripts/dev.mjs` nao o passa adiante.
-  "agent-box": ["AGENT_BOX_MASTER_SECRET", "MCP_OWNER_USER_ID"],
+  api: [...API_COPY],
+  auth: [...ENVIRONMENTS.auth_dev],
+  worker: [...ENVIRONMENTS.worker_dev],
+  // O MCP nao tem segredo proprio: so a configuracao versionada (porta, enderecos).
+  mcp: [],
+  // O box local e de um usuario so e confere o token pelo JWKS do auth, sem segredo combinado: nenhum nome da lista.
+  "agent-box": [],
 });
 
 export function serviceEnv(service, env) {

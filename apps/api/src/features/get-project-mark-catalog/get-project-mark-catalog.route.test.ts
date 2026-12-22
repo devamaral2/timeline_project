@@ -27,7 +27,6 @@ function setup(until?: string) {
   const database = openApiDatabase(":memory:", { memory: true, migrations: migrations.slice(0, last + 1) });
   const app = createFastifyInstance();
   registerApiRoutes(app, [getProjectMarkCatalogRoute(new GetProjectMarkCatalogUseCase(new SqliteProjectMarkCatalogQuery(database)))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });

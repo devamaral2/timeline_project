@@ -104,7 +104,6 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     const apiUrl = `http://127.0.0.1:${apiPort}`;
     const authUrl = `http://127.0.0.1:${authPort}`;
     const webUrl = `http://127.0.0.1:${webPort}`;
-    const sharedKey = randomBytes(32).toString("base64url");
     const vault = throwawayVaultPair();
     const env: NodeJS.ProcessEnv = {
       ...process.env,
@@ -115,7 +114,6 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       AGENTS_DATABASE_PATH: join(dataDir, "agents.sqlite"),
       AUTH_DATABASE_PATH: authDatabasePath,
       AUTH_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
-      AUTH_INTERNAL_SERVICE_KEY: sharedKey,
       AUTH_WEB_APP_URL: webUrl,
       API_SERVICE_URL: apiUrl,
       BACKEND_URL: authUrl,
@@ -131,7 +129,6 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       // Sem a porta interna do auth: a de um `.env.local` e a do `pnpm dev`, que pode estar no ar.
       AUTH_INTERNAL_PORT: "",
       AUTH_INTERNAL_URL: "",
-      OPENROUTER_API_KEY: "e2e-mocked-key",
       // A roteadora e a conferencia do que entra de fora tambem sao simuladas: sem a chave o pedido iria sempre ao agente geral
       // e o conteudo ficaria retido.
       FREE_MODEL_API_KEY: "e2e-mocked-key",
@@ -172,8 +169,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     const auth = start([process.execPath, "--import", preload, resolve(root, "apps/auth/dist/main.js")], env);
     processes.push(auth.child);
     await ready(`${authUrl}/health/ready`, auth);
-    // O `MCP_TOKEN` e o dono dele sao do caminho antigo, que o e2e nao usa: aqui so entra a chave de acesso.
-    const mcp = start([process.execPath, resolve(root, "apps/mcp/dist/main.js")], { ...env, MCP_HOST: "127.0.0.1", MCP_TOKEN: randomBytes(32).toString("base64url"), MCP_OWNER_USER_ID: "e2e-mcp-owner" });
+    // O MCP nao tem segredo proprio: o auth entrega a ele a chave de acesso ou o token por execucao.
+    const mcp = start([process.execPath, resolve(root, "apps/mcp/dist/main.js")], { ...env, MCP_HOST: "127.0.0.1" });
     processes.push(mcp.child);
     await ready(`http://127.0.0.1:${mcpPort}/health`, mcp);
     const worker = start([process.execPath, "--import", preload, resolve(root, "apps/worker/dist/main.js")], {

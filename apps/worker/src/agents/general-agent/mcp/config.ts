@@ -15,7 +15,7 @@ export interface McpServerSpec {
   vaultKey?: VaultKeyName;
   /** A primeira linha dele no prompt do sistema. */
   description: string;
-  /** `false`: as tools entram com o nome que o servidor deu (so o `braid`, as tools do dominio); senao, `mcp__<servidor>__<tool>`. */
+  /** `false`: as tools entram com o nome que o servidor deu (servidores cujas tools sao do dominio); senao, `mcp__<servidor>__<tool>`. */
   prefixTools: boolean;
   /**
    * `readOnly: true` no arquivo: o servidor so le, entao toda tool dele conta como de leitura (replay e codemode), a menos que a
@@ -80,7 +80,7 @@ function hasUserInfo(address: string): boolean {
   return url.username !== "" || url.password !== "";
 }
 
-/** O validador do pi exige uma URL http(s); uma URL que e so `${VAR}` (a do `braid`) nao e uma, entao ele a confere com uma de mentira. */
+/** O validador do pi exige uma URL http(s); uma URL que e so `${VAR}` nao e uma, entao ele a confere com uma de mentira. */
 function withCheckableUrl(raw: unknown): unknown {
   const entry = raw as { url?: unknown } | null;
   if (typeof entry?.url === "string" && entry.url.startsWith("${")) return { ...entry, url: "https://placeholder.invalid/mcp" };

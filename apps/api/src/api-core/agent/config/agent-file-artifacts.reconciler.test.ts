@@ -9,7 +9,7 @@ const skill = (hashChar: string, missing = false, tags: string[] = [], descripti
 });
 const agent: AgentFileEntry = { path: "hermes/agents/revisor.md", kind: "agent", hash: hash("b"), missing: false, tags: [], description: "" };
 
-function setup(owner: string | null = "owner") {
+function parts() {
   const stored: Artifact[] = [];
   const updates: number[] = [];
   const artifacts = {
@@ -25,8 +25,13 @@ function setup(owner: string | null = "owner") {
   const listeners: Array<(entries: AgentFileEntry[]) => void> = [];
   let entries: AgentFileEntry[] = [];
   const files = { entries: () => entries, onReconciled: (listener: (entries: AgentFileEntry[]) => void) => { listeners.push(listener); } };
-  const reconciler = new AgentFileArtifactsReconciler(files, artifacts, () => owner ?? undefined);
-  return { reconciler, stored, updates, listeners, setEntries: (next: AgentFileEntry[]) => { entries = next; } };
+  return { stored, updates, listeners, files, artifacts, setEntries: (next: AgentFileEntry[]) => { entries = next; } };
+}
+
+function setup(owner: string | null = "owner") {
+  const kit = parts();
+  const reconciler = new AgentFileArtifactsReconciler(kit.files, kit.artifacts, () => (owner ? [owner] : []));
+  return { ...kit, reconciler };
 }
 
 describe("AgentFileArtifactsReconciler", () => {
@@ -90,10 +95,21 @@ describe("AgentFileArtifactsReconciler", () => {
     expect(stored).toHaveLength(0);
   });
 
-  it("does nothing without an owner", async () => {
+  it("does nothing while no admin is known", async () => {
     const { reconciler, stored } = setup(null);
     await reconciler.sync([skill("a")]);
     expect(stored).toHaveLength(0);
+  });
+
+  it("gives each admin their own artifacts, once per change", async () => {
+    const admins = ["ana"];
+    const { stored, files, artifacts } = parts();
+    const reconciler = new AgentFileArtifactsReconciler(files, artifacts, () => admins);
+    await reconciler.sync([skill("a")]);
+    admins.push("beto");
+    await reconciler.sync([skill("a")]);
+    await reconciler.sync([skill("a")]);
+    expect(stored.map((artifact) => artifact.userId)).toEqual(["ana", "beto"]);
   });
 
   it("start syncs the current files and follows later reads", async () => {

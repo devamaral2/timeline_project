@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "node:crypto";
+import { createHash } from "node:crypto";
 
 /**
  * O box de cada usuario (ADR 0057): o nome, o endereco e o segredo do box de um usuario saem so do id dele, por funcoes puras
@@ -6,35 +6,16 @@ import { createHash, createHmac } from "node:crypto";
  * chama com o `userId` da execucao (do banco), o controlador com o `userId` que o auth criou.
  *
  * - O **nome** e um hash do id: um id com caracteres estranhos nunca vira outro nome de recurso, outro host ou outro caminho.
- * - O **segredo** do box e derivado do segredo mestre (`AGENT_BOX_MASTER_SECRET`) pelo id. O box guarda so o dele: um box tomado
- *   nao assina token que outro box aceite, nem token do MCP do app (que usa o `AGENT_RUN_TOKEN_SECRET`, outro segredo).
- *
- * Importe por `@repo/runtime/user-box`: sem dependencia, como o `run-token`.
+ * Importe por `@repo/runtime/user-box`: sem dependencia.
  */
 
 /** A porta em que todo box escuta (a mesma do Dockerfile do box). */
 export const USER_BOX_PORT = 3800;
 
-/** O tamanho minimo do segredo mestre, o mesmo do `AGENT_RUN_TOKEN_SECRET`. */
-export const MIN_MASTER_SECRET_LENGTH = 32;
-
-const SECRET_LABEL = "braid-user-box-secret:v1:";
 const NAME_LABEL = "braid-user-box-name:v1:";
 
 function assertUserId(userId: string): void {
   if (typeof userId !== "string" || userId.trim() === "") throw new Error("O box precisa do id do usuario.");
-}
-
-/**
- * O segredo com que o box de `userId` confere o token por execucao (64 caracteres hexadecimais): HMAC-SHA256 do segredo mestre
- * sobre o id. O worker assina com ele; o controlador o grava no Secret do box daquele usuario e em nenhum outro lugar.
- */
-export function deriveUserBoxSecret(masterSecret: string, userId: string): string {
-  if (typeof masterSecret !== "string" || masterSecret.length < MIN_MASTER_SECRET_LENGTH) {
-    throw new Error(`AGENT_BOX_MASTER_SECRET precisa ter pelo menos ${MIN_MASTER_SECRET_LENGTH} caracteres.`);
-  }
-  assertUserId(userId);
-  return createHmac("sha256", masterSecret).update(`${SECRET_LABEL}${userId}`).digest("hex");
 }
 
 /**

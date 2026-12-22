@@ -25,7 +25,6 @@ import { createHttpKeyChecker } from "../../apps/worker/src/domain/vault-key-che
  * e nenhum valor salvo aparece em resposta, log, banco ou erro.
  */
 
-const GATEWAY_KEY = "test-internal-service-key-32-bytes";
 const pair = generateVaultKeyPair(1);
 const keyring = loadVaultKeyring(pair.privateKey);
 
@@ -85,7 +84,7 @@ beforeAll(async () => {
   ]);
   await catalog.database.close();
   api = await createApiTestApp(
-    { API_DATABASE_PATH: ctx.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY, VAULT_PUBLIC_KEY: pair.publicKey },
+    { API_DATABASE_PATH: ctx.path, VAULT_PUBLIC_KEY: pair.publicKey },
     { agentsDatabasePath, logger: console },
   );
   auth = await createTestApp({ API_SERVICE_URL: api.url }, { ensureSigningKey: true });

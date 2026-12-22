@@ -17,9 +17,9 @@
       "types": "./dist/auth-run-token.d.ts",
       "default": "./dist/auth-run-token.js"
     },
-    "./run-token": {
-      "types": "./dist/run-token.d.ts",
-      "default": "./dist/run-token.js"
+    "./local-bind": {
+      "types": "./dist/local-bind.d.ts",
+      "default": "./dist/local-bind.js"
     },
     "./user-box": {
       "types": "./dist/user-box.d.ts",

@@ -66,7 +66,7 @@ describe("a tela do computador sem segredo combinado (ADR 0065)", () => {
     for (const trecho of ["process.env.X", "serverEnv.AUTH", 'from "node:crypto"', "signScreenToken(", "deriveUserBoxSecret("]) {
       expect(SEGREDO_OU_ASSINATURA.test(trecho), trecho).toBe(true);
     }
-    for (const trecho of ["userBoxUrl(userId)", "SCREEN_CREDENTIAL_HEADER", "options.internalServiceKey"]) expect(SEGREDO_OU_ASSINATURA.test(trecho), trecho).toBe(false);
+    for (const trecho of ["userBoxUrl(userId)", "SCREEN_CREDENTIAL_HEADER", "options.boxes"]) expect(SEGREDO_OU_ASSINATURA.test(trecho), trecho).toBe(false);
     expect(SEGREDO_DE_COMPUTADOR.test("AGENT_BOX_MASTER_SECRET")).toBe(true);
     expect(SEGREDO_DE_COMPUTADOR.test("AGENT_BOX_NAMESPACE")).toBe(false);
   });

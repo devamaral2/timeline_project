@@ -538,7 +538,7 @@ describe("Auth HTTP contract baseline", () => {
       expect(upstream.requests).toHaveLength(1);
       const forwarded = upstream.requests[0];
       expect(forwarded).toMatchObject({ method: "GET", path: "/api/tasks?status=open&status=done", body: "" });
-      expect(forwarded?.headers["x-auth-gateway-key"]).toBe("test-internal-service-key-32-bytes");
+      expect(forwarded?.headers["x-auth-gateway-key"]).toBeUndefined();
       expect(forwarded?.headers["x-auth-user-id"]).toBe(user.id);
       expect(forwarded?.headers["x-auth-session-id"]).toEqual(expect.any(String));
       expect(forwarded?.headers["x-auth-permissions"]).toBeUndefined();
@@ -641,7 +641,7 @@ describe("Auth HTTP contract baseline", () => {
       expect(upstream.requests).toHaveLength(1);
       const forwarded = upstream.requests[0];
       expect(forwarded).toMatchObject({ method: "POST", path: "/api/transcription-worker/next", body: "{}" });
-      expect(forwarded?.headers["x-auth-gateway-key"]).toBe("test-internal-service-key-32-bytes");
+      expect(forwarded?.headers["x-auth-gateway-key"]).toBeUndefined();
       expect(forwarded?.headers["x-auth-user-id"]).toBe(user.id);
       expect(forwarded?.headers[DEVICE_PERMISSIONS_HEADER.toLowerCase()]).toBe(TRANSCRIPTION_WORK_PERMISSION);
       expect(forwarded?.headers["x-auth-device-key-id"]).toBe(issued.keyId);

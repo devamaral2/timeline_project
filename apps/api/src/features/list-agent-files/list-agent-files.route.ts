@@ -1,4 +1,4 @@
-import { assertConfigOwner } from "../../api-core/agent/config/agent-config-access";
+import { assertConfigAdmin } from "../../api-core/agent/config/agent-config-access";
 import type { AgentFilesService } from "@repo/agent-files";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 
@@ -14,7 +14,7 @@ export function listAgentFilesRoute(files: Pick<AgentFilesService, "entries">): 
   return {
     ...listAgentFilesOperation,
     handler: ({ actor }) => {
-      assertConfigOwner(actor);
+      assertConfigAdmin(actor);
       return { files: files.entries() };
     },
   };

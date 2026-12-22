@@ -12,7 +12,6 @@ function setup() {
   const list = vi.fn(async () => listed);
   const app = createFastifyInstance();
   registerApiRoutes(app, [listRequestsRoute({ list } as unknown as AgentRequests)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, list };

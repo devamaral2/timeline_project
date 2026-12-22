@@ -94,12 +94,12 @@ describe("bash", () => {
   });
 
   it("o comando nao herda as chaves do box: so um ambiente minimo", async () => {
-    vi.stubEnv("AGENT_BOX_TOKEN_SECRET", "t".repeat(40));
+    vi.stubEnv("OP_SERVICE_ACCOUNT_TOKEN", "t".repeat(40));
     vi.stubEnv("OPENROUTER_API_KEY", "sk-segredo");
     try {
       const text = await ws.call("bash", { command: "env" });
 
-      expect(text).not.toContain("AGENT_BOX_TOKEN_SECRET");
+      expect(text).not.toContain("OP_SERVICE_ACCOUNT_TOKEN");
       expect(text).not.toContain("sk-segredo");
       expect(text).toContain("PATH=");
     } finally {

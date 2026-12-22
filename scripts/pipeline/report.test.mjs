@@ -243,7 +243,7 @@ test("na falta do ambiente, o 1Password entrega o par pelo escopo pipeline-runti
   let asked;
   const target = await resolveReportTarget({
     linkedWorktree: false,
-    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: () => assert.fail("nao devia avisar"),
     loadEnvironment: async (source) => {
       asked = source;
@@ -254,10 +254,22 @@ test("na falta do ambiente, o 1Password entrega o par pelo escopo pipeline-runti
   assert.deepEqual(target, { url: "https://auth.example.test", key: KEY, secrets: [KEY] });
 });
 
-test("os valores de segredo que o 1Password carregou (e so os do escopo) viram segredos a esconder no log", async () => {
+test("o par antigo do 1Password nao liga o relato: sem o par do pipeline, o deploy segue sem ele e o aviso diz o par a definir (#461)", async () => {
+  const warnings = [];
   const target = await resolveReportTarget({
     linkedWorktree: false,
     env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    warn: (message) => warnings.push(message),
+    loadEnvironment: async () => assert.fail("nao devia chamar o 1Password"),
+  });
+  assert.equal(target, null);
+  assert.match(warnings.join("\n"), /PIPELINE_OP_SERVICE_ACCOUNT_TOKEN, PIPELINE_OP_ENVIRONMENT_ID/);
+});
+
+test("os valores de segredo que o 1Password carregou (e so os do escopo) viram segredos a esconder no log", async () => {
+  const target = await resolveReportTarget({
+    linkedWorktree: false,
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: () => assert.fail("nao devia avisar"),
     loadEnvironment: async () => ({
       env: {
@@ -277,7 +289,7 @@ test("1Password fora do ar desliga o relato com aviso e sem derrubar", async () 
   const warnings = [];
   const target = await resolveReportTarget({
     linkedWorktree: false,
-    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: (message) => warnings.push(message),
     loadEnvironment: async () => {
       throw new Error("[1Password] caiu");
@@ -293,7 +305,7 @@ test("clone sem dependencias instaladas: o aviso diz para instalar e que o relat
   const missing = Object.assign(new Error("Cannot find package '@1password/sdk' imported from /clone/scripts/onepassword/loader.mjs"), { code: "ERR_MODULE_NOT_FOUND" });
   const target = await resolveReportTarget({
     linkedWorktree: false,
-    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: (message) => warnings.push(message),
     loadEnvironment: async () => {
       throw missing;
@@ -308,7 +320,7 @@ test("clone sem dependencias instaladas: o aviso diz para instalar e que o relat
   let loads = 0;
   const direct = await resolveReportTarget({
     linkedWorktree: false,
-    env: { DEPLOY_REPORT_API_URL: "https://auth.example.test", DEPLOY_REPORT_DEVICE_KEY: KEY, OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    env: { DEPLOY_REPORT_API_URL: "https://auth.example.test", DEPLOY_REPORT_DEVICE_KEY: KEY, PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     loadEnvironment: async () => {
       loads++;
       throw missing;
@@ -324,7 +336,7 @@ test("1Password que nao responde estoura o prazo duro e desliga o relato", async
   const started = Date.now();
   const target = await resolveReportTarget({
     linkedWorktree: false,
-    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: (message) => warnings.push(message),
     loadEnvironment: () => new Promise(() => {}),
     deadlineMs: 40,
@@ -343,7 +355,7 @@ test("o 1Password sem o par no Environment avisa uma vez", async () => {
   const warnings = [];
   const target = await resolveReportTarget({
     linkedWorktree: false,
-    env: { OP_SERVICE_ACCOUNT_TOKEN: "ops_token", OP_ENVIRONMENT_ID: "env" },
+    env: { PIPELINE_OP_SERVICE_ACCOUNT_TOKEN: "ops_token", PIPELINE_OP_ENVIRONMENT_ID: "env" },
     warn: (message) => warnings.push(message),
     loadEnvironment: async () => ({ env: {} }),
   });

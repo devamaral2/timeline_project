@@ -8,9 +8,9 @@ date: 2026-12-20
 ## Contexto
 
 A ADR 0050 pôs o laço do agente no worker e deixou no box só as ferramentas que precisam de isolamento (arquivos, shell e
-navegador). Mas havia **um box para todos**: uma pasta por projeto, o mesmo `AGENT_RUN_TOKEN_SECRET` do worker e do MCP do app, e o
+navegador). Mas havia **um box para todos**: uma pasta por projeto, um mesmo segredo de execução compartilhado com o worker e o MCP do app, e o
 token do 1Password dentro do container. A auditoria da PR 419 apontou o que isso permite: o `bash` de um coder lê o token do
-1Password e o segredo que o MCP do app aceita, uma execução alcança os projetos das outras, e nada prende um box a um usuário.
+1Password e o segredo que o MCP do app aceitava, uma execução alcança os projetos das outras, e nada prende um box a um usuário.
 
 A comparação com Hermes Agent, OpenClaw e n8n mostrou o mesmo desenho nos três: o laço e as chaves fora do sandbox, um sandbox por
 usuário, e o sandbox tratado como não confiável.
@@ -23,15 +23,13 @@ vem da internet, sem permissão nenhuma, respondendo só sim ou não para prompt
 
 ## Decisão
 
-1. **Um box por usuário.** Nome, endereço e segredo do box saem do id do usuário por funções puras (`@repo/runtime/user-box`): o
-   nome é um hash do id (`box-<24 hex>`), o endereço é o Service com esse nome no namespace `braid-boxes`, e o segredo é
-   `HMAC(AGENT_BOX_MASTER_SECRET, id)`. O worker chama com o `userId` da execução, que vem do banco. **Alterado pela ADR 0061**: o
-   token da chamada é assinado pelo auth, e o segredo derivado é a credencial anterior.
-2. **O box confere o dono.** O box recebe só o próprio segredo e o id do dono (`AGENT_BOX_TOKEN_SECRET`,
-   `AGENT_BOX_OWNER_USER_ID`). Um token de outro usuário não fecha a assinatura; um que fechasse com outro `userId` é `403`. O segredo
-   mestre fica no worker e no controlador; o `AGENT_RUN_TOKEN_SECRET` (do MCP do app) nunca chega a um box, e o worker recusa subir
-   com os dois iguais. O box não carrega o 1Password. **Alterado pela ADR 0061**: o box confere a assinatura do auth, o destino
-   `computer`, o papel `coder` e o dono.
+1. **Um box por usuário.** Nome e endereço do box saem do id do usuário por funções puras (`@repo/runtime/user-box`): o
+   nome é um hash do id (`box-<24 hex>`), e o endereço é o Service com esse nome no namespace `braid-boxes`. O worker chama com o `userId` da execução, que vem do banco. **Alterado pela ADR 0061 e 0070**: o
+   token da chamada é assinado pelo auth; o segredo por usuário derivado de um segredo mestre saiu.
+2. **O box confere o dono.** O box recebe só o id do dono (`AGENT_BOX_OWNER_USER_ID`) e o endereço das chaves públicas do auth
+   (`AGENT_BOX_AUTH_JWKS_URL`): não guarda segredo. Um token de outro usuário é `403`. O box não carrega o 1Password. **Alterado
+   pela ADR 0061 e 0070**: o box confere a assinatura do auth, o destino `computer`, o papel `coder` e o dono; o segredo por box e o
+   segredo mestre saíram.
 3. **O box nasce com o usuário.** Um gatilho no banco do auth grava um pedido de box na mesma transação de todo `INSERT INTO users`,
    e os usuários que já existem ganham um na migração. O auth entrega os pedidos ao `apps/box-controller`, e o que falha volta. O
    controlador aplica, por server-side apply, o Secret, o volume, o Deployment e o Service daquele usuário. Aplicar de novo não muda
@@ -42,7 +40,7 @@ vem da internet, sem permissão nenhuma, respondendo só sim ou não para prompt
    (`test/arquitetura/agente-sem-maos-no-worker.test.ts`); arquivos, shell e navegador vão ao box do usuário.
 6. **Modo local.** O mesmo servidor do box roda no computador do dono (`AGENT_BOX_MODE=local`) com acesso completo: o diretório de
    trabalho é a pasta escolhida (padrão: a pessoal), caminhos absolutos valem na máquina toda, e o estado do box fica fora dos arquivos
-   do dono. Continua preso a um dono e a um segredo. O worker usa o box local quando `AGENT_LOCAL_BOX_URL` existe. Em `pnpm dev` é
+   do dono. Continua preso a um dono. O worker usa o box local quando `AGENT_LOCAL_BOX_URL` existe. Em `pnpm dev` é
    o que sobe.
 7. **Pausa e reconciliação.** O pedido leva o estado: `running`, ou `paused` quando o usuário está suspenso ou desativado (o
    Deployment fica com `replicas: 0`, e o volume fica). Mudar o status do usuário reabre o pedido dele no mesmo gatilho. Toda vez que

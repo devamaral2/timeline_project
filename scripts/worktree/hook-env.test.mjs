@@ -1,4 +1,4 @@
-// Os pares de acesso que os hooks de worktree tiram do arquivo da sessao grafica (#457): o antigo e um por servico.
+// Os pares de acesso que os hooks de worktree tiram do arquivo da sessao grafica (#457): um por servico; o antigo nao vale mais (#461).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -28,13 +28,16 @@ function load(fileLines, environment = {}) {
   }
 }
 
-test("so o par antigo no arquivo continua bastando", () => {
-  const { status, exported } = load(["OP_SERVICE_ACCOUNT_TOKEN=a", "OP_ENVIRONMENT_ID=b"]);
-  assert.equal(status, 0);
-  assert.deepEqual(exported, { OP_SERVICE_ACCOUNT_TOKEN: "a", OP_ENVIRONMENT_ID: "b" });
+test("so o par antigo no arquivo nao basta, nao e exportado e a mensagem aponta os pares novos", () => {
+  const { status, exported, stderr } = load(["OP_SERVICE_ACCOUNT_TOKEN=valor-antigo", "OP_ENVIRONMENT_ID=b"]);
+  assert.notEqual(status, 0);
+  assert.deepEqual(exported, {});
+  assert.match(stderr, /AUTH_OP_SERVICE_ACCOUNT_TOKEN/);
+  assert.match(stderr, /par sem prefixo, do Environment antigo, nao vale mais/);
+  assert.doesNotMatch(stderr, /valor-antigo/);
 });
 
-test("os pares por servico do arquivo vao junto, com qualquer prefixo, e nada mais", () => {
+test("os pares por servico do arquivo vao junto, com qualquer prefixo, e nada mais (nem o par antigo)", () => {
   const { status, exported, stdout, stderr } = load([
     "export OP_SERVICE_ACCOUNT_TOKEN=a", "OP_ENVIRONMENT_ID=b",
     "export AUTH_OP_SERVICE_ACCOUNT_TOKEN=c", "AUTH_OP_ENVIRONMENT_ID=d",
@@ -43,26 +46,32 @@ test("os pares por servico do arquivo vao junto, com qualquer prefixo, e nada ma
     "OUTRO_SEGREDO=nao-sai",
   ]);
   assert.equal(status, 0, stderr);
-  assert.equal(Object.keys(exported).length, 8);
+  assert.equal(Object.keys(exported).length, 6);
   assert.equal(exported.AUTH_OP_ENVIRONMENT_ID, "d");
+  assert.equal(exported.OP_ENVIRONMENT_ID, undefined);
   assert.doesNotMatch(stdout, /nao-sai/);
 });
 
-test("so os pares novos tambem bastam: o carregador diz depois o que ainda falta", () => {
+test("so o par do auth tambem basta: o carregador diz depois o que ainda falta", () => {
   const { status, exported } = load(["AUTH_OP_SERVICE_ACCOUNT_TOKEN=c", "AUTH_OP_ENVIRONMENT_ID=d"]);
   assert.equal(status, 0);
   assert.deepEqual(exported, { AUTH_OP_SERVICE_ACCOUNT_TOKEN: "c", AUTH_OP_ENVIRONMENT_ID: "d" });
 });
 
+test("so o par do worker nao basta: a preparacao precisa do auth_dev", () => {
+  const { status, stderr } = load(["WORKER_OP_SERVICE_ACCOUNT_TOKEN=c", "WORKER_OP_ENVIRONMENT_ID=d"]);
+  assert.notEqual(status, 0);
+  assert.match(stderr, /par de acesso de auth_dev/);
+});
+
 test("o que ja esta no ambiente vence o arquivo", () => {
-  const { exported } = load(["OP_SERVICE_ACCOUNT_TOKEN=a", "OP_ENVIRONMENT_ID=b"], { OP_ENVIRONMENT_ID: "do-ambiente" });
-  assert.equal(exported.OP_ENVIRONMENT_ID, "do-ambiente");
+  const { exported } = load(["AUTH_OP_SERVICE_ACCOUNT_TOKEN=a", "AUTH_OP_ENVIRONMENT_ID=b"], { AUTH_OP_ENVIRONMENT_ID: "do-ambiente" });
+  assert.equal(exported.AUTH_OP_ENVIRONMENT_ID, "do-ambiente");
 });
 
 test("sem nenhum par completo a preparacao para, dizendo os nomes e nenhum valor", () => {
   const { status, stderr } = load(["AUTH_OP_SERVICE_ACCOUNT_TOKEN=valor-secreto"]);
   assert.notEqual(status, 0);
-  assert.match(stderr, /OP_SERVICE_ACCOUNT_TOKEN/);
-  assert.match(stderr, /OP_ENVIRONMENT_ID/);
+  assert.match(stderr, /AUTH_OP_ENVIRONMENT_ID/);
   assert.doesNotMatch(stderr, /valor-secreto/);
 });

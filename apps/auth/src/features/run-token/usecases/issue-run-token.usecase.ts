@@ -1,5 +1,5 @@
 import type { RunTokenDestination } from "@repo/runtime/auth-run-token";
-import type { RunTokenRole } from "@repo/runtime/run-token";
+import type { RunTokenRole } from "@repo/runtime/auth-run-token";
 import { lockActiveSigningKey } from "../../../auth-core/security/postgres-signing-key.repository";
 import type { SigningKeyService } from "../../../auth-core/security/signing-key.service";
 import type { Clock } from "../../../common/clock";

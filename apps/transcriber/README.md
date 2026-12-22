@@ -150,7 +150,7 @@ os dele ([runbook](../../docs/runbook/pipeline-local.md#relato-do-deploy-ao-brai
    `pnpm worktree:transcriber-key` (seção "Destinos").
 
    ```bash
-   kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js issue --email SEU_EMAIL --label "transcritor" --permission transcription:work
+   kubectl -n braid exec deploy/auth -- node apps/auth/dist/cli/device-key.cli.js issue --email SEU_EMAIL --label "transcritor" --permission transcription:work
    ```
 
    A saída traz `key=bdk_…` uma única vez, e um `keyId`, que não é segredo: anote-o para revogar. A chave só vale em
@@ -181,16 +181,14 @@ os dele ([runbook](../../docs/runbook/pipeline-local.md#relato-do-deploy-ao-brai
    do valor.
 
 O serviço lê o Environment pelo carregador do projeto, no escopo `transcriber-runtime`
-(`scripts/onepassword/loader.mjs`), sem escrever a chave em arquivo. Enquanto `TRANSCRIBER_OP_…` não existir, ele aceita
-o par antigo (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`), e o log avisa que ainda usa o Environment antigo.
-Quem está trocando o caminho antigo pelo novo segue a ordem do
-[roteiro da troca](../../docs/runbook/troca-segredos-por-servico.md) (passo 4).
+(`scripts/onepassword/loader.mjs`), sem escrever a chave em arquivo. Sem `TRANSCRIBER_OP_…` ele
+não lê o Environment: o par sem prefixo (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`), do Environment único antigo, não vale mais.
 Quando falta uma variável, o aviso diz o nome dela e o Environment. Sem resposta do 1Password ele tenta três vezes, sobe
 sem a chave e atende só as worktrees; depois de corrigir, `systemctl --user restart braid-transcriber`.
 
 **Revogar.** Cada um sozinho, sem parar o pipeline:
 
-- **a chave**, na VPS: `kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js revoke --id <keyId>`.
+- **a chave**, na VPS: `kubectl -n braid exec deploy/auth -- node apps/auth/dist/cli/device-key.cli.js revoke --id <keyId>`.
   Vale no pedido seguinte;
 - **o acesso ao 1Password**: apague (ou troque o token d)a Service Account de `transcriber_prod`. Vale na próxima vez
   que o serviço subir; a chave que ele já leu continua valendo até ser revogada.

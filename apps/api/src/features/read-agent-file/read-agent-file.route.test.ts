@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { AgentFileNotFoundError, type AgentFilesService } from "@repo/agent-files";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
@@ -9,6 +9,8 @@ const OWNER = "owner-1";
 const PATH = "hermes/skills/a/SKILL.md";
 
 const headers = (userId: string) => ({ "x-auth-gateway-key": KEY, "x-auth-user-id": userId });
+// O papel (#461) vem do auth, so numa sessao: `x-auth-credential: session` e `x-auth-admin: true`.
+const adminHeaders = (userId: string) => ({ ...headers(userId), "x-auth-credential": "session", "x-auth-admin": "true" });
 
 async function setup() {
   const read = vi.fn((path: string) => {
@@ -17,20 +19,16 @@ async function setup() {
   });
   const app = createFastifyInstance();
   registerApiRoutes(app, [readAgentFileRoute({ read } as unknown as Pick<AgentFilesService, "read">)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, read };
 }
 
-afterEach(() => vi.unstubAllEnvs());
-
 describe("GET /api/ai/config/file", () => {
-  test("o dono le o texto do arquivo pelo caminho da listagem", async () => {
-    vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
+  test("quem administra le o texto do arquivo pelo caminho da listagem", async () => {
     const { app, read } = await setup();
 
-    const response = await app.inject({ method: "GET", url: `/api/ai/config/file?path=${PATH}`, headers: headers(OWNER) });
+    const response = await app.inject({ method: "GET", url: `/api/ai/config/file?path=${PATH}`, headers: adminHeaders(OWNER) });
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ path: PATH, text: "# a" });
@@ -39,10 +37,9 @@ describe("GET /api/ai/config/file", () => {
   });
 
   test("um arquivo que nao existe e 404 com a mensagem do servico", async () => {
-    vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
     const { app } = await setup();
 
-    const response = await app.inject({ method: "GET", url: "/api/ai/config/file?path=hermes/skills/b/SKILL.md", headers: headers(OWNER) });
+    const response = await app.inject({ method: "GET", url: "/api/ai/config/file?path=hermes/skills/b/SKILL.md", headers: adminHeaders(OWNER) });
 
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({ error: "Arquivo ou backup não encontrado: hermes/skills/b/SKILL.md" });
@@ -50,19 +47,17 @@ describe("GET /api/ai/config/file", () => {
   });
 
   test("caminho ausente, vazio ou repetido e 400", async () => {
-    vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
     const { app, read } = await setup();
 
     for (const url of ["/api/ai/config/file", `/api/ai/config/file?path=${PATH}&path=${PATH}`]) {
-      const response = await app.inject({ method: "GET", url, headers: headers(OWNER) });
+      const response = await app.inject({ method: "GET", url, headers: adminHeaders(OWNER) });
       expect(response.statusCode, url).toBe(400);
     }
     expect(read).not.toHaveBeenCalled();
     await app.close();
   });
 
-  test("quem nao e o dono recebe 403 sem o servico ser chamado", async () => {
-    vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", OWNER);
+  test("quem nao administra recebe 403 sem o servico ser chamado", async () => {
     const { app, read } = await setup();
 
     const response = await app.inject({ method: "GET", url: `/api/ai/config/file?path=${PATH}`, headers: headers("someone-else") });

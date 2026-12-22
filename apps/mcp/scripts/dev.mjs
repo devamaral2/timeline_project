@@ -1,12 +1,9 @@
-// `dev` do MCP dentro do `pnpm dev` (turbo). O ambiente ja vem filtrado para ele (`scripts/onepassword/service.mjs mcp`), so
-// com o que o escopo `mcp-runtime` pede: o MCP nao le o 1Password de novo nem recebe um par de acesso.
-//
-// Se o escopo estiver incompleto o MCP nao sobe, mas este processo sai com 0
-// para o turbo nao derrubar web, API e auth por causa de um servico opcional.
+// `dev` do MCP dentro do `pnpm dev` (turbo). O MCP nao guarda segredo: so ouve na propria maquina e fala com o auth
+// (`AUTH_SERVICE_URL`), que valida a credencial (#470). Se ele nao subir, este processo sai com 0 para o turbo nao derrubar
+// web, API e auth por causa de um servico opcional.
 import { spawn } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { scopeKeys } from "../../../scripts/onepassword/loader.mjs";
 
 const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -20,21 +17,13 @@ if (!(port >= 3900 && port <= 3999)) {
   process.exit(0);
 }
 
-const missing = scopeKeys("mcp-runtime").required.filter((name) => !process.env[name]);
-if (missing.length > 0) {
-  console.warn(
-    `[mcp] nao iniciou: falta ${missing.join(", ")}; web, API e auth seguem. Veja o \`pnpm secrets:check\` (docs/runbook/onepassword.md).`,
-  );
-  process.exit(0);
-}
-
 const child = spawn("tsx", ["watch", "src/main.ts"], {
   cwd: appDir,
   stdio: "inherit",
   env: {
     ...process.env,
-    // Escuta em todas as interfaces, como sempre (o Bearer protege). Nenhum container precisa mais alcancar o host: pode virar loopback.
-    MCP_HOST: process.env.MCP_HOST ?? "0.0.0.0",
+    // So a maquina alcanca o MCP: o auth o chama por 127.0.0.1 (#470).
+    MCP_HOST: process.env.MCP_HOST ?? "127.0.0.1",
   },
 });
 

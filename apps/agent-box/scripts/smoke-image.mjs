@@ -12,7 +12,7 @@
 //
 // O volume da pessoa e uma pasta temporaria do host montada em /workspace, apagada no fim (o script nao cria volume do Docker).
 import { execFileSync } from "node:child_process";
-import { generateKeyPairSync, randomBytes, randomUUID, sign } from "node:crypto";
+import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { chmodSync, mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -25,7 +25,6 @@ const require = createRequire(import.meta.url);
 const { userBoxId } = require("../../../packages/runtime/dist/user-box.js");
 
 const image = process.argv[2] ?? "braid-agent-box:dev";
-const secret = randomBytes(32).toString("hex");
 const owner = "smoke";
 // O auth de mentira: a chave com que os tokens sao assinados e o JWKS dela, que o box busca dentro do conteiner.
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
@@ -147,7 +146,6 @@ async function start(suffix) {
     "--memory", "3g", "--cpus", "2",
     "-e", "AGENT_BOX_MODE=container",
     "-e", `AGENT_BOX_OWNER_USER_ID=${owner}`,
-    "-e", `AGENT_BOX_TOKEN_SECRET=${secret}`,
     "-e", `AGENT_BOX_AUTH_JWKS_URL=http://127.0.0.1:${JWKS_PORT}/.well-known/jwks.json`,
     "-p", "127.0.0.1::3800",
     image,
@@ -543,7 +541,7 @@ try {
   const mains = [xvfbPid(), pidsOf(/^(\/usr\/bin\/)?openbox/)[0], pidsOf(/chrome_crashpad_handler/)[0]].map((pid) => screen.find((entry) => entry.pid === pid));
   check(mains.every((entry) => entry?.env.includes("DISPLAY=:99")), "o ambiente do Xvfb, do openbox e do Chromium foi lido");
   check(screen.some((entry) => /agent-desktop/.test(entry.cmd) && entry.env.includes("DBUS_SESSION_BUS_ADDRESS")), "o ambiente do agent-desktop foi lido");
-  check(screen.every((entry) => ![secret, "AGENT_BOX_TOKEN_SECRET"].some((value) => entry.env.includes(value))), `os ${screen.length} processos da tela nao tem o segredo do box no ambiente`);
+  check(screen.every((entry) => !/AGENT_BOX_AUTH_JWKS_URL|AGENT_BOX_OWNER_USER_ID|OP_SERVICE_ACCOUNT_TOKEN/.test(entry.env)), `os ${screen.length} processos da tela nao tem o ambiente do box no processo`);
   check(exposedPorts().join() === "tcp:3800", `depois do uso, so a porta do box atende fora do loopback (${exposedPorts().join(", ")})`);
 
   // O conteiner e trocado, o volume fica.

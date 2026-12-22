@@ -5,16 +5,16 @@
 # namespace dos computadores e, com ele, os arquivos de todo mundo. Roteiro e conferencia: docs/runbook/agent-box.md.
 #
 # Como as pecas se ligam:
-# - O auth assina cada pedido ao controlador e o token por execucao que o box aceita (ADR 0061). As credenciais anteriores
-#   (BOX_CONTROLLER_TOKEN e o segredo derivado de cada box) seguem valendo ate sairem.
+# - O auth assina cada pedido ao controlador e o token por execucao e a credencial da tela que o box aceita (ADR 0061). O
+#   controlador e o box nao tem segredo combinado nem segredo proprio.
 # - O auth grava um pedido de box na mesma transacao em que cria o usuario (migracao 0003) e guarda o estado do computador de cada um
 #   (migracao 0004): quem acorda, quem dorme, quem sai, e o maximo de ligados ao mesmo tempo (AGENT_BOX_MAX_AWAKE, no manifesto do
-#   auth). Ele pede ao controlador (BOX_CONTROLLER_URL, BOX_CONTROLLER_TOKEN); so o pod do auth chega la.
-# - O controlador (namespace braid, onde esta o onepassword-loader) aplica no namespace braid-boxes o Secret, o volume, o Deployment
+#   auth). Ele pede ao controlador (BOX_CONTROLLER_URL) com o pedido assinado; so o pod do auth chega la.
+# - O controlador (namespace braid, sem segredo proprio) aplica no namespace braid-boxes o Secret, o volume, o Deployment
 #   e o Service do box daquele usuario (apps/box-controller/src/manifests.ts). A conta de servico dele so le, cria, atualiza e apaga
 #   esses quatro tipos, um por vez e pelo nome, e so no braid-boxes: nao lista, nao observa e nao le Secret de outro namespace.
-# - O worker (pod da API) acha o box do usuario da execucao pelo nome derivado do id dele (AGENT_BOX_NAMESPACE=braid-boxes) e
-#   assina o token do coder com o segredo daquele box. O box confere a assinatura e o dono.
+# - O worker (pod da API) obtem o endereco do box do usuario da execucao pelo auth (AGENT_BOX_NAMESPACE=braid-boxes) e pede a
+#   ele o token do coder, que o auth assina. O box confere a assinatura, o dono e o papel.
 # - A rede: so o pod da API chega aos boxes, na porta 3800; um box nao chega a outro box, ao controlador, a API, ao MCP, ao auth nem
 #   ao Kubernetes (so a internet publica e o DNS). As imagens: braid-box-controller:<sha> e braid-agent-box:<sha>, importadas no k3s
 #   como as outras (`k3s ctr images import`).
@@ -105,9 +105,6 @@ spec:
             # endereco publico, porque um box so alcanca a internet publica. O release troca REPLACE_DOMAIN, como nos Ingress.
             - {name: BOX_CONTROLLER_AUTH_JWKS_URL, value: http://auth.braid.svc.cluster.local:3002/.well-known/jwks.json}
             - {name: AGENT_BOX_AUTH_JWKS_URL, value: https://auth.REPLACE_DOMAIN/.well-known/jwks.json}
-          # AGENT_BOX_MASTER_SECRET e BOX_CONTROLLER_TOKEN vem do 1Password (scope box-controller-runtime, da imagem).
-          envFrom:
-            - secretRef: {name: onepassword-loader}
           ports:
             - {containerPort: 3810}
           readinessProbe:

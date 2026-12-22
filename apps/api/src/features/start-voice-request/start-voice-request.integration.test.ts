@@ -9,7 +9,7 @@ let kit: StandaloneCreationKit;
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [startVoiceRequestRoute(kit.starts)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [startVoiceRequestRoute(kit.starts)], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 

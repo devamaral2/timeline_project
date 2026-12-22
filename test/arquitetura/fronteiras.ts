@@ -110,7 +110,7 @@ const REGRAS: readonly Regra[] = [
   { area: "packages/agents", areas: ["packages/contracts", "apps/api", "apps/worker", "apps/agent-box"] },
   // O box do coder (ADR 0050) so executa ferramentas e nao guarda nada do produto: nada de `@repo/agents` (nem o `agents.db`, nem
   // o runtime com o pi), nem do dominio, nem do SQLite, nem do pi, e nenhum outro app (o MCP do app e o worker sao quem o chama
-  // ou o acompanha, nao quem ele importa). O token por execucao vem de `@repo/runtime/run-token`, que nao e nada disso.
+  // ou o acompanha, nao quem ele importa). O token por execucao vem de `@repo/runtime/auth-run-token`, que nao e nada disso.
   {
     area: "apps/agent-box",
     areas: ["packages/agents", "packages/domain", "packages/sqlite", "apps/api", "apps/worker", "apps/mcp", "apps/auth", "apps/web"],

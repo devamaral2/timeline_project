@@ -1,35 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { signRunToken, verifyRunToken } from "./run-token";
-import { deriveUserBoxSecret, userBoxId, userBoxUrl } from "./user-box";
-
-const MASTER = "m".repeat(40);
-
-describe("deriveUserBoxSecret", () => {
-  test("cada usuario tem o proprio segredo, estavel, e nenhum e o segredo mestre", () => {
-    const a = deriveUserBoxSecret(MASTER, "user-a");
-    const b = deriveUserBoxSecret(MASTER, "user-b");
-    expect(a).toMatch(/^[0-9a-f]{64}$/);
-    expect(a).toBe(deriveUserBoxSecret(MASTER, "user-a"));
-    expect(a).not.toBe(b);
-    expect(a).not.toContain(MASTER);
-  });
-
-  test("outro segredo mestre da outro segredo para o mesmo usuario", () => {
-    expect(deriveUserBoxSecret(MASTER, "user-a")).not.toBe(deriveUserBoxSecret("n".repeat(40), "user-a"));
-  });
-
-  test("um token assinado para o box de A nao vale no box de B", () => {
-    const token = signRunToken({ secret: deriveUserBoxSecret(MASTER, "user-a"), userId: "user-a", runId: "r-1", projectId: "p-1", role: "coder" });
-    expect(verifyRunToken(token, deriveUserBoxSecret(MASTER, "user-a"))?.userId).toBe("user-a");
-    expect(verifyRunToken(token, deriveUserBoxSecret(MASTER, "user-b"))).toBeUndefined();
-  });
-
-  test("recusa segredo mestre curto e usuario vazio", () => {
-    expect(() => deriveUserBoxSecret("curto", "user-a")).toThrow(/32/);
-    expect(() => deriveUserBoxSecret(MASTER, "")).toThrow();
-    expect(() => deriveUserBoxSecret(MASTER, "   ")).toThrow();
-  });
-});
+import { userBoxId, userBoxUrl } from "./user-box";
 
 describe("userBoxId e userBoxUrl", () => {
   test("o nome e um rotulo DNS que so depende do id, diferente para cada usuario", () => {

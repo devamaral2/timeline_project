@@ -53,7 +53,7 @@ tem de sair. Ela também pede que o lugar onde os computadores rodam possa mudar
   seguinte (#442); até lá um `coder` da nuvem encontra o computador dormindo e roda como `researcher`.
 - O máximo vale para o que passa pelo auth. Um computador ligado por fora (um `kubectl scale`) é contado na próxima vez que o auth
   subir, e pode deixar o total acima do máximo até alguém pausar.
-- As credenciais continuam as de hoje (`BOX_CONTROLLER_TOKEN`, `AGENT_BOX_MASTER_SECRET`); trocá-las é da #431.
+- As credenciais deste contrato são as que o auth assina: o pedido ao controlador (`@repo/runtime/auth-box-request`) e o token por execução do box. Os segredos combinados à mão saíram na [ADR 0070](./0070-saem-os-segredos-combinados.md).
 
 ## Uso e sono (ticket #442)
 

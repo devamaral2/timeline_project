@@ -205,26 +205,36 @@ test("a entrada do consumo soma o cache lido e gravado, como no ramo do pi", asy
 });
 
 describe("a agenda (MCP)", () => {
-  test("com a URL, o token e o dono, o Claude Code ve a agenda pelo MCP e o prompt diz que ela existe", async () => {
+  test("com o emissor do auth, o Claude Code ve a agenda por um repasse local com o token da execucao", async () => {
     const claude = fakeClaude(async () => reply("ok"));
     const { ctx } = await turn("oi");
+    const leased: unknown[] = [];
+    const provider = createClaudeCodeProviderTurn({
+      env: () => ({ ...ENV, AUTH_INTERNAL_URL: "http://auth-internal:3700", AUTH_SERVICE_URL: "http://auth.test:3002" }),
+      now: () => new Date("2026-12-12T15:00:00.000Z"),
+      createIssuer: () => ({
+        lease: (request) => {
+          leased.push(request);
+          const refused = new AbortController();
+          return { token: async () => "token-da-execucao", refused: refused.signal, close: () => refused.abort() };
+        },
+      }),
+      createAgent: (config) => {
+        claude.configs.push(config);
+        return { owner: config.owner, chat: claude.chat } satisfies ClaudeCodeChat;
+      },
+    });
 
-    await claude.provider({ ...ENV, MCP_URL: "http://mcp.local/mcp", MCP_TOKEN: "t".repeat(32) }).run(ctx, REQUEST("oi"));
+    await provider.run(ctx, REQUEST("oi"));
 
-    expect(claude.configs[0]).toMatchObject({ owner: OWNER, agenda: { url: "http://mcp.local/mcp", token: "t".repeat(32) } });
+    expect(leased).toEqual([{ userId: OWNER, runId: ctx.run.id, projectId: null, role: "organizador", destination: "app-mcp" }]);
+    expect(claude.configs[0]?.agenda?.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/);
+    expect(claude.configs[0]?.agenda?.token).toBeTruthy();
+    expect(claude.configs[0]?.agenda?.token).not.toBe("token-da-execucao");
     expect(claude.configs[0]?.system).toContain("Você tem ferramentas que leem, criam e editam");
   });
 
-  test("sem a URL, o MCP e o do loopback na porta da worktree (como a API faz)", async () => {
-    const claude = fakeClaude(async () => reply("ok"));
-    const { ctx } = await turn("oi");
-
-    await claude.provider({ ...ENV, MCP_PORT: "3917", MCP_TOKEN: "t".repeat(32) }).run(ctx, REQUEST("oi"));
-
-    expect(claude.configs[0]?.agenda).toEqual({ url: "http://127.0.0.1:3917/mcp", token: "t".repeat(32) });
-  });
-
-  test("sem o token, ele nao ve a agenda e o prompt avisa", async () => {
+  test("sem o emissor do auth, ele nao ve a agenda e o prompt avisa", async () => {
     const claude = fakeClaude(async () => reply("ok"));
     const { ctx } = await turn("oi");
 

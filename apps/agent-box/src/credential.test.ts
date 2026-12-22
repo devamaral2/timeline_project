@@ -3,16 +3,14 @@ import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AUTH_RUN_TOKEN_TYPE, createAuthPublicKeys } from "@repo/runtime/auth-run-token";
-import { signRunToken } from "@repo/runtime/run-token";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Box } from "./box/box";
 import { createAgentBox } from "./server";
 
 /**
  * A credencial do box (ADR 0061): o token por execucao que o auth assina, de destino `computer`, conferido pela chave publica do
- * JWKS dele. O token antigo (HMAC, do segredo do box) segue valendo ate o ticket que o tira.
+ * JWKS dele. O token antigo (HMAC) e recusado.
  */
-const SECRET = "s".repeat(40);
 const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
 /** Um auth de mentira: a chave de assinatura atual, o JWKS das que ja publicou e a troca de chave. */
@@ -61,7 +59,7 @@ afterEach(async () => {
 });
 
 /** Um box de verdade, com o relogio das chaves na mao do teste (a busca do JWKS respeita um intervalo minimo). */
-async function start(auth: ReturnType<typeof fakeAuth>, options: { owner?: string; folder?: string; clock?: { value: number }; secret?: string } = {}) {
+async function start(auth: ReturnType<typeof fakeAuth>, options: { owner?: string; folder?: string; clock?: { value: number } } = {}) {
   const box = new Box({ workspaceRoot: join(root, options.folder ?? "workspace"), idleMs: 60_000, maxRuns: 4 });
   await box.init();
   const clock = options.clock ?? { value: Date.now() };
@@ -69,7 +67,6 @@ async function start(auth: ReturnType<typeof fakeAuth>, options: { owner?: strin
     box,
     ownerUserId: options.owner ?? "u-1",
     authKeys: createAuthPublicKeys({ fetchJwks: auth.jwks, now: () => clock.value }),
-    ...(options.secret ? { tokenSecret: options.secret } : {}),
   });
   const url = `http://127.0.0.1:${await service.listen()}`;
   const close = async () => {
@@ -153,14 +150,13 @@ describe("o token do auth no box", () => {
     expect((await call(woken.url, auth.token(), "read", { path: "antes.txt" })).text).toContain("do pausado");
   });
 
-  it("o token antigo do segredo do box segue valendo junto (ate ele sair), e um box sem segredo nao o aceita", async () => {
+  it("recusa o token HMAC antigo do worker, mesmo com a forma e o dono certos", async () => {
     const auth = fakeAuth();
-    const both = await start(auth, { secret: SECRET, folder: "both" });
-    const onlyAuth = await start(auth, { folder: "only-auth" });
-    const old = signRunToken({ secret: SECRET, userId: "u-1", runId: "run-1", projectId: "proj-a", role: "coder" });
+    const { url } = await start(auth);
+    const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    const old = `v1.${part({ userId: "u-1", runId: "run-1", role: "coder", exp: Math.floor(Date.now() / 1000) + 600 })}.assinatura`;
 
-    expect((await call(both.url, old, "ls")).status).toBe(200);
-    expect((await call(both.url, auth.token(), "ls")).status).toBe(200);
-    expect((await call(onlyAuth.url, old, "ls")).status).toBe(401);
+    expect((await call(url, old, "ls")).status).toBe(401);
+    expect((await call(url, auth.token(), "ls")).status).toBe(200);
   });
 }, 30_000);

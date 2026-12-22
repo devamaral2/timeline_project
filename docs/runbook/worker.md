@@ -78,8 +78,8 @@ volume of the databases at `/data`.
 1. **`migrate`** (`initContainer`, `node scripts/db/migrate.cjs`): applies the migrations of `app.db` (the old `api.sqlite`) and then
    of `agents.db`, once per pod start. If it fails neither of the other two starts: the pod stays in `Init:CrashLoopBackOff` and
    Kubernetes repeats the step. `pnpm db:migrate` runs the same script. It has no secrets.
-2. **`api`** (the `CMD` of the image: `node scripts/onepassword/exec.mjs node apps/api/dist/main.js`, scope `api-runtime`) and
-   **`worker`** (`node scripts/onepassword/exec.mjs node apps/worker/dist/main.js`, scope `worker-runtime`) start side by side. Both
+2. **`api`** (the `CMD` of the image: `node apps/api/dist/main.js`, no secret) and
+   **`worker`** (`node apps/worker/dist/main.js`, with the Secret `worker-secrets`, mandatory) start side by side. Both
    only open the files, already migrated, and refuse a file that does not exist, has a pending migration or comes from a newer
    build. Neither migrates, so there is no startup race.
 
@@ -94,7 +94,7 @@ rewrites the file named by `WORKER_ALIVE_FILE` (`/tmp/worker-alive`), and the pr
 than a minute old. So a loop that stops (the process still up, the database locked for good) restarts the worker, not only a dead
 process. A round only claims the jobs and lets them run, so a long job does not age the file.
 
-**Shutdown.** Kubernetes sends `SIGTERM` to both containers; `exec.mjs` forwards it to its child and exits the way the child did.
+**Shutdown.** Kubernetes sends `SIGTERM` to both containers; each process handles it itself.
 The worker puts the job in progress back in the queue (see "Attempts and interruptions"). Whoever is still up after 30 seconds
 (`terminationGracePeriodSeconds`) gets `SIGKILL`, and the job comes back when its lease expires.
 
@@ -116,15 +116,9 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `WORKER_AGENTS_LEASE_MS` | 60000 | Lease of each claimed job; the heartbeat that renews it runs every third of it. |
 | `WORKER_AGENTS_CANCEL_POLL_MS` | 2000 | How often the worker looks at the cancel requests of the jobs it runs. The API reads the same value. |
 | `WORKER_ALIVE_FILE` | none | The sign of life of the job loop: the file each completed round rewrites, read by the probes of the `worker` container. Without it nothing is written (`pnpm dev`). |
-| `AGENT_LLM_PROVIDER` | none | No longer read by the worker (each run uses the person's model, spec #434). The name stays until #487. |
-| `AGENT_LLM_MODEL` | none | No longer read by the worker. The name stays until #487. |
-| `BRAID_MCP_URL` | none | Only without `AUTH_INTERNAL_URL`. The MCP of the app (`apps/mcp`), where the roles get the task, artifact, project and series tools ([ADR 0053](../adr/0053-mcp-do-app-para-o-agente-e-para-pessoas-de-fora.md)). An invalid URL stops the boot; without it the role runs without those tools (`capability.unavailable`). |
-| `AGENT_RUN_TOKEN_SECRET` | none | Only without `AUTH_INTERNAL_URL` (for the MCP of the app). 32+ characters. The worker signs the per-run token for the MCP of the app with it (`@repo/runtime/run-token`); the MCP checks it with the same value. Without it the role has no app tools. It never goes to a box. |
-| `AGENT_RUN_TOKEN_TTL_MS` | 21600000 (6 h) | Validity of the per-run token: it must cover the longest run. |
 | `AUTH_INTERNAL_URL` | none | The internal port of the auth, where `agents/run-token` asks for the per-run token the auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)). In `pnpm dev` it comes from `AUTH_INTERNAL_PORT` (each worktree has its own, range 3700-3799). With it the app tools and the box of the `coder` ([agent-box](agent-box.md#credential)) use that token. In production the manifest points it at `http://auth-internal.braid.svc.cluster.local:3700` ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)). |
 | `AUTH_SERVICE_URL` | `http://127.0.0.1:3002` | Only with `AUTH_INTERNAL_URL`: the internal address of the auth, through which the worker calls the MCP of the app (`<url>/mcp`). In production `http://auth.braid.svc.cluster.local:3002`. |
 | `AUTH_CREDENTIAL_FILE` | none | Only with `AUTH_INTERNAL_URL`, in production: the mounted file of the worker's Kubernetes service-account credential (`/var/run/braid/auth/token`). The worker reads it on every request, so kubelet rotation needs no restart. Without it (development), the auth internal port accepts the local caller. Never printed. |
-| `AGENT_BOX_MASTER_SECRET` | none | 32+ characters, different from `AGENT_RUN_TOKEN_SECRET`. The secret of each user's box is derived from it (`@repo/runtime/user-box`, ADR 0057), the previous credential. Without it and without `AUTH_INTERNAL_URL` the `coder` runs as `researcher`. |
 | `AGENT_LOCAL_BOX_URL` | none | The box on the owner's computer (local mode), no path. Without it, the `coder` uses the computer of the person, which the worker asks the auth to wake (`AUTH_INTERNAL_URL`), and the address is the one the auth answers. In `pnpm dev` it comes from `AGENT_BOX_PORT`. See [the box runbook](./agent-box.md#waking-and-sleeping). |
 | `FREE_MODEL_API_KEY` | none | OpenRouter key of the cheap cloud model: the chat router, the fast database path (query and write) and the content check (see "The content check" below). The worker reads it at startup, removes it from `process.env` and hands it to them explicitly. Without it the app starts, warns once in the terminal, every chat turn goes to the general agent, the fast path does not run and outside content is withheld. |
 | `FREE_MODEL` | `~deepseek/deepseek-flash-latest` | The cheap model of the router, the fast database path and the content check. |
@@ -134,14 +128,13 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 ### Read at each run, not at startup
 
 The worker reads these from `process.env` when a run needs them, so a missing one fails that run (non-retryable, with a clear
-message) and never stops the worker. They come from the `worker-runtime` scope of 1Password.
+message) and never stops the worker. They come from the Secret `worker-secrets`, which `pnpm secrets:push worker` writes from the `worker_prod` Environment ([1Password](./onepassword.md)).
 
 | Variable | Read by | Meaning |
 | --- | --- | --- |
-| `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | the pi provider of each run | The key of the provider of the model chosen. `ANTHROPIC_API_KEY` is also what the `transcription-format` run needs (Haiku, fixed model). |
-| `AGENT_FILES_DIR`, `AGENT_CONFIG_OWNER_USER_ID` | `agent-file-edit` | The skill and agent folder and its owner (the same values the API reads). In production the folder comes from the manifest: `/data/agent-files`, on the volume both containers mount. |
+| `AGENT_FILES_DIR` | `agent-file-edit` | The skill and agent folder (the same value the API reads). Who may edit is whoever has the `admin` role: the worker asks the auth (`POST /internal/admin`). In production the folder comes from the manifest: `/data/agent-files`, on the volume both containers mount. |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
-| `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_URL`, `MCP_PORT`, `MCP_TOKEN`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. With `AUTH_INTERNAL_URL` it gets the app tools through the auth with the per-run token (`MCP_TOKEN` and `MCP_URL` are not used). |
+| `MCP_OWNER_USER_ID`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_PORT`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. With `AUTH_INTERNAL_URL` it gets the app tools through the auth with the per-run token the auth signs; without it the turn runs without the app tools. |
 
 ## The general agent, with roles
 
@@ -169,14 +162,14 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   bad key (it connects with the keyless tools only and each call returns its own error), so its key is only checked when saved.
   Requests with a key never follow a redirect.
 - **The ai-memory address** is versioned in `config/mcp.json`, without user, password or token (a test fails otherwise; the
-  repository is public). The Vault checks the person's key against the same address. `AI_MEMORY_URL` is no longer read.
+  repository is public). The Vault checks the person's key against the same address. No environment variable gives or overrides it.
 - **The app tools**: with `AUTH_INTERNAL_URL`, the `app` capability connects to `<AUTH_SERVICE_URL>/mcp` with the per-run token the
   auth signs ([ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md)), read again for each request and renewed before it
   expires; no secret is shared between the worker and the MCP. A short outage of the auth delays the call. If the person stops being
   active, the run ends as failed, with the reason on screen and no retry. Without the issuer (development without the internal port)
-  it connects to `BRAID_MCP_URL` with the per-run token signed with `AGENT_RUN_TOKEN_SECRET`. In production the manifest points the
+  the role runs without the app tools (`capability.unavailable`): the worker holds no secret to sign the token itself. In production the manifest points the
   worker at the internal auth port and mounts its service-account credential ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md));
-  the previous secrets stay until ticket 9/9. In both, the MCP acts as the owner of the run, each
+  the old shared secrets are gone ([ADR 0070](../adr/0070-saem-os-segredos-combinados.md)). The MCP acts as the owner of the run, each
   call carries `idempotency-key: <runId>:<toolCallId>`, so a resumed run does not repeat what was written, and what a call touched is
   recorded as `entity.touched` in the log. The `claude_code` provider takes the same path through a per-turn relay on `127.0.0.1`.
 - **The box**: the `coder` gets the `workspace` capability (files, shell and browser) from the box of the user of the run (ADR 0057),
@@ -188,8 +181,9 @@ are written to `agents.db` by the same writer as any other run; there is no othe
   ([ADR 0054](../adr/0054-codemode-no-worker.md)).
 - **Interruptions**: a deploy in the middle of a run puts the job back in the queue and does not spend an attempt (see "Attempts
   and interruptions" below); the resumed run reads the transcript, repeats the pending tool calls with the same keys and goes on.
-- **Keys of the models**: `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` are the worker's, read when the run starts.
-  The box has none of them.
+- **Keys of the models**: none comes from the environment. Each run takes the key of the provider of the model it uses from the
+  person's Vault, when the run starts (see "The person's keys inside a run"), and the box never has one. The only model key of the
+  installation is `FREE_MODEL_API_KEY` (free use and the cheap cloud model).
 
 ## The person's router model
 
@@ -397,13 +391,10 @@ and both writing to both files. It builds the apps first (cached by turbo). Run 
 - `AGENTS_DATABASE_PATH=/data/agents.sqlite` is in the Deployment (the backup reads the path from there) and
   `backup.sh` copies `agents.sqlite` with the API database, from the `api` container or, when it is down, from the
   volume.
-- `ops/production/apps.template.yaml` gives the `worker` container `BRAID_MCP_URL` (the `mcp` Service, the previous path),
-  `AUTH_INTERNAL_URL`, `AUTH_SERVICE_URL` and `AUTH_CREDENTIAL_FILE` (the computers of `braid-boxes` are woken through the auth, and
+- `ops/production/apps.template.yaml` gives the `worker` container `AUTH_INTERNAL_URL`, `AUTH_SERVICE_URL` and `AUTH_CREDENTIAL_FILE` (the computers of `braid-boxes` are woken through the auth, and
   their addresses come from it). Only the API pod reaches a box. The pod uses the ServiceAccount
   `braid-worker`; only the `worker` container mounts the projected volume `auth-credential` (audience `braid-auth`), and the API and
   the migrate initContainer do not ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)). The auth verifies that credential
   with the cluster JWKS and exposes the internal port 3700 on the Service `auth-internal`, reachable only from the `api` pod.
-  `AGENT_RUN_TOKEN_SECRET` and `AGENT_BOX_MASTER_SECRET` are not in the manifest: the first is the same value in `worker-runtime`
-  and `mcp-runtime`, the second in `worker-runtime` and `box-controller-runtime`; both remain as the previous path until ticket
-  9/9. `ops/production/agent-wiring.test.mjs` checks the wiring.
+  The worker holds no shared secret with the MCP or the controller. `ops/production/agent-wiring.test.mjs` checks the wiring.
 - Memory: the `api` container has a limit of 768Mi (request 192Mi), the `worker` 1Gi (request 256Mi) and `migrate` 512Mi.

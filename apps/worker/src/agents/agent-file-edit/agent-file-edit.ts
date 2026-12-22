@@ -13,6 +13,7 @@ import { agentRunUpdateDataSchemas, type AgentRunUpdateType, parseAgentRunPayloa
 import { type AgentFileData, isAgentFileArtifactType } from "@repo/domain";
 import { SqliteArtifactRepository } from "@repo/domain/persistence";
 import type { SqliteDatabase } from "@repo/sqlite";
+import type { IsAdmin } from "../auth-internal/admin-check";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
@@ -31,8 +32,11 @@ export interface AgentFileEditHandlerOptions extends PersonRunOptions {
   appDatabase: SqliteDatabase;
   /** A pasta das skills e dos agentes (`AGENT_FILES_DIR`), lida a cada execucao. Padrao: o ambiente do processo. */
   filesDir?: () => string | undefined;
-  /** O dono (`AGENT_CONFIG_OWNER_USER_ID`), lido a cada execucao: so ele edita a configuracao do agente (ADR 0004). */
-  ownerUserId?: () => string | undefined;
+  /**
+   * A pergunta ao auth "esta pessoa e administradora agora?" (`auth-internal/admin-check`), feita a cada execucao: so quem tem o papel
+   * `admin` edita a configuracao do agente (#461). Sem ela, ninguem edita.
+   */
+  isAdmin?: IsAdmin | undefined;
   maxTurns?: number;
 }
 
@@ -48,7 +52,7 @@ interface AgentFileEditResult {
 const refuse = (message: string) => new RunFailedError(message, false);
 
 /**
- * O handler `agent-file-edit` (`POST /api/ai/config/edit-request`, ADR 0005 decisao 6): o dono pede uma mudanca num arquivo de
+ * O handler `agent-file-edit` (`POST /api/ai/config/edit-request`, ADR 0005 decisao 6): quem administra pede uma mudanca num arquivo de
  * skill ou de agente, e o modelo geral a faz com a capability `agent-files`, confinada a `AGENT_FILES_DIR`: le o arquivo e os que
  * dependem dele, avalia o impacto e so entao edita, ou recusa e explica o risco. A edicao guarda o texto anterior em `.backups/`
  * antes de gravar; o artefato `skill`/`agent` que aponta para o arquivo e atualizado pelo reconciliador da API, que le a pasta, e
@@ -61,7 +65,6 @@ const refuse = (message: string) => new RunFailedError(message, false);
 export function createAgentFileEditHandler(options: AgentFileEditHandlerOptions): JobHandler {
   const artifacts = new SqliteArtifactRepository(options.appDatabase);
   const filesDir = options.filesDir ?? (() => process.env.AGENT_FILES_DIR);
-  const ownerUserId = options.ownerUserId ?? (() => process.env.AGENT_CONFIG_OWNER_USER_ID);
 
   return async (context: JobContext): Promise<AgentFileEditResult> => {
     const { store, run, fence, signal } = context;
@@ -70,9 +73,8 @@ export function createAgentFileEditHandler(options: AgentFileEditHandlerOptions)
     const { path, request } = parsed.data as { path: string; request: string };
     refuseSensitiveData(request);
 
-    // So o dono altera a configuracao do agente (ADR 0004): sem a variavel ninguem altera, como na rota.
-    const owner = ownerUserId();
-    if (!owner || run.userId !== owner) throw refuse("Only the owner edits the skill and agent files");
+    // So quem administra altera a configuracao do agente (#461), como na rota; o papel vem do auth e a duvida e "nao".
+    if (!options.isAdmin || !(await options.isAdmin(run.userId))) throw refuse("Only an administrator edits the skill and agent files");
     const dir = filesDir();
     if (!dir) throw refuse("AGENT_FILES_DIR is not set in the worker environment: there is no folder of skill and agent files to edit");
 

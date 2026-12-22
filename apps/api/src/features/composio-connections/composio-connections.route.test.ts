@@ -150,7 +150,7 @@ function appWith(gateway: ConnectionsGateway | undefined, agents?: AgentsStore) 
     refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(connections, agents)),
     startComposioConnectionRoute(new StartComposioConnectionUseCase(connections)),
     deleteComposioConnectionRoute(new DeleteComposioConnectionUseCase(connections)),
-  ], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  ], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
@@ -597,7 +597,7 @@ test("o guia e escrito com o modelo de quem abre: quem nao tem modelo nao o enfi
   registerApiRoutes(app, [
     getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(connections, agents, modelProblem)),
     refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(connections, agents, modelProblem)),
-  ], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  ], { idempotencyStore: new InMemoryIdempotencyStore() });
   const other = { ...session, "x-auth-user-id": "other-user" };
   const open = async (headers: Record<string, string>) =>
     JSON.parse((await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/gmail", headers })).body).guide;

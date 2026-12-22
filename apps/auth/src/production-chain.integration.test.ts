@@ -24,7 +24,6 @@ import { openAuthDatabase, type AuthDatabase } from "./db/client";
 const repoRoot = resolve(__dirname, "../../..");
 const authRoot = resolve(repoRoot, "apps/auth");
 const apiRoot = resolve(repoRoot, "apps/api");
-const GATEWAY_KEY = "chain-gateway-key-with-at-least-32-chars";
 const PASSWORD = "Integration-password-42!";
 
 interface RunningProcess {
@@ -193,7 +192,6 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     api = startProcess("api", apiRoot, {
       NODE_ENV: "production",
       ...apiDatabases,
-      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
       API_HOST: "127.0.0.1",
       API_PORT: String(apiPort),
       WEB_PORT: "0",
@@ -206,7 +204,6 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
       AUTH_DATABASE_PATH: join(dataDir, "auth.sqlite"),
       AUTH_WEB_APP_URL: "https://web.example.test",
       AUTH_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
-      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
       API_SERVICE_URL: apiUrl,
       AUTH_PASSWORD_IP_LIMIT: "1000",
     });

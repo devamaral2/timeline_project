@@ -13,7 +13,6 @@ function setup() {
   const kit = createTasksKit({ tasks: [Task.create({ id: "t1", userId: "auth-user-1", name: "Pintar", startedAt: new Date("2026-12-17T12:00:00Z") })] });
   const app = createFastifyInstance();
   registerApiRoutes(app, [updateTaskRoute(new UpdateTaskUseCase(kit.taskRepository, kit.artifactRepository, kit.artifactBuilder, kit.batchWriter))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, kit };

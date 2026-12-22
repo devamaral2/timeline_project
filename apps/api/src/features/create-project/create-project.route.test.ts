@@ -20,7 +20,6 @@ function setup() {
   const database = openApiDatabase(":memory:", { memory: true });
   const app = createFastifyInstance();
   registerApiRoutes(app, [createProjectRoute(new CreateProjectUseCase(new SqliteProjectRepository(database)))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });

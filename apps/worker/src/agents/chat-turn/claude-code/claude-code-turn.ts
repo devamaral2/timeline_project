@@ -32,9 +32,6 @@ const PROVIDER: ModelProvider = "claude_code";
 /** O `claude` anota a sessao dele na conversa; o turno seguinte a retoma (ADR 0037, item 5). */
 const SESSION_META_KEY = "claudeSessionId";
 
-/** A porta do MCP de desenvolvimento quando a worktree nao tem a sua (a primeira da faixa 3900-3999), como na API. */
-const DEFAULT_MCP_PORT = "3900";
-
 /** O auth local, como no `apps/mcp`. */
 const DEFAULT_AUTH_SERVICE_URL = "http://127.0.0.1:3002";
 
@@ -60,19 +57,15 @@ interface Agenda {
 
 /**
  * Com o emissor do auth (`AUTH_INTERNAL_URL`, ADR 0061), o MCP do app pelo auth com o token da execucao, atras do repasse do turno;
- * o primeiro token e pedido aqui, antes de a mensagem ser entregue. Sem ele, o caminho anterior (`MCP_TOKEN`).
+ * o primeiro token e pedido aqui, antes de a mensagem ser entregue. Sem o emissor, o turno segue sem a agenda.
  */
 async function openAgenda(
   source: Source,
-  owner: string,
   ctx: TurnContext,
   createIssuer: (url: string, credentialFile?: string) => RunTokenIssuer,
 ): Promise<Agenda> {
   const issuerUrl = source.AUTH_INTERNAL_URL?.trim();
-  if (!issuerUrl) {
-    const server = agendaOf(source, owner);
-    return { ...(server ? { server } : {}), close: async () => undefined };
-  }
+  if (!issuerUrl) return { close: async () => undefined };
   const credentialFile = source.AUTH_CREDENTIAL_FILE?.trim() || undefined;
   const credential = openRunCredential(
     createIssuer(issuerUrl, credentialFile),
@@ -96,13 +89,6 @@ async function openAgenda(
       await relay.close();
     },
   };
-}
-
-/** O MCP da agenda do caminho anterior: so com o token e o dono conhecidos, como na API. A URL padrao e a do loopback. */
-function agendaOf(source: Source, owner: string): { url: string; token: string } | undefined {
-  const token = source.MCP_TOKEN || undefined;
-  const url = source.MCP_URL || `http://127.0.0.1:${source.MCP_PORT || DEFAULT_MCP_PORT}/mcp`;
-  return token && owner ? { url, token } : undefined;
 }
 
 /** O log ja registra que o Claude Code recebeu a mensagem deste turno (uma tentativa anterior chegou a entrega-la). */
@@ -160,7 +146,7 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
       const resume = conversationId
         ? ((await ctx.store.conversations.get(conversationId, ctx.run.userId))?.meta[SESSION_META_KEY] as string | undefined)
         : undefined;
-      const agenda = await openAgenda(source, owner, ctx, createIssuer);
+      const agenda = await openAgenda(source, ctx, createIssuer);
       const refused = agenda.credential?.refused;
       const signal = refused ? AbortSignal.any([ctx.signal, refused]) : ctx.signal;
       try {

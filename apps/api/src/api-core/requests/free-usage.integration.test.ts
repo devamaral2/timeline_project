@@ -27,7 +27,6 @@ function setup(options: ConstructorParameters<typeof ChatCreationKit>[0] = {}) {
   const app = createFastifyInstance();
   const catalog = async () => CATALOG;
   registerApiRoutes(app, [startRequestRoute(kit.starts, catalog), startModelRequestRoute(kit.starts, catalog)], {
-    authInternalServiceKey: GATEWAY_KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;

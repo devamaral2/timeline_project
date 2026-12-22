@@ -14,7 +14,7 @@
 # O acesso e só de leitura e só ao Environment transcriber_prod (a chave de dispositivo e o HF_TOKEN). Revogar:
 #   - o acesso: apague a Service Account de transcriber_prod no 1Password;
 #   - a chave, na VPS (vale no pedido seguinte):
-#     kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js revoke --id <keyId>
+#     kubectl -n braid exec deploy/auth -- node apps/auth/dist/cli/device-key.cli.js revoke --id <keyId>
 # Nenhum dos dois para o pipeline, que tem o próprio acesso (PIPELINE_OP_…) e a própria chave.
 # Sem o arquivo, sem resposta do 1Password ou sem a chave, o serviço sobe, avisa e atende só as worktrees.
 #
@@ -28,7 +28,7 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=%h/Documents/projects/timeline_project
 # TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN e TRANSCRIBER_OP_ENVIRONMENT_ID: o carregador do projeto os troca pela chave de
-# dispositivo (na transição, o par sem prefixo do Environment antigo também vale). O `-` deixa o serviço subir sem o arquivo.
+# dispositivo. O par sem prefixo do Environment antigo não vale mais. O `-` deixa o serviço subir sem o arquivo.
 EnvironmentFile=-%h/.config/braid-transcriber/op.env
 Environment=ONEPASSWORD_SCOPE=transcriber-runtime
 # O yt-dlp de ~/.local/bin (binário que se atualiza sozinho) vem antes do instalado pelo gerenciador de pacotes.

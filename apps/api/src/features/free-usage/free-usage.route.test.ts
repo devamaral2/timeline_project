@@ -10,7 +10,7 @@ const sources: FreeOfferSources = { settings: { model: "m", limit: 5 }, used: as
 
 function setup(over: Partial<FreeOfferSources> = {}) {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [getFreeUsageRoute((actor) => freeUsageOf({ ...sources, ...over }, actor))], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [getFreeUsageRoute((actor) => freeUsageOf({ ...sources, ...over }, actor))], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 

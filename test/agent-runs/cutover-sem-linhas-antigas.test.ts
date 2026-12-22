@@ -9,7 +9,7 @@ import { type ApiWorkerSeam, startApiWorkerSeam, startHttpModelMock, until } fro
  * O corte da criacao dos pedidos (S22b da #352), de ponta a ponta na costura API + worker: nenhuma rota de criacao abre o
  * pedido do armazenamento antigo. `POST /api/requests`, `/model`, `/edit`, `/voice` e `/api/ai/config/edit-request`
  * (e o alimento que nasce pela rota de artefatos) nao deixam no `app.db` nenhuma tarefa nem job da fila antiga (a 0020 apagou as tabelas), nem antes de o worker rodar nem depois de ele terminar; tudo o que
- * nasce esta no `agents.db`. O dono e a pasta das skills sao os da API de teste (`AGENT_CONFIG_OWNER_USER_ID`, `AGENT_FILES_DIR`).
+ * nasce esta no `agents.db`. Quem administra (`SEAM_ADMIN`) e a pasta das skills sao os da API de teste (`AGENT_FILES_DIR`).
  */
 let seam: ApiWorkerSeam;
 let agents: AgentsStore;
@@ -20,7 +20,7 @@ const haiku = { provider: "anthropic", model: "claude-haiku-5-5", effort: "low" 
 
 beforeAll(async () => {
   stopMock = startHttpModelMock();
-  seam = await startApiWorkerSeam({ leaseMs: 6000, apiEnv: { ANTHROPIC_API_KEY: "sk-test-key" } });
+  seam = await startApiWorkerSeam({ leaseMs: 6000 });
   agents = new AgentsStore(openUpToDateAgentsDatabase(seam.agentsPath));
 }, 120_000);
 afterEach(() => seam.stopWorkers());
