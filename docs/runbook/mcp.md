@@ -127,8 +127,10 @@ curl -sS https://api.braidapp.site/mcp \
 ## Para quem opera
 
 O caminho é `agente → auth → MCP → auth → API`. O auth confere a chave na entrada, repassa ao MCP só o necessário, e o
-MCP chama a API de volta pelo auth com a mesma chave, que confere de novo e põe a identidade. Nada que o cliente diga sobre
-quem é ou de qual execução vem é lido.
+MCP chama a API de volta pelo auth com a mesma chave, que confere de novo e assina o crachá da chamada. Em cada salto o auth
+assina um crachá curto (`x-auth-badge`, 30 s, [ADR 0070](../adr/0070-saem-os-segredos-combinados.md)) para aquele método e caminho:
+o MCP só atende `POST /mcp` com o crachá de audiência `mcp` que combine com a chave ou o token (o `/health` fica aberto), e a API
+tira a identidade só do crachá. Nada que o cliente diga sobre quem é ou de qual execução vem é lido.
 
 | Variável | Onde | Valor |
 | --- | --- | --- |
@@ -136,9 +138,8 @@ quem é ou de qual execução vem é lido.
 | `AUTH_SERVICE_URL` | MCP | endereço interno do auth |
 | `MCP_PUBLIC_URL` | web | endereço público que a tela Chaves de acesso mostra (`https://api.<domínio>/mcp`) |
 
-O MCP não tem Ingress: a NetworkPolicy `mcp-from-api-and-auth-only` só deixa entrar o pod da API (o agente do app, que
-ainda usa o caminho antigo) e o do auth. A verificação do release confere que `api.<domínio>/mcp` sem credencial responde
-`401`.
+O MCP não tem Ingress: a NetworkPolicy `mcp-from-auth-only` só deixa entrar o pod do auth. A verificação do release confere
+que `api.<domínio>/mcp` sem credencial responde `401`.
 
 O agente do app usa o mesmo caminho quando há o emissor do token por execução (`AUTH_INTERNAL_URL` no worker; em produção pelo
 Service interno do auth, [ADR 0061](../adr/0061-token-por-execucao-assinado-pelo-auth.md) e [ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)): no lugar da chave vai o token da execução,

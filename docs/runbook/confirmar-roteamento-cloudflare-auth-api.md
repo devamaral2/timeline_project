@@ -717,8 +717,8 @@ kubectl -n braid exec deployment/web -- node -e 'fetch("http://api:3001/api/task
 Resultado esperado: `bloqueado`. Se sair `ALCANCOU`, confira a NetworkPolicy
 `api-from-auth-only`. O deploy repete essa prova a cada release.
 
-O 401 acima prova que até uma chamada interna precisa da identidade adicionada pelo
-Auth gateway. Não tente forjar `x-auth-user-id`: o Auth apaga todo `x-auth-*` que o cliente manda.
+O 401 acima prova que até uma chamada interna precisa do crachá que o Auth gateway assina em cada pedido (ADR 0070). Não tente
+forjar `x-auth-user-id` nem `x-auth-badge`: o Auth apaga todo `x-auth-*` que o cliente manda, e a API só aceita o crachá assinado.
 
 ## 11. Confirmar que a VPS não expõe portas web ou dos apps
 

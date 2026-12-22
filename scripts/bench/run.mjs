@@ -283,7 +283,7 @@ async function ensureSession(authPort) {
 // ---------------------------------------------------------------------------------------------------- cenarios
 const enc = encodeURIComponent;
 
-/** As leituras e as escritas, iguais nos dois caminhos. `ctx` traz o tamanho, os contadores e o aleatorio. */
+/** As leituras e as escritas, as mesmas para qualquer caminho. `ctx` traz o tamanho, os contadores e o aleatorio. */
 function buildScenarios(ctx) {
   const { n, now, rand, detail } = ctx;
   const from = new Date(now.getTime() - 7 * 86_400_000).toISOString();

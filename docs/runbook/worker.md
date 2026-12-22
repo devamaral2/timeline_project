@@ -220,7 +220,7 @@ says `free`, with `provider.data_collection: "deny"` and `provider.zdr: true`, a
 a reason of the app gives the slot back (`refunded_at`, ADR 0068): the limit counts only the free records without it.
 
 **The administrator (#492)** has no limit and may use any OpenRouter model with the app's key. The role always comes from the
-auth: in requests the API reads `x-auth-admin` (session only) and writes `credential = 'admin'` in the usage record (no slot, no
+auth: in requests the API reads the `adm` claim of the auth's badge (session only, ADR 0070) and writes `credential = 'admin'` in the usage record (no slot, no
 step ceiling); a person who is not an administrator and asks for another app model gets 403 `admin_only_model`. For the runs
 the worker creates (scheduled dispatches, a transcription an agent asks for) it asks the auth `POST /internal/admin` on each
 dispatch (needs `AUTH_INTERNAL_URL`; without it, or when the auth does not answer, the person follows the common rule and the

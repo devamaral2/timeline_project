@@ -42,7 +42,8 @@ A spec #431 decidiu: o auth, que já assina a sessão e sabe quem está ativo, p
    `<AUTH_SERVICE_URL>/mcp` (`worker → auth → MCP → auth → API`). O auth aceita o token de destino `app-mcp` no `/mcp` e na mesma
    lista fechada da chave de acesso ([ADR 0060](./0060-chave-de-acesso-para-agentes-de-fora.md)), com o mesmo recorte pelo papel, e
    recusa o resto. A cada pedido ele confere a assinatura, o prazo e se a pessoa continua ativa. A pessoa e a execução
-   (`x-braid-run-id`) que a API recebe saem do token, e toda escrita exige `Idempotency-Key` começando por `<execução>:`. O MCP
+   que a API recebe (desde a [ADR 0070](./0070-saem-os-segredos-combinados.md), no crachá que o auth assina no pedido, e não em
+   cabeçalho) saem do token, e toda escrita exige `Idempotency-Key` começando por `<execução>:`. O MCP
    confere o token com o JWKS, só para saber a execução e o projeto dela (o projeto do que nasce sem projeto dito), e o repassa ao
    auth; não há segredo combinado entre o worker e o MCP.
 9. **O `claude_code` fala com um repasse local do turno.** O `claude` recebe os cabeçalhos do MCP uma vez só, e o token vence antes

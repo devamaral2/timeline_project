@@ -28,10 +28,11 @@ precisa ser pouco, decidido no servidor e fechado por padrão.
    configuração do agente, conexões, conta, papéis, gestão de chaves e administração.
 4. **O papel da pessoa, a cada pedido.** A chave não tem permissões próprias. Ela age sempre como a dona: o `userId` do corpo
    não é lido, e o cabeçalho de execução (`x-braid-run-id`) que o cliente mandar é descartado.
-5. **A API sabe a credencial.** O auth manda `x-auth-credential` (`session`, `access-key`, `device-key` ou `share-link`). Fora
+5. **A API sabe a credencial.** O auth a diz no crachá que assina em cada pedido (campo `crd`, [ADR 0070](./0070-saem-os-segredos-combinados.md);
+   antes era o cabeçalho `x-auth-credential`): `session`, `access-key`, `device-key`, `share-link` ou `run-token`. Fora
    da lista, a chave de acesso é `403`: toda outra rota exige sessão. Uma rota que também não pode aceitar um chamador interno
-   sem cabeçalho (o Vault, spec #435) exige `credential === "session"`. Só a sessão leva também o papel: `x-auth-admin: true`
-   quando a pessoa cobre o super-admin inteiro, conferido a cada pedido (#488). A chave de acesso de quem administra é pessoa
+   sem cabeçalho (o Vault, spec #435) exige `credential === "session"`. Só a sessão leva também o papel: `adm: true` no crachá
+   (antes `x-auth-admin: true`) quando a pessoa cobre o super-admin inteiro, conferido a cada pedido (#488). A chave de acesso de quem administra é pessoa
    comum para a API, assim como o link da agenda, a chave de dispositivo e o chamador interno.
 6. **Limites no mecanismo do login** (`rate_limit_buckets`), com os números em `SECURITY_POLICY`: 10 criações por hora por
    pessoa; 30 tentativas com chave ruim em 15 minutos por origem, depois `429` com `Retry-After`. Só a falha conta: atrás de
