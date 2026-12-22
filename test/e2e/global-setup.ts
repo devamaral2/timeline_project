@@ -140,9 +140,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       AUTH_PASSWORD_IP_LIMIT: "100000",
       // O chat segue roteadora -> agente do worker, e o caminho rapido do banco usa o mesmo modelo barato; todos respondidos por
       // `model-mocks.mjs` (nada sai da maquina).
-      // Os usuarios daqui nascem a cada rodada: o dono do MCP de um `.env.local` nao vale para eles. Vazio, a variavel
-      // do arquivo nao a substitui.
-      MCP_OWNER_USER_ID: "",
+      // Os usuarios daqui nascem a cada rodada: a chave do dono de um `.env.local` e de outro banco e nao vale para eles. Vazia,
+      // a variavel do arquivo nao a substitui, e o Claude Code e o box local ficam desligados.
+      BRAID_OWNER_ACCESS_KEY: "",
       // O worker de verdade roda as execucoes de agente no e2e (processo a parte, como em producao), com o provedor `openrouter`
       // do pi-ai simulado por `model-mocks.mjs` (o modelo e a chave sao os do usuario do cenario, `connect-model.ts`). A API e o worker
       // leem a mesma consulta de cancelamento: dela sai a espera maxima que a tela mostra no cancelamento. Fila olhada a cada 100 ms.

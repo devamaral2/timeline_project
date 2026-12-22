@@ -79,7 +79,7 @@ export interface ClaudeCodeChat {
 }
 
 export interface ClaudeCodeAgentConfig {
-  /** O usuario dono desta maquina (`MCP_OWNER_USER_ID`). */
+  /** O usuario dono desta maquina, o que o auth devolve para a chave de acesso dela (`claudeCodeOwner`). */
   owner: string;
   /** O prompt do app que vai depois do prompt do proprio Claude Code (voz, agenda). */
   system: string;

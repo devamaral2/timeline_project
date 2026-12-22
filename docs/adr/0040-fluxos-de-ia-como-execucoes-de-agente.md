@@ -72,7 +72,7 @@ entradas que só um tipo de cliente sabia ler.
 6. **O `claude_code` roda no worker, pelo pacote `packages/claude-code`** (a ADR 0037 dizia "a API executa o `claude`").
    O pacote reúne o `ClaudeCodeAgent`, a sonda de `initialize` e o ambiente do processo filho; a API o usa para as opções do
    modelo e `/model/claude-code/commands`, o worker para o turno. Continua só para o dono da máquina e só quando o gate
-   `BRAID_CLAUDE_CODE` e `MCP_OWNER_USER_ID` permitem; sem eles o turno falha sem repetir e o agente nunca é chamado.
+   `BRAID_CLAUDE_CODE` e a chave de acesso do dono (`BRAID_OWNER_ACCESS_KEY`, ADR 0070) permitem; sem eles o turno falha sem repetir e o agente nunca é chamado.
 7. **Editar um arquivo de skill ou agente é uma execução** (`agent-file-edit`, payload `{path, request}`): o pedido da tela
    (`POST /api/ai/config/edit-request`, ADR 0005, item 6) vira uma execução do modelo geral com a capability `agent-files`,
    que avalia o impacto antes de editar, só mexe no arquivo do `path`, confinado à pasta `AGENT_FILES_DIR`, e guarda o texto

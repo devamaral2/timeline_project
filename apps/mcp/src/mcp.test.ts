@@ -20,9 +20,9 @@ describe("readConfig", () => {
   });
 
   test("nao le token, dono nem segredo do worker: o MCP nao tem segredo proprio", () => {
-    const config = readConfig({ ...env, MCP_TOKEN: "t".repeat(40), MCP_OWNER_USER_ID: "dono", AGENT_RUN_TOKEN_SECRET: "r".repeat(40) });
+    const config = readConfig({ ...env, MCP_TOKEN: "t".repeat(40), BRAID_OWNER_ACCESS_KEY: "bak_dono", AGENT_RUN_TOKEN_SECRET: "r".repeat(40) });
     expect(config).not.toHaveProperty("MCP_TOKEN");
-    expect(config).not.toHaveProperty("MCP_OWNER_USER_ID");
+    expect(config).not.toHaveProperty("BRAID_OWNER_ACCESS_KEY");
     expect(config).not.toHaveProperty("AGENT_RUN_TOKEN_SECRET");
   });
 });

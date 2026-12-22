@@ -47,7 +47,7 @@ beforeAll(async () => {
   restoreFetch = () => {
     globalThis.fetch = mocked;
   };
-  seam = await startApiWorkerSeam({ leaseMs: 6000, apiEnv: { VAULT_PUBLIC_KEY: pair.publicKey, MCP_OWNER_USER_ID: OWNER } });
+  seam = await startApiWorkerSeam({ leaseMs: 6000, apiEnv: { VAULT_PUBLIC_KEY: pair.publicKey } });
 }, 120_000);
 afterEach(async () => {
   await seam.stopWorkers();

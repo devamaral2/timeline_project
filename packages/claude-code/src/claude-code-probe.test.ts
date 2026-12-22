@@ -12,7 +12,7 @@ function fakeSdk(init: () => Promise<Init>) {
   return { sdk: async () => ({ query }) as unknown as ClaudeAgentSdk, query, close };
 }
 
-const DEV = () => claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", NODE_ENV: "development", MCP_OWNER_USER_ID: "dono" });
+const DEV = () => claudeCodeEnvFrom({ ANTHROPIC_API_KEY: "", NODE_ENV: "development", BRAID_OWNER_ACCESS_KEY: "bak_chave-do-dono" });
 const SUBSCRIBED: Init = {
   account: { subscriptionType: "max", email: "dono@exemplo.com" },
   models: [{ value: "default", displayName: "Default (recommended)" }, { value: "haiku", displayName: "Haiku" }],

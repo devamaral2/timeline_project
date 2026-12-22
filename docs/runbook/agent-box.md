@@ -259,7 +259,8 @@ acabar." `AGENT_BOX_MAX_RUNS` (4) caps the runs that own a workspace at once; ab
 
 ```sh
 # pnpm dev starts it in LOCAL mode when there is an owner: port AGENT_BOX_PORT (3800-3899), the JWKS of the local auth, owner
-# AGENT_BOX_LOCAL_OWNER_USER_ID (default: the MCP_OWNER_USER_ID of the worktree), working directory AGENT_BOX_LOCAL_ROOT (default: ~).
+# the user the auth returns for the access key this machine keeps (BRAID_OWNER_ACCESS_KEY; no key, or a refused one, and the box
+# does not start), working directory AGENT_BOX_LOCAL_ROOT (default: ~). The box does not inherit the key.
 # The image (git, ripgrep, fd, Chromium); the compose file publishes 127.0.0.1:3800:
 AGENT_BOX_OWNER_USER_ID=<user id> AGENT_BOX_AUTH_JWKS_URL=<auth>/.well-known/jwks.json docker compose -f apps/agent-box/compose.yaml up --build
 curl http://127.0.0.1:3800/health

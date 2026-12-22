@@ -802,14 +802,14 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/requests/model/claude-code/commands": {
     tag: "Pedidos ao agente",
     summary: "Lista os comandos / do Claude Code da assinatura",
-    description: "Os comandos que o `claude` desta máquina anuncia (nativos, skills e comandos do usuário, do projeto e dos plugins), sem os que só funcionam no terminal dele (ADR 0037). Só o dono desta máquina (`MCP_OWNER_USER_ID`) os vê.",
+    description: "Os comandos que o `claude` desta máquina anuncia (nativos, skills e comandos do usuário, do projeto e dos plugins), sem os que só funcionam no terminal dele (ADR 0037). Só o dono desta máquina os vê: o usuário que o auth devolve para a chave de acesso que a máquina guarda (ADR 0037).",
     success: { status: 200, description: "Os comandos.", schema: "ClaudeCommands" },
     errors: { 404: "O Claude Code da assinatura não está ligado neste servidor, o `claude` não tem login, ou quem pede não é o dono desta máquina." },
   },
   "POST /api/requests/model": {
     tag: "Pedidos ao agente",
     summary: "Manda uma mensagem ao modelo escolhido",
-    description: "O modelo escolhido (provedor, modelo e esforço) conversa e usa a agenda como ferramentas do worker (ADR 0019); a mensagem é um turno de conversa do `agents.db`. Reenviar o mesmo `clientMessageId` devolve o pedido já aceito; `sessionId` continua a conversa, e as trocas anteriores da sessão vão junto. Com as ferramentas da agenda ligadas, só o dono do MCP (`MCP_OWNER_USER_ID`) usa o modo; os demais recebem 403 (a resposta de acesso negado de toda a API). O provedor `claude_code` (o Claude Code da assinatura, ADR 0037) roda com as permissões do dono desta máquina: só o mesmo `MCP_OWNER_USER_ID` o usa, sempre, e sem essa variável ele não liga.",
+    description: "O modelo escolhido (provedor, modelo e esforço) conversa e usa a agenda como ferramentas do worker (ADR 0019); a mensagem é um turno de conversa do `agents.db`. Reenviar o mesmo `clientMessageId` devolve o pedido já aceito; `sessionId` continua a conversa, e as trocas anteriores da sessão vão junto. Com as ferramentas da agenda ligadas, cada pessoa fala com o próprio modelo; no Claude Code, quem não é o dono da máquina recebe 403 (a resposta de acesso negado de toda a API). O provedor `claude_code` (o Claude Code da assinatura, ADR 0037) roda com as permissões do dono desta máquina: só o dono, o usuário que o auth devolve para a chave de acesso que a máquina guarda, o usa, sempre; sem a chave, com a chave recusada ou com o auth fora do ar ele não liga.",
     body: "StartModelRequestInput",
     success: { status: 202, description: "O pedido foi aceito.", schema: "Request" },
     errors: { 400: `${invalid} Ou o provedor não está ligado, ou o modelo não está na lista dele.`, 404: `${modelOff} Ou \`sessionId\` não é uma conversa deste usuário.`, 503: agentRuntimeOff },

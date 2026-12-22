@@ -45,10 +45,16 @@ em mais de um lugar. As tickets 2/9 a 8/9 puseram o caminho novo ao lado do anti
    (`AGENT_BOX_AUTH_JWKS_URL`). Os escopos `mcp-runtime` e `box-controller-runtime` do 1Password deixam de existir.
 6. **O WebSocket `/api/ai/chat` do auth para a API sai** (`api-upgrade-proxy.ts`): a tela do computador (ADR 0065) é o único
    WebSocket que o auth repassa.
-7. **`MCP_OWNER_USER_ID` fica, como exceção nomeada.** Ele sai do MCP e da configuração dele, mas fora do MCP diz quem é o dono da
-   máquina: o provedor `claude_code`, o modo modelo e o computador local. A escolha de um substituto é do dono (pendente da #431);
-   esta mudança mantém essas regras iguais, com teste, e os leitores estão nomeados no teste de arquitetura
-   (`test/arquitetura/segredos-antigos.test.ts`).
+7. **O dono da máquina é o usuário da chave de acesso que ela guarda** (emenda de 2026-12-22; antes o `MCP_OWNER_USER_ID` ficava como
+   exceção nomeada, e o `AGENT_BOX_LOCAL_OWNER_USER_ID` do box local o seguia). Nenhuma variável fixa o dono por id, e nenhum papel
+   (`admin`) faz as vezes dele. A máquina guarda a chave de acesso (`bak_`, ADR 0060) do dono em `BRAID_OWNER_ACCESS_KEY`, só no
+   `.env.local` (não vai ao 1Password, a manifesto nem ao ambiente do processo `claude`); o dono é o usuário que o auth devolve
+   para ela, na porta interna (`POST /internal/access-keys/owner`, a mesma verificação da chave de acesso: revogada, vencida ou de
+   usuário inativo é recusada). O provedor `claude_code`, o modo modelo com ferramentas e o computador local atendem só esse
+   usuário; sem a chave, ou com a chave recusada ou revogada, ficam desligados (falha fechada). Revogar a chave vale na API e no
+   worker em até 30 s (5 s a recusa fica guardada) e no box local no próximo início dele. Em produção ninguém define a chave, e tudo
+   isso fica desligado. O `worktree:new`/`t3-setup` cria ou reaproveita a chave do admin da worktree (`pnpm worktree:owner-key`).
+   `test/residuos/dono-da-maquina.test.ts` falha se os nomes antigos voltarem.
 8. **Um teste de arquitetura impede a volta.** `test/arquitetura/segredos-antigos.test.ts` falha se algum app, pacote, manifesto,
    escopo de segredos ou script de worktree ler um dos nomes removidos ou importar o `@repo/runtime/run-token`.
 

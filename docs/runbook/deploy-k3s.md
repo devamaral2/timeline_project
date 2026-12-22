@@ -1510,7 +1510,8 @@ computadores ligados.
   existirem (o de produção e os de desenvolvimento).
 - As entradas dos escopos `mcp-runtime` e `box-controller-runtime`, que deixaram de existir, e o Secret `AGENT_BOX_MASTER_SECRET`
   que o controlador tenha gravado antes.
-- **Não apague** `MCP_OWNER_USER_ID`: é o dono da máquina para o `claude_code`, o modo modelo e o computador local (pendente do dono, #431).
+- O dono da máquina não é uma variável do Environment: é a chave de acesso (`BRAID_OWNER_ACCESS_KEY`) que o computador dele guarda no `.env.local`
+  (nunca no 1Password nem no manifesto). Se o Environment ainda tiver a variável de id de dono de antes, apague.
 
 ### Saem as chaves de provedor e de serviço do ambiente (#487, ADR 0067)
 
@@ -1542,7 +1543,7 @@ anterior a migrations já aplicadas, restaure os bancos como em [a troca de segr
 todos terem salvo as próprias chaves): `AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`, `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`,
 `OPENAI_API_KEY`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`, `FIRECRAWL_API_URL`, `GITHUB_MCP_TOKEN` e `AI_MEMORY_URL`, de todos os
 Environments em que existirem (o de produção e os de desenvolvimento) e do item `env.local` do cofre `lifecomposure`. **Não apague**
-`FREE_MODEL_API_KEY`, `FREE_MODEL` nem `FREE_REQUEST_LIMIT` (o uso grátis, ADR 0068), nem `MCP_OWNER_USER_ID` (pendente do dono, #431).
+`FREE_MODEL_API_KEY`, `FREE_MODEL` nem `FREE_REQUEST_LIMIT` (o uso grátis, ADR 0068), (o dono da máquina vem da chave de acesso do `.env.local`, não do Environment).
 
 ### Migration que falha na subida (API ou auth reiniciando)
 

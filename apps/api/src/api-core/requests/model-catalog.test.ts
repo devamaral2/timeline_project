@@ -1,4 +1,5 @@
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { stubMachineOwner } from "../../testing/machine-owner";
 import { getServerEnv } from "../../config/env";
 import type { ClaudeCodeStatus } from "@repo/claude-code";
 import { CatalogModelLists, chatSelectionProblem, claudeCodeSelectionProblem, editSelectionProblem, modelOptions, type PersonProviders, type PublishedProviders } from "./model-catalog";
@@ -111,7 +112,14 @@ describe("a lista do OpenRouter", () => {
 });
 
 describe("o Claude Code da assinatura (ADR 0037)", () => {
-  const dev = (keys: Record<string, string> = {}) => env({ NODE_ENV: "development", MCP_OWNER_USER_ID: "dono", ...keys });
+  // O dono e o usuario que o auth devolve para a chave que a maquina guarda; o auth de teste responde `bak_<usuario>` com `<usuario>`.
+  beforeEach(() => stubMachineOwner("dono"));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+  const OWNER = { BRAID_OWNER_ACCESS_KEY: "bak_dono", AUTH_INTERNAL_URL: "http://127.0.0.1:3700" };
+  const dev = (keys: Record<string, string> = {}) => env({ NODE_ENV: "development", ...OWNER, ...keys });
   const claudeLists = (status: ClaudeCodeStatus) =>
     new CatalogModelLists(ok as unknown as typeof fetch, () => 0, { status: async () => status });
   const SUBSCRIBED: ClaudeCodeStatus = {
@@ -147,9 +155,11 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
 
   test("fora de desenvolvimento nao existe, a nao ser que BRAID_CLAUDE_CODE o ligue; so o dono o ve", async () => {
     expect(await idsFor(env({}))).toEqual([]);
-    expect(await idsFor(env({ BRAID_CLAUDE_CODE: "on", MCP_OWNER_USER_ID: "dono" }))).toEqual(["claude_code"]);
-    expect(await idsFor(env({ BRAID_CLAUDE_CODE: "on", MCP_OWNER_USER_ID: "outro" }))).toEqual([]);
-    expect(await idsFor(env({ BRAID_CLAUDE_CODE: "on", MCP_OWNER_USER_ID: "" }))).toEqual([]);
+    expect(await idsFor(env({ BRAID_CLAUDE_CODE: "on", ...OWNER }))).toEqual(["claude_code"]);
+    expect(await idsFor(env({ BRAID_CLAUDE_CODE: "on", ...OWNER, BRAID_OWNER_ACCESS_KEY: "bak_outro" }))).toEqual([]);
+    expect(await idsFor(env({ BRAID_CLAUDE_CODE: "on", ...OWNER, BRAID_OWNER_ACCESS_KEY: "" }))).toEqual([]);
+    // Uma chave que o auth recusa (revogada) nao da dono a ninguem, nem a quem a guardou.
+    expect(await idsFor(env({ BRAID_CLAUDE_CODE: "on", ...OWNER, BRAID_OWNER_ACCESS_KEY: "bak_revogada" }))).toEqual([]);
     expect(await idsFor(dev({ BRAID_CLAUDE_CODE: "off" }))).toEqual([]);
   });
 });

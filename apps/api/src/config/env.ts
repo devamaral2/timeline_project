@@ -10,8 +10,11 @@ const serverSchema = z.object({
   AGENT_FILES_DIR: z.string().min(1).optional(),
   // Nenhuma chave de provedor de modelo vem do ambiente (#487, ADR 0067): o modo modelo (`POST /api/requests/model`) liga os provedores
   // pelas chaves que a pessoa salvou no Vault.
-  // Pendente do dono (#431): o dono da maquina que usa o modo modelo e o claude_code. Nao ha substituto escolhido ainda.
-  MCP_OWNER_USER_ID: z.string().min(1).optional(),
+  // O dono da maquina (ADR 0037, o `claude_code`): a maquina guarda a chave de acesso dele (segredo, so do `.env.local`, nunca do
+  // 1Password nem de um manifesto) e o dono e o usuario que o auth devolve para ela, pela porta interna. Sem a chave, ou com ela
+  // recusada, ninguem e dono e o `claude_code` fica desligado.
+  BRAID_OWNER_ACCESS_KEY: z.string().min(1).optional(),
+  AUTH_INTERNAL_URL: z.string().url().optional(),
   // Claude Code com a assinatura (ADR 0037): o provedor `claude_code` do modo modelo roda o `claude` desta maquina,
   // com o login dela. Ligado fora de producao; `off` desliga, `on` liga em qualquer ambiente. Sem diferenciar
   // maiusculas; um valor que nao e nenhum dos dois desliga, em vez de impedir a API de subir.
@@ -54,7 +57,8 @@ export function getServerEnv(source?: Record<string, string | undefined>): Serve
     API_PORT: read("API_PORT"),
     API_HOST: read("API_HOST"),
     AGENT_FILES_DIR: read("AGENT_FILES_DIR"),
-    MCP_OWNER_USER_ID: read("MCP_OWNER_USER_ID"),
+    BRAID_OWNER_ACCESS_KEY: read("BRAID_OWNER_ACCESS_KEY"),
+    AUTH_INTERNAL_URL: read("AUTH_INTERNAL_URL"),
     BRAID_CLAUDE_CODE: read("BRAID_CLAUDE_CODE"),
     BRAID_CLAUDE_EXECUTABLE: read("BRAID_CLAUDE_EXECUTABLE"),
     BRAID_CLAUDE_CWD: read("BRAID_CLAUDE_CWD"),

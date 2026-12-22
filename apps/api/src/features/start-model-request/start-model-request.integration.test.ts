@@ -1,5 +1,6 @@
 import { requestSchema } from "@repo/contracts/schemas";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { REVOKED_OWNER_KEY, stubMachineOwner } from "../../testing/machine-owner";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { ChatCreationKit, asUser } from "../../api-core/requests/testing/chat-creation-kit";
 import { createFastifyInstance } from "../../server/route-registrar";
@@ -40,6 +41,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   kit.close();
 });
 
@@ -76,7 +78,7 @@ test("reenviar o clientMessageId devolve o mesmo pedido; a mensagem com a sessao
 });
 
 test("com as ferramentas da agenda ligadas, cada pessoa fala com o proprio modelo, sem chave de provedor no ambiente", async () => {
-  vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
+  stubMachineOwner("owner-1");
   const app = setup();
 
   expect((await post(app, body)).status).toBe(202);
@@ -129,7 +131,7 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
 
   test("so o dono desta maquina usa, mesmo sem as ferramentas da agenda: o turno guarda a escolha", async () => {
     noKeys();
-    vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
+    stubMachineOwner("owner-1");
     const app = setup();
 
     const response = await post(app, claude);
@@ -142,7 +144,7 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
 
   test("quem nao e o dono recebe 403 sem que o claude seja consultado, e nada e criado", async () => {
     noKeys();
-    vi.stubEnv("MCP_OWNER_USER_ID", "dono");
+    stubMachineOwner("dono");
     const app = setup();
 
     const response = await post(app, { ...claude, userId: "owner-1" });
@@ -153,12 +155,29 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
     await app.close();
   });
 
-  test("sem o dono configurado o provedor nao liga e a rota responde 400", async () => {
+  test("sem a chave do dono o provedor nao liga e a rota responde 400", async () => {
     noKeys();
-    vi.stubEnv("MCP_OWNER_USER_ID", "");
+    stubMachineOwner(undefined);
     const app = setup();
 
     expect((await post(app, claude)).status).toBe(400);
     await app.close();
+  });
+
+  test("com a chave revogada ou o auth fora do ar ninguem usa, nem o dono de antes (falha fechada)", async () => {
+    noKeys();
+    for (const reach of ["recusada", "fora do ar"]) {
+      stubMachineOwner("owner-1", reach === "recusada" ? REVOKED_OWNER_KEY : "bak_owner-1-auth-fora");
+      if (reach === "fora do ar") {
+        vi.stubGlobal("fetch", async () => {
+          throw new TypeError("fetch failed");
+        });
+      }
+      const app = setup();
+
+      expect((await post(app, claude)).status, reach).toBe(400);
+      expect(await kit.store.conversations.list("owner-1"), reach).toEqual([]);
+      await app.close();
+    }
   });
 });

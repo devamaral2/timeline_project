@@ -31,7 +31,7 @@ export const newUser = () => `scheduled-user-${randomUUID()}`;
 export type ScheduledApi = Awaited<ReturnType<typeof startScheduledApi>>;
 
 /** `clock` e o relogio da API para o agendamento; sem valor, o de verdade. */
-export async function startScheduledApi(options: { clock?: () => Date; mcpOwner?: string } = {}) {
+export async function startScheduledApi(options: { clock?: () => Date } = {}) {
   const ctx: SqliteTestContext = await createSqliteTestContext();
   const dir = mkdtempSync(join(tmpdir(), "scheduled-api-"));
   const agentsPath = join(dir, "agents.sqlite");
@@ -39,7 +39,6 @@ export async function startScheduledApi(options: { clock?: () => Date; mcpOwner?
   const app: ApiTestApp = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
     API_HOST: "0.0.0.0",
-    MCP_OWNER_USER_ID: options.mcpOwner ?? "",
   }, { clock: options.clock, agentsDatabasePath: agentsPath });
 
   async function call(method: string, path: string, userId: string, body?: unknown, extra: Record<string, string> = {}) {

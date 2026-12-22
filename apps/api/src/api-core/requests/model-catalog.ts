@@ -94,7 +94,7 @@ export async function modelOptions(
   free?: FreeOffer,
 ): Promise<ModelOptionsDto | undefined> {
   const providers: ModelProviderOptionDto[] = [...person.providers];
-  if (claudeCodeEnabled(env) && viewer === claudeCodeOwner(env)) {
+  if (claudeCodeEnabled(env) && viewer === (await claudeCodeOwner(env))) {
     const models = await lists.models("claude_code");
     // Um provedor sem modelo nenhum (o Claude Code sem login) nao entra no seletor.
     if (models.length > 0) {
