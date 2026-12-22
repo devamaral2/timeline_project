@@ -64,6 +64,7 @@ function flagTagsLength(text: string, from: number): number {
  * Ha algo que `stripHiddenText` tiraria? Uma classe de caracteres, sem volta atras. Ser expressao regular importa: ela junta
  * numa so a corda que o V8 guarda (um texto feito de `+=`), e sem isso ler caractere por caractere custa o quadrado.
  */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: os controles sao justamente o que se procura.
 const HIDDEN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2061-\u2064\u2066-\u2069\ufeff\udb40]/;
 
 /**
