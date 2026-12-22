@@ -1,7 +1,7 @@
-# The worker and the two containers of the API pod
+# The worker and the two pods (API and worker)
 
-The API pod runs two Node processes, `apps/api` and `apps/worker`, one per container
-([ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md); the two databases are [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md)).
+The API and the worker are two Node processes, `apps/api` and `apps/worker`, each in its own Deployment and pod, from the same image
+([ADR 0071](../adr/0071-api-e-worker-em-dois-pods.md); the two databases are [ADR 0039](../adr/0039-dois-bancos-e-dois-processos.md)).
 The worker is organised by context:
 
 - `agents`: AI flows over `packages/agents` and `agents.db`. The job loop (`agent-jobs`) runs the handler of each job kind,
@@ -70,38 +70,43 @@ Each person uses a key of their own Composio project. Accounts connected in the 
 `COMPOSIO_API_KEY`) do not carry over: each person saves a Composio key in the Vault and connects the accounts again. Deleting the
 old accounts, and the old project key in 1Password and in the production secrets, is the owner's step.
 
-## The pod: startup, health and shutdown
+## The pods: startup, health and shutdown
 
-`ops/production/apps.template.yaml`, Deployment `api`: three containers of the same image (`apps/api/Dockerfile`), all with the
-volume of the databases at `/data`.
+`ops/production/apps.template.yaml`, Deployments `api` and `worker`: the same image (`apps/api/Dockerfile`), both with the volume
+of the databases at `/data` (`ReadWriteOnce` is per node, and k3s has one). Both are `Recreate`.
 
-1. **`migrate`** (`initContainer`, `node scripts/db/migrate.cjs`): applies the migrations of `app.db` (the old `api.sqlite`) and then
-   of `agents.db`, once per pod start. If it fails neither of the other two starts: the pod stays in `Init:CrashLoopBackOff` and
-   Kubernetes repeats the step. `pnpm db:migrate` runs the same script. It has no secrets.
-2. **`api`** (the `CMD` of the image: `node apps/api/dist/main.js`, no secret) and
-   **`worker`** (`node apps/worker/dist/main.js`, with the Secret `worker-secrets`, mandatory) start side by side. Both
-   only open the files, already migrated, and refuse a file that does not exist, has a pending migration or comes from a newer
-   build. Neither migrates, so there is no startup race.
+1. **`migrate`** (`initContainer` of the `api` pod, `node scripts/db/migrate.cjs`): the **only** place that migrates. It applies the
+   migrations of `app.db` (the old `api.sqlite`) and then of `agents.db`. If it fails the API does not start: the pod stays in
+   `Init:CrashLoopBackOff` and Kubernetes repeats the step. `pnpm db:migrate` runs the same script. It has no secrets. A restart
+   of the `api` pod runs it again; with the same image it changes nothing.
+2. **`api`** (the `CMD` of the image: `node apps/api/dist/main.js`, no secret) in the `api` pod and **`worker`**
+   (`node apps/worker/dist/main.js`, with the Secret `worker-secrets`, mandatory) in the `worker` pod. Both only open the files,
+   already migrated, and refuse a file that does not exist, has a pending migration or comes from a newer build. Neither migrates,
+   so there is no startup race.
 
-**Each container restarts on its own.** A worker that crashes is restarted alone and the API goes on answering, and the other way
-round. `kubectl -n braid get pod -l app=api` shows the pod as `1/2` and `kubectl -n braid describe pod -l app=api` the state and the
-restarts of each one. A deploy only ends with both ready (`rollout status`), and `deploy-release.sh` says which one did not get
-there (`Nao ficou pronto: <container>`). Because a pod is only "ready" with all its containers ready, the Service `api` has
-`publishNotReadyAddresses: true`: otherwise a worker that is down would take the API out of the Service.
+**The order of a release** (`ops/production/deploy-release.sh`): the worker is scaled to zero and the deploy waits for its pod to
+leave; then it applies the manifests and waits for the API (and its `migrate`); only then it scales the worker to one and waits for
+it. Every release therefore restarts the worker (the run in progress goes back to the queue). So no worker, old or new, runs against the databases while they are migrated. The manifest says `replicas: 0` for the worker on
+purpose: **apply `apps.yaml` only through the deploy.** A manual `kubectl apply` leaves the worker stopped; turn it on with
+`kubectl -n braid scale deployment/worker --replicas=1`, only after `rollout status deployment/api` passes (otherwise it starts while the migrations are still retrying). A release that fails after stopping the worker leaves it stopped until the
+next release or that command.
+
+**Each pod restarts on its own.** A worker that crashes is restarted alone and the API goes on answering, and the other way round.
+`kubectl -n braid get pod -l app=worker` shows the worker and `kubectl -n braid describe pod -l app=worker` its state and restarts.
+The Service `api` has no `publishNotReadyAddresses`: it points only at the API pod.
 
 **Health.** The API has a TCP probe on port 3001. The worker listens on no port: after each completed round of the job loop it
 rewrites the file named by `WORKER_ALIVE_FILE` (`/tmp/worker-alive`), and the probes of its container fail when the file is more
 than a minute old. So a loop that stops (the process still up, the database locked for good) restarts the worker, not only a dead
 process. A round only claims the jobs and lets them run, so a long job does not age the file.
 
-**Shutdown.** Kubernetes sends `SIGTERM` to both containers; each process handles it itself.
+**Shutdown.** Kubernetes sends `SIGTERM` to the process of the pod; it handles it itself.
 The worker puts the job in progress back in the queue (see "Attempts and interruptions"). Whoever is still up after 30 seconds
 (`terminationGracePeriodSeconds`) gets `SIGKILL`, and the job comes back when its lease expires.
 
-**Logs and commands** name the container: `kubectl -n braid logs deploy/api -c worker` (or `-c api`, `-c migrate`);
-`kubectl -n braid exec deploy/api -c worker -- ...`. Without `-c` they go to `api`. To restart only one of the two, stop its
-process: `kubectl -n braid exec deploy/api -c worker -- sh -c 'kill 1'`. `kubectl rollout restart deployment/api` restarts the whole pod and
-runs `migrate` again.
+**Logs and commands**: `kubectl -n braid logs deploy/worker`; for the API, name the container (`-c api` or `-c migrate`):
+`kubectl -n braid logs deploy/api -c api`. To restart one of the two: `kubectl -n braid rollout restart deployment/worker` (or
+`deployment/api`, which runs `migrate` again).
 
 ## Settings
 
@@ -133,7 +138,7 @@ message) and never stops the worker. They come from the Secret `worker-secrets`,
 
 | Variable | Read by | Meaning |
 | --- | --- | --- |
-| `AGENT_FILES_DIR` | `agent-file-edit` | The skill and agent folder (the same value the API reads). Who may edit is whoever has the `admin` role: the worker asks the auth (`POST /internal/admin`). In production the folder comes from the manifest: `/data/agent-files`, on the volume both containers mount. |
+| `AGENT_FILES_DIR` | `agent-file-edit` | The skill and agent folder (the same value the API reads). Who may edit is whoever has the `admin` role: the worker asks the auth (`POST /internal/admin`). In production the folder comes from the manifest: `/data/agent-files`, on the volume both pods mount. |
 | `PLACES_SEARCH_URL` | voice, entity writes | Photon places search (default `https://photon.komoot.io/api/`). |
 | `BRAID_OWNER_ACCESS_KEY`, `BRAID_CLAUDE_CODE`, `BRAID_CLAUDE_EXECUTABLE`, `BRAID_CLAUDE_CWD`, `MCP_PORT`, `NODE_ENV` | the `claude_code` provider ([ADR 0037](../adr/0037-claude-code-da-assinatura-no-modo-modelo.md)) | The Claude Code of the subscription runs in the worker, only for the owner of the machine and only when the gate is on. The owner is the user the auth returns for the access key the machine keeps (`BRAID_OWNER_ACCESS_KEY`, asked at `POST /internal/access-keys/owner` on `AUTH_INTERNAL_URL`, cached for 30 s; no key, or one the auth refuses or that was revoked, and it is off). The key never reaches the `claude` process. With `AUTH_INTERNAL_URL` it gets the app tools through the auth with the per-run token the auth signs; without it the turn runs without the app tools. |
 
@@ -206,13 +211,14 @@ A person may replace the app's model in the chat router and in the fast database
 ## Free use (`FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT`)
 
 A person without a provider key talks to the agent for free, on the app's model and key, up to a total per person that does
-not renew ([ADR 0068](../adr/0068-uso-gratis.md)). The three variables go together:
+not renew ([ADR 0068](../adr/0068-uso-gratis.md)). The three variables are the worker's only (`worker_prod`, `worker_dev`); the API
+reads the offer from `agents.db`, where the worker writes it at start-up ([ADR 0071](../adr/0071-api-e-worker-em-dois-pods.md)):
 
 | Variable | Who reads it | Notes |
 | --- | --- | --- |
 | `FREE_MODEL_API_KEY` | the worker only | The same OpenRouter key as the cheap model. **Set a spending cap on this key** in the OpenRouter console: the per-person total does not cap what many accounts spend. |
-| `FREE_MODEL` | the API and the worker | The free model. It must be written for free use to exist (the code default only serves the cheap model). |
-| `FREE_REQUEST_LIMIT` | the API (the worker only warns) | Free requests per person, in total. Absent, invalid or zero: no free use, with a warning in the terminal. Raising it takes effect on the next start of the API. |
+| `FREE_MODEL` | the worker only | The free model. It must be written for free use to exist (the code default only serves the cheap model). |
+| `FREE_REQUEST_LIMIT` | the worker only | Free requests per person, in total. Absent, invalid or zero: no free use (the worker deletes the offer row), with a warning in the terminal. Raising it takes effect when the worker restarts; the API is not restarted. Before the worker's first write the API says there is no free use. |
 
 The API writes the usage record (`agent_usage` in `agents.db`, one row per request) in the transaction that creates the run,
 and refuses with 403 `free_limit_reached` when the total is spent. The worker uses the app's key only for a run whose record
@@ -390,19 +396,19 @@ commands of the manifest and of the image as separate processes, over temporary 
 migration failure, each one going down without the other, `SIGTERM` and `SIGINT` with a job in progress, the probe of the worker
 and both writing to both files. It builds the apps first (cached by turbo). Run vitest inside the pipeline lock:
 `flock "$XDG_RUNTIME_DIR/braid-pipeline.lock" <command>`. The manifest itself is checked by `pnpm ops:test`
-(`ops/production/api-pod.test.mjs`).
+(`ops/production/api-worker-pods.test.mjs`).
 
 ## Operations
 
-- The image is `apps/api/Dockerfile` (one image, three containers: the migrations, the API and the worker).
+- The image is `apps/api/Dockerfile` (one image, two pods: the API with its `migrate` initContainer, and the worker).
   `ops/production/service-changes.sh` rebuilds it when `apps/worker`, `packages/agents`, `packages/runtime` or `scripts/db` change.
 - `AGENTS_DATABASE_PATH=/data/agents.sqlite` is in the Deployment (the backup reads the path from there) and
   `backup.sh` copies `agents.sqlite` with the API database, from the `api` container or, when it is down, from the
   volume.
 - `ops/production/apps.template.yaml` gives the `worker` container `AUTH_INTERNAL_URL`, `AUTH_SERVICE_URL` and `AUTH_CREDENTIAL_FILE` (the computers of `braid-boxes` are woken through the auth, and
-  their addresses come from it). Only the API pod reaches a box. The pod uses the ServiceAccount
-  `braid-worker`; only the `worker` container mounts the projected volume `auth-credential` (audience `braid-auth`), and the API and
-  the migrate initContainer do not ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)). The auth verifies that credential
-  with the cluster JWKS and exposes the internal port 3700 on the Service `auth-internal`, reachable only from the `api` pod.
+  their addresses come from it). The API pod (the screen) and the worker pod (the tools) reach a box. The worker pod uses the ServiceAccount
+  `braid-worker` and mounts the projected volume `auth-credential` (audience `braid-auth`), and the API pod
+  does not ([ADR 0069](../adr/0069-identidade-do-worker-em-producao.md)). The auth verifies that credential
+  with the cluster JWKS and exposes the internal port 3700 on the Service `auth-internal`, reachable only from the `worker` pod.
   The worker holds no shared secret with the MCP or the controller. `ops/production/agent-wiring.test.mjs` checks the wiring.
 - Memory: the `api` container has a limit of 768Mi (request 192Mi), the `worker` 1Gi (request 256Mi) and `migrate` 512Mi.

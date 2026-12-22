@@ -1,3 +1,4 @@
+import type { FreeOfferReader } from "../../api-core/requests/free-offer";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { editSelectionProblem, type PublishedProviders } from "../../api-core/requests/model-catalog";
 import { startEditRequestBody } from "../../api-core/requests/request-input.schemas";
@@ -22,6 +23,7 @@ export const startEditRequestOperation = {
 export function startEditRequestRoute(
   requests: Pick<StartStandaloneRequests, "startEdit">,
   catalog: () => Promise<PublishedProviders | undefined>,
+  freeOffer: FreeOfferReader,
 ): ApiRoute {
   return {
     ...startEditRequestOperation,
@@ -29,7 +31,7 @@ export function startEditRequestRoute(
       const parsed = startEditRequestBody.safeParse(body);
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
       refuseSensitiveData(parsed.data.text);
-      const problem = parsed.data.model && (await editSelectionProblem(parsed.data.model, await catalog(), undefined, undefined, { admin: actor.admin === true }));
+      const problem = parsed.data.model && (await editSelectionProblem(parsed.data.model, await catalog(), undefined, undefined, { admin: actor.admin === true, free: await freeOffer() }));
       if (problem) throw new HttpError(problem.status ?? 400, problem.message, problem.code ? { code: problem.code } : undefined);
       return { requestId: await requests.startEdit(parsed.data, actor) };
     },

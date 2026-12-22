@@ -173,7 +173,7 @@ export default defineWorkspace([
   {
     resolve: { alias: packageAliases },
     test: {
-      // O pod da API (ADR 0058) com processos e sinais de verdade: as migrations, a API e o worker construidos. O nome do
+      // Os pods da API e do worker (ADR 0071) com processos e sinais de verdade: as migrations, a API e o worker construidos. O nome do
       // projeto vem de quando um supervisor juntava os dois processos (#350).
       name: "supervisor",
       root: "./test/supervisor",

@@ -1,9 +1,10 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createUsageReservation, type FreeUsageSettings, type ModelChoice, type ModelStateSources, type ReserveUsage } from "@repo/agents/catalog";
+import { type FreeUsageSettings, type ModelChoice, type ModelStateSources, type ReserveUsage } from "@repo/agents/catalog";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import type { ProjectDto } from "@repo/contracts";
+import { type FreeOfferReader, reserveUsageFromOffer } from "../free-offer";
 import { AgentsStoreRuntimeClient } from "../../../infrastructure/agents/agents-store.runtime-client";
 import { AgentsStoreRequestSource, RequestReadModel, type RequestAppData } from "../compat";
 import { RequestTargets } from "../request-targets";
@@ -53,6 +54,9 @@ export class ChatCreationKit {
   readonly starts: StartChatRequests;
   /** O registro de uso de cada pedido: por padrao, sem uso gratis e sem chave de ninguem. */
   readonly reserve: ReserveUsage;
+  /** A oferta do uso gratis que o worker gravaria no `agents.db` (ADR 0071); trocar `free` vale no pedido seguinte. */
+  free: FreeUsageSettings | undefined;
+  readonly offer: FreeOfferReader = async () => this.free;
   /** As chaves e os padroes das pessoas, de onde a decisao do modelo le. */
   readonly sources: ModelStateSources;
   private readonly opened: AgentsStore[] = [];
@@ -66,7 +70,8 @@ export class ChatCreationKit {
     this.readModel = new RequestReadModel(this.source, app);
     const owned = new Set(options.ownedProjects ?? [WORK.id]);
     this.sources = fakeModelSources(options.withKey);
-    this.reserve = createUsageReservation(this.sources, options.free);
+    this.free = options.free;
+    this.reserve = reserveUsageFromOffer(this.sources, this.offer);
     this.starts = new StartChatRequests(
       this.runtime,
       this.targets,

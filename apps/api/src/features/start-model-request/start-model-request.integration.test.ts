@@ -17,7 +17,7 @@ const CATALOG = [
   { id: "anthropic", name: "Anthropic", models: [{ id: "claude-haiku-5-5", name: "Haiku" }, { id: "claude-sonnet-5-5", name: "Sonnet" }] },
   { id: "openai", name: "OpenAI", models: [{ id: "gpt-6.2-sol", name: "Sol" }] },
 ];
-const route = () => startModelRequestRoute(kit.starts, async () => CATALOG);
+const route = () => startModelRequestRoute(kit.starts, async () => CATALOG, kit.offer);
 
 /** `POST /api/requests/model` sobre o agents.db. */
 let kit: ChatCreationKit;

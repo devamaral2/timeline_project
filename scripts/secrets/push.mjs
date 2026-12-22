@@ -4,14 +4,13 @@
  * aprovacao no aplicativo do 1Password, confere a lista fechada e entrega um Secret por servico ao cluster, pela entrada
  * padrao do SSH.
  *
- * A API e o worker vao sempre juntos: cada um tem o proprio Environment, com o modelo gratis e o limite nos dois.
+ * Cada servico le so o proprio Environment e leva so o proprio objeto: a API a publica do vault, o worker o resto (ADR 0071).
  *
  * Um valor existe so na memoria deste processo e na entrada e saida do `op` e do `ssh`: nunca em argumento, arquivo ou
  * mensagem. Por isso nenhum erro daqui repete o que o `op`, o `kubectl` de gravacao ou o JSON trouxeram.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { setTimeout as sleep } from "node:timers/promises";
-import { divergentShared, ENVIRONMENTS } from "../onepassword/environments.mjs";
+import { ENVIRONMENTS } from "../onepassword/environments.mjs";
 import { checkOpVersion, opEnvironment, parseJson, run, Stop } from "./op.mjs";
 
 const SERVICES = {
@@ -29,8 +28,6 @@ const SERVICES = {
     objects: [{ kind: "ConfigMap", name: "api-config", keys: ENVIRONMENTS.api_prod, restarts: "api" }],
   },
 };
-/** Com valores em comum, pedir um envia os dois: o cluster nunca fica com o valor novo num e o antigo no outro. */
-const TOGETHER = ["worker", "api"];
 const HOST_VARIABLE = "BRAID_VPS_ADMIN_HOST";
 const KUBECTL = "KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n braid";
 /** Fica no objeto ate o servico dele voltar: um envio que falhou no meio reinicia ao ser repetido. Nao leva valor nenhum. */
@@ -38,7 +35,6 @@ const PENDING = "braid.dev/reinicio-pendente";
 
 const seconds = (name, fallback) => Number(process.env[name]) || fallback;
 const WAIT_SECONDS = seconds("BRAID_SECRETS_WAIT_SECONDS", 300);
-const POLL_SECONDS = seconds("BRAID_SECRETS_POLL_SECONDS", 3);
 
 function readEnvironment(name, env) {
   const result = run("op", ["environment", "secret", "list", name, "--reveal", "--format=json"], {
@@ -74,14 +70,10 @@ function readValues(services) {
   run("op", ["signout"], { env, stdio: "ignore" });
   const read = services.map((service) => [service, readEnvironment(SERVICES[service].environment, env)]);
   const problems = read.flatMap(([service, items]) => problemsOf(SERVICES[service].environment, items));
-  const values = new Map(read.map(([service, items]) => [service, new Map(items.map(({ name, value }) => [name, value]))]));
-  if (problems.length === 0 && values.has("api")) {
-    problems.push(...divergentShared(values.get("api"), values.get("worker")).map((name) => `api_prod e worker_prod: ${name} tem valores diferentes`));
-  }
   if (problems.length > 0) {
     throw new Stop(`os Environments não batem com a lista fechada (scripts/onepassword/environments.mjs); nada foi enviado:\n- ${problems.join("\n- ")}`);
   }
-  return values;
+  return new Map(read.map(([service, items]) => [service, new Map(items.map(({ name, value }) => [name, value]))]));
 }
 
 function sshHost(file = new URL("../../.env.local", import.meta.url)) {
@@ -145,37 +137,16 @@ function server(host) {
     if (result.status !== 0) console.error(`AVISO: o ${name} ficou marcado como pendente; o próximo envio reinicia o serviço dele de novo.`);
   };
 
-  /** O container do pod da API: quantas vezes reiniciou e se esta pronto. */
-  const container = (name) => {
-    const result = ssh(`${KUBECTL} get pods -l app=api -o json`);
-    const pod = parseJson(result.stdout ?? "")?.items?.find((item) => !item.metadata.deletionTimestamp);
-    const status = pod?.status?.containerStatuses?.find((item) => item.name === name);
-    if (!status || !/^[a-z0-9.-]+$/.test(pod.metadata.name)) return undefined;
-    return { pod: pod.metadata.name, restarts: status.restartCount, ready: status.ready };
-  };
-
-  const restart = {
-    auth: () =>
-      ssh(`${KUBECTL} rollout restart deployment/auth`).status === 0 &&
-      ssh(`${KUBECTL} rollout status deployment/auth --timeout=${Math.ceil(WAIT_SECONDS)}s`).status === 0,
-  };
-  // A API e o worker dividem o pod: encerrar o processo 1 do container faz o kubelet recriar so ele, que le o Secret e o
-  // ConfigMap de novo. Um `rollout restart` derrubaria os dois.
-  for (const name of ["api", "worker"]) {
-    restart[name] = async () => {
-      const before = container(name);
-      if (!before) return false;
-      // O container morre debaixo do `exec`, que pode sair com erro: quem decide e a contagem de reinicios.
-      ssh(`${KUBECTL} exec pod/${before.pod} -c ${name} -- sh -c 'kill 1'`, { private: true });
-      const deadline = Date.now() + WAIT_SECONDS * 1000;
-      do {
-        await sleep(POLL_SECONDS * 1000);
-        const now = container(name);
-        if (now?.ready && (now.pod !== before.pod || now.restarts > before.restarts)) return true;
-      } while (Date.now() < deadline);
-      return false;
-    };
-  }
+  // Cada servico e um Deployment (ADR 0071): reiniciar um nao toca nos outros. A API reinicia com o passo de migrations dela, que
+  // nao muda nada com a mesma imagem; o worker reinicia sozinho, sem tirar a API do ar.
+  const restart = Object.fromEntries(
+    ["api", "worker", "auth"].map((name) => [
+      name,
+      () =>
+        ssh(`${KUBECTL} rollout restart deployment/${name}`).status === 0 &&
+        ssh(`${KUBECTL} rollout status deployment/${name} --timeout=${Math.ceil(WAIT_SECONDS)}s`).status === 0,
+    ]),
+  );
 
   const checkEncryption = () => {
     const { stdout = "" } = ssh("k3s secrets-encrypt status 2>/dev/null || sudo -n k3s secrets-encrypt status 2>/dev/null", { private: true });
@@ -205,8 +176,7 @@ async function push(argv) {
   if (asked.some((name) => !Object.hasOwn(SERVICES, name))) {
     throw new Stop(`uso: pnpm secrets:push [${Object.keys(SERVICES).join("] [")}]. Sem serviço, envia todos.`, 2);
   }
-  const together = asked.some((name) => TOGETHER.includes(name));
-  const services = Object.keys(SERVICES).filter((name) => asked.length === 0 || asked.includes(name) || (together && TOGETHER.includes(name)));
+  const services = Object.keys(SERVICES).filter((name) => asked.length === 0 || asked.includes(name));
   const host = sshHost();
   const values = readValues(services);
 

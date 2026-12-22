@@ -11,7 +11,7 @@ const CATALOG = [
   { id: "anthropic", name: "Anthropic", models: [{ id: "claude-haiku-5-5", name: "Haiku" }] },
   { id: "openai", name: "OpenAI", models: [{ id: "gpt-6.2-sol", name: "Sol" }] },
 ];
-const route = () => startEditRequestRoute(kit.starts, async () => CATALOG);
+const route = () => startEditRequestRoute(kit.starts, async () => CATALOG, kit.offer);
 const body = { userId: "owner-1", text: "mude para 19h", entityType: "task", entityId: "t1" };
 
 function setup() {

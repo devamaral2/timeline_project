@@ -30,7 +30,7 @@ pnpm db:migrate
 ```
 
 `pnpm db:migrate` (`scripts/db/migrate.cjs`) migrates `app.db` and then `agents.db`, once; in production the
-`migrate` initContainer of the API pod runs the same script before the `api` and `worker` containers start, which only open files already migrated
+`migrate` initContainer of the API pod is the only place that runs it (the deploy stops the worker first and starts it after the API is ready, ADR 0071); the API and the worker only open files already migrated
 and refuse a missing file or a pending migration (`pnpm dev` runs it first). The runner copies the file next to
 itself (`<arquivo>.antes-de-<migration>.sqlite`) before applying and
 (`persistence/sqlite/migrate.ts`):

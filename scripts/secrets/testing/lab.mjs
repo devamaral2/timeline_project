@@ -13,9 +13,6 @@ const STUBS = join(HERE, "stubs.mjs");
 // Onde um valor pode existir: o cofre e o cluster de mentira.
 const HOLDERS = ["vault.json", "cluster.json"];
 
-const container = (name) => ({ name, ready: true, restartCount: 0 });
-const pod = (name, containers) => ({ metadata: { name }, status: { containerStatuses: containers.map(container) } });
-
 export function createLab(environments) {
   const dir = mkdtempSync(join(tmpdir(), "secrets-push-"));
   const bin = join(dir, "bin");
@@ -37,7 +34,6 @@ export function createLab(environments) {
     objects: {},
     stuck: [],
     failWrite: null,
-    pods: { api: pod("api-7d9f-abc12", ["api", "worker"]) },
   });
   const edit = (file, change) => {
     const value = json(file);
@@ -58,7 +54,6 @@ export function createLab(environments) {
         LAB_DIR: dir,
         BRAID_VPS_ADMIN_HOST: "servidor-de-teste",
         BRAID_SECRETS_WAIT_SECONDS: "1",
-        BRAID_SECRETS_POLL_SECONDS: "0.05",
         ...env,
       },
     });
@@ -66,7 +61,7 @@ export function createLab(environments) {
     output += all;
     const calls = lines("calls.log").map((line) => JSON.parse(line));
     const kubectl = calls.filter((call) => call.program === "kubectl").map((call) => call.args.join(" "));
-    const restarted = kubectl.flatMap((line) => line.match(/ exec \S+ -c (\S+) /)?.[1] ?? line.match(/rollout restart deployment\/(\S+)/)?.[1] ?? []);
+    const restarted = kubectl.flatMap((line) => line.match(/rollout restart deployment\/(\S+)/)?.[1] ?? []);
     const op = calls.filter((call) => call.program === "op");
     const reads = op.filter((call) => call.args[0] === "environment").map((call) => call.args[3]);
     // Os argumentos de tudo o que rodou tambem entram na procura de vazamentos.

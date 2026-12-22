@@ -14,10 +14,10 @@ import { podOf, probeCommand } from "../../ops/production/manifest.mjs";
 import { type Launched, launch } from "./launch";
 
 /**
- * O pod da API (#453, ADR 0058) com processos e sinais de verdade: o passo de migrations, a API e o worker construidos, cada
+ * Os pods da API e do worker (#453, ADR 0071) com processos e sinais de verdade: o passo de migrations, a API e o worker construidos, cada
  * um no proprio processo e com os comandos do manifesto (nenhum leva carregador do 1Password), sobre bancos
- * temporarios. O que e do Kubernetes (esperar o initContainer, reiniciar um container so) esta no manifesto, conferido em
- * `ops/production/api-pod.test.mjs`. E tambem a fumaca do build: o que roda aqui e `node dist/...`.
+ * temporarios. O que e do Kubernetes (esperar o initContainer, reiniciar um pod so, parar o worker antes de migrar) esta no manifesto e
+ * no deploy, conferidos em `ops/production/api-worker-pods.test.mjs` e `deploy-release.test.mjs`. E tambem a fumaca do build: o que roda aqui e `node dist/...`.
  */
 
 const root = resolve(__dirname, "../..");
@@ -26,8 +26,9 @@ interface Container {
   name: string;
   command?: string[];
 }
-const pod = podOf("apps.template.yaml", "api") as { initContainers: Container[]; containers: Container[] };
-const named = (name: string): Container => [...pod.initContainers, ...pod.containers].find((each) => each.name === name) as Container;
+const apiPod = podOf("apps.template.yaml", "api") as { initContainers: Container[]; containers: Container[] };
+const workerPod = podOf("apps.template.yaml", "worker") as { containers: Container[] };
+const named = (name: string): Container => [...apiPod.initContainers, ...apiPod.containers, ...workerPod.containers].find((each) => each.name === name) as Container;
 
 /** O comando do container sem o `node` na frente: o resto e o que o container roda. Nenhum leva carregador (#461). */
 function nodeArgs(command: string[]): string[] {
@@ -189,7 +190,7 @@ describe("a subida", () => {
     }
   });
 
-  test("uma migration que falha faz o passo sair com erro, e o Kubernetes nao sobe os dois containers", async () => {
+  test("uma migration que falha faz o passo sair com erro, e o Kubernetes nao sobe a API", async () => {
     // Um arquivo que nao e SQLite no lugar do app.db.
     execFileSync("sh", ["-c", `printf 'isto nao e um banco' > '${appPath}'`]);
 

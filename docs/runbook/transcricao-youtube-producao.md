@@ -244,7 +244,7 @@ Há três lugares diferentes. Trocar um pelo outro é o erro mais provável.
 
 | Variável | Escopo do carregador | Por que existe | Valor |
 | --- | --- | --- | --- |
-| `VAULT_PRIVATE_KEY` | `worker-runtime` | Depois que o transcritor entrega as falas, o **worker** (o segundo container do pod da API) formata a transcrição com o modelo padrão de quem pediu e a chave dessa pessoa no vault (a execução `transcription-format`; ver "The `transcription-format` run" em `docs/runbook/agent-runs.md`). Sem chave que dê para usar, a execução termina `failed` e o documento mostra o aviso "a formatação do resultado falhou", mesmo com a transcrição perfeita | par de chaves do vault (`pnpm vault:setup`) |
+| `VAULT_PRIVATE_KEY` | `worker-runtime` | Depois que o transcritor entrega as falas, o **worker** (o pod `worker`) formata a transcrição com o modelo padrão de quem pediu e a chave dessa pessoa no vault (a execução `transcription-format`; ver "The `transcription-format` run" em `docs/runbook/agent-runs.md`). Sem chave que dê para usar, a execução termina `failed` e o documento mostra o aviso "a formatação do resultado falhou", mesmo com a transcrição perfeita | par de chaves do vault (`pnpm vault:setup`) |
 
 Nenhuma outra variável nova na VPS. O auth não precisa de nada: a chave de dispositivo é uma
 linha no banco dele, não uma variável.

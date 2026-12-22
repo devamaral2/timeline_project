@@ -9,7 +9,7 @@ const CATALOG = [
   { id: "anthropic", name: "Anthropic", models: [{ id: "claude-haiku-5-5", name: "Haiku" }] },
   { id: "openai", name: "OpenAI", models: [{ id: "gpt-6.2-sol", name: "Sol" }] },
 ];
-const route = () => startRequestRoute(kit.starts, async () => CATALOG);
+const route = () => startRequestRoute(kit.starts, async () => CATALOG, kit.offer);
 
 /** `POST /api/requests` sobre o agents.db: as mesmas regras de entrada de antes da #352, o turno no lugar do pedido antigo. */
 let kit: ChatCreationKit;

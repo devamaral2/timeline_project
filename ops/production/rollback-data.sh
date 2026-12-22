@@ -11,7 +11,7 @@
 #     dele conhece, e a imagem `braid-api:<commit>` e a do pod auxiliar.
 #
 # O que faz, em ordem, e para no primeiro problema:
-#   1. recusa se a API ou o auth estiverem no ar (`kubectl scale ... --replicas=0` antes) ou se faltar um dos tres bancos;
+#   1. recusa se a API, o worker ou o auth estiverem no ar (`kubectl scale ... --replicas=0` antes) ou se faltar um dos tres bancos;
 #   2. poe cada copia no volume com o nome `<banco>.rollback`, confere o resumo e abre-a: `integrity_check` e as migrations
 #      de `schema_migrations`. Uma migration que o commit de volta nao tem faz o script parar, antes de tocar em qualquer
 #      banco em uso: seria o banco que a imagem anterior recusa;
@@ -43,8 +43,8 @@ git_src() { git -c safe.directory="$SRC" -C "$SRC" "$@"; }
 git_src cat-file -e "$OLD^{commit}" 2>/dev/null \
   || fail "O commit $OLD nao esta no clone $SRC: rode git fetch la (por SHA) e tente de novo."
 
-RUNNING=$(kubectl -n braid get pods -l 'app in (api,auth)' -o name)
-[[ -z "$RUNNING" ]] || fail "A API ou o auth ainda tem pod ($RUNNING): rode 'kubectl -n braid scale deployment/api deployment/auth --replicas=0', espere os pods sairem e tente de novo."
+RUNNING=$(kubectl -n braid get pods -l 'app in (api,worker,auth)' -o name)
+[[ -z "$RUNNING" ]] || fail "A API, o worker ou o auth ainda tem pod ($RUNNING): rode 'kubectl -n braid scale deployment/api deployment/worker deployment/auth --replicas=0', espere os pods sairem e tente de novo."
 
 # As migrations que a imagem de volta conhece, uma lista por banco.
 known() { git_src ls-tree --name-only "$OLD" -- "$1/" | sed 's|.*/||' | grep -E '\.sql$' | LC_ALL=C sort || true; }

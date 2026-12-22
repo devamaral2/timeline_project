@@ -66,7 +66,7 @@ export class ThreadNotFoundError extends Error {
 }
 
 /**
- * A pessoa ja usou todos os pedidos gratis (spec #436): nada e criado. Subir `FREE_REQUEST_LIMIT` libera na hora do reinicio.
+ * A pessoa ja usou todos os pedidos gratis (spec #436): nada e criado. Subir `FREE_REQUEST_LIMIT` libera quando o worker reinicia e grava a oferta nova.
  */
 export class FreeLimitReachedError extends Error {
   constructor(readonly used: number, readonly limit: number) {

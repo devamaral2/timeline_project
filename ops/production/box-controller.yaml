@@ -13,9 +13,9 @@
 # - O controlador (namespace braid, sem segredo proprio) aplica no namespace braid-boxes o Secret, o volume, o Deployment
 #   e o Service do box daquele usuario (apps/box-controller/src/manifests.ts). A conta de servico dele so le, cria, atualiza e apaga
 #   esses quatro tipos, um por vez e pelo nome, e so no braid-boxes: nao lista, nao observa e nao le Secret de outro namespace.
-# - O worker (pod da API) obtem o endereco do box do usuario da execucao pelo auth (AGENT_BOX_NAMESPACE=braid-boxes) e pede a
+# - O worker (pod proprio, ADR 0071) obtem o endereco do box do usuario da execucao pelo auth (AGENT_BOX_NAMESPACE=braid-boxes) e pede a
 #   ele o token do coder, que o auth assina. O box confere a assinatura, o dono e o papel.
-# - A rede: so o pod da API chega aos boxes, na porta 3800; um box nao chega a outro box, ao controlador, a API, ao MCP, ao auth nem
+# - A rede: so os pods da API (a tela) e do worker (as ferramentas) chegam aos boxes, na porta 3800; um box nao chega a outro box, ao controlador, a API, ao MCP, ao auth nem
 #   ao Kubernetes (so a internet publica e o DNS). As imagens: braid-box-controller:<sha> e braid-agent-box:<sha>, importadas no k3s
 #   como as outras (`k3s ctr images import`).
 apiVersion: v1
@@ -155,7 +155,8 @@ spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
 ---
-# worker (pod da API, namespace braid) -> box de qualquer usuario, so na porta do box. Um box nao aceita outro box.
+# worker (as ferramentas) e API (a tela, /v1/screen), pods do namespace braid -> box de qualquer usuario, so na porta do box. Um box
+# nao aceita outro box.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -170,7 +171,8 @@ spec:
         - namespaceSelector:
             matchLabels: {kubernetes.io/metadata.name: braid}
           podSelector:
-            matchLabels: {app: api}
+            matchExpressions:
+              - {key: app, operator: In, values: [api, worker]}
       ports:
         - {protocol: TCP, port: 3800}
 ---

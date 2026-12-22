@@ -27,8 +27,9 @@ bash ops/production/check-auth-schema.sh "$ROOT"
 source ops/production/service-changes.sh
 FORCE=" $(cat /opt/braid/force-rebuild 2>/dev/null | tr ',\n' '  ' || true) "
 K3S_IMAGES=$(k3s ctr -n k8s.io images list -q 2>/dev/null || true)
-# A imagem `api` tambem leva o `apps/worker` e o passo de migrations (os tres containers do pod da API, ADR 0058): as
-# entradas dela em service-changes.sh incluem apps/worker, packages/agents, packages/runtime e scripts/db.
+# A imagem `api` tambem leva o `apps/worker` e o passo de migrations: o pod da API (a API e o initContainer `migrate`) e o pod do
+# worker usam a mesma imagem (ADR 0071). As entradas dela em service-changes.sh incluem apps/worker, packages/agents,
+# packages/runtime e scripts/db.
 # `agent-box` e o computador de cada pessoa e `box-controller` quem os cria (ADR 0057 e 0064): os manifestos deles sao
 # ops/production/box-controller.yaml, aplicados no fim.
 SERVICES=(api auth mcp web agent-box box-controller)
@@ -64,8 +65,8 @@ for svc in "${SERVICES[@]}"; do
   fi
 done
 
-# O initContainer do pod da API migra app.db e agents.db uma vez antes de a API e o worker subirem (ADR 0024 e 0058); o
-# auth migra o proprio arquivo na subida (ADR 0025). Cada migrate com copia antes de qualquer mudanca de schema.
+# O initContainer do pod da API e o unico que migra app.db e agents.db (ADR 0024 e 0071); o auth migra o proprio arquivo na subida
+# (ADR 0025). Cada migrate com copia antes de qualquer mudanca de schema.
 
 IMAGES=()
 for svc in "${SERVICES[@]}"; do IMAGES+=("braid-$svc:$SHA"); done
@@ -78,6 +79,24 @@ SED_ARGS=()
 for svc in "${SERVICES[@]}"; do SED_ARGS+=(-e "s|braid-$svc:REPLACE_SHA|braid-$svc:${TAG[$svc]}|"); done
 # O dominio da instalacao monta o endereco publico do web (AUTH_WEB_APP_URL), como nos Ingress abaixo.
 sed "${SED_ARGS[@]}" -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/apps.template.yaml > /opt/braid/k8s/apps.yaml
+# O worker para antes de qualquer migration e so volta depois dela (ADR 0071): nenhum worker, antigo ou novo, roda contra o banco
+# enquanto o initContainer da API migra, e o worker novo nunca reinicia a espera de uma migration. Sem Deployment ainda (a primeira
+# release com o worker separado), nao ha o que parar: o antigo era um container do pod da API, que o `Recreate` leva junto. Um
+# kubectl que falha aqui nao prova que o worker saiu: a release para antes de aplicar.
+stop_worker() {
+  local existing pods attempt
+  existing=$(kubectl -n braid get deployment worker --ignore-not-found -o name) || { echo "Nao deu para ler o Deployment do worker; nada foi aplicado." >&2; return 1; }
+  [[ -n "$existing" ]] || return 0
+  kubectl -n braid scale deployment/worker --replicas=0 || return 1
+  for attempt in $(seq 1 "${WORKER_STOP_ATTEMPTS:-60}"); do
+    pods=$(kubectl -n braid get pods -l app=worker -o name) || { echo "Nao deu para listar os pods do worker; nada foi aplicado." >&2; return 1; }
+    [[ -z "$pods" ]] && return 0
+    sleep "${WORKER_STOP_RETRY_DELAY:-2}"
+  done
+  echo "O worker ainda tem pod depois de esperar a saida dele ($pods): nada foi aplicado, porque as migrations nao podem rodar com ele no ar. Veja 'kubectl -n braid get pods -l app=worker'." >&2
+  return 1
+}
+stop_worker || exit 1
 # Uma publicacao so (ADR 0070): a API nova recusa todo pedido que nao traga o cracha do auth novo, e o auth antigo nao o assina. Nao ha
 # ordem que evite a janela: a API e o auth reiniciam juntos, e os pedidos entre um assentar e o outro levam 401 (segundos, o
 # rollout de um dos dois). Nada convive de proposito para esconder isso.
@@ -128,6 +147,13 @@ if ! kubectl -n braid rollout status deployment/api --timeout=300s; then
   rollout_diagnostics api
   exit 1
 fi
+# So agora, com a API pronta (o initContainer dela ja migrou), o worker sobe. O manifesto o deixa em zero replicas, e e este `scale`
+# que o liga a cada release. Um worker que nao assenta falha a release, mas nao derruba a API: sao pods separados.
+kubectl -n braid scale deployment/worker --replicas=1
+if ! kubectl -n braid rollout status deployment/worker --timeout=300s; then
+  rollout_diagnostics worker
+  exit 1
+fi
 for app in auth web; do
   if ! kubectl -n braid rollout status "deployment/$app" --timeout=300s; then
     rollout_diagnostics "$app"
@@ -170,7 +196,7 @@ for host in "auth.$DOMAIN" "api.$DOMAIN"; do
   test "$INTERNAL_STATUS" = 404 || { echo "$host/internal/run-tokens publico devolveu $INTERNAL_STATUS, e nao 404" >&2; exit 1; }
 done
 
-# Depois de o worker subir, prova que ele consegue um token do auth com a credencial de servico montada: roda dentro do container
+# Depois de o worker subir, prova que ele consegue um token do auth com a credencial de servico montada: roda dentro do pod
 # `worker` o mesmo pedido da emissao, para uma pessoa ativa do banco do auth. So imprime OK ou o motivo, nunca a credencial nem o token.
 active_user() {
   kubectl -n braid exec deploy/auth -- node -e '
@@ -209,14 +235,14 @@ const fs = require("node:fs");
 ACTIVE_USER_ID=$(active_user 2>/dev/null || true)
 if [[ -z "$ACTIVE_USER_ID" ]]; then
   echo "::warning title=Token do worker::Nao deu para achar uma pessoa ativa para conferir o token do worker." >&2
-elif WORKER_TOKEN_OUTPUT=$(kubectl -n braid exec deploy/api -c worker -- node -e "$WORKER_TOKEN_CHECK" "$ACTIVE_USER_ID" 2>/dev/null) && [[ "$WORKER_TOKEN_OUTPUT" == "OK" ]]; then
+elif WORKER_TOKEN_OUTPUT=$(kubectl -n braid exec deploy/worker -- node -e "$WORKER_TOKEN_CHECK" "$ACTIVE_USER_ID" 2>/dev/null) && [[ "$WORKER_TOKEN_OUTPUT" == "OK" ]]; then
   echo "Worker: o auth emitiu o token da execucao com a credencial de servico."
 else
   REASON=${WORKER_TOKEN_OUTPUT:-"nao foi possivel executar a conferencia no worker"}
   echo "::warning title=Token do worker::O worker nao conseguiu um token do auth depois de subir: ${REASON}. Confira a credencial projetada e a porta interna (docs/runbook/deploy-k3s.md)." >&2
 fi
 
-# A API so aceita conexao do auth (NetworkPolicy api-from-auth-only). Tenta abrir a porta de dentro de um pod e imprime
+# A API so aceita conexao do auth (NetworkPolicy api-from-auth-only), nem o worker, que tem pod proprio. Tenta abrir a porta de dentro de um pod e imprime
 # ABERTA ou FECHADA; se o proprio `exec` falhar nao imprime nenhuma das duas, e isso nao conta como bloqueio.
 api_port_from() {
   kubectl -n braid exec "deploy/$1" -- node -e '
@@ -241,6 +267,7 @@ expect_api_port() {
 expect_api_port auth ABERTA
 expect_api_port web FECHADA
 expect_api_port mcp FECHADA
+expect_api_port worker FECHADA
 
 # Os computadores das pessoas (ADR 0057 e 0064), so depois de o app passar: uma release que falha antes disto os deixa como
 # estavam. Os manifestos saem deste checkout com a tag de cada imagem. O controlador novo sobe com a AGENT_BOX_IMAGE nova, anuncia

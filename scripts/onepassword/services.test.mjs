@@ -21,7 +21,7 @@ const everything = () => Object.fromEntries([...VERSIONED, ...PAIRS, ...READABLE
 
 const EXPECTED = {
   web: [],
-  api: ["FREE_MODEL", "FREE_REQUEST_LIMIT", "VAULT_PUBLIC_KEY"],
+  api: ["VAULT_PUBLIC_KEY"],
   auth: ["ADMIN_PASSWORD", "AUTH_KEY_ENCRYPTION_KEY"],
   worker: ["FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "FREE_VISION_MODEL", "VAULT_PRIVATE_KEY"],
   mcp: [],
@@ -115,7 +115,10 @@ test("o turbo entrega cada segredo de auth_dev, de worker_dev e a raiz da tela s
     ADMIN_PASSWORD: [],
     VAULT_PRIVATE_KEY: ["worker"],
     FREE_MODEL_API_KEY: ["worker"],
-    FREE_REQUEST_LIMIT: ["api", "worker"],
+    FREE_REQUEST_LIMIT: ["worker"],
+    FREE_MODEL: ["worker"],
+    FREE_VISION_MODEL: ["worker"],
+    VAULT_PUBLIC_KEY: ["api"],
     // A chave de acesso do dono da maquina (ADR 0037): so a API, o worker e o box local; nunca o web, o auth nem o MCP.
     BRAID_OWNER_ACCESS_KEY: ["agent-box", "api", "worker"],
   };
@@ -123,14 +126,12 @@ test("o turbo entrega cada segredo de auth_dev, de worker_dev e a raiz da tela s
     assert.ok(![...globalEnv, ...globalPassThroughEnv].includes(name), name);
     assert.deepEqual(Object.keys(EXPECTED).filter((app) => passedTo(app).includes(name)).sort(), apps, name);
   }
-  // Nao e segredo.
-  assert.ok(globalEnv.includes("FREE_MODEL"));
 });
 
 test("do 1Password ate o processo: o que o Environment tem fora da lista dele nao chega a ninguem", async () => {
   const environments = {
     auth: { AUTH_KEY_ENCRYPTION_KEY: "kek", ADMIN_PASSWORD: "senha", SOBRA_DO_AUTH: "1", EXA_API_KEY: "fora-de-auth_dev" },
-    api: { VAULT_PUBLIC_KEY: "publica", FREE_MODEL: "modelo", FREE_REQUEST_LIMIT: "20" },
+    api: { VAULT_PUBLIC_KEY: "publica", FREE_MODEL: "so-do-worker", FREE_REQUEST_LIMIT: "99" },
     worker: { VAULT_PRIVATE_KEY: "vault", FREE_MODEL: "modelo", FREE_REQUEST_LIMIT: "20", SOBRA_DO_WORKER: "1" },
   };
   const createClient = async (token) => ({
@@ -152,7 +153,9 @@ test("do 1Password ate o processo: o que o Environment tem fora da lista dele na
   }
   assert.equal(serviceEnv("auth", env).AUTH_KEY_ENCRYPTION_KEY, "kek");
   assert.equal(serviceEnv("worker", env).VAULT_PRIVATE_KEY, "vault");
-  assert.equal(serviceEnv("api", env).FREE_REQUEST_LIMIT, "20");
+  assert.equal(serviceEnv("worker", env).FREE_REQUEST_LIMIT, "20");
+  assert.equal(serviceEnv("api", env).FREE_REQUEST_LIMIT, undefined);
+  assert.equal(serviceEnv("api", env).FREE_MODEL, undefined);
   assert.equal(serviceEnv("api", env).VAULT_PRIVATE_KEY, undefined);
   assert.equal(serviceEnv("api", env).VAULT_PUBLIC_KEY, "publica");
   assert.equal(serviceEnv("worker", env).VAULT_PUBLIC_KEY, undefined);

@@ -21,7 +21,7 @@ for name in api.sqlite agents.sqlite auth.sqlite; do
 done
 [[ "$FOUND" == 1 ]] || fail "Nenhum banco em $BANKS"
 
-EXISTING=$(kubectl -n braid get deployment api auth --ignore-not-found -o name)
+EXISTING=$(kubectl -n braid get deployment api worker auth --ignore-not-found -o name)
 [[ -z "$EXISTING" ]] || fail "O app ja existe neste cluster ($EXISTING): este script e so para um cluster novo."
 
 # Do manifesto, so os volumes: nenhum Deployment.

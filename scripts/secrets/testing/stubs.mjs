@@ -56,10 +56,6 @@ function kubectl() {
   const [verb, ...rest] = args.slice(2);
   const key = (kind, name) => `${kind.toLowerCase()}/${name}`;
 
-  if (verb === "get" && rest[0] === "pods") {
-    const app = rest[2].replace("app=", "");
-    return console.log(JSON.stringify({ items: [state.pods[app]] }));
-  }
   if (verb === "get") {
     const object = state.objects[key(rest[0], rest[1])];
     if (object) console.log(JSON.stringify(object));
@@ -79,16 +75,6 @@ function kubectl() {
     const object = state.objects[key(rest[0], rest[1])];
     delete object.metadata.annotations[rest[2].replace(/-$/, "")];
     return save("cluster.json", state);
-  }
-  if (verb === "exec") {
-    const name = rest[rest.indexOf("-c") + 1];
-    const container = state.pods.api.status.containerStatuses.find((status) => status.name === name);
-    if (!line.endsWith("-- sh -c kill 1")) fail("kubectl exec inesperado");
-    container.restartCount += 1;
-    container.ready = !state.stuck.includes(name);
-    save("cluster.json", state);
-    // O container morre debaixo do `exec`: o kubectl costuma sair com erro.
-    fail("command terminated with exit code 137", 137);
   }
   if (verb === "rollout") {
     const app = rest[1].replace("deployment/", "");

@@ -50,7 +50,7 @@ import { deliverTranscriptionRoute } from "../features/deliver-transcription/del
 import { getArtifactRoute } from "../features/get-artifact/get-artifact.route";
 import { GetArtifactUseCase } from "../features/get-artifact/get-artifact.usecase";
 import { personProviders } from "../api-core/requests/model-catalog";
-import { freeOfferOf, freeUsageOf, type FreeOfferSources } from "../api-core/requests/free-offer";
+import { freeOfferOf, freeUsageOf, type FreeOfferSources, reserveUsageFromOffer } from "../api-core/requests/free-offer";
 import { getFreeUsageRoute } from "../features/free-usage/free-usage.route";
 import { getModelOptionsRoute } from "../features/get-model-options/get-model-options.route";
 import { getClaudeCodeCommandsRoute } from "../features/get-claude-code-commands/get-claude-code-commands.route";
@@ -183,7 +183,7 @@ import { ListAgentRunsUseCase } from "../features/list-agent-runs/list-agent-run
 import { streamAgentRunUpdatesRoute } from "../features/stream-agent-run-updates/stream-agent-run-updates.route";
 import { AgentsStoreRuntimeClient } from "../infrastructure/agents/agents-store.runtime-client";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
-import { createUsageReservation, decideModel, freeUsageSettings, modelDecisionFailure, readModelState } from "@repo/agents/catalog";
+import { decideModel, modelDecisionFailure, readModelState } from "@repo/agents/catalog";
 import { AgentsStore, agentsCancelPollMs, agentsLeaseMs, createFoodGenerationRuns, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteEntityBatchWriter, SqliteTranscriptionRequestPlanner, useFoodGenerationRuns } from "@repo/domain/persistence";
 import { SqliteCreatedByRunQuery } from "@repo/domain/persistence";
@@ -309,14 +309,16 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const modelPreferences = new SqliteModelPreferenceStore(database);
     const vaultKeys = new SqliteVaultKeyStore(database);
     const modelSources = { catalog: () => providerCatalog.read(), keys: (userId: string) => vaultKeys.list(userId), preferences: modelPreferences };
-    // O uso gratis (spec #436, ADR 0068): sem o modelo ou com o limite invalido, nao ha pedido gratis e o terminal diz por que.
-    const freeUsage = freeUsageSettings(serverEnv);
-    if (freeUsage.warning) (options.logger ?? new Logger("FreeUsage")).warn(freeUsage.warning);
-    const reserveUsage = createUsageReservation(modelSources, freeUsage.settings);
+    // O uso gratis (spec #436, ADR 0068, ADR 0071): a oferta (modelo e limite) e a linha que o worker grava no `agents.db` a cada
+    // subida, lida a cada pedido; a API nao le variavel nenhuma dela. Antes da primeira gravacao, ou com a oferta desligada, nao
+    // ha uso gratis.
+    const offers = agents?.freeOffer;
+    const freeOffer = offers ? () => offers.read() : async () => undefined;
+    const reserveUsage = reserveUsageFromOffer(modelSources, freeOffer);
     // O que a pessoa ja usou do total gratis e o que resta, para a tela de Provedores e o seletor do chat (spec #436).
     const agentsUsage = agents?.usage;
     const freeSources: FreeOfferSources = {
-      settings: freeUsage.settings,
+      settings: freeOffer,
       used: agentsUsage ? (userId) => agentsUsage.freeUsed(userId) : undefined,
       published: () => modelSources.catalog(),
     };
@@ -533,9 +535,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       getFreeUsageRoute((actor) => freeUsageOf(freeSources, actor)),
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(agentRequests),
-      startRequestRoute(chatRequests, modelSources.catalog),
-      startEditRequestRoute(standaloneRequests, modelSources.catalog),
-      startModelRequestRoute(chatRequests, modelSources.catalog),
+      startRequestRoute(chatRequests, modelSources.catalog, freeOffer),
+      startEditRequestRoute(standaloneRequests, modelSources.catalog, freeOffer),
+      startModelRequestRoute(chatRequests, modelSources.catalog, freeOffer),
       startVoiceRequestRoute(standaloneRequests),
       // A tarefa agendada (ADR 0036): sob `/api/requests` para pedir a permissao de um pedido ao assistente.
       listScheduledTasksRoute(listScheduledTasks),

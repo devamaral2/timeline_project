@@ -15,7 +15,7 @@ import { checkOpVersion, opEnvironment, parseJson, run, Stop } from "./op.mjs";
 
 const TARGETS = {
   dev: { api: "api_dev", worker: "worker_dev", next: "rode `pnpm secrets:check` e reinicie o `pnpm dev`." },
-  prod: { api: "api_prod", worker: "worker_prod", next: "leve ao servidor com `pnpm secrets:push worker`." },
+  prod: { api: "api_prod", worker: "worker_prod", next: "leve ao servidor com `pnpm secrets:push worker api`." },
 };
 const PRIVATE = "VAULT_PRIVATE_KEY";
 const PUBLIC = "VAULT_PUBLIC_KEY";

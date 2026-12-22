@@ -1,11 +1,12 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createUsageReservation, type FreeUsageSettings, type ReserveUsage } from "@repo/agents/catalog";
+import type { FreeUsageSettings, ReserveUsage } from "@repo/agents/catalog";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import type { ProjectDto } from "@repo/contracts";
 import { AgentFileNotFoundError, type AgentFilesService } from "@repo/agent-files";
 import type { ArtifactRepository, TaskRepository } from "@repo/domain";
+import { type FreeOfferReader, reserveUsageFromOffer } from "../free-offer";
 import { AgentsStoreRuntimeClient } from "../../../infrastructure/agents/agents-store.runtime-client";
 import { AgentsStoreRequestSource, RequestReadModel, type RequestAppData } from "../compat";
 import { StartStandaloneRequests } from "../start-standalone-requests";
@@ -50,13 +51,17 @@ export class StandaloneCreationKit {
   readonly starts: StartStandaloneRequests;
   /** O registro de uso de cada pedido: por padrao, sem uso gratis e sem chave de ninguem. */
   readonly reserve: ReserveUsage;
+  /** A oferta do uso gratis que o worker gravaria no `agents.db` (ADR 0071). */
+  free: FreeUsageSettings | undefined;
+  readonly offer: FreeOfferReader = async () => this.free;
   readonly tasks = new Map<string, FakeTask>();
   readonly artifacts = new Map<string, FakeArtifact>();
   readonly files = new Set<string>([KNOWN_FILE]);
   private readonly opened: AgentsStore[] = [];
 
   constructor(options: { free?: FreeUsageSettings } = {}) {
-    this.reserve = createUsageReservation(fakeModelSources(), options.free);
+    this.free = options.free;
+    this.reserve = reserveUsageFromOffer(fakeModelSources(), this.offer);
     openAgentsDatabase(this.path).close();
     this.store = this.worker();
     this.runtime = new AgentsStoreRuntimeClient(this.store);

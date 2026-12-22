@@ -14,7 +14,7 @@ mkdir -p "$DEST"
 # A API (app.db e agents.db) e o auth em SQLite (ADR 0024 e 0025): copia consistente com o banco no ar (`VACUUM INTO`, nunca o arquivo e o
 # `-wal` soltos), conferida com `integrity_check` antes de sair do pod. O primeiro deploy do SQLite ainda nao tem o arquivo.
 # Uso: copy_sqlite <alvo do exec> <container> <variavel do caminho> <arquivo de saida>; devolve 3 quando o alvo nao tem
-# banco. O pod da API tem a API e o worker (ADR 0058): o exec diz em qual entra.
+# banco. O pod da API tem a API e o passo de migrations; o worker tem pod proprio (ADR 0071): o exec diz em qual entra.
 copy_sqlite() {
   local target=$1 container=$2 variable=$3 output=$4
   timeout 600 kubectl -n braid exec "$target" -c "$container" -- env DB_VAR="$variable" node -e '

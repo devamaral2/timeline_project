@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: superseded by 0071
 date: 2026-12-21
 ---
 
 # API e worker em dois containers do mesmo pod, da mesma imagem, com as migrations num initContainer
+
+> Substituída pela [ADR 0071](./0071-api-e-worker-em-dois-pods.md): a API e o worker passam a ser dois pods (dois Deployments), com as migrations ainda só no `initContainer` da API. O que esta ADR diz de uma imagem, do `initContainer`, do arquivo de vida do worker e do encerramento continua valendo.
 
 Substitui, na [ADR 0038](./0038-worker-em-segundo-processo-sob-supervisor.md), os itens 3 (os dois processos no mesmo
 container, sob `scripts/supervisor`) e 5 (fail-fast: um cai, o pod reinicia inteiro), e o item 3 da

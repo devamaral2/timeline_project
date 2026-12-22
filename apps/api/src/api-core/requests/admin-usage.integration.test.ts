@@ -24,18 +24,11 @@ let kit: ChatCreationKit;
 afterEach(() => kit.close());
 
 function setup(options: ConstructorParameters<typeof ChatCreationKit>[0] = {}) {
-  process.env.FREE_MODEL = MODEL;
-  process.env.FREE_REQUEST_LIMIT = "1";
   kit = new ChatCreationKit({ free: { model: MODEL, limit: 1 }, ...options });
   const app = createFastifyInstance();
-  registerApiRoutes(app, [startRequestRoute(kit.starts, async () => CATALOG)], { idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [startRequestRoute(kit.starts, async () => CATALOG, kit.offer)], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
-
-afterEach(() => {
-  delete process.env.FREE_MODEL;
-  delete process.env.FREE_REQUEST_LIMIT;
-});
 
 async function say(app: FastifyInstance, headers: Record<string, string>, text: string, clientMessageId: string, more: Record<string, unknown> = {}) {
   const response = await app.inject({ method: "POST", url: "/api/requests", headers, payload: { userId: JSON.parse(headers["x-test-identity"] ?? "{}").userId, text, clientMessageId, ...more } });

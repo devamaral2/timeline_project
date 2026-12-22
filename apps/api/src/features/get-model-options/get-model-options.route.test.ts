@@ -86,7 +86,7 @@ test("quando o Claude Code e o unico provedor, os outros usuarios veem o modo co
 });
 
 const freeSources = (over: Partial<FreeOfferSources> = {}): FreeOfferSources => ({
-  settings: { model: "~deepseek/deepseek-flash-latest", limit: 3 },
+  settings: async () => ({ model: "~deepseek/deepseek-flash-latest", limit: 3 }),
   used: async () => 1,
   published: async () => [{ id: "openrouter", name: "OpenRouter", models: [{ id: "x-ai/grok-4.7", name: "Grok 4.7" }] }],
   ...over,

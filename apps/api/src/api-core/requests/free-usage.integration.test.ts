@@ -1,13 +1,13 @@
 import { FREE_LIMIT_REACHED_CODE, FREE_PROVIDER_ID } from "@repo/contracts";
-import { createUsageReservation } from "@repo/agents/catalog";
 import { sql } from "@repo/sqlite";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { CreateAgentRunUseCase } from "../../features/create-agent-run/create-agent-run.usecase";
 import { startModelRequestRoute } from "../../features/start-model-request/start-model-request.route";
 import { startRequestRoute } from "../../features/start-request/start-request.route";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance } from "../../server/route-registrar";
 import { registerApiRoutes } from "../../testing/auth-badges";
+import { reserveUsageFromOffer } from "./free-offer";
 import { asUser, ChatCreationKit } from "./testing/chat-creation-kit";
 
 /**
@@ -18,16 +18,13 @@ const MODEL = "~deepseek/deepseek-flash-latest";
 const CATALOG = [{ id: "groq", name: "Groq", models: [{ id: "gpt-oss", name: "GPT OSS" }] }];
 let kit: ChatCreationKit;
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-  kit.close();
-});
+afterEach(() => kit.close());
 
 function setup(options: ConstructorParameters<typeof ChatCreationKit>[0] = {}) {
   kit = new ChatCreationKit({ free: { model: MODEL, limit: 1 }, ...options });
   const app = createFastifyInstance();
   const catalog = async () => CATALOG;
-  registerApiRoutes(app, [startRequestRoute(kit.starts, catalog), startModelRequestRoute(kit.starts, catalog)], {
+  registerApiRoutes(app, [startRequestRoute(kit.starts, catalog, kit.offer), startModelRequestRoute(kit.starts, catalog, kit.offer)], {
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;
@@ -73,16 +70,29 @@ describe("o pedido de quem nao tem chave", () => {
     await app.close();
   });
 
-  it("subir o limite (o que a reinicializacao da API aplica) libera na hora, contando o ja usado", async () => {
-    const app = setup();
-    await say(app, "um", "m1");
-    expect((await say(app, "dois", "m2")).status).toBe(403);
-    const restarted = new CreateAgentRunUseCase(kit.runtime, { find: async () => undefined }, createUsageReservation(kit.sources, { model: MODEL, limit: 2 }));
+  it("a oferta vem do agents.db, que o worker grava: sem gravacao nao ha uso gratis, e um limite novo vale sem reiniciar a API", async () => {
+    kit = new ChatCreationKit();
+    const live = new CreateAgentRunUseCase(kit.runtime, { find: async () => undefined }, reserveUsageFromOffer(kit.sources, () => kit.store.freeOffer.read()));
+    const worker = kit.worker();
 
-    await restarted.execute({ prompt: "dois" }, { userId: "ana" });
+    // Antes da primeira gravacao a API diz que nao ha uso gratis.
+    const before = await live.execute({ prompt: "antes" }, { userId: "ana" });
+    expect(await kit.store.usage.get(before.id)).toMatchObject({ credential: "own" });
 
-    await expect(restarted.execute({ prompt: "tres" }, { userId: "ana" })).rejects.toMatchObject({ details: { used: 2, limit: 2 } });
-    await app.close();
+    await worker.freeOffer.publish({ model: MODEL, limit: 1 });
+    const first = await live.execute({ prompt: "um" }, { userId: "ana" });
+    expect(await kit.store.usage.get(first.id)).toMatchObject({ credential: "free", model: MODEL });
+    await expect(live.execute({ prompt: "dois" }, { userId: "ana" })).rejects.toMatchObject({ status: 403, details: { used: 1, limit: 1 } });
+
+    // O worker reiniciado com outro limite grava; a API o aplica no pedido seguinte, contando o que a pessoa ja usou.
+    await worker.freeOffer.publish({ model: MODEL, limit: 2 });
+    await live.execute({ prompt: "dois" }, { userId: "ana" });
+    await expect(live.execute({ prompt: "tres" }, { userId: "ana" })).rejects.toMatchObject({ details: { used: 2, limit: 2 } });
+
+    // Com a oferta desligada o valor antigo some: o pedido segue como proprio.
+    await worker.freeOffer.publish(undefined);
+    const off = await live.execute({ prompt: "depois" }, { userId: "ana" });
+    expect(await kit.store.usage.get(off.id)).toMatchObject({ credential: "own" });
   });
 
   it("reenviar o clientMessageId no limite devolve o mesmo pedido, sem gastar", async () => {
@@ -155,8 +165,6 @@ describe("a escolha do uso gratis e o modo modelo", () => {
   const free = { provider: FREE_PROVIDER_ID, model: MODEL, effort: "low" };
 
   it("quem tem chave escolhe o gratis e ele conta; o modelo fora do FREE_MODEL e recusado", async () => {
-    vi.stubEnv("FREE_MODEL", MODEL);
-    vi.stubEnv("FREE_REQUEST_LIMIT", "1");
     const app = setup({ withKey: ["ana"] });
 
     const other = await post(app, "/api/requests/model", { text: "oi", clientMessageId: "m0", model: { ...free, model: "openai/gpt-6.2-sol" } });
@@ -172,8 +180,7 @@ describe("a escolha do uso gratis e o modo modelo", () => {
   });
 
   it("com o uso gratis desligado, a escolha dele e recusada", async () => {
-    vi.stubEnv("FREE_REQUEST_LIMIT", "0");
-    const app = setup();
+    const app = setup({ free: undefined });
 
     expect((await post(app, "/api/requests/model", { text: "oi", clientMessageId: "m1", model: free })).status).toBe(400);
     await app.close();
