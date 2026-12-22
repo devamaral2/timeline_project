@@ -5,6 +5,7 @@ import app.braid.mobile.data.agentfiles.DefaultAgentFileRepository
 import app.braid.mobile.data.requests.DefaultAgentRequestRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.domain.artifact.AgentFileData
+import app.braid.mobile.domain.request.sensitiveDataSavedText
 import app.braid.mobile.domain.request.sensitiveDataText
 import app.braid.mobile.support.FakeMicrophone
 import app.braid.mobile.support.FakeSpeechRecognizer
@@ -684,7 +685,7 @@ class AgentFileViewModelTest {
             viewModel.send()
             val bar = viewModel.until { it.edit.followed != null && it.edit.draft.isNotEmpty() }.edit
 
-            assertEquals(sensitiveDataText("card"), bar.shown)
+            assertEquals(sensitiveDataSavedText("card"), bar.shown)
             assertEquals("guarde o cartão", bar.draft)
         }
 }

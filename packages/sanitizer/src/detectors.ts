@@ -3,8 +3,10 @@
  * serve aos registros e nunca recusa nada. A mascara usa os dois.
  *
  * Os padroes de chaves, de chave privada, de endereco com senha, de `nome=valor` e de caminho vem do `ai-memory`
- * (https://github.com/akitaonrails/ai-memory, commit c5dce89ccde4a67dfbb9b0888db2d2420ac13742,
- * `crates/ai-memory-core/src/sanitize.rs`), licenca MIT, Copyright (c) 2026 Fabio Akita (`fixtures/ai-memory-LICENSE`).
+ * (https://github.com/akitaonrails/ai-memory, `crates/ai-memory-core/src/sanitize.rs`: ultima mudanca no commit
+ * c5dce89ccde4a67dfbb9b0888db2d2420ac13742, conferido contra o 7b2349d3d1eeea5e59ad5e1d35a0ed1ab9e3bcc0 em 22/12/2026),
+ * licenca MIT, Copyright (c) 2026 Fabio Akita (`fixtures/ai-memory-LICENSE`). As camadas de texto (invisiveis, terminal,
+ * escapes de JSON) estao em `view.ts` e `terminal.ts`.
  * La o motor de expressoes e de tempo linear; o do JavaScript nao e. Por isso nada aqui e copia: todo quantificador antes
  * de um literal obrigatorio tem limite, ou so comeca no inicio de uma sequencia (`(?<!...)`), e cada padrao tem um teste
  * com entrada hostil no tamanho maximo. Ao mexer num padrao, mantenha as duas regras.
@@ -440,8 +442,9 @@ interface Phrase {
   accept(candidate: Candidate): string | undefined;
 }
 
-// "/" antes ou "@" depois e um pedaco de endereco (`usuario:senha@host`), que e de outro padrao.
-const words = (alternatives: string) => new RegExp(`(?<![\\p{L}\\p{N}_./$-])(?:${alternatives})(?![\\p{L}\\p{N}_@])`, "giu");
+// "/" antes ou "@" depois e um pedaco de endereco (`usuario:senha@host`), que e de outro padrao. A palavra dentro de uma marca
+// (`[REDACTED:password]`) e a marca, nao uma frase: mascarar de novo um texto ja mascarado nao muda nada.
+const words = (alternatives: string) => new RegExp(`(?<![\\p{L}\\p{N}_./$-])(?<!\\[REDACTED:)(?:${alternatives})(?![\\p{L}\\p{N}_@])`, "giu");
 
 const digits = (candidate: Candidate, pattern: RegExp) => pattern.exec(candidate.value)?.[0];
 

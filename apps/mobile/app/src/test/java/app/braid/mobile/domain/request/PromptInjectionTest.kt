@@ -18,7 +18,7 @@ class PromptInjectionTest {
     @Test
     fun `the screens of a run translate both refusals and keep any other error`() {
         assertEquals("motivo", agentRunErrorText("prompt_injection: motivo"))
-        assertEquals(sensitiveDataText("cpf"), agentRunErrorText("sensitive_data: the request carries a sensitive value (cpf)"))
+        assertEquals(sensitiveDataSavedText("cpf"), agentRunErrorText("sensitive_data: the request carries a sensitive value (cpf)"))
         assertEquals("sem modelo", agentRunErrorText("sem modelo"))
     }
 }

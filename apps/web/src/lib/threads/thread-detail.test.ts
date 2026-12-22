@@ -1,4 +1,4 @@
-import { type AgentRunDto, promptInjectionMessage, promptInjectionText, sensitiveDataText } from "@repo/contracts";
+import { type AgentRunDto, promptInjectionMessage, promptInjectionText, sensitiveDataSavedText } from "@repo/contracts";
 import { expect, test } from "vitest";
 import { runExcerpt } from "./thread-detail";
 
@@ -20,5 +20,5 @@ test("o trecho da execucao e uma linha: a pergunta quando aguarda, o erro quando
 test("o trecho da execucao barrada nao mostra o codigo do erro", () => {
   const origin = { source: "mcp" as const, tool: "notion_search" };
   expect(runExcerpt(run({ status: "failed", error: promptInjectionMessage(origin) }))).toBe(promptInjectionText(origin));
-  expect(runExcerpt(run({ status: "failed", error: "sensitive_data: the request carries a sensitive value (cpf)" }))).toBe(sensitiveDataText("cpf"));
+  expect(runExcerpt(run({ status: "failed", error: "sensitive_data: the request carries a sensitive value (cpf)" }))).toBe(sensitiveDataSavedText("cpf"));
 });

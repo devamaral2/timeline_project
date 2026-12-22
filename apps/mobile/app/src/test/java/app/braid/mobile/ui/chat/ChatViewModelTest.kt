@@ -22,6 +22,7 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.sensitiveDataSavedText
 import app.braid.mobile.domain.request.sensitiveDataText
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.time.AppClock
@@ -1262,7 +1263,7 @@ class ChatViewModelTest {
             val refused = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
 
             val error = refused.last() as ChatMessage.Error
-            assertEquals(sensitiveDataText("card"), error.text)
+            assertEquals(sensitiveDataSavedText("card"), error.text)
             assertEquals("", error.retryText)
             assertEquals("o cartão é este", refused.refusedText)
         }

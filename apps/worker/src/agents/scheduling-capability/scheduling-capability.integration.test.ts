@@ -60,6 +60,22 @@ describe("create_scheduled_task", () => {
     expect(answer).toContain("Next run:");
   });
 
+  it("recusa a tarefa cujo nome ou instrucao leva um dado sensivel, sem gravar e sem repetir o valor", async () => {
+    const { call } = await capabilityOf();
+    const password = ["Tigre", "#2024"].join("");
+
+    for (const params of [
+      { ...everyMorning, instruction: `Confira o extrato com a senha ${password}.` },
+      { ...everyMorning, name: `Extrato, a senha é ${password}` },
+    ]) {
+      const answer = await call("c1", params);
+      expect(answer).toContain("Nothing was created");
+      expect(answer).toContain("password");
+      expect(answer).not.toContain(password);
+    }
+    expect(await store.schedules.list("u1")).toHaveLength(0);
+  });
+
   it("a mesma chamada repetida devolve a tarefa que ja criou, mesmo com o teto cheio; outra chamada cria outra", async () => {
     const { call } = await capabilityOf();
     await call("c1", everyMorning);

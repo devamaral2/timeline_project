@@ -76,3 +76,59 @@ verdade"). Se a meta não for atingida, os números vão a ele antes de fechar o
    1Password (e do `.env.local` de quem os tiver). O código novo ignora o que sobrar.
 
 O roteiro está no [runbook de deploy](../runbook/deploy-k3s.md#antes-de-publicar-a-saída-do-modelo-local-adr-0062).
+
+## Atualização (22/12/2026): o sanitizador do ai-memory e a conferência de toda entrada
+
+O sanitizador por padrões vem do ai-memory (`crates/ai-memory-core/src/sanitize.rs`, MIT; o aviso fica em
+`packages/sanitizer/fixtures/ai-memory-LICENSE`). Conferido de novo contra o `HEAD` `7b2349d3d1eeea5e59ad5e1d35a0ed1ab9e3bcc0`:
+o `sanitize.rs` não muda desde `c5dce89c`, o commit já portado, e os vetores (`tests/fixtures/sanitizer_vectors.json`) e a licença
+são idênticos byte a byte aos de `fixtures/`; as listas de tokens, cabeçalhos e variáveis de ambiente já estavam iguais. O que
+faltava eram as **camadas de texto**, que agora existem em `packages/sanitizer/src/view.ts` e `terminal.ts`:
+
+- O texto é lido por mais de uma **visão** e os detectores rodam em todas (a união vale): a base, sem sequências de terminal
+  (CSI, OSC, escapes de dois caracteres), sem controles, sem os overrides bidi (U+202A a U+202E, U+2066 a U+2069), sem os
+  operadores matemáticos invisíveis (U+2061 a U+2064), sem os caracteres de tag (U+E0000 a U+E007F, menos a bandeira de emoji) e
+  sem BOM fora do início, e composta em NFC; a mesma com os **escapes de JSON decodificados** (`\" \\ \/ \b \f \n \r \t`,
+  `\uXXXX` e pares substitutos; um substituto solto é texto); a decodificada com os invisíveis mantidos como separadores; e o
+  texto cru, se difere. Assim `s\u006b-proj-…`, um `ZWSP` colado antes de `aim_…` ou um `\x1b[0m` antes de `password=` não
+  escondem o valor.
+- A máscara (`maskSensitiveData`) mapeia o achado de volta ao texto original, nunca corta um escape no meio (o JSON mascarado
+  segue válido) e **tira do texto o que esconde texto** (sequências de terminal, controles, bidi, tags). Mascarar de novo um
+  texto já mascarado não muda nada.
+- `sanitize` **não altera** o texto da pessoa: só decide recusar ou não, então o que se grava e o que se envia é o que ela
+  digitou. Quem lê com outra intenção (a conferência de injeção) é outra trilha.
+- Sem retrocesso: as leituras são lineares e cada padrão tem o teste de entrada hostil de 32 mil caracteres (`hostile.test.ts`),
+  agora também sobre cada visão.
+- Recusar continua só para valor de verdade; os falsos positivos de conversa (caminhos de arquivo, exemplos) só mascaram.
+- Avaliação (`node test/model-eval/run.mjs padroes`, 22/12/2026, sem modelo): 158 casos, 69 sensíveis e 89 inofensivos, nenhum
+  perdido e nenhum alarme falso. O número difere do de 21/12 porque a lista de casos cresceu.
+
+### Inventário: toda entrada em que o texto da pessoa vira pedido a um modelo
+
+| Entrada | API (antes de gravar) | Worker (antes de chamar fora) |
+| --- | --- | --- |
+| Chat por passos, modo modelo, próximo turno, `POST /api/agent-runs` (avulsa e com conversa) | `refuseSensitiveData` | `chat-turn`, `general-agent` |
+| Voz | `refuseSensitiveData` | `voice` |
+| Edição de item e de arquivo de agente | `refuseSensitiveData` | `entity-edit`, `agent-file-edit` |
+| Tarefa agendada: criar, alterar (nome e instrução) | `refuseSensitiveData` | `scheduled-run` (nome e instrução, a cada execução) |
+| **Alimento criado** (descrição e nome) | **novo**: `ArtifactBuilder` | **novo**: `food-generation` |
+| **Refeições de `POST /api/agent/changes`** (nome, alimento, itens e descrição) | **novo**: `apply-agent-changes` | — (não chama modelo) |
+| **Ferramenta `create_scheduled_task` do agente de chat** (nome e instrução) | — | **novo**: `scheduling-capability` |
+| Pergunta respondida no meio do turno (`ask_user`) | a resposta é a próxima mensagem do chat | idem (um `chat-turn` comum) |
+
+Um teste estrutural do worker (`sensitive-data.integration.test.ts`) lista os handlers de `createAgentHandlers` e falha se um
+novo não for conferido nem tiver, escrito, o motivo de não ser. **De fora, de propósito:** `transcription-format` (o modelo lê a
+fala de um vídeo, que é conteúdo de terceiro e fica com a conferência de injeção), `toolkit-guide` (só o identificador vem da
+pessoa; o texto lido é o catálogo do Composio), o salvamento da extensão (grava na tarefa de leitura do dia, sem modelo), o MCP
+(o modelo externo já tem o texto; as ferramentas do app passam pelos mesmos casos de uso, que conferem), a busca de lugares e as
+sugestões de etiqueta (sem modelo), o cofre (guarda segredos por desenho) e os relatórios do chat local (nenhum modelo os lê; a
+`local-chat-redaction` os mascara). Imagens e o conteúdo já guardado no app seguem as notas desta ADR.
+
+### O texto da recusa
+
+A pessoa precisa ler três coisas: que **está compartilhando um dado sensível**, **qual** (o tipo, nunca o valor) e que **foi por
+isso que o pedido foi barrado**; o fim diz o que fazer. A API barra antes de gravar ("Você está compartilhando um dado sensível
+(uma senha), e foi por isso que o pedido foi barrado. Nada foi enviado nem gravado: tire o dado e tente de novo."). Depois do
+envio, a recusa do worker e a da roteadora (que não diz o tipo) dizem que o texto ficou na conversa, e não "nada foi gravado",
+que não vale (`sensitiveDataSavedText` e `ROUTER_SENSITIVE_DATA_TEXT` nos contratos, com o port em Kotlin e a linha de
+`docs/mobile-parity.md`). O erro guardado na execução (`sensitive_data: ... (tipo)`) não muda de formato.

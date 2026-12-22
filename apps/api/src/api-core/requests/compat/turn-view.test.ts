@@ -1,5 +1,5 @@
 import {
-  promptInjectionMessage, promptInjectionText, ROUTER_SENSITIVE_DATA_TEXT, sensitiveDataText,
+  promptInjectionMessage, promptInjectionText, ROUTER_SENSITIVE_DATA_TEXT, sensitiveDataSavedText,
 } from "@repo/contracts";
 import { sensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
 import { describe, expect, test } from "vitest";
@@ -27,7 +27,7 @@ describe("a mensagem do turno que falhou", () => {
   });
 
   test("recusa por dado sensivel: com o tipo, o texto do tipo; a da roteadora nao promete que nada foi gravado", async () => {
-    expect(await turnOf(sensitiveDataMessage("cpf"))).toMatchObject({ errorCode: "sensitive_data", message: sensitiveDataText("cpf") });
+    expect(await turnOf(sensitiveDataMessage("cpf"))).toMatchObject({ errorCode: "sensitive_data", message: sensitiveDataSavedText("cpf") });
     expect(await turnOf(sensitiveDataMessage(UNTYPED_SENSITIVE_KIND)))
       .toMatchObject({ errorCode: "sensitive_data", message: ROUTER_SENSITIVE_DATA_TEXT });
   });

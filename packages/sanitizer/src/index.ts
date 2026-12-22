@@ -3,13 +3,14 @@
  * e o worker o chamam antes de gravar ou de mandar um pedido a um servico externo. O valor achado nunca sai daqui: a
  * resposta so traz o tipo, e a mascara troca o trecho por uma marca.
  *
- * Padroes e casos aproveitados do `ai-memory` (https://github.com/akitaonrails/ai-memory), licenca MIT, Copyright (c) 2026
+ * Padroes, camadas de texto e casos aproveitados do `ai-memory` (https://github.com/akitaonrails/ai-memory), licenca MIT, Copyright (c) 2026
  * Fabio Akita: ver `detectors.ts` e `fixtures/`.
  */
 import { DETECTORS, type Finding, type MaskKind, SENSITIVE_KINDS, type SensitiveKind } from "./detectors";
-import { type View, viewOf } from "./view";
+import { stripHiddenText } from "./terminal";
+import { jsonEscapeSpans, type View, viewsOf } from "./view";
 
-export { type MaskKind, SENSITIVE_KINDS, type SensitiveKind };
+export { type MaskKind, SENSITIVE_KINDS, type SensitiveKind, stripHiddenText };
 
 /**
  * O maior texto conferido, em caracteres (`length`). Fica acima do maior que um pedido aceita (20 mil, nos payloads das
@@ -24,22 +25,49 @@ export type SanitizeResult =
 
 export function sanitize(text: string): SanitizeResult {
   if (text.length > SANITIZER_MAX_CHARS) return { ok: false, reason: "too_long" };
-  const view = viewOf(text).text;
+  const views = viewsOf(text);
+  // Detector por detector, em ordem: o primeiro que acha da o tipo, qualquer que seja a vista.
   for (const detector of DETECTORS) {
     if (detector.group !== "refuse") continue;
-    const [found] = detector.find(view);
-    if (found) return { ok: false, reason: "sensitive_data", kind: found.kind as SensitiveKind };
+    for (const view of views) {
+      const [found] = detector.find(view.text);
+      if (found) return { ok: false, reason: "sensitive_data", kind: found.kind as SensitiveKind };
+    }
   }
   return { ok: true };
 }
 
 export const maskOf = (kind: MaskKind): string => `[REDACTED:${kind}]`;
 
-/** Os achados em posicoes do texto original, do primeiro ao ultimo, com os que se cruzam juntados num so. */
-function originalSpans(view: View): Finding[] {
-  const found = DETECTORS.flatMap((detector, priority) =>
-    detector.find(view.text).map((item) => ({ kind: item.kind, start: view.start(item.start), end: view.end(item.end - 1), priority })),
-  ).sort((a, b) => a.start - b.start || b.end - a.end);
+/** O escape de JSON que cobre a posicao `position` sem comecar nela, ou `undefined`: ali um trecho cortaria o escape ao meio. */
+function escapeAround(escapes: readonly (readonly [number, number])[], position: number): readonly [number, number] | undefined {
+  let low = 0;
+  let high = escapes.length - 1;
+  while (low <= high) {
+    const middle = (low + high) >> 1;
+    const [from, to] = escapes[middle] as readonly [number, number];
+    if (position <= from) high = middle - 1;
+    else if (position >= to) low = middle + 1;
+    else return escapes[middle];
+  }
+  return undefined;
+}
+
+/** Os achados, em todas as vistas, em posicoes do texto original, do primeiro ao ultimo, com os que se cruzam juntados num so. */
+function originalSpans(text: string): Finding[] {
+  const escapes = jsonEscapeSpans(text);
+  const found = viewsOf(text)
+    .flatMap((view: View) =>
+      DETECTORS.flatMap((detector, priority) =>
+        detector.find(view.text).map((item) => ({
+          kind: item.kind,
+          start: escapeAround(escapes, view.start(item.start))?.[0] ?? view.start(item.start),
+          end: escapeAround(escapes, view.end(item.end - 1))?.[1] ?? view.end(item.end - 1),
+          priority,
+        })),
+      ),
+    )
+    .sort((a, b) => a.start - b.start || b.end - a.end);
   const merged: typeof found = [];
   for (const item of found) {
     const last = merged[merged.length - 1];
@@ -54,17 +82,19 @@ function originalSpans(view: View): Finding[] {
 }
 
 /**
- * O texto com cada trecho sensivel trocado por uma marca com o tipo, para registros. Usa tambem os padroes largos, que
- * nunca recusam um pedido. Vale para texto de qualquer tamanho; sem nada a esconder, devolve o proprio texto.
+ * O texto com cada trecho sensivel trocado por uma marca com o tipo, para registros, e sem o que so serve para esconder
+ * texto (sequencias de terminal, controles, sobreposicoes de direcao, etiquetas, operadores invisiveis: `stripHiddenText`).
+ * Usa tambem os padroes largos, que nunca recusam um pedido. Vale para texto de qualquer tamanho; sem nada a esconder nem a
+ * tirar, devolve o proprio texto.
  */
 export function maskSensitiveData(text: string): string {
   let masked = "";
   let copied = 0;
-  for (const { kind, start, end } of originalSpans(viewOf(text))) {
+  for (const { kind, start, end } of originalSpans(text)) {
     masked += text.slice(copied, start) + maskOf(kind);
     copied = end;
   }
-  return masked + text.slice(copied);
+  return stripHiddenText(masked + text.slice(copied));
 }
 
 /** O codigo de erro da execucao ou da resposta recusada: o que a aplicacao reconhece. */
