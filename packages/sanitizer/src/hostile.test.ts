@@ -94,11 +94,17 @@ const LAYERS: readonly string[] = [
   fill("\u0007"),
 ];
 
-const elapsed = (run: () => unknown) => {
+const once = (run: () => unknown) => {
   const started = performance.now();
   run();
   return performance.now() - started;
 };
+
+/**
+ * O melhor de tres medidas: uma pausa da maquina cheia (a suite inteira roda em paralelo) nao reprova um codigo linear, e um
+ * custo quadrado continua estourando o teto nas tres.
+ */
+const elapsed = (run: () => unknown) => Math.min(once(run), once(run), once(run));
 
 describe("entradas hostis no tamanho maximo", () => {
   it("todo padrao tem as suas", () => {
