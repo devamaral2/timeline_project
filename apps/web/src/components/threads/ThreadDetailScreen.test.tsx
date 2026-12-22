@@ -134,7 +134,9 @@ test("a decisao que o servidor recusa volta ao que era e avisa", async () => {
   render(<ThreadDetailScreen userId="user-1" threadId="t1" />);
   await screen.findByRole("heading", { name: "organize a semana" });
 
-  net.authedFetch.mockImplementationOnce(async () => { throw new Error("offline"); });
+  // A recusa e so da gravacao: um `mockImplementationOnce` ficaria com a primeira chamada da tela, e a releitura dos projetos
+  // (que parte depois de a thread chegar) pode ser ela.
+  api.failNext("PUT", "/api/threads/t1/situation", 500);
   openSituation("Reservadas");
   pick("Finalizadas");
 
@@ -466,7 +468,7 @@ test("se o servidor recusa o cancelamento a folha fica aberta e avisa", async ()
   await screen.findByRole("heading", { name: "Backup semanal" });
 
   fireEvent.click(screen.getByRole("button", { name: "Cancelar rotina" }));
-  net.authedFetch.mockImplementationOnce(async () => { throw new Error("offline"); });
+  api.failNext("DELETE", "/api/requests/scheduled/routine-1", 500);
   fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancelar rotina" }));
 
   expect(await within(screen.getByRole("alertdialog")).findByRole("alert")).toHaveTextContent("Não foi possível cancelar a rotina. Tente de novo.");
