@@ -4,7 +4,6 @@ import { artifactModelOf } from "@repo/domain";
 import { z } from "zod";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
-import { runIdOf } from "../../http/run-header";
 import type { SaveSleepNightUseCase } from "./save-sleep-night.usecase";
 
 export const saveSleepNightOperation = {
@@ -30,7 +29,7 @@ export function saveSleepNightRoute(saveSleepNight: Pick<SaveSleepNightUseCase, 
       const parsed = sleepNightInputSchema.safeParse(body);
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
       const writer = artifactModelOf(headers[MODEL_PROVIDER_HEADER], headers[MODEL_HEADER]);
-      return saveSleepNight.execute(parsed.data, actor, writer, runIdOf(headers));
+      return saveSleepNight.execute(parsed.data, actor, writer, actor.runId);
     },
   };
 }

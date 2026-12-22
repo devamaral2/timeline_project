@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { documentedOperations } from "../common/openapi-operations";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { testAuthKeys } from "../testing/auth-badges";
 import { createApiRuntime, type ApiRuntime } from "./composition-root";
 import { declaredOperationKey } from "./declared-operations";
 
@@ -9,11 +10,11 @@ import { declaredOperationKey } from "./declared-operations";
  * trabalho de IA (o apps/worker o faz): subir e fechar so mexe nos arquivos de skills, no servidor e no banco.
  */
 
-const GATEWAY_KEY = "worker-gateway-key-with-32-characters!!";
 let ctx: SqliteTestContext;
 
 function newRuntime(): Promise<ApiRuntime> {
   return createApiRuntime({
+    authKeys: testAuthKeys,
     databasePath: ctx.path,
     logger: { warn() {}, error() {} },
   });

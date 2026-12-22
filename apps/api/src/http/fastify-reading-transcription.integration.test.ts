@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { TRANSCRIPTION_FORMAT_RUN_KIND, TRANSCRIPTION_RUN_KIND } from "../api-core/transcription/transcription-runs";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
+import { as } from "../testing/auth-badges";
 
 /**
  * A Leitura diaria e o servico local de transcricao pelo Fastify, na mesma
@@ -15,7 +16,6 @@ import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-ap
  * reserva, renova o lease e entrega, e a entrega enfileira a formatacao.
  */
 
-const GATEWAY_KEY = "reading-transcription-gateway-key-32";
 const ORIGIN = "https://app.example.com";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
@@ -23,14 +23,12 @@ let agentsDir: string;
 let agentsStore: AgentsStore;
 
 const session = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
+  ...as(userId),
   "x-auth-session-id": `session-${userId}`,
 });
 
 const device = (userId: string, permissions = "transcription:work"): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
+  ...as(userId),
   "x-auth-device-key-id": "device-key-1",
   "x-auth-permissions": permissions,
 });

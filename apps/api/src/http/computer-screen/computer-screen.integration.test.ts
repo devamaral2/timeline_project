@@ -9,6 +9,7 @@ import { openAgentsDatabase } from "@repo/agents/store";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
+import { as } from "../../testing/auth-badges";
 
 /**
  * A tela do computador pela API (ADR 0065): ela so atende a sessao que o auth encaminha, repassa ao box da pessoa a credencial da
@@ -24,8 +25,7 @@ const credentialOf = (userId: string) => `credencial-da-tela-de-${userId}`;
 
 /** Os cabecalhos que o auth manda numa sessao, com a credencial da tela que ele assinou. */
 const session = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
+  ...as(userId),
   "x-auth-session-id": `session-${userId}`,
   "x-auth-credential": "session",
   "x-auth-screen-credential": credentialOf(userId),

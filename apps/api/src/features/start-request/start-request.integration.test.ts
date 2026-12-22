@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { ChatCreationKit, GATEWAY_KEY, asUser } from "../../api-core/requests/testing/chat-creation-kit";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { ChatCreationKit, asUser } from "../../api-core/requests/testing/chat-creation-kit";
+import { createFastifyInstance } from "../../server/route-registrar";
+import { registerApiRoutes } from "../../testing/auth-badges";
 import { startRequestRoute } from "./start-request.route";
 
 const CATALOG = [

@@ -4,13 +4,13 @@ import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memo
 import { openApiDatabase } from "../../infrastructure/persistence/database/api-database";
 import { SqliteProjectQuery } from "@repo/domain/persistence";
 import { SqliteProjectRepository } from "@repo/domain/persistence";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { updateProjectRoute } from "./update-project.route";
 import { UpdateProjectUseCase } from "./update-project.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
 const USER = "auth-user-1";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": USER };
+const session = as(USER);
 
 const closers: (() => unknown)[] = [];
 afterEach(async () => {

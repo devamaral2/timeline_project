@@ -1,15 +1,15 @@
 import { describe, expect, test, vi } from "vitest";
 import { AgentFileNotFoundError, type AgentFilesService } from "@repo/agent-files";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { restoreAgentFileRoute } from "./restore-agent-file.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
 const OWNER = "owner-1";
 const PATH = "hermes/skills/a/SKILL.md";
 const BODY = { path: PATH, backupId: "20260101T000000000Z.bak" };
 
-const headers = (userId: string) => ({ "x-auth-gateway-key": KEY, "x-auth-user-id": userId });
+const headers = (userId: string) => (as(userId));
 // O papel (#461) vem do auth, so numa sessao: `x-auth-credential: session` e `x-auth-admin: true`.
 const adminHeaders = (userId: string) => ({ ...headers(userId), "x-auth-credential": "session", "x-auth-admin": "true" });
 

@@ -6,13 +6,13 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { idempotencyRequestHash } from "../http/idempotency/idempotency-key";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { type ApiTestApp, createApiTestApp } from "../testing/create-api-test-app";
+import { as } from "../testing/auth-badges";
 
 /**
  * A compatibilidade HTTP do servidor Fastify: trailing slash, HEAD, CORS,
  * metodos e rotas desconhecidas respondem como na linha de base do Express.
  */
 
-const GATEWAY_KEY = "compatibility-gateway-key-with-32-ch";
 const ORIGIN = "https://app.example.com";
 const OWNER = "compatibility-owner";
 
@@ -21,8 +21,7 @@ let app: ApiTestApp;
 let agentFilesDir: string;
 
 const session = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
+  ...as(userId),
   "x-auth-session-id": `session-${userId}`,
 });
 

@@ -1,13 +1,13 @@
 import { describe, expect, test, vi } from "vitest";
 import type { AgentFilesService } from "@repo/agent-files";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { listAgentFilesRoute } from "./list-agent-files.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
 const OWNER = "admin-1";
 
-const headers = (userId: string) => ({ "x-auth-gateway-key": KEY, "x-auth-user-id": userId });
+const headers = (userId: string) => (as(userId));
 // O papel (#461) vem do auth, so numa sessao: `x-auth-credential: session` e `x-auth-admin: true`.
 const adminHeaders = (userId: string) => ({ ...headers(userId), "x-auth-credential": "session", "x-auth-admin": "true" });
 

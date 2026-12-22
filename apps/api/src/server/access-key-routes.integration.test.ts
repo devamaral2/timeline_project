@@ -7,13 +7,13 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
 import { DECLARED_API_OPERATIONS } from "./declared-operations";
+import { as } from "../testing/auth-badges";
 
 /**
  * O alcance da chave de acesso (ADR 0060) sobre as rotas de verdade: a API e percorrida inteira, e so a lista fechada abre.
  * Uma rota nova nasce fora da lista e cai aqui com 403.
  */
 
-const GATEWAY_KEY = "access-key-gateway-key-with-32-characters";
 
 const listed = new Set(ACCESS_KEY_ROUTES.map((route) => `${route.method} ${route.path}`));
 const concrete = (path: string) => path.replace(/:\w+/g, "x1");
@@ -41,8 +41,7 @@ const call = (method: string, path: string, headers: Record<string, string> = {}
   fetch(`${app.url}${path}`, {
     method,
     headers: {
-      "x-auth-gateway-key": GATEWAY_KEY,
-      "x-auth-user-id": "pessoa-1",
+      ...as("pessoa-1"),
       ...(method === "GET" ? {} : { "content-type": "application/json" }),
       ...headers,
     },

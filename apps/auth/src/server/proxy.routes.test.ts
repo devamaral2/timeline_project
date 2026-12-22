@@ -53,6 +53,7 @@ function accessToken(overrides: Partial<AccessTokenClaims> = {}): string {
 
 /** As chaves publicas do auth de mentira, como a API e o MCP as leem do JWKS. */
 const keys = { publicKeyFor: async (kid: string) => (kid === key.kid ? key.publicJwk : null) };
+const badgeKey = { kid: key.kid, privateKey };
 
 const owner: DeviceKeyIdentity = {
   keyId: "device-key-1",
@@ -130,7 +131,7 @@ async function startProxyServer(input: {
           async executeAccessKey() {},
           async requireActiveUser() {},
         },
-        badges: testBadgeSigner({ kid: key.kid, privateKey }),
+        badges: testBadgeSigner(badgeKey),
         async screenCredential() {
           return "credencial-da-tela";
         },
@@ -564,7 +565,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     it("descarta o cracha que o cliente manda: o que chega a API e sempre o que o auth assinou para aquele pedido", async () => {
       upstream = await startFakeHttpServer(() => ({ status: 200, body: "{}" }));
       proxy = await startProxyServer({ apiServiceUrl: upstream.url });
-      const forged = await testBadgeSigner({ kid: key.kid, privateKey }).sign(
+      const forged = await testBadgeSigner(badgeKey).sign(
         { audience: "api", method: "GET", path: "/api/tasks" },
         { userId: "intruder", credential: "session", admin: true },
       );

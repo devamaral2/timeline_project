@@ -2,12 +2,12 @@ import { expect, test } from "vitest";
 import type { PlaceSuggestionDto } from "@repo/contracts";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import type { FoundPlace, PlaceSearchGateway } from "../../infrastructure/places/photon-place-search.gateway";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { SearchPlacesUseCase } from "./search-places.usecase";
 import { searchPlacesRoute } from "./search-places.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 class StubPlaceSearch implements PlaceSearchGateway {
   calls: Array<{ query: string; limit: number }> = [];

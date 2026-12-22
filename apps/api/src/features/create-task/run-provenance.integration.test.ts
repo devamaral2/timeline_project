@@ -2,19 +2,18 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
+import { as } from "../../testing/auth-badges";
 
 /**
  * A proveniencia das escritas do MCP (P2): `x-braid-run-id`, que o `apps/mcp` poe em toda escrita de uma execucao do servico do
  * agente, vira `created_by_run_id` da tarefa e do artefato que nascem, como ja acontece no `apply_changes`. Sem o cabecalho (o
  * dono, a tela) nada e gravado.
  */
-const GATEWAY_KEY = "run-provenance-gateway-key-0123456789";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 
 const session = (userId: string, extra: Record<string, string> = {}): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
+  ...as(userId),
   "x-auth-session-id": `session-${userId}`,
   ...extra,
 });

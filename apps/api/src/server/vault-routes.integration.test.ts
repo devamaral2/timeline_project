@@ -11,10 +11,10 @@ import { sanitize } from "@repo/sanitizer";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { VAULT_SAVES_PER_HOUR } from "../features/vault-keys/vault-keys.usecase";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
+import { as } from "../testing/auth-badges";
 
 /** As rotas do vault (ADR 0066) pela API de verdade: quem entra, o que volta e o que nunca volta. */
 
-const GATEWAY_KEY = "vault-routes-gateway-key-with-32-characters";
 /** Uma publica fixa: a API e os testes dela nao geram nem abrem par nenhum. */
 const PUBLIC_KEY = "v1:MCowBQYDK2VuAyEAAyyYy36V45jwQH_mttKxYcLiIrmbV2qMvkT0iTnyowQ";
 const SECRET = "sk-sentinela-da-rota-0123456789abcdef";
@@ -58,8 +58,7 @@ interface Options {
 async function call(method: string, path: string, { headers = {}, body, raw, on = app }: Options = {}) {
   const sent = raw ?? (body === undefined ? undefined : JSON.stringify(body));
   const merged: Record<string, string | undefined> = {
-    "x-auth-gateway-key": GATEWAY_KEY,
-    "x-auth-user-id": "ana",
+    ...as("ana"),
     [CREDENTIAL_HEADER]: "session",
     ...(sent === undefined ? {} : { "content-type": "application/json" }),
     ...headers,

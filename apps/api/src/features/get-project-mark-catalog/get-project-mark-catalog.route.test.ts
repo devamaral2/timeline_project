@@ -6,12 +6,12 @@ import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memo
 import { openApiDatabase } from "../../infrastructure/persistence/database/api-database";
 import { loadAppMigrations } from "@repo/domain/persistence";
 import { SqliteProjectMarkCatalogQuery } from "@repo/domain/persistence";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { getProjectMarkCatalogRoute } from "./get-project-mark-catalog.route";
 import { GetProjectMarkCatalogUseCase } from "./get-project-mark-catalog.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 const url = "/api/projects/mark-catalog";
 
 const closers: (() => unknown)[] = [];

@@ -1,11 +1,11 @@
 import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { requestTranscriptionRoute } from "./request-transcription.route";
 import type { RequestTranscriptionUseCase } from "./request-transcription.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" };
+const session = as("owner-1");
 const body = { url: "https://youtu.be/dQw4w9WgXcQ" };
 
 function setup() {

@@ -75,3 +75,12 @@ export interface DatabaseEnv {
 export function getDatabaseEnv(source?: Record<string, string | undefined>): DatabaseEnv {
   return { API_DATABASE_PATH: appDatabasePath({ API_DATABASE_PATH: orUndefined(source?.API_DATABASE_PATH ?? process.env.API_DATABASE_PATH) }) };
 }
+
+/**
+ * O auth, de onde a API le as chaves publicas (`/.well-known/jwks.json`) com que confere o cracha de cada pedido (ADR 0070). Sem
+ * o endereco a API nao sobe: nao ha modo sem cracha. Ela pode subir antes do auth; ate ele responder, todo pedido e recusado.
+ */
+export function getAuthEnv(source?: Record<string, string | undefined>): { AUTH_SERVICE_URL: string } {
+  const value = orUndefined(source?.AUTH_SERVICE_URL ?? process.env.AUTH_SERVICE_URL);
+  return z.object({ AUTH_SERVICE_URL: z.string().url() }).parse({ AUTH_SERVICE_URL: value });
+}

@@ -5,9 +5,9 @@ import type { ApiRoute } from "../http/api-route";
 import { InMemoryIdempotencyStore } from "../http/idempotency/testing/in-memory-idempotency-store";
 import { apiOpenApiDocument, describeOperation } from "./api-documentation";
 import { DECLARED_API_OPERATIONS, declaredOperationKey } from "./declared-operations";
-import { createFastifyInstance, registerApiRoutes, registerDocumentation } from "./route-registrar";
+import { createFastifyInstance, registerDocumentation } from "./route-registrar";
+import { registerApiRoutes } from "../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
 const ROTA_ANTIGA = "/api/events"; // a rota antiga: o catálogo não pode tê-la
 
 const stubRoutes = (): ApiRoute[] => DECLARED_API_OPERATIONS.map((operation) => ({ ...operation, handler: () => undefined }));

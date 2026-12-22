@@ -5,10 +5,11 @@ import type { IdempotencyStore } from "@repo/domain";
 import type { ApiRoute } from "../http/api-route";
 import { InMemoryIdempotencyStore } from "../http/idempotency/testing/in-memory-idempotency-store";
 import { idempotencyRequestHash } from "../http/idempotency/idempotency-key";
-import { createFastifyInstance, registerApiRoutes } from "./route-registrar";
+import { createFastifyInstance } from "./route-registrar";
+import { as, registerApiRoutes } from "../testing/auth-badges";
 
 const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "user-1" };
+const session = as("user-1");
 
 const silentLogger = { warn() {}, error() {} };
 

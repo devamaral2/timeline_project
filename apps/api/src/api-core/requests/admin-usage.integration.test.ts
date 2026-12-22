@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CreateAgentRunUseCase } from "../../features/create-agent-run/create-agent-run.usecase";
 import { startRequestRoute } from "../../features/start-request/start-request.route";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
+import { registerApiRoutes } from "../../testing/auth-badges";
 import { asAdmin, asUser, ChatCreationKit } from "./testing/chat-creation-kit";
 
 /**

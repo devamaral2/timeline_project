@@ -11,10 +11,10 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
+import { as } from "../testing/auth-badges";
 
 /** Os provedores de modelos (spec #434) pela API de verdade: o retrato que o worker publica, e as chaves no vault. */
 
-const GATEWAY_KEY = "providers-routes-gateway-key-with-32-chars";
 const PUBLIC_KEY = "v1:MCowBQYDK2VuAyEAAyyYy36V45jwQH_mttKxYcLiIrmbV2qMvkT0iTnyowQ";
 const SECRET = "sk-sentinela-do-provedor-0123456789abcdef";
 
@@ -56,8 +56,7 @@ async function call(method: string, path: string, { userId = "ana", body, header
   const response = await fetch(`${app.url}${path}`, {
     method,
     headers: {
-      "x-auth-gateway-key": GATEWAY_KEY,
-      "x-auth-user-id": userId,
+      ...as(userId),
       [CREDENTIAL_HEADER]: "session",
       ...(body === undefined ? {} : { "content-type": "application/json" }),
       ...headers,

@@ -8,6 +8,7 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { DatabaseSync } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
+import { as } from "../testing/auth-badges";
 
 /**
  * A API recusa o pedido com dado sensivel antes de gravar (#448): em toda rota que cria um pedido ao agente, nada entra em
@@ -15,7 +16,6 @@ import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-ap
  * log do bloqueio traz so o tipo e a rota.
  */
 
-const GATEWAY_KEY = "sensitive-data-gateway-key-32-characters";
 const OWNER = "dono-1";
 
 // Os valores vao em pedacos para nenhum parecer um segredo de verdade no repositorio.
@@ -63,7 +63,7 @@ beforeEach(() => {
 const call = async (method: string, path: string, body: unknown, headers: Record<string, string> = {}) => {
   const response = await fetch(`${app.url}${path}`, {
     method,
-    headers: { "x-auth-gateway-key": GATEWAY_KEY, "x-auth-user-id": OWNER, "content-type": "application/json", ...headers },
+    headers: { ...as(OWNER), "content-type": "application/json", ...headers },
     body: method === "GET" ? undefined : JSON.stringify(body),
   });
   const text = await response.text();
@@ -188,7 +188,7 @@ test("falar de senha ou usar um exemplo generico segue normalmente e o texto che
 test("o erro de um corpo que nao e JSON nao leva o dado a resposta nem ao log", async () => {
   const response = await fetch(`${app.url}/api/requests`, {
     method: "POST",
-    headers: { "x-auth-gateway-key": GATEWAY_KEY, "x-auth-user-id": OWNER, "content-type": "application/json" },
+    headers: { ...as(OWNER), "content-type": "application/json" },
     // Curto o bastante para a mensagem do `JSON.parse` citar o corpo inteiro.
     body: `x ${CPF}`,
   });

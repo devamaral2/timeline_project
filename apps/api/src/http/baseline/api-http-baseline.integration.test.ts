@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
 import { API_HTTP_OPERATIONS, operationKey } from "./api-http-operations";
+import { as } from "../../testing/auth-badges";
 
 /**
  * A linha de base do comportamento HTTP da API, rodando contra o servidor
@@ -23,14 +24,12 @@ let agentFilesDir: string;
 let agentsDir: string;
 
 const sessionHeaders = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
+  ...as(userId),
   "x-auth-session-id": `session-${userId}`,
 });
 
 const deviceHeaders = (userId = OWNER): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
+  ...as(userId),
   "x-auth-device-key-id": "device-key-1",
   "x-auth-permissions": "transcription:work",
 });

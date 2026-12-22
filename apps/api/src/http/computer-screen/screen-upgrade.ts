@@ -1,9 +1,10 @@
 import { request as httpRequest, type IncomingMessage, type Server } from "node:http";
 import type { Duplex } from "node:stream";
 import { COMPUTER_SCREEN_PATH, SCREEN_PROTOCOL } from "@repo/contracts/computer-screen";
+import type { AuthPublicKeys } from "@repo/runtime/auth-badge";
 import { SCREEN_CREDENTIAL_HEADER } from "@repo/runtime/screen-token";
 import type { ScreenBoxDirectory } from "../../api-core/computer/computer-screen-box";
-import { authenticateRequest, headerReader } from "../request-identity/gateway-identity";
+import { authenticateRequest, headerReader, verifyBadge } from "../request-identity/gateway-identity";
 
 /**
  * A ponte da tela: o auth troca o bilhete e chega aqui com a identidade da sessao e a credencial da tela que ele assinou; a API
@@ -16,6 +17,8 @@ const CONNECT_TIMEOUT_MS = 10_000;
 
 export interface ScreenUpgradeOptions {
   boxes: ScreenBoxDirectory;
+  /** As chaves publicas do auth: o aperto de mao leva o cracha que o auth assinou para `GET` da tela (ADR 0070). */
+  authKeys: AuthPublicKeys;
 }
 
 /** Instala o ouvinte; devolve quem o tira e derruba as telas abertas (o servidor nao fecha com elas de pe). */
@@ -32,16 +35,19 @@ export function attachScreenUpgrade(server: Server, options: ScreenUpgradeOption
     socket.once("end", () => socket.destroy());
     track(socket);
     if ((request.url ?? "").split("?")[0] !== COMPUTER_SCREEN_PATH) return void socket.destroy();
-    let userId: string;
-    try {
-      const actor = authenticateRequest("gateway-session", request.headers);
-      // So a sessao de uma pessoa: nem link da agenda, nem chave de acesso, nem chave de dispositivo.
-      if (actor.credential !== "session") return void socket.destroy();
-      userId = actor.userId;
-    } catch {
-      return void socket.destroy();
-    }
-    // Lida so depois de o gateway ser reconhecido: o cabecalho so vale vindo dele.
+    // So o cracha diz quem pede, e a rejeicao derruba o soquete: nada do que o cliente escreveu conta.
+    void verifyBadge({ method: request.method ?? "", url: request.url ?? "", headers: request.headers }, options.authKeys)
+      .then((claims) => {
+        const actor = authenticateRequest("gateway-session", claims);
+        // So a sessao de uma pessoa: nem link da agenda, nem chave de acesso, nem chave de dispositivo.
+        if (actor.credential !== "session" || socket.destroyed) return void socket.destroy();
+        connect(request, socket, head, actor.userId);
+      })
+      .catch(() => socket.destroy());
+  };
+
+  const connect = (request: IncomingMessage, socket: Duplex, head: Buffer, userId: string): void => {
+    // Lida so depois de o cracha ser conferido: o cabecalho so vale vindo do auth.
     const credential = headerReader(request.headers)(SCREEN_CREDENTIAL_HEADER);
     const url = options.boxes.resolve(userId);
     if (!url || !credential) return void socket.destroy();

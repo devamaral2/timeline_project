@@ -1,7 +1,6 @@
 import type { CreateProjectInput, ProjectDto } from "@repo/contracts";
 import { assertProjectFields } from "../../api-core/http-input-validation";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
-import { runIdOf } from "../../http/run-header";
 import { CreateProjectUseCase } from "./create-project.usecase";
 
 export const createProjectOperation = {
@@ -17,9 +16,9 @@ export const createProjectOperation = {
 export function createProjectRoute(createProject: CreateProjectUseCase): ApiRoute {
   return {
     ...createProjectOperation,
-    handler: ({ body, actor, headers }): Promise<ProjectDto> => {
+    handler: ({ body, actor }): Promise<ProjectDto> => {
       assertProjectFields(body as Record<string, unknown>);
-      return createProject.execute(body as CreateProjectInput, actor, runIdOf(headers));
+      return createProject.execute(body as CreateProjectInput, actor, actor.runId);
     },
   };
 }

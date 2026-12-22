@@ -1,12 +1,12 @@
 import { expect, test } from "vitest";
 import type { AgentRunRecord, AgentRuntimeClient } from "../../api-core/agent-runs/agent-runtime-client";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { setAgentRunSituationRoute } from "./set-agent-run-situation.route";
 import { SetAgentRunSituationUseCase } from "./set-agent-run-situation.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 const record = (id: string, overrides: Partial<AgentRunRecord> = {}): AgentRunRecord => ({
   id, userId: "auth-user-1", kind: "general-agent", status: "succeeded", prompt: "pinte a sala", projectId: null, result: null,

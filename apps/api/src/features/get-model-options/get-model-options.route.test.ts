@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { PersonProviders } from "../../api-core/requests/model-catalog";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { freeOfferOf, type FreeOfferSources } from "../../api-core/requests/free-offer";
 import { getModelOptionsRoute } from "./get-model-options.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
 // O `claude` desta maquina nunca roda no teste: o Claude Code da assinatura responde como se tivesse login.
 const probe = vi.hoisted(() => ({
@@ -11,8 +12,7 @@ const probe = vi.hoisted(() => ({
 }));
 vi.mock("@repo/claude-code", async (importOriginal) => ({ ...(await importOriginal<typeof import("@repo/claude-code")>()), claudeCodeProbe: probe }));
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" };
+const session = as("owner-1");
 
 const anthropic = { id: "anthropic", name: "Anthropic", defaultModel: "claude-haiku-5-5", models: [{ id: "claude-haiku-5-5", name: "Haiku" }] };
 let people: Record<string, PersonProviders>;

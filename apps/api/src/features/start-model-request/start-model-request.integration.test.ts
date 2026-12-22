@@ -1,8 +1,9 @@
 import { requestSchema } from "@repo/contracts/schemas";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { ChatCreationKit, GATEWAY_KEY, asUser } from "../../api-core/requests/testing/chat-creation-kit";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { ChatCreationKit, asUser } from "../../api-core/requests/testing/chat-creation-kit";
+import { createFastifyInstance } from "../../server/route-registrar";
+import { registerApiRoutes } from "../../testing/auth-badges";
 import { startModelRequestRoute } from "./start-model-request.route";
 
 // O `claude` desta maquina nunca roda no teste: o Claude Code da assinatura responde como se tivesse login.

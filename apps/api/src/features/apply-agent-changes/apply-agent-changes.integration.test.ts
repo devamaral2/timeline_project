@@ -2,19 +2,18 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
+import { as } from "../../testing/auth-badges";
 
 /**
  * `POST /api/agent/changes`: o lote do `apply_changes` do MCP (ADR 0053), pelo HTTP e com o SQLite de verdade. Tudo ou nada, o
  * que se cria nasce ligado, e repetir a chamada com a mesma `Idempotency-Key` devolve o mesmo resultado sem gravar de novo.
  */
 
-const GATEWAY_KEY = "apply-changes-gateway-key-0123456789";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 
 const session = (userId: string, extra: Record<string, string> = {}): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
+  ...as(userId),
   "x-auth-session-id": `session-${userId}`,
   ...extra,
 });

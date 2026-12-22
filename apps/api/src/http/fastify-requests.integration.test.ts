@@ -6,6 +6,7 @@ import { openAgentsDatabase } from "@repo/agents/store";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
+import { as } from "../testing/auth-badges";
 
 /**
  * As operacoes dos pedidos no Fastify em coexistencia, com o comportamento que
@@ -14,15 +15,13 @@ import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-ap
  * agentes aqui, entao o turno fica na fila para ser observado.
  */
 
-const GATEWAY_KEY = "requests-gateway-key-with-32-chars";
 const ORIGIN = "https://app.example.com";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 let agentsDir: string;
 
 const session = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
+  ...as(userId),
   "x-auth-session-id": `session-${userId}`,
 });
 

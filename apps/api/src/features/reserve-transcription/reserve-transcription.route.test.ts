@@ -1,13 +1,12 @@
 import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import type { TranscriptionWorkerUseCase } from "../../api-core/transcription/transcription-worker.usecase";
 import { reserveTranscriptionRoute } from "./reserve-transcription.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
 const device = {
-  "x-auth-gateway-key": KEY,
-  "x-auth-user-id": "owner-1",
+  ...as("owner-1"),
   "x-auth-device-key-id": "device-key-1",
   "x-auth-permissions": "transcription:work",
 };
@@ -57,7 +56,7 @@ test("a sessão comum e a chave sem a permissão de transcrição são 403, e se
   const session = await app.inject({
     method: "POST",
     url: "/api/transcription-worker/next",
-    headers: { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" },
+    headers: as("owner-1"),
   });
   expect(session.statusCode).toBe(403);
   expect(JSON.parse(session.body)).toEqual({ error: "Forbidden" });

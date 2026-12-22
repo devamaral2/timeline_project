@@ -3,12 +3,12 @@ import { InMemoryArtifactTaskLinkQuery } from "../../api-core/artifacts/testing/
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { Artifact, Task } from "@repo/domain";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { updateArtifactRoute } from "./update-artifact.route";
 import { UpdateArtifactUseCase } from "./update-artifact.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 const startedAt = new Date("2026-08-17T15:00:00.000Z");
 
 function note(id = "note-1", userId: string | undefined = "auth-user-1"): Artifact {

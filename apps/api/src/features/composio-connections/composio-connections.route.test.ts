@@ -4,7 +4,7 @@ import type { ComposioAccount, ComposioToolkitDetails, ConnectionsGateway } from
 import type { ComposioToolDto, ComposioToolkitDto, ComposioToolkitGuideContentDto } from "@repo/contracts";
 import { afterEach, expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import {
   deleteComposioConnectionRoute,
   getComposioToolkitDetailRoute,
@@ -22,9 +22,9 @@ import {
   StartComposioConnectionUseCase,
 } from "./composio-connections.usecase";
 import type { PersonConnections } from "./person-connections";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 const gmail: ComposioToolkitDto = { slug: "gmail", name: "Gmail", logo: "https://logo/gmail.svg", description: "E-mail" };
 const github: ComposioToolkitDto = { slug: "github", name: "GitHub", logo: null, description: null };

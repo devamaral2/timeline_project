@@ -1,13 +1,15 @@
 import { describe, expect, test, vi } from "vitest";
 import { HttpError } from "../common/http-errors";
 import { authenticateRequest } from "../http/request-identity/gateway-identity";
+import type { AuthBadgeClaims } from "@repo/runtime/auth-badge";
 import { GetArtifactUseCase } from "./get-artifact/get-artifact.usecase";
 import { GetTaskUseCase } from "./get-task/get-task.usecase";
 import { ListAgendaTasksUseCase } from "./list-agenda-tasks/list-agenda-tasks.usecase";
 import { ListArtifactsUseCase } from "./list-artifacts/list-artifacts.usecase";
 import { ListTrackedTasksUseCase } from "./list-tracked-tasks/list-tracked-tasks.usecase";
 
-const headers = { "x-auth-gateway-key": "chave-antiga-do-gateway", "x-auth-user-id": "owner", "x-auth-access": "shared" };
+/** O que o cracha diz do visitante com o link da agenda: a pessoa e o dono do link, com a credencial `share-link`. */
+const claims: AuthBadgeClaims = { userId: "owner", credential: "share-link", sessionId: undefined, admin: false, permission: undefined, runId: undefined };
 const visitor = { userId: "owner", shared: true };
 const owner = { userId: "owner", sessionId: "session" };
 
@@ -23,13 +25,13 @@ const statusOf = (run: () => unknown): number => {
 
 describe("a identidade do visitante", () => {
   test("só entra numa rota marcada como leitura compartilhada", () => {
-    expect(authenticateRequest("gateway-session", headers, { sharedRead: true })).toEqual({ userId: "owner", sessionId: undefined, shared: true });
-    expect(statusOf(() => authenticateRequest("gateway-session", headers))).toBe(403);
-    expect(statusOf(() => authenticateRequest("transcription-device-key", { ...headers, "x-auth-permissions": "transcription:work" }))).toBe(403);
+    expect(authenticateRequest("gateway-session", claims, { sharedRead: true })).toEqual({ userId: "owner", credential: "share-link", shared: true });
+    expect(statusOf(() => authenticateRequest("gateway-session", claims))).toBe(403);
+    expect(statusOf(() => authenticateRequest("transcription-device-key", { ...claims, permission: "transcription:work" }, { sharedRead: true }))).toBe(403);
   });
 
-  test("um modo de acesso desconhecido não vira sessão comum", () => {
-    expect(statusOf(() => authenticateRequest("gateway-session", { ...headers, "x-auth-access": "outro" }, { sharedRead: true }))).toBe(403);
+  test("uma credencial desconhecida não vira sessão comum", () => {
+    expect(statusOf(() => authenticateRequest("gateway-session", { ...claims, credential: "outra" }, { sharedRead: true }))).toBe(403);
   });
 });
 

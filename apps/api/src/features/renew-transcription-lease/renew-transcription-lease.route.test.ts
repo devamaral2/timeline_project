@@ -2,13 +2,12 @@ import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { TranscriptionLeaseLostError } from "../../api-core/transcription/transcription-runs";
 import type { TranscriptionWorkerUseCase } from "../../api-core/transcription/transcription-worker.usecase";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { renewTranscriptionLeaseRoute } from "./renew-transcription-lease.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
 const device = {
-  "x-auth-gateway-key": KEY,
-  "x-auth-user-id": "owner-1",
+  ...as("owner-1"),
   "x-auth-device-key-id": "device-key-1",
   "x-auth-permissions": "transcription:work",
 };
@@ -81,7 +80,7 @@ test("a sessão comum e a chave sem a permissão de transcrição não renovam o
   const session = await app.inject({
     method: "POST",
     url: "/api/transcription-worker/lease",
-    headers: { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1", "content-type": "application/json" },
+    headers: { ...as("owner-1"), "content-type": "application/json" },
     payload: JSON.stringify(body),
   });
   expect(session.statusCode).toBe(403);
