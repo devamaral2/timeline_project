@@ -1,6 +1,7 @@
 import { request as httpRequest, type IncomingMessage, type Server } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { Duplex } from "node:stream";
+import { gatewayUrlOf } from "./gateway-path";
 
 export interface UpgradeProxyLogger {
   warn(message: string): void;
@@ -26,7 +27,14 @@ export class ApiUpgradeProxy {
   }
 
   private readonly onUpgrade = (request: IncomingMessage, socket: Duplex, head: Buffer): void => {
-    const requestUrl = new URL(request.url ?? "/", "http://localhost");
+    // O mesmo caminho do proxy HTTP: o que o `URL` normalizaria (ponto, separador escrito como escape) nao chega a API.
+    let requestUrl: URL;
+    try {
+      requestUrl = gatewayUrlOf(request.url, "http://localhost");
+    } catch {
+      socket.destroy();
+      return;
+    }
     if (requestUrl.pathname !== "/api/ai/chat") return;
 
     const target = new URL(requestUrl.pathname + requestUrl.search, this.apiServiceUrl);

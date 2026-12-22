@@ -1,4 +1,4 @@
-import { createServer, type Server, type ServerResponse } from "node:http";
+import { createServer, request as httpRequest, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { ACCESS_KEY_ROUTES, MCP_BODY_LIMIT_BYTES } from "@repo/contracts/access-key";
@@ -426,9 +426,9 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       ["GET", "/api/recurrences"],
       ["GET", "/api/tags"],
       ["GET", "/api/tasks/t1/situation"],
-      // O caminho conferido e o normalizado: nem `..` nem barra invertida levam a uma rota fechada.
+      // O `fetch` ja resolve o `..` antes de enviar: aqui chega o caminho sem ele, que cai numa rota fechada. O caminho cru com
+      // `..` ou separador escrito como escape e 400, provado com o pedido sem normalizar mais abaixo.
       ["GET", "/api/tasks/%2e%2e/requests"],
-      ["GET", "/api/tasks/..%5crequests"],
     ])("recusa %s %s com 403, sem tocar a API", async (method, path) => {
       upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
       proxy = await startProxyServer({ apiServiceUrl: upstream.url, shareToken: "segredo" });
@@ -789,5 +789,128 @@ describe("proxy Fastify: stream (SSE) da API", () => {
 
     expect(Date.now() - started).toBeLessThan(2000);
     await reader.cancel().catch(() => undefined);
+  });
+});
+
+/**
+ * Um pedido com o caminho exatamente como veio: o `fetch` (WHATWG URL) resolve `..` e `%2e%2e` antes de enviar, e por isso nao
+ * serve para provar o que o servidor faz com eles.
+ */
+function rawRequest(base: string, path: string, headers: Record<string, string> = {}, method = "GET"): Promise<{ status: number; body: string }> {
+  const { hostname, port } = new URL(base);
+  return new Promise((resolve, reject) => {
+    const request = httpRequest({ hostname, port, path, method, headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () => resolve({ status: response.statusCode ?? 0, body: Buffer.concat(chunks).toString() }));
+    });
+    request.on("error", reject);
+    request.end(method === "GET" ? undefined : "{}");
+  });
+}
+
+describe("proxy Fastify: um caminho so para a politica e para o encaminhamento", () => {
+  let upstream: FakeHttpServer | undefined;
+  let proxy: ProxyServer | undefined;
+  const session = () => ({ authorization: `Bearer ${accessToken({ roles: ["member"] })}` });
+  const accessKey = `bak_${"c".repeat(43)}`;
+
+  afterEach(async () => {
+    await proxy?.server.close();
+    proxy = undefined;
+    await upstream?.close();
+    upstream = undefined;
+  });
+
+  const UNSAFE = [
+    "/api/ai/%2e%2e/tasks",
+    "/api/ai/%2E%2E/tasks",
+    "/api/ai/../tasks",
+    "/api/ai/./tasks",
+    "/api/ai/.%2e/tasks",
+    "/api/tasks/..%2ftasks",
+    "/api/tasks/a%2fb",
+    "/api/tasks/a%5cb",
+    "/api/tasks/a\\b",
+    "/api/tasks/..%5crequests",
+  ];
+
+  it.each(UNSAFE)("a sessao com %s recebe 400, sem politica nem encaminhamento", async (path) => {
+    upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+    proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+
+    const response = await rawRequest(proxy.base, path, session());
+
+    expect(response.status).toBe(400);
+    expect(proxy.authorized).toEqual([]);
+    expect(upstream.requests).toEqual([]);
+  });
+
+  it.each(UNSAFE)("a chave de acesso com %s recebe 400 sem tocar a API", async (path) => {
+    upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+    proxy = await startProxyServer({ apiServiceUrl: upstream.url, accessKey });
+
+    const response = await rawRequest(proxy.base, path, { authorization: `Bearer ${accessKey}` });
+
+    expect(response.status).toBe(400);
+    expect(upstream.requests).toEqual([]);
+  });
+
+  it.each(UNSAFE.map((path) => path.replace("/api/ai/", "/api/transcription-worker/").replace("/api/tasks/", "/api/transcription-worker/")))(
+    "a chave de dispositivo com %s recebe 400 sem tocar a API",
+    async (path) => {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url, deviceKey: owner });
+
+      const response = await rawRequest(proxy.base, path, { authorization: "Bearer bdk_valid" });
+
+      expect(response.status).toBe(400);
+      expect(upstream.requests).toEqual([]);
+    },
+  );
+
+  it("responde o 400 do servico, sem detalhe do caminho", async () => {
+    upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+    proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+
+    const response = await rawRequest(proxy.base, "/api/ai/%2e%2e/tasks", session());
+
+    expect(response.status).toBe(400);
+    expect(JSON.parse(response.body)).toEqual({ code: "invalid_request" });
+  });
+
+  it("o stream e o link da agenda seguem a mesma regra", async () => {
+    upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+    proxy = await startProxyServer({ apiServiceUrl: upstream.url, shareToken: "segredo" });
+
+    const stream = await rawRequest(proxy.base, "/api/agent-runs/%2e%2e/tasks/stream", session());
+    const shared = await rawRequest(proxy.base, "/api/tasks/%2e%2e/tasks", { "x-share-token": "segredo" });
+
+    expect([stream.status, shared.status]).toEqual([400, 400]);
+    expect(upstream.requests).toEqual([]);
+  });
+
+  it("o /mcp nao encaminha caminho do cliente: so o /mcp exato chega ao MCP", async () => {
+    upstream = await startFakeHttpServer(() => ({ status: 200, body: "{}" }));
+    proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9", mcpServiceUrl: upstream.url, accessKey });
+
+    for (const path of ["/mcp/%2e%2e/api/tasks", "/mcp/../api/tasks", "/mcp%2f..%2fapi%2ftasks"]) {
+      const response = await rawRequest(proxy.base, path, { authorization: `Bearer ${accessKey}` }, "POST");
+      expect(response.status, path).toBeGreaterThanOrEqual(400);
+    }
+    expect(upstream.requests).toEqual([]);
+  });
+
+  it("ids legitimos codificados seguem para a API do jeito que vieram, com a politica do mesmo caminho", async () => {
+    upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+    proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+
+    const response = await rawRequest(proxy.base, "/api/ai/connections/conn%3Aone%20x?after=1", session());
+
+    expect(response.status).toBe(200);
+    expect(upstream.requests.map((request) => request.path)).toEqual(["/api/ai/connections/conn%3Aone%20x?after=1"]);
+    expect(proxy.authorized).toEqual([
+      { userId: "user-1", sessionId: "session-1", resource: "agent", action: "read", targetUserId: undefined },
+    ]);
   });
 });

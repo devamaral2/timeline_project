@@ -3,6 +3,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { MCP_PATH } from "@repo/contracts/access-key";
 import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
 import type { RuntimeEnv } from "../../config/env";
+import { gatewayUrlOf } from "./gateway-path";
 
 /**
  * Os streams abertos. Um stream mantem a conexao viva: sem aborta-los antes, `close()` do servidor esperaria o cliente ir
@@ -58,7 +59,7 @@ export async function forwardToApi(
   headers.set("x-auth-gateway-key", gatewayKey);
   for (const [name, value] of Object.entries(identity)) headers.set(name, value);
 
-  await relay(new URL(request.url, env.apiServiceUrl), headers, request, reply);
+  await relay(gatewayUrlOf(request.url, env.apiServiceUrl), headers, request, reply);
 }
 
 /**

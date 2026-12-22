@@ -369,7 +369,8 @@ Nothing is applied by hand. In every release, `ops/production/deploy-release.sh`
   input changed, reuse when not, build when in doubt) and imports both into k3s;
 - after the app passed its own checks, renders `ops/production/box-controller.yaml` from the checkout with the tag of each image, adds
   the IPv4 addresses of the node to the `except` of the egress rule (a node may have a public address, and it leads to the Kubernetes
-  API and the kubelet) and applies it;
+  API and the kubelet) and applies it. If no IPv4 address of a node can be read, **the release fails** before the manifest is written
+  (the computers stay as they were and the release is not recorded as the current one): the egress rule never goes out without them;
 - waits for the controller. If it does not come up, the release **warns and goes on** (the computers stay as they were), shows the
   state of the pod without application logs and, when a variable is missing or invalid, **its name, never its value**;
 - in the image cleanup, keeps the current release, the previous one and the image of **every computer**, the sleeping ones included

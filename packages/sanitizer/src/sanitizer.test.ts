@@ -47,6 +47,15 @@ describe("maskSensitiveData", () => {
     expect(maskSensitiveData("postgres://admin:SuperSecreta99@db.exemplo.invalid/prod")).toContain("[REDACTED:url_credentials]");
   });
 
+  it("esconde as credenciais do produto e do 1Password soltas no texto", () => {
+    const join = (...parts: string[]) => parts.join("");
+    const bak = join("ba", "k_", "Qm7ZkL2vX9pT4wR8nB3yH6cJ1dS5aG0eUfV7iO2xKq4");
+    const bdk = join("bd", "k_", "T8wR3nB6yH1cQ7mZ2vK9pL4xJ5dS0aG2eUfV3iO7xKq");
+    const ops = join("op", "s_", "eyJzaWduSW5BZGRyZXNzIjoibXkuMXBhc3N3b3JkLmNvbSIsInVzZXJBdXRoIjp7Im1ldGhvZCI6IlNSUGctNDA5NiJ9");
+    const masked = maskSensitiveData(`chave ${bak}, dispositivo ${bdk} e 1Password ${ops}.`);
+    expect(masked).toBe("chave [REDACTED:api_key], dispositivo [REDACTED:api_key] e 1Password [REDACTED:api_key].");
+  });
+
   it("os padroes largos mascaram e nunca recusam", () => {
     for (const text of ["cat ~/.ssh/id_rsa", "SOMETHING_SECRET=foo", "Authorization: Bearer abcdefghijklmnopqrst"]) {
       expect(maskSensitiveData(text), text).toContain("[REDACTED:");
