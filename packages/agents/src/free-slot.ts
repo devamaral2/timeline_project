@@ -24,7 +24,7 @@ const SPENDING_CODES: ReadonlySet<string> = new Set(["sensitive_data", "prompt_i
  * Os codigos ja conhecidos que **devolvem**, sem aviso: as falhas nossas e o `invalid_input` (o texto grande demais, recusado
  * antes de qualquer modelo; nao e dado sensivel).
  */
-const RETURNING_CODES: ReadonlySet<string> = new Set([FREE_UNAVAILABLE_CODE, "empty", "query_rejected", "invalid_input"]);
+const RETURNING_CODES: ReadonlySet<string> = new Set([FREE_UNAVAILABLE_CODE, "empty", "query_rejected", "invalid_input", "content_unverified"]);
 
 /** Como a execucao acabou, visto por quem a encerra. */
 export interface RunEnd {

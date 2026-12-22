@@ -86,7 +86,7 @@ describe("devolve a vaga", () => {
     expect(warnings).toEqual([]);
   });
 
-  it.each([["a escrita que nao gravou nada", "empty: the model saved nothing"], ["a consulta que nao rodou", "query_rejected: no query ran successfully"]])("erro interno do app: %s", async (_name, error) => {
+  it.each([["a escrita que nao gravou nada", "empty: the model saved nothing"], ["a consulta que nao rodou", "query_rejected: no query ran successfully"], ["o conteudo que ficou sem conferencia", "content_unverified: A conferência não respondeu."]])("erro interno do app: %s", async (_name, error) => {
     expect(await slotOf(await failWith(error))).toBe("devolvida");
     expect(warnings).toEqual([]);
   });
