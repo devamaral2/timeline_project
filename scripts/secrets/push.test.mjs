@@ -11,6 +11,7 @@ const WORKER = {
   VAULT_PRIVATE_KEY: `${SENTINEL}-vault`,
   FREE_MODEL_API_KEY: `${SENTINEL}-modelo`,
   FREE_MODEL: `${SENTINEL}-nome-do-modelo`,
+  VAULT_PUBLIC_KEY: `${SENTINEL}-publica-do-vault`,
   FREE_VISION_MODEL: `${SENTINEL}-nome-do-modelo-com-visao`,
   FREE_REQUEST_LIMIT: `${SENTINEL}-limite`,
 };
@@ -44,7 +45,7 @@ describe("envio", () => {
     assert.equal(run.status, 0, run.all);
     assert.deepEqual(lab.data("secret", "auth-secrets"), AUTH);
     assert.deepEqual(lab.data("secret", "worker-secrets"), WORKER);
-    assert.deepEqual(lab.data("configmap", "api-config"), { FREE_MODEL: WORKER.FREE_MODEL, FREE_REQUEST_LIMIT: WORKER.FREE_REQUEST_LIMIT });
+    assert.deepEqual(lab.data("configmap", "api-config"), { VAULT_PUBLIC_KEY: WORKER.VAULT_PUBLIC_KEY, FREE_MODEL: WORKER.FREE_MODEL, FREE_REQUEST_LIMIT: WORKER.FREE_REQUEST_LIMIT });
     assert.deepEqual(run.restarted.sort(), ["api", "auth", "worker"]);
   });
 

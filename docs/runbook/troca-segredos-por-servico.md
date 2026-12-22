@@ -31,9 +31,9 @@ Regras de todo o roteiro:
 | Environment | Variáveis | De onde vem cada valor | Service Account |
 | --- | --- | --- | --- |
 | `auth_prod` | `AUTH_KEY_ENCRYPTION_KEY` | **o mesmo valor** do Environment de produção antigo | não: você aprova no aplicativo |
-| `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` (`deepseek/deepseek-v4.1-flash-1214`), `FREE_REQUEST_LIMIT` | a privada é nova ([o par do vault](./onepassword.md#o-par-de-chaves-do-vault), passos 1 e 2, sem o envio ainda); a chave do modelo é a de produção | não |
+| `worker_prod` | `VAULT_PUBLIC_KEY`, `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` (`deepseek/deepseek-v4.1-flash-1214`), `FREE_REQUEST_LIMIT` | o par do vault é novo ([o par do vault](./onepassword.md#o-par-de-chaves-do-vault), passos 1 e 2, sem o envio ainda); a chave do modelo é a de produção | não |
 | `auth_dev` | `AUTH_KEY_ENCRYPTION_KEY`, `ADMIN_PASSWORD` | os do Environment de desenvolvimento antigo | uma, só leitura |
-| `worker_dev` | as quatro de `worker_prod` | valores **próprios** de desenvolvimento | uma, só leitura |
+| `worker_dev` | as seis de `worker_prod` | valores **próprios** de desenvolvimento | uma, só leitura |
 | `transcriber_prod` | `TRANSCRIBER_DEVICE_KEY`, `HF_TOKEN` | os de hoje ([README](../../apps/transcriber/README.md)) | uma, só leitura |
 | `pipeline_prod` | `DEPLOY_REPORT_DEVICE_KEY` | a de hoje ([runbook](./pipeline-local.md#relato-do-deploy-ao-braid)) | uma, só leitura |
 
@@ -66,8 +66,6 @@ Juntar o #419 na `main` já publica ([pipeline local](./pipeline-local.md)): fa�
 - No servidor continuam `/opt/braid/private/onepassword-token` e o `OP_ENVIRONMENT_ID` no `/opt/braid/env.sh`.
 - A sua conta tem o papel `admin`: quem edita skills e agentes passa a ser quem o tem, e sem o papel as telas de
   configuração do agente respondem 403.
-- **A chave pública do vault** está no manifesto, na própria branch do #419: passo 3 de
-  [o par de chaves do vault](./onepassword.md#o-par-de-chaves-do-vault) (`VAULT_PUBLIC_KEY`). A pública pode ir no repositório.
 - No seu computador: 1Password CLI **2.42.0 ou mais nova** (`op --version`) com a integração do aplicativo ligada, e
   `BRAID_VPS_ADMIN_HOST` no `.env.local` ([detalhes](./onepassword.md#um-secret-por-serviço-pnpm-secretspush)).
 - No servidor, anote o commit no ar, as migrations que a versão traz e a revisão de cada Deployment. É o que a volta usa. O
@@ -94,7 +92,7 @@ pnpm secrets:push worker
 ```
 
 A release que está no ar não lê nenhum dos dois Secrets, então enviar antes não muda o comportamento dela. O `auth` mostra
-`AUTH_KEY_ENCRYPTION_KEY: novo` e `auth pronto`. O `worker` lista as cinco variáveis, mostra `api pronto` e **termina com
+`AUTH_KEY_ENCRYPTION_KEY: novo` e `auth pronto`. O `worker` lista as variáveis, mostra `api pronto` e **termina com
 `worker não ficou pronto`**: o pod da release no ar não tem o container `worker`. Os valores já ficaram no cluster, e o
 passo 2.2 repete o envio. No servidor, confira que os dois existem e que a cifra está ativa:
 

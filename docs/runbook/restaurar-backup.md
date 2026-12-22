@@ -227,8 +227,8 @@ do `pnpm secrets:push` acima, ponha na `VAULT_PRIVATE_KEY` do `worker_prod`, no 
 arquivada atrás: `v2:…,v1:…`. O worker abre as duas e recifra as linhas para a `v2`
 ([a troca do par](./onepassword.md#trocar-o-par-do-vault)).
 
-- O commit do pacote pode trazer no manifesto a `VAULT_PUBLIC_KEY` antiga: a API volta a cifrar com a `v1`, e o worker segue
-  recifrando. Só tire a `v1` depois de publicar a `main`, com a `v2` no ar, e de o log dizer que ela pode sair
+- A API cifra com a `VAULT_PUBLIC_KEY` que o `pnpm secrets:push worker` enviar. Enquanto ela for a `v1`, o worker segue
+  recifrando. Só tire a `v1` depois de enviar a `v2` e de o log dizer que ela pode sair
   (passos 4 a 6 da troca). Um commit anterior à recifragem (#477) abre as duas versões, mas só recifra quando a `main` voltar.
 - **Sem a privada antiga**, aquelas chaves não voltam. O app funciona, o log do worker diz
   `N linha(s) usam a versao 1 do par, que este worker nao tem`, a execução que precisar de uma delas falha dizendo a versão, e

@@ -15,15 +15,15 @@ const root = join(here, "../..");
 const PAIRS = ["", "AUTH_", "WORKER_", "TRANSCRIBER_", "PIPELINE_", "OUTRO_"].flatMap((prefix) => [
   `${prefix}OP_SERVICE_ACCOUNT_TOKEN`, `${prefix}OP_ENVIRONMENT_ID`,
 ]);
-const VERSIONED = [...VERSIONED_NAMES, "PATH", "HOME", "WORKTREE_SLUG", "MCP_PORT", "AGENT_BOX_PORT", "VAULT_PUBLIC_KEY"];
+const VERSIONED = [...VERSIONED_NAMES, "PATH", "HOME", "WORKTREE_SLUG", "MCP_PORT", "AGENT_BOX_PORT"];
 /** O que sai do carregador antes do filtro: tudo o que se le do 1Password, os pares e a configuracao. */
 const everything = () => Object.fromEntries([...VERSIONED, ...PAIRS, ...READABLE_NAMES].map((name) => [name, process.env[name] ?? "x"]));
 
 const EXPECTED = {
   web: [],
-  api: ["FREE_MODEL", "FREE_REQUEST_LIMIT"],
+  api: ["FREE_MODEL", "FREE_REQUEST_LIMIT", "VAULT_PUBLIC_KEY"],
   auth: ["ADMIN_PASSWORD", "AUTH_KEY_ENCRYPTION_KEY"],
-  worker: ["FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "FREE_VISION_MODEL", "VAULT_PRIVATE_KEY"],
+  worker: ["FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "FREE_VISION_MODEL", "VAULT_PRIVATE_KEY", "VAULT_PUBLIC_KEY"],
   mcp: [],
   "agent-box": [],
 };

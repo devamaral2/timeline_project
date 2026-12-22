@@ -257,6 +257,6 @@ test("the owner access key is read from .env.local by readLocalOverrides, and th
 });
 
 test("a copia da API e um pedaco da lista do worker, sem a chave do vault nem a do modelo", () => {
-  assert.deepEqual(API_COPY, ["FREE_MODEL", "FREE_REQUEST_LIMIT"]);
+  assert.deepEqual(API_COPY, ["VAULT_PUBLIC_KEY", "FREE_MODEL", "FREE_REQUEST_LIMIT"]);
   assert.deepEqual(API_COPY.filter((name) => !ENVIRONMENTS.worker_prod.includes(name)), []);
 });

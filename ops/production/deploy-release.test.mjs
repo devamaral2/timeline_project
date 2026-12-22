@@ -249,7 +249,9 @@ exit 0
   test("a API recebe a publica do vault e nunca a privada, que so o Secret do worker traz (ADR 0066)", () => {
     const result = deploy({ target: docsChange, running: webChange });
     const rendered = containersOfText(`${result.manifest}\n---\n${result.boxes}`);
-    assert.match(rendered["api/api"].raw, /name: VAULT_PUBLIC_KEY, value: /);
+    // A publica chega pelo ConfigMap da API: um `env` no manifesto passaria por cima do que o dono enviou.
+    assert.doesNotMatch(rendered["api/api"].raw, /VAULT_PUBLIC_KEY, value: /);
+    assert.ok(rendered["api/api"].envFrom.some((ref) => ref.name === "api-config"));
     for (const [name, { raw, envFrom }] of Object.entries(rendered)) {
       if (name === "api/worker") continue;
       assert.doesNotMatch(raw, /VAULT_PRIVATE_KEY/, name);

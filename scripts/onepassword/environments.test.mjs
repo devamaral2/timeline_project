@@ -10,7 +10,7 @@ import { readEnvKeys, scopeKeys, scopeNames } from "./loader.mjs";
 const { ENVIRONMENTS, IN_TRANSITION, LOCAL_SECRET_NAMES, READABLE_NAMES, VERSIONED_NAMES } = lists;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "../..");
-const WORKER = ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT"];
+const WORKER = ["VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT"];
 
 test("a lista fechada, por Environment", () => {
   assert.deepEqual(ENVIRONMENTS, {

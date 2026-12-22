@@ -13,7 +13,7 @@ worker. Cada Environment tem um par de variáveis, com o prefixo do nome dele:
 | Environment | Par de acesso | Variáveis | Quem recebe no `pnpm dev` |
 | --- | --- | --- | --- |
 | `auth_dev` | `AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID` | `AUTH_KEY_ENCRYPTION_KEY`, `ADMIN_PASSWORD` | o auth |
-| `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` | o worker; a API recebe só `FREE_MODEL` e `FREE_REQUEST_LIMIT` |
+| `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PUBLIC_KEY`, `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` | o worker; a API recebe só `VAULT_PUBLIC_KEY`, `FREE_MODEL` e `FREE_REQUEST_LIMIT` |
 
 O transcritor e o pipeline local não são do `pnpm dev`: rodam no computador do dono, sozinhos, cada um com o próprio
 Environment e o próprio acesso de leitura, guardado só no `op.env` dele (não no arquivo da sessão gráfica):
@@ -36,7 +36,7 @@ API, web e MCP não recebem segredo de `auth_dev` nem de `worker_dev`, e nenhum 
 1. No aplicativo do 1Password, em **Developer > View Environments**, crie o Environment `auth_dev` com
    `AUTH_KEY_ENCRYPTION_KEY` e `ADMIN_PASSWORD`. **Copie os valores que o Environment antigo tem hoje**: a chave abre o que
    está cifrado nos bancos locais do auth (da principal e das worktrees).
-2. Crie o `worker_dev` com as cinco variáveis da tabela. Sem `VAULT_PRIVATE_KEY` ou `FREE_*` o worker sobe e o carregador
+2. Crie o `worker_dev` com as seis variáveis da tabela. Sem `VAULT_PRIVATE_KEY` ou `FREE_*` o worker sobe e o carregador
    avisa quais faltam. A chave do vault e a do modelo de desenvolvimento são próprias, não as de produção.
 3. Copie o id de cada um: **View environment > Manage environment > Copy environment ID**.
 4. Crie **uma Service Account por Environment**, com acesso só de leitura a ele e a nada mais
@@ -86,7 +86,7 @@ caminho.
 | Comando | Lê | Grava | Reinicia, se mudou |
 | --- | --- | --- | --- |
 | `pnpm secrets:push auth` | `auth_prod` | Secret `auth-secrets` | o auth |
-| `pnpm secrets:push worker` | `worker_prod` | Secret `worker-secrets` e ConfigMap `api-config` (`FREE_MODEL`, `FREE_REQUEST_LIMIT`) | o container `worker`; o `api` só quando a cópia dele muda |
+| `pnpm secrets:push worker` | `worker_prod` | Secret `worker-secrets` e ConfigMap `api-config` (`VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT`) | o container `worker`; o `api` só quando a cópia dele muda |
 | `pnpm secrets:push` | os dois | os três | o que mudou |
 
 Uma vez, no computador do dono:
@@ -149,18 +149,15 @@ vault diz que não está pronto e nada é gravado.
 
    O comando mostra a chave pública (`v1:…`) e grava a privada em `~/.braid/vault/vault-private-v1.key`, legível só por
    você. A privada não aparece na tela.
-2. **A privada** vai para o Environment `worker_prod`, na variável `VAULT_PRIVATE_KEY`: copie o conteúdo do arquivo, sem a
-   quebra de linha. Depois, `pnpm secrets:push worker` a leva ao Secret `worker-secrets`, que só o container do worker
-   recebe. Guarde o arquivo num lugar seguro ou apague-o: perder a privada obriga cada pessoa a salvar as chaves de novo.
-3. **A pública** não é segredo e vai para a configuração versionada: o valor de `VAULT_PUBLIC_KEY` no container `api`, em
-   `ops/production/apps.template.yaml`. Publique a release.
-
-Faça o passo 2 antes do 3: com a pública no ar e sem a privada no worker, as chaves salvas ficam em "conferindo" sem
-ninguém para conferir.
+2. **As duas** vão para o Environment `worker_prod`: a pública em `VAULT_PUBLIC_KEY` e o conteúdo do arquivo, sem a quebra
+   de linha, em `VAULT_PRIVATE_KEY`. A pública não é segredo; fica junto para o par ter um lugar só.
+3. `pnpm secrets:push worker` leva o par ao cluster: a privada ao Secret `worker-secrets`, que só o container do worker
+   recebe, e a pública ao ConfigMap `api-config`, que a API lê. Guarde o arquivo num lugar seguro ou apague-o: perder a
+   privada obriga cada pessoa a salvar as chaves de novo.
 
 | Parte | Onde fica | Quem lê |
 | --- | --- | --- |
-| `VAULT_PUBLIC_KEY` | `ops/production/apps.template.yaml`, container `api` | a API, que só cifra |
+| `VAULT_PUBLIC_KEY` | `worker_prod` no 1Password e o ConfigMap `api-config` | a API, que só cifra |
 | `VAULT_PRIVATE_KEY` | `worker_prod` no 1Password e o Secret `worker-secrets` | só o worker |
 
 Em desenvolvimento, gere um par descartável e ponha as duas linhas no `.env.local` da worktree, que vale sobre o
@@ -201,14 +198,14 @@ versão nova antes de a API cifrar com ela. Ao contrário, o que for salvo no me
 
    Se disser `atual v1, anterior v2`, a ordem está invertida e o worker está recifrando para a versão antiga: corrija e envie
    de novo.
-4. **Depois a API.** Ponha a pública nova (`v2:…`) em `VAULT_PUBLIC_KEY`, no container `api` de
-   `ops/production/apps.template.yaml`, num PR, e publique. **Confira** no servidor (a resposta é `v2`):
+4. **Depois a API.** No `worker_prod`, a `VAULT_PUBLIC_KEY` passa a ser a nova (`v2:…`), e `pnpm secrets:push worker` de
+   novo. **Confira** no servidor (a resposta é `v2`):
 
    ```bash
    kubectl -n braid exec deploy/api -c api -- sh -c 'echo "${VAULT_PUBLIC_KEY%%:*}"'
    ```
 
-5. **Espere o aviso de que a anterior pode sair**, já com a publicação do passo 4 no ar. O worker recifra na subida e a cada
+5. **Espere o aviso de que a anterior pode sair**, já com o envio do passo 4 feito. O worker recifra na subida e a cada
    minuto, continua de onde parou depois de um reinício e não desfaz o que a pessoa apagou ou trocou no meio:
 
    ```text
@@ -224,7 +221,7 @@ versão nova antes de a API cifrar com ela. Ao contrário, o que for salvo no me
 6. **Tire a anterior:** a `VAULT_PRIVATE_KEY` fica só com a `v2:…`, e `pnpm secrets:push worker`. **Confira** que o log não
    diz `versao 1 do par, que este worker nao tem` e que uma execução com chave salva termina.
 
-**Voltar atrás**, antes do passo 6: volte a `VAULT_PUBLIC_KEY` para a `v1` e publique; depois deixe a `VAULT_PRIVATE_KEY`
+**Voltar atrás**, antes do passo 6: volte a `VAULT_PUBLIC_KEY` para a `v1` e envie; depois deixe a `VAULT_PRIVATE_KEY`
 como `v1:…,v2:…` e envie. O worker recifra de volta para a `v1`, e a `v2` sai pelo mesmo aviso. Depois do passo 6, voltar é
 repor a `v1` arquivada como anterior (`v2:…,v1:…`).
 
@@ -239,9 +236,9 @@ Nenhum pod, nenhuma imagem e nenhum passo do deploy usa o 1Password (#461). As i
 `.env.example`; mudar o carregador não reconstrói imagem nenhuma. O que cada container lê:
 
 - `api`: nenhum segredo (o banco é um arquivo SQLite no volume do pod, ADR 0024; ela só é alcançada pelo auth e confia nos
-  cabeçalhos `x-auth-*` dele, sem chave combinada, ADR 0070). Lê o ConfigMap `api-config` (`FREE_MODEL`, `FREE_REQUEST_LIMIT`).
+  cabeçalhos `x-auth-*` dele, sem chave combinada, ADR 0070). Lê o ConfigMap `api-config` (`VAULT_PUBLIC_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT`).
 - `worker` (o segundo container do pod da API, [ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)): o Secret
-  `worker-secrets`, com `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT`.
+  `worker-secrets`, com `VAULT_PUBLIC_KEY`, `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT`.
 - `auth`: o Secret `auth-secrets`, com `AUTH_KEY_ENCRYPTION_KEY`. É o auth que assina o token de cada execução, o pedido ao
   controlador dos boxes e a credencial da tela; os outros serviços conferem pela chave pública dele (JWKS), sem segredo combinado.
 - `web`, `mcp`, o controlador dos boxes e o box de cada usuário: nenhum Secret. O MCP só confere a chave de acesso da pessoa ou o
