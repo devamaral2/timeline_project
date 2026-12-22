@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { PersonProviders } from "../../api-core/requests/model-catalog";
+import { stubMachineOwner } from "../../testing/machine-owner";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { freeOfferOf, type FreeOfferSources } from "../../api-core/requests/free-offer";
@@ -28,7 +29,10 @@ function setup() {
   return app;
 }
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 test("GET /api/requests/model/options lista os provedores que a pessoa ligou e os modelos de cada um", async () => {
   const app = setup();
@@ -57,7 +61,7 @@ test("sem nenhum provedor ligado o modo nao existe para a pessoa, mesmo com chav
 
 test("o Claude Code da assinatura so aparece para o dono desta maquina (ADR 0037), e para os outros o claude nem e consultado", async () => {
   vi.stubEnv("BRAID_CLAUDE_CODE", "on");
-  vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
+  stubMachineOwner("owner-1");
   probe.status.mockClear();
   const app = setup();
   const providersOf = async (userId: string) =>
@@ -72,7 +76,7 @@ test("o Claude Code da assinatura so aparece para o dono desta maquina (ADR 0037
 test("quando o Claude Code e o unico provedor, os outros usuarios veem o modo como inexistente: 404", async () => {
   people = {};
   vi.stubEnv("BRAID_CLAUDE_CODE", "on");
-  vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
+  stubMachineOwner("owner-1");
   const app = setup();
 
   const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: { ...session, "x-auth-user-id": "someone-else" } });

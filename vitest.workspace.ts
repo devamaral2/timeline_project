@@ -28,6 +28,7 @@ const packageAliases = {
   // Logger, .env da raiz e relogio das varreduras, partilhados pela API e pelo worker.
   "@repo/runtime/auth-box-request": resolve("./packages/runtime/src/auth-box-request.ts"),
   "@repo/runtime/auth-run-token": resolve("./packages/runtime/src/auth-run-token.ts"),
+  "@repo/runtime/machine-owner": resolve("./packages/runtime/src/machine-owner.ts"),
   "@repo/runtime/user-box": resolve("./packages/runtime/src/user-box.ts"),
   "@repo/runtime/screen-token": resolve("./packages/runtime/src/screen-token.ts"),
   "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
@@ -146,7 +147,7 @@ export default defineWorkspace([
       name: "agent-box",
       root: "./apps/agent-box",
       environment: "node",
-      include: ["src/**/*.{test,spec}.ts"],
+      include: ["src/**/*.{test,spec}.ts", "scripts/**/*.test.mjs"],
     },
   },
   {

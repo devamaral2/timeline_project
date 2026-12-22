@@ -7,7 +7,8 @@ Claude Code da assinatura (ADR 0037) no lugar do `ModelTurnWorker` + `ClaudeCode
 ## O que ele faz, nesta ordem
 
 1. Ambiente ligado e dono: lidos de `process.env` a cada turno. `BRAID_CLAUDE_CODE` (`on`/`off`; sem valor, so em
-   desenvolvimento) e `MCP_OWNER_USER_ID` (sem ele nunca liga). Desligado: `RunFailedError` sem nova tentativa. Execucao de
+   desenvolvimento) e `BRAID_OWNER_ACCESS_KEY`, a chave de acesso do dono que a maquina guarda (sem ela nunca liga); o dono e o usuario que o
+   auth devolve para ela, a cada turno (chave revogada ou auth fora do ar: desligado). Desligado: `RunFailedError` sem nova tentativa. Execucao de
    outro usuario: idem, o `claude` roda com as permissoes do dono e nem abre.
 2. Marca de entrega: `answered.by` e gravado antes de a mensagem sair do worker. Uma nova tentativa que o encontra termina com o
    aviso de turno interrompido (sem repetir comandos e edicoes); uma que caiu antes da marca roda normal.

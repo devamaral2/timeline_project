@@ -1,3 +1,4 @@
+import { ACCESS_KEY_OWNER_PATH } from "@repo/runtime/machine-owner";
 import { RUN_TOKEN_DESTINATIONS } from "@repo/runtime/auth-run-token";
 import { ROLES } from "@repo/runtime/auth-run-token";
 import Fastify, { type FastifyRequest } from "fastify";
@@ -5,6 +6,9 @@ import { ulid } from "ulid";
 import { z } from "zod";
 import type { WorkerCredentialVerifier } from "../auth-core/security/worker-credential";
 import type { AuthLogger } from "../common/logger";
+import { resolveRequestContext } from "../common/request-context";
+import { looksLikeAccessKey } from "../domain/access-keys/access-key";
+import type { AuthenticateAccessKeyUseCase } from "../features/access-keys/usecases/access-keys.usecases";
 import { RunTokenRefusedError, type IssueRunTokenUseCase } from "../features/run-token/usecases/issue-run-token.usecase";
 import { toAuthErrorResponse } from "../http/auth-error-response";
 import { type ComputerSource, useComputer } from "../features/computer-power/computer-power";
@@ -46,6 +50,8 @@ const runTokenRequest = z.strictObject({
   destination: z.enum(RUN_TOKEN_DESTINATIONS),
 });
 
+/** So a chave de acesso (`bak_`): a sessao e a chave de dispositivo nao tem dono para perguntar aqui. */
+const accessKeyOwnerRequest = z.strictObject({ key: z.string().min(1).max(256).refine(looksLikeAccessKey) });
 const adminCheckRequest = z.strictObject({ userId: id });
 const computerUseRequest = z.strictObject({ userId: id, useId: id, retry: z.boolean().optional() });
 const computerReleaseRequest = z.strictObject({ userId: id, useId: id });
@@ -54,6 +60,8 @@ export interface AuthInternalServerDependencies {
   /** O ciclo de vida do computador de cada pessoa; sem ele o pedido responde `unmanaged`. */
   readonly computers?: ComputerSource;
   readonly issueRunToken: Pick<IssueRunTokenUseCase, "execute">;
+  /** De quem e uma chave de acesso (ADR 0037); sem ele a pergunta nao existe. */
+  readonly accessKeys?: Pick<AuthenticateAccessKeyUseCase, "execute">;
   /** O papel de administrador pelo que o banco diz agora (#492); sem ele, ninguem e administrador. */
   readonly isAdmin?: (userId: string) => Promise<boolean>;
   readonly logger: AuthLogger;
@@ -120,6 +128,18 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
     reply.header("Cache-Control", "no-store");
     return { admin: (await dependencies.isAdmin?.(body.data.userId)) === true };
   });
+
+  // De quem e a chave: so o id, e so se ela vale agora (nao revogada, nao vencida, conta ativa). A chave nunca volta na resposta.
+  if (dependencies.accessKeys) {
+    const accessKeys = dependencies.accessKeys;
+    fastify.post(ACCESS_KEY_OWNER_PATH, async (request, reply) => {
+      const body = accessKeyOwnerRequest.safeParse(request.body);
+      if (!body.success) return reply.code(400).send({ code: "invalid_request" });
+      reply.header("Cache-Control", "no-store");
+      const identity = await accessKeys.execute(body.data.key, resolveRequestContext({ ipAddress: request.ip }));
+      return { userId: identity.userId };
+    });
+  }
 
   const computers: ComputerSource = dependencies.computers ?? (() => undefined);
   fastify.post(COMPUTER_LEASE_PATH, async (request, reply) => {

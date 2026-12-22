@@ -141,7 +141,6 @@ beforeEach(async () => {
   await store.providerCatalog.publish(await providerSnapshot());
   script = [];
   sent = [];
-  vi.stubEnv("MCP_OWNER_USER_ID", OWNER);
   for (const name of AMBIENT_VARIABLES) vi.stubEnv(name, AMBIENT);
 });
 

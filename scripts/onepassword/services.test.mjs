@@ -8,14 +8,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { READABLE_NAMES, VERSIONED_NAMES } from "./environments.mjs";
 import { loadOnePasswordEnvironment } from "./loader.mjs";
-import { DEV_SERVICES, serviceEnv } from "./services.mjs";
+import { DEV_SERVICES, OWNER_KEY_SERVICES, serviceEnv } from "./services.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../..");
 const PAIRS = ["", "AUTH_", "WORKER_", "TRANSCRIBER_", "PIPELINE_", "OUTRO_"].flatMap((prefix) => [
   `${prefix}OP_SERVICE_ACCOUNT_TOKEN`, `${prefix}OP_ENVIRONMENT_ID`,
 ]);
-const VERSIONED = [...VERSIONED_NAMES, "PATH", "HOME", "WORKTREE_SLUG", "MCP_PORT", "AGENT_BOX_PORT", "VAULT_PUBLIC_KEY", "MCP_OWNER_USER_ID"];
+const VERSIONED = [...VERSIONED_NAMES, "PATH", "HOME", "WORKTREE_SLUG", "MCP_PORT", "AGENT_BOX_PORT", "VAULT_PUBLIC_KEY"];
 /** O que sai do carregador antes do filtro: tudo o que se le do 1Password, os pares e a configuracao. */
 const everything = () => Object.fromEntries([...VERSIONED, ...PAIRS, ...READABLE_NAMES].map((name) => [name, process.env[name] ?? "x"]));
 
@@ -44,6 +44,15 @@ test("API, web e MCP nao recebem segredo de auth_dev nem de worker_dev", () => {
     for (const name of ["AUTH_KEY_ENCRYPTION_KEY", "ADMIN_PASSWORD", "VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY"]) {
       assert.equal(env[name], undefined, `${service}: ${name}`);
     }
+  }
+});
+
+test("a chave de acesso do dono da maquina so chega a API, ao worker e ao box local, nunca ao web, ao auth nem ao MCP", () => {
+  const source = { ...everything(), BRAID_OWNER_ACCESS_KEY: "bak_chave-do-dono" };
+  assert.deepEqual([...OWNER_KEY_SERVICES].sort(), ["agent-box", "api", "worker"]);
+  for (const service of Object.keys(EXPECTED)) {
+    const env = serviceEnv(service, source);
+    assert.equal(env.BRAID_OWNER_ACCESS_KEY, OWNER_KEY_SERVICES.includes(service) ? "bak_chave-do-dono" : undefined, service);
   }
 });
 
@@ -107,6 +116,8 @@ test("o turbo entrega cada segredo de auth_dev, de worker_dev e a raiz da tela s
     VAULT_PRIVATE_KEY: ["worker"],
     FREE_MODEL_API_KEY: ["worker"],
     FREE_REQUEST_LIMIT: ["api", "worker"],
+    // A chave de acesso do dono da maquina (ADR 0037): so a API, o worker e o box local; nunca o web, o auth nem o MCP.
+    BRAID_OWNER_ACCESS_KEY: ["agent-box", "api", "worker"],
   };
   for (const [name, apps] of Object.entries(owners)) {
     assert.ok(![...globalEnv, ...globalPassThroughEnv].includes(name), name);

@@ -45,27 +45,6 @@ const rastreados = (): string[] =>
 
 const conteudo = (arquivo: string): string => readFileSync(resolve(repositorio, arquivo), "utf8");
 
-/**
- * Pendente do dono (#431): fora do MCP, `MCP_OWNER_USER_ID` ainda diz quem e o dono da maquina (um id, nao um segredo: vem do
- * `.env.local`, nunca do 1Password; ver `VERSIONED_NAMES`). Cada leitor fica nomeado aqui; um leitor novo, ou o nome de volta no
- * MCP, falha o teste. O `services.mjs` saiu da lista na #461: o carregador deixou de compor as variaveis do dono por escopo.
- */
-const DONO_DA_MAQUINA: readonly string[] = [
-  ".env.example",
-  "turbo.json",
-  "apps/agent-box/scripts/compose-dev.mjs",
-  "apps/agent-box/scripts/dev.mjs",
-  "apps/api/src/common/openapi-operations.ts",
-  "apps/api/src/config/env.ts",
-  "apps/worker/src/agents/chat-turn/claude-code/claude-code-turn.ts",
-  "apps/worker/src/agents/chat-turn/providers/claude-code.ts",
-  "packages/claude-code/src/claude-code-agent.ts",
-  "packages/claude-code/src/claude-code-env.ts",
-  "scripts/onepassword/environments.mjs",
-  "scripts/onepassword/loader.mjs",
-  "scripts/worktree/provision-env.sh",
-];
-
 describe("os segredos antigos sairam do produto (#470)", () => {
   it("nenhum app, pacote, manifesto, escopo de segredos ou script de worktree le ou cita os nomes removidos", () => {
     const achados: string[] = [];
@@ -86,11 +65,9 @@ describe("os segredos antigos sairam do produto (#470)", () => {
     expect(pkg.exports).toHaveProperty("./auth-run-token");
   });
 
-  it("o MCP nao le mais o dono nem segredo nenhum: `MCP_OWNER_USER_ID` so aparece nos leitores nomeados do dono da maquina", () => {
-    const leitores = rastreados().filter((arquivo) => /\bMCP_OWNER_USER_ID\b/.test(conteudo(arquivo))).sort();
-    expect(leitores).toEqual([...DONO_DA_MAQUINA].sort());
+  it("o MCP nao le o dono nem segredo nenhum: a identidade dele vem do token da execucao, e a do dono da maquina, da chave de acesso", () => {
     for (const arquivo of ["apps/mcp/src/config.ts", "apps/mcp/src/server.ts", "apps/mcp/src/api-client.ts"]) {
-      expect(conteudo(arquivo), arquivo).not.toContain("MCP_OWNER_USER_ID");
+      expect(conteudo(arquivo), arquivo).not.toMatch(/OWNER_USER_ID|BRAID_OWNER_ACCESS_KEY/);
     }
   });
 

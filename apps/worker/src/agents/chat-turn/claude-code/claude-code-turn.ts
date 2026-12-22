@@ -7,6 +7,7 @@ import {
   claudeCodeEnvFrom,
   claudeCodeOwner,
 } from "@repo/claude-code";
+import type { MachineOwner } from "@repo/runtime/machine-owner";
 import type { ModelProvider, ProviderTurn, ProviderTurnRequest, TurnContext, TurnOutcome } from "../destination";
 import { fetchWithRunCredential, openRunCredential, type RunCredential } from "../../run-token/run-credential";
 import { createRunTokenIssuer, type RunTokenIssuer } from "../../run-token/run-token-issuer";
@@ -40,6 +41,8 @@ type Source = Record<string, string | undefined>;
 export interface ClaudeCodeProviderTurnOptions {
   /** O ambiente de cada turno (lido no turno, nao na subida); o padrao e `process.env`. */
   env?: () => Source;
+  /** O dono da maquina, o que o auth devolve para a chave que ela guarda; os testes trocam o auth. */
+  owner?: MachineOwner;
   /** O relogio do contexto que o Claude Code recebe (agora, fuso). */
   now?: () => Date;
   /** Como o agente nasce; os testes entregam um `claude` de mentira. */
@@ -110,7 +113,7 @@ const isRuntimeStop = (error: unknown): boolean =>
  * proprio Claude Code, nao do pi) e escreve no log da execucao o mesmo que o ramo do pi: o rastro (`message`, `tool.*`),
  * `usage` e `answered.by`. O `resultado` do turno e a resposta, e vai para o historico dos turnos seguintes.
  *
- * - So o dono desta maquina (`MCP_OWNER_USER_ID`), e so com o ambiente ligado (`BRAID_CLAUDE_CODE`, ou desenvolvimento).
+ * - So o dono desta maquina (o usuario que o auth devolve para a chave de acesso que ela guarda), e so com o ambiente ligado (`BRAID_CLAUDE_CODE`, ou desenvolvimento).
  * - `answered.by` (o modelo do seletor) e gravado antes de entregar a mensagem ao `claude`: e a marca de "ja entregue"; no fim
  *   ele e gravado de novo com o modelo que o `claude` diz ter usado, se for outro. Uma nova tentativa que
  *   a encontra termina com o aviso em vez de repetir (o Claude Code pode ja ter rodado comandos e editado arquivos); uma
@@ -133,8 +136,11 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
     async run(ctx: TurnContext, request: ProviderTurnRequest): Promise<TurnOutcome> {
       const source = readEnv();
       const env = claudeCodeEnvFrom(source);
-      const owner = claudeCodeOwner(env);
-      if (!owner || !claudeCodeEnabled(env)) throw new RunFailedError(CLAUDE_CODE_OFF_MESSAGE, false);
+      // Desligado no ambiente nem pergunta ao auth. Ligado, o dono e o usuario que o auth devolve para a chave desta maquina agora:
+      // sem chave, com ela recusada (revogada, vencida) ou com o auth fora do ar nao ha dono, e o turno falha fechado.
+      if (!claudeCodeEnabled(env)) throw new RunFailedError(CLAUDE_CODE_OFF_MESSAGE, false);
+      const owner = await claudeCodeOwner(env, options.owner);
+      if (!owner) throw new RunFailedError(CLAUDE_CODE_OFF_MESSAGE, false);
       // O `claude` roda com as permissoes do dono: o turno de outra pessoa nao chega a ele, venha de que rota vier.
       if (ctx.run.userId !== owner) throw new RunFailedError(CLAUDE_CODE_OWNER_ONLY_MESSAGE, false);
       if (await delivered(ctx)) throw new RunFailedError(CLAUDE_CODE_INTERRUPTED_MESSAGE, false);
@@ -152,7 +158,9 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
       try {
         const run = agenda.credential !== undefined;
         const system = claudeCodeSystemPrompt({ agenda: agenda.server !== undefined, run });
-        const agent = createAgent({ owner, system, ...(agenda.server ? { agenda: agenda.server } : {}), env: () => env });
+        // A chave do dono serviu so para achar o dono: o agente nao a recebe.
+        const agentEnv = { ...env, BRAID_OWNER_ACCESS_KEY: undefined };
+        const agent = createAgent({ owner, system, ...(agenda.server ? { agenda: agenda.server } : {}), env: () => agentEnv });
         const model = choice.model;
 
         // A marca de "ja entregue" vai antes da mensagem sair daqui.
