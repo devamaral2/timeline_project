@@ -125,9 +125,8 @@ async function accessKeyForward(
 }
 
 /**
- * O token por execucao (ADR 0061), com o mesmo alcance da chave de acesso. A execucao que a API registra e a do token (o
- * `x-braid-run-id` do cliente e sempre descartado), e toda escrita leva a chave de idempotencia dessa execucao: a de outra, ou
- * nenhuma, e recusada.
+ * O token por execucao (ADR 0061), com o mesmo alcance da chave de acesso. A execucao que a API registra e a do token, que vai no
+ * cracha, e toda escrita leva a chave de idempotencia dessa execucao: a de outra, ou nenhuma, e recusada.
  */
 async function runTokenForward(
   deps: ApiProxyDependencies,
