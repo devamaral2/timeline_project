@@ -17,6 +17,8 @@ import { testAuth } from "./testing/auth-token";
  */
 
 const TEST_TIMEOUT_MS = 60_000;
+/** Os demais testes sobem o box e o `agent-desktop` de mentira (processos de verdade): com a CPU disputada passam dos 5 s padrao. */
+const BOX_TEST_TIMEOUT_MS = 30_000;
 /** A lista fechada: observar e agir. */
 const DESKTOP_TOOLS = [
   "desktop_click",
@@ -191,7 +193,7 @@ const desktopNames = (tools: { name: string }[]) =>
     .filter((name) => name.startsWith("desktop_"))
     .sort();
 
-describe("quais ferramentas de tela o box oferece", () => {
+describe("quais ferramentas de tela o box oferece", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("com tela, a lista fechada, tirada do agent-desktop da versao fixada: so observar e agir", { timeout: TEST_TIMEOUT_MS }, async () => {
     const { url } = await start({ desktop: undefined });
     const tools = await listTools(url);
@@ -217,7 +219,7 @@ describe("quais ferramentas de tela o box oferece", () => {
   });
 });
 
-describe("as regras das outras ferramentas do box valem para as da tela", () => {
+describe("as regras das outras ferramentas do box valem para as da tela", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("uma execucao por vez usa a tela; o release libera e fecha o processo da outra", { timeout: TEST_TIMEOUT_MS }, async () => {
     const { url, box } = await start();
     expect((await callTool(url, "run-1", "proj-a", "desktop_snapshot")).isError).toBe(false);
@@ -310,7 +312,7 @@ describe("as regras das outras ferramentas do box valem para as da tela", () => 
   });
 });
 
-describe("o print da tela inteira", () => {
+describe("o print da tela inteira", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("vai para um arquivo do projeto e o `read` o devolve como imagem: a imagem nao volta junto do print", async () => {
     const { url } = await start();
     const shot = await callTool(url, "run-1", "proj-a", "desktop_screenshot", { output_path: join(base, "fora.png") }, "run-1:call-1");

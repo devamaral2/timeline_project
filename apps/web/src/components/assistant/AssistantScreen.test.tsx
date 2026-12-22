@@ -74,8 +74,8 @@ test("enviar abre uma execucao, a resposta chega ao vivo pelo stream e a convers
   const turn = await screen.findByRole("region", { name: "Turno 1" });
   expect(within(turn).getByText("organize a semana")).toBeInTheDocument();
   expect(input).toHaveValue("");
-  // Com o turno aberto o botao vira "Parar".
-  expect(screen.getByRole("button", { name: "Parar" })).toBeInTheDocument();
+  // Com o turno aberto o botao vira "Parar": o turno informa o status depois de desenhado (`onInfo`), numa renderizacao a parte.
+  expect(await screen.findByRole("button", { name: "Parar" })).toBeInTheDocument();
 
   act(() => FakeStream.last?.open());
   act(() => {
