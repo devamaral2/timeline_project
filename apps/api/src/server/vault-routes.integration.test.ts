@@ -26,7 +26,6 @@ let agentsDatabasePath: string;
 
 const env = (publicKey: string) => ({
   API_DATABASE_PATH: ctx.path,
-  AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
   VAULT_PUBLIC_KEY: publicKey,
 });
 
@@ -193,7 +192,7 @@ describe("so a sessao entra", () => {
     // O MCP e o worker falam com a API com a chave do gateway e sem dizer credencial: e o que o token de execucao alcanca.
     ["uma chamada interna (token de execucao)", { [CREDENTIAL_HEADER]: undefined }, 403],
     ["uma credencial desconhecida", { [CREDENTIAL_HEADER]: "outra" }, 403],
-    ["quem nao passou pelo gateway", { "x-auth-gateway-key": undefined }, 401],
+    ["sem a identidade do gateway", { "x-auth-user-id": undefined }, 401],
   ])("%s e recusada em listar, salvar e apagar", async (_case, headers, status) => {
     for (const [method, path] of operations) {
       const response = await call(method, path, { headers, ...(method === "PUT" ? { body: { value: SECRET } } : {}) });

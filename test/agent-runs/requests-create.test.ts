@@ -22,7 +22,7 @@ const freeModel = createFreeModel({ apiKey: "chave-de-teste" });
 
 beforeAll(async () => {
   stopMock = startHttpModelMock();
-  seam = await startApiWorkerSeam({ leaseMs: 6000, apiEnv: { ANTHROPIC_API_KEY: "sk-test-key" } });
+  seam = await startApiWorkerSeam({ leaseMs: 6000 });
 }, 120_000);
 afterEach(() => seam.stopWorkers());
 afterAll(async () => {

@@ -17,7 +17,7 @@ const waiting: AgentRunDetailDto = {
 async function read(url: string) {
   const useCase = { execute: async () => waiting } as unknown as GetAgentRunUseCase;
   const app = createFastifyInstance();
-  registerApiRoutes(app, [getAgentRunRoute(useCase)], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [getAgentRunRoute(useCase)], { idempotencyStore: new InMemoryIdempotencyStore() });
   const response = await app.inject({ method: "GET", url, headers: session });
   await app.close();
   return JSON.parse(response.body) as AgentRunDetailDto;

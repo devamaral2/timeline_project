@@ -43,6 +43,7 @@ import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
 import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
 import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "./scheduled-tasks/scheduled-run";
 import { createScheduledTasksFeature, type ScheduledTasksFeatureOptions } from "./scheduled-tasks/scheduled-tasks";
+import type { IsAdmin } from "./auth-internal/admin-check";
 import { createRunKeys } from "./run-keys/run-keys";
 import { createToolkitGuideHandler, TOOLKIT_GUIDE_KIND } from "./toolkit-guide/toolkit-guide";
 
@@ -74,6 +75,8 @@ export interface AgentsContextOptions {
   freeSchema?: SchemaCompletion;
   /** O uso gratis (spec #436): a chave do app que a config leu, para as execucoes registradas como gratis. */
   freeUsage?: FreeUsageOptions;
+  /** A pergunta ao auth "esta pessoa e administradora agora?" (`auth-internal/admin-check`): so quem administra edita skills e agentes (#461). Sem ela, ninguem edita. */
+  isAdmin?: IsAdmin;
   /** O chaveiro do vault (ADR 0066), que `takeVaultKeyring` montou: com ele a execucao usa as chaves de quem a pediu. */
   vaultKeyring?: VaultKeyring;
   /** O gateway do Composio com a chave de cada pessoa (Conexoes e `toolkit-guide`); os testes passam um de mentira. */
@@ -112,7 +115,7 @@ export function createAgentHandlers(options: AgentsContextOptions): Readonly<Rec
     [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, freeUsage: options.freeUsage, openKeys, models: options.models, ...options.chatTurn }),
     [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, places: createPlaceResolver({ search: photonPlaceSearch() }), ...person }),
     [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, places: createPlaceResolver({ search: photonPlaceSearch() }), ...person }),
-    [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, ...person }),
+    [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, isAdmin: options.isAdmin, ...person }),
     [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, reserve, ...person }),
     [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, freeModel: options.freeModel, ...person }),
     [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ ...person, gateways: connections }),

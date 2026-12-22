@@ -4,13 +4,13 @@ import {
   enabledProviders,
   modelModeEnabled,
   modelOptions,
-  providerKeysFromEnv,
   selectionProblem,
   thinkingLevelFor,
   type CatalogHttp,
+  type ProviderKeys,
 } from "./model-catalog";
 
-const keys = (present: Record<string, string>) => providerKeysFromEnv({ ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", OPENROUTER_API_KEY: "", ...present });
+const keys = (present: ProviderKeys): ProviderKeys => ({ ...present });
 
 const ROUTER_MODELS = {
   data: [
@@ -32,7 +32,7 @@ const ok = () => Promise.resolve(new Response(JSON.stringify(ROUTER_MODELS)));
 
 describe("o catalogo do modo modelo", () => {
   it("so os provedores com chave entram, na ordem do seletor; o padrao e o primeiro deles", async () => {
-    const only = keys({ OPENROUTER_API_KEY: "or", OPENAI_API_KEY: "oa" });
+    const only = keys({ openrouter: "or", openai: "oa" });
     expect(enabledProviders(only)).toEqual(["openai", "openrouter"]);
     const options = await modelOptions(only, routerLists(ok).lists);
     expect(options?.providers.map((provider) => provider.id)).toEqual(["openai", "openrouter"]);
@@ -44,7 +44,7 @@ describe("o catalogo do modo modelo", () => {
   });
 
   it("na Anthropic o padrao, antes de alguem escolher um modelo, e o Haiku", async () => {
-    const options = await modelOptions(keys({ ANTHROPIC_API_KEY: "sk" }), routerLists(ok).lists);
+    const options = await modelOptions(keys({ anthropic: "sk" }), routerLists(ok).lists);
     expect(options?.default).toEqual({ provider: "anthropic", model: "claude-haiku-5-5", effort: "medium" });
     expect(options?.providers[0]?.defaultModel).toBe("claude-haiku-5-5");
     expect(options?.providers[0]?.models.map((model) => model.id)).toEqual([
@@ -62,7 +62,7 @@ describe("o catalogo do modo modelo", () => {
   });
 
   it("a Anthropic e a OpenAI aceitam so a lista curada", async () => {
-    const both = keys({ ANTHROPIC_API_KEY: "sk" });
+    const both = keys({ anthropic: "sk" });
     const { lists } = routerLists(ok);
     expect(await selectionProblem({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" }, both, lists)).toBeUndefined();
     expect(await selectionProblem({ provider: "openai", model: "gpt-6.2-sol", effort: "high" }, both, lists)).toContain("não está ligado");
@@ -70,7 +70,7 @@ describe("o catalogo do modo modelo", () => {
   });
 
   it("um provedor que o catalogo nao conhece (o claude_code e da S13) nunca vale aqui", async () => {
-    const all = keys({ ANTHROPIC_API_KEY: "sk" });
+    const all = keys({ anthropic: "sk" });
     expect(await selectionProblem({ provider: "claude_code", model: "default", effort: "high" }, all, routerLists(ok).lists)).toContain("não está ligado");
   });
 });
@@ -97,7 +97,7 @@ describe("a lista do OpenRouter", () => {
   });
 
   it("qualquer modelo da lista dele vale no pedido; o padrao e o curado quando existe, senao o primeiro", async () => {
-    const router = keys({ OPENROUTER_API_KEY: "or" });
+    const router = keys({ openrouter: "or" });
     const { lists } = routerLists(ok);
     expect(await selectionProblem({ provider: "openrouter", model: "anthropic/claude-sonnet-5.5", effort: "max" }, router, lists)).toBeUndefined();
     expect(await selectionProblem({ provider: "openrouter", model: "google/gemini-omni-1.2-flash", effort: "max" }, router, lists)).toContain("não está na lista");

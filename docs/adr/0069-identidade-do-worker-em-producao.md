@@ -45,8 +45,8 @@ credencial do worker.
    (`http://auth-internal.braid.svc.cluster.local:3700`), `AUTH_SERVICE_URL`
    (`http://auth.braid.svc.cluster.local:3002`, por onde chama `<auth>/mcp`) e `AUTH_CREDENTIAL_FILE`. O `auth` recebe
    `AUTH_INTERNAL_PORT=3700`, o emissor, a URL do JWKS, o namespace, o nome da conta de serviço e o arquivo do token do
-   JWKS. O `BRAID_MCP_URL` e os segredos anteriores continuam no manifesto e nos Environments até o ticket 9/9, para a
-   volta à release anterior.
+   JWKS. O `BRAID_MCP_URL` e os segredos anteriores continuaram no manifesto e nos Environments até o ticket 9/9, para a
+   volta à release anterior; saíram na [ADR 0070](./0070-saem-os-segredos-combinados.md).
 6. **O release confere o caminho inteiro.** Depois do rollout, o `deploy-release.sh` prova que `/internal/run-tokens`
    responde 404 nos dois hosts públicos que chegam ao auth (`auth` e `api`) e, de dentro do contêiner `worker`, pede um
    token real ao auth com a credencial projetada, para uma pessoa ativa do banco. Se não conseguir, avisa com o motivo
@@ -55,8 +55,8 @@ credencial do worker.
 
 ## Consequências
 
-- Em produção o worker usa o caminho do auth para o MCP do app e para os computadores; `AGENT_RUN_TOKEN_SECRET` e
-  `AGENT_BOX_MASTER_SECRET` ficam só como caminho anterior até o ticket 9/9.
+- Em produção o worker usa o caminho do auth para o MCP do app e para os computadores. Os segredos combinados do caminho anterior
+  saíram no ticket 9/9 ([ADR 0070](./0070-saem-os-segredos-combinados.md)).
 - A credencial do worker não serve para falar com o Kubernetes: a audiência é `braid-auth` e o auth só a aceita na porta
   interna. O token do auth no Kubernetes só lê o JWKS público pelo papel padrão de discovery.
 - Voltar à release anterior é `kubectl rollout undo` dos Deployments `api` e `auth` (o manifesto anterior não traz
@@ -72,5 +72,5 @@ credencial do worker.
   namespace e conta de serviço).
 - **Credencial automática do Kubernetes no pod inteiro**: a API e as migrations também a receberiam, e ela serviria para
   falar com o Kubernetes, contra a decisão do ticket.
-- **Segredo combinado novo**: volta ao problema do `AGENT_RUN_TOKEN_SECRET`, com segredo de produção para guardar e
+- **Segredo combinado novo**: volta ao problema do segredo do token por execução, com segredo de produção para guardar e
   rodar à mão.

@@ -12,7 +12,6 @@ const detailed = { id: "r1", status: "completed", steps: [] };
 function setup(view: (id: string, actor: unknown) => Promise<unknown>) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [getRequestRoute({ view } as unknown as AgentRequests)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;

@@ -73,7 +73,6 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 # --- runner: Node limpo, sem corepack, pnpm nem /root/.cache -------------------
 FROM ${NODE_IMAGE} AS runner
 ENV NODE_ENV=production
-ENV ONEPASSWORD_SCOPE=auth-runtime
 WORKDIR /app
 COPY --link --from=prod-deps /app/ ./
 
@@ -83,8 +82,6 @@ COPY --link --from=builder /app/packages/sqlite/dist ./packages/sqlite/dist
 COPY --link --from=builder /app/apps/auth/dist ./apps/auth/dist
 # As migrations rodam na subida (ADR 0025): o migrador as le de apps/auth/migrations.
 COPY --link --from=pruner /app/apps/auth/migrations ./apps/auth/migrations
-COPY --link --from=pruner /app/scripts/onepassword ./scripts/onepassword
-COPY --link --from=pruner /app/.env.example ./.env.example
 
 # Mesmo motivo do bind da API: loopback dentro do container nao e alcancavel.
 ENV AUTH_HOST=0.0.0.0
@@ -102,4 +99,5 @@ RUN mkdir -p /data && chown 1000:1000 /data
 ENV AUTH_DATABASE_PATH=/data/auth.sqlite
 # O usuario `node` (uid 1000), em numero: o Kubernetes (runAsNonRoot) so consegue verificar uid numerico.
 USER 1000:1000
-CMD ["node", "scripts/onepassword/exec.mjs", "node", "apps/auth/dist/main.js"]
+# O node e o processo 1. A imagem nao leva carregador nem segredo (#461): o AUTH_KEY_ENCRYPTION_KEY chega pelo Secret `auth-secrets`.
+CMD ["node", "apps/auth/dist/main.js"]

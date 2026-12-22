@@ -85,7 +85,6 @@ beforeAll(async () => {
   directory = mkdtempSync(join(tmpdir(), "computer-credential-"));
   // O controlador com outro token que o do auth: so o pedido assinado o faz agir.
   controller = createBoxControllerServer({
-    token: "o-token-que-o-auth-nao-tem".padEnd(40, "-"),
     authKeys: createAuthPublicKeys({ fetchJwks: () => jwksFetcher(jwksUrl())(), minRefetchMs: 0 }),
     computers,
     revision: "rev-1",
@@ -98,7 +97,6 @@ beforeAll(async () => {
       AUTH_WEB_APP_URL: "https://web.example.test",
       AUTH_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
       BOX_CONTROLLER_URL: `http://127.0.0.1:${port}`,
-      BOX_CONTROLLER_TOKEN: "t".repeat(40),
     }),
     { port: 0, host: "127.0.0.1" },
   );

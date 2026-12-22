@@ -15,26 +15,17 @@ const root = join(here, "../..");
 const PAIRS = ["", "AUTH_", "WORKER_", "TRANSCRIBER_", "PIPELINE_", "OUTRO_"].flatMap((prefix) => [
   `${prefix}OP_SERVICE_ACCOUNT_TOKEN`, `${prefix}OP_ENVIRONMENT_ID`,
 ]);
-const VERSIONED = [...VERSIONED_NAMES, "PATH", "HOME", "WORKTREE_SLUG", "MCP_PORT", "AGENT_BOX_PORT", "VAULT_PUBLIC_KEY"];
+const VERSIONED = [...VERSIONED_NAMES, "PATH", "HOME", "WORKTREE_SLUG", "MCP_PORT", "AGENT_BOX_PORT", "VAULT_PUBLIC_KEY", "MCP_OWNER_USER_ID"];
 /** O que sai do carregador antes do filtro: tudo o que se le do 1Password, os pares e a configuracao. */
 const everything = () => Object.fromEntries([...VERSIONED, ...PAIRS, ...READABLE_NAMES].map((name) => [name, process.env[name] ?? "x"]));
 
 const EXPECTED = {
   web: [],
-  api: [
-    "AGENT_CONFIG_OWNER_USER_ID", "ANTHROPIC_API_KEY", "AUTH_INTERNAL_SERVICE_KEY", "FREE_MODEL",
-    "FREE_REQUEST_LIMIT", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
-  ],
-  auth: ["ADMIN_PASSWORD", "AUTH_INTERNAL_SERVICE_KEY", "AUTH_KEY_ENCRYPTION_KEY", "BOX_CONTROLLER_TOKEN"],
-  worker: [
-    "AGENT_BOX_MASTER_SECRET", "AGENT_CONFIG_OWNER_USER_ID", "AGENT_LLM_MODEL", "AGENT_LLM_PROVIDER",
-    "AGENT_RUN_TOKEN_SECRET", "AI_MEMORY_URL", "ANTHROPIC_API_KEY", "BRAID_MCP_TOKEN",
-    "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY",
-    "FREE_REQUEST_LIMIT", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
-    "VAULT_PRIVATE_KEY",
-  ],
-  mcp: ["AGENT_RUN_TOKEN_SECRET", "AUTH_INTERNAL_SERVICE_KEY", "MCP_OWNER_USER_ID", "MCP_TOKEN"],
-  "agent-box": ["AGENT_BOX_MASTER_SECRET", "MCP_OWNER_USER_ID"],
+  api: ["FREE_MODEL", "FREE_REQUEST_LIMIT"],
+  auth: ["ADMIN_PASSWORD", "AUTH_KEY_ENCRYPTION_KEY"],
+  worker: ["FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "VAULT_PRIVATE_KEY"],
+  mcp: [],
+  "agent-box": [],
 };
 
 test("cada processo recebe so a propria lista do 1Password, a configuracao versionada e nenhum par de acesso", () => {
@@ -127,7 +118,6 @@ test("o turbo entrega cada segredo de auth_dev, de worker_dev e a raiz da tela s
 
 test("do 1Password ate o processo: o que o Environment tem fora da lista dele nao chega a ninguem", async () => {
   const environments = {
-    antigo: { AUTH_INTERNAL_SERVICE_KEY: "interna", OPENROUTER_API_KEY: "openrouter" },
     auth: { AUTH_KEY_ENCRYPTION_KEY: "kek", ADMIN_PASSWORD: "senha", SOBRA_DO_AUTH: "1", EXA_API_KEY: "fora-de-auth_dev" },
     worker: { VAULT_PRIVATE_KEY: "vault", FREE_MODEL: "modelo", FREE_REQUEST_LIMIT: "20", SOBRA_DO_WORKER: "1" },
   };
@@ -137,7 +127,6 @@ test("do 1Password ate o processo: o que o Environment tem fora da lista dele na
     },
   });
   const source = {
-    OP_SERVICE_ACCOUNT_TOKEN: "antigo", OP_ENVIRONMENT_ID: "1",
     AUTH_OP_SERVICE_ACCOUNT_TOKEN: "auth", AUTH_OP_ENVIRONMENT_ID: "2",
     WORKER_OP_SERVICE_ACCOUNT_TOKEN: "worker", WORKER_OP_ENVIRONMENT_ID: "3",
   };

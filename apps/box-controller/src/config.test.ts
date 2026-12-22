@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readConfig } from "./config";
 
-const base = { BOX_CONTROLLER_TOKEN: "t".repeat(40), AGENT_BOX_MASTER_SECRET: "m".repeat(40), AGENT_BOX_IMAGE: "braid-agent-box:abc" };
+const base = { AGENT_BOX_IMAGE: "braid-agent-box:abc" };
 
 describe("a configuracao do controlador", () => {
   it("os padroes: porta 3810, namespace braid-boxes, imagem importada no k3s, 1 CPU, 2 GiB e 5 GiB de disco por pessoa", () => {
@@ -14,11 +14,10 @@ describe("a configuracao do controlador", () => {
     expect(readConfig({ ...base, KUBERNETES_SERVICE_HOST: "10.43.0.1" }).kubernetes).toEqual({ host: "10.43.0.1", port: 443 });
   });
 
-  it("o token, o segredo mestre e a imagem sao obrigatorios, e o erro nao mostra o valor", () => {
-    expect(() => readConfig({ ...base, BOX_CONTROLLER_TOKEN: "curto" })).toThrow(/BOX_CONTROLLER_TOKEN/);
-    expect(() => readConfig({ ...base, AGENT_BOX_MASTER_SECRET: "curto" })).toThrow(/AGENT_BOX_MASTER_SECRET/);
-    expect(() => readConfig({ ...base, AGENT_BOX_MASTER_SECRET: "curto" })).not.toThrow(/curto/);
-    expect(() => readConfig({ BOX_CONTROLLER_TOKEN: base.BOX_CONTROLLER_TOKEN, AGENT_BOX_MASTER_SECRET: base.AGENT_BOX_MASTER_SECRET })).toThrow(/AGENT_BOX_IMAGE/);
+  it("a imagem e obrigatoria, e o controlador sobe sem segredo proprio", () => {
+    expect(() => readConfig({})).toThrow(/AGENT_BOX_IMAGE/);
+    expect(readConfig(base)).not.toHaveProperty("token");
+    expect(readConfig(base)).not.toHaveProperty("masterSecret");
   });
 
   it.each([
@@ -52,7 +51,7 @@ describe("a configuracao do controlador", () => {
   it("a revisao muda com a imagem ou com um limite, e nao com o que nao chega ao computador", () => {
     const revision = (extra: Record<string, string> = {}) => readConfig({ ...base, ...extra }).revision;
 
-    expect(revision()).toBe(revision({ BOX_CONTROLLER_PORT: "4000", BOX_CONTROLLER_TOKEN: "u".repeat(40) }));
+    expect(revision()).toBe(revision({ BOX_CONTROLLER_PORT: "4000" }));
     expect(revision({ AGENT_BOX_IMAGE: "braid-agent-box:def" })).not.toBe(revision());
     expect(revision({ AGENT_BOX_MEMORY_LIMIT: "4Gi" })).not.toBe(revision());
   });

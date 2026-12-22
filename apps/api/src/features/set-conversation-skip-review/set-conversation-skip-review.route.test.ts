@@ -30,7 +30,6 @@ function setup(status: RequestDto["status"] = "completed") {
   const useCase = new SetConversationSkipReviewUseCase(targets, threads, { view: async () => ({ status }) as RequestDto });
   const app = createFastifyInstance();
   registerApiRoutes(app, [setConversationSkipReviewRoute(useCase)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, writes };

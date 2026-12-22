@@ -31,17 +31,17 @@ describe("config/mcp.json", () => {
     const specs = await specsOfFile();
 
     // Sem `playwright` nem tela: o navegador e a tela sao do computador da pessoa, no box (tickets 417 e 440), nunca do worker.
-    expect([...specs.keys()].sort()).toEqual(["ai-memory", "braid", "context7", "exa", "firecrawl", "github"]);
+    expect([...specs.keys()].sort()).toEqual(["ai-memory", "context7", "exa", "firecrawl", "github"]);
     expect(Object.fromEntries([...specs.values()].map((spec) => [spec.name, spec.vaultKey]))).toEqual({
       "ai-memory": "ai-memory",
-      braid: undefined,
       context7: undefined,
       exa: "exa",
       firecrawl: "firecrawl",
       github: "github",
     });
     expect(specs.get("firecrawl")?.url).toBe("https://mcp.firecrawl.dev/v2/mcp");
-    expect(specs.get("braid")).toMatchObject({ prefixTools: false });
+    // O MCP do app nao e um servidor deste arquivo: o token da execucao chega a ele pelo auth, nunca por variavel (#470).
+    expect(specs.has(APP)).toBe(false);
   });
 
   it("nenhum servidor e um processo do worker: todos sao remotos por HTTP (#486)", () => {
@@ -54,7 +54,6 @@ describe("config/mcp.json", () => {
 
   it("nenhum segredo e nenhuma variavel de ambiente: os cabecalhos so trazem a chave do vault ou texto publico", () => {
     for (const [name, entry] of Object.entries(raw().mcpServers)) {
-      if (name === APP) continue;
       for (const [header, value] of Object.entries(entry.headers ?? {})) {
         expect(value === "${VAULT_KEY}" || value === "Bearer ${VAULT_KEY}" || header === "X-MCP-Toolsets", `${name}.${header}`).toBe(true);
       }
@@ -67,7 +66,7 @@ describe("config/mcp.json", () => {
     const specs = await specsOfFile();
 
     for (const spec of specs.values()) {
-      if (spec.name !== APP) expect(credentialsIn(spec.url), spec.name).toEqual([]);
+      expect(credentialsIn(spec.url), spec.name).toEqual([]);
     }
     // O do ai-memory e so o endereco da instalacao: nem consulta.
     expect(new URL(specs.get("ai-memory")!.url).search).toBe("");
@@ -81,7 +80,7 @@ describe("config/mcp.json", () => {
     expect(credentialsIn("http://memoria.exemplo.test/mcp")).toEqual(["protocolo"]);
   });
 
-  it("marca de leitura so os servidores que so leem: exa, context7, firecrawl e ai-memory; github e braid ficam sem marca", async () => {
+  it("marca de leitura so os servidores que so leem: exa, context7, firecrawl e ai-memory; github fica sem marca", async () => {
     const readOnly = [...(await specsOfFile()).values()].filter((spec) => spec.readOnly).map((spec) => spec.name).sort();
 
     expect(readOnly).toEqual(["ai-memory", "context7", "exa", "firecrawl"]);

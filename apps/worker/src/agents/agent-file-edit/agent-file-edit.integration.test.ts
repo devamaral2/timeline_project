@@ -85,7 +85,8 @@ const handler = (extra: Partial<Parameters<typeof createAgentFileEditHandler>[0]
     // O provedor `openrouter` e do catalogo: e ele que o handler registra em `usage`.
     ...fixedPerson({ provider: "openrouter", model: "faux", resolveModel: async () => faux }),
     filesDir: () => dir,
-    ownerUserId: () => OWNER,
+    // O papel vem do auth (#461): so quem administra edita a configuracao do agente.
+    isAdmin: async (userId) => userId === OWNER,
     ...extra,
   });
 const context = (accepted: Accepted, signal = new AbortController().signal): JobContext => ({ store, ...accepted, signal });
@@ -214,19 +215,19 @@ describe("o que impede a execucao de comecar", () => {
     await expect(handler()(context(accepted))).rejects.toMatchObject({ retryable: false });
   });
 
-  test("so o dono edita: outro usuario falha sem nova tentativa e o arquivo nao muda", async () => {
+  test("so quem administra edita: outro usuario falha sem nova tentativa e o arquivo nao muda", async () => {
     faux.faux.setResponses([edits(), says("x")]);
     const accepted = await accept(undefined, "intruso");
 
-    await expect(handler()(context(accepted))).rejects.toThrow(/owner/);
+    await expect(handler()(context(accepted))).rejects.toThrow(/administr/);
     await expect(handler()(context(accepted))).rejects.toMatchObject({ retryable: false });
     expect(await fileText(CAFE)).toBe(CAFE_TEXT);
   });
 
-  test("sem AGENT_CONFIG_OWNER_USER_ID ninguem edita", async () => {
+  test("sem a pergunta ao auth ninguem edita, nem a pessoa do pedido", async () => {
     faux.faux.setResponses([edits(), says("x")]);
 
-    await expect(handler({ ownerUserId: () => undefined })(context(await accept()))).rejects.toMatchObject({ retryable: false });
+    await expect(handler({ isAdmin: undefined })(context(await accept()))).rejects.toMatchObject({ retryable: false });
     expect(await fileText(CAFE)).toBe(CAFE_TEXT);
   });
 

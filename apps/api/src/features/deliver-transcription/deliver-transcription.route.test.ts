@@ -24,7 +24,6 @@ const result = {
 function setup(deliver: () => Promise<unknown>) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [deliverTranscriptionRoute({ deliver } as unknown as TranscriptionWorkerUseCase)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });

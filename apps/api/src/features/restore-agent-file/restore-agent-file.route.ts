@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assertConfigOwner, configAsNotFound, configPath, parseConfigInput } from "../../api-core/agent/config/agent-config-access";
+import { assertConfigAdmin, configAsNotFound, configPath, parseConfigInput } from "../../api-core/agent/config/agent-config-access";
 import type { AgentFilesService } from "@repo/agent-files";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 
@@ -21,7 +21,7 @@ export function restoreAgentFileRoute(files: Pick<AgentFilesService, "restoreBac
   return {
     ...restoreAgentFileOperation,
     handler: ({ body, actor }) => {
-      assertConfigOwner(actor);
+      assertConfigAdmin(actor);
       const { path, backupId } = parseConfigInput(restoreBody, body);
       return configAsNotFound(async () => ({ files: await files.restoreBackup(path, backupId) }));
     },

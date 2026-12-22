@@ -20,7 +20,6 @@ class StubTagRepository {
 function appWith(repository: StubTagRepository | InMemoryTagRepository) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [suggestTagsRoute(new SuggestTagsUseCase(repository))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;

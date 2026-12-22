@@ -16,7 +16,7 @@ const body = { userId: "owner-1", text: "o que tenho amanhã?", context: { scree
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [route()], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [route()], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
@@ -109,7 +109,6 @@ test.each([
 });
 
 test("um provedor sem chave e aceito: a falta dela e o erro proprio da execucao", async () => {
-  vi.stubEnv("OPENAI_API_KEY", "");
   const app = setup();
 
   expect((await post(app, { ...body, model: { provider: "openai", model: "gpt-6.2-sol", effort: "low" } })).status).toBe(202);

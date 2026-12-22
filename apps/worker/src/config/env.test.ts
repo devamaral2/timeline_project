@@ -46,12 +46,11 @@ describe("o ambiente do worker", () => {
     });
   });
 
-  test("o agente geral no worker le o MCP do app e o segredo dos tokens por execucao (ADR 0050)", () => {
+  test("o agente geral no worker nao le endereco do MCP nem segredo de token: tudo vem do emissor do auth", () => {
     expect(getWorkerEnv({}).agentRun).toEqual({});
     expect(
       getWorkerEnv({ BRAID_MCP_URL: "http://127.0.0.1:3003/mcp", AGENT_RUN_TOKEN_SECRET: "r".repeat(32), AGENT_RUN_TOKEN_TTL_MS: "7200000" }).agentRun,
-    ).toEqual({ appMcpUrl: "http://127.0.0.1:3003/mcp", runTokenSecret: "r".repeat(32), runTokenTtlMs: 7_200_000 });
-    expect(getWorkerEnv({ BRAID_MCP_URL: " " }).agentRun).toEqual({});
+    ).toEqual({});
   });
 
   test("FREE_MODEL_API_KEY e FREE_MODEL sao opcionais e chegam como estao a porta do modelo barato", () => {
@@ -67,18 +66,13 @@ describe("o ambiente do worker", () => {
     expect(() => getWorkerEnv({ AGENT_LOCAL_BOX_URL: "nao-e-url" })).toThrow("AGENT_LOCAL_BOX_URL");
   });
 
-  test("os boxes por usuario: segredo mestre de 32+ caracteres, diferente do segredo do MCP; o namespace dos boxes nao e lido", () => {
-    const master = "m".repeat(40);
-    expect(getWorkerEnv({ AGENT_BOX_MASTER_SECRET: master, AGENT_BOX_NAMESPACE: "braid-boxes" }).agentRun).toEqual({ boxMasterSecret: master });
-    expect(() => getWorkerEnv({ AGENT_BOX_MASTER_SECRET: "curto" })).toThrow("AGENT_BOX_MASTER_SECRET");
-    expect(() => getWorkerEnv({ AGENT_BOX_MASTER_SECRET: master, AGENT_RUN_TOKEN_SECRET: master })).toThrow("diferente");
+  test("os boxes por usuario nao dependem de segredo mestre no worker: o namespace dos boxes nao e lido ali", () => {
+    expect(getWorkerEnv({ AGENT_BOX_MASTER_SECRET: "m".repeat(40), AGENT_BOX_NAMESPACE: "braid-boxes" }).agentRun).toEqual({});
   });
 
-  test("recusa o segredo curto, a validade que nao e inteiro positivo e o BRAID_MCP_URL que nao e http(s)", () => {
-    expect(() => getWorkerEnv({ AGENT_RUN_TOKEN_SECRET: "curto" })).toThrow("AGENT_RUN_TOKEN_SECRET");
-    expect(() => getWorkerEnv({ AGENT_RUN_TOKEN_TTL_MS: "6h" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
-    expect(() => getWorkerEnv({ BRAID_MCP_URL: "ftp://x" })).toThrow("BRAID_MCP_URL");
-    expect(() => getWorkerEnv({ BRAID_MCP_URL: "nao-e-url" })).toThrow("BRAID_MCP_URL");
+  test("recusa o AGENT_LOCAL_BOX_URL que nao e http(s)", () => {
+    expect(() => getWorkerEnv({ AGENT_LOCAL_BOX_URL: "ftp://x" })).toThrow("AGENT_LOCAL_BOX_URL");
+    expect(() => getWorkerEnv({ AGENT_LOCAL_BOX_URL: "nao-e-url" })).toThrow("AGENT_LOCAL_BOX_URL");
   });
 
   test("o sinal de vida do laco (WORKER_ALIVE_FILE) so existe quando o ambiente o diz (#453)", () => {
@@ -97,13 +91,7 @@ describe("o ambiente do worker", () => {
     },
   );
 
-  test("a validade dos tokens das execucoes (AGENT_RUN_TOKEN_TTL_MS) precisa ser um inteiro positivo (P5)", () => {
-    const base = { AGENT_RUN_TOKEN_SECRET: "r".repeat(32) };
-    expect(getWorkerEnv(base).agentRun.runTokenTtlMs).toBeUndefined();
-    expect(getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "7200000" }).agentRun.runTokenTtlMs).toBe(7_200_000);
-    expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "0" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
-    expect(() => getWorkerEnv({ ...base, AGENT_RUN_TOKEN_TTL_MS: "6h" })).toThrow("AGENT_RUN_TOKEN_TTL_MS");
-  });
+
 
   test("a porta interna do auth (AUTH_INTERNAL_URL, ADR 0061) e opcional e precisa ser http", () => {
     expect(getWorkerEnv({}).authInternalUrl).toBeUndefined();

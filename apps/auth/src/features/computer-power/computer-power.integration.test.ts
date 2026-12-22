@@ -64,7 +64,7 @@ describe("ligar o computador pelo auth", () => {
     controller = await startController();
     api = await startScreenApi();
     app = await createTestApp(
-      { API_SERVICE_URL: api.url, BOX_CONTROLLER_URL: controller.url, BOX_CONTROLLER_TOKEN: "x".repeat(32) },
+      { API_SERVICE_URL: api.url, BOX_CONTROLLER_URL: controller.url },
       { ensureSigningKey: true, internalPort: 0, screenRecheckMs: 20 },
     );
     ana = await signIn(app, await seedPerson(app.core.database, "ana"));
@@ -93,7 +93,7 @@ describe("ligar o computador pelo auth", () => {
 
   it("a rota interna nao responde pelo endereco publico, com ou sem sessao", async () => {
     for (const path of ["/internal/computers/uses", "/internal/computers/uses/release"]) {
-      for (const headers of [{}, bearer(), { "x-auth-gateway-key": "test-internal-service-key-32-bytes" }] as Record<string, string>[]) {
+      for (const headers of [{}, bearer(), { "x-auth-user-id": "inventado" }] as Record<string, string>[]) {
         const response = await json(`${app.url}${path}`, { userId: ana.id, useId: "run-1" }, headers);
         expect([401, 403, 404], `${path} ${Object.keys(headers)}`).toContain(response.status);
       }

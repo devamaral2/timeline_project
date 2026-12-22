@@ -60,6 +60,7 @@ async function bootstrap(): Promise<void> {
 
   const agentsStore = new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs, defaultProject: (userId) => new SqliteProjectQuery(appDatabase).defaultProjectId(userId), warn: (message) => logger.warn(message) });
 
+  const isAdmin = createAdminCheck({ url: env.authInternalUrl, credentialFile: env.authCredentialFile, warn: (message) => logger.warn(message) });
   const runtime = createWorkerRuntime({
     contexts: [
       createAgentsContext({
@@ -74,11 +75,12 @@ async function bootstrap(): Promise<void> {
         scheduled: { sweepMs: env.scheduledSweepMs },
         freeModel: createWorkerFreeModel(env.freeModel, logger),
         freeSchema: createFreeSchemaModel(env.freeModel),
-        // O administrador (#492): o auth diz o papel, pela porta interna; sem ela (producao antes do #469) vale a regra comum, e o log diz.
+        // O administrador (#492, #461): o auth diz o papel, pela porta interna; sem ela (producao antes do #469) vale a regra comum, e o log diz.
+        isAdmin,
         freeUsage: {
           apiKey: env.freeModel.apiKey,
           settings: free.settings,
-          isAdmin: createAdminCheck({ url: env.authInternalUrl, credentialFile: env.authCredentialFile, warn: (message) => logger.warn(message) }),
+          isAdmin,
         },
         vaultKeyring,
       }),

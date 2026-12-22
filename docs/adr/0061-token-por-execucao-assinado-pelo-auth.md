@@ -66,7 +66,7 @@ A spec #431 decidiu: o auth, que já assina a sessão e sabe quem está ativo, p
    cabeçalho `x-braid-box-request`, com `sub` (a pessoa), `op` (o estado pedido: `ensure`, `wake`, `pause`, `delete` ou `address`),
    `aud` (`box-controller`), `iat`, `exp` (60 s) e `jti`. Com a assinatura no pedido, o controlador só age sobre o que foi assinado:
    assinatura que não vale é `401`, e pessoa ou estado diferentes do assinado são `403`, mesmo com o segredo anterior junto.
-5. **Transição**: o auth manda a assinatura e o `BOX_CONTROLLER_TOKEN` no mesmo pedido (o release troca o auth antes do controlador),
+5. **Transição** (retirada na [ADR 0070](./0070-saem-os-segredos-combinados.md)): o auth manda a assinatura e o `BOX_CONTROLLER_TOKEN` no mesmo pedido (o release troca o auth antes do controlador),
    o controlador sem assinatura no pedido aceita o segredo anterior, e o box aceita os dois tokens (o anterior começa por `v1.`),
    enquanto tiver o `AGENT_BOX_TOKEN_SECRET`.
 6. **Modo local**: o mesmo box, com a mesma conferência, contra o auth da própria máquina (`pnpm dev` deriva o endereço do JWKS de
@@ -78,13 +78,13 @@ assinado pode ser reapresentado dentro dos 60 s por quem já esteja na rede do c
 
 ## O que muda nas ADRs anteriores
 
-O token HMAC (`@repo/runtime/run-token`) segue valendo onde não há emissor (até o #469, ADR 0069, que liga o emissor em produção).
+O token HMAC (`@repo/runtime/run-token`) valeu onde não havia emissor, até o #469 (ADR 0069) ligar o emissor em produção; saiu na [ADR 0070](./0070-saem-os-segredos-combinados.md).
 
 - **0053**, itens 2 e 4: com o emissor, o token deixa de ser assinado pelo worker com `AGENT_RUN_TOKEN_SECRET`, e o worker deixa
   de usar o `BRAID_MCP_URL` (ticket 6/9).
 - **0057**, itens 1 e 2: o box e o controlador conferem o que o auth assina (seção acima). O segredo derivado do mestre é a
-  credencial anterior, aceita até o ticket 9/9.
-- O ticket 9/9 retira `AGENT_RUN_TOKEN_SECRET`, `AGENT_BOX_MASTER_SECRET` e o caminho antigo.
+  credencial anterior, que saiu no ticket 9/9 (ADR 0070).
+- O ticket 9/9 (ADR 0070) retirou o segredo do token por execução, o segredo mestre dos boxes e o caminho antigo.
 
 ## Consequências
 

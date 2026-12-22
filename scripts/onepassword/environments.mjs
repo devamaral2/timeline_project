@@ -1,6 +1,6 @@
 /**
  * O unico lugar que diz quais variaveis cada Environment do 1Password tem (spec #430). Sem dependencias: o carregador, o
- * `secrets:push` (#455) e os testes leem daqui.
+ * `secrets:push` (#455) e os testes leem daqui. A lista e fechada (#461): cada nome pertence a um Environment e so a ele.
  */
 const WORKER = Object.freeze(["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_REQUEST_LIMIT"]);
 
@@ -20,28 +20,8 @@ export const ENVIRONMENTS = Object.freeze({
  */
 export const API_COPY = Object.freeze(["FREE_MODEL", "FREE_REQUEST_LIMIT"]);
 
-/**
- * Ainda em uso e fora da lista final: continuam chegando pelo Environment de antes. A chave e a issue que os tira; o
- * ultimo ticket da #430 (#461) so fecha com este objeto vazio.
- */
-export const IN_TRANSITION = Object.freeze({
-  431: Object.freeze([
-    "AUTH_INTERNAL_SERVICE_KEY", "AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "BOX_CONTROLLER_TOKEN",
-    "MCP_TOKEN", "MCP_OWNER_USER_ID", "BRAID_MCP_TOKEN",
-  ]),
-  434: Object.freeze([
-    "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
-    "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL",
-  ]),
-  // O dono das notas de skills (decisao 3 na #430) e o que sobrou do Postgres antigo.
-  461: Object.freeze([
-    "AGENT_CONFIG_OWNER_USER_ID", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "DATABASE_URL",
-    "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL",
-  ]),
-});
-
-/** Os nomes que o carregador aceita de um Environment. Qualquer outro e ignorado. */
-export const READABLE_NAMES = new Set([...Object.values(ENVIRONMENTS), ...Object.values(IN_TRANSITION)].flat());
+/** Os nomes que o carregador aceita de um Environment: os da lista fechada. Qualquer outro e ignorado. */
+export const READABLE_NAMES = new Set(Object.values(ENVIRONMENTS).flat());
 
 /**
  * Configuracao que nao e segredo e nunca vem do 1Password: enderecos, portas, ambiente, limites de senha, a pasta das
@@ -51,15 +31,18 @@ export const READABLE_NAMES = new Set([...Object.values(ENVIRONMENTS), ...Object
  * proprio servico (`Environment=` na unidade do systemd).
  */
 export const VERSIONED_NAMES = Object.freeze([
-  "NODE_ENV", "API_PORT", "API_HOST", "WEB_PORT", "AUTH_PORT", "AUTH_HOST", "POSTGRES_HOST_PORT",
+  "NODE_ENV", "API_PORT", "API_HOST", "WEB_PORT", "AUTH_PORT", "AUTH_HOST",
   "AUTH_INTERNAL_PORT", "AUTH_INTERNAL_URL",
   "AUTH_CREDENTIAL_FILE", "AUTH_KUBERNETES_TOKEN_FILE", "AUTH_WORKER_TOKEN_ISSUER", "AUTH_WORKER_TOKEN_JWKS_URL",
   "AUTH_WORKER_NAMESPACE", "AUTH_WORKER_SERVICE_ACCOUNT",
-  "BACKEND_URL", "API_SERVICE_URL", "AUTH_SERVICE_URL", "AUTH_WEB_APP_URL", "BRAID_MCP_URL", "AGENT_LOCAL_BOX_URL",
+  "BACKEND_URL", "API_SERVICE_URL", "AUTH_SERVICE_URL", "AUTH_WEB_APP_URL", "AGENT_LOCAL_BOX_URL",
   "AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS", "AUTH_PASSWORD_EMAIL_LIMIT", "AUTH_PASSWORD_IP_LIMIT",
   "AUTH_PASSWORD_WINDOW_SECONDS", "AGENT_FILES_DIR", "MCP_PUBLIC_URL",
   "TRANSCRIBER_API_URL", "DEPLOY_REPORT_API_URL", "TRANSCRIBER_MAX_DURATION_HOURS", "TRANSCRIBER_MAX_AUDIO_MB",
   "TRANSCRIBER_CACHE_DIR", "TRANSCRIBER_CACHE_DAYS", "TRANSCRIBER_POLL_SECONDS",
   // A publica do vault (ADR 0066) nao e segredo: a privada, sim, e fica em worker_prod e worker_dev.
   "VAULT_PUBLIC_KEY",
+  // O id do admin da worktree (dono da maquina, pendente do dono na #431): um id, nao um segredo. Em desenvolvimento vem do
+  // .env.local (scripts/worktree/provision-env.sh o grava); em producao ninguem o define e o `claude_code` fica desligado.
+  "MCP_OWNER_USER_ID",
 ]);

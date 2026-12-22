@@ -32,22 +32,25 @@ test("a porta do box e a mesma no Dockerfile, no modulo do nome e na NetworkPoli
   assert.match(documentOf(boxes, "NetworkPolicy", "boxes-from-api-only"), new RegExp(`- \\{protocol: TCP, port: ${port}\\}`));
 });
 
-test("o pod da API recebe o endereco do MCP do app, o mesmo do servico `mcp`", () => {
-  assert.equal(envOf(apps, "BRAID_MCP_URL"), "http://mcp.braid.svc.cluster.local:3003/mcp");
-  assert.equal(envOf(apps, "BRAID_MCP_URL"), envOf(apps, "MCP_URL"));
+test("o worker fala com o MCP do app pelo auth, sem endereco nem segredo de MCP no manifesto", () => {
+  for (const name of ["BRAID_MCP_URL", "MCP_URL", "MCP_TOKEN", "AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "AUTH_INTERNAL_SERVICE_KEY"]) {
+    assert.equal(envOf(apps, name), undefined, name);
+  }
 });
 
-test("o MCP do app atende no host da API, atras do auth: sem Ingress proprio, aceitando o auth, e chamando a API de volta por ele", () => {
+test("o MCP do app atende no host da API, atras do auth: so o auth chega a ele, sem segredo proprio", () => {
   assert.equal(envOf(apps, "MCP_SERVICE_URL"), "http://mcp.braid.svc.cluster.local:3003");
   const deployment = (name) => documentOf(apps, "Deployment", name);
   assert.equal(envOf(deployment("auth"), "MCP_SERVICE_URL"), "http://mcp.braid.svc.cluster.local:3003");
   assert.equal(envOf(deployment("mcp"), "AUTH_SERVICE_URL"), "http://auth.braid.svc.cluster.local:3002");
+  assert.equal(envOf(deployment("mcp"), "API_SERVICE_URL"), undefined);
+  assert.doesNotMatch(deployment("mcp"), /envFrom|secretRef/);
   const ingresses = read("ops/production/ingress.template.yaml");
   assert.doesNotMatch(ingresses, /name: mcp\b/);
   assert.doesNotMatch(apps, /^kind: Ingress$/m);
-  const policy = documentOf(apps, "NetworkPolicy", "mcp-from-api-and-auth-only");
+  const policy = documentOf(apps, "NetworkPolicy", "mcp-from-auth-only");
   assert.match(policy, /podSelector:\n    matchLabels: \{app: mcp\}\n  policyTypes: \[Ingress\]/);
-  assert.deepEqual([...policy.slice(policy.indexOf("ingress:")).matchAll(/matchLabels: \{app: ([a-z-]+)\}/g)].map((match) => match[1]), ["api", "auth"]);
+  assert.deepEqual([...policy.slice(policy.indexOf("ingress:")).matchAll(/matchLabels: \{app: ([a-z-]+)\}/g)].map((match) => match[1]), ["auth"]);
   assert.deepEqual([...policy.matchAll(/port: (\d+)/g)].map((match) => match[1]), ["3003"]);
 });
 
@@ -100,16 +103,19 @@ test("o controlador cria, atualiza e apaga so os quatro tipos do box, so no name
   assert.match(documentOf(boxes, "RoleBinding", "box-controller"), /namespace: braid-boxes[\s\S]*name: box-controller\n    namespace: braid/);
 });
 
-test("o segredo mestre dos boxes e do worker e do controlador, nunca do MCP; o controlador nao tem chave de modelo nem o segredo do MCP", () => {
+test("os segredos antigos sairam das listas, dos escopos e dos manifestos: so o auth assina e a rede isola", () => {
   const loader = read("scripts/onepassword/loader.mjs");
-  const scope = (name) => loader.match(new RegExp(`"${name}": \\{[\\s\\S]*?\\n  \\},`))?.[0] ?? "";
-  assert.match(scope("worker-runtime"), /AGENT_BOX_MASTER_SECRET/);
-  assert.doesNotMatch(scope("api-runtime"), /AGENT_BOX_MASTER_SECRET|AGENT_RUN_TOKEN_SECRET/);
-  assert.match(scope("box-controller-runtime"), /AGENT_BOX_MASTER_SECRET/);
-  assert.doesNotMatch(scope("mcp-runtime"), /AGENT_BOX_MASTER_SECRET/);
-  assert.doesNotMatch(scope("box-controller-runtime"), /OPENROUTER|ANTHROPIC|OPENAI|EXA_API_KEY|FIRECRAWL|AGENT_RUN_TOKEN_SECRET/);
-  assert.equal(scope("agent-box-runtime"), "");
-  for (const name of ["worker-runtime", "mcp-runtime"]) assert.match(scope(name), /AGENT_RUN_TOKEN_SECRET/, name);
+  const environments = read("scripts/onepassword/environments.mjs");
+  const removed = ["AUTH_INTERNAL_SERVICE_KEY", "AGENT_RUN_TOKEN_SECRET", "AGENT_RUN_TOKEN_TTL_MS", "AGENT_BOX_MASTER_SECRET", "AGENT_BOX_TOKEN_SECRET", "BOX_CONTROLLER_TOKEN", "MCP_TOKEN", "BRAID_MCP_TOKEN", "BRAID_MCP_URL"];
+  for (const name of removed) {
+    const word = new RegExp(`\\b${name}\\b`);
+    assert.doesNotMatch(loader, word, `loader: ${name}`);
+    assert.doesNotMatch(environments, word, `environments: ${name}`);
+    assert.doesNotMatch(apps, word, `apps.template.yaml: ${name}`);
+    assert.doesNotMatch(boxes, word, `box-controller.yaml: ${name}`);
+  }
+  assert.doesNotMatch(loader, /mcp-runtime|box-controller-runtime/);
+  assert.doesNotMatch(boxes, /envFrom/);
 });
 
 test("em producao o worker usa a porta interna do auth e a credencial de conta de servico projetada so no container worker (ADR 0069)", () => {
@@ -191,17 +197,14 @@ test("a porta interna do auth tem Service proprio fora do Ingress, e a regra de 
   assert.match(policy, /- from:\n        - podSelector:\n            matchLabels: \{app: api\}\n      ports:\n        - \{protocol: TCP, port: 3700\}/);
 });
 
-test("em producao AUTH_INTERNAL_* e a credencial ficam no manifesto, nao no 1Password: nao sao segredo (ADR 0069)", () => {
+test("em producao AUTH_INTERNAL_* e a credencial ficam no manifesto, nao no 1Password: nao sao segredo (ADR 0069)", async () => {
   // O teste anterior proibia AUTH_INTERNAL_* nos manifestos porque a porta interna nao existia em producao (#467). Com a identidade
   // de servico do worker (#469), o manifesto aponta o worker para a porta interna e o auth para a credencial que confere; o que
   // continua fora do 1Password sao os nomes da porta e da credencial, que sao configuracao versionada, nunca valores secretos.
   assert.match(read("apps/auth/Dockerfile"), /^ENV NODE_ENV=production$/m);
-  const loader = read("scripts/onepassword/loader.mjs");
-  for (const scope of ["auth-runtime", "api-runtime", "worker-runtime"]) {
-    assert.doesNotMatch(
-      loader.match(new RegExp(`"${scope}": \\{[\\s\\S]*?\\n  \\},`))[0],
-      /AUTH_INTERNAL_(PORT|URL)|AUTH_CREDENTIAL_FILE|AUTH_WORKER_/,
-      scope,
-    );
+  // Nenhum Environment da lista fechada guarda a porta interna ou a credencial: elas sao configuracao versionada.
+  const { ENVIRONMENTS } = await import("../../scripts/onepassword/environments.mjs");
+  for (const [environment, names] of Object.entries(ENVIRONMENTS)) {
+    for (const name of names) assert.doesNotMatch(name, /AUTH_INTERNAL_(PORT|URL)|AUTH_CREDENTIAL_FILE|AUTH_WORKER_/, environment);
   }
 });

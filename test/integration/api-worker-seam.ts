@@ -30,7 +30,6 @@ import { AGENT_MODEL, AGENT_PROVIDER, modelMockHandlers } from "../e2e/model-moc
 
 /** A chave de mentira do e2e: o provedor so precisa de uma credencial no ambiente para o modelo resolver. */
 const MOCK_API_KEY = "e2e-mocked-key";
-export const GATEWAY_KEY = "agent-runs-gateway-key-with-32-characters";
 export const DEFAULT_LEASE_MS = 900;
 /** A consulta do cancelamento do worker (e a espera maxima que a API reporta): independe do lease. */
 export const DEFAULT_CANCEL_POLL_MS = 200;
@@ -135,6 +134,9 @@ export interface ApiWorkerSeam {
   close(): Promise<void>;
 }
 
+/** A pessoa que administra nos testes de ponta a ponta da API com o worker: edita skills e agentes (#461). */
+export const SEAM_ADMIN = "seam-owner";
+
 export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Promise<ApiWorkerSeam> {
   const leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS;
   const cancelPollMs = options.cancelPollMs ?? DEFAULT_CANCEL_POLL_MS;
@@ -145,12 +147,7 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
   const app = await createApiTestApp(
     {
       API_DATABASE_PATH: appDb.path,
-      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
-      AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
       AGENT_FILES_DIR: dir,
-      OPENROUTER_API_KEY: "",
-      ANTHROPIC_API_KEY: "",
-      OPENAI_API_KEY: "",
       WORKER_AGENTS_LEASE_MS: String(leaseMs),
       WORKER_AGENTS_CANCEL_POLL_MS: String(cancelPollMs),
       ...options.apiEnv,
@@ -161,10 +158,11 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
     },
   );
 
+  // Quem administra (#461): so a sessao que o auth marca com o papel `admin` mexe na configuracao do agente.
   const headers = (userId: string): Record<string, string> => ({
-    "x-auth-gateway-key": GATEWAY_KEY,
     "x-auth-user-id": userId,
     "x-auth-session-id": `session-${userId}`,
+    ...(userId === SEAM_ADMIN ? { "x-auth-credential": "session", "x-auth-admin": "true" } : {}),
   });
 
   async function call<T = unknown>(userId: string, method: string, path: string, body?: unknown): Promise<{ status: number; json: T }> {
@@ -244,6 +242,8 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         appDatabase: workerOptions.appDatabase ?? appDatabase,
         logger: { warn: (message: string) => sink.push(message), error: (message: string) => sink.push(message) },
         pollMs: workerOptions.pollMs ?? 15,
+        // O worker pergunta ao auth quem administra (#461); aqui so a pessoa `SEAM_ADMIN` administra.
+        isAdmin: async (userId: string) => userId === SEAM_ADMIN,
         // Sem o par do vault, o modelo do teste e o padrao de qualquer pessoa, em toda execucao.
         ...(workerOptions.models ? { models: workerOptions.models } : workerOptions.vaultKeyring ? {} : { models: fixedModels(personDefault) }),
         handlers: workerOptions.handlers,
@@ -294,17 +294,11 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
 /**
  * O mock HTTP do modelo (o mesmo `model-mocks.mjs` do e2e) servido por MSW neste processo, para o provedor `openrouter` do
  * pi-ai que o worker resolve de verdade (`startWorker({ http: true })`). O que nao e do mock passa adiante (a API de teste
- * esta no loopback; o resto cai no `network-guard`, que recusa host externo). A chave e a de mentira do e2e. Devolve o que
+ * esta no loopback; o resto cai no `network-guard`, que recusa host externo). A chave e a de mentira do e2e, entregue ao pi pelo andaime (`resolveProviderModel`), nunca pelo ambiente (#487). Devolve o que
  * desfaz tudo: chame no `afterAll`.
  */
 export function startHttpModelMock(): () => void {
-  const previous = process.env.OPENROUTER_API_KEY;
-  process.env.OPENROUTER_API_KEY = MOCK_API_KEY;
   const server = setupServer(...modelMockHandlers());
   server.listen({ onUnhandledRequest: "bypass" });
-  return () => {
-    server.close();
-    if (previous === undefined) delete process.env.OPENROUTER_API_KEY;
-    else process.env.OPENROUTER_API_KEY = previous;
-  };
+  return () => server.close();
 }

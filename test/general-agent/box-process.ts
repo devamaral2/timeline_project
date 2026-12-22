@@ -1,10 +1,12 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { generateKeyPairSync, sign } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { createServer as createHttpServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { signRunToken } from "@repo/runtime/run-token";
-import { deriveUserBoxSecret } from "@repo/runtime/user-box";
+import type { RunTokenIssuer } from "../../apps/worker/src/agents/run-token/run-token-issuer";
 
 /**
  * SO PARA TESTES: o box do coder (`apps/agent-box`) como um processo de verdade, numa pasta temporaria e com
@@ -13,12 +15,53 @@ import { deriveUserBoxSecret } from "@repo/runtime/user-box";
  */
 const BOX_DIR = resolve(__dirname, "../../apps/agent-box");
 
-/** O segredo mestre dos boxes nos testes: o worker e o box derivam dele o segredo do box do dono (ADR 0057). */
-export const BOX_MASTER_SECRET = "b".repeat(40);
-/** O segredo dos tokens do MCP do app nos testes, outro que o mestre dos boxes. */
-export const BOX_SECRET = "r".repeat(40);
 /** O dono padrao do box dos testes. */
 export const BOX_OWNER = "u1";
+
+/** Um auth de mentira para o box de verdade: publica o JWKS e assina o token por execucao como o auth o faz (ADR 0061). */
+export interface BoxAuth {
+  jwksUrl: string;
+  /** O emissor que o worker usa: devolve um token novo por execucao com os campos pedidos. */
+  issuer: RunTokenIssuer;
+  token(input: { runId: string; projectId: string; userId?: string }): string;
+  close(): Promise<void>;
+}
+
+export async function startBoxAuth(): Promise<BoxAuth> {
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const kid = "k1";
+  const jwk = { ...publicKey.export({ format: "jwk" }), kid };
+  const server: Server = createHttpServer((_request, response) => {
+    response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ keys: [jwk] }));
+  });
+  await new Promise<void>((resolveListen) => server.listen(0, "127.0.0.1", resolveListen));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const signed = (claims: { sub: string; run: string; role?: string; prj?: string | null; aud?: string }) => {
+    const now = Math.floor(Date.now() / 1000);
+    const head = part({ alg: "EdDSA", typ: "run+jwt", kid });
+    const body = part({ sub: claims.sub, run: claims.run, role: claims.role ?? "coder", prj: claims.prj ?? null, aud: claims.aud ?? "computer", iat: now, exp: now + 3600, jti: "j-1" });
+    const input = `${head}.${body}`;
+    return `${input}.${sign(null, Buffer.from(input), privateKey).toString("base64url")}`;
+  };
+  const token = (input: { runId: string; projectId: string; userId?: string }) => signed({ sub: input.userId ?? BOX_OWNER, run: input.runId, prj: input.projectId });
+  const issuer: RunTokenIssuer = {
+    lease: (request) => {
+      const refused = new AbortController();
+      return {
+        token: async () => signed({ sub: request.userId, run: request.runId, role: request.role, prj: request.projectId, aud: request.destination }),
+        refused: refused.signal,
+        close: () => refused.abort(),
+      };
+    },
+  };
+  return {
+    jwksUrl: `${base}/.well-known/jwks.json`,
+    issuer,
+    token,
+    close: () => new Promise<void>((resolveClose) => { server.close(() => resolveClose()); server.closeAllConnections(); }),
+  };
+}
 
 export interface BoxProcess {
   /** O endereco do box, sem o caminho: o que o worker recebe em `AGENT_LOCAL_BOX_URL`. */
@@ -31,8 +74,6 @@ export interface BoxProcess {
   stop(): Promise<void>;
   /** O dono do box (`AGENT_BOX_OWNER_USER_ID`). */
   owner: string;
-  /** Um token por execucao como o worker o assina: com o segredo do box de `userId` (padrao: o dono). */
-  token(input: { runId: string; projectId: string; userId?: string }): string;
 }
 
 const freePort = (): Promise<number> =>
@@ -79,8 +120,8 @@ export interface StartBoxOptions {
   maxRuns?: number;
   chromium?: string;
   owner?: string;
-  /** O JWKS do auth (ADR 0061). Com ele o box sobe so com a credencial nova: sem o segredo anterior. */
-  authJwksUrl?: string;
+  /** O JWKS do auth (ADR 0061): o box so aceita o que o auth assina. */
+  authJwksUrl: string;
   /** Um volume que ja existe (o box que volta de uma pausa); `stop` nao o apaga. */
   root?: string;
 }
@@ -99,7 +140,7 @@ export async function startBox(options: StartBoxOptions = {}): Promise<BoxProces
       AGENT_BOX_PORT: String(port),
       AGENT_BOX_HOST: "127.0.0.1",
       AGENT_BOX_OWNER_USER_ID: owner,
-      ...(options.authJwksUrl ? { AGENT_BOX_AUTH_JWKS_URL: options.authJwksUrl } : { AGENT_BOX_TOKEN_SECRET: deriveUserBoxSecret(BOX_MASTER_SECRET, owner) }),
+      AGENT_BOX_AUTH_JWKS_URL: options.authJwksUrl,
       WORKSPACE_ROOT: root,
       AGENT_BOX_ALLOW_HOST: "1",
       ...(options.idleMs ? { AGENT_BOX_IDLE_MS: String(options.idleMs) } : {}),
@@ -134,8 +175,6 @@ export async function startBox(options: StartBoxOptions = {}): Promise<BoxProces
       await kill();
       if (!options.root) rmSync(root, { recursive: true, force: true });
     },
-    token: ({ runId, projectId, userId }) =>
-      signRunToken({ secret: deriveUserBoxSecret(BOX_MASTER_SECRET, userId ?? owner), userId: userId ?? owner, runId, projectId, role: "coder" }),
   };
 }
 

@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-import { deriveUserBoxSecret, USER_BOX_PORT, userBoxId } from "@repo/runtime/user-box";
+import { USER_BOX_PORT, userBoxId } from "@repo/runtime/user-box";
 import type { ComputerPower } from "./computer-host";
 import type { BoxSpec } from "./config";
 
@@ -21,7 +20,6 @@ export const MANAGED_BY = { "app.kubernetes.io/managed-by": "braid-box-controlle
 
 export interface UserBoxManifestsInput {
   userId: string;
-  masterSecret: string;
   spec: BoxSpec;
   /** Ligado (um pod) ou dormindo (nenhum pod; o volume e o Secret ficam). */
   power: ComputerPower;
@@ -30,8 +28,8 @@ export interface UserBoxManifestsInput {
 /**
  * Os objetos do box de um usuario (ADR 0057), um conjunto por usuario e nada dividido com outro:
  *
- * - **Secret** `<box>`: o dono e o segredo DESTE box, derivado do mestre pelo id. O mestre nunca entra no namespace dos boxes. A
- *   tela (ADR 0065) nao tem segredo: o box confere a credencial que o auth assina.
+ * - **Secret** `<box>`: so o dono do box. O box confere o token por execucao e a credencial da tela que o auth assina, pelo
+ *   JWKS publico dele; nenhum segredo combinado. O `apply` do mesmo controlador apaga dos Secrets antigos o que saiu do manifesto.
  * - **PVC** `<box>-workspace`: o volume do usuario. Nenhum outro pod o monta.
  * - **Deployment** `<box>`: um pod no ar, ou nenhum com o box dormindo, `Recreate` (o volume e RWO), sem a conta de servico do Kubernetes, sem as variaveis de servico
  *   do cluster, sem root, sem capabilities, so leitura fora do volume, do `/tmp` e do `/dev/shm`. A pasta pessoal fica no volume.
@@ -46,16 +44,13 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
   const namespace = spec.namespace;
   const labels = { ...BOX_APP_LABEL, [BOX_ID_LABEL]: name, ...MANAGED_BY };
   const annotations = { [BOX_OWNER_ANNOTATION]: userId };
-  const secret = deriveUserBoxSecret(input.masterSecret, userId);
-  // O hash do segredo no pod: se o mestre mudar, o pod sobe de novo com ele.
-  const secretVersion = createHash("sha256").update(secret).digest("hex").slice(0, 16);
 
   const secretObject: KubeObject = {
     apiVersion: "v1",
     kind: "Secret",
     metadata: { name, namespace, labels, annotations },
     type: "Opaque",
-    stringData: { AGENT_BOX_OWNER_USER_ID: userId, AGENT_BOX_TOKEN_SECRET: secret },
+    stringData: { AGENT_BOX_OWNER_USER_ID: userId },
   };
 
   const volume: KubeObject = {
@@ -78,7 +73,7 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
       strategy: { type: "Recreate" },
       selector: { matchLabels: { [BOX_ID_LABEL]: name } },
       template: {
-        metadata: { labels, annotations: { ...annotations, "braid.dev/secret-version": secretVersion } },
+        metadata: { labels, annotations },
         spec: {
           // O box nao fala com o Kubernetes: sem token da conta de servico no pod.
           automountServiceAccountToken: false,

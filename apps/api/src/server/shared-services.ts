@@ -1,5 +1,6 @@
 import type { ArtifactRepository, EntityBatchWriter } from "@repo/domain";
 import { AgentFilesService } from "@repo/agent-files";
+import { ConfigAdmins } from "../api-core/agent/config/agent-config-access";
 import { AgentFileArtifactsReconciler } from "../api-core/agent/config/agent-file-artifacts.reconciler";
 import { RouterArtifactsReconciler } from "../api-core/agent/config/router-artifacts.reconciler";
 import type { ArtifactBuilder } from "../api-core/artifacts/services/artifact-builder.service";
@@ -8,9 +9,6 @@ import type { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
 import { DailyReadingGate } from "../api-core/tasks/daily-reading.gate";
 import type { ServerEnv } from "../config/env";
 import { AgentFilesBootstrap } from "../infrastructure/agent-files/agent-files.bootstrap";
-
-/** O modelo da configuracao editavel pertence ao dono configurado no ambiente (ADR 0004). */
-const configOwner = (env: ServerEnv) => env.AGENT_CONFIG_OWNER_USER_ID;
 
 /**
  * As skills e agentes como arquivos (ADR 0005): um unico servico com watcher e um
@@ -21,9 +19,11 @@ export function createAgentFiles(
   artifacts: ArtifactRepository,
 ): { files: AgentFilesService; bootstrap: AgentFilesBootstrap } {
   const files = new AgentFilesService(env.AGENT_FILES_DIR ?? "");
-  const artifactsReconciler = new AgentFileArtifactsReconciler(files, artifacts, () => configOwner(env));
-  const routerReconciler = new RouterArtifactsReconciler(artifacts, () => configOwner(env));
-  return { files, bootstrap: new AgentFilesBootstrap(files, artifactsReconciler, routerReconciler) };
+  // A configuracao editavel e de quem administra (o papel `admin`, #461): os artefatos nascem para cada administrador que a acessa.
+  const admins = new ConfigAdmins();
+  const artifactsReconciler = new AgentFileArtifactsReconciler(files, artifacts, () => admins.list());
+  const routerReconciler = new RouterArtifactsReconciler(artifacts, () => admins.list());
+  return { files, bootstrap: new AgentFilesBootstrap(files, artifactsReconciler, routerReconciler, admins) };
 }
 
 /** A porta da Leitura diaria, montada uma vez para o pedido de transcricao e a formatacao. */

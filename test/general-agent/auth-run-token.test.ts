@@ -23,7 +23,6 @@ import { createFauxModel, openRoleHarness, startHoldingProxy, waitFor, type Hold
  * MCP, e o relogio do token e movido pelo teste.
  */
 
-const GATEWAY_KEY = "test-internal-service-key-32-bytes";
 const ANA = "user-ana";
 const BRUNO = "user-bruno";
 
@@ -178,10 +177,10 @@ const jobOf = (runId: string) => harness.store.jobs.forRun(runId);
 beforeAll(async () => {
   harness = await openRoleHarness();
   dir = mkdtempSync(join(tmpdir(), "run-token-"));
-  api = await createApiTestApp({ API_DATABASE_PATH: harness.app.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY }, { agentsDatabasePath: harness.temp.path });
+  api = await createApiTestApp({ API_DATABASE_PATH: harness.app.path }, { agentsDatabasePath: harness.temp.path });
   agents = new AgentsStore(openUpToDateAgentsDatabase(harness.temp.path));
-  // `API_SERVICE_URL` aponta para lugar nenhum e o `MCP_TOKEN` nao e usado: com o token do auth o MCP so fala com o auth.
-  mcpConfig = readConfig({ MCP_TOKEN: "m".repeat(40), AUTH_INTERNAL_SERVICE_KEY: "x".repeat(40), MCP_OWNER_USER_ID: "nobody", API_SERVICE_URL: "http://127.0.0.1:1" });
+  // O MCP nao tem segredo proprio: com o token do auth ele so fala com o auth.
+  mcpConfig = readConfig({ AUTH_SERVICE_URL: "http://127.0.0.1:1" });
   mcp = createMcpHttpServer(mcpConfig, undefined, { now });
   auth = await createTestApp(
     { API_SERVICE_URL: api.url, MCP_SERVICE_URL: await listen(mcp) },
@@ -441,7 +440,7 @@ describe("o claude_code com o token por execução do auth", () => {
     return { done, runId: run.id, config: () => config as ClaudeCodeAgentConfig };
   }
 
-  it("usa as ferramentas do app sem MCP_TOKEN, além de três validades, e o que grava guarda a execução", async () => {
+  it("usa as ferramentas do app pelo auth, além de três validades, e o que grava guarda a execução", async () => {
     const results: Result[] = [];
     const { done, runId, config } = await claudeTurn(async (tool, given) => {
       for (const n of [1, 2, 3, 4]) {

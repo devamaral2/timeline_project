@@ -35,7 +35,7 @@ beforeAll(async () => {
   // O lado do worker: quem publica o retrato.
   worker = new AgentsStore(openAgentsDatabase(agentsDatabasePath));
   app = await createApiTestApp(
-    { API_DATABASE_PATH: ctx.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY, VAULT_PUBLIC_KEY: PUBLIC_KEY },
+    { API_DATABASE_PATH: ctx.path, VAULT_PUBLIC_KEY: PUBLIC_KEY },
     { agentsDatabasePath },
   );
 }, 120_000);
@@ -158,7 +158,9 @@ describe("com o retrato publicado", () => {
     for (const headers of [{ [CREDENTIAL_HEADER]: "access-key" }, { [CREDENTIAL_HEADER]: "outra" }]) {
       expect((await call("GET", "/api/ai/providers", { headers })).status).toBe(403);
     }
-    expect((await call("GET", "/api/ai/providers", { headers: { "x-auth-gateway-key": "errada" } })).status).toBe(403);
+    // A chave interna antiga e ignorada, nem recusada nem usada como identidade (#470): sem identidade, 401.
+    expect((await call("GET", "/api/ai/providers", { headers: { "x-auth-gateway-key": "errada" } })).status).toBe(200);
+    expect((await call("GET", "/api/ai/providers", { headers: { "x-auth-user-id": "", "x-auth-gateway-key": "errada" } })).status).toBe(401);
   });
 });
 

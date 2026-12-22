@@ -42,7 +42,8 @@ const CALLS: Record<string, Record<string, unknown>> = {
 };
 
 it("cada ferramenta chama só rotas do alcance da chave de acesso, e o alcance não tem rota a mais", async () => {
-  const config = readConfig({ MCP_TOKEN: "t".repeat(40), AUTH_INTERNAL_SERVICE_KEY: "k".repeat(40), MCP_OWNER_USER_ID: "owner-1", API_SERVICE_URL: "http://api.test" });
+  const KEY = `bak_${"a".repeat(43)}`;
+  const config = readConfig({ AUTH_SERVICE_URL: "http://api.test" });
   const calls: { method: string; path: string }[] = [];
   const fetchApi: typeof fetch = async (input, init) => {
     const method = init?.method ?? "GET";
@@ -60,7 +61,7 @@ it("cada ferramenta chama só rotas do alcance da chave de acesso, e o alcance n
   const client = new Client({ name: "test", version: "0.0.0" });
   await client.connect(
     new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${address.port}/mcp`), {
-      requestInit: { headers: { authorization: `Bearer ${config.MCP_TOKEN}` } },
+      requestInit: { headers: { authorization: `Bearer ${KEY}` } },
     }),
   );
 

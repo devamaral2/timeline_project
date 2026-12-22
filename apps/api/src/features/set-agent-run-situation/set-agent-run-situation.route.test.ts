@@ -29,7 +29,6 @@ function setup(runs: AgentRunRecord[]) {
   };
   const app = createFastifyInstance();
   registerApiRoutes(app, [setAgentRunSituationRoute(new SetAgentRunSituationUseCase(runtime, threads))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return Object.assign(app, { writes });

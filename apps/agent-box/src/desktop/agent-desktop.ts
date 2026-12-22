@@ -15,7 +15,7 @@ export interface DesktopOptions {
 }
 
 export interface DesktopProcessOptions extends DesktopOptions {
-  /** De onde o processo herda (a lista de `safe-env.ts` vale): nunca o `AGENT_BOX_TOKEN_SECRET` do box. */
+  /** De onde o processo herda (a lista de `safe-env.ts` vale): sem nenhuma variavel do auth. */
   env: Readonly<Record<string, string | undefined>>;
   /** O que liga o processo a sessao grafica (`DISPLAY`, o barramento D-Bus): vem da tela. */
   session: Readonly<Record<string, string>>;

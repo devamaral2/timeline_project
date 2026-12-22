@@ -15,7 +15,7 @@ function setup(tasks: Task[] = []) {
   registerApiRoutes(
     app,
     [createArtifactRoute(new CreateArtifactUseCase(kit.artifactBuilder, kit.taskRepository, kit.batchWriter))],
-    { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() },
+    { idempotencyStore: new InMemoryIdempotencyStore() },
   );
   return { app, kit };
 }

@@ -3,9 +3,19 @@ import { expect, test, vi } from "vitest";
 import { getDatabaseEnv, getServerEnv } from "./env";
 
 test("reads server env from process env by key", () => {
-  vi.stubEnv("OPENROUTER_API_KEY", "test-openrouter-key");
+  vi.stubEnv("API_PORT", "3456");
 
-  expect(getServerEnv()).toMatchObject({ OPENROUTER_API_KEY: "test-openrouter-key" });
+  expect(getServerEnv()).toMatchObject({ API_PORT: 3456 });
+});
+
+test("nenhuma chave de provedor do ambiente entra na configuracao da API (#487)", () => {
+  const providerKeys = { OPENROUTER_API_KEY: "or-no-ambiente", ANTHROPIC_API_KEY: "an-no-ambiente", OPENAI_API_KEY: "oa-no-ambiente" };
+  for (const [key, value] of Object.entries(providerKeys)) vi.stubEnv(key, value);
+
+  const env = getServerEnv(providerKeys);
+
+  expect(Object.keys(env).filter((key) => /API_KEY$/.test(key))).toEqual([]);
+  expect(JSON.stringify(env)).not.toContain("no-ambiente");
 });
 
 test("falls back to port 3001 when API_PORT is unset", () => {
@@ -29,10 +39,7 @@ test("puts the SQLite file of the API under the monorepo root unless told otherw
   expect(getDatabaseEnv({ API_DATABASE_PATH: "tmp/x.sqlite" }).API_DATABASE_PATH).toBe(resolve(root, "tmp/x.sqlite"));
 });
 
-test("o MCP da agenda vale a porta da worktree, e MCP_URL manda sobre ela", () => {
-  vi.stubEnv("MCP_URL", "");
-
-  expect(getServerEnv({ MCP_PORT: "3912" }).MCP_URL).toBe("http://127.0.0.1:3912/mcp");
-  expect(getServerEnv({}).MCP_URL).toBe("http://127.0.0.1:3900/mcp");
-  expect(getServerEnv({ MCP_URL: "http://mcp.braid.svc.cluster.local:3333/mcp" }).MCP_URL).toBe("http://mcp.braid.svc.cluster.local:3333/mcp");
+test("a API nao le mais endereco nem token do MCP: o MCP fica atras do auth", () => {
+  expect(getServerEnv({ MCP_PORT: "3912", MCP_URL: "http://mcp", MCP_TOKEN: "t".repeat(40) })).not.toHaveProperty("MCP_URL");
+  expect(getServerEnv({})).not.toHaveProperty("MCP_URL");
 });

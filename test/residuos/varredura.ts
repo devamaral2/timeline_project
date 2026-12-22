@@ -46,7 +46,6 @@ export const RAIZES = [
   "scripts",
   "infra",
   ".env.example",
-  "env.tmpl",
   "docs/runbook",
   ".agents/docs",
 ];

@@ -118,7 +118,7 @@ describe("tela do computador na API", () => {
     agentsDir = mkdtempSync(join(tmpdir(), "computer-screen-agents-"));
     openAgentsDatabase(join(agentsDir, "agents.sqlite")).close();
     app = await createApiTestApp(
-      { API_DATABASE_PATH: ctx.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY, AGENT_LOCAL_BOX_URL: box.url },
+      { API_DATABASE_PATH: ctx.path, AGENT_LOCAL_BOX_URL: box.url },
       { agentsDatabasePath: join(agentsDir, "agents.sqlite") },
     );
   }, 180_000);
@@ -174,7 +174,6 @@ describe("tela do computador na API", () => {
     const { "x-auth-session-id": _session, "x-auth-credential": _credential, ...device } = session(ANA);
     const refused: [string, Record<string, string>][] = [
       ["sem identidade", {}],
-      ["chave errada do gateway", { ...session(ANA), "x-auth-gateway-key": "outra-chave-do-gateway-com-32-bytes!" }],
       ["chave de acesso", { ...session(ANA), "x-auth-credential": "access-key" }],
       ["link da agenda", { ...session(ANA), "x-auth-access": "shared" }],
       ["chave de dispositivo", { ...device, "x-auth-device-key-id": "key-1", "x-auth-permissions": "deploy:report" }],

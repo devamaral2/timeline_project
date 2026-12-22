@@ -33,6 +33,8 @@ let dir: string;
 let handlers: Readonly<Record<string, JobHandler>>;
 /** As chamadas feitas com a chave do app: o agente, a roteadora e o caminho rapido do banco. */
 let appCalls: string[];
+/** O modelo roteirizado que a chave do app abre: o teste troca a resposta para olhar o que o banco diz no meio da chamada. */
+let appModel: Awaited<ReturnType<typeof createFauxModel>>;
 /** O que o auth responde a "esta pessoa e administradora?" (#492), e a quem perguntaram. */
 let isAdmin: boolean;
 let asked: string[];
@@ -53,16 +55,18 @@ beforeEach(async () => {
   await mkdir(join(dir, "hermes/skills/cafe"), { recursive: true });
   await writeFile(join(dir, "hermes/skills/cafe/SKILL.md"), "---\nname: cafe\ndescription: Faz o cafe\n---\n# Cafe\n");
   vi.stubEnv("AGENT_FILES_DIR", dir);
-  vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", USER);
   appCalls = [];
   isAdmin = false;
   asked = [];
   const faux = await createFauxModel();
+  appModel = faux;
   faux.faux.setResponses(Array.from({ length: 5 }, () => faux.ai.fauxAssistantMessage("{}")));
   handlers = createAgentHandlers({
     store,
     appDatabase: app.database,
     logger: new Logger("test"),
+    // Quem pede a edicao do arquivo do agente administra (#461): o gratis e o papel sao perguntas separadas.
+    isAdmin: async (userId) => userId === USER,
     freeUsage: {
       apiKey: APP_KEY,
       settings: { model: MODEL, limit: 1 },
@@ -164,6 +168,27 @@ async function handle(kind: string, { runId }: Born): Promise<void> {
   const context: JobContext = { store, job, run, fence: { jobId: job.id, fencingToken: job.fencingToken }, signal: AbortSignal.timeout(20_000) };
   await handlers[kind]?.(context).catch(() => undefined);
 }
+
+/**
+ * O cancelamento da transcricao depois da chamada ao modelo do app gasta a vaga (ADR 0068): o que o banco sabe e o passo
+ * gravado no registro da transcricao, e ele tem de estar la **antes** de a chamada sair, senao o cancelamento no meio dela
+ * pareceria anterior a ela.
+ */
+it("a formatacao grava o passo no registro da transcricao antes de cada chamada ao modelo do app", async () => {
+  const created = await transcriptionFormat(free);
+  const stepsSeenByTheModel: number[] = [];
+  appModel.faux.setResponses(
+    Array.from({ length: 2 }, () => async () => {
+      stepsSeenByTheModel.push((await store.usage.get(created.usageRunId))?.steps ?? -1);
+      return appModel.ai.fauxAssistantMessage("{}");
+    }),
+  );
+
+  await handle("transcription-format", created);
+
+  expect(stepsSeenByTheModel[0]).toBe(1);
+  expect(await store.usage.get(created.usageRunId)).toMatchObject({ kind: "transcription", steps: 1 });
+});
 
 /** O guia de conexao nao conta nem usa o gratis: e do modelo da pessoa. */
 const NEVER_FREE = new Set(["toolkit-guide"]);

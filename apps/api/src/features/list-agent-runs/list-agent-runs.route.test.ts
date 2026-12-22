@@ -16,7 +16,7 @@ const run = (id: string, status: AgentRunDto["status"]): AgentRunDto => ({
 async function list(url: string) {
   const useCase = { execute: async () => [run("r1", "awaiting_user"), run("r2", "running")] } as unknown as ListAgentRunsUseCase;
   const app = createFastifyInstance();
-  registerApiRoutes(app, [listAgentRunsRoute(useCase)], { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [listAgentRunsRoute(useCase)], { idempotencyStore: new InMemoryIdempotencyStore() });
   const response = await app.inject({ method: "GET", url, headers: session });
   await app.close();
   return JSON.parse(response.body) as AgentRunDto[];

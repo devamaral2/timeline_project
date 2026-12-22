@@ -15,7 +15,6 @@ const SUBSCRIBED: ClaudeCodeStatus = {
 async function get(userId: string, owner: string | undefined, status: ClaudeCodeStatus = SUBSCRIBED) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [getClaudeCodeCommandsRoute({ status: async () => status }, () => owner)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   const response = await app.inject({

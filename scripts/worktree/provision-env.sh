@@ -188,7 +188,7 @@ step 6 "Usuario admin ${ADMIN_EMAIL}"
 pnpm --filter @repo/auth run create-admin
 # Com a chave, o servico de transcricao desta maquina passa a atender os pedidos desta worktree.
 bash "$SCRIPT_DIR/transcriber-key.sh"
-# O MCP age como um usuario so (MCP_OWNER_USER_ID). Cada worktree tem o proprio banco do Auth, logo o proprio id do
+# O dono da maquina (MCP_OWNER_USER_ID: o modelo `claude_code`, o modo modelo e o box local). Cada worktree tem o proprio banco do Auth, logo o proprio id do
 # admin: sem isto, o que o MCP cria aqui fica com o dono do 1Password e some da tela. A principal nao muda.
 if [ "$(worktree_root)" != "$MAIN_ROOT" ]; then
   ADMIN_USER_ID="$(sqlite_value .data/auth.sqlite "SELECT id FROM users WHERE email = ?" "$ADMIN_EMAIL")"
@@ -247,7 +247,7 @@ Worktree '$SLUG' pronta e rodando.
   web/api/auth: ${WEB_PORT} / ${API_PORT} / ${AUTH_PORT}
   auth interno: $(read_env_var "$ENV_FILE" AUTH_INTERNAL_PORT) (token por execucao, so em 127.0.0.1; ADR 0061)
   mcp:       $(read_env_var "$ENV_FILE" MCP_PORT)
-  box:       $(read_env_var "$ENV_FILE" AGENT_BOX_PORT) (box local do coder, MCP em /mcp; sobe com AGENT_BOX_MASTER_SECRET)
+  box:       $(read_env_var "$ENV_FILE" AGENT_BOX_PORT) (box local do coder, MCP em /mcp; confere o token pelo JWKS do auth)
   bancos:    .data/api.sqlite e .data/auth.sqlite (SQLite)
   logs:      $(pwd)/.agents/runtime/dev.log
 SUMMARY

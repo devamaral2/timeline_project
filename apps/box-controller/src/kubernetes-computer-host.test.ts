@@ -5,7 +5,6 @@ import { applyPath, KubernetesClient } from "./kubernetes";
 import { KubernetesComputerHost, type KubernetesComputerHostOptions } from "./kubernetes-computer-host";
 import { fakeKubernetes } from "./testing/fake-kubernetes";
 
-const MASTER = "m".repeat(40);
 const spec: BoxSpec = { namespace: "braid-boxes", image: "braid-agent-box:abc", imagePullPolicy: "Never", storage: "5Gi", memoryLimit: "2Gi", cpuLimit: "1" };
 const name = userBoxId("user-a");
 const paths = {
@@ -17,7 +16,7 @@ const paths = {
 
 function place(options: Partial<KubernetesComputerHostOptions> = {}) {
   const kube = fakeKubernetes();
-  const host = new KubernetesComputerHost({ kube: new KubernetesClient(kube.transport), masterSecret: MASTER, spec, pollMs: 1, ...options });
+  const host = new KubernetesComputerHost({ kube: new KubernetesClient(kube.transport), spec, pollMs: 1, ...options });
   const writes = () => kube.calls.filter((call) => call.method !== "GET").map((call) => `${call.method} ${call.path.split("?")[0]}`);
   return { kube, host, writes };
 }
@@ -50,7 +49,7 @@ describe("o computador de uma pessoa no Kubernetes (ADR 0057 e 0064)", () => {
     const { kube, host } = place();
     await host.ensure("user-a");
     await host.wake("user-b");
-    const newer = new KubernetesComputerHost({ kube: new KubernetesClient(kube.transport), masterSecret: MASTER, spec: { ...spec, image: "braid-agent-box:def" }, pollMs: 1 });
+    const newer = new KubernetesComputerHost({ kube: new KubernetesClient(kube.transport), spec: { ...spec, image: "braid-agent-box:def" }, pollMs: 1 });
     const claims = () => [...kube.objects.values()].filter((object) => object.kind === "PersistentVolumeClaim").map((object) => object.metadata.uid);
     const before = claims();
 
@@ -68,7 +67,7 @@ describe("o computador de uma pessoa no Kubernetes (ADR 0057 e 0064)", () => {
   it("um disco novo na configuracao nao mexe no volume que ja existe (o cluster recusaria)", async () => {
     const { kube, host } = place();
     await host.ensure("user-a");
-    const bigger = new KubernetesComputerHost({ kube: new KubernetesClient(kube.transport), masterSecret: MASTER, spec: { ...spec, storage: "20Gi", storageClass: "rapida" }, pollMs: 1 });
+    const bigger = new KubernetesComputerHost({ kube: new KubernetesClient(kube.transport), spec: { ...spec, storage: "20Gi", storageClass: "rapida" }, pollMs: 1 });
 
     await bigger.ensure("user-a");
     await bigger.ensure("user-b");
@@ -127,7 +126,7 @@ describe("o computador de uma pessoa no Kubernetes (ADR 0057 e 0064)", () => {
 
   it("um erro do Kubernetes sobe com o status e o motivo, nunca com o corpo (que poderia trazer o segredo)", async () => {
     const client = new KubernetesClient(async () => ({ status: 403, body: JSON.stringify({ reason: "Forbidden", message: "segredo-no-corpo" }) }));
-    const host = new KubernetesComputerHost({ kube: client, masterSecret: MASTER, spec });
+    const host = new KubernetesComputerHost({ kube: client, spec });
 
     await expect(host.ensure("user-a")).rejects.toThrow(/403 \(Forbidden\)/);
     await expect(host.ensure("user-a")).rejects.not.toThrow(/segredo-no-corpo/);

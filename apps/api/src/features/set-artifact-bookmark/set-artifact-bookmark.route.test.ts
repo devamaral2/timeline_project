@@ -17,7 +17,6 @@ function setup(artifacts: Artifact[]) {
   const kit = createTasksKit({ artifacts });
   const app = createFastifyInstance();
   registerApiRoutes(app, [setArtifactBookmarkRoute(new SetArtifactBookmarkUseCase(kit.artifactRepository))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, kit };

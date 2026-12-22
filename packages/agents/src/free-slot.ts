@@ -56,3 +56,16 @@ export function freeSlotVerdict(end: RunEnd & { steps: number }): FreeSlotVerdic
   if (end.exhausted || error.startsWith(TOO_MANY_INTERRUPTIONS) || (code !== undefined && RETURNING_CODES.has(code))) return { refund: true };
   return { refund: true, unclassified: code ?? "sem codigo" };
 }
+
+/**
+ * A transcricao (spec #436, ADR 0068): a vaga e do pedido, e so fica gasta com o documento pronto. A formatacao nao tem
+ * registro proprio: os passos dela (as chamadas ao modelo do app, gravadas **antes** de cada uma sair) ficam no registro da
+ * transcricao. O pedido que acaba sem documento devolve a vaga (falha, recusa, queda, varredor), menos o cancelamento da
+ * pessoa depois de o modelo do app ter sido chamado: aquela chamada ja foi paga, e o cancelamento nao pode ser um jeito de
+ * gastar o dinheiro do app sem gastar o limite (a mesma regra do chat).
+ */
+export function transcriptionSlotVerdict(end: RunEnd & { steps: number }): FreeSlotVerdict {
+  if (end.status === "succeeded") return { refund: false };
+  if (end.status === "cancelled") return { refund: end.steps === 0 };
+  return { refund: true };
+}

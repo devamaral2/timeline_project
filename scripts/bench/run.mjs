@@ -42,9 +42,8 @@ const RUN_LOAD = !flag("no-load");
 const KEEP = flag("keep");
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const GATEWAY_KEY = process.env.AUTH_INTERNAL_SERVICE_KEY;
-if (!ADMIN_PASSWORD || !GATEWAY_KEY) {
-  console.error("Faltam ADMIN_PASSWORD ou AUTH_INTERNAL_SERVICE_KEY: rode via `node scripts/onepassword/exec.mjs node scripts/bench/run.mjs`.");
+if (!ADMIN_PASSWORD) {
+  console.error("Falta ADMIN_PASSWORD: rode via `node scripts/onepassword/exec.mjs node scripts/bench/run.mjs`.");
   process.exit(1);
 }
 const BAD_TIER = TIERS.find((n) => !Number.isInteger(n) || n < 1000);
@@ -335,7 +334,7 @@ function buildScenarios(ctx) {
 // ---------------------------------------------------------------------------------------------------- medicao
 function makeTargets(apiPort, authPort) {
   return {
-    "API direta": { port: apiPort, headers: () => ({ "x-auth-gateway-key": GATEWAY_KEY, "x-auth-user-id": session.userId, "x-auth-session-id": session.sessionId }) },
+    "API direta": { port: apiPort, headers: () => ({ "x-auth-user-id": session.userId, "x-auth-session-id": session.sessionId }) },
     "via Auth": { port: authPort, headers: () => ({ authorization: `Bearer ${session.accessToken}` }) },
   };
 }

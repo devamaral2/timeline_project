@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1.7
 
 # Imagem do controlador dos boxes (apps/box-controller, ADR 0057): cria o box de cada usuario que o auth pede, por server-side apply
-# no namespace dos boxes. Contexto de build na raiz do monorepo; nenhum segredo entra na imagem (o loader do 1Password, scope
-# box-controller-runtime, traz o AGENT_BOX_MASTER_SECRET e o BOX_CONTROLLER_TOKEN em runtime).
+# no namespace dos boxes. Contexto de build na raiz do monorepo; nenhum segredo entra na imagem nem em runtime: o controlador so
+# confere o que o auth assina, pelo JWKS do auth.
 #
 #   docker build -f apps/box-controller/Dockerfile -t braid-box-controller .
 
@@ -51,20 +51,18 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 # --- runner: Node limpo, sem corepack, pnpm nem /root/.cache -------------------
 FROM ${NODE_IMAGE} AS runner
 ENV NODE_ENV=production
-ENV ONEPASSWORD_SCOPE=box-controller-runtime
 WORKDIR /app
 COPY --link --from=prod-deps /app/ ./
 
-# O nome, o endereco e o segredo de cada box vem de `@repo/runtime/user-box` (o mesmo modulo do worker): so o dist do pacote.
+# O nome e o endereco de cada box vem de `@repo/runtime/user-box` (o mesmo modulo do worker); o pedido assinado, de
+# `@repo/runtime/auth-box-request`. So o dist dos pacotes.
 COPY --link --from=builder /app/packages/runtime/dist ./packages/runtime/dist
 COPY --link --from=builder /app/apps/box-controller/dist ./apps/box-controller/dist
-COPY --link --from=pruner /app/scripts/onepassword ./scripts/onepassword
-COPY --link --from=pruner /app/.env.example ./.env.example
 
-# Dentro do container o bind precisa ser 0.0.0.0; quem limita a exposicao e a NetworkPolicy (so o auth chega), alem do Bearer.
+# Dentro do container o bind precisa ser 0.0.0.0; quem limita a exposicao e a NetworkPolicy (so o auth chega), alem da assinatura.
 ENV BOX_CONTROLLER_HOST=0.0.0.0
 ENV BOX_CONTROLLER_PORT=3810
 EXPOSE 3810
 # O usuario `node` (uid 1000), em numero: o Kubernetes (runAsNonRoot) so consegue verificar uid numerico.
 USER 1000:1000
-CMD ["node", "scripts/onepassword/exec.mjs", "node", "apps/box-controller/dist/main.js"]
+CMD ["node", "apps/box-controller/dist/main.js"]
