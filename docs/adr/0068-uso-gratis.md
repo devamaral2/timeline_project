@@ -49,6 +49,8 @@ gasta sem contagem.
    | teto: `free_step_limit` e o teto de turnos do agente | gasta |
    | cancelada depois de chamar o modelo do agente (`steps` acima de zero) | gasta |
    | cancelada antes da primeira chamada (`steps` zero) | volta |
+   | transcrição: documento pronto, ou cancelada depois da chamada que formata o texto (`steps` acima de zero) | gasta |
+   | transcrição: falha, recusa, queda ou varredor, ou cancelada antes da chamada | volta |
    | `free_unavailable`, erro, limite ou prazo do provedor depois das novas tentativas | volta |
    | erro interno do app, interrupções esgotadas, varrida sem sinal | volta |
    | `invalid_input` (texto grande demais, recusado antes de qualquer modelo) | volta |
@@ -67,13 +69,18 @@ gasta sem contagem.
   Sem saldo: o disparo da varredura nasce já `failed` (`free_limit_reached`, sem nova tentativa, sem registro de uso) e o
   próximo horário segue; "Executar agora" responde 403 e não cria nada. A nova tentativa de um disparo só existe se a vaga
   voltou: um disparo nunca custa dois.
-- A transcrição devolve a vaga sempre que acaba sem documento (falha, recusa, cancelamento, também a formatação); a
-  formatação não tem registro próprio, usa o da transcrição. Uma mensagem que é só o link de um vídeo conta como uma
+- A transcrição devolve a vaga quando acaba sem documento por falha nossa (falha, recusa, queda, varredor, também a da
+  formatação) ou cancelada **antes** de o modelo do app ser chamado; **cancelada pela pessoa depois da chamada, a vaga fica
+  gasta**, como no chat (decisão do dono, 22/12: sem isso, pedir e cancelar repetidas vezes gastava o dinheiro do app sem
+  gastar o limite). A formatação não tem registro próprio, usa o da transcrição: o passo de cada chamada é gravado nele
+  **antes** de a chamada sair (`takeStep` em `openFreeRun`), e é o `steps` acima de zero que `transcriptionSlotVerdict`
+  (`free-slot.ts`, chamado por `refundFreeSlotIn`) lê. Uma mensagem que é só o link de um vídeo conta como uma
   transcrição, não também como mensagem: a coluna `counted` (migração 0012 do `agents.db`) marca o registro **coberto**,
   que ainda é grátis (o app paga, os passos contam) mas não entra no total. A transcrição guarda a mensagem que cobriu
   (`covers`, migração 0013): quando ela devolve a vaga, a mensagem **volta a contar** (o turno dela rodou na chave do app),
   salvo se o turno dela mesmo foi devolvido ou se outra transcrição do mesmo link ainda conta. O turno coberto é
-  classificado ao acabar em qualquer ordem, então o total nunca passa do limite nem conta o link duas vezes.
+  classificado ao acabar em qualquer ordem, então o total nunca passa do limite nem conta o link duas vezes: a transcrição
+  cancelada depois da chamada segue contando e a mensagem segue coberta, sem voltar a contar.
 - O cálculo de comida nascido de um pedido segue a credencial desse pedido (grátis cobre sem contar; chave própria usa a
   da pessoa). Sem pedido de origem usa o modelo padrão da pessoa; sem chave, o app paga só enquanto ela tem saldo, sem
   gastá-lo.
