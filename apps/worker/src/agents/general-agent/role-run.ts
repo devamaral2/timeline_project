@@ -309,23 +309,25 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     // uma recusa do emissor nunca cai no caminho anterior. Sem o emissor, o token e assinado agora, com a validade contada de novo.
     let app: AgentCapability | undefined;
     let refused: AbortSignal | undefined;
+    const guard = options.guardInternet;
     if (names.includes(APP_CAPABILITY) && issued) {
       const { capability, credential } = await openIssuedApp(options, issued);
-      app = capability;
       refused = credential.refused;
-      opened.push(app);
+      opened.push(capability);
+      // O que o app devolve (paginas salvas pela extensao, transcricoes, notas) pode ter vindo de terceiros: passa pela conferencia.
+      app = guard(capability, "app");
     } else if (names.includes(APP_CAPABILITY) && env.appMcpUrl && env.runToken) {
-      app = await createAppCapability({
+      const capability = await createAppCapability({
         url: env.appMcpUrl,
         token: runTokenOf(env.runToken, run, options.requested),
         runId: run.id,
         connectTimeoutMs: env.appConnectTimeoutMs,
         onTouched: (entities) => options.recordTouched(entities),
       });
-      opened.push(app);
+      opened.push(capability);
+      app = guard(capability, "app");
     }
 
-    const guard = options.guardInternet;
     const catalog = [...createCapabilityCatalog(options.model, (capability) => guard(capability, "web")), ...(options.askUser ? [options.askUser] : [])];
     // O MCP do app ja traz as tools de agendar e da conversa (ADR 0053): a capability do worker de mesmo nome declararia a tool duas
     // vezes, e o laco recusa. Com o app, vale o do app (age pela API, como o usuario); sem ele, a do worker segue.

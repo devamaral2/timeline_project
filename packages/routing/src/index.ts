@@ -6,35 +6,35 @@
  */
 export const ROUTING_PACKAGE = "@repo/routing";
 
-export type { ChoiceCompletion, ChoiceRequest, ChoiceResult, NoAnswerReason, SchemaCompletion, SchemaRequest, SchemaResult } from "./choice";
+export type { ChoiceCompletion, ChoiceImage, ChoiceRequest, ChoiceResult, NoAnswerReason, SchemaCompletion, SchemaRequest, SchemaResult } from "./choice";
 export {
   AGENT_TOOLS,
+  type AgentTools,
   ROUTER_LABEL_NAMES,
   ROUTER_LABELS,
   ROUTER_SYSTEM_PROMPT,
   ROUTING_CONFIG,
+  type RouterLabel,
   routerUserText,
   SENSITIVE_LABEL,
-  type AgentTools,
-  type RouterLabel,
 } from "./config";
 export {
-  QUERY_INTENT,
-  WRITE_INTENT,
+  type DayWord,
+  type IntentCandidate,
   intentUserText,
-  queryIntentSchema,
-  writeIntentSchema,
   localDay,
   localInstant,
-  resolveDay,
-  type DayWord,
-  type Weekday,
-  type IntentCandidate,
+  QUERY_INTENT,
   type QueryIntent,
+  queryIntentSchema,
+  resolveDay,
+  type Weekday,
+  WRITE_INTENT,
   type WriteIntent,
+  writeIntentSchema,
 } from "./db-intent";
-export { type Clock, type StructuredCompletion, type StructuredRequest, type StructuredResponse } from "./ports";
-export { roleForTools, type AgentRole } from "./role";
+export type { Clock, StructuredCompletion, StructuredRequest, StructuredResponse } from "./ports";
+export { type AgentRole, roleForTools } from "./role";
 export {
   decideRoute,
   forcedDecision,
@@ -45,6 +45,6 @@ export {
   type RoutingInput,
   type RoutingSource,
 } from "./route";
-export { toRunUpdate, type RoutingDecisionPayload, type RoutingRunUpdate } from "./run-update";
-export { routerArtifacts, type RouterArtifactSpec } from "./router-artifacts";
+export { type RouterArtifactSpec, routerArtifacts } from "./router-artifacts";
+export { type RoutingDecisionPayload, type RoutingRunUpdate, toRunUpdate } from "./run-update";
 export { SensitiveDataError } from "./sensitive";

@@ -17,6 +17,7 @@ import {
   type ResolvedModel,
   RunFailedError,
 } from "@repo/agents";
+import type { ChoiceCompletion } from "@repo/routing";
 import { type FreeUsageOptions, openFreeRun } from "../free-usage/free-run";
 import { type OpenRunKeys, type RunKeys, usingRunKeys } from "../run-keys/run-keys";
 import type { PersonModels } from "./person-models";
@@ -24,6 +25,12 @@ import type { PersonModels } from "./person-models";
 export interface PersonRunOptions {
   models: PersonModels;
   openKeys: OpenRunKeys;
+  /**
+   * O modelo barato da conferencia de conteudo (`agents/injection-guard`): o texto de terceiros que a execucao vai ler (transcricao,
+   * guia de conexao, conteudo guardado no app) passa por ele antes do modelo da pessoa. Sem ele, a porta sem chave: o conteudo
+   * fica retido e a execucao falha.
+   */
+  freeModel?: ChoiceCompletion | undefined;
   /** O uso gratis: a chave do app, para as execucoes registradas como gratis. */
   freeUsage?: FreeUsageOptions | undefined;
 }

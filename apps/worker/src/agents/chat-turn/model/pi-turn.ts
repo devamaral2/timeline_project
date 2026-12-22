@@ -1,7 +1,7 @@
 import { artifactModelOf } from "@repo/domain";
 import { chatCapabilities } from "../capabilities";
-import { gmailCapabilities } from "../gmail";
 import type { ProviderTurn, ProviderTurnRequest, TurnContext, TurnOutcome } from "../destination";
+import { gmailCapabilities } from "../gmail";
 import { MODEL_INSTRUCTIONS, modelMessage } from "./model-prompt";
 import { streamAtEffort } from "./reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "./turn-log";
@@ -19,7 +19,8 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
   const { choice, prompt, history } = request;
   const resolved = await ctx.model.resolve(choice);
   const streamFn = await streamAtEffort(resolved);
-  const capability = ctx.domain.capability({ model: artifactModelOf(choice.provider, choice.model) });
+  // O que a capability de dominio devolve (notas, artefatos, paginas salvas) pode ter vindo de terceiros: passa pela conferencia.
+  const capability = ctx.guardInternet(ctx.domain.capability({ model: artifactModelOf(choice.provider, choice.model) }), "app");
   const gmail = await gmailCapabilities(ctx);
   // O Gmail traz conteudo de fora: passa pela conferencia de conteudo antes do modelo.
   const extras = [...chatCapabilities(ctx), ...gmail.map((capability) => ctx.guardInternet(capability, "gmail"))];

@@ -1,5 +1,5 @@
-import { artifactModelOf } from "@repo/domain";
 import { RunFailedError } from "@repo/agents";
+import { artifactModelOf } from "@repo/domain";
 import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
 import type { Destination, TurnContext } from "../destination";
@@ -7,7 +7,7 @@ import { fastWrite } from "../fast-db/fast-write";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
 import { APPLY_CHANGES_TOOL, appliedCalls, createWriteCapability, WRITE_CAPABILITY } from "../write/write-capability";
-import { loadWriteContext } from "../write/write-context";
+import { loadWriteContext, type WriteContext } from "../write/write-context";
 import { writeInstructions, writePrompt } from "../write/write-prompt";
 
 /** O passo que a escrita mostra na caixa do pedido (o `label` e o texto predefinido do pipeline antigo, o agente `entity`). */
@@ -23,12 +23,23 @@ async function run(ctx: TurnContext) {
   const streamFn = await streamAtEffort(resolved);
   // O "agora" e o da criacao da execucao: uma nova tentativa ve o mesmo contexto e as mesmas datas relativas.
   const now = ctx.run.createdAt;
-  const context = await loadWriteContext({ database: ctx.domain.database, userId: ctx.run.userId, now });
+  const loaded = await loadWriteContext({ database: ctx.domain.database, userId: ctx.run.userId, now });
+  // Os nomes, projetos e o comeco dos textos que ja existem vao no prompt e sao conteudo guardado no app (uma pagina salva pela
+  // extensao pode trazer ordens no titulo): passam pela conferencia. Sem resposta, o agente escreve sem a lista e acha o resto
+  // pelas ferramentas, que tambem passam por ela.
+  const isEmpty = loaded.projects.length + loaded.tasks.length + loaded.artifacts.length + loaded.series.length === 0;
+  const withheld = isEmpty ? undefined : await ctx.screenContent(JSON.stringify(loaded), { source: "app", tool: "write-context" });
+  const context: WriteContext = withheld === undefined ? loaded : { projects: [], tasks: [], artifacts: [], series: [] };
   const history = await ctx.history();
   // Marca os artefatos com o modelo que de fato escreve (nao com a escolha crua da conversa, que pode ser `claude_code`).
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;
   const already = appliedCalls(await ctx.store.log.transcript(ctx.run.id));
-  const capability = createWriteCapability(ctx.domain.capability({ model: writer }), already);
+  // O que as ferramentas de leitura devolvem (a lista do que existe) e conteudo guardado no app: passa pela conferencia. O resultado
+  // de `apply_changes` fica de fora: e o eco do que o proprio agente acabou de gravar, e um resultado retido contaria como "nada
+  // gravado" (`appliedCalls` le a transcricao) numa gravacao que de fato aconteceu.
+  const writing = createWriteCapability(ctx.domain.capability({ model: writer }), already);
+  const reading = ctx.guardInternet({ ...writing, tools: (writing.tools ?? []).filter((tool) => tool.name !== APPLY_CHANGES_TOOL) }, "app");
+  const capability = { ...writing, tools: [...(writing.tools ?? []).filter((tool) => tool.name === APPLY_CHANGES_TOOL), ...(reading.tools ?? [])] };
   const extras = chatCapabilities(ctx, { scheduling: false });
 
   return ctx.updates.withStep(WRITE_STEP, async (step) => {

@@ -5,8 +5,12 @@
 
 export const PROMPT_INJECTION_CODE = "prompt_injection";
 
-/** De onde veio o conteudo. `terminal`: o que o box devolve do computador da pessoa (o `bash` e os arquivos). */
-export const CONTENT_SOURCES = ["web", "mcp", "browser", "gmail", "terminal"] as const;
+/**
+ * De onde veio o conteudo. `terminal`: o que o box devolve do computador da pessoa (o `bash` e os arquivos). `app`: o que ja estava
+ * guardado no app (paginas salvas pela extensao, transcricoes, notas e artefatos) e o agente le por uma ferramenta ou por um pedido
+ * de edicao: pode ter vindo de terceiros antes de ser guardado.
+ */
+export const CONTENT_SOURCES = ["web", "mcp", "browser", "gmail", "terminal", "app"] as const;
 
 export type ContentSource = (typeof CONTENT_SOURCES)[number];
 
@@ -16,6 +20,7 @@ const SOURCE_LABELS: Record<ContentSource, string> = {
   browser: "do navegador do computador",
   gmail: "do Gmail",
   terminal: "do terminal ou dos arquivos do computador",
+  app: "de um conteúdo guardado no app",
 };
 
 /** O que se registra de um conteudo barrado ou retido: nunca o conteudo. O `address` ja vem mascarado. */

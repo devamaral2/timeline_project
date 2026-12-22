@@ -33,9 +33,10 @@ export interface WorkerEnv {
    */
   /**
    * O modelo barato na nuvem (`FREE_MODEL_API_KEY` e `FREE_MODEL`, spec #432), que confere o conteudo de fora. Sem a chave o worker
-   * sobe, avisa no terminal e o conteudo de fora fica retido.
+   * sobe, avisa no terminal e o conteudo de fora fica retido. `FREE_VISION_MODEL` e o modelo que olha as imagens e capturas de
+   * tela dessa conferencia (ADR 0062); sem valor vale o padrao do codigo.
    */
-  freeModel: { apiKey?: string; model?: string };
+  freeModel: { apiKey?: string; model?: string; visionModel?: string };
   agentRun: { appMcpUrl?: string; boxMasterSecret?: string; localBoxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
   /**
    * A porta interna do auth (`AUTH_INTERNAL_URL`, ADR 0061), de onde o `agents/run-token` pede o token por execucao assinado pelo
@@ -110,7 +111,12 @@ function agentRun(source: Source): WorkerEnv["agentRun"] {
 function freeModel(source: Source): WorkerEnv["freeModel"] {
   const apiKey = text(source, "FREE_MODEL_API_KEY");
   const model = text(source, "FREE_MODEL");
-  return { ...(apiKey === undefined ? {} : { apiKey }), ...(model === undefined ? {} : { model }) };
+  const visionModel = text(source, "FREE_VISION_MODEL");
+  return {
+    ...(apiKey === undefined ? {} : { apiKey }),
+    ...(model === undefined ? {} : { model }),
+    ...(visionModel === undefined ? {} : { visionModel }),
+  };
 }
 
 /** Le o ambiente do worker. Um valor que nao vale derruba a subida: um intervalo errado nao pode passar calado. */

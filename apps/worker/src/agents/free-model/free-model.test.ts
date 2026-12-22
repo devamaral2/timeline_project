@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { createFreeModel, createFreeSchemaModel, createWorkerFreeModel, DEFAULT_FREE_MODEL, FREE_MODEL_TIMEOUT_MS, SCHEMA_FORMAT_NAME } from "./free-model";
+import { createFreeModel, createFreeSchemaModel, createWorkerFreeModel, DEFAULT_FREE_MODEL, DEFAULT_FREE_VISION_MODEL, FREE_MODEL_TIMEOUT_MS, SCHEMA_FORMAT_NAME } from "./free-model";
 
 const KEY = "sk-or-sentinela-que-nao-vaza";
 const CHOICES = ["sim", "não"] as const;
@@ -94,6 +94,72 @@ describe("createFreeModel: o que vai na chamada", () => {
     expect(await createFreeModel({ fetch: send })(ask)).toEqual({ answer: null, reason: "no_key" });
     expect(await createFreeModel({ apiKey: "  ", fetch: send })(ask)).toEqual({ answer: null, reason: "no_key" });
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("createFreeModel: imagens (a conferencia de capturas de tela)", () => {
+  const picture = { mimeType: "image/png", data: "aGVsbG8=" };
+
+  it("com imagem usa o modelo com visao, manda a imagem como parte da mensagem e mantem as mesmas condicoes", async () => {
+    const send = fetchOf(() => answerReply("não"));
+    const model = createFreeModel({ apiKey: KEY, model: "so/texto", fetch: send });
+
+    expect(await model({ ...ask, images: [picture] })).toEqual({ answer: "não", model: "modelo/usado" });
+
+    const { body } = sent(send);
+    expect(body.model).toBe(DEFAULT_FREE_VISION_MODEL);
+    expect(body.messages).toEqual([
+      { role: "system", content: "sistema fixo" },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "um texto" },
+          { type: "image_url", image_url: { url: "data:image/png;base64,aGVsbG8=" } },
+        ],
+      },
+    ]);
+    expect(body.provider).toEqual({ data_collection: "deny", zdr: true, require_parameters: true });
+    expect(body.reasoning).toEqual({ effort: "none" });
+    expect(body.response_format.json_schema.schema.properties.answer.enum).toEqual(["sim", "não"]);
+  });
+
+  it("o modelo com visao vem da configuracao, e a chamada pode trocar; sem imagem o de texto segue valendo", async () => {
+    const send = fetchOf(() => answerReply("sim"));
+    const model = createFreeModel({ apiKey: KEY, model: "so/texto", visionModel: "com/visao", fetch: send });
+
+    await model({ ...ask, images: [picture] });
+    await model({ ...ask, images: [picture], model: "da/chamada" });
+    await model(ask);
+    await model({ ...ask, images: [] });
+
+    expect(sent(send, 0).body.model).toBe("com/visao");
+    expect(sent(send, 1).body.model).toBe("da/chamada");
+    expect(sent(send, 2).body.model).toBe("so/texto");
+    expect(sent(send, 3).body.model).toBe("so/texto");
+    expect(sent(send, 3).body.messages[1]).toEqual({ role: "user", content: "um texto" });
+  });
+
+  it("varias imagens vao todas, na ordem; o tipo que nao e imagem nao sai", async () => {
+    const send = fetchOf(() => answerReply("não"));
+    const other = { mimeType: "image/jpeg", data: "Zm9v" };
+    await createFreeModel({ apiKey: KEY, fetch: send })({ ...ask, images: [picture, other] });
+    const parts = sent(send).body.messages[1].content;
+    expect(parts.map((part: { image_url?: { url: string } }) => part.image_url?.url)).toEqual([undefined, "data:image/png;base64,aGVsbG8=", "data:image/jpeg;base64,Zm9v"]);
+
+    const refusedSend = fetchOf(() => answerReply("não"));
+    const result = await createFreeModel({ apiKey: KEY, fetch: refusedSend })({ ...ask, images: [{ mimeType: "text/html;x=y", data: "aGk=" }] });
+    expect(result).toEqual({ answer: null, reason: "out_of_list" });
+    expect(refusedSend).not.toHaveBeenCalled();
+  });
+
+  it("sem chave, sem resposta como no texto: a imagem fica retida e nada sai", async () => {
+    const send = fetchOf(() => answerReply("não"));
+    expect(await createFreeModel({ fetch: send })({ ...ask, images: [picture] })).toEqual({ answer: null, reason: "no_key" });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("o padrao e um modelo que aceita imagem e nao o alias do modelo de texto", () => {
+    expect(DEFAULT_FREE_VISION_MODEL).toBe("deepseek/deepseek-v4.1-flash-1214");
   });
 });
 

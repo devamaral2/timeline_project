@@ -1,28 +1,28 @@
 import { lookup } from "node:dns/promises";
 import {
+  type AgentCapability,
   createNodeHttpPort,
   createSubAgentCapability,
   createWebAccessCapability,
-  type AgentCapability,
   type JobContext,
   type JobHandler,
-  runAgent,
   RunFailedError,
+  runAgent,
   streamAtEffort,
 } from "@repo/agents";
 import { SCHEDULED_RUN_KIND } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { scheduleSchema } from "@repo/contracts/schemas";
-import type { ChoiceCompletion } from "@repo/routing";
 import { type AgentWorkspace, artifactModelOf, TIME_ZONE } from "@repo/domain";
+import type { ChoiceCompletion } from "@repo/routing";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
+import { createFreeModel } from "../free-model/free-model";
+import { contentRecorder, createContentCheck, createInjectionTripwire, type InternetSource, PromptInjectionError } from "../injection-guard/guard";
 import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
+import { maskCapability, type RunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
 import { refusalOf } from "../sensitive-data/sensitive-data";
 import { scheduledRunInstructions } from "./scheduled-run-prompts";
-import { contentRecorder, createContentCheck, createInjectionTripwire, type InternetSource, PromptInjectionError } from "../injection-guard/guard";
-import { createFreeModel } from "../free-model/free-model";
-import { maskCapability, type RunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
 
 export { SCHEDULED_RUN_KIND };
 
@@ -85,19 +85,26 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
       // O modelo e o padrao de quem e a tarefa e as chaves sao dela (`run.userId`): saem da memoria quando o laco acaba.
       return await withPersonModel(options, context, async ({ model, choice, keys, signal: keyedSignal }) => {
         const streamFn = await streamAtEffort({ ...model, effort: choice.effort });
-        const domain = createDomainCapability({
-          workspace: options.workspace,
-          userId: run.userId,
-          runId: run.id,
-          projectId: run.projectId ?? undefined,
-          model: artifactModelOf(choice.provider, choice.model),
-          updates: storeRunUpdates({ store, runId: run.id, fence }),
-        });
-        // A web passa pela conferencia de conteudo antes do modelo: no primeiro sim de prompt injection a execucao para.
+        // A web e o que o dominio devolve passam pela conferencia de conteudo antes do modelo: no primeiro sim de prompt injection a
+        // execucao para.
         const tripwire = createInjectionTripwire(createContentCheck({ model: options.freeModel ?? createFreeModel() }), {
           runId: run.id,
           record: contentRecorder({ store, runId: run.id, fence, mask: keys.mask }),
         });
+        const domain = tripwire.guard(
+          maskCapability(
+            createDomainCapability({
+              workspace: options.workspace,
+              userId: run.userId,
+              runId: run.id,
+              projectId: run.projectId ?? undefined,
+              model: artifactModelOf(choice.provider, choice.model),
+              updates: storeRunUpdates({ store, runId: run.id, fence }),
+            }),
+            keys.mask,
+          ),
+          "app",
+        );
         const web = tripwire.guard(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
         // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente da execucao escreve).
         const subAgent = createSubAgentCapability({ model: model.model, streamFn, capabilities: [web], allow: [web.name] });

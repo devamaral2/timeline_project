@@ -12,6 +12,7 @@ import type { ComposioToolDto, ComposioToolkitGuideContentDto } from "@repo/cont
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { z } from "zod";
 import type { PersonGateways } from "../connections/person-gateways";
+import { createJobTripwire } from "../injection-guard/job-guard";
 import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
 import { toRunFailure } from "../structured-completion/structured-completion";
 
@@ -233,12 +234,18 @@ export function createToolkitGuideHandler(options: ToolkitGuideHandlerOptions): 
       const { toolkit, tools } = await readToolkit(options, run.userId, slug, signal);
 
       // O guia e de todos: e escrito com o modelo de quem abriu o servico (`run.userId`), com a chave dele.
-      const generated = await withPersonModel(options, context, async ({ model, signal: modelSignal }) => {
+      const generated = await withPersonModel(options, context, async ({ model, keys, signal: personSignal }) => {
+        // Os metadados e as descricoes das ferramentas sao texto do Composio, de terceiros, e o guia que sai disto e de todos: o texto
+        // passa pela conferencia antes do modelo da pessoa.
+        const prompt = buildToolkitGuidePrompt(toolkit, tools);
+        const tripwire = createJobTripwire(context, { freeModel: options.freeModel, mask: keys.mask });
+        const modelSignal = AbortSignal.any([personSignal, tripwire.signal]);
+        await tripwire.require(prompt, { source: "mcp", tool: "toolkit-guide", address: slug }, modelSignal);
         try {
           return await runStructured({
             model,
             system: GUIDE_SYSTEM_PROMPT,
-            messages: [{ role: "user", content: buildToolkitGuidePrompt(toolkit, tools) }],
+            messages: [{ role: "user", content: prompt }],
             schema: toolkitGuideOutputSchema,
             toolName: "deliver_toolkit_guide",
             toolDescription: "Entrega o guia inicial em português do serviço do Composio.",

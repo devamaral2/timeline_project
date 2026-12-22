@@ -3,19 +3,21 @@ import {
   type JobContext,
   type JobHandler,
   LeaseLostError,
+  type RetryPolicy,
   RunCancelledError,
   RunFailedError,
-  type RetryPolicy,
   StructuredCompletionError,
   WorkerShutdownError,
 } from "@repo/agents";
-import { agentRunPayloadSchemas } from "@repo/contracts/agent-runs";
 import type { TranscriptionResult } from "@repo/contracts";
+import { agentRunPayloadSchemas } from "@repo/contracts/agent-runs";
 import { transcriptionResultSchema } from "@repo/contracts/schemas";
 import { youtubeVideoLinkOf } from "@repo/contracts/youtube";
 import { artifactModelOf, TIME_ZONE } from "@repo/domain";
 import { dayKeyOf } from "@repo/timeline";
 import type { z } from "zod";
+import { addressOf, ContentWithheldError, PromptInjectionError } from "../injection-guard/guard";
+import { createJobTripwire } from "../injection-guard/job-guard";
 import { type PersonRun, type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
 import type { PlacedDocument, TranscriptionDocumentWriter } from "./document-writer";
 import { bylineOf, composeTranscriptionDocument, paragraphs, type TranscriptionSummary } from "./transcription-document";
@@ -129,13 +131,22 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
       await update("progress", { text: "Formatando a transcrição" });
 
       const written = await withPersonModel(options, context, async (person) => {
+        // A fala e os comentarios do video sao texto de terceiros: passam pela conferencia antes do modelo da pessoa. O sim para a
+        // execucao (o documento diz que nao saiu); sem resposta do modelo de conferencia, o texto fica retido.
+        const tripwire = createJobTripwire(context, { freeModel: options.freeModel, mask: person.keys.mask });
+        const origin = { source: "web", tool: "transcription-format", ...(addressOf({ url: video.url }) ? { address: addressOf({ url: video.url }) } : {}) } as const;
+        const screened: PersonRun = { ...person, signal: AbortSignal.any([person.signal, tripwire.signal]) };
+
         let format: TranscriptionSummary;
         try {
-          format = await ask(formatReplySchema, "transcription_format", FORMAT_SYSTEM, formatPrompt(result, segments), person);
+          const formatText = formatPrompt(result, segments);
+          await tripwire.require(formatText, origin, screened.signal);
+          format = await ask(formatReplySchema, "transcription_format", FORMAT_SYSTEM, formatText, screened);
         } catch (error) {
           if (person.signal.aborted) throw person.signal.reason ?? error;
           if (isStopSignal(error)) throw error;
           if (error instanceof StructuredCompletionError) return await fail();
+          if (error instanceof PromptInjectionError || error instanceof ContentWithheldError) return await fail(error);
           throw error;
         }
 
@@ -143,12 +154,16 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
         let commentsSummaryFailed = false;
         if (result.comments.length > 0) {
           try {
-            const reply = await ask(commentsReplySchema, "comments_summary", COMMENTS_SYSTEM, commentsPrompt(result), person);
+            const commentsText = commentsPrompt(result);
+            await tripwire.require(commentsText, { ...origin, tool: "transcription-comments" }, screened.signal);
+            const reply = await ask(commentsReplySchema, "comments_summary", COMMENTS_SYSTEM, commentsText, screened);
             commentsSummary = paragraphs(reply.summary).join("\n\n");
             if (!commentsSummary) throw new Error("empty summary");
           } catch (error) {
             if (person.signal.aborted) throw person.signal.reason ?? error;
             if (isStopSignal(error)) throw error;
+            // Comentarios com prompt injection param a execucao inteira; so a secao some quando a conferencia nao respondeu.
+            if (error instanceof PromptInjectionError) return await fail(error);
             // So a secao some: o motivo do provedor nao vai a lugar nenhum.
             commentsSummary = undefined;
             commentsSummaryFailed = true;

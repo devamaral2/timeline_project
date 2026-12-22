@@ -19,32 +19,32 @@ import type { LogSink } from "@repo/runtime";
 import type { SqliteDatabase } from "@repo/sqlite";
 import type { VaultKeyring } from "@repo/vault/open";
 import type { WorkerContext } from "../runtime/worker-runtime";
-import { createAgentJobsFeature } from "./agent-jobs/agent-jobs";
 import { AGENT_FILE_EDIT_KIND, createAgentFileEditHandler } from "./agent-file-edit/agent-file-edit";
-import { createDomainDocumentWriter } from "./format-transcription/document-writer";
-import { createEntityEditHandler, ENTITY_EDIT_KIND } from "./entity-edit/entity-edit";
-import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./format-transcription/format-transcription";
+import { createAgentJobsFeature } from "./agent-jobs/agent-jobs";
 import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } from "./chat-turn/chat-turn";
 import { createConnectionsFeature } from "./connections/connections";
 import { createPersonGateways, type PersonGateways } from "./connections/person-gateways";
-import type { FreeUsageOptions } from "./free-usage/free-run";
+import { createEntityEditHandler, ENTITY_EDIT_KIND } from "./entity-edit/entity-edit";
 import { createFoodGenerationHandler, FOOD_GENERATION_KIND } from "./food-generation/food-generation";
+import { createDomainDocumentWriter } from "./format-transcription/document-writer";
+import { createFormatTranscriptionHandler, TRANSCRIPTION_FORMAT_KIND } from "./format-transcription/format-transcription";
+import type { FreeUsageOptions } from "./free-usage/free-run";
 import { createGeneralAgentHandler, GENERAL_AGENT_KIND } from "./general-agent/general-agent";
+import { createPersonModels, modelStateSources, type PersonModels } from "./model-choice/person-models";
+import { createProviderCatalogFeature } from "./provider-catalog/provider-catalog";
+import { createPendingFoodsFeature } from "./reported-runs/food/pending-foods";
 import { createLocalChatTurnsFeature } from "./reported-runs/local-chat/local-chat-turns";
 import { createReportedRunsFeature } from "./reported-runs/reported-runs";
-import { createPendingFoodsFeature } from "./reported-runs/food/pending-foods";
-import { createTranscriptionRunsPort } from "./reported-runs/transcription/transcription-runs-port";
 import { createExpiredLeasesFeature } from "./reported-runs/transcription/expired-leases";
 import { createPlacingRunsFeature } from "./reported-runs/transcription/placing-runs";
 import { createSavedContentFeature } from "./reported-runs/transcription/saved-content";
-import { createPersonModels, modelStateSources, type PersonModels } from "./model-choice/person-models";
-import { createProviderCatalogFeature } from "./provider-catalog/provider-catalog";
-import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
-import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
+import { createTranscriptionRunsPort } from "./reported-runs/transcription/transcription-runs-port";
+import { createRunKeys } from "./run-keys/run-keys";
 import { createScheduledRunHandler, SCHEDULED_RUN_KIND } from "./scheduled-tasks/scheduled-run";
 import { createScheduledTasksFeature, type ScheduledTasksFeatureOptions } from "./scheduled-tasks/scheduled-tasks";
-import { createRunKeys } from "./run-keys/run-keys";
 import { createToolkitGuideHandler, TOOLKIT_GUIDE_KIND } from "./toolkit-guide/toolkit-guide";
+import { createPlaceResolver, photonPlaceSearch } from "./voice/places";
+import { createVoiceHandler, VOICE_KIND } from "./voice/voice";
 
 export interface AgentsContextOptions {
   /** O `agents.db`, aberto ja migrado. */
@@ -105,7 +105,7 @@ export function createAgentHandlers(options: AgentsContextOptions): Readonly<Rec
     batchWriter: new SqliteEntityBatchWriter(options.appDatabase),
     places: createPlaceResolver({ search: photonPlaceSearch() }),
   });
-  const person = { models, openKeys, freeUsage: options.freeUsage };
+  const person = { models, openKeys, freeUsage: options.freeUsage, freeModel: options.freeModel };
   return {
     [GENERAL_AGENT_KIND]: createGeneralAgentHandler({ workspace, ...person }),
     [TRANSCRIPTION_FORMAT_KIND]: createFormatTranscriptionHandler({ writer: createDomainDocumentWriter({ appDatabase: options.appDatabase }), ...person }),
@@ -114,7 +114,7 @@ export function createAgentHandlers(options: AgentsContextOptions): Readonly<Rec
     [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, places: createPlaceResolver({ search: photonPlaceSearch() }), ...person }),
     [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, ...person }),
     [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, reserve, ...person }),
-    [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, freeModel: options.freeModel, ...person }),
+    [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, ...person }),
     [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ ...person, gateways: connections }),
     ...options.handlers,
   };

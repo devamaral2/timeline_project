@@ -209,9 +209,13 @@ async function decide(ctx: TurnContext): Promise<Decided> {
   const message = promptOf(ctx.turn.text);
   const context = await loadWriteContext({ database: ctx.domain.database, userId: ctx.run.userId, now });
   const candidates = pickCandidates(context.tasks, message, now);
+  // Os nomes das tarefas candidatas vao ao modelo barato: sao conteudo guardado no app e passam pela conferencia. Sem resposta, o
+  // caminho rapido nao roda e o agente de escrita segue.
+  const labels = candidates.map((task) => candidateLabel(task));
+  if (labels.length > 0 && (await ctx.screenContent(JSON.stringify(labels), { source: "app", tool: "fast-write" })) !== undefined) return { skipped: true };
   const result = await ctx.freeSchema({
     system: WRITE_INTENT.system,
-    user: intentUserText(message, now, candidates.map((task) => ({ label: candidateLabel(task) }))),
+    user: intentUserText(message, now, labels.map((label) => ({ label }))),
     schema: writeIntentSchema(candidates.length),
     maxTokens: WRITE_INTENT.maxTokens,
     timeoutMs: TIMEOUT_MS,

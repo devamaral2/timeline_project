@@ -1,13 +1,13 @@
 import { lookup } from "node:dns/promises";
 import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, type ModelChoice } from "@repo/agents";
 import type { AgentRole } from "@repo/contracts/agent-runs";
-import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
-import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
-import { chatCapabilities } from "../capabilities";
-import { gmailCapabilities, usesGmail } from "../gmail";
-import { promptOf } from "../commands";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
+import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
+import { chatCapabilities } from "../capabilities";
+import { promptOf } from "../commands";
+import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
+import { gmailCapabilities, usesGmail } from "../gmail";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
 import { recordedComputer, recordedRole } from "../route";
@@ -145,7 +145,8 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);
 
-  const domain = ctx.domain.capability();
+  // O que a capability de dominio devolve (notas, artefatos, paginas salvas) pode ter vindo de terceiros: tambem e conferido.
+  const domain = ctx.guardInternet(ctx.domain.capability(), "app");
   // A web e o Gmail trazem conteudo de fora: passam pela conferencia de conteudo antes do modelo, tambem o que o sub-agente le.
   const web = ctx.guardInternet(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
   // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente do turno escreve).
