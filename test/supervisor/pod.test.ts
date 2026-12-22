@@ -133,6 +133,8 @@ const age = () => {
   const old = new Date(Date.now() - 10 * 60_000);
   utimesSync(aliveFile, old, old);
 };
+/** O processo esta no estado "parado" (T) do Linux: o kernel ja o tirou da CPU, e nada mais roda nele. */
+const stopped = (pid: number | undefined): boolean => /^\d+ \(.*\) [Tt] /.test(readFileSync(`/proc/${pid}/stat`, "utf8"));
 const sleep = (ms: number) => new Promise((resolveWait) => setTimeout(resolveWait, ms));
 async function until(check: () => boolean | Promise<boolean>, what: string, timeoutMs = 15_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
@@ -228,9 +230,14 @@ describe("cada um cai e volta por conta propria", () => {
 
   test("o laco do worker para com o processo vivo: a sonda falha, e volta quando o laco volta", async () => {
     const { worker } = await startPod();
+    // "Worker pronto" sai antes de a primeira rodada do laco terminar: so depois dela o arquivo de vida existe. Congelar antes
+    // deixa o `age()` sem arquivo para envelhecer (ENOENT), o que acontece quando a CPU esta disputada.
+    await until(healthy, "o primeiro sinal de vida do worker");
 
-    // Congelado: o processo existe, o trabalho parou.
+    // Congelado: o processo existe, o trabalho parou. `kill` so entrega o sinal; o processo pode escrever o arquivo de novo ate o
+    // kernel o parar de fato, e essa escrita refaria o sinal depois do `age()`. Por isso se espera o estado "parado" antes de envelhecer.
     worker.kill("SIGSTOP");
+    await until(() => stopped(worker.child.pid), "o worker parado pelo SIGSTOP");
     age();
     await sleep(300);
     expect(healthy()).toBe(false);
