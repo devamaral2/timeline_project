@@ -1,6 +1,6 @@
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
-import { type ConversationProjectResult, type RequestDto, type SensitiveDataRefusalDto, sensitiveDataText } from "@repo/contracts";
+import { type ConversationProjectResult, type RequestDto, type SensitiveDataRefusalDto, sensitiveDataSavedText, sensitiveDataText } from "@repo/contracts";
 import { requestSchema } from "@repo/contracts/schemas";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import type { Destination } from "../../apps/worker/src/agents/chat-turn/destination";
@@ -131,8 +131,8 @@ test("o valor que chega por outra origem e recusado pelo worker, e o pedido traz
   await startWorker({ resolved: { faux, ai, model, streamFn } as never });
   const dto = await settled(user, started.json.requestId);
 
-  expect(dto).toMatchObject({ status: "failed", errorCode: "sensitive_data", message: sensitiveDataText("card") });
-  expect(dto.turns?.[0]).toMatchObject({ errorCode: "sensitive_data", message: sensitiveDataText("card") });
+  expect(dto).toMatchObject({ status: "failed", errorCode: "sensitive_data", message: sensitiveDataSavedText("card") });
+  expect(dto.turns?.[0]).toMatchObject({ errorCode: "sensitive_data", message: sensitiveDataSavedText("card") });
 });
 
 test("POST /api/requests/model: 202 com o pedido, o turno roda no provedor escolhido e a ferramenta de dominio escreve", async () => {

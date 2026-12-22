@@ -2,7 +2,7 @@ import type {
   AgentTraceDto, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestStatus, RequestStepDto,
   TurnCacheSummaryDto, TurnResponderDto,
 } from "@repo/contracts";
-import { promptInjectionRunText, ROUTER_SENSITIVE_DATA_TEXT, sensitiveDataText } from "@repo/contracts";
+import { promptInjectionRunText, ROUTER_SENSITIVE_DATA_TEXT, sensitiveDataSavedText } from "@repo/contracts";
 import { parseSensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
 import { entityKey, type CompatAgent, type CompatRun, type CompatUpdate, type EntityRef, type RequestAppData } from "./ports";
 import { modelOf, shapeOf, textOf, type RequestShape } from "./request-shape";
@@ -14,7 +14,7 @@ import { cacheSummaryOf, foldUpdates, type FoldedTouch, type FoldedUpdates } fro
 /** O texto da recusa que o worker guardou; sem o tipo (o rotulo da roteadora), o que nao promete que nada foi gravado. */
 function refusalTextOf(error: string | null): string {
   const kind = parseSensitiveDataMessage(error ?? "");
-  return kind === UNTYPED_SENSITIVE_KIND ? ROUTER_SENSITIVE_DATA_TEXT : sensitiveDataText(kind);
+  return kind === UNTYPED_SENSITIVE_KIND ? ROUTER_SENSITIVE_DATA_TEXT : sensitiveDataSavedText(kind);
 }
 
 /** O motivo que o proprio erro da execucao guarda, no lugar da resposta: a recusa, o conteudo barrado e o erro do modelo. */

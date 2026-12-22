@@ -9,13 +9,6 @@ export const SENSITIVE_DATA_CODE = "sensitive_data";
 /** O tipo da recusa da roteadora, que viu um dado sensivel mas nao diz qual (o mesmo do `@repo/sanitizer`). */
 export const UNTYPED_SENSITIVE_DATA_KIND = "other";
 
-/**
- * A recusa da roteadora chega depois do envio: o texto ja foi ao modelo barato e esta guardado na conversa, entao a frase do
- * sanitizador ("nada foi enviado nem gravado") nao vale.
- */
-export const ROUTER_SENSITIVE_DATA_TEXT =
-  "Parei este pedido porque ele parece ter um dado sensível. O texto ficou na conversa: tire o dado e envie de novo.";
-
 export const SENSITIVE_DATA_KINDS = ["private_key", "api_key", "url_credentials", "card", "cpf", "password", "pin", "verification_code"] as const;
 
 export type SensitiveDataKind = (typeof SENSITIVE_DATA_KINDS)[number];
@@ -31,11 +24,29 @@ const KIND_LABELS: Record<SensitiveDataKind, string> = {
   verification_code: "um código de verificação",
 };
 
-/** O texto da recusa. Sem o tipo (o rotulo da roteadora, ou uma API mais antiga), o texto generico. */
+/**
+ * O texto da recusa que a pessoa le (ADR 0062). Diz as tres coisas que ela precisa saber: que esta compartilhando um dado
+ * sensivel, qual (o tipo, nunca o valor) e que foi por isso que o pedido foi barrado; o fim diz o que fazer. Sem o tipo (uma
+ * API mais antiga) o texto lista o que o sanitizador procura.
+ */
+const refusalLead = (kind?: SensitiveDataKind) =>
+  `Você está compartilhando um dado sensível (${(kind && KIND_LABELS[kind]) || "uma senha, uma chave ou um dado pessoal"}), e foi por isso que o pedido foi barrado.`;
+
+/** A recusa da API: o pedido foi barrado antes de qualquer envio, entao nada foi enviado nem gravado. */
 export function sensitiveDataText(kind?: SensitiveDataKind): string {
-  const what = (kind && KIND_LABELS[kind]) || "uma senha, uma chave ou um dado pessoal";
-  return `Seu pedido parece ter ${what}. Nada foi enviado nem gravado: tire o dado e tente de novo.`;
+  return `${refusalLead(kind)} Nada foi enviado nem gravado: tire o dado e tente de novo.`;
 }
+
+/**
+ * A recusa depois do envio, que o worker (ou a roteadora) escreve na execucao: a API ja gravou o pedido, entao o texto ficou
+ * na conversa e a frase "nada foi gravado" nao vale. `ROUTER_SENSITIVE_DATA_TEXT` e a roteadora, que nao diz o tipo.
+ */
+export function sensitiveDataSavedText(kind?: SensitiveDataKind): string {
+  return `${refusalLead(kind)} O texto ficou na conversa: tire o dado e envie de novo.`;
+}
+
+export const ROUTER_SENSITIVE_DATA_TEXT =
+  "Você está compartilhando um dado sensível, e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo.";
 
 /**
  * O texto de uma execucao que o worker recusou, pelo erro que ela guarda (`sensitive_data: ... (tipo)`); `undefined` para
@@ -44,7 +55,7 @@ export function sensitiveDataText(kind?: SensitiveDataKind): string {
 export function sensitiveDataRunText(error: string | null | undefined): string | undefined {
   if (!error?.startsWith(`${SENSITIVE_DATA_CODE}:`)) return undefined;
   if (error.endsWith(`(${UNTYPED_SENSITIVE_DATA_KIND})`)) return ROUTER_SENSITIVE_DATA_TEXT;
-  return sensitiveDataText(SENSITIVE_DATA_KINDS.find((kind) => error.endsWith(`(${kind})`)));
+  return sensitiveDataSavedText(SENSITIVE_DATA_KINDS.find((kind) => error.endsWith(`(${kind})`)));
 }
 
 /** O corpo da resposta 400 de uma rota que cria pedido ao agente. `error` e o texto inteiro, para mostrar como veio. */

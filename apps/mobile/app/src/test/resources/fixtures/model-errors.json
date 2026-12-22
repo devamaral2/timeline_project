@@ -204,7 +204,7 @@
       "args": [
         "sensitive_data: Seu pedido parece ter uma senha."
       ],
-      "result": "Seu pedido parece ter uma senha, uma chave ou um dado pessoal. Nada foi enviado nem gravado: tire o dado e tente de novo."
+      "result": "Você está compartilhando um dado sensível (uma senha, uma chave ou um dado pessoal), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
     },
     {
       "args": [

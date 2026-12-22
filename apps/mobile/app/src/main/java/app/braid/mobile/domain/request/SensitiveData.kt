@@ -18,19 +18,27 @@ private val SUBJECTS =
         "verification_code" to "um código de verificação",
     )
 
-fun sensitiveDataText(kind: String? = null): String {
+private fun refusalLead(kind: String?): String {
     val what = SUBJECTS[kind] ?: "uma senha, uma chave ou um dado pessoal"
-    return "Seu pedido parece ter $what. Nada foi enviado nem gravado: tire o dado e tente de novo."
+    return "Você está compartilhando um dado sensível ($what), e foi por isso que o pedido foi barrado."
 }
+
+/** A recusa da API: o pedido foi barrado antes de qualquer envio, então nada foi enviado nem gravado. */
+fun sensitiveDataText(kind: String? = null): String =
+    "${refusalLead(kind)} Nada foi enviado nem gravado: tire o dado e tente de novo."
+
+/** A recusa depois do envio (worker): a API já gravou o pedido, o texto ficou na conversa. */
+fun sensitiveDataSavedText(kind: String? = null): String =
+    "${refusalLead(kind)} O texto ficou na conversa: tire o dado e envie de novo."
 
 /** Sem o tipo, quem recusou foi a roteadora: o texto já saiu do aparelho e ficou na conversa. */
 private const val UNTYPED_KIND = "other"
 private const val ROUTER_TEXT =
-    "Parei este pedido porque ele parece ter um dado sensível. O texto ficou na conversa: tire o dado e envie de novo."
+    "Você está compartilhando um dado sensível, e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
 
 /** O texto de uma execução que o worker recusou (`sensitive_data: ... (tipo)`); `null` para qualquer outro erro. */
 fun sensitiveDataRunText(error: String?): String? {
     if (error == null || !error.startsWith("$SENSITIVE_DATA_CODE:")) return null
     if (error.endsWith("($UNTYPED_KIND)")) return ROUTER_TEXT
-    return sensitiveDataText(SUBJECTS.keys.firstOrNull { error.endsWith("($it)") })
+    return sensitiveDataSavedText(SUBJECTS.keys.firstOrNull { error.endsWith("($it)") })
 }

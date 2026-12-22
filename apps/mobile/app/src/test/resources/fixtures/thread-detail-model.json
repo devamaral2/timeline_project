@@ -149,7 +149,7 @@
         "threadId": "thread-excerpt-sensitive",
         "meta": {}
       },
-      "excerpt": "Seu pedido parece ter um CPF. Nada foi enviado nem gravado: tire o dado e tente de novo."
+      "excerpt": "Você está compartilhando um dado sensível (um CPF), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo."
     },
     {
       "run": {

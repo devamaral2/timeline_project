@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT_SOURCES, promptInjectionMessage, promptInjectionRunText, promptInjectionText } from "./prompt-injection";
 import { agentRunErrorText } from "./run-error-text";
-import { ROUTER_SENSITIVE_DATA_TEXT, sensitiveDataRunText, sensitiveDataText } from "./sensitive-data";
+import { ROUTER_SENSITIVE_DATA_TEXT, sensitiveDataRunText, sensitiveDataSavedText, sensitiveDataText } from "./sensitive-data";
 
 describe("a parada por prompt injection", () => {
   it("o texto diz por que parou, de onde veio e o endereço, que fecha a frase sem ponto depois", () => {
@@ -34,7 +34,7 @@ describe("a parada por prompt injection", () => {
 
   it("`agentRunErrorText` traduz os dois erros com código e deixa o resto", () => {
     expect(agentRunErrorText(promptInjectionMessage({ source: "web", tool: "web_read" }))).toContain("da web");
-    expect(agentRunErrorText("sensitive_data: the request carries a sensitive value (cpf)")).toBe(sensitiveDataText("cpf"));
+    expect(agentRunErrorText("sensitive_data: the request carries a sensitive value (cpf)")).toBe(sensitiveDataSavedText("cpf"));
     expect(agentRunErrorText("The run reached the limit of 25 turns")).toBeUndefined();
   });
 });
@@ -43,12 +43,13 @@ describe("a recusa da roteadora (tipo `other`)", () => {
   it("não diz que nada foi enviado: o texto já foi ao modelo e ficou na conversa", () => {
     expect(sensitiveDataRunText("sensitive_data: the request carries a sensitive value (other)")).toBe(ROUTER_SENSITIVE_DATA_TEXT);
     expect(ROUTER_SENSITIVE_DATA_TEXT).toBe(
-      "Parei este pedido porque ele parece ter um dado sensível. O texto ficou na conversa: tire o dado e envie de novo.",
+      "Você está compartilhando um dado sensível, e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo.",
     );
   });
 
   it("a recusa do sanitizador e a sem tipo seguem como eram", () => {
-    expect(sensitiveDataRunText("sensitive_data: the request carries a sensitive value (cpf)")).toBe(sensitiveDataText("cpf"));
+    expect(sensitiveDataRunText("sensitive_data: the request carries a sensitive value (cpf)")).toBe(sensitiveDataSavedText("cpf"));
     expect(sensitiveDataText()).toContain("Nada foi enviado nem gravado");
+    expect(sensitiveDataText()).toContain("Você está compartilhando um dado sensível");
   });
 });

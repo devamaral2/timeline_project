@@ -12,6 +12,11 @@ class SensitiveDataTest {
     }
 
     @Test
+    fun `the text after the send is the one of the contract and says the text stayed in the conversation`() {
+        fixtureCases("sensitive-data", "savedText").forEach { assertEquals(it.toString(), it.resultString, sensitiveDataSavedText(it.string(0))) }
+    }
+
+    @Test
     fun `only the refusal of the worker is translated from the raw error of a run`() {
         fixtureCases("sensitive-data", "runText").forEach { case ->
             val expected = case.result.takeUnless { it is kotlinx.serialization.json.JsonNull }?.let { case.resultString }

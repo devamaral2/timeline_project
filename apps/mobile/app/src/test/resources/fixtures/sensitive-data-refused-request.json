@@ -17,6 +17,6 @@
   "text": "o cartão é este",
   "steps": [],
   "entities": [],
-  "message": "Seu pedido parece ter um número de cartão. Nada foi enviado nem gravado: tire o dado e tente de novo.",
+  "message": "Você está compartilhando um dado sensível (um número de cartão), e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo.",
   "errorCode": "sensitive_data"
 }

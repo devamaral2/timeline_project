@@ -61,7 +61,7 @@ private val FAILURE_TEXTS =
         "forbidden" to "Você não tem permissão para acessar esses dados.",
         "limit_reached" to "O pedido ficou grande demais e nada foi gravado. Tente dividir em partes menores.",
         "sensitive_data" to
-            "Seu pedido parece ter uma senha, uma chave ou um dado pessoal. Nada foi enviado nem gravado: tire o dado e tente de novo.",
+            sensitiveDataText(),
         // O pedido que terminou assim traz o texto do servidor, que diz o provedor.
         "model_key_missing" to "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores.",
         "model_key_refused" to "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores.",

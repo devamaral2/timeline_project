@@ -11,6 +11,7 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.editEntityTypeOfArtifact
+import app.braid.mobile.domain.request.sensitiveDataSavedText
 import app.braid.mobile.domain.request.sensitiveDataText
 import app.braid.mobile.domain.speech.SpeechError
 import app.braid.mobile.support.FakeMicrophone
@@ -666,7 +667,7 @@ class EntityEditViewModelTest {
             advanceTimeBy(POLL_MS + 1)
             val state = viewModel.until { it.phase == EditPhase.Failed }
 
-            assertEquals(sensitiveDataText("card"), state.error)
+            assertEquals(sensitiveDataSavedText("card"), state.error)
             assertEquals("anote o cartão", state.draft)
         }
 }
