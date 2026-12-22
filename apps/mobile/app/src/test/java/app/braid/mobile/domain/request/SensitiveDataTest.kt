@@ -13,7 +13,9 @@ class SensitiveDataTest {
 
     @Test
     fun `the text after the send is the one of the contract and says the text stayed in the conversation`() {
-        fixtureCases("sensitive-data", "savedText").forEach { assertEquals(it.toString(), it.resultString, sensitiveDataSavedText(it.string(0))) }
+        fixtureCases("sensitive-data", "savedText").forEach {
+            assertEquals(it.toString(), it.resultString, sensitiveDataSavedText(it.string(0)))
+        }
     }
 
     @Test

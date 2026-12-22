@@ -24,12 +24,10 @@ private fun refusalLead(kind: String?): String {
 }
 
 /** A recusa da API: o pedido foi barrado antes de qualquer envio, então nada foi enviado nem gravado. */
-fun sensitiveDataText(kind: String? = null): String =
-    "${refusalLead(kind)} Nada foi enviado nem gravado: tire o dado e tente de novo."
+fun sensitiveDataText(kind: String? = null): String = "${refusalLead(kind)} Nada foi enviado nem gravado: tire o dado e tente de novo."
 
 /** A recusa depois do envio (worker): a API já gravou o pedido, o texto ficou na conversa. */
-fun sensitiveDataSavedText(kind: String? = null): String =
-    "${refusalLead(kind)} O texto ficou na conversa: tire o dado e envie de novo."
+fun sensitiveDataSavedText(kind: String? = null): String = "${refusalLead(kind)} O texto ficou na conversa: tire o dado e envie de novo."
 
 /** Sem o tipo, quem recusou foi a roteadora: o texto já saiu do aparelho e ficou na conversa. */
 private const val UNTYPED_KIND = "other"
