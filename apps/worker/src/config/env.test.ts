@@ -59,6 +59,11 @@ describe("o ambiente do worker", () => {
     expect(getWorkerEnv({ FREE_MODEL_API_KEY: "chave", FREE_MODEL: "um/modelo" }).freeModel).toEqual({ apiKey: "chave", model: "um/modelo" });
   });
 
+  test("FREE_VISION_MODEL e opcional: e o modelo das imagens da conferencia, e vazio vale como ausente", () => {
+    expect(getWorkerEnv({ FREE_VISION_MODEL: " " }).freeModel).toEqual({});
+    expect(getWorkerEnv({ FREE_MODEL: "so/texto", FREE_VISION_MODEL: "com/visao" }).freeModel).toEqual({ model: "so/texto", visionModel: "com/visao" });
+  });
+
   test("AGENT_LOCAL_BOX_URL e o box local do coder: lido como esta, recusado se nao for http(s)", () => {
     expect(getWorkerEnv({ AGENT_LOCAL_BOX_URL: "http://127.0.0.1:3800" }).agentRun).toEqual({ localBoxUrl: "http://127.0.0.1:3800" });
     expect(getWorkerEnv({ AGENT_LOCAL_BOX_URL: " " }).agentRun).toEqual({});

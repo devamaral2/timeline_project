@@ -139,7 +139,7 @@ test("the removed secrets are gone from the default scope and from every scope",
 
 test("the content check key and model are optional for the worker: without them the app still starts", () => {
   const scope = defaultScope();
-  for (const key of ["FREE_MODEL_API_KEY", "FREE_MODEL"]) {
+  for (const key of ["FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL"]) {
     assert.ok(scope.optional.includes(key), key);
     assert.ok(!scope.required.includes(key), key);
   }

@@ -1,16 +1,17 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ModelSelection, ResolvedModel } from "@repo/agents";
 import { resolveProviderModel } from "@repo/agents";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import type { createFauxModel } from "@repo/agents/testing";
-import type { ModelSelection, ResolvedModel } from "@repo/agents";
 import { openUpToDateAppDatabase } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { setupServer } from "msw/node";
-import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
+import { type ApiTestApp, createApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { createAgentsContext } from "../../apps/worker/src/agents";
+import { contentOnlyModel } from "../../apps/worker/src/agents/injection-guard/testing";
 import { fixedModels } from "../../apps/worker/src/agents/model-choice/testing";
 import { AGENT_MODEL, AGENT_PROVIDER, modelMockHandlers } from "../e2e/model-mocks.mjs";
 
@@ -79,7 +80,7 @@ export interface StartWorkerOptions {
   /** Outro `app.db` para este worker (os testes de queda seguram a escrita nele). */
   appDatabase?: SqliteDatabase;
   warnings?: string[];
-  /** O modelo barato na nuvem (a roteadora e a conferencia); ausente, a porta sem chave: o pedido vai ao agente geral. */
+  /** O modelo barato na nuvem (a roteadora e a conferencia); ausente, so a conferencia responde e o pedido vai ao agente geral. */
   freeModel?: Parameters<typeof createAgentsContext>[0]["freeModel"];
   /** Handlers de outros fluxos de IA, ao lado dos do contexto. */
   handlers?: Parameters<typeof createAgentsContext>[0]["handlers"];
@@ -249,7 +250,8 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         handlers: workerOptions.handlers,
         chatTurn: workerOptions.chatTurn,
         vaultKeyring: workerOptions.vaultKeyring,
-        ...(workerOptions.freeModel ? { freeModel: workerOptions.freeModel } : {}),
+        // Sem `freeModel` o worker de teste so tem a conferencia de conteudo (a chave do app que lhe falta e a da roteadora).
+        freeModel: workerOptions.freeModel ?? contentOnlyModel(),
         scheduled: workerOptions.scheduled,
         ...(workerOptions.freeUsage ? { freeUsage: workerOptions.freeUsage } : {}),
       });

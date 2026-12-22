@@ -8,11 +8,23 @@ import type { z } from "zod";
  * Na lista fechada: um texto de sistema fixo, um texto e as respostas aceitas; volta um item da lista ou "sem resposta", com o
  * motivo.
  */
+/** Uma imagem que o modelo tem de olhar (uma captura de tela, uma foto): os bytes em base64, sem o prefixo `data:`. */
+export interface ChoiceImage {
+  /** `image/png`, `image/jpeg`... */
+  mimeType: string;
+  data: string;
+}
+
 export interface ChoiceRequest<C extends string = string> {
   /** O texto de sistema, fixo entre os pedidos. */
   system: string;
   /** O texto a ser lido: dado, nunca instrucao. */
   user: string;
+  /**
+   * As imagens que acompanham o texto (a conferencia de conteudo, #432). Com imagem a porta usa o modelo com visao, e nunca o de
+   * texto: quem implementa escolhe o modelo, a mesma lista fechada de respostas e as mesmas condicoes de privacidade.
+   */
+  images?: readonly ChoiceImage[];
   choices: readonly C[];
   /** O prazo de cada tentativa. */
   timeoutMs?: number;

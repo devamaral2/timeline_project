@@ -25,7 +25,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // O box do coder no computador do dono (ADR 0057, modo local): sem o endereco o `coder` usa o box do usuario na nuvem, se houver.
   "AGENT_LOCAL_BOX_URL",
   // O modelo barato da conferencia do que entra de fora (#447): sem a chave o app sobe, avisa e o conteudo de fora fica retido.
-  "FREE_MODEL_API_KEY", "FREE_MODEL",
+  // O de visao confere as imagens e as capturas de tela (ADR 0062): sem ele vale o padrao do codigo.
+  "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL",
   // O vault (ADR 0066): sem o par o app sobe, e o vault responde que nao esta pronto. A privada e o limite de pedidos sao o
   // resto de worker_dev (#457): em desenvolvimento o worker sobe sem eles, com um aviso.
   "VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY", "FREE_REQUEST_LIMIT",

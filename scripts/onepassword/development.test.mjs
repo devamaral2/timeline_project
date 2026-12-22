@@ -10,7 +10,7 @@ const AUTH = { AUTH_OP_SERVICE_ACCOUNT_TOKEN: "token-auth-xyz", AUTH_OP_ENVIRONM
 const WORKER = { WORKER_OP_SERVICE_ACCOUNT_TOKEN: "token-worker-xyz", WORKER_OP_ENVIRONMENT_ID: "id-worker-xyz" };
 
 const AUTH_VALUES = { AUTH_KEY_ENCRYPTION_KEY: "kek-nova", ADMIN_PASSWORD: "senha-nova" };
-const WORKER_VALUES = { VAULT_PRIVATE_KEY: "vault-nova", FREE_MODEL_API_KEY: "free-nova", FREE_MODEL: "modelo", FREE_REQUEST_LIMIT: "20" };
+const WORKER_VALUES = { VAULT_PRIVATE_KEY: "vault-nova", FREE_MODEL_API_KEY: "free-nova", FREE_MODEL: "modelo", FREE_VISION_MODEL: "modelo-com-visao", FREE_REQUEST_LIMIT: "20" };
 
 /** Os Environments de mentira: cada token abre so o proprio, como uma Service Account de leitura de um Environment. */
 function onePassword({ auth = AUTH_VALUES, worker = WORKER_VALUES } = {}) {
@@ -95,12 +95,12 @@ test("sem o par do worker o app sobe e avisa o que o worker fica sem, so por nom
   assert.equal(env.VAULT_PRIVATE_KEY, undefined);
   const text = warnings.join("\n");
   assert.match(text, /par de worker_dev \(WORKER_OP_SERVICE_ACCOUNT_TOKEN, WORKER_OP_ENVIRONMENT_ID\) não está definido/);
-  assert.match(text, /o worker sobe sem VAULT_PRIVATE_KEY, FREE_MODEL_API_KEY, FREE_MODEL, FREE_REQUEST_LIMIT/);
+  assert.match(text, /o worker sobe sem VAULT_PRIVATE_KEY, FREE_MODEL_API_KEY, FREE_MODEL, FREE_VISION_MODEL, FREE_REQUEST_LIMIT/);
   assert.doesNotMatch(text, NEVER_PRINTED);
 });
 
 test("sem a chave do vault ou as FREE_*, o carregador entrega o resto e avisa o nome e o Environment", async () => {
-  const { env, warnings } = await load({ ...AUTH, ...WORKER }, { worker: { FREE_MODEL: "modelo" } });
+  const { env, warnings } = await load({ ...AUTH, ...WORKER }, { worker: { FREE_MODEL: "modelo", FREE_VISION_MODEL: "modelo-com-visao" } });
 
   assert.equal(env.VAULT_PRIVATE_KEY, undefined);
   const warning = warnings.find((line) => line.includes("o worker sobe sem"));

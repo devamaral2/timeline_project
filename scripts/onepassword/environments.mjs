@@ -2,7 +2,7 @@
  * O unico lugar que diz quais variaveis cada Environment do 1Password tem (spec #430). Sem dependencias: o carregador, o
  * `secrets:push` (#455) e os testes leem daqui. A lista e fechada (#461): cada nome pertence a um Environment e so a ele.
  */
-const WORKER = Object.freeze(["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_REQUEST_LIMIT"]);
+const WORKER = Object.freeze(["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT"]);
 
 /** A lista fechada: o que cada Environment tem quando as specs terminarem. */
 export const ENVIRONMENTS = Object.freeze({

@@ -21,6 +21,7 @@ import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createAgentsContext } from "..";
 import { composeVideoArticle } from "../format-transcription/video-article";
+import { fakeContentModel } from "../injection-guard/testing";
 import { createPersonModels, modelStateSources } from "./person-models";
 
 /**
@@ -130,6 +131,8 @@ async function startContext(): Promise<void> {
     // Quem pede a edicao do arquivo do agente administra (#461).
     isAdmin: async (userId) => userId === USER,
     connections: () => gateway,
+    // A conferencia do conteudo de terceiros (transcricao, guia, entidade) e do app, nao da pessoa: um modelo de mentira, sem rede.
+    freeModel: fakeContentModel(),
     scheduled: { sweepMs: 60_000 },
     models: createPersonModels(modelStateSources(store, app.database), {
       resolveProvider: (selection, options) => resolveProviderModel(selection, { ...options, fetch: service }),

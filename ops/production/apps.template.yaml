@@ -155,9 +155,10 @@ spec:
             # O computador de cada pessoa (ADR 0064): o worker o pede ao auth pela porta interna acima, que o liga e responde o
             # endereco; o token do coder e o que o auth assina. Sem o computador no ar o coder roda como researcher
             # (role.applied: box_unavailable).
-            # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY e o FREE_MODEL vem do Secret
-            # `worker-secrets` (sem FREE_MODEL vale o padrao do codigo);
-            # sem ela o conteudo de fora (web, MCPs externos, navegador e arquivos do box, Gmail) nao chega ao agente.
+            # A conferencia do que entra de fora (#447): sempre ligada. A FREE_MODEL_API_KEY, o FREE_MODEL e o FREE_VISION_MODEL
+            # (o das imagens e capturas de tela, ADR 0062) vem do Secret `worker-secrets` (sem os modelos valem os padroes do codigo);
+            # sem a chave o conteudo de fora (web, MCPs externos, o que o app guarda, imagens, navegador e arquivos do box, Gmail) nao
+            # chega ao agente.
             - {name: API_DATABASE_PATH, value: /data/api.sqlite}
             - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
             - {name: AGENT_FILES_DIR, value: /data/agent-files}

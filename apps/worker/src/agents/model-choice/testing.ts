@@ -1,6 +1,6 @@
 import {
-  decideModel,
   DEFAULT_EFFORT,
+  decideModel,
   MODEL_RETIRED_CODE,
   type ModelChoice,
   type ModelSelection,
@@ -9,6 +9,7 @@ import {
   RunFailedError,
 } from "@repo/agents";
 import { Logger } from "@repo/runtime";
+import { fakeContentModel } from "../injection-guard/testing";
 import { createRunKeys } from "../run-keys/run-keys";
 import type { PersonModels } from "./person-models";
 import type { PersonRunOptions } from "./person-run";
@@ -43,8 +44,11 @@ export function fixedModels(options: { provider?: string; model?: string; resolv
   };
 }
 
-/** SO PARA TESTES: o que um handler sozinho precisa, com `fixedModels` e uma porta de chaves sem nenhuma chave salva. */
+/**
+ * SO PARA TESTES: o que um handler sozinho precisa, com `fixedModels`, uma porta de chaves sem nenhuma chave salva e o modelo de
+ * mentira da conferencia de conteudo (`fakeContentModel`: responde sim so ao que traz a marca de ataque).
+ */
 export function fixedPerson(options: Parameters<typeof fixedModels>[0]): PersonRunOptions {
   const none = { findUsable: async () => undefined, list: async () => [], refuseCurrent: async () => false };
-  return { models: fixedModels(options), openKeys: createRunKeys({ store: none, logger: new Logger("test") }) };
+  return { models: fixedModels(options), openKeys: createRunKeys({ store: none, logger: new Logger("test") }), freeModel: fakeContentModel() };
 }

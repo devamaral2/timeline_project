@@ -32,7 +32,8 @@ async function modelQuery(ctx: Parameters<Destination["run"]>[0]) {
   // O raciocinio no esforco escolhido, como no modo modelo (entradas "Pensou" no rastro).
   const streamFn = await streamAtEffort(resolved);
   const history = await ctx.history();
-  const capability = createQuerySqlCapability({ sql: new SqliteScopedSqlQuery(ctx.domain.database), userId: ctx.run.userId });
+  // As linhas que a consulta devolve sao conteudo guardado no app (titulos, notas, paginas salvas): passam pela conferencia.
+  const capability = ctx.guardInternet(createQuerySqlCapability({ sql: new SqliteScopedSqlQuery(ctx.domain.database), userId: ctx.run.userId }), "app");
 
   return ctx.updates.withStep(QUERY_STEP, async (step) => {
     const answer = await ctx.runAgent({

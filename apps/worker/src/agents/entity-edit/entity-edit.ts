@@ -11,8 +11,8 @@ import {
   StructuredCompletionError,
   WorkerShutdownError,
 } from "@repo/agents";
-import { agentRunUpdateDataSchemas, type AgentRunUpdateData, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import type { ModelEffort } from "@repo/contracts";
+import { type AgentRunUpdateData, agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import {
   AgentWorkspace,
   ArtifactNotFoundError,
@@ -22,9 +22,9 @@ import {
   EntityBatchConflictError,
   type FoodData,
   type FoodItem,
-  parseFoodData,
   type PlaceResolver,
   ProjectNotFoundError,
+  parseFoodData,
   TaskNotFoundError,
   TaskValidationError,
 } from "@repo/domain";
@@ -40,18 +40,20 @@ import type { SqliteDatabase } from "@repo/sqlite";
 import { parseFoodDescription, type StructuredCompletion } from "@repo/voice";
 import type { z } from "zod";
 import { agentWriteKey } from "../domain-capability/domain-capability";
-import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import type { TouchedEntity } from "../domain-capability/run-updates-port";
-import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
+import { storeRunUpdates } from "../domain-capability/store-run-updates";
+import type { InjectionTripwire } from "../injection-guard/guard";
+import { createJobTripwire } from "../injection-guard/job-guard";
 import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
+import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { toRunFailure } from "../structured-completion/structured-completion";
 import { artifactPlan, type EditPlan, foodPlan, hasChanges, sleepPlan, taskPlan, trainingPlan } from "./plan";
 import { describeTargetedEdit, type EditAgent, STEP_LABEL, systemPromptFor, TOOL_NAME } from "./prompts";
 import { artifactEditOutput, foodEditOutput, sleepEditOutput, taskEditOutput, trainingEditOutput } from "./schemas";
 import {
   type EditEntityType,
-  loadTarget,
   type LoadedTarget,
+  loadTarget,
   TARGET_FAILURE_CODE,
   TARGET_FAILURE_TEXT,
   type TargetFailure,
@@ -134,8 +136,9 @@ function isFinal(error: unknown, context: JobContext): boolean {
   return context.job.attempts >= context.job.maxAttempts;
 }
 
-/** O `code` do erro do modelo da pessoa (`model_key_missing`...), que o passo mostra. */
-const modelErrorCode = (error: unknown): string | undefined => (error instanceof Error ? /^(model_[a-z_]+):/.exec(error.message)?.[1] : undefined);
+/** O `code` do erro do modelo da pessoa (`model_key_missing`...) ou da conferencia de conteudo, que o passo mostra. */
+const modelErrorCode = (error: unknown): string | undefined =>
+  error instanceof Error ? /^(model_[a-z_]+|prompt_injection|content_unverified):/.exec(error.message)?.[1] : undefined;
 
 const isCancelled = (error: unknown, signal: AbortSignal) =>
   error instanceof RunCancelledError || (signal.aborted && signal.reason instanceof RunCancelledError);
@@ -326,7 +329,15 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
      * descricao nova, o conteudo que a estimativa calculou. E o ponto de retomada de antes da gravacao: uma nova tentativa
      * grava ESTA decisao, em vez de perguntar de novo ao modelo (que poderia dizer outra coisa).
      */
-    async function decide(target: LoadedTarget, resolved: EditModel): Promise<SavedEdit> {
+    async function decide(target: LoadedTarget, picked: EditModel, tripwire: InjectionTripwire): Promise<SavedEdit> {
+      const resolved: EditModel = { ...picked, signal: AbortSignal.any([picked.signal, tripwire.signal]) };
+      // O que a entidade guarda (o texto de uma pagina salva, uma transcricao, as notas) pode ter vindo de terceiros: passa pela
+      // conferencia antes do modelo. O pedido (`request.text`) e da pessoa e fica de fora.
+      await tripwire.require(
+        JSON.stringify({ id: target.id, ...target.snapshot }),
+        { source: "app", tool: "entity-edit", address: `${request.entityType}/${request.entityId}` },
+        resolved.signal,
+      );
       const complete = completionFor(resolved, options.timeoutMs ?? EDIT_TIMEOUT_MS, "agent_invalid");
       switch (target.agent) {
         case "task-edit":
@@ -422,7 +433,8 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
         (await withPersonModel(
           options,
           context,
-          ({ model, choice, signal: modelSignal }) => decide(target, { model, effort: choice.effort, signal: modelSignal }),
+          ({ model, choice, keys, signal: modelSignal }) =>
+            decide(target, { model, effort: choice.effort, signal: modelSignal }, createJobTripwire(context, { freeModel: options.freeModel, mask: keys.mask })),
           request.model,
         ));
       const edit = planOf(target.agent, saved);

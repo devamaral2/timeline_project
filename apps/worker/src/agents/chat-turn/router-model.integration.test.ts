@@ -59,7 +59,7 @@ const fakeFetch: typeof fetch = async (_url, init) => {
   if (custom) return custom;
   if (request.format === "resposta") {
     const choices = body.response_format.json_schema.schema.properties.answer.enum as string[];
-    return answer({ answer: choices.includes("conversa") ? "conversa" : "nao" });
+    return answer({ answer: choices.includes("conversa") ? "conversa" : "não" });
   }
   const required = body.response_format.json_schema.schema.required as string[];
   return answer({ ...Object.fromEntries(required.map((key) => [key, null])), ...command });
@@ -232,6 +232,9 @@ describe("o caminho rapido do banco", () => {
     });
   }
   const recorded = async (runId: string) => (await host.store.runs.get(runId))?.meta.fastWrite;
+  /** O que o caminho rapido pediu ao modelo; as outras chamadas sao a conferencia do que ja existe, sempre no modelo e na chave do app. */
+  const fastCalls = () => sent.filter((request) => request.format === "campos");
+  const checks = () => sent.filter((request) => request.format === "resposta");
 
   it("usa o modelo e a chave do roteador da pessoa", async () => {
     await saveKey();
@@ -239,7 +242,9 @@ describe("o caminho rapido do banco", () => {
 
     const run = await write();
 
-    expect(sent).toEqual([{ authorization: `Bearer ${PERSON_KEY}`, model: PERSON_MODEL, provider: PRIVACY, format: "campos" }]);
+    expect(fastCalls()).toEqual([{ authorization: `Bearer ${PERSON_KEY}`, model: PERSON_MODEL, provider: PRIVACY, format: "campos" }]);
+    // A chave da pessoa so atende o roteador: a conferencia do que ja esta guardado e do app.
+    expect(checks().every((request) => request.authorization === `Bearer ${APP_KEY}` && request.model === APP_MODEL)).toBe(true);
     expect(await recorded(run.id)).toEqual({ skipped: true });
   });
 
@@ -260,19 +265,20 @@ describe("o caminho rapido do banco", () => {
     const run = await write();
 
     expect(run.result).toEqual({ text: "Anotado." });
-    expect(sent).toEqual([]);
+    expect(fastCalls()).toEqual([]);
     expect(await recorded(run.id)).toEqual({ skipped: true, reason: "key_missing" });
   });
 
   it("chave recusada na hora: meta.fastWrite diz o caso e o agente de escrita assume", async () => {
     await saveKey();
     await chooseRouter();
-    respond = () => new Response("{}", { status: 401 });
+    // So a chave da pessoa e recusada; a conferencia do que ja existe usa a do app.
+    respond = (request) => (request.authorization === `Bearer ${PERSON_KEY}` ? new Response("{}", { status: 401 }) : undefined);
 
     const run = await write();
 
     expect(run.result).toEqual({ text: "Anotado." });
     expect(await recorded(run.id)).toEqual({ skipped: true, reason: "key_refused" });
-    expect(sent).toHaveLength(1);
+    expect(fastCalls()).toHaveLength(1);
   });
 });

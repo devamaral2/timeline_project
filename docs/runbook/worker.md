@@ -122,6 +122,7 @@ All optional (`apps/worker/src/config/env.ts`; an invalid value stops the boot).
 | `AGENT_LOCAL_BOX_URL` | none | The box on the owner's computer (local mode), no path. Without it, the `coder` uses the computer of the person, which the worker asks the auth to wake (`AUTH_INTERNAL_URL`), and the address is the one the auth answers. In `pnpm dev` it comes from `AGENT_BOX_PORT`. See [the box runbook](./agent-box.md#waking-and-sleeping). |
 | `FREE_MODEL_API_KEY` | none | OpenRouter key of the cheap cloud model: the chat router, the fast database path (query and write) and the content check (see "The content check" below). The worker reads it at startup, removes it from `process.env` and hands it to them explicitly. Without it the app starts, warns once in the terminal, every chat turn goes to the general agent, the fast path does not run and outside content is withheld. |
 | `FREE_MODEL` | `~deepseek/deepseek-flash-latest` | The cheap model of the router, the fast database path and the content check. |
+| `FREE_VISION_MODEL` | `deepseek/deepseek-v4.1-flash-1214` | The model of the content check for **images** and screenshots: it must accept images as input, structured output (`response_format`) and have a zero-retention (`zdr`) endpoint on OpenRouter. It uses the same `FREE_MODEL_API_KEY`. Empty uses the default. Not the `~deepseek/deepseek-flash-latest` alias: it moves, and a version without vision would leave every image withheld. Checked on the public list on 2026-12-22 (see ADR 0062). |
 | `WORKER_DEPLOY_SWEEP_MS` | 60000 | How often the `reported-runs` sweeps run (deploy, local chat, saved content, transcription placing, pending foods). The name is historical. |
 | `WORKER_SCHEDULED_SWEEP_MS` | 30000 | How often the scheduled tasks sweep looks for what came due (ADR 0036: at least once a minute). |
 
@@ -236,9 +237,14 @@ WHERE user_id = '<user id>' GROUP BY credential, given_back;
 
 ## The content check
 
-Everything that comes from outside (web, external MCPs, Gmail, every tool of the box but `write`, `edit` and `desktop_skills_get`,
-and the `AGENTS.md` of the repository) is checked before the general agent reads it, in the chat turn and in scheduled runs, also
-inside a codemode script. Both the result and the error message of a tool are checked ([ADR 0062](../adr/0062-sanitizador-e-modelo-barato-na-nuvem.md)). Code:
+Everything that comes from outside or that the app stored (web, external MCPs, Gmail, every tool of the box but `write`, `edit` and
+`desktop_skills_get`, the `AGENTS.md` of the repository, the tools of the app's MCP, the domain capabilities, the lists the write
+and edit prompts carry, the SQL query rows, and, in the jobs, the transcript and comments of a video, the target of an entity edit and
+the Composio guide) is checked before the model reads it, in the chat turn, in scheduled runs and in the jobs, also
+inside a codemode script. **Images** and screenshots that a tool returns go to `FREE_VISION_MODEL`; the text of the same result goes to
+`FREE_MODEL`. Text the person typed (chat, voice phrase, food description, the request of an agent-file edit) is not outside content.
+The same text or image in the same run is checked once (the digest of the content is the key; an unanswered check is never remembered).
+Both the result and the error message of a tool are checked ([ADR 0062](../adr/0062-sanitizador-e-modelo-barato-na-nuvem.md)). Code:
 `apps/worker/src/agents/injection-guard/` and `apps/worker/src/agents/free-model/`.
 
 - The text is split into parts of 6000 characters that overlap by 500; up to 8 parts of an execution are checked at once. Every
@@ -246,6 +252,8 @@ inside a codemode script. Both the result and the error message of a tool are ch
 - Each part goes to `FREE_MODEL` on OpenRouter with `provider.data_collection: "deny"`, `provider.zdr: true`,
   `provider.require_parameters: true`, a strict response schema that only allows `sim` or `não`, no reasoning and no tools. If no
   provider meets these conditions there is no answer; the request is never sent without them. Each attempt has 15 s, with one retry.
+- An image goes the same way to `FREE_VISION_MODEL` as a `data:` URL with the same privacy conditions; a malformed image (type or
+  base64) is not sent and counts as no answer.
 - A `sim` ends the run with `PromptInjectionError` (not retried). Without an answer for any part (no key, no provider, error,
   timeout, answer outside the list) the content is withheld and the agent is told why; the run goes on. Both cases are recorded
   in the run's log and in this process's log, without the content (see

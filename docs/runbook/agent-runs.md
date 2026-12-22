@@ -186,8 +186,8 @@ See [ADR 0068](../adr/0068-uso-gratis.md) and the [worker runbook](./worker.md#f
 
 ## A run stopped by prompt injection (`prompt_injection`)
 
-The cheap model answered that some content from outside (web, external MCP, browser, Gmail or the computer's terminal and
-files) tries to give orders to the agent. The run ends as `failed` and is never retried, and a scheduled task is not armed
+The cheap model answered that some content from outside (web, external MCP, browser, Gmail, the computer's terminal and
+files, an image or screenshot, or something the app stored that the agent reads) tries to give orders to the agent. The run ends as `failed` and is never retried, and a scheduled task is not armed
 again for it. The content reaches neither the agent nor the transcript.
 
 - `run.error` is `prompt_injection: <sentence for the person>`. The sentence says where the content came from, with the tool
@@ -201,8 +201,10 @@ again for it. The content reaches neither the agent nor the transcript.
   `{source, tool, address?, reason}` and the worker writes `Conteudo retido sem conferencia: ... motivo=<reason> ...`.
   Reasons: `no_key` (no `FREE_MODEL_API_KEY`), `no_provider` (none meets the privacy conditions), `key_refused` (the app's key
   was refused), `unavailable`, `timeout` and `out_of_list` (see the worker runbook).
+- The jobs that cannot go on without the text (transcription formatting, entity edit, Composio guide) do not run the model when the check gave
+  no answer: the run ends as `failed` with `content_unverified: <why>` (retried only for `unavailable` and `timeout`).
 
-`source` is `web`, `mcp`, `browser`, `gmail` or `terminal`. Neither record carries the content; `address` is the URL, path or
+`source` is `web`, `mcp`, `browser`, `gmail`, `terminal` or `app` (content the app stored: the app's MCP, the domain capabilities, the lists and rows the agent reads, the target of an edit). Neither record carries the content; `address` is the URL, path or
 message id the tool was asked for, masked by `@repo/sanitizer`.
 
 ## The SSE stream

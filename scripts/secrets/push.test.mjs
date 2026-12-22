@@ -11,6 +11,7 @@ const WORKER = {
   VAULT_PRIVATE_KEY: `${SENTINEL}-vault`,
   FREE_MODEL_API_KEY: `${SENTINEL}-modelo`,
   FREE_MODEL: `${SENTINEL}-nome-do-modelo`,
+  FREE_VISION_MODEL: `${SENTINEL}-nome-do-modelo-com-visao`,
   FREE_REQUEST_LIMIT: `${SENTINEL}-limite`,
 };
 

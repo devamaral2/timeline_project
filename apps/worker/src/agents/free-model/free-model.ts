@@ -7,11 +7,18 @@
  * A chave chega de fora (`FREE_MODEL_API_KEY`, lida uma vez pela config do worker), a porta nao le o ambiente, nao registra nada e
  * nunca devolve a mensagem de um erro: ela nao aparece em log, em erro nem em resultado.
  */
-import type { ChoiceCompletion, ChoiceRequest, ChoiceResult, NoAnswerReason, SchemaCompletion, SchemaRequest, SchemaResult } from "@repo/routing";
+import type { ChoiceCompletion, ChoiceImage, ChoiceRequest, ChoiceResult, NoAnswerReason, SchemaCompletion, SchemaRequest, SchemaResult } from "@repo/routing";
 import { z } from "zod";
 
 /** O modelo quando `FREE_MODEL` nao diz outro. */
 export const DEFAULT_FREE_MODEL = "~deepseek/deepseek-flash-latest";
+/**
+ * O modelo das chamadas com imagem quando `FREE_VISION_MODEL` nao diz outro (ADR 0062). Conferido na lista publica do OpenRouter em
+ * 22/12/2026: entrada `text` e `image`, `structured_outputs` e `response_format`, `reasoning: none` e endpoints com retencao zero.
+ * E o id fixo para onde o alias de `DEFAULT_FREE_MODEL` aponta hoje: o alias anda e `FREE_MODEL` pode ser um modelo so de texto, e
+ * uma imagem nunca pode depender de nenhum dos dois.
+ */
+export const DEFAULT_FREE_VISION_MODEL = "deepseek/deepseek-v4.1-flash-1214";
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 /** O prazo de cada tentativa: a mediana medida fica perto de 1 s. */
 export const FREE_MODEL_TIMEOUT_MS = 15_000;
@@ -27,6 +34,8 @@ export interface FreeModelOptions {
   apiKey?: string;
   /** `FREE_MODEL`; sem valor, `DEFAULT_FREE_MODEL`. */
   model?: string;
+  /** `FREE_VISION_MODEL`, o modelo das chamadas com imagem; sem valor, `DEFAULT_FREE_VISION_MODEL`. */
+  visionModel?: string;
   /** O `fetch`; ausente, o global e lido a cada chamada (o que o ambiente troca depois, como o MSW, vale). */
   fetch?: typeof fetch;
 }
@@ -42,14 +51,29 @@ interface Format<T> {
 }
 
 /** O que vale para as duas formas em cada chamada. */
-type Call = Pick<ChoiceRequest, "system" | "user" | "timeoutMs" | "signal" | "model" | "apiKey">;
+type Call = Pick<ChoiceRequest, "system" | "user" | "timeoutMs" | "signal" | "model" | "apiKey" | "images">;
+
+const IMAGE_MIME = /^image\/[a-z0-9.+-]+$/i;
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+
+/** Uma imagem so sai se o tipo e os bytes tem a forma exata: o que nao tem nao entra na URL `data:` da mensagem. */
+const imagesAreWellFormed = (images: readonly ChoiceImage[]) => images.every((image) => IMAGE_MIME.test(image.mimeType) && BASE64.test(image.data));
+
+/** O texto sozinho, ou o texto seguido das imagens, na ordem. */
+function userContent(call: Call): unknown {
+  if (!call.images?.length) return call.user;
+  return [
+    { type: "text", text: call.user },
+    ...call.images.map((image) => ({ type: "image_url", image_url: { url: `data:${image.mimeType};base64,${image.data}` } })),
+  ];
+}
 
 function body(call: Call, format: Format<unknown>, model: string): string {
   return JSON.stringify({
     model,
     messages: [
       { role: "system", content: call.system },
-      { role: "user", content: call.user },
+      { role: "user", content: userContent(call) },
     ],
     provider: { data_collection: "deny", zdr: true, require_parameters: true },
     response_format: {
@@ -142,7 +166,12 @@ async function attempt<T>(send: typeof fetch, call: Call, format: Format<T>, api
 async function complete<T>(options: FreeModelOptions, call: Call, format: Format<T>): Promise<Result<T>> {
   const apiKey = (call.apiKey ?? options.apiKey)?.trim();
   if (!apiKey) return { answer: null, reason: "no_key" };
-  const model = call.model?.trim() || options.model?.trim() || DEFAULT_FREE_MODEL;
+  const seesImages = (call.images?.length ?? 0) > 0;
+  if (seesImages && !imagesAreWellFormed(call.images ?? [])) return { answer: null, reason: "out_of_list" };
+  // Com imagem, o modelo de texto nunca serve: a escolha da chamada, o `FREE_VISION_MODEL` ou o padrao com visao.
+  const model = seesImages
+    ? call.model?.trim() || options.visionModel?.trim() || DEFAULT_FREE_VISION_MODEL
+    : call.model?.trim() || options.model?.trim() || DEFAULT_FREE_MODEL;
   let result: Result<T> = { answer: null, reason: "cancelled" };
   for (let round = 0; round < ATTEMPTS && !call.signal?.aborted; round += 1) {
     result = await attempt(options.fetch ?? globalThis.fetch, call, format, apiKey, model);

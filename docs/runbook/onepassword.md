@@ -13,7 +13,7 @@ worker. Cada Environment tem um par de variáveis, com o prefixo do nome dele:
 | Environment | Par de acesso | Variáveis | Quem recebe no `pnpm dev` |
 | --- | --- | --- | --- |
 | `auth_dev` | `AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID` | `AUTH_KEY_ENCRYPTION_KEY`, `ADMIN_PASSWORD` | o auth |
-| `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | o worker; a API recebe só `FREE_MODEL` e `FREE_REQUEST_LIMIT` |
+| `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` | o worker; a API recebe só `FREE_MODEL` e `FREE_REQUEST_LIMIT` |
 
 O transcritor e o pipeline local não são do `pnpm dev`: rodam no computador do dono, sozinhos, cada um com o próprio
 Environment e o próprio acesso de leitura, guardado só no `op.env` dele (não no arquivo da sessão gráfica):
@@ -36,7 +36,7 @@ API, web e MCP não recebem segredo de `auth_dev` nem de `worker_dev`, e nenhum 
 1. No aplicativo do 1Password, em **Developer > View Environments**, crie o Environment `auth_dev` com
    `AUTH_KEY_ENCRYPTION_KEY` e `ADMIN_PASSWORD`. **Copie os valores que o Environment antigo tem hoje**: a chave abre o que
    está cifrado nos bancos locais do auth (da principal e das worktrees).
-2. Crie o `worker_dev` com as quatro variáveis da tabela. Sem `VAULT_PRIVATE_KEY` ou `FREE_*` o worker sobe e o carregador
+2. Crie o `worker_dev` com as cinco variáveis da tabela. Sem `VAULT_PRIVATE_KEY` ou `FREE_*` o worker sobe e o carregador
    avisa quais faltam. A chave do vault e a do modelo de desenvolvimento são próprias, não as de produção.
 3. Copie o id de cada um: **View environment > Manage environment > Copy environment ID**.
 4. Crie **uma Service Account por Environment**, com acesso só de leitura a ele e a nada mais
@@ -112,7 +112,7 @@ reiniciado.
 **No primeiro envio:**
 
 - Comece por `pnpm secrets:push auth`. O do worker é recusado enquanto `worker_prod` não tiver `VAULT_PRIVATE_KEY` e as
-  três `FREE_*`.
+  quatro `FREE_*` (`FREE_VISION_MODEL`, o modelo das imagens da conferência, é novo: `deepseek/deepseek-v4.1-flash-1214`).
 - `AUTH_KEY_ENCRYPTION_KEY` em `auth_prod` tem de ser **o mesmo valor que o auth usa hoje**: ela abre o que está cifrado
   no banco dele. O comando não compara com o Environment antigo e mostra `novo`.
 - Publique antes uma release com os manifests que referenciam os Secrets. Antes dela o envio grava, mas o serviço só
@@ -241,7 +241,7 @@ Nenhum pod, nenhuma imagem e nenhum passo do deploy usa o 1Password (#461). As i
 - `api`: nenhum segredo (o banco é um arquivo SQLite no volume do pod, ADR 0024; ela só é alcançada pelo auth e confia nos
   cabeçalhos `x-auth-*` dele, sem chave combinada, ADR 0070). Lê o ConfigMap `api-config` (`FREE_MODEL`, `FREE_REQUEST_LIMIT`).
 - `worker` (o segundo container do pod da API, [ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)): o Secret
-  `worker-secrets`, com `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL` e `FREE_REQUEST_LIMIT`.
+  `worker-secrets`, com `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT`.
 - `auth`: o Secret `auth-secrets`, com `AUTH_KEY_ENCRYPTION_KEY`. É o auth que assina o token de cada execução, o pedido ao
   controlador dos boxes e a credencial da tela; os outros serviços conferem pela chave pública dele (JWKS), sem segredo combinado.
 - `web`, `mcp`, o controlador dos boxes e o box de cada usuário: nenhum Secret. O MCP só confere a chave de acesso da pessoa ou o

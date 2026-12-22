@@ -10,7 +10,7 @@ import { readEnvKeys, scopeKeys, scopeNames } from "./loader.mjs";
 const { ENVIRONMENTS, IN_TRANSITION, LOCAL_SECRET_NAMES, READABLE_NAMES, VERSIONED_NAMES } = lists;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "../..");
-const WORKER = ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_REQUEST_LIMIT"];
+const WORKER = ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT"];
 
 test("a lista fechada, por Environment", () => {
   assert.deepEqual(ENVIRONMENTS, {
@@ -81,7 +81,7 @@ test("nenhuma variavel de um manifesto de producao e segredo da lista: o que o m
 
 test("a chave do vault e a do modelo nao ficam no manifesto, e a copia da API e so a que nao e segredo", () => {
   const names = new Set(manifestNames());
-  for (const name of ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_REQUEST_LIMIT", "AUTH_KEY_ENCRYPTION_KEY"]) {
+  for (const name of ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT", "AUTH_KEY_ENCRYPTION_KEY"]) {
     assert.ok(!names.has(name), name);
   }
   assert.deepEqual(lists.API_COPY.filter((name) => ENVIRONMENTS.worker_prod.includes(name)), lists.API_COPY);

@@ -1195,7 +1195,7 @@ compatível com a release anterior; se a release trouxe migrations, a volta rest
 
 Uma vez só, **antes** de a versão sem o modelo local chegar à `main` (o pipeline publica sozinho):
 
-1. No aplicativo do 1Password, confira que `FREE_MODEL_API_KEY`, `FREE_MODEL` e `FREE_REQUEST_LIMIT` existem, com valor, no Environment de
+1. No aplicativo do 1Password, confira que `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT` existem, com valor, no Environment de
    produção antigo e, se já o criou, em `worker_prod` (o roteiro inteiro está em
    [troca para um segredo por serviço](./troca-segredos-por-servico.md#antes-de-publicar)). Sem a chave o app sobe, mas todo
    turno vai ao agente geral e o conteúdo de fora não chega ao agente. Não imprima os valores.

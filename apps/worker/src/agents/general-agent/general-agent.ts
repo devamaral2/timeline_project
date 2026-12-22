@@ -10,6 +10,8 @@ import {
 } from "@repo/agents";
 import { type AgentWorkspace, artifactModelOf } from "@repo/domain";
 import { createDomainCapability } from "../domain-capability/domain-capability";
+import type { InjectionTripwire } from "../injection-guard/guard";
+import { createJobTripwire } from "../injection-guard/job-guard";
 import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
 import { withRunKeys } from "../run-keys/run-keys";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
@@ -38,19 +40,24 @@ function generalAgentSetup(
   context: JobContext,
   resolved: ResolvedModel,
   marked: Pick<ModelSelection, "provider" | "model">,
+  tripwire: InjectionTripwire,
 ): AgentRunSetup {
   const { run } = context;
   const prompt = promptOfRun(context);
   if (typeof prompt !== "string" || prompt.trim() === "") {
     throw new RunFailedError("The run has no prompt: its payload needs a non-empty \"prompt\"", false);
   }
-  const domain = createDomainCapability({
-    workspace: options.workspace,
-    userId: run.userId,
-    runId: run.id,
-    projectId: run.projectId ?? undefined,
-    model: artifactModelOf(marked.provider, marked.model),
-  });
+  // O que o dominio devolve (notas, artefatos, paginas salvas) pode ter vindo de terceiros: passa pela conferencia de conteudo.
+  const domain = tripwire.guard(
+    createDomainCapability({
+      workspace: options.workspace,
+      userId: run.userId,
+      runId: run.id,
+      projectId: run.projectId ?? undefined,
+      model: artifactModelOf(marked.provider, marked.model),
+    }),
+    "app",
+  );
   return {
     model: resolved.model,
     streamFn: resolved.streamFn,
@@ -77,8 +84,10 @@ export function createGeneralAgentHandler(options: GeneralAgentOptions): JobHand
     refuseSensitivePrompt(context);
     return withPersonModel(options, context, async ({ model, choice, keys, signal }) => {
       const streamFn = await streamAtEffort({ ...model, effort: choice.effort });
-      const setup = generalAgentSetup(options, context, { model: model.model, streamFn }, choice);
-      return createAgentRunHandler(() => withRunKeys(setup, keys))({ ...context, signal });
+      const tripwire = createJobTripwire(context, { freeModel: options.freeModel, mask: keys.mask });
+      const setup = generalAgentSetup(options, context, { model: model.model, streamFn }, choice, tripwire);
+      // O primeiro sim da conferencia aborta o sinal com o motivo, e o laco sobe o motivo como o erro da execucao.
+      return createAgentRunHandler(() => withRunKeys(setup, keys))({ ...context, signal: AbortSignal.any([signal, tripwire.signal]) });
     });
   };
 }

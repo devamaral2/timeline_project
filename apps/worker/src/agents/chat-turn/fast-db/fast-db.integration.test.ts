@@ -13,16 +13,17 @@ import {
   SqliteWorkoutCatalog,
 } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { localInstant, resolveDay, type SchemaCompletion } from "@repo/routing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { createChatTurnHandler } from "../chat-turn";
+import { createFreeSchemaModel } from "../../free-model/free-model";
+import { fakeContentModel } from "../../injection-guard/testing";
+import { fixedModels } from "../../model-choice/testing";
 import { createTranscriptionRunsPort } from "../../reported-runs/transcription/transcription-runs-port";
+import { createChatTurnHandler } from "../chat-turn";
 import { queryDestination } from "../destinations/query";
 import { writeDestination } from "../destinations/write";
-import { localInstant, resolveDay, type SchemaCompletion } from "@repo/routing";
-import { createFreeSchemaModel } from "../../free-model/free-model";
 import { commandResponse } from "./db-scenario";
 import type { FakeCommand } from "./eval-cases";
-import { fixedModels } from "../../model-choice/testing";
 
 /**
  * O caminho rapido (spec #432) nos destinos `write` e `query`, pelo laco de verdade do worker, sobre `agents.db` e `app.db`
@@ -95,6 +96,7 @@ async function startWorker(destination: "write" | "query" = "write", port: Schem
     destinations: [writeDestination, queryDestination],
     resolveDestination: () => destination,
     freeSchema: port,
+    freeModel: fakeContentModel(),
   });
   const worker = new AgentWorker({ store, handlers: { "chat-turn": handler }, heartbeatMs: 0 });
   workers.push(worker);
