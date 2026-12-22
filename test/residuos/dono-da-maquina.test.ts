@@ -13,8 +13,17 @@ import { RAIZ_DO_REPOSITORIO } from "./varredura";
 /** Os nomes que dizem quem e o dono por id: o do Claude Code e do MCP, e o do box local. */
 const PROIBIDOS = /\b(?:MCP_OWNER_USER_ID|AGENT_BOX_LOCAL_OWNER_USER_ID)\b/;
 
-/** O que conta a historia: as ADRs que a mudanca emenda e este teste. */
-const HISTORIA = [/^docs\/adr\/(0019|0036|0037|0040|0070)-/, /^test\/residuos\/dono-da-maquina\.test\.ts$/];
+/**
+ * O que conta a historia ou limpa o resto dela: as ADRs que a mudanca emenda, este teste e os arquivos que apagam o nome que uma
+ * versao anterior deixou no `.env.local` ou no ambiente do box (e provam, nos testes, que ele nao vale mais).
+ */
+const HISTORIA = [
+  /^docs\/adr\/(0019|0036|0037|0040|0070)-/,
+  /^test\/residuos\/dono-da-maquina\.test\.ts$/,
+  /^scripts\/worktree\/owner-key(\.test\.mjs|\.sh)$/,
+  /^scripts\/onepassword\/loader\.test\.mjs$/,
+  /^apps\/agent-box\/scripts\/local-owner(\.test)?\.mjs$/,
+];
 
 const versionados = () =>
   execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
