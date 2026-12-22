@@ -73,6 +73,16 @@ export function badgeFor(identity: TestIdentity, request: { method: string; url:
 /** O cabecalho de teste que diz quem pede: o `inject` com cracha o troca pelo cracha assinado do pedido. */
 const IDENTITY_HEADER = "x-test-identity";
 
+/** A descricao de um pedido de teste; o que nao for uma descricao (cabecalho ausente ou `undefined` virado texto) e pedido sem cracha. */
+function parseIdentity(description: string | string[] | undefined): TestIdentity | undefined {
+  if (typeof description !== "string") return undefined;
+  try {
+    return JSON.parse(description) as TestIdentity;
+  } catch {
+    return undefined;
+  }
+}
+
 /** A pessoa de um pedido de teste, como `{ headers: as("ana") }`. */
 export function as(userId: string, extras: Omit<TestIdentity, "userId"> = {}): Record<string, string> {
   return { [IDENTITY_HEADER]: JSON.stringify({ userId, ...extras } satisfies TestIdentity) };
@@ -80,6 +90,16 @@ export function as(userId: string, extras: Omit<TestIdentity, "userId"> = {}): R
 
 /** Uma administradora, so valida numa sessao. */
 export const asAdmin = (userId: string): Record<string, string> => as(userId, { admin: true });
+
+/**
+ * Troca o `as(...)` dos cabecalhos pelo cracha assinado do pedido, para quem fala com a API sem o auth de teste no meio: o corpo
+ * maior que o limite faz a API responder e fechar antes de ler tudo, e um proxy de mentira no caminho esconderia essa resposta.
+ */
+export function badgeHeaders(headers: Record<string, string>, request: { method: string; url: string }): Record<string, string> {
+  const { [IDENTITY_HEADER]: description, ...rest } = headers;
+  const identity = parseIdentity(description);
+  return identity ? { ...rest, [BADGE_HEADER]: badgeFor(identity, request) } : rest;
+}
 
 type Inject = FastifyInstance["inject"];
 
@@ -129,7 +149,8 @@ export async function startBadgeProxy(target: string): Promise<{ url: string; cl
   const headersFor = (request: IncomingMessage): Record<string, string | string[] | undefined> => {
     const { [IDENTITY_HEADER]: description, ...headers } = request.headers;
     const result: Record<string, string | string[] | undefined> = { ...headers, host: upstream.host };
-    if (description) result[BADGE_HEADER] = badgeFor(JSON.parse(String(description)) as TestIdentity, { method: request.method ?? "GET", url: request.url ?? "/" });
+    const identity = parseIdentity(description);
+    if (identity) result[BADGE_HEADER] = badgeFor(identity, { method: request.method ?? "GET", url: request.url ?? "/" });
     return result;
   };
   const server = createServer((request, response) => {
@@ -137,8 +158,13 @@ export async function startBadgeProxy(target: string): Promise<{ url: string; cl
       response.writeHead(answer.statusCode ?? 502, answer.headers);
       answer.pipe(response);
     });
-    forwarded.on("error", () => response.destroy());
+    // O API pode responder e fechar antes de ler o corpo todo (corpo grande demais): so derruba a resposta se ela nem comecou.
+    forwarded.on("error", () => {
+      if (!response.headersSent) response.destroy();
+    });
     response.on("close", () => forwarded.destroy());
+    // Resposta dada, o que sobrou do corpo e descartado: sem isso o servidor reinicia a conexao e o cliente nao le a resposta.
+    response.on("finish", () => request.resume());
     request.pipe(forwarded);
   });
   server.on("upgrade", (request, socket, head) => {

@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
 import { API_HTTP_OPERATIONS, operationKey } from "./api-http-operations";
-import { as, asAdmin } from "../../testing/auth-badges";
+import { as, asAdmin, badgeHeaders } from "../../testing/auth-badges";
 
 /**
  * A linha de base do comportamento HTTP da API, rodando contra o servidor
@@ -47,7 +47,9 @@ async function call(method: string, path: string, options: RequestOptions = {}):
   const headers: Record<string, string> = { ...options.headers };
   const body = options.raw ?? (options.body === undefined ? undefined : JSON.stringify(options.body));
   if (body !== undefined) headers["content-type"] ??= "application/json";
-  const response = await fetch(`${app.url}${path}`, { method, headers, body });
+  // O corpo acima do limite: a API responde e fecha sem ler tudo, entao ele vai direto a ela, com o cracha ja assinado.
+  const big = body !== undefined && body.length > 3 * 1024 * 1024;
+  const response = await fetch(`${big ? app.apiUrl : app.url}${path}`, { method, headers: big ? badgeHeaders(headers, { method, url: path }) : headers, body });
   const text = await response.text();
   let json: unknown;
   try {
@@ -266,7 +268,7 @@ describe("compatibilidade HTTP", () => {
     expect(slash.status).toBe(200);
     expect(slash.json).toEqual(plain.json);
 
-    const openapiSlash = await call("GET", "/openapi.json/");
+    const openapiSlash = await call("GET", "/openapi.json/", { headers: sessionHeaders(user) });
     expect(openapiSlash.status).toBe(200);
   });
 

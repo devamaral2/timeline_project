@@ -188,7 +188,7 @@ describe("POST /api/tasks/workout", () => {
     const user = newUser();
     const route = [[0, 0], [0.001, 0.001]];
     const saved = (await save(user, { ...walk, route })).json as Saved;
-    const visitor = { ...as(user), "x-auth-access": "shared" };
+    const visitor = as(user, { credential: "share-link" });
     const dataSeenBy = async (headers: Record<string, string>) => {
       type Seen = { id: string; data: { route?: unknown }; artifacts: { artifact: { data: { route?: unknown } } }[] };
       const one = (await call("GET", `/api/artifacts/${saved.artifactId}`, { headers })).json as Seen;

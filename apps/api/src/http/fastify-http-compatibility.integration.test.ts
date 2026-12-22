@@ -124,7 +124,8 @@ describe("servidor Fastify", () => {
     const preflight = await call("OPTIONS", "/api/tasks", {
       headers: { origin: ORIGIN, "access-control-request-method": "GET" },
     });
-    expect(preflight.status).toBe(404);
+    // O preflight nao traz o cracha do auth: a API o recusa como qualquer pedido que nao passou por ele.
+    expect(preflight.status).toBe(401);
     expect(preflight.headers.get("access-control-allow-origin")).toBeNull();
     expect(preflight.headers.get("access-control-allow-headers")).toBeNull();
 

@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { TRANSCRIPTION_FORMAT_RUN_KIND, TRANSCRIPTION_RUN_KIND } from "../api-core/transcription/transcription-runs";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
-import { as } from "../testing/auth-badges";
+import { as, badgeHeaders } from "../testing/auth-badges";
 
 /**
  * A Leitura diaria e o servico local de transcricao pelo Fastify, na mesma
@@ -47,7 +47,9 @@ async function call(
   const headers: Record<string, string> = { ...options.headers };
   const body = options.raw ?? (options.body === undefined ? undefined : JSON.stringify(options.body));
   if (body !== undefined) headers["content-type"] ??= "application/json";
-  const response = await fetch(`${app.url}${path}`, { method, headers, body });
+  // O corpo acima do limite: a API responde e fecha sem ler tudo, entao ele vai direto a ela, com o cracha ja assinado.
+  const big = body !== undefined && body.length > 3 * 1024 * 1024;
+  const response = await fetch(`${big ? app.apiUrl : app.url}${path}`, { method, headers: big ? badgeHeaders(headers, { method, url: path }) : headers, body });
   const text = await response.text();
   let json: unknown;
   try {
