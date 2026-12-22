@@ -6,7 +6,7 @@ import { getFreeUsageRoute } from "./free-usage.route";
 import { as, asAdmin, registerApiRoutes } from "../../testing/auth-badges";
 
 const session = as("ana");
-const sources: FreeOfferSources = { settings: { model: "m", limit: 5 }, used: async () => 2, published: async () => undefined };
+const sources: FreeOfferSources = { settings: async () => ({ model: "m", limit: 5 }), used: async () => 2, published: async () => undefined };
 
 function setup(over: Partial<FreeOfferSources> = {}) {
   const app = createFastifyInstance();
@@ -32,7 +32,7 @@ test("o administrador, que o auth diz em sessao, nao tem limite; o papel de admi
 });
 
 test("sem o uso gratis neste ambiente a resposta e off", async () => {
-  const app = setup({ settings: undefined });
+  const app = setup({ settings: async () => undefined });
   const response = await app.inject({ method: "GET", url: "/api/ai/free-usage", headers: session });
   expect(JSON.parse(response.body)).toEqual({ status: "off" });
   await app.close();

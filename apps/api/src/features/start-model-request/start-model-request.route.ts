@@ -1,3 +1,4 @@
+import type { FreeOfferReader } from "../../api-core/requests/free-offer";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { chatSelectionProblem, type PublishedProviders } from "../../api-core/requests/model-catalog";
 import { modelOwnerFor, ownerOnly } from "../../api-core/requests/model-owner";
@@ -21,7 +22,7 @@ export const startModelRequestOperation = {
  * `model` no `agents.db`. No Claude Code (ADR 0037), quem nao e o dono da maquina recebe 403 antes de qualquer consulta, que
  * abriria o `claude`.
  */
-export function startModelRequestRoute(chat: Pick<StartChatRequests, "startModel">, catalog: () => Promise<PublishedProviders | undefined>): ApiRoute {
+export function startModelRequestRoute(chat: Pick<StartChatRequests, "startModel">, catalog: () => Promise<PublishedProviders | undefined>, freeOffer: FreeOfferReader): ApiRoute {
   return {
     ...startModelRequestOperation,
     handler: async ({ body, actor }) => {
@@ -32,7 +33,7 @@ export function startModelRequestRoute(chat: Pick<StartChatRequests, "startModel
       // So do dono, e sem dono (sem chave, chave recusada, auth fora do ar) ninguem passa: o provedor nao esta ligado.
       if (ownerOnly(parsed.data.model) && owner === undefined) throw new InvalidInputError(`O provedor ${parsed.data.model.provider} não está ligado neste ambiente.`);
       if (owner !== undefined && actor.userId !== owner) throw new ForbiddenError();
-      const problem = await chatSelectionProblem(parsed.data.model, await catalog(), undefined, undefined, { admin: actor.admin === true });
+      const problem = await chatSelectionProblem(parsed.data.model, await catalog(), undefined, undefined, { admin: actor.admin === true, free: await freeOffer() });
       if (problem) throw new HttpError(problem.status ?? 400, problem.message, problem.code ? { code: problem.code } : undefined);
       return chat.startModel(parsed.data, actor, owner);
     },

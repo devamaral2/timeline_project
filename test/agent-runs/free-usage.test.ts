@@ -34,7 +34,7 @@ beforeAll(async () => {
   restoreFetch = () => {
     globalThis.fetch = mocked;
   };
-  seam = await startApiWorkerSeam({ apiEnv: { VAULT_PUBLIC_KEY: pair.publicKey, FREE_MODEL: AGENT_MODEL, FREE_REQUEST_LIMIT: "1" } });
+  seam = await startApiWorkerSeam({ apiEnv: { VAULT_PUBLIC_KEY: pair.publicKey } });
 }, 120_000);
 afterEach(async () => {
   await seam.stopWorkers();
@@ -47,7 +47,7 @@ afterAll(async () => {
 });
 
 it("a conta nova sem chave conversa com o modelo e a chave do app, e no limite a criacao e recusada", async () => {
-  await seam.startWorker({ http: true, vaultKeyring: keyring, freeUsage: { apiKey: APP_KEY } });
+  await seam.startWorker({ http: true, vaultKeyring: keyring, freeUsage: { apiKey: APP_KEY, settings: { model: AGENT_MODEL, limit: 1 } } });
   vi.stubEnv("OPENROUTER_API_KEY", AMBIENT);
 
   const created = await seam.call<{ requestId: string }>(USER, "POST", "/api/requests", { userId: USER, text: "oi sem roteiro", clientMessageId: "m1" });
@@ -69,7 +69,7 @@ it("a conta nova sem chave conversa com o modelo e a chave do app, e no limite a
 
 it("a voz conta no uso gratis como qualquer mensagem: com saldo sai com a chave do app, e no limite e recusada sem gastar (#491)", async () => {
   const user = "free-usage-voice";
-  await seam.startWorker({ http: true, vaultKeyring: keyring, freeUsage: { apiKey: APP_KEY } });
+  await seam.startWorker({ http: true, vaultKeyring: keyring, freeUsage: { apiKey: APP_KEY, settings: { model: AGENT_MODEL, limit: 1 } } });
   sent.length = 0;
   const speak = <T>(clientMessageId: string) => seam.call<T>(user, "POST", "/api/requests/voice", { userId: user, transcript: "voz-http-tarefa 1: comecei a estudar", clientMessageId });
 
@@ -86,4 +86,23 @@ it("a voz conta no uso gratis como qualquer mensagem: com saldo sai com a chave 
   expect(refused.status).toBe(403);
   expect(refused.json).toMatchObject({ code: FREE_LIMIT_REACHED_CODE });
   expect(sent.length).toBe(calls);
+}, 60_000);
+
+it("a API so sabe da oferta pelo que o worker grava: um worker reiniciado com outro limite, ou sem oferta, vale sem reiniciar a API (ADR 0071)", async () => {
+  const user = "free-usage-oferta";
+  const usage = async () => (await seam.call<{ status: string; limit?: number }>(user, "GET", "/api/ai/free-usage")).json;
+  const start = (settings?: { model: string; limit: number }) =>
+    seam.startWorker({ http: true, vaultKeyring: keyring, freeUsage: { apiKey: APP_KEY, ...(settings ? { settings } : {}) } });
+  await seam.stopWorkers();
+
+  await start({ model: AGENT_MODEL, limit: 3 });
+  expect(await usage()).toMatchObject({ status: "limited", limit: 3 });
+  await seam.stopWorkers();
+
+  await start({ model: AGENT_MODEL, limit: 8 });
+  expect(await usage()).toMatchObject({ status: "limited", limit: 8 });
+  await seam.stopWorkers();
+
+  await start();
+  expect(await usage()).toEqual({ status: "off" });
 }, 60_000);

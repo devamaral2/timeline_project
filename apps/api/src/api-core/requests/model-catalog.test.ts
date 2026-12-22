@@ -5,6 +5,8 @@ import type { ClaudeCodeStatus } from "@repo/claude-code";
 import { CatalogModelLists, chatSelectionProblem, claudeCodeSelectionProblem, editSelectionProblem, modelOptions, type PersonProviders, type PublishedProviders } from "./model-catalog";
 
 const env = (values: Record<string, string>) => getServerEnv(values);
+/** A oferta do uso gratis, como o worker a gravou no agents.db (ADR 0071): a API nao a le de variavel. */
+const OFFER = { model: "~deepseek/deepseek-flash-latest", limit: 10 };
 
 const ROUTER_MODELS = {
   data: [
@@ -74,15 +76,15 @@ describe("as opcoes do modo modelo", () => {
   test("na edicao pelo agente vale a regra do chat, tambem o uso gratis (#491: a edicao conta um pedido)", async () => {
     const lists = routerLists(ok).lists;
     const choice = { provider: "openai", model: "gpt-6.2-sol", effort: "high" } as const;
-    const free = env({ FREE_MODEL: "~deepseek/deepseek-flash-latest", FREE_REQUEST_LIMIT: "10" });
+    const free = { free: OFFER };
     const freeChoice = { ...choice, provider: "free", model: "~deepseek/deepseek-flash-latest" };
-    expect(await editSelectionProblem(choice, CATALOG, env({}), lists)).toBeUndefined();
-    expect(await editSelectionProblem({ ...choice, model: "gpt-1" }, CATALOG, env({}), lists)).toMatchObject({ code: "model_retired" });
-    expect(await editSelectionProblem(freeChoice, CATALOG, free, lists)).toBeUndefined();
+    expect(await editSelectionProblem(choice, CATALOG, env({}), lists, {})).toBeUndefined();
+    expect(await editSelectionProblem({ ...choice, model: "gpt-1" }, CATALOG, env({}), lists, {})).toMatchObject({ code: "model_retired" });
+    expect(await editSelectionProblem(freeChoice, CATALOG, env({}), lists, free)).toBeUndefined();
     // Outro modelo do app e so do administrador, como no chat.
-    expect(await editSelectionProblem({ ...freeChoice, model: "x-ai/grok-4.7" }, CATALOG, free, lists)).toMatchObject({ status: 403, code: "admin_only_model" });
+    expect(await editSelectionProblem({ ...freeChoice, model: "x-ai/grok-4.7" }, CATALOG, env({}), lists, free)).toMatchObject({ status: 403, code: "admin_only_model" });
     // Sem o uso gratis neste ambiente, a escolha dele nao vale.
-    expect(await editSelectionProblem(freeChoice, CATALOG, env({}), lists)).toMatchObject({ code: "model_retired" });
+    expect(await editSelectionProblem(freeChoice, CATALOG, env({}), lists, {})).toMatchObject({ code: "model_retired" });
   });
 });
 
@@ -166,31 +168,36 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
 
 describe("o modelo do app que nao e o gratis (#492)", () => {
   const lists = routerLists(ok).lists;
-  const free = env({ FREE_MODEL: "~deepseek/deepseek-flash-latest", FREE_REQUEST_LIMIT: "3" });
+  const free = { free: { model: "~deepseek/deepseek-flash-latest", limit: 3 } };
   const router: PublishedProviders = [{ id: "openrouter", name: "OpenRouter", models: [{ id: "~deepseek/deepseek-flash-latest", name: "DeepSeek" }, { id: "x-ai/grok-4.7", name: "Grok" }] }];
   const choice = (model: string) => ({ provider: "free", model, effort: "high" }) as const;
 
   test("o modelo gratis vale para todos", async () => {
-    expect(await chatSelectionProblem(choice("~deepseek/deepseek-flash-latest"), router, free, lists)).toBeUndefined();
-    expect(await chatSelectionProblem(choice("~deepseek/deepseek-flash-latest"), router, free, lists, { admin: true })).toBeUndefined();
+    expect(await chatSelectionProblem(choice("~deepseek/deepseek-flash-latest"), router, env({}), lists, free)).toBeUndefined();
+    expect(await chatSelectionProblem(choice("~deepseek/deepseek-flash-latest"), router, env({}), lists, { ...free, admin: true })).toBeUndefined();
   });
 
   test("a pessoa comum que pede outro modelo do OpenRouter e recusada com 403, mesmo um que existe", async () => {
-    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), router, free, lists)).toMatchObject({ status: 403, code: "admin_only_model" });
-    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), router, free, lists, { admin: false })).toMatchObject({ status: 403, code: "admin_only_model" });
+    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), router, env({}), lists, free)).toMatchObject({ status: 403, code: "admin_only_model" });
+    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), router, env({}), lists, { ...free, admin: false })).toMatchObject({ status: 403, code: "admin_only_model" });
   });
 
   test("o administrador escolhe qualquer modelo que o OpenRouter lista", async () => {
-    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), router, free, lists, { admin: true })).toBeUndefined();
+    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), router, env({}), lists, { ...free, admin: true })).toBeUndefined();
   });
 
   test("o administrador nao escolhe um modelo que o OpenRouter nao lista, nem sem o catalogo publicado", async () => {
-    expect(await chatSelectionProblem(choice("x/inventado"), router, free, lists, { admin: true })).toMatchObject({ code: "model_retired" });
-    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), undefined, free, lists, { admin: true })).toMatchObject({ code: "model_retired" });
+    expect(await chatSelectionProblem(choice("x/inventado"), router, env({}), lists, { ...free, admin: true })).toMatchObject({ code: "model_retired" });
+    expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), undefined, env({}), lists, { ...free, admin: true })).toMatchObject({ code: "model_retired" });
   });
 
   test("sem o uso gratis neste ambiente nao ha chave do app, nem para o administrador", async () => {
     expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), router, env({}), lists, { admin: true })).toMatchObject({ code: "model_retired" });
+  });
+
+  test("o ambiente da API nao liga o uso gratis: so a oferta que o worker gravou conta (ADR 0071)", async () => {
+    const withVariables = env({ FREE_MODEL: OFFER.model, FREE_REQUEST_LIMIT: "10" });
+    expect(await chatSelectionProblem(choice(OFFER.model), router, withVariables, lists)).toMatchObject({ code: "model_retired" });
   });
 });
 

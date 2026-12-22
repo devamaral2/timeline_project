@@ -1,6 +1,6 @@
 import type { FreeUsageDto, ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
 import {
-  ADMIN_ONLY_MODEL_CODE, ADMIN_ONLY_MODEL_MESSAGE, CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_MODEL_PROVIDER, FREE_PROVIDER, freeUsageSettings, MODEL_EFFORTS, MODEL_RETIRED_CODE,
+  ADMIN_ONLY_MODEL_CODE, ADMIN_ONLY_MODEL_MESSAGE, CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_MODEL_PROVIDER, FREE_PROVIDER, type FreeUsageSettings, MODEL_EFFORTS, MODEL_RETIRED_CODE,
   type ModelStateSources, readModelState, type CatalogHttp,
 } from "@repo/agents/catalog";
 import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
@@ -142,19 +142,19 @@ export interface SelectionProblem {
 /**
  * Por que a escolha de uma mensagem do chat nao vale; `undefined` quando vale. Do catalogo, so se confere que o modelo
  * existe: sem a chave da pessoa a execucao falha com o erro proprio, que a tela transforma em atalho. Antes de o worker
- * publicar o catalogo, quem decide e ele. `admin`: a pessoa e administradora, como o auth disse neste pedido (#492).
+ * publicar o catalogo, quem decide e ele. `admin`: a pessoa e administradora, como o auth disse neste pedido (#492). `free`: a
+ * oferta do uso gratis que o worker gravou no `agents.db` (ADR 0071); `undefined`, nao ha uso gratis.
  */
 export async function chatSelectionProblem(
   selection: ModelSelection,
   published: PublishedProviders | undefined,
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
-  { admin = false }: { admin?: boolean } = {},
+  { admin = false, free }: { admin?: boolean; free?: FreeUsageSettings | undefined } = {},
 ): Promise<SelectionProblem | undefined> {
   // A escolha do uso gratis (spec #436) vale quando ele esta ligado neste ambiente, e so para o modelo dele; outro modelo do
   // OpenRouter com a chave do app e so do administrador, e so um que o provedor lista (#492).
   if (selection.provider === FREE_PROVIDER) {
-    const free = freeUsageSettings(env).settings;
     if (!free) return { code: MODEL_RETIRED_CODE, message: "Este modelo grátis não está disponível." };
     if (free.model === selection.model) return undefined;
     if (!admin) return { status: 403, code: ADMIN_ONLY_MODEL_CODE, message: ADMIN_ONLY_MODEL_MESSAGE };
@@ -185,7 +185,7 @@ export async function editSelectionProblem(
   published: PublishedProviders | undefined,
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
-  options: { admin?: boolean } = {},
+  options: { admin?: boolean; free?: FreeUsageSettings | undefined } = {},
 ): Promise<SelectionProblem | undefined> {
   return chatSelectionProblem(selection, published, env, lists, options);
 }
