@@ -11,7 +11,7 @@ import { claudeCommandsSchema, modelOptionsSchema, requestSchema } from "../../.
 import { answerChoices, choiceLabel, remarkAnswer, shortUrl } from "../../../apps/web/src/lib/agent-chat/answer-format";
 import { parseChatCommand } from "../../../apps/web/src/lib/agent-chat/chat-mode-command";
 import {
-  type StoredModelSelection, modelFooter, modelName, providerOffText, resolveSelection, withEffort, withModel, withProvider,
+  type StoredModelSelection, defaultSelectionState, modelFooter, modelName, providerOffText, resolveSelection, withEffort, withModel, withProvider,
 } from "../../../apps/web/src/lib/agent-chat/model-selection";
 import { agentChatStepsOf } from "../../../apps/web/src/lib/agent-chat/agent-chat-steps";
 import { pendingStepLabel } from "../../../apps/web/src/lib/agent-chat/pending-step";
@@ -161,6 +161,25 @@ const modelOptions = modelOptionsSchema.parse({
   default: MODEL_SELECTION,
 });
 
+// O padrão gravado da pessoa não dá para usar (a chave do OpenRouter foi apagada): o servidor devolve o primeiro provedor ligado
+// como `default` e o dela em `unavailableDefault`, e o app usa o dela, sem trocar de provedor em silêncio (spec #434).
+const UNAVAILABLE_DEFAULT = { provider: "openrouter", model: "google/gemini-4-neon", effort: "high" } as const;
+const modelOptionsUnavailableDefault = modelOptionsSchema.parse({
+  providers: [modelOptions.providers[0]],
+  efforts: ["low", "medium", "high", "max"],
+  default: MODEL_SELECTION,
+  unavailableDefault: UNAVAILABLE_DEFAULT,
+});
+// O catálogo de provedores é o do servidor: um provedor que o app não nomeia (a chave do Groq) chega como qualquer outro.
+const modelOptionsExtraProvider = modelOptionsSchema.parse({
+  ...modelOptions,
+  providers: [
+    ...modelOptions.providers,
+    { id: "groq", name: "Groq", models: [{ id: "llama-5-70b", name: "Llama 5 70B" }], defaultModel: "llama-5-70b" },
+  ],
+  default: { provider: "groq", model: "llama-5-70b", effort: "low" },
+});
+
 // O Claude Code da assinatura (ADR 0037): o provedor que so existe em desenvolvimento, com os modelos que o `claude` anuncia.
 const CLAUDE_CODE_SELECTION = { provider: "claude_code", model: "default", effort: "medium" } as const;
 const modelOptionsWithClaude = modelOptionsSchema.parse({
@@ -170,6 +189,9 @@ const modelOptionsWithClaude = modelOptionsSchema.parse({
     { id: "claude_code", name: "Claude (assinatura)", models: [{ id: "default", name: "Padrão do Claude Code" }, { id: "haiku", name: "Haiku" }], defaultModel: "default" },
   ],
 });
+// O padrão da pessoa é a assinatura (`default`) ou o Haiku dela: o seletor abre nela, sem nada guardado no aparelho.
+const modelOptionsClaudeDefault = modelOptionsSchema.parse({ ...modelOptionsWithClaude, default: CLAUDE_CODE_SELECTION });
+const modelOptionsClaudeHaiku = modelOptionsSchema.parse({ ...modelOptionsWithClaude, default: { provider: "claude_code", model: "haiku", effort: "low" } });
 const claudeAccepted = request({ id: FIRST, route: "model", status: "running", title: "/context", text: "/context", model: CLAUDE_CODE_SELECTION, trace: modelTrace("running") });
 const claudeDone = request({ ...claudeAccepted, status: "completed", message: "Contexto: 12% usado.", trace: modelTrace("done") });
 // `GET /api/requests/model/claude-code/commands`: nativos e de plugins; `tarefa` tem o nome de um comando do app.
@@ -314,7 +336,7 @@ const WINDOW_CASES = [
 const DURATIONS = [0, 1, 849.6, 850, 999, 1000, 1234, 1250, 9950, 59_999, 60_000, 65_000, 125_400, 3_600_000];
 
 const FAILURE_CODES: ChatFailureCode[] = [
-  "invalid_input", "forbidden", "limit_reached", "prompt_injection", "conflict", "unavailable", "cancelled", "internal", "connection_lost", "connection_failed", "session_expired",
+  "invalid_input", "forbidden", "limit_reached", "prompt_injection", "model_key_missing", "model_key_refused", "model_retired", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "conflict", "unavailable", "cancelled", "internal", "connection_lost", "connection_failed", "session_expired",
 ];
 
 function polish(text: string, nextIsList: boolean) {
@@ -390,6 +412,10 @@ export function chatFixtures(): Record<string, unknown> {
     "chat-model-done": modelDone,
     "chat-model-options": modelOptions,
     "chat-model-options-claude": modelOptionsWithClaude,
+    "chat-model-options-claude-default": modelOptionsClaudeDefault,
+    "chat-model-options-claude-haiku": modelOptionsClaudeHaiku,
+    "chat-model-options-unavailable-default": modelOptionsUnavailableDefault,
+    "chat-model-options-extra-provider": modelOptionsExtraProvider,
     "chat-claude-accepted": claudeAccepted,
     "chat-claude-done": claudeDone,
     "chat-claude-commands": claudeCommands,
@@ -436,7 +462,13 @@ export function chatFixtures(): Record<string, unknown> {
         { args: [modelOptions, { provider: "anthropic", model: "desconhecido" }], result: modelName(modelOptions, { provider: "anthropic", model: "desconhecido" }) },
         { args: [null, MODEL_SELECTION], result: modelName(null, MODEL_SELECTION) },
       ],
-      providerOffText: (["anthropic", "openai", "openrouter", "claude_code"] as const).map((provider) => ({ args: [provider], result: providerOffText(provider) })),
+      // O app usa o padrao da pessoa (`unavailableDefault`) quando o servidor o manda, como `getModelOptions` do web.
+      effectiveDefault: [modelOptions, modelOptionsUnavailableDefault, modelOptionsExtraProvider].map((options) => ({ args: [options], result: options.unavailableDefault ?? options.default })),
+      defaultSelectionState: [modelOptions, modelOptionsUnavailableDefault, modelOptionsExtraProvider].map((options) => {
+        const effective = options.unavailableDefault ? { ...options, default: options.unavailableDefault } : options;
+        return { args: [effective], result: defaultSelectionState(effective) };
+      }),
+      providerOffText: (["anthropic", "openai", "openrouter", "claude_code", "groq"] as const).map((provider) => ({ args: [provider], result: providerOffText(provider) })),
       // Os comandos do Claude Code sao os de `chat-claude-commands`; o resultado e o nome de cada um, na ordem.
       parseClaudeCommand: CLAUDE_COMMAND_INPUTS.map((input) => ({ args: [input], result: parseClaudeCommand(input, claudeCommands.commands).map((command) => command.name) })),
       isWholeClaudeCommand: claudeCommands.commands.flatMap((command) =>

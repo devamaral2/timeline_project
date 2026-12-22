@@ -1,0 +1,45 @@
+{
+  "providers": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "models": [
+        {
+          "id": "claude-sonnet-5-5",
+          "name": "Sonnet 5.5"
+        }
+      ],
+      "defaultModel": "claude-sonnet-5-5"
+    },
+    {
+      "id": "free",
+      "name": "Grátis",
+      "models": [
+        {
+          "id": "~deepseek/deepseek-flash-latest",
+          "name": "Modelo grátis"
+        },
+        {
+          "id": "google/gemini-4-neon",
+          "name": "Gemini 4 Neon"
+        }
+      ],
+      "defaultModel": "~deepseek/deepseek-flash-latest"
+    }
+  ],
+  "efforts": [
+    "low",
+    "medium",
+    "high",
+    "max"
+  ],
+  "default": {
+    "provider": "anthropic",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "free": {
+    "status": "unlimited",
+    "model": "~deepseek/deepseek-flash-latest"
+  }
+}

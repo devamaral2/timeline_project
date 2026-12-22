@@ -44,8 +44,10 @@ import app.braid.mobile.domain.agentrun.runDuration
 import app.braid.mobile.domain.agentrun.turns
 import app.braid.mobile.domain.artifact.whenLabel
 import app.braid.mobile.domain.request.agentRunErrorText
+import app.braid.mobile.domain.request.agentRunModelError
 import app.braid.mobile.domain.thread.threadTitle
 import app.braid.mobile.ui.agentruns.taskStatus
+import app.braid.mobile.ui.chat.ModelSettingsLink
 import app.braid.mobile.ui.computer.ComputerNotice
 import app.braid.mobile.ui.computer.ScreenShortcut
 import app.braid.mobile.ui.taskdetail.DetailTopBar
@@ -65,6 +67,8 @@ fun ThreadConversationPage(
     onBack: () -> Unit,
     onOpenConversation: (conversationId: String, runId: String?, focus: Boolean) -> Unit,
     onOpenComputer: () -> Unit,
+    /** O atalho do erro do modelo ou do uso grátis de uma execução que falhou: a tela de Provedores. */
+    onOpenProviders: () -> Unit = {},
     viewModel: ThreadConversationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -82,6 +86,7 @@ fun ThreadConversationPage(
         onRefresh = viewModel::pull,
         onShowEarlier = viewModel::showEarlier,
         onOpenComputer = onOpenComputer,
+        onOpenProviders = onOpenProviders,
     )
 }
 
@@ -93,6 +98,7 @@ internal fun ThreadConversationScreen(
     onRefresh: () -> Unit,
     onShowEarlier: () -> Unit,
     onOpenComputer: () -> Unit = {},
+    onOpenProviders: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -122,7 +128,7 @@ internal fun ThreadConversationScreen(
                     }
                 }
             } else {
-                Conversation(content, onShowEarlier, onOpenComputer)
+                Conversation(content, onShowEarlier, onOpenComputer, onOpenProviders)
             }
         }
     }
@@ -133,6 +139,7 @@ private fun Conversation(
     content: ThreadConversationUiState.Content,
     onShowEarlier: () -> Unit,
     onOpenComputer: () -> Unit,
+    onOpenProviders: () -> Unit,
 ) {
     val listState = rememberLazyListState()
     val notices = if (content.notice != null) 1 else 0
@@ -159,7 +166,7 @@ private fun Conversation(
         if (content.hasEarlier) {
             item(key = "earlier") { BraidPill(text = "Mostrar anteriores", onClick = onShowEarlier) }
         }
-        items(content.blocks, key = { it.run.id }) { block -> Block(block, content.now, onOpenComputer) }
+        items(content.blocks, key = { it.run.id }) { block -> Block(block, content.now, onOpenComputer, onOpenProviders) }
     }
 }
 
@@ -192,6 +199,7 @@ private fun Block(
     block: ConversationBlock,
     now: Instant,
     onOpenComputer: () -> Unit,
+    onOpenProviders: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val run = block.run
@@ -229,7 +237,7 @@ private fun Block(
         when (val conversation = block.conversation) {
             RunConversationState.Loading -> RunLine(RUN_CONVERSATION_LOADING_TEXT)
             RunConversationState.Failed -> RunLine(RUN_CONVERSATION_FAILED_TEXT, alert = true)
-            is RunConversationState.Loaded -> Turns(block, conversation.conversation, onOpenComputer)
+            is RunConversationState.Loaded -> Turns(block, conversation.conversation, onOpenComputer, onOpenProviders)
         }
     }
 }
@@ -239,6 +247,7 @@ private fun Turns(
     block: ConversationBlock,
     conversation: RunConversation,
     onOpenComputer: () -> Unit,
+    onOpenProviders: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val run = block.run
@@ -267,6 +276,8 @@ private fun Turns(
         if (conversation.screenShortcut(run.status.active)) ScreenShortcut(conversation.waitingScreen, onOpenComputer)
         if (run.status == app.braid.mobile.domain.agentrun.AgentRunStatus.Failed && !run.error.isNullOrEmpty()) {
             RunLine(agentRunErrorText(run.error), alert = true)
+            // O erro do modelo da pessoa ou do uso grátis (a tarefa agendada recusada): a pessoa resolve em Provedores.
+            if (agentRunModelError(run.error) != null) ModelSettingsLink(onOpenProviders)
         } else if (!run.status.active && turns.none { it.role == RunRole.Assistant }) {
             RunLine(RUN_CONVERSATION_EMPTY_TEXT)
         }

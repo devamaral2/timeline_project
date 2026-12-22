@@ -1,0 +1,35 @@
+{
+  "providers": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "models": [
+        {
+          "id": "claude-opus-5-5",
+          "name": "Opus 5.5"
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "name": "Sonnet 5.5"
+        }
+      ],
+      "defaultModel": "claude-sonnet-5-5"
+    }
+  ],
+  "efforts": [
+    "low",
+    "medium",
+    "high",
+    "max"
+  ],
+  "default": {
+    "provider": "anthropic",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "unavailableDefault": {
+    "provider": "openrouter",
+    "model": "google/gemini-4-neon",
+    "effort": "high"
+  }
+}

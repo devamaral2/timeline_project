@@ -14,6 +14,10 @@ const AIZA = join("AIza", "Sy9fK2mQ7vX4tL8pR3wZ6nB1cY5hJ0dS2aG");
 const SLACK = join("xo", "xb-", "4839201756-Kq8Lm2Np5Rs7");
 const STRIPE = join("sk", "_live_", "8hT3kL9mQ2wX5vB7nR4p");
 const JWT = join("ey", "JhbGciOiJIUzI1NiJ9", ".", "ey", "JzdWIiOiIxMjM0NTY3ODkwIn0", ".", "c2lnbmF0dXJlX2Zha2VfMTIzNDU2");
+// As credenciais do proprio produto (chave de acesso `bak_`, de dispositivo `bdk_`) e a do 1Password (`ops_`), sem o nome de campo.
+const BAK = join("ba", "k_", "Qm7ZkL2vX9pT4wR8nB3yH6cJ1dS5aG0eUfV7iO2xKq4");
+const BDK = join("bd", "k_", "T8wR3nB6yH1cQ7mZ2vK9pL4xJ5dS0aG2eUfV3iO7xKq");
+const OPS = join("op", "s_", "eyJzaWduSW5BZGRyZXNzIjoibXkuMXBhc3N3b3JkLmNvbSIsInVzZXJBdXRoIjp7Im1ldGhvZCI6IlNSUGctNDA5NiJ9");
 const BODY = "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7VJTUt9Us8cKj";
 const pem = (label: string, body = BODY) => join("-----BEGIN ", label, "-----\n", body, "\n-----END ", label, "-----");
 
@@ -39,6 +43,12 @@ export const SENSITIVE: readonly (readonly [string, SensitiveKind])[] = [
   [`webhook do slack: ${SLACK}`, "api_key"],
   [`stripe ${STRIPE}`, "api_key"],
   [`Authorization: Bearer ${JWT}`, "api_key"],
+  [`a chave que o app gerou foi ${BAK}, guarda`, "api_key"],
+  [`${BAK}`, "api_key"],
+  [`curl -H 'Authorization: ${BDK}' https://exemplo.invalid`, "api_key"],
+  [`devolve (${BDK}).`, "api_key"],
+  [`o 1Password me deu ${OPS}`, "api_key"],
+  [`url com ?k=%3D${BAK}`, "api_key"],
   [`curl -H "X-Api-Key: 8fA2kL9mQ7wX3vB6nR1p" https://exemplo.invalid`, "api_key"],
   ["MY_INTERNAL_API_KEY=a8f3k2m9q7w1", "api_key"],
   ["GITHUB_TOKEN=0f9a8b7c6d5e4f3a2b1c", "api_key"],
@@ -180,5 +190,13 @@ export const HARMLESS: readonly string[] = [
   "código de barras 7891234567895",
   "o timestamp 1766300000000 está certo?",
   "Reunião às 15h com 12 pessoas no dia 21/12/2026.",
+  // os prefixos das credenciais do produto, sem um valor
+  "o prefixo bak_ identifica a chave de acesso e o bdk_, a do dispositivo",
+  "a chave de acesso começa com bak_<sua_chave>",
+  "bak_curta",
+  "tabela users_bak_2024_01_15_pre_migration_snapshot_table_copy_full",
+  "scripts devops_pipeline_for_production_environment_setup_scripts_and_more",
+  "o prefixo ops_ vem do 1Password; o resto é longo",
+  "ops_dashboard",
   "o hash do commit é a53ff4953e1c2b7a9d0f8e6c4b2a19087f6e5d4c",
 ];

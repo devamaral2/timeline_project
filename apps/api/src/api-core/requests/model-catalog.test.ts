@@ -70,16 +70,18 @@ describe("as opcoes do modo modelo", () => {
     expect(await chatSelectionProblem({ ...choice, provider: "azure" }, CATALOG, env({}), lists)).toMatchObject({ code: "model_retired" });
   });
 
-  test("na edicao pelo agente vale a regra do chat, sem o uso gratis, que ainda nao chegou a ela", async () => {
+  test("na edicao pelo agente vale a regra do chat, tambem o uso gratis (#491: a edicao conta um pedido)", async () => {
     const lists = routerLists(ok).lists;
     const choice = { provider: "openai", model: "gpt-6.2-sol", effort: "high" } as const;
-    const free = env({ FREE_USAGE: "on" });
+    const free = env({ FREE_MODEL: "~deepseek/deepseek-flash-latest", FREE_REQUEST_LIMIT: "10" });
+    const freeChoice = { ...choice, provider: "free", model: "~deepseek/deepseek-flash-latest" };
     expect(await editSelectionProblem(choice, CATALOG, env({}), lists)).toBeUndefined();
     expect(await editSelectionProblem({ ...choice, model: "gpt-1" }, CATALOG, env({}), lists)).toMatchObject({ code: "model_retired" });
-    expect(await editSelectionProblem({ ...choice, provider: "free", model: "~deepseek/deepseek-flash-latest" }, CATALOG, free, lists)).toEqual({
-      code: "model_retired",
-      message: "O uso grátis ainda não vale para a edição pelo agente.",
-    });
+    expect(await editSelectionProblem(freeChoice, CATALOG, free, lists)).toBeUndefined();
+    // Outro modelo do app e so do administrador, como no chat.
+    expect(await editSelectionProblem({ ...freeChoice, model: "x-ai/grok-4.7" }, CATALOG, free, lists)).toMatchObject({ status: 403, code: "admin_only_model" });
+    // Sem o uso gratis neste ambiente, a escolha dele nao vale.
+    expect(await editSelectionProblem(freeChoice, CATALOG, env({}), lists)).toMatchObject({ code: "model_retired" });
   });
 });
 
@@ -180,4 +182,63 @@ describe("o modelo do app que nao e o gratis (#492)", () => {
   test("sem o uso gratis neste ambiente nao ha chave do app, nem para o administrador", async () => {
     expect(await chatSelectionProblem(choice("x-ai/grok-4.7"), router, env({}), lists, { admin: true })).toMatchObject({ code: "model_retired" });
   });
+});
+
+describe("o modelo gratis no seletor (#493)", () => {
+  const FREE_MODEL = "~deepseek/deepseek-flash-latest";
+  const limited = (used: number, limit = 10) => ({ status: "limited", model: FREE_MODEL, used, limit, remaining: limit - used }) as const;
+  const person: PersonProviders = { providers: connected("groq"), default: { provider: "groq", model: "openai/gpt-oss-120b", effort: "low" } };
+
+  test("quem nao tem chave nenhuma recebe o modelo gratis, que e o padrao dela, com o que resta", async () => {
+    const options = await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { usage: limited(3) });
+    expect(options?.providers).toEqual([
+      { id: "free", name: "Grátis", defaultModel: FREE_MODEL, models: [{ id: FREE_MODEL, name: "Modelo grátis" }] },
+    ]);
+    expect(options?.default).toEqual({ provider: "free", model: FREE_MODEL, effort: "medium" });
+    expect(options?.free).toEqual(limited(3));
+  });
+
+  test("com a chave salva, o padrao dela vale e o gratis segue no seletor enquanto sobrar saldo", async () => {
+    const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, { usage: limited(9) });
+    expect(options?.providers.map((provider) => provider.id)).toEqual(["groq", "free"]);
+    expect(options?.default).toEqual(person.default);
+    expect(options?.free).toMatchObject({ remaining: 1 });
+  });
+
+  test("sem saldo o gratis sai do seletor mas o saldo zero continua dito; sem chave o modo nao existe", async () => {
+    const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, { usage: limited(10) });
+    expect(options?.providers.map((provider) => provider.id)).toEqual(["groq"]);
+    expect(options?.free).toEqual(limited(10));
+    expect(await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { usage: limited(10) })).toBeUndefined();
+  });
+
+  test("sem o uso gratis neste ambiente nada muda", async () => {
+    const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, { usage: { status: "off" } });
+    expect(options?.providers.map((provider) => provider.id)).toEqual(["groq"]);
+    expect(options).not.toHaveProperty("free");
+    expect(await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { usage: { status: "off" } })).toBeUndefined();
+  });
+
+  test("o administrador nao tem limite e ve tambem os outros modelos do OpenRouter; o gratis vem primeiro", async () => {
+    const adminModels = [{ id: "x-ai/grok-4.7", name: "Grok 4.7" }, { id: FREE_MODEL, name: "duplicado" }];
+    const options = await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { usage: { status: "unlimited", model: FREE_MODEL }, adminModels });
+    expect(options?.providers[0]?.models).toEqual([{ id: FREE_MODEL, name: "Modelo grátis" }, { id: "x-ai/grok-4.7", name: "Grok 4.7" }]);
+    expect(options?.free).toEqual({ status: "unlimited", model: FREE_MODEL });
+  });
+
+  test("com o padrao da pessoa sem chave, o gratis nao o substitui: o padrao dela vai em unavailableDefault", async () => {
+    const broken: PersonProviders = { providers: [], default: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } };
+    const options = await modelOptions(broken, "ana", env({}), routerLists(ok).lists, { usage: limited(0) });
+    expect(options?.unavailableDefault).toEqual(broken.default);
+  });
+});
+
+test("os codigos do uso gratis do contrato sao os do @repo/agents", async () => {
+  const contracts = await import("@repo/contracts");
+  const agents = await import("@repo/agents/store");
+  const catalog = await import("@repo/agents/catalog");
+  expect(contracts.FREE_LIMIT_REACHED_CODE).toBe(agents.FREE_LIMIT_CODE);
+  expect(contracts.FREE_STEP_LIMIT_CODE).toBe(agents.FREE_STEP_LIMIT_CODE);
+  expect(contracts.FREE_UNAVAILABLE_CODE).toBe(agents.FREE_UNAVAILABLE_CODE);
+  expect(contracts.ADMIN_ONLY_MODEL_CODE).toBe(catalog.ADMIN_ONLY_MODEL_CODE);
 });

@@ -3,6 +3,7 @@ package app.braid.mobile.ui.documents
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.svgCircle
+import app.braid.mobile.core.designsystem.svgRect
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactVisualType
 
@@ -34,14 +35,29 @@ object DocumentIcons {
             SvgPart("M7.9 20A9 9 0 1 0 4 16.1L2 22Z"),
         )
 
-    /** O ícone do YouTube do lucide: a transcrição. */
-    val youtube =
+    /** A transcrição: a tela do vídeo com o botão de tocar. */
+    val transcript =
+        listOf(
+            SvgPart(svgRect(2.5f, 5.5f, 19f, 13f, 4f)),
+            SvgPart("M10 9.2v5.6l4.8-2.8z"),
+        )
+
+    /** A skill: a chave de boca. */
+    val skill =
         listOf(
             SvgPart(
-                "M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 " +
-                    "2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17",
+                "M14.5 3.5a5 5 0 0 0-4.7 6.7L3.6 16.4a2.2 2.2 0 0 0 3.1 3.1l6.2-6.2A5 5 0 0 0 19.8 8l-3 3-3.3-.5-.5-3.3 3-3" +
+                    "a5 5 0 0 0-1.5-.7z",
             ),
-            SvgPart("m10 15 5-3-5-3z"),
+        )
+
+    /** O agente: a cabeça do robô, com a antena e os olhos. */
+    val agent =
+        listOf(
+            SvgPart(svgRect(4f, 8f, 16f, 11.5f, 3f)),
+            SvgPart("M12 8V4.5"),
+            SvgPart("M9.2 13.5h.01"),
+            SvgPart("M14.8 13.5h.01"),
         )
 
     /** "Bússola": o roteador. */
@@ -71,21 +87,53 @@ object DocumentIcons {
     /** Esteira: a lona vista de lado e o painel. */
     val treadmill =
         listOf(
-            SvgPart("M5 16h13a2.5 2.5 0 0 1 0 5H5a2.5 2.5 0 0 1 0-5z"),
-            SvgPart("M16 16l3-12h-5"),
-            SvgPart("M6.5 18.5h.01"),
-            SvgPart("M16.5 18.5h.01"),
+            SvgPart("M4 17h14.5a2 2 0 0 1 0 4H4"),
+            SvgPart("M16 17l3-12.5h-4"),
         )
 
     /** Treino livre: o coração com o pulso. */
     val pulse =
         listOf(
-            SvgPart(
-                "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5" +
-                    "c0 2.3 1.5 4.05 3 5.5l7 7z",
-            ),
-            SvgPart("M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"),
+            SvgPart("M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.4C20 15.4 12 20 12 20z"),
+            SvgPart("M7.5 12.5h2.5l1.5-2.5 2 4 1.5-1.5h1.5"),
         )
+
+    /** Os tipos que o domínio ainda vai gravar, pelo código da API: o `OWN_ICONS` do web já os desenha. */
+    private val planned: Map<String, List<SvgPart>> =
+        mapOf(
+            // Imagem: a foto com o morro e o sol.
+            "image" to
+                listOf(
+                    SvgPart(svgRect(3f, 4.5f, 18f, 15f, 3f)),
+                    SvgPart("M3.5 17l5-5 4 4 2.5-2.5 5.5 5"),
+                    SvgPart(svgCircle(15.5f, 9f, 1.6f)),
+                ),
+            // Vídeo: a filmadora.
+            "video" to listOf(SvgPart(svgRect(3f, 6f, 12.5f, 12f, 2.5f)), SvgPart("M15.5 10.5 21 7.5v9l-5.5-3")),
+            // Áudio: a onda do som.
+            "audio" to
+                listOf(
+                    SvgPart("M4 10v4"),
+                    SvgPart("M8 6.5v11"),
+                    SvgPart("M12 3.5v17"),
+                    SvgPart("M16 6.5v11"),
+                    SvgPart("M20 10v4"),
+                ),
+            // PDF: a folha com o canto dobrado e duas linhas.
+            "pdf" to listOf(SvgPart("M6 3h8l5 5v13H6z"), SvgPart("M14 3v5h5"), SvgPart("M9 14.5h6"), SvgPart("M9 17.5h4")),
+            // Página salva: o globo.
+            "web_clip" to
+                listOf(
+                    SvgPart(svgCircle(12f, 12f, 9f)),
+                    SvgPart("M3 12h18"),
+                    SvgPart("M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"),
+                ),
+            // Código: os dois sinais.
+            "code" to listOf(SvgPart("m8.5 7-5 5 5 5"), SvgPart("m15.5 7 5 5-5 5")),
+        )
+
+    /** O desenho da cápsula, pelo código da API: o dos tipos previstos ou o do tipo que o app lê. */
+    fun capsuleGlyph(typeCode: String): List<SvgPart> = planned[typeCode] ?: glyph(ArtifactType.fromCode(typeCode))
 
     /**
      * O ícone do tipo na linha da lista: o do tipo de tarefa nas estruturadas, o do arquivo nas do Hermes, o próprio das
@@ -94,8 +142,8 @@ object DocumentIcons {
     fun glyph(type: ArtifactType): List<SvgPart> =
         when (val visual = artifactVisualType(type)) {
             "meal", "training", "sleep" -> BraidIcons.taskKind(visual)
-            "skill" -> BraidIcons.taskKind("build_request")
-            "agent" -> BraidIcons.bot
+            "skill" -> skill
+            "agent" -> agent
             "router" -> compass
             "workout" -> movement
             "walking_running" -> route
@@ -104,7 +152,7 @@ object DocumentIcons {
             "news" -> newspaper
             "email_summary" -> letter
             "whatsapp_summary" -> chat
-            "youtube_transcript" -> youtube
+            "youtube_transcript" -> transcript
             else -> letterA
         }
 

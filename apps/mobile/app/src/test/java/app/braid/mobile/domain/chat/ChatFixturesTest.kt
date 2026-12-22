@@ -143,6 +143,13 @@ class ChatFixturesTest {
             val picked = ModelSelection(provider, json.getValue("model").jsonPrimitive.content, ModelEffort.Medium)
             assertEquals(case.toString(), case.resultString, modelName(optionsOrNull(case.args[0]), picked))
         }
+        for (case in cases("defaultSelectionState")) {
+            assertEquals(case.toString(), stored(case.result), defaultSelectionState(options(case.args[0])))
+        }
+        // O padrão da pessoa que o servidor não consegue usar agora (`unavailableDefault`) é o que o app mostra, como no web.
+        for (case in cases("effectiveDefault")) {
+            assertEquals(case.toString(), selection(case.result), options(case.args[0]).default)
+        }
         for (case in cases("providerOffText")) {
             assertEquals(case.toString(), case.resultString, providerOffText(requireNotNull(ModelProvider.fromCodeOrNull(case.string(0)))))
         }

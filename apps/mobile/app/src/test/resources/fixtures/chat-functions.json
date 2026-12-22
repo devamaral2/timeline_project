@@ -3042,6 +3042,351 @@
       "result": "claude-sonnet-5-5"
     }
   ],
+  "effectiveDefault": [
+    {
+      "args": [
+        {
+          "providers": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "claude-opus-5-5",
+                  "name": "Opus 5.5"
+                },
+                {
+                  "id": "claude-sonnet-5-5",
+                  "name": "Sonnet 5.5"
+                }
+              ],
+              "defaultModel": "claude-sonnet-5-5"
+            },
+            {
+              "id": "openrouter",
+              "name": "OpenRouter",
+              "models": [
+                {
+                  "id": "google/gemini-4-neon",
+                  "name": "Gemini 4 Neon"
+                },
+                {
+                  "id": "meta/llama-5",
+                  "name": "Llama 5"
+                }
+              ],
+              "defaultModel": "meta/llama-5"
+            }
+          ],
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "default": {
+            "provider": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "effort": "medium"
+          }
+        }
+      ],
+      "result": {
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "args": [
+        {
+          "providers": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "claude-opus-5-5",
+                  "name": "Opus 5.5"
+                },
+                {
+                  "id": "claude-sonnet-5-5",
+                  "name": "Sonnet 5.5"
+                }
+              ],
+              "defaultModel": "claude-sonnet-5-5"
+            }
+          ],
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "default": {
+            "provider": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "effort": "medium"
+          },
+          "unavailableDefault": {
+            "provider": "openrouter",
+            "model": "google/gemini-4-neon",
+            "effort": "high"
+          }
+        }
+      ],
+      "result": {
+        "provider": "openrouter",
+        "model": "google/gemini-4-neon",
+        "effort": "high"
+      }
+    },
+    {
+      "args": [
+        {
+          "providers": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "claude-opus-5-5",
+                  "name": "Opus 5.5"
+                },
+                {
+                  "id": "claude-sonnet-5-5",
+                  "name": "Sonnet 5.5"
+                }
+              ],
+              "defaultModel": "claude-sonnet-5-5"
+            },
+            {
+              "id": "openrouter",
+              "name": "OpenRouter",
+              "models": [
+                {
+                  "id": "google/gemini-4-neon",
+                  "name": "Gemini 4 Neon"
+                },
+                {
+                  "id": "meta/llama-5",
+                  "name": "Llama 5"
+                }
+              ],
+              "defaultModel": "meta/llama-5"
+            },
+            {
+              "id": "groq",
+              "name": "Groq",
+              "models": [
+                {
+                  "id": "llama-5-70b",
+                  "name": "Llama 5 70B"
+                }
+              ],
+              "defaultModel": "llama-5-70b"
+            }
+          ],
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "default": {
+            "provider": "groq",
+            "model": "llama-5-70b",
+            "effort": "low"
+          }
+        }
+      ],
+      "result": {
+        "provider": "groq",
+        "model": "llama-5-70b",
+        "effort": "low"
+      }
+    }
+  ],
+  "defaultSelectionState": [
+    {
+      "args": [
+        {
+          "providers": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "claude-opus-5-5",
+                  "name": "Opus 5.5"
+                },
+                {
+                  "id": "claude-sonnet-5-5",
+                  "name": "Sonnet 5.5"
+                }
+              ],
+              "defaultModel": "claude-sonnet-5-5"
+            },
+            {
+              "id": "openrouter",
+              "name": "OpenRouter",
+              "models": [
+                {
+                  "id": "google/gemini-4-neon",
+                  "name": "Gemini 4 Neon"
+                },
+                {
+                  "id": "meta/llama-5",
+                  "name": "Llama 5"
+                }
+              ],
+              "defaultModel": "meta/llama-5"
+            }
+          ],
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "default": {
+            "provider": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "effort": "medium"
+          }
+        }
+      ],
+      "result": {
+        "current": {
+          "provider": "anthropic",
+          "model": "claude-sonnet-5-5",
+          "effort": "medium"
+        },
+        "models": {
+          "anthropic": "claude-sonnet-5-5"
+        }
+      }
+    },
+    {
+      "args": [
+        {
+          "providers": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "claude-opus-5-5",
+                  "name": "Opus 5.5"
+                },
+                {
+                  "id": "claude-sonnet-5-5",
+                  "name": "Sonnet 5.5"
+                }
+              ],
+              "defaultModel": "claude-sonnet-5-5"
+            }
+          ],
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "default": {
+            "provider": "openrouter",
+            "model": "google/gemini-4-neon",
+            "effort": "high"
+          },
+          "unavailableDefault": {
+            "provider": "openrouter",
+            "model": "google/gemini-4-neon",
+            "effort": "high"
+          }
+        }
+      ],
+      "result": {
+        "current": {
+          "provider": "openrouter",
+          "model": "google/gemini-4-neon",
+          "effort": "high"
+        },
+        "models": {
+          "openrouter": "google/gemini-4-neon"
+        }
+      }
+    },
+    {
+      "args": [
+        {
+          "providers": [
+            {
+              "id": "anthropic",
+              "name": "Anthropic",
+              "models": [
+                {
+                  "id": "claude-opus-5-5",
+                  "name": "Opus 5.5"
+                },
+                {
+                  "id": "claude-sonnet-5-5",
+                  "name": "Sonnet 5.5"
+                }
+              ],
+              "defaultModel": "claude-sonnet-5-5"
+            },
+            {
+              "id": "openrouter",
+              "name": "OpenRouter",
+              "models": [
+                {
+                  "id": "google/gemini-4-neon",
+                  "name": "Gemini 4 Neon"
+                },
+                {
+                  "id": "meta/llama-5",
+                  "name": "Llama 5"
+                }
+              ],
+              "defaultModel": "meta/llama-5"
+            },
+            {
+              "id": "groq",
+              "name": "Groq",
+              "models": [
+                {
+                  "id": "llama-5-70b",
+                  "name": "Llama 5 70B"
+                }
+              ],
+              "defaultModel": "llama-5-70b"
+            }
+          ],
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "default": {
+            "provider": "groq",
+            "model": "llama-5-70b",
+            "effort": "low"
+          }
+        }
+      ],
+      "result": {
+        "current": {
+          "provider": "groq",
+          "model": "llama-5-70b",
+          "effort": "low"
+        },
+        "models": {
+          "groq": "llama-5-70b"
+        }
+      }
+    }
+  ],
   "providerOffText": [
     {
       "args": [
@@ -3066,6 +3411,12 @@
         "claude_code"
       ],
       "result": "O Claude Code da assinatura não está ligado neste ambiente."
+    },
+    {
+      "args": [
+        "groq"
+      ],
+      "result": "O provedor groq não está ligado neste ambiente."
     }
   ],
   "parseClaudeCommand": [
@@ -3725,6 +4076,48 @@
         "prompt_injection"
       ],
       "result": "Parei a execução: um conteúdo externo tentava dar ordens ao agente."
+    },
+    {
+      "args": [
+        "model_key_missing"
+      ],
+      "result": "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "model_key_refused"
+      ],
+      "result": "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "model_retired"
+      ],
+      "result": "Este modelo não está mais disponível. Escolha outro em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "free_limit_reached"
+      ],
+      "result": "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+    },
+    {
+      "args": [
+        "free_step_limit"
+      ],
+      "result": "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "free_unavailable"
+      ],
+      "result": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "admin_only_model"
+      ],
+      "result": "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Provedores."
     },
     {
       "args": [

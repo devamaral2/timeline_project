@@ -1,6 +1,7 @@
 import type { ProjectMarkCatalogDto } from "@repo/contracts";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { glyphFrame } from "@/lib/projects/glyph-frame";
 import { resetMarkCatalogStore } from "@/lib/projects/mark-catalog";
 import { MARK_CATALOG } from "@/test/mark-catalog-fixture";
 import { projectFixture } from "@/test/project-fixture";
@@ -69,8 +70,13 @@ test("the mark reserves its space while the catalog is on the way, then draws th
 
   await waitFor(() => expect(drawn()).toEqual(["M5 1h1"]));
   const svg = screen.getByRole("img").querySelector("svg");
-  expect(svg).toHaveAttribute("viewBox", "0 0 32 32");
-  expect(svg).toHaveAttribute("stroke-width", "2");
+  // O enquadramento é o do desenho (`glyph-frame.test.ts`), não a grade inteira do catálogo.
+  const frame = glyphFrame(["M5 1h1"], 16, 32);
+  expect(svg).toHaveAttribute("viewBox", `${frame.minX} ${frame.minY} ${frame.side} ${frame.side}`);
+  expect(svg).toHaveAttribute("stroke-width", `${frame.strokeWidth}`);
+  expect((svg as SVGSVGElement).style.strokeWidth).toBe(`${frame.strokeWidth}`);
+  expect((svg as SVGSVGElement).style.width).toBe("16px");
+  expect((svg as SVGSVGElement).style.height).toBe("16px");
   expect(net.mock.calls.map(([url]) => url)).toEqual(["/api/projects/mark-catalog"]);
 });
 

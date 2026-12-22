@@ -257,8 +257,11 @@ expect_api_port mcp FECHADA
 NODE_ADDRESSES=$(kubectl get nodes \
   -o jsonpath='{.items[*].status.addresses[?(@.type=="InternalIP")].address} {.items[*].status.addresses[?(@.type=="ExternalIP")].address}' 2>/dev/null \
   | tr ' ' '\n' | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}$' | sort -u | sed 's|$|/32, |' | tr -d '\n' || true)
+# Sem nenhum IPv4 a regra de saida liberaria o proprio no a todos os computadores: a release falha aqui, antes de o manifesto ser
+# escrito e aplicado, e os computadores ficam como estavam (a release nao vira a atual).
 if [[ -z "$NODE_ADDRESSES" ]]; then
-  echo "::warning title=Rede dos computadores::Nao deu para ler o endereco do no do cluster; a regra de saida dos computadores ficou sem ele. Rode ops/production/check-computers.sh." >&2
+  echo "::error title=Rede dos computadores::Nao deu para ler nenhum IPv4 dos nos do cluster, e sem ele a regra de saida dos computadores liberaria o proprio no. A release parou antes de aplicar a politica dos computadores; confira o kubectl get nodes e rode de novo (ops/production/check-computers.sh confere a rede)." >&2
+  exit 1
 fi
 sed "${SED_ARGS[@]}" -e "s/REPLACE_DOMAIN/$DOMAIN/g" -e "s|except: \[|except: [$NODE_ADDRESSES|" ops/production/box-controller.yaml > /opt/braid/k8s/box-controller.yaml
 

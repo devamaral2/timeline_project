@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# O pacote leva os bancos, os manifests e a configuracao, e nenhum segredo: nem Secret do cluster, nem arquivo de
+# O pacote leva os bancos, a pasta das skills e dos agentes, os manifests e a configuracao, e nenhum segredo: nem Secret do cluster, nem arquivo de
 # credencial (a pasta private/ inteira fica de fora). Quem restaura os repoe: docs/runbook/restaurar-backup.md.
 set -euo pipefail
 
@@ -36,6 +36,22 @@ copy_sqlite() {
   timeout 600 kubectl -n braid exec "$target" -c "$container" -- sh -c 'cat /data/.backup.sqlite && rm -f /data/.backup.sqlite' > "$DEST/$output"
 }
 
+# A pasta das skills e dos agentes (`AGENT_FILES_DIR`, ADR 0005) mora no volume da API, ao lado dos bancos, e so um tar dela
+# a leva para o pacote. Mesma assinatura de `copy_sqlite`; devolve 3 quando o alvo nao tem a pasta (nunca foi criada). A
+# listagem do tar confere que a copia nao saiu cortada.
+copy_agent_files() {
+  local target=$1 container=$2 variable=$3 output=$4
+  timeout 600 kubectl -n braid exec "$target" -c "$container" -- env DIR_VAR="$variable" sh -c '
+    dir=$(printenv "$DIR_VAR")
+    if [ -z "$dir" ] || [ ! -d "$dir" ]; then echo "sem pasta de skills e agentes" >&2; exit 3; fi
+    tar -C "$(dirname "$dir")" -cf - "$(basename "$dir")"
+    # 1 e "um arquivo mudou enquanto era lido" (uma skill salva durante o backup): o tar sai inteiro. O resto e falha.
+    status=$?
+    [ "$status" -le 1 ] || exit "$status"
+  ' > "$DEST/$output" || return $?
+  tar -tf "$DEST/$output" > /dev/null || { echo "A copia de $variable saiu cortada" >&2; return 1; }
+}
+
 HELPER_POD=""
 remove_helper() {
   [[ -z "$HELPER_POD" ]] || kubectl -n braid delete pod "$HELPER_POD" --ignore-not-found --wait=false >&2 || true
@@ -46,7 +62,7 @@ remove_helper() {
 # de empacotar. Saem na saida, com sucesso ou nao. Os YAML de Secrets e os dumps do PostgreSQL (`braid_auth.dump`,
 # `braid.dump`, `globals.sql`) sao de versoes antigas, que os deixavam soltos: este script nao os escreve mais (o PostgreSQL
 # saiu, #461), e os nomes ficam aqui so para limpar as pastas antigas.
-PLAINTEXT=(api.sqlite agents.sqlite auth.sqlite braid_auth.dump braid.dump globals.sql
+PLAINTEXT=(api.sqlite agents.sqlite auth.sqlite agent-files.tar braid_auth.dump braid.dump globals.sql
   timeline-secrets.yaml grafana-secret.yaml tunnel-secret.yaml)
 remove_plaintext() {
   local file
@@ -63,13 +79,13 @@ trap cleanup EXIT
 # mesma copia. O deployment nao e tocado: quem troca o pod quebrado e o `kubectl apply` do deploy. O rotulo fica fora
 # dos seletores dos Services. Sem `nodeName`: o PV do local-path ja prende o pod ao no do volume, e o ReadWriteOnce
 # deixa dois pods do mesmo no monta-lo. Roda dentro de um `if`, onde o `set -e` nao vale: cada passo devolve o proprio
-# erro.
+# erro. `copier` e `copy_sqlite` ou `copy_agent_files`.
 copy_from_volume() {
-  local app=$1 variable=$2 output=$3 image path rc=0
+  local copier=$1 app=$2 variable=$3 output=$4 image path rc=0
   local container="{.spec.template.spec.containers[?(@.name==\"$app\")]"
   image=$(kubectl -n braid get deployment "$app" -o jsonpath="$container.image}") || return 1
   path=$(kubectl -n braid get deployment "$app" -o jsonpath="$container.env[?(@.name==\"$variable\")].value}") || return 1
-  # Sem o caminho, o pod auxiliar diria "sem banco" e o backup seria pulado.
+  # Sem o caminho, o pod auxiliar diria "sem banco" (ou "sem pasta") e o backup seria pulado.
   [[ -n "$image" && -n "$path" ]] || { echo "Deployment $app sem imagem ou sem $variable" >&2; return 1; }
   HELPER_POD="backup-$app"
   kubectl -n braid delete pod "$HELPER_POD" --ignore-not-found >&2 || return 1
@@ -102,7 +118,7 @@ spec:
         limits: {cpu: 500m, memory: 512Mi}
 YAML
   kubectl -n braid wait --for=condition=Ready "pod/$HELPER_POD" --timeout=300s >&2 || return 1
-  copy_sqlite "pod/$HELPER_POD" backup "$variable" "$output" || rc=$?
+  "$copier" "pod/$HELPER_POD" backup "$variable" "$output" || rc=$?
   remove_helper
   return "$rc"
 }
@@ -114,18 +130,20 @@ app_is_down() {
   [[ -z "$ready" || "$ready" == 0 ]]
 }
 
-# Uso: backup_sqlite <deployment> <variavel do caminho> <arquivo de saida>; devolve 3 quando ainda nao ha banco.
+# Uso: backup_item <copier> <deployment> <variavel do caminho> <arquivo de saida>; devolve 3 quando ainda nao ha o que
+# copiar. `copier` e `copy_sqlite` ou `copy_agent_files`.
 # Com a aplicacao no ar, uma copia que falha para o deploy: o volume so e usado quando ela esta fora do ar.
-backup_sqlite() {
-  local app=$1 variable=$2 output=$3 rc=0
-  # O container com o nome do app e o que tem o caminho do banco no manifesto.
-  copy_sqlite "deploy/$app" "$app" "$variable" "$output" || rc=$?
+backup_item() {
+  local copier=$1 app=$2 variable=$3 output=$4 rc=0
+  # O container com o nome do app e o que tem o caminho no manifesto.
+  "$copier" "deploy/$app" "$app" "$variable" "$output" || rc=$?
   if [[ $rc -eq 0 || $rc -eq 3 ]] || ! app_is_down "$app"; then
     return "$rc"
   fi
   echo "::warning title=Backup pelo volume::$app fora do ar (exec falhou com $rc); copiando o volume por um pod auxiliar." >&2
-  copy_from_volume "$app" "$variable" "$output"
+  copy_from_volume "$copier" "$app" "$variable" "$output"
 }
+backup_sqlite() { backup_item copy_sqlite "$@"; }
 SQLITE_ARCHIVE=()
 # O pod da API guarda dois arquivos (#350): o app.db (`api.sqlite`) e o agents.db (`agents.sqlite`), no mesmo volume.
 for spec in "api API_DATABASE_PATH api.sqlite" "api AGENTS_DATABASE_PATH agents.sqlite" "auth AUTH_DATABASE_PATH auth.sqlite"; do
@@ -138,6 +156,15 @@ for spec in "api API_DATABASE_PATH api.sqlite" "api AGENTS_DATABASE_PATH agents.
     echo "$app ainda sem banco SQLite ($output); backup dele pulado." >&2
   fi
 done
+# A pasta das skills e dos agentes sai do mesmo pod e entra no pacote como `agent-files.tar`. Sem a pasta (ainda nao criada),
+# o backup segue e avisa, como com um banco que ainda nao existe.
+if backup_item copy_agent_files api AGENT_FILES_DIR agent-files.tar; then
+  SQLITE_ARCHIVE+=("backups/$STAMP/agent-files.tar")
+else
+  rc=$?
+  [[ $rc -eq 3 ]] || { echo "Backup da pasta de skills e agentes falhou ($rc)" >&2; exit 1; }
+  echo "A pasta de skills e agentes ainda nao existe (agent-files.tar); backup dela pulado." >&2
+fi
 # So o que esta nesta lista entra. `private/` (token do 1Password, chave do repositorio, senhas geradas e a passphrase deste
 # proprio pacote) fica de fora.
 ARCHIVE_PATHS=(k8s bin env.sh k3s-version.txt monitoring-version.txt)

@@ -7,12 +7,17 @@ import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.chat.ChatAgent
+import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatPolling
+import app.braid.mobile.domain.chat.MODEL_OFF_TEXT
 import app.braid.mobile.domain.chat.ModelSelectionStore
 import app.braid.mobile.domain.chat.ModelSelector
-import app.braid.mobile.domain.chat.StoredModelSelection
+import app.braid.mobile.domain.chat.ModelSelectorStatus
+import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.modelFooter
 import app.braid.mobile.domain.chat.start
+import app.braid.mobile.domain.request.FREE_PROVIDER
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
@@ -530,7 +535,11 @@ class ChatViewModelTest {
                 "Agora você está falando com Llama 5 (OpenRouter). Escreva /app para voltar ao assistente da agenda.",
                 (on.last() as ChatMessage.Assistant).text,
             )
-            assertEquals(ModelProvider.OpenRouter, modelStore.stored?.current?.provider)
+            assertEquals(
+                ModelProvider.OpenRouter,
+                chat.state.value.model.selection
+                    ?.provider,
+            )
 
             // `/claude` volta ao provedor da Anthropic, com o modelo que ele tinha.
             chat.send("/claude")
@@ -589,7 +598,7 @@ class ChatViewModelTest {
 
             assertNull(off.agentMode)
             assertNull(off.picker)
-            assertEquals("O modo modelo está desligado neste ambiente.", (off.last() as ChatMessage.Assistant).text)
+            assertEquals(MODEL_OFF_TEXT, (off.last() as ChatMessage.Assistant).text)
         }
 
     @Test
@@ -605,7 +614,7 @@ class ChatViewModelTest {
             val off = chat.until { it.pending == null && it.messages.size == 4 }
 
             assertNull(off.agentMode)
-            assertEquals("O modo modelo está desligado neste ambiente.", (off.last() as ChatMessage.Assistant).text)
+            assertEquals(MODEL_OFF_TEXT, (off.last() as ChatMessage.Assistant).text)
         }
 
     @Test
@@ -621,11 +630,8 @@ class ChatViewModelTest {
             // Um modelo que o provedor não tem não vale.
             chat.chooseModel("claude-opus-5-5")
             val picked = ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Max)
-            assertEquals(
-                picked,
-                chat.state.value.picker
-                    ?.selection,
-            )
+            // O estado da tela espelha o seletor por um coletor, que pode estar rodando em outra thread: espera-se por ele.
+            chat.until { it.picker?.selection == picked }
 
             chat.send("oi")
             chat.until { it.pending?.requestId == first }
@@ -634,55 +640,51 @@ class ChatViewModelTest {
             assertEquals("openrouter", body.selection().string("provider"))
             assertEquals("google/gemini-4-neon", body.selection().string("model"))
             assertEquals("max", body.selection().string("effort"))
-            assertEquals(picked, modelStore.stored?.current)
         }
 
     @Test
-    fun `the saved selection is checked against the options and every change is saved`() =
+    fun `the choice starts on the default of the person and every change is for the conversation, never saved`() =
         runTest {
             serveModel()
-            // A OpenAI saiu do ambiente e o esforço salvo é o que vale nas outras escolhas.
-            modelStore.stored =
-                StoredModelSelection(
-                    ModelSelection(ModelProvider.OpenAi, "gpt-6.2-sol", ModelEffort.High),
-                    mapOf(ModelProvider.OpenAi to "gpt-6.2-sol"),
-                )
             val chat = newViewModel()
-
-            chat.send("/modelo")
-            val onDefault = chat.until { it.agentMode == ChatAgent.Model && it.pending == null && it.messages.size == 2 }
+            chat.open()
+            // Espera a leitura da abertura antes de escolher: a escolha é lida e conferida uma vez, sem corrida com ela.
+            val onDefault = chat.until { it.picker != null }
             assertEquals(sonnet, onDefault.picker?.selection)
-            assertEquals(sonnet, modelStore.stored?.current)
+            awaitOptionsReads(1)
 
-            // Provedor e esforço salvos valem; um modelo que saiu da lista vira o padrão do provedor.
-            val second =
-                InMemoryModelSelectionStore(
-                    StoredModelSelection(ModelSelection(ModelProvider.Anthropic, "claude-velho", ModelEffort.High)),
-                )
-            val other = chatOf(store = second)
-            other.state.first { it.ready }
-            other.send("/modelo")
-            val stale = other.until { it.agentMode == ChatAgent.Model && it.pending == null && it.messages.size == 2 }
-            assertEquals(ModelSelection(ModelProvider.Anthropic, "claude-sonnet-5-5", ModelEffort.High), stale.picker?.selection)
-
-            // O padrão do provedor entrou no guardado; trocar de provedor e voltar retoma o modelo de cada um.
-            other.chooseModel("claude-opus-5-5")
-            other.chooseModel("meta/llama-5", ModelProvider.OpenRouter)
-            other.chooseModel("claude-opus-5-5", ModelProvider.Anthropic)
-            assertEquals(
-                "claude-opus-5-5",
-                other.state.value.picker
-                    ?.selection
-                    ?.model,
-            )
+            // O padrão do provedor entra no que cada provedor lembra; trocar de provedor e voltar retoma o modelo de cada um.
+            chat.chooseModel("claude-opus-5-5")
+            chat.chooseModel("meta/llama-5", ModelProvider.OpenRouter)
+            chat.chooseModel("claude-opus-5-5", ModelProvider.Anthropic)
+            val after =
+                chat
+                    .until {
+                        it.model.selection?.model == "claude-opus-5-5" &&
+                            it.model.stored
+                                ?.models
+                                ?.size == 2
+                    }.model
+            assertEquals("claude-opus-5-5", after.picker?.selection?.model)
             assertEquals(
                 mapOf(ModelProvider.Anthropic to "claude-opus-5-5", ModelProvider.OpenRouter to "meta/llama-5"),
-                second.stored?.models,
+                after.stored?.models,
             )
+
+            // A escolha feita pela pessoa sobrevive à releitura das opções que o comando de modelo faz.
+            chat.send("/modelo")
+            val inMode = chat.until { it.agentMode == ChatAgent.Model && it.pending == null && it.messages.size == 2 }
+            assertEquals("claude-opus-5-5", inMode.picker?.selection?.model)
+
+            // Outra abertura do app não herda nada: abre no padrão (a escolha não foi guardada no aparelho).
+            val other = chatOf(store = InMemoryModelSelectionStore())
+            other.state.first { it.ready }
+            other.open()
+            assertEquals(sonnet, other.until { it.picker != null }.picker?.selection)
         }
 
     @Test
-    fun `a new conversation keeps the picker and the choice, and reads the options again behind the field`() =
+    fun `a new conversation keeps the picker on the default of the person, and reads the options again behind the field`() =
         runTest {
             serveModel()
             val chat = newViewModel()
@@ -695,14 +697,15 @@ class ChatViewModelTest {
             val cleared = chat.state.value
             assertNull(cleared.agentMode)
             assertTrue(cleared.messages.isEmpty())
-            // De volta ao assistente da agenda, o campo segue com o seletor e a escolha.
-            assertEquals(sonnet.copy(effort = ModelEffort.Low), cleared.picker?.selection)
+            // De volta ao assistente da agenda, o campo segue com o seletor, mas no padrão da pessoa: o que se trocou na
+            // conversa anterior não vai para a próxima.
+            chat.until { it.picker?.selection == sonnet }
             awaitOptionsReads(2)
 
             // O comando de modelo usa as opções que o campo já tem.
             chat.send("/modelo")
             val again = chat.until { it.agentMode == ChatAgent.Model && it.pending == null && it.messages.size == 2 }
-            assertEquals(ModelEffort.Low, again.picker?.selection?.effort)
+            assertEquals(ModelEffort.Medium, again.picker?.selection?.effort)
             assertEquals(2, backend.requestsTo("GET", optionsPath).size)
         }
 
@@ -727,8 +730,8 @@ class ChatViewModelTest {
             assertEquals(sonnet, picker.selection)
             assertEquals(listOf("Anthropic", "OpenRouter"), picker.options.providers.map { it.name })
             assertEquals("Bearer access", backend.requestsTo("GET", optionsPath).single().getHeader("Authorization"))
-            // A escolha conferida contra as opções fica no aparelho.
-            assertEquals(sonnet, modelStore.stored?.current)
+            // A escolha inicial é o padrão da pessoa, que vem do servidor: nada dela fica no aparelho.
+            assertEquals(ModelSelectorStatus.Ready, shown.model.status)
         }
 
     @Test
@@ -763,24 +766,20 @@ class ChatViewModelTest {
             val default = Fixtures.json("chat-model-options").jsonObject.getValue("default")
             assertEquals(default, bodyOf(backend.requestsTo("POST", requestsPath).single()).getValue("model"))
 
-            // A troca no seletor vale para a próxima conversa e fica no aparelho; a conversa que começou segue com o modelo dela.
+            // A troca no seletor vale dali em diante, na conversa que começou, sem mudar o padrão da pessoa.
             chat.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
             chat.chooseEffort(ModelEffort.Max)
             val picked = ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Max)
-            assertEquals(
-                picked,
-                chat.state.value.picker
-                    ?.selection,
-            )
-            assertEquals(picked, modelStore.stored?.current)
+            // O estado da tela espelha o seletor por um coletor, que pode estar rodando em outra thread: espera-se por ele.
+            chat.until { it.picker?.selection == picked }
             chat.send("segunda")
             chat.until { it.pending == null && it.messages.size == 4 }
 
             val second = bodyOf(backend.requestsTo("POST", requestsPath)[1])
             assertEquals("segunda", second.string("text"))
-            assertEquals("anthropic", second.selection().string("provider"))
-            assertEquals("claude-sonnet-5-5", second.selection().string("model"))
-            assertEquals("medium", second.selection().string("effort"))
+            assertEquals("openrouter", second.selection().string("provider"))
+            assertEquals("google/gemini-4-neon", second.selection().string("model"))
+            assertEquals("max", second.selection().string("effort"))
             // O modo não mudou: nada foi ao modo modelo.
             assertNull(chat.state.value.agentMode)
             assertEquals(0, backend.requestsTo("POST", modelPath).size)
@@ -860,12 +859,7 @@ class ChatViewModelTest {
             // A barra de edição de um detalhe troca a escolha pelo mesmo seletor do app.
             selector.chooseEffort(ModelEffort.High)
 
-            assertEquals(
-                ModelEffort.High,
-                chat.state.value.picker
-                    ?.selection
-                    ?.effort,
-            )
+            chat.until { it.picker?.selection?.effort == ModelEffort.High }
             chat.send("oi")
             chat.until { it.pending?.requestId == first }
             assertEquals("high", bodyOf(backend.requestsTo("POST", requestsPath).single()).selection().string("effort"))
@@ -1161,10 +1155,10 @@ class ChatViewModelTest {
             assertEquals(0, backend.requests.size)
         }
 
-    // O modelo é da conversa (o do primeiro turno): o seletor só vale para a primeira mensagem de uma conversa nova.
+    // O seletor mostra o modelo da conversa e a troca vale dali em diante, sem mudar o padrão da pessoa (spec #434).
 
     @Test
-    fun `the next turns of a conversation carry the model of the conversation, not the one the picker shows now`() =
+    fun `changing the model in a conversation holds from then on, and a new conversation opens on the default`() =
         runTest {
             backend.route("GET", optionsPath, fixture("chat-model-options"))
             serveSteps()
@@ -1181,25 +1175,28 @@ class ChatViewModelTest {
             val second = chat.until { it.pending == null && it.messages.size == 4 }
 
             val body = bodyOf(backend.requestsTo("POST", requestsPath)[1])
-            assertEquals("anthropic", body.selection().string("provider"))
-            assertEquals("claude-sonnet-5-5", body.selection().string("model"))
-            assertEquals("medium", body.selection().string("effort"))
-            assertEquals(sonnet, second.conversationModel)
-            assertEquals(ModelProvider.OpenRouter, second.picker?.selection?.provider)
+            assertEquals("openrouter", body.selection().string("provider"))
+            assertEquals("google/gemini-4-neon", body.selection().string("model"))
+            assertEquals("max", body.selection().string("effort"))
+            val picked = ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Max)
+            assertEquals(picked, second.conversationModel)
+            assertEquals(picked, second.picker?.selection)
 
-            // A conversa nova volta a usar o seletor.
+            // A conversa nova abre no padrão da pessoa, que a troca não mudou.
             chat.startNewConversation()
             assertNull(chat.state.value.conversationModel)
+            chat.until { it.picker?.selection == sonnet }
             chat.send("terceira")
             chat.until { it.pending == null && it.messages.size == 2 }
             val third = bodyOf(backend.requestsTo("POST", requestsPath)[2])
             assertFalse(third.containsKey("sessionId"))
-            assertEquals("openrouter", third.selection().string("provider"))
-            assertEquals("max", third.selection().string("effort"))
+            assertEquals("anthropic", third.selection().string("provider"))
+            assertEquals("claude-sonnet-5-5", third.selection().string("model"))
+            assertEquals("medium", third.selection().string("effort"))
         }
 
     @Test
-    fun `in the model mode the next turns carry the model of the conversation`() =
+    fun `in the model mode a change of the effort goes in the next turn of the conversation`() =
         runTest {
             serveModel()
             val chat = newViewModel()
@@ -1211,38 +1208,14 @@ class ChatViewModelTest {
             chat.until { it.pending == null }
 
             chat.chooseEffort(ModelEffort.Max)
+            // O campo mostra a troca na hora; depois do envio vale o que o servidor devolve (a fixture sempre devolve Medium).
+            chat.until { it.picker?.selection?.effort == ModelEffort.Max }
             chat.send("e amanhã?")
             chat.until { it.pending?.requestId == first }
 
             val second = bodyOf(backend.requestsTo("POST", modelPath)[1])
             assertEquals(first, second.string("sessionId"))
-            assertEquals("medium", second.selection().string("effort"))
-            assertEquals(
-                ModelEffort.Max,
-                chat.state.value.picker
-                    ?.selection
-                    ?.effort,
-            )
-        }
-
-    @Test
-    fun `the model command in a conversation that started says which model it uses, instead of opening the sheet`() =
-        runTest {
-            serveModel()
-            val chat = newViewModel()
-            chat.send("/modelo")
-            chat.until { it.agentMode == ChatAgent.Model && it.pending == null && it.messages.size == 2 }
-            chat.send("oi")
-            chat.until { it.pending?.requestId == first }
-            chat.until { it.pending == null }
-
-            chat.showConversationModel()
-
-            val notice =
-                chat.state.value.messages
-                    .last() as ChatMessage.Assistant
-            assertTrue(notice.text.contains("Sonnet 5.5"))
-            assertTrue(notice.text.contains("conversa nova"))
+            assertEquals("max", second.selection().string("effort"))
         }
 
     @Test
@@ -1292,5 +1265,210 @@ class ChatViewModelTest {
             assertEquals(sensitiveDataText("card"), error.text)
             assertEquals("", error.retryText)
             assertEquals("o cartão é este", refused.refusedText)
+        }
+
+    @Test
+    fun `a run that failed for the key of the model shows the text of the server and the shortcut to the providers`() =
+        runTest {
+            serveAccepted()
+            backend.route("GET", firstPath, fixture("model-key-missing-request"))
+            val chat = newViewModel()
+
+            chat.send("e amanhã?")
+            val failed = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = failed.last() as ChatMessage.Error
+            assertEquals(Fixtures.json("model-key-missing-request").jsonObject.string("message"), error.text)
+            assertEquals(ChatFailureCode.ModelKeyMissing, error.failureCode)
+            assertTrue(error.failureCode?.modelSettings == true)
+        }
+
+    @Test
+    fun `a start refused for the key of the model, whatever the status, has its own failure code and text`() =
+        runTest {
+            for (
+            (fixtureName, code) in
+            listOf(
+                "providers-refusal-model-key-missing" to ChatFailureCode.ModelKeyMissing,
+                "providers-refusal-model-key-refused" to ChatFailureCode.ModelKeyRefused,
+                "providers-refusal-model-retired" to ChatFailureCode.ModelRetired,
+            )
+            ) {
+                backend.route("POST", requestsPath, fixture(fixtureName, 409))
+                val chat = newViewModel()
+
+                chat.send("oi")
+                val refused = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+                val error = refused.last() as ChatMessage.Error
+                assertEquals(fixtureName, code, error.failureCode)
+                assertTrue(fixtureName, error.failureCode?.modelSettings == true)
+            }
+        }
+
+    @Test
+    fun `without a provider turned on the chat says so and keeps no picker, until the options are read again`() =
+        runTest {
+            backend.route("GET", optionsPath, status(404))
+            val chat = newViewModel()
+            chat.open()
+
+            val off = chat.until { it.model.status == ModelSelectorStatus.Off }
+            assertNull(off.picker)
+        }
+
+    private val freeUsagePath = "/api/ai/free-usage"
+
+    /** Espera as opções do modelo terem sido lidas [count] vezes (a releitura por trás não bloqueia o chat). */
+    private suspend fun awaitOptionReads(count: Int) =
+        withContext(Dispatchers.Default) {
+            withTimeout(10_000) {
+                while (backend.requestsTo("GET", optionsPath).size < count) delay(5)
+            }
+        }
+
+    @Test
+    fun `the end of the free usage on the start shows the text of the server with the total, and the shortcut`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("free-options-with-key"))
+            backend.route("POST", requestsPath, fixture("free-limit-refusal", 403))
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.picker != null }
+
+            chat.send("oi")
+            val refused = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = refused.last() as ChatMessage.Error
+            assertEquals(Fixtures.json("free-limit-refusal").jsonObject.string("error"), error.text)
+            assertEquals(ChatFailureCode.FreeLimitReached, error.failureCode)
+            assertTrue(error.failureCode?.modelSettings == true)
+            // O total acabou: o seletor deixa de oferecer o modelo grátis, então relê as opções por trás.
+            awaitOptionReads(2)
+        }
+
+    @Test
+    fun `the model of the app that only the administrator uses is refused with the text of the server and the shortcut`() =
+        runTest {
+            backend.route("POST", requestsPath, fixture("admin-only-model-refusal", 403))
+            val chat = newViewModel()
+
+            chat.send("oi")
+            val refused = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = refused.last() as ChatMessage.Error
+            assertEquals(Fixtures.json("admin-only-model-refusal").jsonObject.string("error"), error.text)
+            assertEquals(ChatFailureCode.AdminOnlyModel, error.failureCode)
+            assertTrue(error.failureCode?.modelSettings == true)
+        }
+
+    @Test
+    fun `a 403 that is not about the free usage keeps the text of the permission`() =
+        runTest {
+            backend.route("POST", requestsPath, status(403))
+            val chat = newViewModel()
+
+            chat.send("oi")
+            val refused = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = refused.last() as ChatMessage.Error
+            assertEquals(ChatFailureCode.Forbidden, error.failureCode)
+            assertEquals(chatFailureText(ChatFailureCode.Forbidden), error.text)
+            assertFalse(error.failureCode?.modelSettings == true)
+        }
+
+    @Test
+    fun `a run that reached the step limit of the free usage shows the text of the server and the shortcut`() =
+        runTest {
+            serveAccepted()
+            backend.route("GET", firstPath, fixture("free-step-limit-request"))
+            val chat = newViewModel()
+
+            chat.send("faça tudo")
+            val failed = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = failed.last() as ChatMessage.Error
+            assertEquals(Fixtures.json("free-step-limit-request").jsonObject.string("message"), error.text)
+            assertEquals(ChatFailureCode.FreeStepLimit, error.failureCode)
+            assertTrue(error.failureCode?.modelSettings == true)
+        }
+
+    @Test
+    fun `when a request ends the picker reads the balance again, because it spent or gave back one free request`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("free-options-with-key"))
+            serveSteps()
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.picker != null }
+            assertEquals(1, backend.requestsTo("GET", optionsPath).size)
+
+            chat.send("primeira")
+            chat.until { it.pending == null && it.messages.size >= 2 }
+
+            awaitOptionReads(2)
+        }
+
+    @Test
+    fun `without free usage in the environment the end of a request does not read the options again`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            serveSteps()
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.picker != null }
+
+            chat.send("primeira")
+            chat.until { it.pending == null && it.messages.size >= 2 }
+            withContext(Dispatchers.Default) { delay(300) }
+
+            assertEquals(1, backend.requestsTo("GET", optionsPath).size)
+        }
+
+    @Test
+    fun `the free model is the default of whoever has no key, and the options carry what remains`() =
+        runTest {
+            backend.route("GET", optionsPath, fixture("free-options-only"))
+            val chat = newViewModel()
+            chat.open()
+
+            val shown = chat.until { it.picker != null }
+
+            assertEquals(FREE_PROVIDER, shown.picker?.selection?.provider)
+            assertEquals(FreeUsage.Limited("~deepseek/deepseek-flash-latest", 3, 10, 7), shown.picker?.options?.free)
+        }
+
+    @Test
+    fun `without a provider and with the free usage spent the chat says so`() =
+        runTest {
+            backend.route("GET", optionsPath, status(404))
+            backend.route("GET", freeUsagePath, fixture("free-usage-spent"))
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.model.status == ModelSelectorStatus.Off && it.model.free != null }
+
+            chat.send("/modelo")
+            val off = chat.until { it.pending == null && it.messages.size == 2 }
+
+            assertEquals(
+                "Você já usou os seus 10 pedidos grátis e nenhum provedor está ligado. " +
+                    "Salve a chave de um provedor em Configurações para usar o modelo no chat.",
+                (off.last() as ChatMessage.Assistant).text,
+            )
+        }
+
+    @Test
+    fun `without a provider and with free usage left the notice is the usual one`() =
+        runTest {
+            backend.route("GET", optionsPath, status(404))
+            backend.route("GET", freeUsagePath, fixture("free-usage-some"))
+            val chat = newViewModel()
+            chat.open()
+            chat.until { it.model.status == ModelSelectorStatus.Off }
+
+            chat.send("/modelo")
+            val off = chat.until { it.pending == null && it.messages.size == 2 }
+
+            assertEquals(MODEL_OFF_TEXT, (off.last() as ChatMessage.Assistant).text)
         }
 }

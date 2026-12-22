@@ -11,9 +11,9 @@ import { noteTypeIcon } from "@/components/notes/NoteSheet";
 import { ProjectMark } from "@/components/projects/project-line";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { TaskChoice } from "@/components/task-detail/TaskChoice";
+import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import { taskStatusName } from "@/components/tasks/task-status-glyph";
-import { visualForItemType } from "@/components/tasks/task-visuals";
 import { refusalText } from "@/lib/agent-chat/chat-failures";
 import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { startThread } from "@/lib/assistant/thread-store";
@@ -257,9 +257,8 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
 }
 
 function TaskLink({ card, userId }: { card: TaskCardDto; userId: string }) {
-  const { Icon } = visualForItemType(card.kind);
   const status = taskStatusName("human", card.status ?? null);
-  return <LinkRow icon={<Icon {...detailIcon} />} title={card.name} sub={`Tarefa · ${status}`} href={`/${userId}/tarefas/${card.id}`} />;
+  return <LinkRow icon={<TaskKindMark kind={card.kind} showCode={false} />} title={card.name} sub={`Tarefa · ${status}`} href={`/${userId}/tarefas/${card.id}`} />;
 }
 
 function ArtifactLink({ artifact, userId }: { artifact: ArtifactDto; userId: string }) {

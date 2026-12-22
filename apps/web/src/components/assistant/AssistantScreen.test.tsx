@@ -121,7 +121,11 @@ test("dois turnos, o que o turno produziu vira link, e a aba Processo traz as fe
 
   const first = await screen.findByRole("region", { name: "Turno 1" });
   await waitFor(() => expect(within(first).getByText("Criei o treino.")).toBeInTheDocument());
-  expect(within(first).getByRole("link", { name: /Treino A/ })).toHaveAttribute("href", "/user-1/tarefas/task-1");
+  const producedTask = within(first).getByRole("link", { name: /Treino A/ });
+  expect(producedTask).toHaveAttribute("href", "/user-1/tarefas/task-1");
+  const producedMark = within(producedTask).getByRole("img", { name: "Padrão" });
+  expect(producedMark).toHaveAttribute("data-actor", "human");
+  expect(producedMark).toHaveAttribute("data-kind", "common");
   expect(within(screen.getByRole("region", { name: "Turno 2" })).getByRole("link", { name: /Nota da semana/ })).toHaveAttribute("href", "/user-1/notas/art-1");
 
   fireEvent.click(screen.getByRole("tab", { name: /Processo/ }));

@@ -6,6 +6,7 @@ import {
   vaultSchema,
   providersSchema,
   defaultModelSchema,
+  freeUsageSchema,
   routerModelSchema,
   routerModelSelectionSchema,
   modelSelectionSchema,
@@ -107,6 +108,7 @@ export const documentedSchemas = {
   VaultEntry: savedVaultEntrySchema,
   Vault: vaultSchema,
   Providers: providersSchema,
+  FreeUsage: freeUsageSchema,
   DefaultModel: defaultModelSchema,
   SetDefaultModelInput: modelSelectionSchema,
   RouterModel: routerModelSchema,
@@ -563,6 +565,13 @@ export const documentedOperations: Record<string, OperationDoc> = {
     success: { status: 200, description: "Os provedores.", schema: "Providers" },
   },
 
+  "GET /api/ai/free-usage": {
+    tag: "Vault",
+    summary: "Lê o uso grátis da pessoa",
+    description: "Os pedidos grátis que a pessoa já usou do total único que o app oferece, e quantos restam (`limited`); `unlimited` para quem administra o app (o papel vem do auth, nunca do cliente); `off` quando este ambiente não tem o uso grátis. Só sessão.",
+    success: { status: 200, description: "O uso grátis.", schema: "FreeUsage" },
+  },
+
   "GET /api/ai/default-model": {
     tag: "Vault",
     summary: "Lê o modelo padrão da pessoa",
@@ -786,7 +795,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/requests/model/options": {
     tag: "Pedidos ao agente",
     summary: "Lista os provedores e modelos do modo modelo",
-    description: "Os provedores com chave neste servidor, os modelos que cada um oferece, os níveis de esforço e a escolha padrão (ADR 0019).",
+    description: "Os provedores com chave neste servidor, os modelos que cada um oferece, os níveis de esforço e a escolha padrão (ADR 0019). O modelo grátis do app entra como o provedor `free` enquanto a pessoa tem saldo (sempre, para o administrador, com os outros modelos do OpenRouter), e `free` diz quanto resta.",
     success: { status: 200, description: "As opções do seletor.", schema: "ModelOptions" },
     errors: { 404: modelOff },
   },

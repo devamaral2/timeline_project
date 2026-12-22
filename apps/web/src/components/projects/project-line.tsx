@@ -2,29 +2,35 @@
 
 import type { ProjectDto, ProjectMarkCatalogDto } from "@repo/contracts";
 import type { CSSProperties } from "react";
+import { glyphFrame } from "@/lib/projects/glyph-frame";
 import { useProjectMarkCatalog } from "@/lib/projects/mark-catalog";
 import { projectMarkStyle } from "@/lib/projects/project-mark";
 import styles from "./project-line.module.css";
 
-/** Um glifo do catálogo desenhado: só o traço, na cor de quem o contém. */
+/**
+ * Um glifo do catálogo desenhado: só o traço, na cor de quem o contém, centrado e no mesmo tamanho dos outros. Lado e
+ * traço vão também no estilo inline, que vence o `.shell svg` (20 px e traço 1,65) em qualquer uso do glifo.
+ */
 export function GlyphDrawing({ catalog, paths, size, className }: {
   catalog: ProjectMarkCatalogDto;
   paths: string[];
   size: number;
   className?: string;
 }) {
+  const frame = glyphFrame(paths, size, catalog.grid);
   return (
     <svg
-      className={className}
+      className={className ? `${styles.glyph} ${className}` : styles.glyph}
       width={size}
       height={size}
-      viewBox={`0 0 ${catalog.grid} ${catalog.grid}`}
+      viewBox={`${frame.minX} ${frame.minY} ${frame.side} ${frame.side}`}
       fill="none"
       stroke="currentColor"
-      strokeWidth={catalog.strokeWidth}
+      strokeWidth={frame.strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      style={{ width: size, height: size, strokeWidth: frame.strokeWidth }}
     >
       {paths.map((d) => (
         <path key={d} d={d} />
@@ -57,7 +63,7 @@ export function ProjectMark({ project, labelled = false, size }: { project: Proj
       {...(labelled ? { role: "img", "aria-label": project.name } : { "aria-hidden": true })}
     >
       {catalog && glyph ? (
-        <GlyphDrawing catalog={catalog} paths={glyph.paths} size={size ?? 16} className={styles.glyph} />
+        <GlyphDrawing catalog={catalog} paths={glyph.paths} size={size ?? 16} />
       ) : null}
     </span>
   );

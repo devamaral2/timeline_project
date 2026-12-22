@@ -26,6 +26,15 @@
   color: var(--muted-foreground);
 }
 .kindIcon { flex: none; }
+/* Os tipos de pessoa ganham a cor do tipo, como a cápsula dos artefatos; o código em mono segue apagado. */
+.kindMark[data-actor="human"][data-kind="common"],
+.kindIconOnly[data-actor="human"][data-kind="common"] { color: var(--routine); }
+.kindMark[data-actor="human"][data-kind="meal"],
+.kindIconOnly[data-actor="human"][data-kind="meal"] { color: var(--meal); }
+.kindMark[data-actor="human"][data-kind="sleep"],
+.kindIconOnly[data-actor="human"][data-kind="sleep"] { color: var(--sleep); }
+.kindMark[data-actor="human"][data-kind="training"],
+.kindIconOnly[data-actor="human"][data-kind="training"] { color: var(--training); }
 /* O tipo de agente no detalhe: só o contorno verde da marca, sem borda e sem fundo. */
 .kindMark[data-tone="brand"] .kindIcon,
 .kindIconOnly[data-tone="brand"] { color: var(--brand); }

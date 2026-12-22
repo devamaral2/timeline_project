@@ -6,6 +6,7 @@ import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
 import { COMPUTER_SCREEN_PATH, SCREEN_PROTOCOL, SCREEN_TICKET_PROTOCOL_PREFIX } from "@repo/contracts/computer-screen";
 import { SCREEN_CREDENTIAL_HEADER } from "@repo/runtime/screen-token";
 import type { ScreenIdentity, ScreenTickets } from "../../features/computer-screen/screen-tickets";
+import { gatewayUrlOf } from "./gateway-path";
 
 export interface UpgradeProxyLogger {
   warn(message: string): void;
@@ -64,7 +65,13 @@ export class ScreenUpgradeProxy {
   }
 
   private readonly onUpgrade = (request: IncomingMessage, socket: Duplex, head: Buffer): void => {
-    const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+    let pathname: string;
+    try {
+      pathname = gatewayUrlOf(request.url, "http://localhost").pathname;
+    } catch {
+      socket.destroy();
+      return;
+    }
     if (pathname !== COMPUTER_SCREEN_PATH) return;
     socket.on("error", () => socket.destroy());
     // O servidor HTTP aceita meia conexao; num WebSocket, o fim de um lado e o fim dos dois.
