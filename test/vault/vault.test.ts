@@ -13,7 +13,7 @@ import type { SqliteDatabase } from "@repo/sqlite";
 import { generateVaultKeyPair } from "@repo/vault/keygen";
 import { loadVaultKeyring, openSecret } from "@repo/vault/open";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
+import { createApiTestApp, trustAuth, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { seedPerson, signIn, type Person } from "../../apps/auth/src/testing/access-key-fixtures";
 import { createTestApp, type TestApp } from "../../apps/auth/src/testing/create-test-app";
 import { createDomainContext } from "../../apps/worker/src/domain";
@@ -83,11 +83,13 @@ beforeAll(async () => {
     { id: "groq", name: "Groq", models: [{ id: "openai/gpt-oss-20b", name: "GPT OSS 20B", efforts: ["low", "medium", "high"] }] },
   ]);
   await catalog.database.close();
+  const trust = trustAuth();
   api = await createApiTestApp(
     { API_DATABASE_PATH: ctx.path, VAULT_PUBLIC_KEY: pair.publicKey },
-    { agentsDatabasePath, logger: console },
+    { agentsDatabasePath, logger: console, alsoTrust: trust.keys },
   );
   auth = await createTestApp({ API_SERVICE_URL: api.url }, { ensureSigningKey: true });
+  trust.follow(auth.url);
   ana = await signIn(auth, await seedPerson(auth.core.database, "ana"));
   bruno = await signIn(auth, await seedPerson(auth.core.database, "bruno"));
 

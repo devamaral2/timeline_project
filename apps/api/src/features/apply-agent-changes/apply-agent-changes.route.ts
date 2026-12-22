@@ -1,7 +1,6 @@
 import { artifactModelOf } from "@repo/domain";
 import { z } from "zod";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
-import { runIdOf } from "../../http/run-header";
 import type { ApplyAgentChangesUseCase } from "./apply-agent-changes.usecase";
 
 export const applyAgentChangesOperation = {
@@ -48,7 +47,7 @@ export function applyAgentChangesRoute(applyChanges: ApplyAgentChangesUseCase): 
     handler: ({ body, actor, headers }) =>
       applyChanges.execute(body, actor, {
         idempotencyKey: one(headers["idempotency-key"]),
-        runId: runIdOf(headers),
+        runId: actor.runId,
         writer: artifactModelOf(one(headers[MODEL_PROVIDER_HEADER]), one(headers[MODEL_HEADER])),
       }),
   };

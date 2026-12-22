@@ -1,4 +1,4 @@
-import { ADMIN_HEADER } from "@repo/contracts/access-key";
+import { forwardedBadge } from "../testing/badges";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { seedPerson, signIn, type Person } from "../testing/access-key-fixtures";
 import { createTestApp, type TestApp } from "../testing/create-test-app";
@@ -32,13 +32,15 @@ describe("o auth diz a API se a pessoa e administradora", () => {
       headers: { ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...init.headers },
     });
 
-  /** O papel de administrador que chegou a API no ultimo pedido. */
-  const forwardedAdmin = () => upstream.requests.at(-1)?.headers[ADMIN_HEADER];
+  /** O que o cracha do ultimo pedido diz sobre o papel: `true` so numa sessao de administradora. */
+  const forwardedAdmin = async () => (await forwardedBadge(upstream.requests.at(-1), app.core.signingKeyService))?.admin;
+  /** O cabecalho que um cliente forjaria: o auth o descarta, e a API nem o le. */
+  const ADMIN_HEADER = "x-auth-admin";
 
   it("marca a sessao de administrador, inclusive no stream", async () => {
     for (const path of ["/api/tasks", "/api/agent-runs/r1/stream"]) {
       expect((await call(path, chefe.accessToken)).status).toBe(200);
-      expect(forwardedAdmin(), path).toBe("true");
+      expect(await forwardedAdmin(), path).toBe(true);
     }
   });
 
@@ -46,24 +48,25 @@ describe("o auth diz a API se a pessoa e administradora", () => {
     const response = await call("/api/tasks", membro.accessToken, { headers: { [ADMIN_HEADER]: "true" } });
 
     expect(response.status).toBe(200);
-    expect(forwardedAdmin()).toBeUndefined();
+    expect(await forwardedAdmin()).toBe(false);
+    expect(upstream.requests.at(-1)?.headers[ADMIN_HEADER]).toBeUndefined();
   });
 
   it("perder o papel vale no pedido seguinte, com o mesmo token", async () => {
     await call("/api/tasks", chefe.accessToken);
-    expect(forwardedAdmin()).toBe("true");
+    expect(await forwardedAdmin()).toBe(true);
 
     await app.core.database.query("UPDATE user_roles SET role_key = 'member' WHERE user_id = $1", [chefe.id]);
 
     expect((await call("/api/tasks", chefe.accessToken)).status).toBe(200);
-    expect(forwardedAdmin()).toBeUndefined();
+    expect(await forwardedAdmin()).toBe(false);
   });
 
   it("um deny direto tira o administrador no pedido seguinte", async () => {
     await app.core.database.query("INSERT INTO user_permissions (user_id, permission, effect) VALUES ($1, 'task:delete', 'deny')", [chefe.id]);
 
     expect((await call("/api/tasks", chefe.accessToken)).status).toBe(200);
-    expect(forwardedAdmin()).toBeUndefined();
+    expect(await forwardedAdmin()).toBe(false);
   });
 
   it("a chave de acesso de quem administra nao conta como administradora", async () => {
@@ -78,8 +81,7 @@ describe("o auth diz a API se a pessoa e administradora", () => {
     const response = await call("/api/tasks", key, { headers: { [ADMIN_HEADER]: "true" } });
 
     expect(response.status).toBe(200);
-    expect(upstream.requests.at(-1)?.headers["x-auth-user-id"]).toBe(chefe.id);
-    expect(forwardedAdmin()).toBeUndefined();
+    expect(await forwardedBadge(upstream.requests.at(-1), app.core.signingKeyService)).toMatchObject({ userId: chefe.id, credential: "access-key", admin: false });
   });
 
   it("o visitante do link da agenda de quem administra nao conta como administrador", async () => {
@@ -93,7 +95,6 @@ describe("o auth diz a API se a pessoa e administradora", () => {
     const response = await call("/api/tasks", undefined, { headers: { "x-share-token": token, [ADMIN_HEADER]: "true" } });
 
     expect(response.status).toBe(200);
-    expect(upstream.requests.at(-1)?.headers["x-auth-user-id"]).toBe(chefe.id);
-    expect(forwardedAdmin()).toBeUndefined();
+    expect(await forwardedBadge(upstream.requests.at(-1), app.core.signingKeyService)).toMatchObject({ userId: chefe.id, credential: "share-link", admin: false });
   });
 });

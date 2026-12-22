@@ -3,12 +3,12 @@ import type { RequestDto } from "@repo/contracts";
 import type { CompatConversation } from "../../api-core/requests/compat";
 import type { RequestTarget } from "../../api-core/requests/request-targets";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { setConversationSkipReviewRoute } from "./set-conversation-skip-review.route";
 import { SetConversationSkipReviewUseCase } from "./set-conversation-skip-review.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 /** A conversa `c1` do usuario, terminada, no `agents.db`; `run1` e uma execucao avulsa (nao e conversa). */
 function setup(status: RequestDto["status"] = "completed") {

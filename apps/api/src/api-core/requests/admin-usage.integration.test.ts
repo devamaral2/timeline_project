@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CreateAgentRunUseCase } from "../../features/create-agent-run/create-agent-run.usecase";
 import { startRequestRoute } from "../../features/start-request/start-request.route";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 import { asAdmin, asUser, ChatCreationKit } from "./testing/chat-creation-kit";
 
 /**
@@ -37,7 +38,7 @@ afterEach(() => {
 });
 
 async function say(app: FastifyInstance, headers: Record<string, string>, text: string, clientMessageId: string, more: Record<string, unknown> = {}) {
-  const response = await app.inject({ method: "POST", url: "/api/requests", headers, payload: { userId: headers["x-auth-user-id"], text, clientMessageId, ...more } });
+  const response = await app.inject({ method: "POST", url: "/api/requests", headers, payload: { userId: JSON.parse(headers["x-test-identity"] ?? "{}").userId, text, clientMessageId, ...more } });
   return { status: response.statusCode, body: response.body ? JSON.parse(response.body) : undefined };
 }
 
@@ -100,8 +101,8 @@ describe("a pessoa comum nao ganha o modelo do app", () => {
   it("o cabecalho de administrador sem sessao e o campo do corpo nao valem; com chave de acesso a rota nem abre", async () => {
     const app = setup();
 
-    const noSession = await say(app, { ...asUser("bia"), "x-auth-admin": "true" }, "oi", "m1", { model: choice(OTHER), admin: true, role: "admin" });
-    const accessKey = await say(app, { ...asUser("bia"), "x-auth-admin": "true", "x-auth-credential": "access-key" }, "oi", "m2", { model: choice(OTHER) });
+    const noSession = await say(app, asUser("bia"), "oi", "m1", { model: choice(OTHER), admin: true, role: "admin" });
+    const accessKey = await say(app, as("bia", { credential: "access-key", admin: true }), "oi", "m2", { model: choice(OTHER) });
 
     expect(noSession).toMatchObject({ status: 403, body: { code: "admin_only_model" } });
     expect(accessKey.status).toBe(403);

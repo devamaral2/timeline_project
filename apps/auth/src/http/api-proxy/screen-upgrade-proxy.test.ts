@@ -28,6 +28,7 @@ describe("ScreenUpgradeProxy: o caminho do upgrade", () => {
       tickets: { consume: (ticket) => { consumed.push(ticket); return undefined; } },
       authorize: async () => {},
       credential: async () => "credencial",
+      badges: { sign: async () => "cracha" },
     });
     proxy.attach(server);
     await new Promise<void>((resolve) => server?.listen(0, "127.0.0.1", resolve));

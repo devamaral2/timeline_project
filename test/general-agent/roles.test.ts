@@ -22,6 +22,7 @@ import { createWorkspaceTools } from "../../apps/agent-box/src/workspace/workspa
 const WORKSPACE_CAPABILITY = "workspace";
 import { readConfig } from "../../apps/mcp/src/config";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
+import { startMcpBadgeProxy, testAuthKeys } from "../../apps/mcp/src/testing/badges";
 
 /**
  * O invariante dos papeis (TDD item 3.1): nenhum nome de tool se repete entre todas as capabilities e MCPs de um papel, porque o
@@ -31,19 +32,24 @@ import { createMcpHttpServer } from "../../apps/mcp/src/server";
  */
 const KEY = `bak_${"a".repeat(43)}`;
 let mcp: Server;
+let proxy: Awaited<ReturnType<typeof startMcpBadgeProxy>>;
 let appToolNames: string[];
 let appWriteTools: ReadonlySet<string>;
 
 beforeAll(async () => {
   // A API nao e chamada: so a lista de tools do MCP.
-  mcp = createMcpHttpServer(readConfig({ AUTH_SERVICE_URL: "http://127.0.0.1:9" }));
+  mcp = createMcpHttpServer(readConfig({ AUTH_SERVICE_URL: "http://127.0.0.1:9" }), undefined, { keys: testAuthKeys });
   await new Promise<void>((resolveListen) => mcp.listen(0, "127.0.0.1", resolveListen));
-  const url = `http://127.0.0.1:${(mcp.address() as AddressInfo).port}/mcp`;
-  const app = await createAppCapability({ url, token: KEY, runId: "run-1" });
+  // So o auth chega ao MCP: o de mentira carimba o cracha do pedido do cliente do worker.
+  proxy = await startMcpBadgeProxy(`http://127.0.0.1:${(mcp.address() as AddressInfo).port}`);
+  const app = await createAppCapability({ url: `${proxy.url}/mcp`, token: KEY, runId: "run-1" });
   appToolNames = (app.tools ?? []).map((tool) => tool.name);
   appWriteTools = app.writeTools ?? new Set();
 });
-afterAll(() => new Promise((done) => mcp.close(done)));
+afterAll(async () => {
+  await proxy.close();
+  await new Promise((done) => mcp.close(done));
+});
 
 const duplicates = (names: readonly string[]) => names.filter((name, index) => names.indexOf(name) !== index);
 

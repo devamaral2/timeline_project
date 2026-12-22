@@ -1,11 +1,11 @@
 import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import type { SaveWhatsAppSummaryUseCase } from "./save-whatsapp-summary.usecase";
 import { saveWhatsAppSummaryRoute } from "./save-whatsapp-summary.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" };
+const session = as("owner-1");
 
 const summary = {
   title: "Conversas de hoje",
@@ -39,7 +39,7 @@ test("POST /api/tasks/daily-reading/whatsapp-summary entrega o resumo e a identi
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ taskId: "t1", artifactId: "a1", taskCreated: true, artifactCreated: true });
-  expect(execute).toHaveBeenCalledWith(summary, { userId: "owner-1" }, undefined);
+  expect(execute).toHaveBeenCalledWith(summary, { userId: "owner-1", credential: "session" }, undefined);
   await app.close();
 });
 
@@ -48,7 +48,7 @@ test("os cabeçalhos do modelo viram o modelo que escreveu o resumo", async () =
 
   await post(app, summary, { "x-braid-model-provider": "openai", "x-braid-model": "gpt-6.2-sol" });
 
-  expect(execute).toHaveBeenCalledWith(summary, { userId: "owner-1" }, { provider: "openai", model: "gpt-6.2-sol" });
+  expect(execute).toHaveBeenCalledWith(summary, { userId: "owner-1", credential: "session" }, { provider: "openai", model: "gpt-6.2-sol" });
   await app.close();
 });
 

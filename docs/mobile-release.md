@@ -128,16 +128,15 @@ publicado automaticamente na Play Store.
 ## Qual URL usar
 
 O app manda o bearer do usuário em toda chamada, e quem valida esse bearer é o
-gateway Auth, que repassa `/api/*` à API com `x-auth-user-id` (a API só
-confia nos headers `x-auth-*` que o Auth preenche; o `x-auth-gateway-key` antigo é ignorado). A API interna não aceita o
-bearer do app e responde 401; o `openapi.json` dela guarda o esquema `gateway-key` como marca, e é por ele que o `release.sh`
-reconhece o endereço da API interna. Por isso `MOBILE_API_BASE_URL` aponta para o
+gateway Auth, que repassa `/api/*` à API com o crachá curto que assina em cada pedido (a API só
+confia nesse crachá, ADR 0070). A API interna não aceita o bearer do app e responde 401 a tudo, inclusive ao `/openapi.json`
+(o do Auth é aberto), e é por esse 401 que o `release.sh` reconhece o endereço da API interna. Por isso `MOBILE_API_BASE_URL` aponta para o
 mesmo host do Auth (`https://auth.<domínio>`).
 
 Em 2026-12-01 o Ingress de produção do host `api.` passou a apontar para o
 serviço certo (antes ia para o Auth, e o app só funcionava por isso). Os APKs
 feitos com `MOBILE_API_BASE_URL=https://api.…` pararam de conectar; o
-`release.sh` agora recusa esse host (confere o `/openapi.json` dele).
+`release.sh` agora recusa esse host (o `/openapi.json` dele responde 401).
 
 ## Build local assinado
 

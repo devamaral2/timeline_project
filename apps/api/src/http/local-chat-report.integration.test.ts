@@ -7,6 +7,7 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
+import { as } from "../testing/auth-badges";
 
 /**
  * O relato do chat local do desktop pelo Fastify, com SQLite de verdade (spec #282, ticket #284; S24 da #354): a conversa
@@ -17,16 +18,13 @@ import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-ap
  * como ela o fecha (`failed` com a fase `interrupted`).
  */
 
-const GATEWAY_KEY = "local-chat-gateway-key-32-bytes!!";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 let agentsDir: string;
 let agents: AgentsStore;
 
 const session = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
 });
 
 const newUser = () => `local-chat-user-${randomUUID()}`;

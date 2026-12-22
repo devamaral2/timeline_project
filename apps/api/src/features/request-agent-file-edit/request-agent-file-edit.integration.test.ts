@@ -1,9 +1,10 @@
 import { AgentFileInputError, AgentFileNotFoundError } from "@repo/agent-files";
 import { requestSchema } from "@repo/contracts/schemas";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { GATEWAY_KEY, KNOWN_FILE, StandaloneCreationKit, asAdmin, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
+import { KNOWN_FILE, StandaloneCreationKit, asAdmin, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
+import { registerApiRoutes } from "../../testing/auth-badges";
 import { requestAgentFileEditRoute } from "./request-agent-file-edit.route";
 
 /** `POST /api/ai/config/edit-request` sobre o agents.db: o dono, o corpo e a resposta (o pedido inteiro) de antes da #352; a execucao agent-file-edit no lugar do Hermes. */

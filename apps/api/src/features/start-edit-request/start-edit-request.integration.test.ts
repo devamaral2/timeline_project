@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { GATEWAY_KEY, KNOWN_FILE, StandaloneCreationKit, WORK, asAdmin, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
+import { KNOWN_FILE, StandaloneCreationKit, WORK, asAdmin, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
+import { registerApiRoutes } from "../../testing/auth-badges";
 import { startEditRequestRoute } from "./start-edit-request.route";
 
 /** `POST /api/requests/edit` sobre o agents.db: as mesmas regras de entrada de antes da #352, a execucao no lugar do pedido antigo. */

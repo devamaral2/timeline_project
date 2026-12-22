@@ -195,6 +195,8 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
       API_HOST: "127.0.0.1",
       API_PORT: String(apiPort),
       WEB_PORT: "0",
+      // A API compilada confere o cracha do auth com o JWKS dele.
+      AUTH_SERVICE_URL: authUrl,
     });
 
     auth = startProcess("auth", authRoot, {
@@ -244,14 +246,15 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     expect(html.toLowerCase()).toContain("scalar");
   });
 
-  it("a API compilada serve a documentação", async () => {
-    const document = await fetch(`${apiUrl}/openapi.json`);
-    expect(document.status).toBe(200);
-    expect(await document.json()).toHaveProperty("paths");
-
-    const docs = await fetch(`${apiUrl}/docs`);
-    expect(docs.status).toBe(200);
-    expect(docs.headers.get("content-type")).toContain("text/html");
+  it("a API compilada recusa quem nao passou pelo auth: nem a documentação abre sem o crachá (ADR 0070)", async () => {
+    for (const path of ["/openapi.json", "/docs", "/api/tasks", "/rota/que/nao/existe"]) {
+      expect((await fetch(`${apiUrl}${path}`)).status, path).toBe(401);
+    }
+    // O cabecalho de identidade solto, o antigo e um cracha inventado nao valem.
+    const forged = await fetch(`${apiUrl}/api/tasks`, {
+      headers: { "x-auth-user-id": memberId, "x-auth-credential": "session", "x-auth-gateway-key": "k".repeat(40), "x-auth-badge": "a.b.c" },
+    });
+    expect(forged.status).toBe(401);
   });
 
   it("uma sessão criada pelo Auth compilado executa uma operação na API compilada", async () => {
@@ -268,7 +271,7 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     );
     expect(created.status, `create task: ${await created.clone().text()}`).toBe(201);
     expect(created.headers.get("x-correlation-id")).toBe("chain-create");
-    expect(created.headers.get("x-auth-gateway-key")).toBeNull();
+    expect(created.headers.get("x-auth-badge")).toBeNull();
     const task = (await created.json()) as { taskId: string };
     expect(task.taskId).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
 

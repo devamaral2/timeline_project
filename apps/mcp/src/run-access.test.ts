@@ -8,10 +8,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vit
 import { ApiClient } from "./api-client";
 import { type McpConfig, readConfig } from "./config";
 import { createMcpHttpServer } from "./server";
+import { badgedFetch, type BadgeSigning } from "./testing/badges";
 
 const NOW = Date.UTC(2026, 11, 21, 12, 0, 0);
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const jwk = { ...publicKey.export({ format: "jwk" }), kid: "k1" };
+const badged = badgedFetch({ signing: { privateKey, kid: "k1" } satisfies BadgeSigning, now: () => NOW });
 
 function runToken(claims: Record<string, unknown> = {}): string {
   const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -63,12 +65,12 @@ describe("the MCP serving an agent run (ADR 0061)", () => {
   async function connect(token = runToken(), headers: Record<string, string> = {}): Promise<Client> {
     const client = new Client({ name: "test", version: "0.0.0" });
     await client.connect(
-      new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}`, ...headers } } }),
+      new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), { fetch: badged, requestInit: { headers: { authorization: `Bearer ${token}`, ...headers } } }),
     );
     return client;
   }
   const post = (token: string, body: unknown, headers: Record<string, string> = {}) =>
-    fetch(`${baseUrl}/mcp`, {
+    badged(`${baseUrl}/mcp`, {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream", ...headers },
       body: JSON.stringify(body),

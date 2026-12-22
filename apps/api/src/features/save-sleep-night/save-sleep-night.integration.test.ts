@@ -2,20 +2,18 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
+import { as } from "../../testing/auth-badges";
 
 /**
  * A noite de sono que o agente lê do relógio, pelo HTTP e com o SQLite de verdade: a primeira gravação cria o artefato
  * e a tarefa "Dormir" ligados, e gravar de novo a mesma data atualiza os mesmos, sem duplicar.
  */
 
-const GATEWAY_KEY = "sleep-night-gateway-key-0123456789ab";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 
 const session = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
 });
 
 const newUser = () => `sleep-user-${randomUUID()}`;

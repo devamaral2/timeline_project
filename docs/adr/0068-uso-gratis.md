@@ -89,7 +89,7 @@ gasta sem contagem.
   (Exa, GitHub) e a recusada não contam, e `free-kinds.integration.test.ts` percorre todos os tipos de execução do worker.
 - **O administrador não tem limite e usa qualquer modelo do OpenRouter com a chave do app (#492).** O papel vem sempre do
   auth, nunca do cliente, e na dúvida a pessoa é comum:
-  - Nos pedidos, a API usa `AuthenticatedUser.admin` (o cabeçalho `x-auth-admin`, só em sessão, #488) e grava no registro
+  - Nos pedidos, a API usa `AuthenticatedUser.admin` (o campo `adm` do crachá do auth, só em sessão, #488; antes o cabeçalho `x-auth-admin`, ADR 0070) e grava no registro
     a origem `admin`: sem vaga, sem total, sem teto de passos. O administrador escolhe outro modelo pela escolha `free` com o
     id do modelo; a API só aceita um que o OpenRouter publicado lista. A pessoa comum que manda outro modelo recebe `403` com
     `code: "admin_only_model"`, também quando a conversa guardou o modelo de quando ela era administradora.

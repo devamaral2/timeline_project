@@ -7,6 +7,7 @@ import { expect, it } from "vitest";
 import { ApiClient } from "./api-client";
 import { readConfig } from "./config";
 import { createMcpHttpServer } from "./server";
+import { badgedFetch, testAuthKeys } from "./testing/badges";
 
 /**
  * O alcance da chave de acesso (ADR 0060) e exatamente o que as ferramentas chamam: uma ferramenta nova sem caso aqui, uma
@@ -54,13 +55,14 @@ it("cada ferramenta chama só rotas do alcance da chave de acesso, e o alcance n
     if (method === "GET" && path === "/api/projects") return Response.json([{ id: "p", name: "Casa" }]);
     return Response.json({ taskId: "s", type: "text" });
   };
-  const server = createMcpHttpServer(config, new ApiClient(config, fetchApi));
+  const server = createMcpHttpServer(config, new ApiClient(config, fetchApi), { keys: testAuthKeys });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address: AddressInfo = server.address() as AddressInfo;
   const client = new Client({ name: "test", version: "0.0.0" });
   await client.connect(
     new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${address.port}/mcp`), {
+      fetch: badgedFetch(),
       requestInit: { headers: { authorization: `Bearer ${KEY}` } },
     }),
   );

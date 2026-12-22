@@ -6,13 +6,13 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { idempotencyRequestHash } from "../http/idempotency/idempotency-key";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { type ApiTestApp, createApiTestApp } from "../testing/create-api-test-app";
+import { as, asAdmin } from "../testing/auth-badges";
 
 /**
  * A compatibilidade HTTP do servidor Fastify: trailing slash, HEAD, CORS,
  * metodos e rotas desconhecidas respondem como na linha de base do Express.
  */
 
-const GATEWAY_KEY = "compatibility-gateway-key-with-32-ch";
 const ORIGIN = "https://app.example.com";
 const OWNER = "compatibility-owner";
 
@@ -21,13 +21,11 @@ let app: ApiTestApp;
 let agentFilesDir: string;
 
 const session = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
-  "x-auth-session-id": `session-${userId}`,
+  ...as(userId, { sessionId: `session-${userId}` }),
 });
 
 // Quem administra (#461): so a sessao que o auth marca com o papel `admin` mexe na configuracao do agente.
-const adminSession = (userId: string): Record<string, string> => ({ ...session(userId), "x-auth-credential": "session", "x-auth-admin": "true" });
+const adminSession = (userId: string): Record<string, string> => (asAdmin(userId));
 
 interface Response {
   status: number;
@@ -126,7 +124,8 @@ describe("servidor Fastify", () => {
     const preflight = await call("OPTIONS", "/api/tasks", {
       headers: { origin: ORIGIN, "access-control-request-method": "GET" },
     });
-    expect(preflight.status).toBe(404);
+    // O preflight nao traz o cracha do auth: a API o recusa como qualquer pedido que nao passou por ele.
+    expect(preflight.status).toBe(401);
     expect(preflight.headers.get("access-control-allow-origin")).toBeNull();
     expect(preflight.headers.get("access-control-allow-headers")).toBeNull();
 

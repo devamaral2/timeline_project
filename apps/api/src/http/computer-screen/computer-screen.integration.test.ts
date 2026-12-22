@@ -9,6 +9,9 @@ import { openAgentsDatabase } from "@repo/agents/store";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test-app";
+import type { Credential } from "@repo/contracts/access-key";
+import { BADGE_HEADER } from "@repo/runtime/auth-badge";
+import { as, badgeFor } from "../../testing/auth-badges";
 
 /**
  * A tela do computador pela API (ADR 0065): ela so atende a sessao que o auth encaminha, repassa ao box da pessoa a credencial da
@@ -16,18 +19,15 @@ import { createApiTestApp, type ApiTestApp } from "../../testing/create-api-test
  * credencial dela. Quem confere a assinatura e o box de verdade (`apps/agent-box/src/server.viewer.test.ts`).
  */
 
-const GATEWAY_KEY = "computer-screen-gateway-key-32-bytes";
+const GATEWAY_KEY = "computer-screen-gateway-key-32-bytes"; // so para provar que nenhum segredo chega ao box
 const ANA = "user-ana";
 const BRUNO = "user-bruno";
 
 const credentialOf = (userId: string) => `credencial-da-tela-de-${userId}`;
 
-/** Os cabecalhos que o auth manda numa sessao, com a credencial da tela que ele assinou. */
-const session = (userId: string): Record<string, string> => ({
-  "x-auth-gateway-key": GATEWAY_KEY,
-  "x-auth-user-id": userId,
-  "x-auth-session-id": `session-${userId}`,
-  "x-auth-credential": "session",
+/** O que o auth manda numa sessao: o cracha (o auth de teste o assina) e a credencial da tela que ele assinou para o box. */
+const session = (userId: string, credential: Credential = "session"): Record<string, string> => ({
+  ...as(userId, { credential, sessionId: `session-${userId}` }),
   "x-auth-screen-credential": credentialOf(userId),
 });
 
@@ -171,12 +171,11 @@ describe("tela do computador na API", () => {
 
   it("recusa o upgrade sem sessao: chave de acesso, link da agenda, chave de dispositivo, outra pessoa e gateway errado", async () => {
     box.seen.length = 0;
-    const { "x-auth-session-id": _session, "x-auth-credential": _credential, ...device } = session(ANA);
     const refused: [string, Record<string, string>][] = [
       ["sem identidade", {}],
-      ["chave de acesso", { ...session(ANA), "x-auth-credential": "access-key" }],
-      ["link da agenda", { ...session(ANA), "x-auth-access": "shared" }],
-      ["chave de dispositivo", { ...device, "x-auth-device-key-id": "key-1", "x-auth-permissions": "deploy:report" }],
+      ["chave de acesso", session(ANA, "access-key")],
+      ["link da agenda", session(ANA, "share-link")],
+      ["chave de dispositivo", { ...as(ANA, { credential: "device-key", permission: "deploy:report" }), "x-auth-screen-credential": credentialOf(ANA) }],
     ];
     for (const [name, headers] of refused) expect(await openScreen(app.url, headers), name).toBeUndefined();
     expect(box.seen).toHaveLength(0);
@@ -184,6 +183,31 @@ describe("tela do computador na API", () => {
     // A sessao do Bruno chega ao box da Ana com a credencial do Bruno, e o box recusa.
     expect(await openScreen(app.url, session(BRUNO))).toBeUndefined();
     expect(box.open()).toBe(0);
+  });
+
+  it("o upgrade direto na API sem cracha valido cai: sem cracha, forjado, vencido, de outra audiencia ou de outro caminho", async () => {
+    box.seen.length = 0;
+    const request = { method: "GET", url: "/api/computer/screen" };
+    const screen = { "x-auth-screen-credential": credentialOf(ANA) };
+    const badge = (options = {}, identity = { userId: ANA }) => ({ ...screen, [BADGE_HEADER]: badgeFor(identity, request, options) });
+    const forged = badgeFor({ userId: ANA }, request).split(".");
+    forged[1] = Buffer.from(JSON.stringify({ sub: BRUNO })).toString("base64url");
+    const refused: [string, Record<string, string>][] = [
+      ["sem cracha, so os cabecalhos de identidade", { ...screen, "x-auth-user-id": ANA, "x-auth-credential": "session" }],
+      ["cracha com o corpo trocado", { ...screen, [BADGE_HEADER]: forged.join(".") }],
+      ["cracha vencido", badge({ issuedAt: Math.floor(Date.now() / 1000) - 3600 })],
+      ["cracha da audiencia do MCP", badge({ audience: "mcp" })],
+      ["cracha de outro caminho", badge({ path: "/api/tasks" })],
+      ["cracha de outro metodo", badge({ method: "POST" })],
+    ];
+    for (const [name, headers] of refused) expect(await openScreen(app.apiUrl, headers), name).toBeUndefined();
+    expect(box.seen).toHaveLength(0);
+
+    // E o cracha certo, direto na API, abre: so quem o assina e o auth.
+    const ok = await openScreen(app.apiUrl, badge());
+    expect(ok).toBeDefined();
+    ok!.socket.end();
+    await until(() => box.open() === 0);
   });
 
   it("um caminho de upgrade que nao e o da tela cai", async () => {

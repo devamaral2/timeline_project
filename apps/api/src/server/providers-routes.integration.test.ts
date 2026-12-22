@@ -2,7 +2,6 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, type ProviderSnapshot } from "@repo/agents/store";
-import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
 import type { DefaultModelDto, ProvidersDto, RouterModelDto } from "@repo/contracts/providers";
 import { defaultModelSchema, providersSchema, routerModelSchema } from "@repo/contracts/schemas";
 import { VAULT_KEY_NAMES, type VaultDto } from "@repo/contracts/vault";
@@ -11,10 +10,10 @@ import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/te
 import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
+import { as } from "../testing/auth-badges";
 
 /** Os provedores de modelos (spec #434) pela API de verdade: o retrato que o worker publica, e as chaves no vault. */
 
-const GATEWAY_KEY = "providers-routes-gateway-key-with-32-chars";
 const PUBLIC_KEY = "v1:MCowBQYDK2VuAyEAAyyYy36V45jwQH_mttKxYcLiIrmbV2qMvkT0iTnyowQ";
 const SECRET = "sk-sentinela-do-provedor-0123456789abcdef";
 
@@ -56,9 +55,7 @@ async function call(method: string, path: string, { userId = "ana", body, header
   const response = await fetch(`${app.url}${path}`, {
     method,
     headers: {
-      "x-auth-gateway-key": GATEWAY_KEY,
-      "x-auth-user-id": userId,
-      [CREDENTIAL_HEADER]: "session",
+      ...as(userId),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
       ...headers,
     },
@@ -155,12 +152,12 @@ describe("com o retrato publicado", () => {
   });
 
   it("so a sessao entra", async () => {
-    for (const headers of [{ [CREDENTIAL_HEADER]: "access-key" }, { [CREDENTIAL_HEADER]: "outra" }]) {
+    for (const headers of [as("ana", { credential: "access-key" }), as("ana", { credential: "outra" as never })]) {
       expect((await call("GET", "/api/ai/providers", { headers })).status).toBe(403);
     }
-    // A chave interna antiga e ignorada, nem recusada nem usada como identidade (#470): sem identidade, 401.
-    expect((await call("GET", "/api/ai/providers", { headers: { "x-auth-gateway-key": "errada" } })).status).toBe(200);
-    expect((await call("GET", "/api/ai/providers", { headers: { "x-auth-user-id": "", "x-auth-gateway-key": "errada" } })).status).toBe(401);
+    // Cabecalho de identidade solto nao e identidade: so o cracha do auth e (ADR 0070).
+    const loose = { "x-test-identity": undefined as never, "x-auth-user-id": "ana", "x-auth-credential": "session", "x-auth-gateway-key": "errada" };
+    expect((await call("GET", "/api/ai/providers", { headers: loose })).status).toBe(401);
   });
 });
 
@@ -237,7 +234,7 @@ describe("o modelo padrao da pessoa (spec #434, #479)", () => {
 
   it("so a sessao entra", async () => {
     for (const method of ["GET", "PUT"]) {
-      const response = await call(method, PATH, { headers: { [CREDENTIAL_HEADER]: "access-key" }, ...(method === "PUT" ? { body: GROQ } : {}) });
+      const response = await call(method, PATH, { headers: as("ana", { credential: "access-key" }), ...(method === "PUT" ? { body: GROQ } : {}) });
       expect(response.status, method).toBe(403);
     }
   });
@@ -321,7 +318,7 @@ describe("o modelo do roteador da pessoa (spec #434, #481)", () => {
 
   it("so a sessao entra", async () => {
     for (const method of ["GET", "PUT", "DELETE"]) {
-      const response = await call(method, PATH, { headers: { [CREDENTIAL_HEADER]: "access-key" }, ...(method === "PUT" ? { body: CHOICE } : {}) });
+      const response = await call(method, PATH, { headers: as("ana", { credential: "access-key" }), ...(method === "PUT" ? { body: CHOICE } : {}) });
       expect(response.status, method).toBe(403);
     }
   });

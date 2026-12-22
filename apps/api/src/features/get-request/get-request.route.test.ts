@@ -1,12 +1,12 @@
 import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { NotFoundError } from "../../common/http-errors";
 import type { AgentRequests } from "../../api-core/requests/agent-requests";
 import { getRequestRoute } from "./get-request.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" };
+const session = as("owner-1");
 const detailed = { id: "r1", status: "completed", steps: [] };
 
 function setup(view: (id: string, actor: unknown) => Promise<unknown>) {
@@ -25,7 +25,7 @@ test("GET /api/requests/:requestId devolve o pedido com os passos", async () => 
 
   expect(response.statusCode).toBe(200);
   expect(JSON.parse(response.body)).toEqual(detailed);
-  expect(view).toHaveBeenCalledWith("r1", { userId: "owner-1" });
+  expect(view).toHaveBeenCalledWith("r1", { userId: "owner-1", credential: "session" });
   await app.close();
 });
 

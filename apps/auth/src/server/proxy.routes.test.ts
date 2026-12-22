@@ -8,7 +8,6 @@ import {
   DEPLOY_LOG_CHUNK_MAX_BYTES,
   DEPLOY_REPORT_BODY_LIMIT_BYTES,
   LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
-  DEVICE_PERMISSIONS_HEADER,
   TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES,
   TRANSCRIPTION_WORK_PERMISSION,
 } from "@repo/contracts/device-key";
@@ -20,6 +19,7 @@ import { SECURITY_POLICY } from "../config/security-policy";
 import { AUTH_SCHEMA_VERSION } from "../db/readiness";
 import type { DeviceKeyIdentity } from "../domain/device-keys/device-key";
 import { generateSigningKey, privateKeyFromPem } from "../domain/crypto/signing-key";
+import { forwardedBadge, testBadgeSigner } from "../testing/badges";
 import { startFakeHttpServer, type FakeHttpServer } from "../testing/fake-http-server";
 import { createAuthHttpServer, type AuthHttpServer, type AuthHttpServerDependencies } from "./auth-server";
 
@@ -50,6 +50,10 @@ function accessToken(overrides: Partial<AccessTokenClaims> = {}): string {
     { kid: key.kid, privateKey },
   );
 }
+
+/** As chaves publicas do auth de mentira, como a API e o MCP as leem do JWKS. */
+const keys = { publicKeyFor: async (kid: string) => (kid === key.kid ? key.publicJwk : null) };
+const badgeKey = { kid: key.kid, privateKey };
 
 const owner: DeviceKeyIdentity = {
   keyId: "device-key-1",
@@ -127,6 +131,7 @@ async function startProxyServer(input: {
           async executeAccessKey() {},
           async requireActiveUser() {},
         },
+        badges: testBadgeSigner(badgeKey),
         async screenCredential() {
           return "credencial-da-tela";
         },
@@ -196,12 +201,17 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     expect(upstream.requests).toHaveLength(1);
     const forwarded = upstream.requests[0];
     expect(forwarded).toMatchObject({ method: "POST", path: "/api/transcription-worker/next", body: "{}" });
-    expect(forwarded?.headers["x-auth-gateway-key"]).toBeUndefined();
-    expect(forwarded?.headers["x-auth-user-id"]).toBe("owner-1");
-    expect(forwarded?.headers[DEVICE_PERMISSIONS_HEADER]).toBe(TRANSCRIPTION_WORK_PERMISSION);
-    expect(forwarded?.headers["x-auth-device-key-id"]).toBe("device-key-1");
-    expect(forwarded?.headers["x-auth-admin"]).toBeUndefined();
-    expect(forwarded?.headers["x-auth-session-id"]).toBeUndefined();
+    expect(await forwardedBadge(forwarded, keys)).toEqual({
+      userId: "owner-1",
+      credential: "device-key",
+      permission: TRANSCRIPTION_WORK_PERMISSION,
+      admin: false,
+      sessionId: undefined,
+      runId: undefined,
+    });
+    for (const name of ["x-auth-gateway-key", "x-auth-user-id", "x-auth-permissions", "x-auth-device-key-id", "x-auth-admin", "x-auth-session-id"]) {
+      expect(forwarded?.headers[name], name).toBeUndefined();
+    }
     expect(forwarded?.headers.authorization).toBeUndefined();
   });
 
@@ -296,11 +306,11 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       path: "/api/artifacts?taskId=t1&tagId=g1",
       body: JSON.stringify({ title: "Nota" }),
     });
-    expect(forwarded?.headers["x-auth-gateway-key"]).toBeUndefined();
-    expect(forwarded?.headers["x-auth-user-id"]).toBe("user-1");
-    expect(forwarded?.headers["x-auth-session-id"]).toBe("session-1");
-    expect(forwarded?.headers["x-auth-permissions"]).toBeUndefined();
-    expect(forwarded?.headers["x-auth-admin"]).toBeUndefined();
+    // O cracha cobre o metodo e o caminho com a query, e diz a identidade do bearer: nada do que o cliente escreveu.
+    expect(await forwardedBadge(forwarded, keys)).toEqual({ userId: "user-1", credential: "session", sessionId: "session-1", admin: false, permission: undefined, runId: undefined });
+    for (const name of ["x-auth-gateway-key", "x-auth-user-id", "x-auth-session-id", "x-auth-permissions", "x-auth-admin"]) {
+      expect(forwarded?.headers[name], name).toBeUndefined();
+    }
     expect(forwarded?.headers["x-custom"]).toBe("preserved");
     expect(forwarded?.headers.authorization).toBeUndefined();
   });
@@ -387,11 +397,9 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       expect(response.status).toBe(200);
       expect(proxy.authorized).toEqual([]);
       const forwarded = upstream.requests[0];
-      expect(forwarded?.headers["x-auth-user-id"]).toBe("owner-1");
-      expect(forwarded?.headers["x-auth-access"]).toBe("shared");
-      expect(forwarded?.headers["x-auth-session-id"]).toBeUndefined();
+      expect(await forwardedBadge(forwarded, keys)).toMatchObject({ userId: "owner-1", credential: "share-link", sessionId: undefined, admin: false });
       expect(forwarded?.headers["x-share-token"]).toBeUndefined();
-      expect(forwarded?.headers["x-auth-admin"]).toBeUndefined();
+      for (const name of ["x-auth-user-id", "x-auth-access", "x-auth-session-id", "x-auth-admin"]) expect(forwarded?.headers[name], name).toBeUndefined();
     });
 
     it("deixa o visitante ler o catálogo da marca do projeto, com a leitura condicional de ponta a ponta", async () => {
@@ -403,7 +411,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       expect(response.status).toBe(304);
       expect(response.headers.get("etag")).toBe('"versao"');
       expect(upstream.requests[0]?.headers["if-none-match"]).toBe('"versao"');
-      expect(upstream.requests[0]?.headers["x-auth-access"]).toBe("shared");
+      expect(await forwardedBadge(upstream.requests[0], keys)).toMatchObject({ credential: "share-link" });
     });
 
     it.each([
@@ -507,6 +515,9 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
         "mcp-protocol-version": "2025-11-25",
         "x-braid-model": "claude-opus-5-5",
       });
+      // O que o MCP recebe do auth e o cracha dele (audiencia `mcp`, POST /mcp, a dona da chave), nunca o que o cliente escreveu.
+      expect(await forwardedBadge(forwarded, keys, "mcp")).toMatchObject({ userId: "user-1", credential: "access-key" });
+      expect(await forwardedBadge(forwarded, keys, "api")).toBeUndefined();
       for (const name of ["x-auth-user-id", "x-auth-gateway-key", "x-braid-run-id", "x-braid-via", "x-braid-share-token", "cookie"]) {
         expect(forwarded?.headers[name], name).toBeUndefined();
       }
@@ -538,7 +549,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       expect(upstream.requests).toEqual([]);
     });
 
-    it("não repassa à API a execução que o cliente diz ter, também com sessão", async () => {
+    it("não diz à API a execução que o cliente diz ter, também com sessão: a execução so vem do token, dentro do cracha", async () => {
       upstream = await startFakeHttpServer(() => ({ status: 201, body: "{}" }));
       proxy = await startProxyServer({ apiServiceUrl: upstream.url });
 
@@ -548,7 +559,22 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
         body: "{}",
       });
 
-      expect(upstream.requests[0]?.headers["x-braid-run-id"]).toBeUndefined();
+      expect(await forwardedBadge(upstream.requests[0], keys)).toMatchObject({ credential: "session", runId: undefined });
+    });
+
+    it("descarta o cracha que o cliente manda: o que chega a API e sempre o que o auth assinou para aquele pedido", async () => {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "{}" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+      const forged = await testBadgeSigner(badgeKey).sign(
+        { audience: "api", method: "GET", path: "/api/tasks" },
+        { userId: "intruder", credential: "session", admin: true },
+      );
+
+      await fetch(`${proxy.base}/api/tasks`, { headers: { authorization: `Bearer ${accessToken()}`, "x-auth-badge": forged } });
+
+      const claims = await forwardedBadge(upstream.requests[0], keys);
+      expect(upstream.requests[0]?.headers["x-auth-badge"]).not.toBe(forged);
+      expect(claims).toMatchObject({ userId: "user-1", admin: false });
     });
   });
 
@@ -771,7 +797,9 @@ describe("proxy Fastify: stream (SSE) da API", () => {
     expect(response.status).toBe(204);
     expect(proxy.authorized[0]).toMatchObject({ resource: "agent", action: "read" });
     expect(seen["last-event-id"]).toBe("7");
-    expect(seen["x-auth-user-id"]).toBe("user-1");
+    // O stream e um GET como outro: o cracha cobre o metodo e o caminho do stream, e a conexao aberta nao depende dele depois.
+    expect(await forwardedBadge({ method: "GET", path: "/api/agent-runs/run-1/stream", headers: seen }, keys)).toMatchObject({ userId: "user-1", credential: "session" });
+    expect(seen["x-auth-user-id"]).toBeUndefined();
     expect(seen["x-auth-gateway-key"]).toBeUndefined();
   });
 

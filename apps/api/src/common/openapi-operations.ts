@@ -319,7 +319,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/tasks": {
     tag: "Tarefas",
     summary: "Cria uma tarefa",
-    description: "Cria uma tarefa de pessoa, com os artefatos novos ou já existentes que ela carrega. `projectId` põe a tarefa num projeto do usuário; sem ele, ela fica em `diario`. `x-braid-run-id` (posto pelo auth a partir do token da execução, ou pelo MCP) diz a execução do agente que cria: vira `createdByRunId`.",
+    description: "Cria uma tarefa de pessoa, com os artefatos novos ou já existentes que ela carrega. `projectId` põe a tarefa num projeto do usuário; sem ele, ela fica em `diario`. A execução do agente que cria (a que o crachá do auth diz, a partir do token da execução) vira `createdByRunId`.",
     body: "CreateTaskInput",
     success: { status: 201, description: "A tarefa foi criada.", schema: "CreatedTask" },
     errors: { 400: invalid, 404: "Projeto não encontrado (não existe ou não é do usuário).", 409: idempotencyClash, 422: idempotencyReuse },
@@ -329,7 +329,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Tarefas",
     summary: "Grava um lote de tarefas e artefatos, tudo ou nada",
     description:
-      "O `apply_changes` do agente (ADR 0053): cria e edita várias tarefas, notas e séries numa transação só. A refeição já nasce com o alimento ligado, a nota nasce ligada à tarefa e `project` (o nome) cria o projeto que não existe. Os valores das edições são absolutos e não há como apagar. Com `Idempotency-Key`, repetir o lote que já foi gravado devolve o mesmo resultado, sem gravar nada (`replayed: true` no resultado do dominio, o cabeçalho `Idempotent-Replayed` na resposta). `x-braid-run-id` (posto pelo auth a partir do token da execução, ou pelo MCP) diz a execução do agente que escreve.",
+      "O `apply_changes` do agente (ADR 0053): cria e edita várias tarefas, notas e séries numa transação só. A refeição já nasce com o alimento ligado, a nota nasce ligada à tarefa e `project` (o nome) cria o projeto que não existe. Os valores das edições são absolutos e não há como apagar. Com `Idempotency-Key`, repetir o lote que já foi gravado devolve o mesmo resultado, sem gravar nada (`replayed: true` no resultado do dominio, o cabeçalho `Idempotent-Replayed` na resposta). A execução do agente que escreve é a que o crachá do auth diz, a partir do token da execução.",
     body: "ApplyAgentChangesInput",
     success: { status: 200, description: "O lote está gravado; a resposta diz os ids e a frase pronta.", schema: "ApplyAgentChangesResult" },
     errors: { 400: invalid, 404: "Tarefa, artefato, série ou projeto não encontrado (não existe ou não é do usuário).", 409: idempotencyClash, 422: idempotencyReuse },
@@ -658,7 +658,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "POST /api/artifacts": {
     tag: "Artefatos",
     summary: "Cria um artefato",
-    description: "Sem `type`, é texto livre. Em `food`, `data.inputText` é o que foi comido e os nutrientes são calculados depois. `projectId` põe o artefato num projeto do usuário; sem ele, fica no projeto da tarefa em que nasce ou em `diario`. `x-braid-run-id` (posto pelo auth a partir do token da execução, ou pelo MCP) diz a execução do agente que cria: vira `createdByRunId`.",
+    description: "Sem `type`, é texto livre. Em `food`, `data.inputText` é o que foi comido e os nutrientes são calculados depois. `projectId` põe o artefato num projeto do usuário; sem ele, fica no projeto da tarefa em que nasce ou em `diario`. A execução do agente que cria (a que o crachá do auth diz, a partir do token da execução) vira `createdByRunId`.",
     body: "CreateArtifactRequest",
     success: { status: 201, description: "O artefato foi criado.", schema: "CreatedArtifact" },
     errors: { 400: invalid, 409: idempotencyClash, 422: idempotencyReuse },

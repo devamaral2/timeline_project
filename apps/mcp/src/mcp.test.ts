@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vit
 import { ApiClient } from "./api-client";
 import { readConfig, type McpConfig } from "./config";
 import { createMcpHttpServer } from "./server";
+import { badgedFetch, testAuthKeys } from "./testing/badges";
 
 const KEY = `bak_${"a".repeat(43)}`;
 const env = { AUTH_SERVICE_URL: "http://api.test:3001/" };
@@ -33,7 +34,7 @@ describe("MCP over HTTP", () => {
   const fetchApi = vi.fn<typeof fetch>();
 
   beforeAll(async () => {
-    server = createMcpHttpServer(config, new ApiClient(config, fetchApi));
+    server = createMcpHttpServer(config, new ApiClient(config, fetchApi), { keys: testAuthKeys });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
@@ -50,6 +51,7 @@ describe("MCP over HTTP", () => {
     const client = new Client({ name: "test", version: "0.0.0" });
     await client.connect(
       new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), {
+        fetch: badgedFetch(),
         requestInit: { headers: { authorization: `Bearer ${KEY}` } },
       }),
     );
@@ -59,8 +61,10 @@ describe("MCP over HTTP", () => {
   test("health is open, everything else needs the bearer", async () => {
     expect((await fetch(`${baseUrl}/health`)).status).toBe(200);
     expect((await fetch(`${baseUrl}/mcp`, { method: "POST" })).status).toBe(401);
+    // Sem o cracha do auth, nem a chave de acesso certa entra; com o cracha, o Bearer que nao e credencial nenhuma tambem nao.
+    expect((await fetch(`${baseUrl}/mcp`, { method: "POST", headers: { authorization: `Bearer ${KEY}` } })).status).toBe(401);
     expect(
-      (await fetch(`${baseUrl}/mcp`, { method: "POST", headers: { authorization: `Bearer ${"x".repeat(40)}` } })).status,
+      (await badgedFetch()(`${baseUrl}/mcp`, { method: "POST", headers: { authorization: `Bearer ${"x".repeat(40)}` } })).status,
     ).toBe(401);
     expect((await fetch(`${baseUrl}/other`)).status).toBe(404);
   });
@@ -307,6 +311,7 @@ describe("MCP over HTTP", () => {
     const client = new Client({ name: "test", version: "0.0.0" });
     await client.connect(
       new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), {
+        fetch: badgedFetch(),
         requestInit: {
           headers: {
             authorization: `Bearer ${KEY}`,

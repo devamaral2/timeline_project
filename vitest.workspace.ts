@@ -26,6 +26,7 @@ const packageAliases = {
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),
   "@repo/sqlite": resolve("./packages/sqlite/src/index.ts"),
   // Logger, .env da raiz e relogio das varreduras, partilhados pela API e pelo worker.
+  "@repo/runtime/auth-badge": resolve("./packages/runtime/src/auth-badge.ts"),
   "@repo/runtime/auth-box-request": resolve("./packages/runtime/src/auth-box-request.ts"),
   "@repo/runtime/auth-run-token": resolve("./packages/runtime/src/auth-run-token.ts"),
   "@repo/runtime/machine-owner": resolve("./packages/runtime/src/machine-owner.ts"),

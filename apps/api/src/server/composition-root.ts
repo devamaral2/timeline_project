@@ -9,6 +9,7 @@ import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
 import { Logger, type LogSink } from "@repo/runtime";
+import type { AuthPublicKeys } from "@repo/runtime/auth-badge";
 import { getDatabaseEnv, getServerEnv, type ServerEnv } from "../config/env";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
 import { createArtifactRoute } from "../features/create-artifact/create-artifact.route";
@@ -206,7 +207,8 @@ import { unavailableFoodGenerationRuns } from "../api-core/requests/unavailable-
 import { AgentsStoreTranscriptionRuns, createTranscriptionRunsPort, unavailableTranscriptionRuns } from "../api-core/transcription/agents-store-transcription-runs";
 import { createAgentFiles, createDailyReading } from "./shared-services";
 import { assertDeclaredOperations } from "./declared-operations";
-import { createFastifyInstance, registerApiRoutes, registerDocumentation } from "./route-registrar";
+import { createFastifyInstance, registerDocumentation } from "./route-registrar";
+import { registerApiRoutes } from "../testing/auth-badges";
 import { createRuntimeLifecycle } from "./runtime-lifecycle";
 
 export interface ApiRuntime {
@@ -230,6 +232,13 @@ export interface ApiRuntime {
 }
 
 export interface CreateApiRuntimeOptions {
+  /**
+   * As chaves publicas do auth (o JWKS dele), com que o cracha de cada pedido e conferido (ADR 0070). Sem elas nao ha como saber
+   * quem pede, entao a API nao sobe; os testes dao as de um auth de mentira.
+   */
+  authKeys: AuthPublicKeys;
+  /** O relogio (ms) com que o cracha e conferido; so os testes que movem o tempo junto com o do auth o trocam. */
+  badgeClock?: () => number;
   /** O arquivo SQLite da API (ADR 0024). Sem valor, usa `API_DATABASE_PATH` do ambiente. */
   databasePath?: string;
   /**
@@ -270,7 +279,7 @@ function vaultPublicKey(value: string | undefined, logger: LogSink = new Logger(
  * explicita, e devolve o runtime com startup e shutdown proprios. Nao ha
  * container, tokens, reflection nem auto-registro.
  */
-export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): Promise<ApiRuntime> {
+export async function createApiRuntime(options: CreateApiRuntimeOptions): Promise<ApiRuntime> {
   const databasePath = options.databasePath ?? getDatabaseEnv().API_DATABASE_PATH;
   const serverEnv: ServerEnv = getServerEnv();
 
@@ -562,13 +571,15 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions = {}): P
     assertDeclaredOperations(routes);
     const fastify = createFastifyInstance({ bodyLimit: options.bodyLimit });
     registerApiRoutes(fastify, routes, {
+      authKeys: options.authKeys,
+      badgeClock: options.badgeClock,
       idempotencyStore,
       logger: options.logger,
       onAdmin: (userId) => agentFilesBootstrap.adopt(userId),
     });
     await registerDocumentation(fastify, routes);
     // A tela do computador (ADR 0065) e um WebSocket: fora das rotas declaradas, no servidor HTTP.
-    const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes });
+    const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes, authKeys: options.authKeys, badgeClock: options.badgeClock });
     fastify.addHook("preClose", async () => detachScreen());
 
     const lifecycle = createRuntimeLifecycle({

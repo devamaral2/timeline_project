@@ -6,22 +6,9 @@
 /** O prefixo que distingue a chave de acesso de um JWT de sessao e da chave de dispositivo (`bdk_`). */
 export const ACCESS_KEY_PREFIX = "bak_";
 
-/** O cabecalho em que o auth diz a API com que credencial a pessoa entrou. Quem exige sessao recusa os outros. */
-export const CREDENTIAL_HEADER = "x-auth-credential";
+/** Com que credencial a pessoa entrou, como o cracha do auth a diz a API (ADR 0070). Quem exige sessao recusa as outras. */
 export const CREDENTIALS = ["session", "access-key", "device-key", "share-link", "run-token"] as const;
 export type Credential = (typeof CREDENTIALS)[number];
-
-/**
- * A execucao do agente que escreve (ADR 0053 e 0061): o que ela cria fica com este id. Quem chama com token por execucao pelo
- * auth nao o manda: o auth descarta o do cliente e preenche com o do token.
- */
-export const RUN_HEADER = "x-braid-run-id";
-
-/**
- * O cabecalho em que o auth diz a API que a pessoa e administradora (#488), com o valor `true`, conferido a cada pedido. So a
- * sessao o leva: chave de acesso, chave de dispositivo, link da agenda e chamador interno sao sempre pessoa comum.
- */
-export const ADMIN_HEADER = "x-auth-admin";
 
 /** O nome de uma chave de acesso. */
 export const ACCESS_KEY_NAME_MAX_LENGTH = 80;

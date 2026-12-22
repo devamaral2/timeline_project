@@ -5,10 +5,10 @@ import type { IdempotencyStore } from "@repo/domain";
 import type { ApiRoute } from "../http/api-route";
 import { InMemoryIdempotencyStore } from "../http/idempotency/testing/in-memory-idempotency-store";
 import { idempotencyRequestHash } from "../http/idempotency/idempotency-key";
-import { createFastifyInstance, registerApiRoutes } from "./route-registrar";
+import { createFastifyInstance } from "./route-registrar";
+import { as, asAdmin, registerApiRoutes } from "../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "user-1" };
+const session = as("user-1");
 
 const silentLogger = { warn() {}, error() {} };
 
@@ -52,7 +52,7 @@ describe("registrador declarativo", () => {
       params: { id: "thing-1" },
       query: { verbose: "true" },
       body: { name: "novo" },
-      actor: { userId: "user-1" },
+      actor: { userId: "user-1", credential: "session" },
     });
     await app.close();
   });
@@ -112,18 +112,21 @@ describe("registrador declarativo", () => {
 describe("identidade", () => {
   const secure = [route({ method: "GET", path: "/api/secure", handler: () => ({ ok: true }) })];
 
-  test("sem identidade responde 401, e a chave interna antiga e ignorada: nem recusa nem identifica (#470)", async () => {
+  test("sem cracha responde 401, e o cabecalho de identidade solto nao identifica ninguem (ADR 0070)", async () => {
     const app = appWith(secure);
 
     const missing = await app.inject({ method: "GET", url: "/api/secure" });
     expect(missing.statusCode).toBe(401);
     expect(await json(missing)).toEqual({ error: "Unauthorized" });
 
-    const onlyOldKey = await app.inject({ method: "GET", url: "/api/secure", headers: { "x-auth-gateway-key": KEY } });
-    expect(onlyOldKey.statusCode).toBe(401);
+    const loose = await app.inject({ method: "GET", url: "/api/secure", headers: { "x-auth-user-id": "user-1", "x-auth-credential": "session", "x-auth-gateway-key": "x".repeat(40) } });
+    expect(loose.statusCode).toBe(401);
 
-    const otherKey = await app.inject({ method: "GET", url: "/api/secure", headers: { ...session, "x-auth-gateway-key": "x".repeat(KEY.length) } });
-    expect(otherKey.statusCode).toBe(200);
+    const unknown = await app.inject({ method: "GET", url: "/api/nao-existe" });
+    expect(unknown.statusCode).toBe(401);
+
+    expect((await app.inject({ method: "GET", url: "/api/secure", headers: session })).statusCode).toBe(200);
+    expect((await app.inject({ method: "GET", url: "/api/nao-existe", headers: session })).statusCode).toBe(404);
 
     await app.close();
   });
@@ -142,7 +145,7 @@ describe("identidade", () => {
     const deviceOnSession = await app.inject({
       method: "GET",
       url: "/api/secure",
-      headers: { ...session, "x-auth-permissions": "transcription:work" },
+      headers: as("user-1", { credential: "device-key", permission: "transcription:work" }),
     });
     expect(deviceOnSession.statusCode).toBe(403);
 
@@ -152,10 +155,10 @@ describe("identidade", () => {
     const worker = await app.inject({
       method: "POST",
       url: "/api/worker/next",
-      headers: { ...session, "x-auth-device-key-id": "device-1", "x-auth-permissions": "transcription:work" },
+      headers: as("user-1", { credential: "device-key", permission: "transcription:work" }),
     });
     expect(worker.statusCode).toBe(200);
-    expect(await json(worker)).toEqual({ actor: { userId: "user-1", permissions: ["transcription:work"] } });
+    expect(await json(worker)).toEqual({ actor: { userId: "user-1", credential: "device-key", permissions: ["transcription:work"] } });
 
     await app.close();
   });
@@ -421,7 +424,7 @@ describe("idempotencia declarada", () => {
 });
 
 describe("quem administra (#461)", () => {
-  const admin = { ...session, "x-auth-credential": "session", "x-auth-admin": "true" };
+  const admin = asAdmin("user-1");
   const ping = route({ method: "GET", path: "/api/ping", handler: () => ({ ok: true }) });
 
   function withAdminHook(onAdmin: (userId: string) => Promise<void>) {
@@ -435,7 +438,6 @@ describe("quem administra (#461)", () => {
     const app = withAdminHook(async (userId) => void seen.push(userId));
 
     expect((await app.inject({ method: "GET", url: "/api/ping", headers: admin })).statusCode).toBe(200);
-    expect((await app.inject({ method: "GET", url: "/api/ping", headers: { ...session, "x-auth-credential": "session" } })).statusCode).toBe(200);
     expect((await app.inject({ method: "GET", url: "/api/ping", headers: session })).statusCode).toBe(200);
 
     expect(seen).toEqual(["user-1"]);

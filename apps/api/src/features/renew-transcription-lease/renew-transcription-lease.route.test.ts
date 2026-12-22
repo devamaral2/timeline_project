@@ -2,15 +2,12 @@ import { expect, test, vi } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { TranscriptionLeaseLostError } from "../../api-core/transcription/transcription-runs";
 import type { TranscriptionWorkerUseCase } from "../../api-core/transcription/transcription-worker.usecase";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { renewTranscriptionLeaseRoute } from "./renew-transcription-lease.route";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
 const device = {
-  "x-auth-gateway-key": KEY,
-  "x-auth-user-id": "owner-1",
-  "x-auth-device-key-id": "device-key-1",
-  "x-auth-permissions": "transcription:work",
+  ...as("owner-1", { credential: "device-key", permission: "transcription:work" }),
 };
 const body = { requestId: "p1", leaseToken: "lease-1", stage: "download", percent: 10 };
 
@@ -41,7 +38,7 @@ test("POST /api/transcription-worker/lease valida o corpo e devolve o novo venci
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ leaseExpiresAt: "2026-08-17T15:05:00.000Z" });
-  expect(renew).toHaveBeenCalledWith(body, { userId: "owner-1", permissions: ["transcription:work"] });
+  expect(renew).toHaveBeenCalledWith(body, { userId: "owner-1", credential: "device-key", permissions: ["transcription:work"] });
   await app.close();
 });
 
@@ -81,7 +78,7 @@ test("a sessão comum e a chave sem a permissão de transcrição não renovam o
   const session = await app.inject({
     method: "POST",
     url: "/api/transcription-worker/lease",
-    headers: { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1", "content-type": "application/json" },
+    headers: { ...as("owner-1"), "content-type": "application/json" },
     payload: JSON.stringify(body),
   });
   expect(session.statusCode).toBe(403);
@@ -89,7 +86,7 @@ test("a sessão comum e a chave sem a permissão de transcrição não renovam o
   const withoutPermission = await app.inject({
     method: "POST",
     url: "/api/transcription-worker/lease",
-    headers: { ...device, "x-auth-permissions": "task:manage", "content-type": "application/json" },
+    headers: { ...as("owner-1", { credential: "device-key", permission: "task:manage" }), "content-type": "application/json" },
     payload: JSON.stringify(body),
   });
   expect(withoutPermission.statusCode).toBe(403);

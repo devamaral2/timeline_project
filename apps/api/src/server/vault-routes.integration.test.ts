@@ -2,19 +2,16 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openAgentsDatabase } from "@repo/agents/store";
-import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
-import { DEVICE_PERMISSIONS_HEADER } from "@repo/contracts/device-key";
-import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE } from "@repo/contracts/share-link";
 import { VAULT_KEY_NAMES, VAULT_NOT_READY_CODE, type VaultDto, type VaultEntryDto } from "@repo/contracts/vault";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { sanitize } from "@repo/sanitizer";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { VAULT_SAVES_PER_HOUR } from "../features/vault-keys/vault-keys.usecase";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
+import { as } from "../testing/auth-badges";
 
 /** As rotas do vault (ADR 0066) pela API de verdade: quem entra, o que volta e o que nunca volta. */
 
-const GATEWAY_KEY = "vault-routes-gateway-key-with-32-characters";
 /** Uma publica fixa: a API e os testes dela nao geram nem abrem par nenhum. */
 const PUBLIC_KEY = "v1:MCowBQYDK2VuAyEAAyyYy36V45jwQH_mttKxYcLiIrmbV2qMvkT0iTnyowQ";
 const SECRET = "sk-sentinela-da-rota-0123456789abcdef";
@@ -58,9 +55,7 @@ interface Options {
 async function call(method: string, path: string, { headers = {}, body, raw, on = app }: Options = {}) {
   const sent = raw ?? (body === undefined ? undefined : JSON.stringify(body));
   const merged: Record<string, string | undefined> = {
-    "x-auth-gateway-key": GATEWAY_KEY,
-    "x-auth-user-id": "ana",
-    [CREDENTIAL_HEADER]: "session",
+    ...as("ana"),
     ...(sent === undefined ? {} : { "content-type": "application/json" }),
     ...headers,
   };
@@ -73,7 +68,7 @@ async function call(method: string, path: string, { headers = {}, body, raw, on 
   return { status: response.status, text, json: text ? JSON.parse(text) : undefined };
 }
 
-const list = async (userId = "ana") => (await call("GET", "/api/ai/vault", { headers: { "x-auth-user-id": userId } })).json as VaultDto;
+const list = async (userId = "ana") => (await call("GET", "/api/ai/vault", { headers: as(userId) })).json as VaultDto;
 const save = (name: string, value: unknown, options: Options = {}) => call("PUT", `/api/ai/vault/${name}`, { body: { value }, ...options });
 const entry = (vault: VaultDto, name: string) => vault.keys.find((item) => item.name === name) as VaultEntryDto;
 const storedRows = async () => (await ctx.query("SELECT * FROM vault_keys")).rows;
@@ -123,9 +118,9 @@ describe("salvar, listar e apagar", () => {
 
   it("apagar remove a chave e so a de quem pede", async () => {
     await save("openai", SECRET);
-    await save("openai", SECRET, { headers: { "x-auth-user-id": "bia" } });
+    await save("openai", SECRET, { headers: as("bia") });
 
-    expect((await call("DELETE", "/api/ai/vault/openai", { headers: { "x-auth-user-id": "bia" } })).status).toBe(204);
+    expect((await call("DELETE", "/api/ai/vault/openai", { headers: as("bia") })).status).toBe(204);
     expect(entry(await list("bia"), "openai").candidate).toBeNull();
     expect(entry(await list(), "openai").candidate).not.toBeNull();
     expect((await call("DELETE", "/api/ai/vault/openai")).status).toBe(204);
@@ -174,7 +169,7 @@ describe("salvar, listar e apagar", () => {
     expect(limited.json.retryAfterSeconds).toBeGreaterThan(3500);
     expect(limited.json.retryAfterSeconds).toBeLessThanOrEqual(3600);
     expect(limited.text).not.toContain("sentinela");
-    expect((await save("openai", SECRET, { headers: { "x-auth-user-id": "bia" } })).status).toBe(202);
+    expect((await save("openai", SECRET, { headers: as("bia") })).status).toBe(202);
   });
 });
 
@@ -186,13 +181,13 @@ describe("so a sessao entra", () => {
   ] as const;
 
   it.each<[string, Record<string, string | undefined>, number]>([
-    ["a chave de acesso", { [CREDENTIAL_HEADER]: "access-key" }, 403],
-    ["a chave de dispositivo", { [CREDENTIAL_HEADER]: "device-key", [DEVICE_PERMISSIONS_HEADER]: "transcription:work" }, 403],
-    ["o link da agenda", { [CREDENTIAL_HEADER]: "share-link", [ACCESS_MODE_HEADER]: SHARED_ACCESS_MODE }, 403],
-    // O MCP e o worker falam com a API com a chave do gateway e sem dizer credencial: e o que o token de execucao alcanca.
-    ["uma chamada interna (token de execucao)", { [CREDENTIAL_HEADER]: undefined }, 403],
-    ["uma credencial desconhecida", { [CREDENTIAL_HEADER]: "outra" }, 403],
-    ["sem a identidade do gateway", { "x-auth-user-id": undefined }, 401],
+    ["a chave de acesso", as("ana", { credential: "access-key" }), 403],
+    ["a chave de dispositivo", as("ana", { credential: "device-key", permission: "transcription:work" }), 403],
+    ["o link da agenda", as("ana", { credential: "share-link" }), 403],
+    // O MCP e o worker falam com a API pelo auth com o token de execucao: e o que ele alcanca.
+    ["o token de execucao", as("ana", { credential: "run-token", runId: "run-1" }), 403],
+    ["uma credencial desconhecida", as("ana", { credential: "outra" as never }), 403],
+    ["sem o cracha do auth (so cabecalho solto)", { "x-test-identity": undefined, "x-auth-user-id": "ana", "x-auth-credential": "session" }, 401],
   ])("%s e recusada em listar, salvar e apagar", async (_case, headers, status) => {
     for (const [method, path] of operations) {
       const response = await call(method, path, { headers, ...(method === "PUT" ? { body: { value: SECRET } } : {}) });

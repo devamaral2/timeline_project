@@ -3,11 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openAgentsDatabase } from "@repo/agents/store";
 import { sensitiveDataText, type SensitiveDataKind } from "@repo/contracts";
-import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { DatabaseSync } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
+import { as, asAdmin } from "../testing/auth-badges";
 
 /**
  * A API recusa o pedido com dado sensivel antes de gravar (#448): em toda rota que cria um pedido ao agente, nada entra em
@@ -15,7 +15,6 @@ import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-ap
  * log do bloqueio traz so o tipo e a rota.
  */
 
-const GATEWAY_KEY = "sensitive-data-gateway-key-32-characters";
 const OWNER = "dono-1";
 
 // Os valores vao em pedacos para nenhum parecer um segredo de verdade no repositorio.
@@ -63,7 +62,7 @@ beforeEach(() => {
 const call = async (method: string, path: string, body: unknown, headers: Record<string, string> = {}) => {
   const response = await fetch(`${app.url}${path}`, {
     method,
-    headers: { "x-auth-gateway-key": GATEWAY_KEY, "x-auth-user-id": OWNER, "content-type": "application/json", ...headers },
+    headers: { ...as(OWNER), "content-type": "application/json", ...headers },
     body: method === "GET" ? undefined : JSON.stringify(body),
   });
   const text = await response.text();
@@ -133,7 +132,7 @@ const CASES: Array<[string, Case]> = [
     route: "POST /api/ai/config/edit-request", method: "POST", path: () => "/api/ai/config/edit-request",
     body: () => ({ path: "skills/resumo.md", request: `use a chave ${API_KEY}`, clientMessageId: "arquivo-1" }), value: API_KEY, kind: "api_key",
     // So quem tem o papel admin chega a checagem do texto (#461).
-    headers: { "x-auth-credential": "session", "x-auth-admin": "true" },
+    headers: asAdmin(OWNER),
   }],
   ["execucao avulsa", {
     route: "POST /api/agent-runs", method: "POST", path: () => "/api/agent-runs",
@@ -151,7 +150,7 @@ const CASES: Array<[string, Case]> = [
   ["criar tarefa agendada pelo MCP do app (nome)", {
     route: "POST /api/requests/scheduled", method: "POST", path: () => "/api/requests/scheduled",
     body: () => ({ name: `CPF ${CPF}`, description: "Consulte o CPF", schedule }), value: CPF, kind: "cpf",
-    headers: { "idempotency-key": "agendada-2", [CREDENTIAL_HEADER]: "access-key" },
+    headers: { "idempotency-key": "agendada-2", ...as(OWNER, { credential: "access-key" }) },
   }],
   ["alterar tarefa agendada", {
     route: "PUT /api/requests/scheduled/:taskId", method: "PUT", path: () => `/api/requests/scheduled/${scheduledId}`,
@@ -170,7 +169,7 @@ const CASES: Array<[string, Case]> = [
 describe("a API recusa o dado sensivel antes de gravar", () => {
   test.each(CASES)("%s", async (_label, item) => {
     // A primeira chamada de quem administra cria os artefatos das skills e dos agentes (#461): isso nao e o que o teste mede.
-    if (item.headers?.["x-auth-admin"]) await call("GET", "/api/ai/config", undefined, item.headers);
+    if (item.headers?.["x-test-identity"]?.includes("\"admin\":true")) await call("GET", "/api/ai/config", undefined, item.headers);
     const before = snapshot();
 
     const response = await call(item.method, item.path(), item.body(), item.headers);
@@ -196,7 +195,7 @@ test("falar de senha ou usar um exemplo generico segue normalmente e o texto che
 test("o erro de um corpo que nao e JSON nao leva o dado a resposta nem ao log", async () => {
   const response = await fetch(`${app.url}/api/requests`, {
     method: "POST",
-    headers: { "x-auth-gateway-key": GATEWAY_KEY, "x-auth-user-id": OWNER, "content-type": "application/json" },
+    headers: { ...as(OWNER), "content-type": "application/json" },
     // Curto o bastante para a mensagem do `JSON.parse` citar o corpo inteiro.
     body: `x ${CPF}`,
   });

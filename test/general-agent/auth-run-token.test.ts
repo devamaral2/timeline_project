@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { type ClaudeCodeAgentConfig, type ClaudeCodeChat, type ClaudeCodeReply, emptyUsage } from "@repo/claude-code";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
+import { createApiTestApp, trustAuth, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { type Person, seedPerson, signIn } from "../../apps/auth/src/testing/access-key-fixtures";
 import { createTestApp, type TestApp } from "../../apps/auth/src/testing/create-test-app";
 import { type McpConfig, readConfig } from "../../apps/mcp/src/config";
@@ -196,7 +196,8 @@ const jobOf = (runId: string) => harness.store.jobs.forRun(runId);
 beforeAll(async () => {
   harness = await openRoleHarness();
   dir = mkdtempSync(join(tmpdir(), "run-token-"));
-  api = await createApiTestApp({ API_DATABASE_PATH: harness.app.path }, { agentsDatabasePath: harness.temp.path });
+  const trust = trustAuth();
+  api = await createApiTestApp({ API_DATABASE_PATH: harness.app.path }, { agentsDatabasePath: harness.temp.path, alsoTrust: trust.keys, badgeClock: now });
   agents = new AgentsStore(openUpToDateAgentsDatabase(harness.temp.path));
   // O MCP nao tem segredo proprio: com o token do auth ele so fala com o auth.
   mcpConfig = readConfig({ AUTH_SERVICE_URL: "http://127.0.0.1:1" });
@@ -206,6 +207,7 @@ beforeAll(async () => {
     { ensureSigningKey: true, internalPort: 0, clock: { now: () => new Date(now()) } },
   );
   mcpConfig.AUTH_SERVICE_URL = auth.url;
+  trust.follow(auth.url);
   ana = await signIn(auth, await seedPerson(auth.core.database, "ana"));
   bruno = await signIn(auth, await seedPerson(auth.core.database, "bruno"));
   // A maquina guarda a chave de acesso do dono (ADR 0037): quem e o dono, o auth diz.

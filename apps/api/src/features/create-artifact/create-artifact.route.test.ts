@@ -2,12 +2,12 @@ import { expect, test } from "vitest";
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { Task } from "@repo/domain";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { createArtifactRoute } from "./create-artifact.route";
 import { CreateArtifactUseCase } from "./create-artifact.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 function setup(tasks: Task[] = []) {
   const kit = createTasksKit({ tasks });

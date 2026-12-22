@@ -6,8 +6,9 @@ import { CreateAgentRunUseCase } from "../../features/create-agent-run/create-ag
 import { startModelRequestRoute } from "../../features/start-model-request/start-model-request.route";
 import { startRequestRoute } from "../../features/start-request/start-request.route";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import { asUser, ChatCreationKit, GATEWAY_KEY } from "./testing/chat-creation-kit";
+import { createFastifyInstance } from "../../server/route-registrar";
+import { registerApiRoutes } from "../../testing/auth-badges";
+import { asUser, ChatCreationKit } from "./testing/chat-creation-kit";
 
 /**
  * O uso gratis (spec #436, ADR 0068) pelas rotas que criam pedidos: o registro nasce com a execucao, a vaga e tomada antes de

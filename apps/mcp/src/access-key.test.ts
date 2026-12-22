@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vit
 import { ApiClient } from "./api-client";
 import { readConfig } from "./config";
 import { createMcpHttpServer } from "./server";
+import { badgedFetch, testAuthKeys } from "./testing/badges";
 
 const KEY = `bak_${"a".repeat(43)}`;
 
@@ -18,12 +19,13 @@ describe("the MCP called with a person's access key", () => {
   let client: Client;
 
   beforeAll(async () => {
-    server = createMcpHttpServer(config, new ApiClient(config, fetchApi));
+    server = createMcpHttpServer(config, new ApiClient(config, fetchApi), { keys: testAuthKeys });
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
     client = new Client({ name: "test", version: "0.0.0" });
     await client.connect(
       new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`), {
+        fetch: badgedFetch(),
         requestInit: { headers: { authorization: `Bearer ${KEY}`, "x-auth-user-id": "someone-else", "x-braid-run-id": "made-up" } },
       }),
     );

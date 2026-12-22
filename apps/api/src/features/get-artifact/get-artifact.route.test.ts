@@ -4,12 +4,12 @@ import { InMemoryArtifactTaskLinkQuery } from "../../api-core/artifacts/testing/
 import { createTasksKit } from "../../api-core/tasks/testing/in-memory-tasks-kit";
 import { Artifact, Task } from "@repo/domain";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { getArtifactRoute } from "./get-artifact.route";
 import { GetArtifactUseCase } from "./get-artifact.usecase";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 const startedAt = new Date("2026-08-17T15:00:00.000Z");
 
 function setup(artifacts: Artifact[], tasks: Task[] = []) {
@@ -66,7 +66,7 @@ test("GET /api/artifacts/:artifactId de artefato global traz o artefato sem tare
   const response = await app.inject({
     method: "GET",
     url: "/api/artifacts/run-1",
-    headers: { ...session, "x-auth-user-id": "someone-else" },
+    headers: as("someone-else"),
   });
 
   expect(response.statusCode).toBe(200);

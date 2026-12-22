@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { openAgentsDatabase } from "@repo/agents/store";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
+import { createApiTestApp, trustAuth, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { seedPerson, signIn, type Person } from "../../apps/auth/src/testing/access-key-fixtures";
 import { createTestApp, type TestApp } from "../../apps/auth/src/testing/create-test-app";
 
@@ -41,8 +41,11 @@ beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), "access-keys-"));
   const agentsDatabasePath = join(dir, "agents.sqlite");
   openAgentsDatabase(agentsDatabasePath).close();
-  api = await createApiTestApp({ API_DATABASE_PATH: ctx.path }, { agentsDatabasePath });
+  // O auth de verdade assina o cracha: a API confia nas chaves dele (alem das do auth de mentira dos outros testes).
+  const trust = trustAuth();
+  api = await createApiTestApp({ API_DATABASE_PATH: ctx.path }, { agentsDatabasePath, alsoTrust: trust.keys });
   auth = await createTestApp({ API_SERVICE_URL: api.url }, { ensureSigningKey: true });
+  trust.follow(auth.url);
   ana = await personWithKey("ana");
   bruno = await personWithKey("bruno");
 }, 120_000);

@@ -75,6 +75,8 @@ const processEnv = (extra: Record<string, string> = {}): Record<string, string |
   AGENTS_DATABASE_PATH: agentsPath,
   API_HOST: "127.0.0.1",
   API_PORT: String(port),
+  // A API le o JWKS do auth para conferir o cracha; sem auth no ar os pedidos dela sao 401, e a subida nao depende dele.
+  AUTH_SERVICE_URL: "http://127.0.0.1:1",
   AGENT_FILES_DIR: join(dir, "agent-files"),
   // O `.env.local` da raiz nao vale aqui: um valor ja definido (mesmo vazio) ganha dele.
   FREE_MODEL_API_KEY: "",

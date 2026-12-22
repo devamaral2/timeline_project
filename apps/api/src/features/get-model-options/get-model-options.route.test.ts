@@ -2,9 +2,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { PersonProviders } from "../../api-core/requests/model-catalog";
 import { stubMachineOwner } from "../../testing/machine-owner";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import { freeOfferOf, type FreeOfferSources } from "../../api-core/requests/free-offer";
 import { getModelOptionsRoute } from "./get-model-options.route";
+import { as, asAdmin, registerApiRoutes } from "../../testing/auth-badges";
 
 // O `claude` desta maquina nunca roda no teste: o Claude Code da assinatura responde como se tivesse login.
 const probe = vi.hoisted(() => ({
@@ -12,8 +13,7 @@ const probe = vi.hoisted(() => ({
 }));
 vi.mock("@repo/claude-code", async (importOriginal) => ({ ...(await importOriginal<typeof import("@repo/claude-code")>()), claudeCodeProbe: probe }));
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "owner-1" };
+const session = as("owner-1");
 
 const anthropic = { id: "anthropic", name: "Anthropic", defaultModel: "claude-haiku-5-5", models: [{ id: "claude-haiku-5-5", name: "Haiku" }] };
 let people: Record<string, PersonProviders>;
@@ -65,7 +65,7 @@ test("o Claude Code da assinatura so aparece para o dono desta maquina (ADR 0037
   probe.status.mockClear();
   const app = setup();
   const providersOf = async (userId: string) =>
-    JSON.parse((await app.inject({ method: "GET", url: "/api/requests/model/options", headers: { ...session, "x-auth-user-id": userId } })).body).providers.map((provider: { id: string }) => provider.id);
+    JSON.parse((await app.inject({ method: "GET", url: "/api/requests/model/options", headers: as(userId) })).body).providers.map((provider: { id: string }) => provider.id);
 
   expect(await providersOf("someone-else")).toEqual(["anthropic"]);
   expect(probe.status).not.toHaveBeenCalled();
@@ -79,7 +79,7 @@ test("quando o Claude Code e o unico provedor, os outros usuarios veem o modo co
   stubMachineOwner("owner-1");
   const app = setup();
 
-  const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: { ...session, "x-auth-user-id": "someone-else" } });
+  const response = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: as("someone-else") });
 
   expect(response.statusCode).toBe(404);
   await app.close();
@@ -121,16 +121,16 @@ test("esgotado o total e sem provedor, o modo some (404); com a chave salva, so 
 
   people = { "someone-else": { providers: [anthropic] } };
   const keyed = setupWithFree({ used: async () => 3 });
-  const response = await keyed.inject({ method: "GET", url: "/api/requests/model/options", headers: { ...session, "x-auth-user-id": "someone-else" } });
+  const response = await keyed.inject({ method: "GET", url: "/api/requests/model/options", headers: as("someone-else") });
   const body = JSON.parse(response.body);
   expect(body.providers.map((provider: { id: string }) => provider.id)).toEqual(["anthropic"]);
   expect(body.free).toMatchObject({ status: "limited", remaining: 0 });
 });
 
-test("o administrador, que o auth diz em sessao, ve os outros modelos do OpenRouter; o cabecalho sem sessao nao o faz administrador", async () => {
+test("o administrador, que o auth diz em sessao, ve os outros modelos do OpenRouter; o chute sem o crachá de administrador não o faz", async () => {
   people = {};
   const app = setupWithFree();
-  const admin = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: { ...session, "x-auth-credential": "session", "x-auth-admin": "true" } });
+  const admin = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: asAdmin("owner-1") });
   const body = JSON.parse(admin.body);
   expect(body.free).toEqual({ status: "unlimited", model: "~deepseek/deepseek-flash-latest" });
   expect(body.providers[0].models.map((model: { id: string }) => model.id)).toEqual(["~deepseek/deepseek-flash-latest", "x-ai/grok-4.7"]);

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { openAgentsDatabase } from "@repo/agents/store";
 import { openAppDatabase } from "@repo/domain/persistence";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { testAuthKeys } from "../testing/auth-badges";
 import { createApiRuntime } from "./composition-root";
 
 /**
@@ -11,7 +12,6 @@ import { createApiRuntime } from "./composition-root";
  * API so abre os arquivos e recusa o que nao foi migrado, em vez de migrar sozinha e disputar o schema com o worker.
  */
 
-const GATEWAY_KEY = "gateway-key-with-at-least-32-characters!!";
 const quiet = { warn() {}, error() {} };
 
 let dir: string;
@@ -21,6 +21,7 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const options = (extra: Record<string, unknown> = {}) => ({
+  authKeys: testAuthKeys,
   databasePath: join(dir, "app.sqlite"),
   logger: quiet,
   ...extra,

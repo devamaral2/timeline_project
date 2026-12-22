@@ -4,7 +4,7 @@ import type { ComposioAccount, ComposioToolkitDetails, ConnectionsGateway } from
 import type { ComposioToolDto, ComposioToolkitDto, ComposioToolkitGuideContentDto } from "@repo/contracts";
 import { afterEach, expect, test } from "vitest";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
-import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
+import { createFastifyInstance } from "../../server/route-registrar";
 import {
   deleteComposioConnectionRoute,
   getComposioToolkitDetailRoute,
@@ -22,9 +22,9 @@ import {
   StartComposioConnectionUseCase,
 } from "./composio-connections.usecase";
 import type { PersonConnections } from "./person-connections";
+import { as, registerApiRoutes } from "../../testing/auth-badges";
 
-const KEY = "gateway-key-with-at-least-32-characters";
-const session = { "x-auth-gateway-key": KEY, "x-auth-user-id": "auth-user-1" };
+const session = as("auth-user-1");
 
 const gmail: ComposioToolkitDto = { slug: "gmail", name: "Gmail", logo: "https://logo/gmail.svg", description: "E-mail" };
 const github: ComposioToolkitDto = { slug: "github", name: "GitHub", logo: null, description: null };
@@ -373,7 +373,7 @@ test("first visit enqueues toolkit-guide idempotently, serves cached ready guide
   const second = await app.inject({
     method: "GET",
     url: "/api/ai/connections/toolkits/gmail",
-    headers: { ...session, "x-auth-user-id": "other-user" },
+    headers: as("other-user"),
   });
   expect(second.statusCode).toBe(200);
   expect(JSON.parse(second.body).guide.status).toBe("generating");
@@ -598,7 +598,7 @@ test("o guia e escrito com o modelo de quem abre: quem nao tem modelo nao o enfi
     getComposioToolkitDetailRoute(new GetComposioToolkitDetailUseCase(connections, agents, modelProblem)),
     refreshComposioToolkitGuideRoute(new RefreshComposioToolkitGuideUseCase(connections, agents, modelProblem)),
   ], { idempotencyStore: new InMemoryIdempotencyStore() });
-  const other = { ...session, "x-auth-user-id": "other-user" };
+  const other = as("other-user");
   const open = async (headers: Record<string, string>) =>
     JSON.parse((await app.inject({ method: "GET", url: "/api/ai/connections/toolkits/gmail", headers })).body).guide;
 

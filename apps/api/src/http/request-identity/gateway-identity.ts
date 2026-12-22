@@ -1,6 +1,6 @@
-import { ADMIN_HEADER, CREDENTIAL_HEADER, CREDENTIALS, type Credential } from "@repo/contracts/access-key";
-import { DEPLOY_REPORT_PERMISSION, DEVICE_PERMISSIONS_HEADER, TRANSCRIPTION_WORK_PERMISSION } from "@repo/contracts/device-key";
-import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE } from "@repo/contracts/share-link";
+import { CREDENTIALS, type Credential } from "@repo/contracts/access-key";
+import { DEPLOY_REPORT_PERMISSION, TRANSCRIPTION_WORK_PERMISSION } from "@repo/contracts/device-key";
+import { type AuthBadgeClaims, type AuthPublicKeys, BADGE_HEADER, verifyAuthBadge } from "@repo/runtime/auth-badge";
 import { HttpError } from "../../common/http-errors";
 import type { ApiAuthentication } from "../api-route";
 import type { AuthenticatedUser } from "./authenticated-user";
@@ -17,81 +17,68 @@ export function headerReader(headers: Readonly<Record<string, HeaderValue>>) {
   return (name: string): string | undefined => first(headers[name.toLowerCase()]);
 }
 
+/** O pedido como a API o recebeu: o metodo e o alvo cru (caminho com a query) que o cracha tem de cobrir. */
+export interface ReceivedRequest {
+  method: string;
+  url: string;
+  headers: Readonly<Record<string, HeaderValue>>;
+}
+
 /**
- * Confere que a requisicao veio do gateway Auth interno e devolve a identidade
- * encaminhada. A API so e alcancada pelo auth (a regra de rede no cluster, e o loopback fora dele); o
- * `x-auth-gateway-key` antigo e ignorado, nunca recusado. Independente do transporte: o registrador
- * declarativo do Fastify chama esta regra e recebe o mesmo erro.
+ * Confere o cracha que o auth assina em cada pedido que repassa (ADR 0070) e devolve o que ele afirma. Nenhum outro cabecalho conta
+ * para quem pede: sem cracha, com cracha que nao fecha com a chave do auth, vencido, de outro servico, de outro metodo ou de outro
+ * caminho, a resposta e 401, tambem quando as chaves do auth nao puderam ser lidas (falha fechada).
  */
-export function authenticateGateway(
-  headers: Readonly<Record<string, HeaderValue>>,
-): AuthenticatedUser {
-  const read = headerReader(headers);
-  const userId = read("x-auth-user-id");
-  if (!userId) throw new HttpError(401, "Unauthorized");
-  const sessionId = read("x-auth-session-id") || undefined;
-  const credential = read(CREDENTIAL_HEADER);
-  // Um tipo que a API nao conhece nunca vira sessao comum.
-  if (credential !== undefined && !(CREDENTIALS as readonly string[]).includes(credential)) throw new HttpError(403, "Forbidden");
-  const identity: AuthenticatedUser = { userId, sessionId, ...(credential ? { credential: credential as Credential } : {}) };
-  const admin = read(ADMIN_HEADER);
-  if (admin !== undefined && admin !== "true") throw new HttpError(403, "Forbidden");
-  const accessMode = read(ACCESS_MODE_HEADER);
-  // O papel (#488) so vale numa sessao: chave, link e chamador sem credencial nunca sao administradores.
-  if (accessMode === undefined) return admin && credential === "session" ? { ...identity, admin: true } : identity;
-  // Um modo que a API nao conhece nunca vira sessao comum.
-  if (accessMode !== SHARED_ACCESS_MODE) throw new HttpError(403, "Forbidden");
-  return { ...identity, shared: true };
+export async function verifyBadge(request: ReceivedRequest, keys: AuthPublicKeys, now?: () => number): Promise<AuthBadgeClaims> {
+  const token = headerReader(request.headers)(BADGE_HEADER);
+  const claims = token ? await verifyAuthBadge(token, { keys, audience: "api", method: request.method, path: request.url, now: now?.() }) : undefined;
+  if (!claims) throw new HttpError(401, "Unauthorized");
+  return claims;
 }
 
-/** A identidade do gateway com a permissao exclusiva de um servico local: a chave de outro servico e 403. */
-function authenticateDevice(
-  permission: typeof TRANSCRIPTION_WORK_PERMISSION | typeof DEPLOY_REPORT_PERMISSION,
-  headers: Readonly<Record<string, HeaderValue>>,
-): AuthenticatedUser {
-  const actor = authenticateGateway(headers);
-  const permissions = (headerReader(headers)(DEVICE_PERMISSIONS_HEADER) ?? "").split(",").map((value) => value.trim());
-  if (!permissions.includes(permission)) throw new HttpError(403, "Forbidden");
+/** Quem pede, como o cracha o diz. Uma credencial que a API nao conhece nunca vira sessao comum. */
+export function identityOf(claims: AuthBadgeClaims): AuthenticatedUser {
+  if (!(CREDENTIALS as readonly string[]).includes(claims.credential)) throw new HttpError(403, "Forbidden");
+  const credential = claims.credential as Credential;
+  return {
+    userId: claims.userId,
+    credential,
+    ...(claims.sessionId ? { sessionId: claims.sessionId } : {}),
+    ...(claims.runId ? { runId: claims.runId } : {}),
+    // O papel (#488) so vale numa sessao: chave, link e dispositivo nunca sao administradores.
+    ...(claims.admin && credential === "session" ? { admin: true } : {}),
+    ...(credential === "share-link" ? { shared: true } : {}),
+    ...(claims.permission ? { permissions: [claims.permission] } : {}),
+  };
+}
+
+/** A identidade do cracha com a permissao exclusiva de um servico local: a chave de outro servico e 403. */
+function authenticateDevice(permission: typeof TRANSCRIPTION_WORK_PERMISSION | typeof DEPLOY_REPORT_PERMISSION, actor: AuthenticatedUser): AuthenticatedUser {
+  if (!actor.permissions?.includes(permission)) throw new HttpError(403, "Forbidden");
   return { ...actor, permissions: [permission] };
-}
-
-/** O servico local de transcricao: a identidade do gateway com a permissao exclusiva dele. */
-export function authenticateTranscriptionDevice(
-  headers: Readonly<Record<string, HeaderValue>>,
-): AuthenticatedUser {
-  return authenticateDevice(TRANSCRIPTION_WORK_PERMISSION, headers);
-}
-
-/** O pipeline local de deploy: a identidade do gateway com a permissao exclusiva do relato (ADR 0031). */
-export function authenticateDeployDevice(
-  headers: Readonly<Record<string, HeaderValue>>,
-): AuthenticatedUser {
-  return authenticateDevice(DEPLOY_REPORT_PERMISSION, headers);
 }
 
 /** A chave de acesso e o token por execucao: agem pela pessoa sem sessao, so nas rotas de `ACCESS_KEY_ROUTES`. */
 const actsForPerson = (actor: AuthenticatedUser): boolean => actor.credential === "access-key" || actor.credential === "run-token";
 
 /**
- * Aplica a politica declarada pela rota. Uma sessao do gateway recusa a chave de
+ * Aplica a politica declarada pela rota ao que o cracha diz. Uma sessao do gateway recusa a chave de
  * dispositivo: ela so vale nas rotas do servico local. A chave de acesso da pessoa
  * e o token por execucao so entram na rota que o chamador marcar (`accessKey`, a
  * lista `ACCESS_KEY_ROUTES`): todas as outras exigem sessao (ADR 0060 e 0061).
  */
 export function authenticateRequest(
   authentication: ApiAuthentication,
-  headers: Readonly<Record<string, HeaderValue>>,
+  claims: AuthBadgeClaims,
   options: { sharedRead?: boolean; accessKey?: boolean; sessionOnly?: boolean } = {},
 ): AuthenticatedUser {
+  const actor = identityOf(claims);
   if (authentication === "transcription-device-key" || authentication === "deploy-device-key") {
-    const device = authentication === "deploy-device-key"
-      ? authenticateDeployDevice(headers)
-      : authenticateTranscriptionDevice(headers);
+    const device = authenticateDevice(authentication === "deploy-device-key" ? DEPLOY_REPORT_PERMISSION : TRANSCRIPTION_WORK_PERMISSION, actor);
     if (device.shared || actsForPerson(device)) throw new HttpError(403, "Forbidden");
     return device;
   }
-  const actor = authenticateGateway(headers);
-  if (headerReader(headers)(DEVICE_PERMISSIONS_HEADER)) throw new HttpError(403, "Forbidden");
+  if (actor.permissions) throw new HttpError(403, "Forbidden");
   if (actor.shared && !options.sharedRead) throw new HttpError(403, "Forbidden");
   if (actsForPerson(actor) && !options.accessKey) throw new HttpError(403, "Forbidden");
   if (options.sessionOnly && actor.credential !== "session") throw new HttpError(403, "Forbidden");

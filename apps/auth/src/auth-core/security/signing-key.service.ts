@@ -1,4 +1,5 @@
 import { type KeyObject } from 'node:crypto';
+import { AUTH_BADGE_TYPE, type AuthBadgePayload } from '@repo/runtime/auth-badge';
 import { AUTH_BOX_REQUEST_TYPE, type AuthBoxRequestPayload } from '@repo/runtime/auth-box-request';
 import { AUTH_RUN_TOKEN_TYPE, type AuthRunTokenPayload } from '@repo/runtime/auth-run-token';
 import { SCREEN_TOKEN_TYPE, type ScreenTokenPayload } from '@repo/runtime/screen-token';
@@ -71,6 +72,14 @@ export class SigningKeyService {
   signBoxRequest(key: SigningKeyForSigning, payload: Omit<AuthBoxRequestPayload, 'jti'>): string {
     return signCompactJwt(
       AUTH_BOX_REQUEST_TYPE,
+      { ...payload, jti: this.secretGenerator.randomId() },
+      { kid: key.kid, privateKey: this.privateKeyFor(key) },
+    );
+  }
+  /** O cracha de um pedido repassado a um servico interno (ADR 0070), com a mesma chave e um `typ` proprio. */
+  signBadge(key: SigningKeyForSigning, payload: Omit<AuthBadgePayload, 'jti'>): string {
+    return signCompactJwt(
+      AUTH_BADGE_TYPE,
       { ...payload, jti: this.secretGenerator.randomId() },
       { kid: key.kid, privateKey: this.privateKeyFor(key) },
     );

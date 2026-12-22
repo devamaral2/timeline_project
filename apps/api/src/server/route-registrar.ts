@@ -5,16 +5,27 @@ import { API_BODY_LIMIT_BYTES } from "../config/body-limits";
 import { BadRequestError, ConflictError, HttpError } from "../common/http-errors";
 import { httpStatusFor } from "../common/http-status";
 import { Logger, type LogSink } from "@repo/runtime";
+import type { AuthBadgeClaims, AuthPublicKeys } from "@repo/runtime/auth-badge";
 import type { IdempotencyStore } from "@repo/domain";
 import { isStreamRoute, type ApiDeclaredRoute, type ApiRoute, type ApiRouteOperation, type ApiStreamFrame, type ApiStreamRoute } from "../http/api-route";
 import { IDEMPOTENCY_KEY_FORMAT, idempotencyRequestHash } from "../http/idempotency/idempotency-key";
-import { authenticateRequest } from "../http/request-identity/gateway-identity";
+import { authenticateRequest, verifyBadge } from "../http/request-identity/gateway-identity";
 import { documentationFor } from "./api-documentation";
 import { SensitiveDataRefusedError } from "../api-core/requests/sensitive-data";
 import { maskSensitiveData } from "@repo/sanitizer";
 
+/** O cracha que o auth assinou para o pedido, conferido no `onRequest`: toda rota, e o que nao e rota, so o ve depois dele. */
+declare module "fastify" {
+  interface FastifyRequest {
+    badge: AuthBadgeClaims | null;
+  }
+}
+
 export interface RegisterApiRoutesOptions {
-  /** A chave interna que o gateway Auth apresenta; lida uma vez no composition root. */
+  /** As chaves publicas do auth (o JWKS dele) com que o cracha de cada pedido e conferido (ADR 0070). Sem elas a API nao sobe. */
+  authKeys: AuthPublicKeys;
+  /** O relogio (ms) com que o cracha e conferido; so os testes que movem o tempo o trocam. */
+  badgeClock?: () => number;
   idempotencyStore: IdempotencyStore;
   logger?: LogSink;
   /** Quantos streams (SSE) a mesma pessoa mantem abertos ao mesmo tempo; o excesso responde 429. Padrao: `MAX_STREAMS_PER_USER`. */
@@ -115,6 +126,12 @@ export function registerApiRoutes(
     await Promise.all([...streams].map((stream) => stream.finished));
   });
 
+  // Nada passa sem o cracha do auth, nem a documentacao nem a rota que nao existe: a identidade so vem dele.
+  app.decorateRequest("badge", null);
+  app.addHook("onRequest", async (request) => {
+    request.badge = await verifyBadge({ method: request.method, url: request.url, headers: request.headers }, options.authKeys, options.badgeClock);
+  });
+
   configureBodyParsers(app);
   app.setErrorHandler((error, request, reply) => {
     if (isBodyTooLarge(error)) {
@@ -184,7 +201,7 @@ async function handleRoute(
   options: RegisterApiRoutesOptions,
 ): Promise<unknown> {
   // So um GET marcado atende o visitante, mesmo que uma rota de escrita venha marcada por engano.
-  const actor = authenticateRequest(route.authentication, request.headers, {
+  const actor = authenticateRequest(route.authentication, request.badge as AuthBadgeClaims, {
     sharedRead: route.method === "GET" && route.sharedRead === true,
     accessKey: opensToAccessKey(route),
     sessionOnly: route.sessionOnly,
@@ -285,7 +302,7 @@ async function handleStream(
   logger: LogSink,
 ): Promise<FastifyReply | undefined> {
   // Um stream segura um socket por muito tempo e nao esta no alcance da chave de acesso: exige sessao.
-  const actor = authenticateRequest(route.authentication, request.headers, { sharedRead: false, sessionOnly: route.sessionOnly });
+  const actor = authenticateRequest(route.authentication, request.badge as AuthBadgeClaims, { sharedRead: false, sessionOnly: route.sessionOnly });
   const limit = options.maxStreamsPerUser ?? MAX_STREAMS_PER_USER;
   let openByUser = 0;
   for (const stream of streams) if (stream.userId === actor.userId) openByUser += 1;

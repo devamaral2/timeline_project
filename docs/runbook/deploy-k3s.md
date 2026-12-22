@@ -1396,19 +1396,15 @@ Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 
 
 ### Primeira publicação com a identidade do worker (#469, ADR 0069)
 
-Tudo vai na mesma versão do deploy, sem versão intermediária (decisão do dono na #431). Esta versão traz os dois caminhos: o novo
-(o que o auth assina) e o antigo (os segredos combinados). **A identidade do worker em si não pede valor novo no 1Password**: a
+Tudo vai na mesma versão do deploy, sem versão intermediária (decisão do dono na #431, mantida na ADR 0070): o que o auth assina
+entra e os segredos combinados à mão saem juntos. **A identidade do worker em si não pede valor novo no 1Password**: a
 credencial do worker é criada pelo próprio Kubernetes a partir da ServiceAccount `braid-worker`, e a do auth é só para ler o JWKS
 público do cluster. **A release como um todo pede dois:** os computadores das pessoas exigem `AGENT_BOX_MASTER_SECRET` e
 `BOX_CONTROLLER_TOKEN`, de 32 caracteres ou mais, no Environment de produção antes de publicar (e o mestre precisa ser diferente
 do `AGENT_RUN_TOKEN_SECRET`); a lista e a conferência estão em
 [Antes de publicar](./troca-segredos-por-servico.md#antes-de-publicar). Os demais segredos antigos (`AGENT_RUN_TOKEN_SECRET`, etc.)
-ficam onde estão até a versão que os remove (#470, ADR 0070, seção "Saem os segredos antigos" abaixo).
-
-> **Decisão a conferir com o dono.** A decisão registrada na #431 (comentário 4) pede uma versão só, com a #470 junto desta. A
-> ticket #470 (critério da publicação) pede duas: esta primeiro e conferida, e a que remove o caminho antigo depois.
-> Seguiu-se a ticket (ADR 0070), porque a versão intermediária permite voltar da segunda versão sem repor segredo. Se o dono
-> preferir uma só, os segredos antigos saem na mesma troca.
+ficam guardados no 1Password até o dono apagá-los, depois de a release estar estável (#470, ADR 0070, seção "Saem os segredos
+antigos" abaixo).
 
 **Esta release não volta com `rollout undo` nem com `braid-deploy <sha anterior>`.** Ela migra `app.db`, `agents.db` e o
 `auth.sqlite`, e a imagem anterior recusa um banco que uma release mais nova migrou. Voltar é restaurar os três bancos
@@ -1463,33 +1459,30 @@ O Service `auth-internal` e a NetworkPolicy extra podem ficar no cluster: a imag
 Depois de confirmar o worker pronto (`kubectl -n braid logs deploy/api -c worker --tail=20`), registre a release anterior
 como nos comandos acima desta seção.
 
-### Saem os segredos antigos (#470, ADR 0070)
+### Saem os segredos antigos e entra o crachá do auth (#470, ADR 0070)
 
-Esta é a **segunda** versão: a que remove o caminho antigo. Ela só vai ao ar depois da versão com os dois caminhos (a seção
-acima, #419 e #469), publicada e conferida. Não junte as duas: a versão intermediária é o que permite voltar atrás, porque a volta
-para a release anterior depende dos segredos antigos, que só saem desta.
+Esta é **uma publicação só**: a que remove o caminho antigo e põe o crachá. Não há versão intermediária nem dois caminhos
+convivendo: a API e o MCP só atendem pedido com o crachá que o auth assina em cada pedido repassado (`x-auth-badge`), e a volta
+para a release anterior depende dos segredos antigos, que o dono só apaga no fim.
 
-**Antes de publicar (a versão com os dois caminhos já no ar):**
+**Antes de publicar:**
 
-1. Os cinco passos da seção acima passaram, e uma execução do agente geral com papel `coder` usou o token do auth para o MCP do app
-   e para o computador (nada do caminho antigo).
-2. O controlador já confere o pedido assinado: `kubectl -n braid get deploy box-controller -o jsonpath='{.spec.template.spec.containers[0].env[*].name}'`
-   lista `BOX_CONTROLLER_AUTH_JWKS_URL` e `AGENT_BOX_AUTH_JWKS_URL`. Sem a primeira, o controlador antigo recusaria o pedido do auth novo.
-3. Um computador ligado já tem o JWKS do auth no pod: `kubectl -n braid-boxes get deploy -o jsonpath='{.items[0].spec.template.spec.containers[0].env[*].name}'`
-   lista `AGENT_BOX_AUTH_JWKS_URL`. Sem ele o box antigo só aceitaria o token antigo.
-4. Anote as revisões para a volta: `kubectl -n braid rollout history deployment/api` (e `auth`, `mcp`, `box-controller`).
+1. A release anterior está no ar e estável, e o 1Password tem os valores que ela usa (nada se apaga antes).
+2. A API precisa de `AUTH_SERVICE_URL` (o manifesto já o traz) para ler o JWKS que confere o crachá: sem o auth ela sobe e atende
+   `401` até conseguir lê-lo.
+3. Anote as revisões para a volta: `kubectl -n braid rollout history deployment/api` (e `auth`, `mcp`, `box-controller`).
 
-**Ordem dos serviços**, para nenhum pedido ser recusado entre um reinício e outro. O `deploy-release.sh` já a segue:
+**O que acontece na troca**, tudo no mesmo `apply` do `deploy-release.sh`:
 
-1. **API e worker primeiro.** A API antiga exige a chave `x-auth-gateway-key`; o auth novo não a manda mais. A API nova ignora a
-   chave e serve o auth antigo e o novo. Por isso o script segura o auth (`rollout pause`) antes do `apply`, espera a API assentar e só
-   então o solta (`rollout resume`). Se a API não assentar, o script solta o auth e falha.
-2. **Depois o auth.** Já sem a chave. Um pedido sem identidade recebe 401 da API, e o Auth apaga qualquer `x-auth-*` que o cliente mandar.
-3. **O MCP junto com a regra de rede.** `mcp-from-auth-only` e `api-from-auth-only` entram no `apply`; o MCP antigo, que chamava a API
-   direto, deixa de alcançá-la na hora. A janela é só a das ferramentas do app, até o MCP novo (que só fala com o auth) assentar.
-4. **O controlador e os computadores por último.** O controlador novo só aceita o pedido assinado. O Secret de cada box perde o
+1. **A API e o auth reiniciam juntos.** A API nova recusa o que não traz o crachá, e o auth antigo não o assina: entre um assentar e
+   o outro os pedidos levam **`401` por alguns segundos** (a tela pede de novo ao recarregar). O script não segura o auth; nenhuma
+   ordem evita a janela sem manter um caminho antigo. Escolha um horário calmo.
+2. **O MCP junto com a regra de rede.** `mcp-from-auth-only` e `api-from-auth-only` entram no `apply`; o MCP antigo, que chamava a API
+   direto, deixa de alcançá-la na hora. A janela é só a das ferramentas do app, até o MCP novo (que só fala com o auth e só aceita o
+   crachá dele) assentar.
+3. **O controlador e os computadores.** O controlador novo só aceita o pedido assinado. O Secret de cada box perde o
    segredo e o pod deixa de levar a anotação `braid.dev/secret-version`: **todo computador ligado reinicia uma vez** (os volumes ficam).
-   Quem estava no meio de uma execução perde a execução em curso; escolha um horário calmo.
+   Quem estava no meio de uma execução perde a execução em curso.
 
 **Conferir depois** (o script já prova os três primeiros, de dentro dos pods):
 
@@ -1503,12 +1496,12 @@ para a release anterior depende dos segredos antigos, que só saem desta.
   Secrets dos boxes depois de o controlador reconciliar (o auth reabre todos os pedidos quando sobe); confira só os nomes das
   chaves, nunca os valores.
 
-**Voltar à release anterior** (`rollout undo` de `auth`, `api`, `mcp` e `box-controller`, nessa ordem) **só funciona enquanto os
+**Voltar à release anterior** (`rollout undo` de `auth`, `api`, `mcp` e `box-controller`) **só funciona enquanto os
 segredos antigos existirem** no 1Password e nos Secrets: `AUTH_INTERNAL_SERVICE_KEY`, `MCP_TOKEN`, `AGENT_RUN_TOKEN_SECRET`,
 `AGENT_BOX_MASTER_SECRET` e `BOX_CONTROLLER_TOKEN`. Esta release não os usa e o manifesto dela não os monta; eles só ficam guardados,
-e é só nesta versão que o dono pode apagá-los. Volte o **auth antes da API**: o auth antigo manda a chave que a API antiga exige, e a
-API nova a ignora; o contrário (a API antiga com o auth novo) recusa todo pedido com 401. Como o manifesto desta release mudou o
-Secret e o pod de cada box, a volta também reinicia os computadores ligados.
+e o dono só os apaga depois de a release estar estável. A volta tem a mesma janela curta de `401` da ida (a API e o auth de uma
+release não entendem os da outra), e, como o manifesto desta release mudou o Secret e o pod de cada box, também reinicia os
+computadores ligados.
 
 **O que o dono apaga no 1Password no fim**, só depois de a release nova estar estável (pelo menos um dia sem precisar voltar atrás):
 

@@ -2,7 +2,9 @@ import { Readable } from "node:stream";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { MCP_PATH } from "@repo/contracts/access-key";
 import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
+import { BADGE_HEADER } from "@repo/runtime/auth-badge";
 import type { RuntimeEnv } from "../../config/env";
+import type { BadgeIdentity, BadgeSigner } from "../../features/gateway-badge/issue-badge.usecase";
 import { gatewayUrlOf } from "./gateway-path";
 
 /**
@@ -17,10 +19,10 @@ export function abortOpenGatewayStreams(): void {
 }
 
 /**
- * O que o cliente nao pode dizer a API: a propria credencial e a proveniencia (a execucao que escreveu), que so quem confere a
- * credencial preenche. Os `x-auth-*` saem pelo prefixo.
+ * O que o cliente nao pode dizer a API: a propria credencial e o segredo do link. A identidade e o cracha, que so o auth assina:
+ * os `x-auth-*` (o cracha entre eles) saem pelo prefixo.
  */
-const DROPPED_HEADERS = ["host", "content-length", "authorization", "transfer-encoding", "connection", "x-braid-run-id", SHARE_TOKEN_HEADER];
+const DROPPED_HEADERS = ["host", "content-length", "authorization", "transfer-encoding", "connection", SHARE_TOKEN_HEADER];
 
 /** O que o MCP recebe: o protocolo, o modelo que o agente declarou e a chave. Todo outro cabecalho do cliente fica no auth. */
 const MCP_HEADERS = [
@@ -39,14 +41,17 @@ const MCP_HEADERS = [
 const headerValue = (value: string | string[] | undefined): string | undefined => (Array.isArray(value) ? value.join(", ") : value);
 
 /**
- * Encaminha a requisição para a API com a identidade que o gateway validou.
- * Todo `x-auth-*` que o cliente mandou é descartado: só o gateway fala por si.
+ * Encaminha a requisição para a API com o cracha (ADR 0070): a identidade que o gateway validou, assinada e amarrada a este
+ * metodo e a este caminho, que sao os que a API vai receber. Todo `x-auth-*` que o cliente mandou é descartado: só o gateway
+ * fala por si. `extraHeaders` leva o que o proprio auth assinou para outro conferidor (a credencial da tela).
  */
 export async function forwardToApi(
   env: Pick<RuntimeEnv, "apiServiceUrl">,
+  badges: BadgeSigner,
   request: FastifyRequest,
   reply: FastifyReply,
-  identity: Readonly<Record<string, string>>,
+  identity: BadgeIdentity,
+  extraHeaders: Readonly<Record<string, string>> = {},
 ): Promise<void> {
   const headers = new Headers();
   for (const [name, value] of Object.entries(request.headers)) {
@@ -54,22 +59,33 @@ export async function forwardToApi(
     const text = headerValue(value);
     if (text !== undefined) headers.set(name, text);
   }
-  for (const [name, value] of Object.entries(identity)) headers.set(name, value);
+  for (const [name, value] of Object.entries(extraHeaders)) headers.set(name, value);
+  // O mesmo `URL` que `relay` chama: o caminho assinado e o que a API recebe, byte a byte.
+  const url = gatewayUrlOf(request.url, env.apiServiceUrl);
+  headers.set(BADGE_HEADER, await badges.sign({ audience: "api", method: request.method, path: `${url.pathname}${url.search}` }, identity));
 
-  await relay(gatewayUrlOf(request.url, env.apiServiceUrl), headers, request, reply);
+  await relay(url, headers, request, reply);
 }
 
 /**
  * Entrega o `/mcp` ao `apps/mcp`, com a chave que o auth acabou de conferir: e com ela que o MCP chama a API de volta, por
- * aqui. Nao vai identidade nem a chave interna.
+ * aqui. Vai o cracha do MCP (a pessoa e a credencial conferidas, amarrados a este metodo e a `/mcp`), nao a identidade solta.
  */
-export async function forwardToMcp(env: Pick<RuntimeEnv, "mcpServiceUrl">, request: FastifyRequest, reply: FastifyReply): Promise<void> {
+export async function forwardToMcp(
+  env: Pick<RuntimeEnv, "mcpServiceUrl">,
+  badges: BadgeSigner,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  identity: BadgeIdentity,
+): Promise<void> {
   const headers = new Headers();
   for (const name of MCP_HEADERS) {
     const text = headerValue(request.headers[name]);
     if (text !== undefined) headers.set(name, text);
   }
-  await relay(new URL(MCP_PATH, env.mcpServiceUrl), headers, request, reply);
+  const url = new URL(MCP_PATH, env.mcpServiceUrl);
+  headers.set(BADGE_HEADER, await badges.sign({ audience: "mcp", method: request.method, path: url.pathname }, identity));
+  await relay(url, headers, request, reply);
 }
 
 /**

@@ -1,6 +1,7 @@
 import { agentsDatabasePath } from "@repo/agents/store";
 import { assertLocalBind, loadRootEnv, Logger } from "@repo/runtime";
-import { getDatabaseEnv, getServerEnv } from "./config/env";
+import { createAuthPublicKeys, jwksFetcher } from "@repo/runtime/auth-run-token";
+import { getAuthEnv, getDatabaseEnv, getServerEnv } from "./config/env";
 import { createApiRuntime } from "./server/composition-root";
 
 /**
@@ -22,9 +23,12 @@ async function bootstrap(): Promise<void> {
   const databasePath = getDatabaseEnv().API_DATABASE_PATH;
 
   const { API_PORT, API_HOST } = getServerEnv();
-  // A API confia na identidade que o auth manda e nao tem segredo para conferir quem chama (#470): fora do cluster, so a maquina.
+  // A identidade de cada pedido vem do cracha que o auth assina (ADR 0070), conferido com as chaves publicas dele: sem o endereco
+  // do auth a API nao sobe. Fora do cluster ela escuta so a maquina, alem de conferir o cracha (a regra de rede continua).
+  const { AUTH_SERVICE_URL } = getAuthEnv();
   assertLocalBind("API_HOST", API_HOST);
   const runtime = await createApiRuntime({
+    authKeys: createAuthPublicKeys({ fetchJwks: jwksFetcher(`${AUTH_SERVICE_URL.replace(/\/+$/, "")}/.well-known/jwks.json`) }),
     databasePath,
     databaseMode: "existing",
     agentsDatabasePath: agentsDatabasePath(),

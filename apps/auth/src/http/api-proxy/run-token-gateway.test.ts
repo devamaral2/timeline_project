@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { seedPerson, signIn, type SeededPerson } from "../../testing/access-key-fixtures";
+import { forwardedBadge } from "../../testing/badges";
 import { createTestApp, type TestApp } from "../../testing/create-test-app";
 import { startFakeHttpServer, type FakeHttpServer } from "../../testing/fake-http-server";
 
@@ -66,13 +67,11 @@ describe("o token por execucao nas rotas da API", () => {
 
     expect(response.status).toBe(200);
     const headers = upstream.requests[0]?.headers;
-    expect(headers?.["x-auth-user-id"]).toBe(admin.id);
-    expect(headers?.["x-auth-credential"]).toBe("run-token");
-    expect(headers?.["x-braid-run-id"]).toBe("run-1");
+    // Quem o cracha diz que e: a pessoa e a execucao do token, nunca administradora, nunca o que o cliente escreveu.
+    expect(await forwardedBadge(upstream.requests[0], app.core.signingKeyService)).toMatchObject({ userId: admin.id, credential: "run-token", runId: "run-1", admin: false, sessionId: undefined });
     expect(headers?.["idempotency-key"]).toBe("run-1:call-1");
-    expect(headers?.["x-auth-gateway-key"]).toBeUndefined();
+    expect(headers?.["x-auth-user-id"]).toBeUndefined();
     expect(headers?.["x-auth-admin"]).toBeUndefined();
-    expect(headers?.["x-auth-session-id"]).toBeUndefined();
     expect(headers?.authorization).toBeUndefined();
   });
 
@@ -162,8 +161,10 @@ describe("o token por execucao no /mcp", () => {
     const headers = mcp.requests[0]?.headers;
     expect(headers?.authorization).toBe(`Bearer ${token}`);
     expect(headers?.["idempotency-key"]).toBe("run-1:call-1");
-    expect(headers?.["x-braid-run-id"]).toBeUndefined();
     expect(headers?.["x-auth-user-id"]).toBeUndefined();
+    // O MCP recebe o cracha dele (audiencia `mcp`), com a pessoa e a execucao do token; o da API nao o abre.
+    expect(await forwardedBadge(mcp.requests[0], app.core.signingKeyService, "mcp")).toMatchObject({ userId: ana.id, credential: "run-token", runId: "run-1" });
+    expect(await forwardedBadge(mcp.requests[0], app.core.signingKeyService, "api")).toBeUndefined();
   });
 
   it("o token da sessao continua sem entrar", async () => {
