@@ -55,6 +55,8 @@ export function NotesScreen({ userId }: { userId: string }) {
    * As gravações de Salvos em curso por artefato: a fila (uma depois da outra), o número do gesto mais recente e a marca que o
    * servidor confirmou por último.
    */
+  /** Os artefatos cujo último gesto a gravação recusou: o relógio da linha antiga pode disparar antes de a tela desenhar a recusa. */
+  const refused = useRef(new Set<string>());
   const bookmarkWrites = useRef(new Map<string, { chain: Promise<void>; latest: number; committed: string | undefined; intent: boolean }>());
   const readOnly = useReadOnly();
 
@@ -117,6 +119,7 @@ export function NotesScreen({ userId }: { userId: string }) {
   // se ele falha, volta a última marca que o servidor confirmou, a linha se refaz e a tela avisa.
   async function swipe(artifact: ArtifactDto, action: ArtifactSwipeAction) {
     setBookmarkNotice(null);
+    refused.current.delete(artifact.id);
     hold(artifact);
     const writes = bookmarkWrites.current;
     const entry = writes.get(artifact.id) ?? { chain: Promise.resolve(), latest: 0, committed: artifact.bookmarkedAt, intent: action.bookmarked };
@@ -139,6 +142,7 @@ export function NotesScreen({ userId }: { userId: string }) {
     } catch {
       if (entry.latest !== token) return;
       writes.delete(artifact.id);
+      refused.current.add(artifact.id);
       markAs(artifact.id, entry.committed);
       drop(artifact.id);
       retryRow(artifact.id);
@@ -147,7 +151,9 @@ export function NotesScreen({ userId }: { userId: string }) {
   }
 
   // A linha passou a mostrar o estado novo: a tela antecipa o artefato (a marca de Salvos acompanha).
+  // Se o servidor já recusou, o fim da animação não antecipa nada: a tela refaz a linha com o que ele guardou.
   function swipeChanged(artifact: ArtifactDto, action: ArtifactSwipeAction) {
+    if (refused.current.has(artifact.id)) return;
     reveal(artifact.id);
     setArtifacts((current) => current?.map((item) => (item.id === artifact.id ? afterBookmark(item, action.bookmarked, new Date()) : item)) ?? current);
   }

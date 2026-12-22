@@ -3,7 +3,7 @@
 import type { ProjectDto, ThreadDto } from "@repo/contracts";
 import { Archive, Bookmark, Bot, CalendarPlus, MessageSquarePlus, Repeat } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import agentRuns from "@/components/agent-runs/agent-runs.module.css";
 import parts from "@/components/agent-runs/run-parts.module.css";
 import { BackLink, DetailFrame, DetailNav } from "@/components/detail/detail-parts";
@@ -75,6 +75,8 @@ export function ThreadsScreen({ userId }: { userId: string }) {
   const [landing, setLanding] = useState<{ key: ThreadGroupId; tone: StatusTabTone } | null>(null);
   /** Conta, por thread, os gestos que não gravaram: só a linha que falhou se refaz e volta ao lugar. */
   const { keyOf, retry } = useRowRetries();
+  /** As threads cujo gesto a gravação recusou: o relógio da linha antiga pode disparar antes de a tela desenhar a recusa. */
+  const refused = useRef(new Set<string>());
 
   const load = useCallback(async () => {
     const found = await listThreads({ limit: PAGE_SIZE });
@@ -125,12 +127,14 @@ export function ThreadsScreen({ userId }: { userId: string }) {
   // servidor recusa, a linha volta ao que era e a tela avisa.
   async function swipe(thread: ThreadDto, action: SwipeAction) {
     const before = thread.situation;
+    refused.current.delete(thread.id);
     setNotice(null);
     hold(thread);
     try {
       const saved = await setThreadSituation(thread.id, action.situation);
       setSituation(thread.id, saved.situation);
     } catch {
+      refused.current.add(thread.id);
       setSituation(thread.id, before);
       drop(thread.id);
       setLanding(null);
@@ -140,7 +144,9 @@ export function ThreadsScreen({ userId }: { userId: string }) {
   }
 
   // A linha passou a mostrar a situacao nova: as abas contam e a de destino toma a cor da acao.
+  // Se o servidor já recusou, o fim da animação não move a linha: a tela refaz a linha e a deixa onde estava.
   function swipeChanged(thread: ThreadDto, action: SwipeAction) {
+    if (refused.current.has(thread.id)) return;
     reveal(thread.id);
     setSituation(thread.id, action.situation);
     setLanding({ key: action.situation, tone: LANDING_TONE[action.kind] });
