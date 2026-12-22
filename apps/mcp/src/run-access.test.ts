@@ -1,6 +1,7 @@
 import { createHmac, generateKeyPairSync, sign } from "node:crypto";
-import type { Server } from "node:http";
+import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { once } from "node:events";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
@@ -8,50 +9,57 @@ import { ApiClient } from "./api-client";
 import { type McpConfig, readConfig } from "./config";
 import { createMcpHttpServer } from "./server";
 
-const SECRET = "r".repeat(40);
-const env = {
-  MCP_TOKEN: "t".repeat(40),
-  AUTH_INTERNAL_SERVICE_KEY: "k".repeat(40),
-  MCP_OWNER_USER_ID: "owner-1",
-  API_SERVICE_URL: "http://api.test:3001",
-  AGENT_RUN_TOKEN_SECRET: SECRET,
-};
+const NOW = Date.UTC(2026, 11, 21, 12, 0, 0);
+const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+const jwk = { ...publicKey.export({ format: "jwk" }), kid: "k1" };
 
-function runToken(claims: Record<string, unknown> = {}, secret = SECRET): string {
-  const payload = Buffer.from(
-    JSON.stringify({ userId: "u-7", runId: "run-9", projectId: "p-casa", role: "organizador", exp: Math.floor(Date.now() / 1000) + 3600, ...claims }),
-  ).toString("base64url");
-  return `v1.${payload}.${createHmac("sha256", secret).update(`v1.${payload}`).digest("base64url")}`;
+function runToken(claims: Record<string, unknown> = {}): string {
+  const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const header = part({ alg: "EdDSA", typ: "run+jwt", kid: "k1" });
+  const iat = NOW / 1000;
+  const payload = part({ sub: "u-7", run: "run-9", role: "organizador", prj: "p-casa", aud: "app-mcp", iat, exp: iat + 600, jti: "j-1", ...claims });
+  return `${header}.${payload}.${sign(null, Buffer.from(`${header}.${payload}`), privateKey).toString("base64url")}`;
 }
 
-/** O token por execucao que o auth assina para o computador da pessoa (ADR 0061): assinatura boa, destino errado. */
+/** O token HMAC antigo (do worker) e o `MCP_TOKEN` antigo: os dois sao recusados agora. */
+function legacyHmacToken(): string {
+  const payload = Buffer.from(JSON.stringify({ userId: "u-7", runId: "run-9", projectId: "p-casa", role: "organizador", exp: Math.floor(NOW / 1000) + 3600 })).toString("base64url");
+  return `v1.${payload}.${createHmac("sha256", "r".repeat(40)).update(`v1.${payload}`).digest("base64url")}`;
+}
+
+/** O token por execucao do auth de destino `computer`: assinatura boa, destino errado. */
 function computerToken(): string {
-  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
-  const now = Math.floor(Date.now() / 1000);
-  const payload = { sub: "u-7", run: "run-9", role: "coder", prj: "p-casa", aud: "computer", iat: now, exp: now + 600, jti: "j" };
-  const input = `${part({ alg: "EdDSA", typ: "run+jwt", kid: "k1" })}.${part(payload)}`;
-  return `${input}.${sign(null, Buffer.from(input), generateKeyPairSync("ed25519").privateKey).toString("base64url")}`;
+  return runToken({ aud: "computer", role: "coder" });
 }
 
-describe("the MCP serving an agent run (ADR 0053)", () => {
+describe("the MCP serving an agent run (ADR 0061)", () => {
+  let jwks: Server;
   let server: Server;
   let baseUrl: string;
-  const config: McpConfig = readConfig(env);
+  let authUrl: string;
+  let config: McpConfig;
   const fetchApi = vi.fn<typeof fetch>();
 
   beforeAll(async () => {
-    server = createMcpHttpServer(config, new ApiClient(config, fetchApi));
+    jwks = createServer((_request, response) => {
+      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ keys: [jwk] }));
+    });
+    jwks.listen(0, "127.0.0.1");
+    await once(jwks, "listening");
+    authUrl = `http://127.0.0.1:${(jwks.address() as AddressInfo).port}`;
+    config = readConfig({ AUTH_SERVICE_URL: authUrl });
+    server = createMcpHttpServer(config, new ApiClient(config, fetchApi), { now: () => NOW });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterAll(async () => {
     await new Promise((resolve) => server.close(resolve));
+    await new Promise((resolve) => jwks.close(resolve));
   });
   beforeEach(() => fetchApi.mockReset());
 
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-  /** Um cliente MCP com o token da execucao; a chave de cada chamada e a do `callTool` (o servico a poe a cada chamada). */
   async function connect(token = runToken(), headers: Record<string, string> = {}): Promise<Client> {
     const client = new Client({ name: "test", version: "0.0.0" });
     await client.connect(
@@ -69,33 +77,19 @@ describe("the MCP serving an agent run (ADR 0053)", () => {
 
   describe("who is let in", () => {
     test.each([
-      ["a token signed with another secret", () => runToken({}, "x".repeat(40))],
-      ["an expired token", () => runToken({ exp: Math.floor(Date.now() / 1000) - 1 })],
+      ["an expired token", () => runToken({ iat: NOW / 1000 - 601, exp: NOW / 1000 - 1 })],
+      ["a token for another destination", computerToken],
       ["a token whose user was swapped after signing", () => {
-        const [version, , mac] = runToken().split(".");
-        return `${version}.${Buffer.from(JSON.stringify({ userId: "u-8", runId: "run-9", role: "organizador", exp: 9_999_999_999 })).toString("base64url")}.${mac}`;
+        const [header, , mac] = runToken().split(".");
+        return `${header}.${runToken({ sub: "u-8" }).split(".")[1]}.${mac}`;
       }],
-      ["a made-up token", () => "v1.x.y"],
-      ["the auth's run token for the person's computer", computerToken],
+      ["a made-up token", () => "x.y.z"],
+      ["the worker's old HMAC token", legacyHmacToken],
+      ["the old MCP_TOKEN", () => "t".repeat(40)],
     ])("answers 401 to %s", async (_, make) => {
       const response = await post(make(), { jsonrpc: "2.0", id: 1, method: "tools/list" });
       expect(response.status).toBe(401);
       expect(fetchApi).not.toHaveBeenCalled();
-    });
-
-    test("answers 401 to a run token when the secret is not configured, and keeps the owner's token working", async () => {
-      const { AGENT_RUN_TOKEN_SECRET: _unset, ...withoutSecret } = env;
-      const bare = createMcpHttpServer(readConfig(withoutSecret), new ApiClient(readConfig(withoutSecret), fetchApi));
-      await new Promise<void>((resolve) => bare.listen(0, "127.0.0.1", resolve));
-      const url = `http://127.0.0.1:${(bare.address() as AddressInfo).port}/mcp`;
-      const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" });
-      const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
-      try {
-        expect((await fetch(url, { method: "POST", body, headers: { ...headers, authorization: `Bearer ${runToken()}` } })).status).toBe(401);
-        expect((await fetch(url, { method: "POST", body, headers: { ...headers, authorization: `Bearer ${env.MCP_TOKEN}` } })).status).toBe(200);
-      } finally {
-        await new Promise((resolve) => bare.close(resolve));
-      }
     });
 
     test("a valid token acts only on the data of its user, whatever the request says", async () => {
@@ -104,8 +98,9 @@ describe("the MCP serving an agent run (ADR 0053)", () => {
       await post(runToken(), call("list_projects", {}), { "idempotency-key": "run-9:call-0", "x-auth-user-id": "owner-1" });
 
       const headers = (fetchApi.mock.calls[0] as [string, RequestInit])[1].headers as Record<string, string>;
-      expect(headers["x-auth-user-id"]).toBe("u-7");
-      expect(headers["x-braid-run-id"]).toBe("run-9");
+      expect(headers.authorization).toBe(`Bearer ${runToken()}`);
+      expect(headers["x-auth-user-id"]).toBeUndefined();
+      expect(headers["x-braid-run-id"]).toBeUndefined();
     });
   });
 
@@ -133,19 +128,13 @@ describe("the MCP serving an agent run (ADR 0053)", () => {
       expect(fetchApi).not.toHaveBeenCalled();
     });
 
-    test("a batch with a single tools/call (plus other methods) still goes through, and the owner's batches are not touched", async () => {
+    test("a batch with a single tools/call (plus other methods) still goes through", async () => {
       fetchApi.mockResolvedValue(reply([]));
       const one = [
         { jsonrpc: "2.0", id: 1, method: "tools/list" },
         { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "list_projects", arguments: {} } },
       ];
       expect((await post(runToken(), one, { "idempotency-key": "run-9:c1" })).status).toBe(200);
-
-      const twoForTheOwner = [
-        { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_projects", arguments: {} } },
-        { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "list_projects", arguments: {} } },
-      ];
-      expect((await post(env.MCP_TOKEN, twoForTheOwner)).status).toBe(200);
     });
 
     test("the tool list and the handshake do not need it", async () => {
@@ -161,7 +150,7 @@ describe("the MCP serving an agent run (ADR 0053)", () => {
       await post(runToken(), call("update_task", { taskId: "t-1", expectedRevision: 2, name: "Pintar a sala" }), key("c2"));
       await post(runToken(), call("set_conversation_project", { project: "Casa" }), key("c3"));
 
-      const seen = fetchApi.mock.calls.map(([url, init]) => [init?.method, String(url).replace("http://api.test:3001", ""), (init?.headers as Record<string, string> | undefined)?.["idempotency-key"]]);
+      const seen = fetchApi.mock.calls.map(([url, init]) => [init?.method, String(url).replace(authUrl, ""), (init?.headers as Record<string, string> | undefined)?.["idempotency-key"]]);
       expect(seen).toEqual([
         ["POST", "/api/tasks", "run-9:c1"],
         ["PATCH", "/api/tasks/t-1", "run-9:c2"],
@@ -215,15 +204,17 @@ describe("the MCP serving an agent run (ADR 0053)", () => {
 
       await post(runToken(), call("apply_changes", { tasks: [{ name: "Almoco" }] }), key);
 
-      expect(fetchApi.mock.calls[0]?.[0]).toBe("http://api.test:3001/api/agent/changes");
+      expect(fetchApi.mock.calls[0]?.[0]).toBe(`${authUrl}/api/agent/changes`);
       expect(bodyOfFirstCall()).toEqual({ tasks: [{ name: "Almoco" }], projectId: "p-casa" });
       const headers = (fetchApi.mock.calls[0] as [string, RequestInit])[1].headers as Record<string, string>;
-      expect(headers).toMatchObject({ "idempotency-key": "run-9:c1", "x-braid-run-id": "run-9", "x-auth-user-id": "u-7" });
+      expect(headers).toMatchObject({ "idempotency-key": "run-9:c1" });
+      expect(headers["x-braid-run-id"]).toBeUndefined();
+      expect(headers["x-auth-user-id"]).toBeUndefined();
     });
 
     test("a run without a project leaves it to the API", async () => {
       fetchApi.mockResolvedValue(reply({ taskId: "t-1" }, 201));
-      await post(runToken({ projectId: undefined }), call("create_task", { name: "Pintar" }), key);
+      await post(runToken({ prj: null }), call("create_task", { name: "Pintar" }), key);
       expect(bodyOfFirstCall()).toEqual({ name: "Pintar" });
     });
   });

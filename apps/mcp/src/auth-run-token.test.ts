@@ -41,13 +41,7 @@ describe("o MCP com o token por execucao do auth", () => {
     });
     jwks.listen(0, "127.0.0.1");
     await once(jwks, "listening");
-    const config = readConfig({
-      MCP_TOKEN: "t".repeat(40),
-      AUTH_INTERNAL_SERVICE_KEY: "k".repeat(40),
-      MCP_OWNER_USER_ID: "owner-1",
-      API_SERVICE_URL: "http://api.test:3001",
-      AUTH_SERVICE_URL: `http://127.0.0.1:${(jwks.address() as AddressInfo).port}`,
-    });
+    const config = readConfig({ AUTH_SERVICE_URL: `http://127.0.0.1:${(jwks.address() as AddressInfo).port}` });
     server = createMcpHttpServer(config, new ApiClient(config, fetchApi), { now: () => now });
     server.listen(0, "127.0.0.1");
     await once(server, "listening");

@@ -6,7 +6,7 @@ import { CreateAgentRunUseCase } from "../../features/create-agent-run/create-ag
 import { startRequestRoute } from "../../features/start-request/start-request.route";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
-import { asAdmin, asUser, ChatCreationKit, GATEWAY_KEY } from "./testing/chat-creation-kit";
+import { asAdmin, asUser, ChatCreationKit } from "./testing/chat-creation-kit";
 
 /**
  * O administrador no uso gratis (spec #436, ticket #492): sem limite e com qualquer modelo do OpenRouter, com a chave do app. O
@@ -27,7 +27,7 @@ function setup(options: ConstructorParameters<typeof ChatCreationKit>[0] = {}) {
   process.env.FREE_REQUEST_LIMIT = "1";
   kit = new ChatCreationKit({ free: { model: MODEL, limit: 1 }, ...options });
   const app = createFastifyInstance();
-  registerApiRoutes(app, [startRequestRoute(kit.starts, async () => CATALOG)], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [startRequestRoute(kit.starts, async () => CATALOG)], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 

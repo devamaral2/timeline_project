@@ -13,7 +13,7 @@ import { type ApiWorkerSeam, type RunDto, startApiWorkerSeam, until } from "../i
  * agentes e o reconciliador de artefatos ligados a `AGENT_FILES_DIR`) e o worker de verdade (outro servico sobre a mesma pasta)
  * no mesmo processo. A execucao entra no agents.db (a rota `POST /api/ai/config/edit-request` e do S21), o worker a pega, o
  * modelo roteirizado le o arquivo e o edita, e a API enxerga o resultado: o texto novo, o backup, o artefato em dia e as
- * atualizacoes da execucao. O dono e a pasta sao os da API de teste (`AGENT_CONFIG_OWNER_USER_ID`, `AGENT_FILES_DIR`), que o
+ * atualizacoes da execucao. Quem administra (`SEAM_ADMIN`) e a pasta sao os da API de teste (`AGENT_FILES_DIR`), que o
  * worker no mesmo processo le do ambiente.
  */
 let seam: ApiWorkerSeam;
@@ -44,6 +44,8 @@ async function newSkill() {
   const text = skillText(name, "Sirva sempre quente.");
   mkdirSync(join(seam.dir, "hermes/skills", name), { recursive: true });
   writeFileSync(join(seam.dir, path), text);
+  // Quem administra ganha os artefatos na requisicao que faz (#461): qualquer uma, a listagem aqui.
+  await call(OWNER, "GET", "/api/ai/config");
   let artifactId = "";
   await until(
     async () => {

@@ -28,29 +28,27 @@ Os arquivos ficam em `apps/auth/migrations/` e seguem as regras de `.agents/skil
 migration nova sobe `auth_schema_meta.version` e `AUTH_SCHEMA_VERSION` (`apps/auth/src/db/readiness.ts`) juntos; o
 deploy confere os dois com `ops/production/check-auth-schema.sh`.
 
-## Virada do Postgres para o SQLite
+## Cópia pontual do Postgres antigo para o SQLite
 
-Uma vez, no primeiro deploy com o auth em SQLite, o `deploy-release.sh` faz sozinho:
+O auth usa só o SQLite (ADR 0025), e o `deploy-release.sh` não toca mais num Postgres (#461): a cópia dos dados do banco
+antigo, que ele fazia no primeiro deploy do auth em SQLite, saiu. O comando continua para quem precisa trazer um banco
+antigo uma vez, à mão, com a URL do dono do banco `braid_auth` pela entrada padrão (nunca por argumento):
 
-1. o pod novo do auth sobe com o arquivo vazio, cria uma chave de assinatura e fica pronto;
-2. enquanto o Service `postgres` existir e o arquivo não tiver usuários, roda
-   `node apps/auth/dist/db/copy-from-postgres.cli.js --url-from-stdin` dentro do pod, com a URL do dono do banco
-   `braid_auth` pela entrada padrão;
-3. reinicia o auth.
+```bash
+kubectl -n braid exec -i deploy/auth -- node apps/auth/dist/db/copy-from-postgres.cli.js --url-from-stdin
+```
 
 A cópia traz usuários (com o hash da senha), papéis, permissões, chaves de dispositivo, chaves de assinatura (troca a
-chave criada no passo 1: os tokens já emitidos continuam válidos) e a auditoria. Sessões, refresh tokens, convites e
+chave que o auth criou ao subir: os tokens já emitidos continuam válidos) e a auditoria. Sessões, refresh tokens, convites e
 contadores de tentativa ficam de fora: todo mundo faz login de novo, e um convite em aberto é reemitido. É uma
 transação só, conferida tabela a tabela; um arquivo que já tem usuários é recusado sem gravar nada.
 
-Para refazer à mão (por exemplo, numa worktree, do Postgres local para `.data/auth.sqlite`), diga ao carregador qual é o
-banco antigo: com `POSTGRES_HOST_PORT=54391` e `AUTH_POSTGRES_DB=<nome do banco>` no `.env.local`, ele monta a
-`AUTH_DATABASE_URL` com `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB` do 1Password. Sem `POSTGRES_HOST_PORT`, vale
-a `AUTH_DATABASE_URL` do 1Password. O `worktree:provision` não grava nenhuma dessas chaves.
+Numa worktree, do Postgres local para `.data/auth.sqlite`, a URL (`AUTH_DATABASE_URL`) vem do seu shell ou da entrada
+padrão: nenhum Environment do 1Password guarda o Postgres, e o `worktree:provision` não grava nada disso. O arquivo de
+destino precisa estar sem usuários (descarte o `.data/auth.sqlite` antes, se puder):
 
 ```bash
-rm -f .data/auth.sqlite*   # só se o arquivo pode ser descartado
-pnpm secrets:exec -- pnpm --filter @repo/auth run db:copy-from-postgres
+AUTH_DATABASE_URL='postgres://…' pnpm secrets:exec -- pnpm --filter @repo/auth run db:copy-from-postgres
 ```
 
 ## Sinais de que algo está errado

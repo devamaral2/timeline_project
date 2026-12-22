@@ -15,11 +15,15 @@ import { maskSensitiveData } from "@repo/sanitizer";
 
 export interface RegisterApiRoutesOptions {
   /** A chave interna que o gateway Auth apresenta; lida uma vez no composition root. */
-  authInternalServiceKey: string | undefined;
   idempotencyStore: IdempotencyStore;
   logger?: LogSink;
   /** Quantos streams (SSE) a mesma pessoa mantem abertos ao mesmo tempo; o excesso responde 429. Padrao: `MAX_STREAMS_PER_USER`. */
   maxStreamsPerUser?: number;
+  /**
+   * Chamada em toda requisicao de quem tem o papel `admin` (#461), antes da rota: quem administra e quem tem os artefatos de
+   * skills, agentes e roteadoras. Uma falha aqui nao derruba a requisicao.
+   */
+  onAdmin?: (userId: string) => Promise<void>;
 }
 
 /**
@@ -164,6 +168,15 @@ export async function registerDocumentation(
   });
 }
 
+async function notifyAdmin(actor: { userId: string; admin?: boolean }, options: RegisterApiRoutesOptions): Promise<void> {
+  if (actor.admin !== true || !options.onAdmin) return;
+  try {
+    await options.onAdmin(actor.userId);
+  } catch (error) {
+    options.logger?.error("falha ao preparar os artefatos de quem administra", error instanceof Error ? error.stack : String(error));
+  }
+}
+
 async function handleRoute(
   route: ApiRoute,
   request: FastifyRequest,
@@ -171,11 +184,12 @@ async function handleRoute(
   options: RegisterApiRoutesOptions,
 ): Promise<unknown> {
   // So um GET marcado atende o visitante, mesmo que uma rota de escrita venha marcada por engano.
-  const actor = authenticateRequest(route.authentication, request.headers, options.authInternalServiceKey, {
+  const actor = authenticateRequest(route.authentication, request.headers, {
     sharedRead: route.method === "GET" && route.sharedRead === true,
     accessKey: opensToAccessKey(route),
     sessionOnly: route.sessionOnly,
   });
+  await notifyAdmin(actor, options);
   const execute = () =>
     route.handler({
       params: request.params as Record<string, string | undefined>,
@@ -271,7 +285,7 @@ async function handleStream(
   logger: LogSink,
 ): Promise<FastifyReply | undefined> {
   // Um stream segura um socket por muito tempo e nao esta no alcance da chave de acesso: exige sessao.
-  const actor = authenticateRequest(route.authentication, request.headers, options.authInternalServiceKey, { sharedRead: false, sessionOnly: route.sessionOnly });
+  const actor = authenticateRequest(route.authentication, request.headers, { sharedRead: false, sessionOnly: route.sessionOnly });
   const limit = options.maxStreamsPerUser ?? MAX_STREAMS_PER_USER;
   let openByUser = 0;
   for (const stream of streams) if (stream.userId === actor.userId) openByUser += 1;

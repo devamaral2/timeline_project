@@ -1,14 +1,31 @@
 import { ForbiddenError, NotFoundError } from "../../../common/http-errors";
 import { z } from "zod";
-import { getServerEnv } from "../../../config/env";
 import type { AuthenticatedUser } from "../../../http/request-identity/authenticated-user";
 import { InvalidInputError } from "../errors/agent.errors";
 import { AgentFileInputError, AgentFileNotFoundError } from "@repo/agent-files";
 
-/** So o dono, definido em `AGENT_CONFIG_OWNER_USER_ID`, le e altera; sem essa variavel ninguem altera. */
-export function assertConfigOwner(actor: AuthenticatedUser): void {
-  const owner = getServerEnv().AGENT_CONFIG_OWNER_USER_ID;
-  if (!owner || actor.userId !== owner) throw new ForbiddenError("Só o dono altera a configuração do agente.");
+/**
+ * Quem administra (o papel `admin`, que o auth informa em cada sessao) le e altera a configuracao do agente (#461).
+ * Quem nao e administrador, e toda chave de acesso, link ou chamador interno, recebe 403.
+ */
+export function assertConfigAdmin(actor: AuthenticatedUser): void {
+  if (actor.admin !== true) throw new ForbiddenError("Só quem administra altera a configuração do agente.");
+}
+
+/** Os administradores que ja usaram a configuracao neste processo: os que ganham os artefatos de skills, agentes e roteadoras. */
+export class ConfigAdmins {
+  private readonly ids = new Set<string>();
+
+  list(): readonly string[] {
+    return [...this.ids];
+  }
+
+  /** `true` na primeira vez que a pessoa aparece. */
+  adopt(userId: string): boolean {
+    if (this.ids.has(userId)) return false;
+    this.ids.add(userId);
+    return true;
+  }
 }
 
 export function parseConfigInput<T>(schema: z.ZodType<T>, value: unknown): T {

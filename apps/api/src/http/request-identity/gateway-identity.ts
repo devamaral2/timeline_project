@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import { ADMIN_HEADER, CREDENTIAL_HEADER, CREDENTIALS, type Credential } from "@repo/contracts/access-key";
 import { DEPLOY_REPORT_PERMISSION, DEVICE_PERMISSIONS_HEADER, TRANSCRIPTION_WORK_PERMISSION } from "@repo/contracts/device-key";
 import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE } from "@repo/contracts/share-link";
@@ -20,23 +19,14 @@ export function headerReader(headers: Readonly<Record<string, HeaderValue>>) {
 
 /**
  * Confere que a requisicao veio do gateway Auth interno e devolve a identidade
- * encaminhada. Independente do transporte: o registrador declarativo do Fastify
- * chama esta regra e recebe o mesmo erro.
+ * encaminhada. A API so e alcancada pelo auth (a regra de rede no cluster, e o loopback fora dele); o
+ * `x-auth-gateway-key` antigo e ignorado, nunca recusado. Independente do transporte: o registrador
+ * declarativo do Fastify chama esta regra e recebe o mesmo erro.
  */
 export function authenticateGateway(
   headers: Readonly<Record<string, HeaderValue>>,
-  internalServiceKey: string | undefined,
 ): AuthenticatedUser {
   const read = headerReader(headers);
-  const presentedKey = read("x-auth-gateway-key");
-  if (!internalServiceKey || !presentedKey) throw new HttpError(401, "Unauthorized");
-
-  const expected = Buffer.from(internalServiceKey);
-  const received = Buffer.from(presentedKey);
-  if (expected.length !== received.length || !timingSafeEqual(expected, received)) {
-    throw new HttpError(403, "Forbidden");
-  }
-
   const userId = read("x-auth-user-id");
   if (!userId) throw new HttpError(401, "Unauthorized");
   const sessionId = read("x-auth-session-id") || undefined;
@@ -58,9 +48,8 @@ export function authenticateGateway(
 function authenticateDevice(
   permission: typeof TRANSCRIPTION_WORK_PERMISSION | typeof DEPLOY_REPORT_PERMISSION,
   headers: Readonly<Record<string, HeaderValue>>,
-  internalServiceKey: string | undefined,
 ): AuthenticatedUser {
-  const actor = authenticateGateway(headers, internalServiceKey);
+  const actor = authenticateGateway(headers);
   const permissions = (headerReader(headers)(DEVICE_PERMISSIONS_HEADER) ?? "").split(",").map((value) => value.trim());
   if (!permissions.includes(permission)) throw new HttpError(403, "Forbidden");
   return { ...actor, permissions: [permission] };
@@ -69,17 +58,15 @@ function authenticateDevice(
 /** O servico local de transcricao: a identidade do gateway com a permissao exclusiva dele. */
 export function authenticateTranscriptionDevice(
   headers: Readonly<Record<string, HeaderValue>>,
-  internalServiceKey: string | undefined,
 ): AuthenticatedUser {
-  return authenticateDevice(TRANSCRIPTION_WORK_PERMISSION, headers, internalServiceKey);
+  return authenticateDevice(TRANSCRIPTION_WORK_PERMISSION, headers);
 }
 
 /** O pipeline local de deploy: a identidade do gateway com a permissao exclusiva do relato (ADR 0031). */
 export function authenticateDeployDevice(
   headers: Readonly<Record<string, HeaderValue>>,
-  internalServiceKey: string | undefined,
 ): AuthenticatedUser {
-  return authenticateDevice(DEPLOY_REPORT_PERMISSION, headers, internalServiceKey);
+  return authenticateDevice(DEPLOY_REPORT_PERMISSION, headers);
 }
 
 /** A chave de acesso e o token por execucao: agem pela pessoa sem sessao, so nas rotas de `ACCESS_KEY_ROUTES`. */
@@ -94,17 +81,16 @@ const actsForPerson = (actor: AuthenticatedUser): boolean => actor.credential ==
 export function authenticateRequest(
   authentication: ApiAuthentication,
   headers: Readonly<Record<string, HeaderValue>>,
-  internalServiceKey: string | undefined,
   options: { sharedRead?: boolean; accessKey?: boolean; sessionOnly?: boolean } = {},
 ): AuthenticatedUser {
   if (authentication === "transcription-device-key" || authentication === "deploy-device-key") {
     const device = authentication === "deploy-device-key"
-      ? authenticateDeployDevice(headers, internalServiceKey)
-      : authenticateTranscriptionDevice(headers, internalServiceKey);
+      ? authenticateDeployDevice(headers)
+      : authenticateTranscriptionDevice(headers);
     if (device.shared || actsForPerson(device)) throw new HttpError(403, "Forbidden");
     return device;
   }
-  const actor = authenticateGateway(headers, internalServiceKey);
+  const actor = authenticateGateway(headers);
   if (headerReader(headers)(DEVICE_PERMISSIONS_HEADER)) throw new HttpError(403, "Forbidden");
   if (actor.shared && !options.sharedRead) throw new HttpError(403, "Forbidden");
   if (actsForPerson(actor) && !options.accessKey) throw new HttpError(403, "Forbidden");

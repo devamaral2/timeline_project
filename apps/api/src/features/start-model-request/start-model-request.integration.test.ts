@@ -24,7 +24,7 @@ const body = { userId: "owner-1", text: "oi", clientMessageId: "m1", model: haik
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [route()], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [route()], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
@@ -75,9 +75,6 @@ test("reenviar o clientMessageId devolve o mesmo pedido; a mensagem com a sessao
 });
 
 test("com as ferramentas da agenda ligadas, cada pessoa fala com o proprio modelo, sem chave de provedor no ambiente", async () => {
-  for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"]) vi.stubEnv(name, "");
-  vi.stubEnv("MCP_URL", "http://localhost:3335");
-  vi.stubEnv("MCP_TOKEN", "mcp-token-with-at-least-32-characters");
   vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
   const app = setup();
 
@@ -126,13 +123,11 @@ test("outro usuario no corpo e 403 e a sessao de outro usuario e 404", async () 
 describe("o Claude Code da assinatura (ADR 0037)", () => {
   const claude = { ...body, model: { provider: "claude_code", model: "default", effort: "medium" } };
   const noKeys = () => {
-    for (const name of ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"]) vi.stubEnv(name, "");
     vi.stubEnv("BRAID_CLAUDE_CODE", "on");
   };
 
   test("so o dono desta maquina usa, mesmo sem as ferramentas da agenda: o turno guarda a escolha", async () => {
     noKeys();
-    vi.stubEnv("MCP_TOKEN", "");
     vi.stubEnv("MCP_OWNER_USER_ID", "owner-1");
     const app = setup();
 

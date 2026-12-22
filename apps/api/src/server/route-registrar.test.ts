@@ -15,7 +15,6 @@ const silentLogger = { warn() {}, error() {} };
 function appWith(routes: readonly ApiRoute[], options: { store?: IdempotencyStore; bodyLimit?: number } = {}) {
   const app = createFastifyInstance({ bodyLimit: options.bodyLimit });
   registerApiRoutes(app, routes, {
-    authInternalServiceKey: KEY,
     idempotencyStore: options.store ?? new InMemoryIdempotencyStore(),
     logger: silentLogger,
   });
@@ -113,23 +112,18 @@ describe("registrador declarativo", () => {
 describe("identidade", () => {
   const secure = [route({ method: "GET", path: "/api/secure", handler: () => ({ ok: true }) })];
 
-  test("sem a chave do gateway, sem usuario ou com a chave errada responde como a linha de base", async () => {
+  test("sem identidade responde 401, e a chave interna antiga e ignorada: nem recusa nem identifica (#470)", async () => {
     const app = appWith(secure);
 
     const missing = await app.inject({ method: "GET", url: "/api/secure" });
     expect(missing.statusCode).toBe(401);
     expect(await json(missing)).toEqual({ error: "Unauthorized" });
 
-    const noUser = await app.inject({ method: "GET", url: "/api/secure", headers: { "x-auth-gateway-key": KEY } });
-    expect(noUser.statusCode).toBe(401);
+    const onlyOldKey = await app.inject({ method: "GET", url: "/api/secure", headers: { "x-auth-gateway-key": KEY } });
+    expect(onlyOldKey.statusCode).toBe(401);
 
-    const wrong = await app.inject({
-      method: "GET",
-      url: "/api/secure",
-      headers: { ...session, "x-auth-gateway-key": "x".repeat(KEY.length) },
-    });
-    expect(wrong.statusCode).toBe(403);
-    expect(await json(wrong)).toEqual({ error: "Forbidden" });
+    const otherKey = await app.inject({ method: "GET", url: "/api/secure", headers: { ...session, "x-auth-gateway-key": "x".repeat(KEY.length) } });
+    expect(otherKey.statusCode).toBe(200);
 
     await app.close();
   });
@@ -422,6 +416,41 @@ describe("idempotencia declarada", () => {
     expect(await json(retried)).toEqual({ id: "thing-1" });
     expect(calls).toBe(2);
 
+    await app.close();
+  });
+});
+
+describe("quem administra (#461)", () => {
+  const admin = { ...session, "x-auth-credential": "session", "x-auth-admin": "true" };
+  const ping = route({ method: "GET", path: "/api/ping", handler: () => ({ ok: true }) });
+
+  function withAdminHook(onAdmin: (userId: string) => Promise<void>) {
+    const app = createFastifyInstance();
+    registerApiRoutes(app, [ping], { idempotencyStore: new InMemoryIdempotencyStore(), logger: silentLogger, onAdmin });
+    return app;
+  }
+
+  test("a requisicao de quem tem o papel avisa o gancho antes da rota; a de quem nao tem, nao", async () => {
+    const seen: string[] = [];
+    const app = withAdminHook(async (userId) => void seen.push(userId));
+
+    expect((await app.inject({ method: "GET", url: "/api/ping", headers: admin })).statusCode).toBe(200);
+    expect((await app.inject({ method: "GET", url: "/api/ping", headers: { ...session, "x-auth-credential": "session" } })).statusCode).toBe(200);
+    expect((await app.inject({ method: "GET", url: "/api/ping", headers: session })).statusCode).toBe(200);
+
+    expect(seen).toEqual(["user-1"]);
+    await app.close();
+  });
+
+  test("uma falha do gancho nao derruba a requisicao", async () => {
+    const app = withAdminHook(async () => {
+      throw new Error("banco fora");
+    });
+
+    const response = await app.inject({ method: "GET", url: "/api/ping", headers: admin });
+
+    expect(response.statusCode).toBe(200);
+    expect(await json(response)).toEqual({ ok: true });
     await app.close();
   });
 });

@@ -224,7 +224,7 @@ export const documentedTags = [
     name: "Relato de deploy",
     description: "O relato que o pipeline local de deploy faz ao Braid (ADR 0031). Só a chave de dispositivo com a permissão de deploy acessa; sessão comum e a chave de transcrição recebem 403.",
   },
-  { name: "Configuração do agente", description: "Skills e agentes como arquivos (ADR 0005). Só o dono acessa." },
+  { name: "Configuração do agente", description: "Skills e agentes como arquivos (ADR 0005). Só quem administra acessa." },
   { name: "Execuções de agente", description: "Abrir, acompanhar em tempo real (SSE com replay por cursor), detalhar e cancelar execuções do runtime de agentes (`agent_runs`)." },
 ] as const;
 
@@ -276,9 +276,9 @@ const invalid = "Entrada inválida; `error` diz o campo.";
 const stale = "`expectedRevision` não é mais a revisão atual: alguém editou antes.";
 const idempotencyClash = "Outra requisição com a mesma `Idempotency-Key` ainda está em andamento.";
 const idempotencyReuse = "A `Idempotency-Key` já foi usada com um corpo diferente.";
-const modelOff = "O modo modelo está desligado neste servidor (sem `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` nem `OPENROUTER_API_KEY`).";
+const modelOff = "O modo modelo está desligado para esta pessoa: nenhum provedor ligado com uma chave dela no Vault.";
 const agentRuntimeOff = "A API não abriu o `agents.db` (`AGENTS_DATABASE_PATH`); o runtime dos agentes não está disponível.";
-const ownerOnly = "Só o dono acessa (`AGENT_CONFIG_OWNER_USER_ID`); os demais recebem 403.";
+const ownerOnly = "Só quem tem o papel `admin` acessa; os demais recebem 403.";
 
 /** Uma entrada por rota, na forma `METODO /caminho` do documento OpenAPI. */
 export const documentedOperations: Record<string, OperationDoc> = {

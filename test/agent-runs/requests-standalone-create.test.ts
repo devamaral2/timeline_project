@@ -15,7 +15,7 @@ import { type ApiWorkerSeam, startApiWorkerSeam, startHttpModelMock, until } fro
  * A criacao das execucoes avulsas dos pedidos de ponta a ponta na costura API + worker (S21, spec #346): `POST /api/requests/edit`,
  * `/voice`, `/api/ai/config/edit-request` e o gatilho do alimento criam a execucao no `agents.db`, o worker (handlers de producao)
  * a roda, e o resultado aparece em `GET /api/requests/:id` no contrato dos clientes. Desde a S22b (#352) esse e o unico
- * caminho de criacao da API. O dono e a pasta das skills sao os da API de teste (`AGENT_CONFIG_OWNER_USER_ID`, `AGENT_FILES_DIR`).
+ * caminho de criacao da API. Quem administra (`SEAM_ADMIN`) e a pasta das skills sao os da API de teste (`AGENT_FILES_DIR`).
  */
 let seam: ApiWorkerSeam;
 let agents: AgentsStore;
@@ -127,7 +127,7 @@ describe("POST /api/requests/edit", () => {
     expect((await tasks.findById(foreign.id))?.name).toBe("Dele");
   });
 
-  test("o alimento que ainda calcula termina failed com conflict; a skill sem ser o dono e 403 e nada entra", async () => {
+  test("o alimento que ainda calcula termina failed com conflict; a skill sem administrar e 403 e nada entra", async () => {
     const user = "edit-user-3";
     const food = await artifacts.save(Artifact.create({ userId: user, type: "food", name: "Almoço", data: pendingFoodData("arroz") }));
     const accepted = await edit(user, "food_artifact", food.id, "troque");
@@ -159,6 +159,8 @@ async function newSkill() {
   const text = skillText(name, "Sirva sempre quente.");
   mkdirSync(join(seam.dir, "hermes/skills", name), { recursive: true });
   writeFileSync(join(seam.dir, path), text);
+  // Quem administra ganha os artefatos na requisicao que faz (#461): qualquer uma, a listagem aqui.
+  await seam.call(OWNER, "GET", "/api/ai/config");
   let artifactId = "";
   await until(
     async () => {
@@ -184,7 +186,7 @@ async function fileEditModel(path: string, next: string, answer: string) {
 }
 
 describe("POST /api/ai/config/edit-request", () => {
-  test("o dono: 202 com o pedido inteiro, o worker edita o arquivo com backup e GET /api/requests/:id mostra a resposta e o artefato tocado; reenviar a chave devolve o mesmo pedido", async () => {
+  test("quem administra: 202 com o pedido inteiro, o worker edita o arquivo com backup e GET /api/requests/:id mostra a resposta e o artefato tocado; reenviar a chave devolve o mesmo pedido", async () => {
     const skill = await newSkill();
     const body = { path: skill.path, request: "Acrescente o leite", clientMessageId: "edit-req-1" };
 
@@ -204,7 +206,7 @@ describe("POST /api/ai/config/edit-request", () => {
     expect(request.entities.map((entity) => [entity.kind, entity.artifactType, entity.id, entity.operation])).toEqual([["artifact", "skill", skill.artifactId, "update"]]);
   });
 
-  test("quem nao e o dono e 403, o arquivo que nao existe e 404 e o corpo invalido e 400; nada entra", async () => {
+  test("quem nao administra e 403, o arquivo que nao existe e 404 e o corpo invalido e 400; nada entra", async () => {
     const skill = await newSkill();
     const before = (await agents.runs.list(OWNER, {})).length;
     const body = { path: skill.path, request: "x", clientMessageId: "edit-req-2" };
@@ -216,7 +218,7 @@ describe("POST /api/ai/config/edit-request", () => {
     expect(await agents.runs.list("someone-else", {})).toHaveLength(0);
   });
 
-  test("a edicao pela tela de detalhe (POST /api/requests/edit com a skill) tambem vira a agent-file-edit do dono", async () => {
+  test("a edicao pela tela de detalhe (POST /api/requests/edit com a skill) tambem vira a agent-file-edit de quem administra", async () => {
     const skill = await newSkill();
     const accepted = await edit(OWNER, "skill_artifact", skill.artifactId, "Acrescente o leite");
     expect(accepted.status).toBe(202);

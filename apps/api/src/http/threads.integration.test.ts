@@ -39,7 +39,7 @@ beforeAll(async () => {
   const agentsPath = join(dir, "agents.sqlite");
   store = new AgentsStore(openAgentsDatabase(agentsPath));
   app = await createApiTestApp(
-    { API_DATABASE_PATH: ctx.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY, API_HOST: "0.0.0.0", OPENROUTER_API_KEY: "", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "" },
+    { API_DATABASE_PATH: ctx.path, API_HOST: "0.0.0.0" },
     { agentsDatabasePath: agentsPath },
   );
 }, 180_000);

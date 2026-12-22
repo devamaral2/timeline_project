@@ -23,7 +23,7 @@ test("nao altera o ambiente recebido", () => {
 test("o scope padrao vem do ambiente do proprio processo", () => {
   const before = process.env.ONEPASSWORD_SCOPE;
   try {
-    process.env.ONEPASSWORD_SCOPE = "mcp-runtime";
+    process.env.ONEPASSWORD_SCOPE = "worker-runtime";
     assert.equal("OP_SERVICE_ACCOUNT_TOKEN" in childEnv(loaded), false);
     delete process.env.ONEPASSWORD_SCOPE;
     assert.equal(childEnv(loaded).OP_SERVICE_ACCOUNT_TOKEN, "token");

@@ -3,6 +3,7 @@
  * pelo valor, o carregamento do `.env` da raiz e o relogio das varreduras de ciclo de vida.
  */
 export * from "./lifecycle-sweeper";
+export * from "./local-bind";
 export * from "./load-env";
 export * from "./logger";
 export * from "./secret-mask";

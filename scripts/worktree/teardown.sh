@@ -5,8 +5,9 @@
 # com a pasta, inclusive a fila de jobs de IA, que e uma tabela do banco da API.
 #
 # So uma worktree do modelo antigo (COMPOSE_PROJECT_NAME no .env.local) usa
-# Docker aqui, para derrubar o Postgres proprio dela; esse caso precisa do
-# ambiente do 1Password (use `pnpm worktree:teardown <caminho>`).
+# Docker aqui, para derrubar o Postgres proprio dela. O compose so exige que os
+# nomes POSTGRES_* existam para interpolar o arquivo; quem derruba e o nome do
+# projeto, entao valores de mentira bastam e nada vem do 1Password (#461).
 # Recusa worktree com mudancas nao commitadas, salvo TEARDOWN_FORCE=1.
 #
 # Uso: bash scripts/worktree/teardown.sh <caminho-da-worktree>
@@ -47,7 +48,8 @@ if [ -n "$SLUG" ]; then
   bash "$WORKTREE_PATH/scripts/worktree/stop-dev.sh" || echo "Aviso: nao consegui encerrar todos os servidores." >&2
 elif [ -n "$PROJECT_NAME" ]; then
   echo "Derrubando Postgres do projeto '$PROJECT_NAME' (container + volume)..."
-  docker compose --env-file "$ENV_FILE" --project-name "$PROJECT_NAME" -f "$WORKTREE_PATH/infra/docker-compose.local.yml" down -v || true
+  POSTGRES_USER=descartavel POSTGRES_PASSWORD=descartavel POSTGRES_DB=descartavel \
+    docker compose --env-file "$ENV_FILE" --project-name "$PROJECT_NAME" -f "$WORKTREE_PATH/infra/docker-compose.local.yml" down -v || true
 else
   echo "Sem ambiente provisionado em $ENV_FILE; nada a encerrar."
 fi

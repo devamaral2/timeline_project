@@ -145,7 +145,7 @@ Três caminhos foram comparados:
 ## Fora do escopo
 
 - **O Claude Code da assinatura** (ADR 0037) usa o login da máquina, não uma chave.
-- **`JEV_API_KEY`, `MCP_TOKEN` e as chaves internas** são da infraestrutura, não da pessoa.
+- **`JEV_API_KEY` e as chaves de infraestrutura** são da infraestrutura, não da pessoa.
 - **O guia inicial de uma conexão (`toolkit-guide`, ADR 0049)** é de todos os usuários, então não tem uma pessoa que pague.
   Ele continua na chave do ambiente, fora da regra da decisão 5.
 

@@ -23,25 +23,24 @@ export interface RunCaller {
 }
 
 /**
- * Fala com a API. Com a chave de acesso de uma pessoa ou o token por execucao do auth, pelo auth e com a mesma credencial: e
- * ele que diz quem e e qual execucao escreve, e o MCP nao manda identidade nenhuma. Com o `MCP_TOKEN` e com o token que o
- * worker assina (ADR 0053), direto e como o gateway de autenticacao falaria: a identidade vai nos cabecalhos `x-auth-*`, a do
- * dono ou a do usuario da execucao que o token afirma. Nenhuma ferramenta escolhe o usuario.
+ * Fala com a API sempre pelo auth, com a mesma credencial que recebeu: a chave de acesso da pessoa ou o token por execucao do
+ * auth. E o auth que diz quem e e qual execucao escreve; o MCP nao manda identidade nenhuma. Nenhuma ferramenta escolhe o
+ * usuario.
  */
 export class ApiClient {
   constructor(
-    private readonly config: Pick<McpConfig, "API_SERVICE_URL" | "AUTH_SERVICE_URL" | "AUTH_INTERNAL_SERVICE_KEY" | "MCP_OWNER_USER_ID">,
+    private readonly config: Pick<McpConfig, "AUTH_SERVICE_URL">,
     private readonly fetchImpl: typeof fetch = fetch,
     /** Cabecalhos a mais em toda chamada: quem e o modelo que esta usando as ferramentas. */
     private readonly extraHeaders: Readonly<Record<string, string>> = {},
     /** Presente quando quem chama e uma execucao do agente geral. */
     readonly run?: RunCaller,
     /** A credencial que vai adiante, pelo auth: a chave de acesso da pessoa ou o token por execucao do auth. */
-    private readonly relayed?: string,
+    private readonly relayed: string = "",
   ) {}
 
   /** O mesmo cliente, repassando a API o modelo que o chamador do MCP declarou e, quando e uma execucao, quem ela e. */
-  forCaller(headers: Readonly<Record<string, string | string[] | undefined>>, run?: RunCaller, relayed?: string): ApiClient {
+  forCaller(headers: Readonly<Record<string, string | string[] | undefined>>, run: RunCaller | undefined, relayed: string): ApiClient {
     const forwarded: Record<string, string> = {};
     for (const name of ["x-braid-model-provider", "x-braid-model"]) {
       const value = headers[name];
@@ -78,8 +77,7 @@ export class ApiClient {
   }
 
   private identity(): Record<string, string> {
-    if (this.relayed) return { authorization: `Bearer ${this.relayed}` };
-    return { "x-auth-gateway-key": this.config.AUTH_INTERNAL_SERVICE_KEY, "x-auth-user-id": this.run?.userId ?? this.config.MCP_OWNER_USER_ID };
+    return { authorization: `Bearer ${this.relayed}` };
   }
 
   private async request<T>(
@@ -98,11 +96,7 @@ export class ApiClient {
     // A chave da chamada de ferramenta da execucao vale mais que a que o modelo escreveu; a leitura nao leva chave.
     const key = this.run?.idempotencyKey ?? options.idempotencyKey;
     if (key && method !== "GET") headers["idempotency-key"] = key;
-    // Pelo auth a execucao sai do token: o que o MCP dissesse seria descartado.
-    if (this.run && !this.relayed) headers["x-braid-run-id"] = this.run.runId;
-
-    const base = this.relayed ? this.config.AUTH_SERVICE_URL : this.config.API_SERVICE_URL;
-    const response = await this.fetchImpl(`${base}${path}`, {
+    const response = await this.fetchImpl(`${this.config.AUTH_SERVICE_URL}${path}`, {
       method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),

@@ -27,7 +27,6 @@ function setup(kind: string) {
   registerApiRoutes(app, [
     cancelRequestRoute(requests as unknown as AgentRequests, transcription as unknown as CancelTranscriptionUseCase),
   ], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, requests, transcription, order };

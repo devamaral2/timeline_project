@@ -15,7 +15,6 @@ let ctx: SqliteTestContext;
 function newRuntime(): Promise<ApiRuntime> {
   return createApiRuntime({
     databasePath: ctx.path,
-    authInternalServiceKey: GATEWAY_KEY,
     logger: { warn() {}, error() {} },
   });
 }

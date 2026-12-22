@@ -7,13 +7,23 @@ primeiro administrador e mais ninguém.
 ## Antes
 
 - Banco migrado (`docs/runbook/auth-database.md`).
-- `AUTH_KEY_ENCRYPTION_KEY` e `AUTH_DATABASE_URL` definidos no ambiente.
+- `AUTH_KEY_ENCRYPTION_KEY` e `AUTH_DATABASE_PATH` definidos no ambiente. Em desenvolvimento, `pnpm secrets:exec` traz a
+  chave do `auth_dev`. Em produção o comando roda **dentro do container do auth**, que já tem tudo do Secret `auth-secrets`,
+  sem carregador.
 - Serviço parado, ou acessível apenas a operadores.
 
 ## Executar
 
+Desenvolvimento:
+
 ```bash
-pnpm --filter @repo/auth run bootstrap-admin --email admin@example.com --name "Nome"
+pnpm secrets:exec -- pnpm --filter @repo/auth run bootstrap-admin --email admin@example.com --name "Nome"
+```
+
+Produção (na VPS):
+
+```bash
+kubectl -n braid exec deployment/auth -- node apps/auth/dist/cli/bootstrap-admin.cli.js --email admin@example.com --name "Nome"
 ```
 
 A saída traz o token do convite, uma única vez. O banco guarda apenas o hash:

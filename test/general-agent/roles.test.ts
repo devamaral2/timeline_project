@@ -22,7 +22,6 @@ import { createWorkspaceTools } from "../../apps/agent-box/src/workspace/workspa
 const WORKSPACE_CAPABILITY = "workspace";
 import { readConfig } from "../../apps/mcp/src/config";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
-import { signRunToken } from "@repo/runtime/run-token";
 
 /**
  * O invariante dos papeis (TDD item 3.1): nenhum nome de tool se repete entre todas as capabilities e MCPs de um papel, porque o
@@ -30,25 +29,17 @@ import { signRunToken } from "@repo/runtime/run-token";
  * `apps/mcp` de verdade, listadas por ele); as dos MCPs externos tem sempre o prefixo `mcp__<servidor>__`, entao so podem colidir
  * entre si, e o que decide isso e o prefixo de cada servidor.
  */
-const SECRET = "r".repeat(40);
+const KEY = `bak_${"a".repeat(43)}`;
 let mcp: Server;
 let appToolNames: string[];
 let appWriteTools: ReadonlySet<string>;
 
 beforeAll(async () => {
-  mcp = createMcpHttpServer(
-    readConfig({
-      MCP_TOKEN: "m".repeat(40),
-      AUTH_INTERNAL_SERVICE_KEY: "g".repeat(40),
-      MCP_OWNER_USER_ID: "dono",
-      // A API nao e chamada: so a lista de tools do MCP.
-      API_SERVICE_URL: "http://127.0.0.1:9",
-      AGENT_RUN_TOKEN_SECRET: SECRET,
-    }),
-  );
+  // A API nao e chamada: so a lista de tools do MCP.
+  mcp = createMcpHttpServer(readConfig({ AUTH_SERVICE_URL: "http://127.0.0.1:9" }));
   await new Promise<void>((resolveListen) => mcp.listen(0, "127.0.0.1", resolveListen));
   const url = `http://127.0.0.1:${(mcp.address() as AddressInfo).port}/mcp`;
-  const app = await createAppCapability({ url, token: signRunToken({ secret: SECRET, userId: "u1", runId: "run-1", role: "organizador" }), runId: "run-1" });
+  const app = await createAppCapability({ url, token: KEY, runId: "run-1" });
   appToolNames = (app.tools ?? []).map((tool) => tool.name);
   appWriteTools = app.writeTools ?? new Set();
 });

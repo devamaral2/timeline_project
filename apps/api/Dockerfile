@@ -77,7 +77,6 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 # --- runner: Node limpo, sem corepack, pnpm nem /root/.cache -------------------
 FROM ${NODE_IMAGE} AS runner
 ENV NODE_ENV=production
-ENV ONEPASSWORD_SCOPE=api-runtime
 WORKDIR /app
 COPY --link --from=prod-deps /app/ ./
 
@@ -109,13 +108,12 @@ COPY --link --from=pruner /app/apps/worker/skills ./apps/worker/skills
 # caminho relativo a __dirname).
 COPY --link --from=pruner /app/packages/domain/migrations ./packages/domain/migrations
 COPY --link --from=pruner /app/packages/agents/migrations ./packages/agents/migrations
-COPY --link --from=pruner /app/scripts/onepassword ./scripts/onepassword
 COPY --link --from=pruner /app/scripts/db ./scripts/db
-COPY --link --from=pruner /app/.env.example ./.env.example
 
 # 127.0.0.1 dentro do container nao e alcancavel de fora dele, entao o bind
 # padrao da API nao serve aqui. Quem limita a exposicao e a rede (a
-# NetworkPolicy da API em producao), nao o bind.
+# NetworkPolicy da API em producao), nao o bind. So vale no cluster: fora dele (sem KUBERNETES_SERVICE_HOST, um `docker run`
+# solto) a API recusa subir com 0.0.0.0 (`assertLocalBind`, #470).
 ENV API_HOST=0.0.0.0
 ENV API_PORT=3001
 EXPOSE 3001
@@ -125,6 +123,6 @@ ENV API_DATABASE_PATH=/data/api.sqlite
 ENV AGENTS_DATABASE_PATH=/data/agents.sqlite
 # O usuario `node` (uid 1000), em numero: o Kubernetes (runAsNonRoot) so consegue verificar uid numerico.
 USER 1000:1000
-# A API. O carregador do 1Password repassa SIGTERM e SIGINT ao processo e sai como ele saiu. O worker troca o comando e o
-# ONEPASSWORD_SCOPE no manifesto; as migrations trocam o comando e nao usam o carregador.
-CMD ["node", "scripts/onepassword/exec.mjs", "node", "apps/api/dist/main.js"]
+# A API. O node e o processo 1 e recebe SIGTERM direto. O worker e as migrations trocam o comando no manifesto. A imagem nao
+# leva carregador nem segredo (#461): o que o servico le chega pelo ambiente do container (manifesto, ConfigMap e Secret).
+CMD ["node", "apps/api/dist/main.js"]

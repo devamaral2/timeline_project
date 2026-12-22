@@ -13,6 +13,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import { createChatTurnHandler } from "../chat-turn/chat-turn";
 import { ATTACK_MARK } from "../injection-guard/testing";
 import { createUserBoxDirectory } from "./capabilities/box-directory";
+import type { RunTokenIssuer } from "../run-token/run-token-issuer";
 import { createRunKeys } from "../run-keys/run-keys";
 import { MCP_CONFIG_FILE } from "./environment";
 import { readMcpConfigFile } from "./mcp/config";
@@ -172,8 +173,9 @@ async function turn(userId: string, { calls = [], box }: Turn = {}) {
 async function roleOptions(box: string | undefined): Promise<RoleTurnOptions> {
   const mcp = await mcpRuntime();
   if (!box) return { yes: { web: 0.99 }, environment: { mcp } };
-  const directory = createUserBoxDirectory({ masterSecret: "x".repeat(40), localUrl: new URL(box).origin });
-  return { yes: { code: 0.99 }, environment: { mcp, box: { directory }, runToken: { secret: "r".repeat(32) } } };
+  const directory = createUserBoxDirectory({ localUrl: new URL(box).origin });
+  const issuer: RunTokenIssuer = { lease: () => { const refused = new AbortController(); return { token: async () => "token-da-execucao", refused: refused.signal, close: () => refused.abort() }; } };
+  return { yes: { code: 0.99 }, environment: { mcp, box: { directory }, runTokenIssuer: issuer } };
 }
 
 const seenBy = (service: Service) => [...new Set(received[service])];

@@ -2,7 +2,7 @@ import { constants } from "node:os";
 import { withoutAccess } from "./access.mjs";
 
 /**
- * Ambiente do processo filho do carregador. Com `ONEPASSWORD_SCOPE` (os contratos de runtime e de build: api, auth, mcp,
+ * Ambiente do processo filho do carregador. Com `ONEPASSWORD_SCOPE` (os contratos de runtime e de build: api, auth, worker,
  * transcriber) o filho ja recebeu o que o scope pede, e nenhum par de acesso, que abre um Environment inteiro, e
  * dele: ficaria no ambiente do app e de cada script de dependencia. Sem scope (`pnpm dev`, `pnpm secrets:exec`) os pares
  * continuam, porque os carregadores aninhados (o provisionamento da worktree, scripts/pipeline) precisam deles; no `pnpm dev`

@@ -8,8 +8,7 @@ import { join } from "node:path";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createUserBoxDirectory } from "../../apps/worker/src/agents/general-agent/capabilities/box-directory";
-import { type BoxProcess, callBoxTool, findChromium, startBox } from "./box-process";
-import { BOX_MASTER_SECRET, BOX_SECRET } from "./box-process";
+import { type BoxAuth, type BoxProcess, callBoxTool, findChromium, startBox, startBoxAuth } from "./box-process";
 import { openRoleHarness, waitFor, type RoleHarness } from "./harness";
 
 /**
@@ -23,6 +22,7 @@ const PROJECT = "proj-a";
 const RETRY_MS = 800;
 
 let harness: RoleHarness;
+let boxAuth: BoxAuth;
 let box: BoxProcess;
 let scratch: string;
 /** Os processos que os comandos dos testes deixaram vivos: nada que um teste largou no ar sobrevive a ele. */
@@ -30,10 +30,14 @@ const pidFiles: string[] = [];
 
 beforeAll(async () => {
   harness = await openRoleHarness();
+  boxAuth = await startBoxAuth();
 }, 60_000);
-afterAll(() => harness.close());
+afterAll(async () => {
+  await harness.close();
+  await boxAuth.close();
+});
 beforeEach(async () => {
-  box = await startBox();
+  box = await startBox({ authJwksUrl: boxAuth.jwksUrl });
   scratch = mkdtempSync(join(tmpdir(), "coder-box-"));
 });
 afterEach(async () => {
@@ -49,8 +53,8 @@ afterEach(async () => {
 });
 
 const environment = (boxOverrides: Record<string, unknown> = {}) => ({
-  box: { directory: createUserBoxDirectory({ masterSecret: BOX_MASTER_SECRET, localUrl: box.url }), retryMs: RETRY_MS, ...boxOverrides },
-  runToken: { secret: BOX_SECRET },
+  box: { directory: createUserBoxDirectory({ localUrl: box.url }), retryMs: RETRY_MS, ...boxOverrides },
+  runTokenIssuer: boxAuth.issuer,
 });
 /**
  * O corte do fetch do Node numa resposta lenta (`headersTimeout` do undici, ~300 s), reduzido para `ms`: so a `tools/call` e cortada,
@@ -144,7 +148,7 @@ describe("o coder com o box", () => {
     expect(seen?.text.trimEnd().endsWith("Use tabs, nunca espacos.")).toBe(true);
     expect((await harness.log(runId)).some((entry) => entry.type === "role.applied")).toBe(false);
     // O fim da execucao libera a posse do projeto: outra execucao entra no mesmo workspace sem esperar a posse vencer.
-    const other = await callBoxTool(box, box.token({ runId: "outra-execucao", projectId: PROJECT }), "bash", { command: "echo livre" });
+    const other = await callBoxTool(box, boxAuth.token({ runId: "outra-execucao", projectId: PROJECT }), "bash", { command: "echo livre" });
     expect(other).toEqual({ isError: false, text: expect.stringContaining("livre") });
   });
 
@@ -165,13 +169,13 @@ describe("o coder com o box", () => {
     expect((await harness.log(runId)).find((entry) => entry.type === "role.applied")?.payload).toEqual({ requested: "coder", applied: "researcher", reason: "box_unavailable" });
     for (const name of ["bash", "write", "read"]) expect(seen?.tools, name).not.toContain(name);
     expect(existsSync(join(box.root, PROJECT))).toBe(false);
-    // O token de u2 (com o segredo do box de u2) tambem nao abre o box de u1 direto.
+    // O token de u2, assinado pelo auth, tambem nao abre o box de u1 direto: o box e de outro dono.
     const response = await fetch(`${box.url}/mcp`, {
       method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${box.token({ runId: "r", projectId: PROJECT, userId: "u2" })}` },
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${boxAuth.token({ runId: "r", projectId: PROJECT, userId: "u2" })}` },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ls", arguments: {} } }),
     });
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
   });
 
   it("o box morre no meio de um bash: o modelo recebe erro de ferramenta e a execucao termina normalmente", async () => {
@@ -227,7 +231,7 @@ describe("o coder com o box", () => {
     expect(alive(pidOf(pid))).toBe(true);
     expect((await harness.store.runs.get(runId))?.status).not.toBe("succeeded");
     // Nem larga a posse do workspace: outra execucao do projeto ainda o encontra ocupado.
-    const other = await callBoxTool(box, box.token({ runId: "outra-execucao", projectId: PROJECT }), "bash", { command: "echo livre" });
+    const other = await callBoxTool(box, boxAuth.token({ runId: "outra-execucao", projectId: PROJECT }), "bash", { command: "echo livre" });
     expect(other.isError).toBe(true);
     expect(other.text).toContain("ocupado");
 
@@ -309,13 +313,13 @@ describe("o coder com o box", () => {
 
     await waitFor(() => !alive(target));
     expect((await harness.store.runs.get(runId))?.status).toBe("cancelled");
-    const other = await callBoxTool(box, box.token({ runId: "outra-execucao", projectId: PROJECT }), "bash", { command: "echo livre" });
+    const other = await callBoxTool(box, boxAuth.token({ runId: "outra-execucao", projectId: PROJECT }), "bash", { command: "echo livre" });
     expect(other.isError).toBe(false);
   });
 
   it("o navegador e do box: o coder abre uma pagina local, tira o print, le o print com `read` e o modelo recebe a imagem; o fim da execucao fecha o navegador", async () => {
     await box.stop();
-    box = await startBox({ chromium: findChromium() });
+    box = await startBox({ chromium: findChromium(), authJwksUrl: boxAuth.jwksUrl });
     const page = createServer((_request, response) => response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><h1>Ola do navegador do box</h1>"));
     await new Promise<void>((done) => page.listen(0, "127.0.0.1", done));
     const url = `http://127.0.0.1:${(page.address() as AddressInfo).port}/`;

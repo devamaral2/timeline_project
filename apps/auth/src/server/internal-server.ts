@@ -1,5 +1,5 @@
 import { RUN_TOKEN_DESTINATIONS } from "@repo/runtime/auth-run-token";
-import { ROLES } from "@repo/runtime/run-token";
+import { ROLES } from "@repo/runtime/auth-run-token";
 import Fastify, { type FastifyRequest } from "fastify";
 import { ulid } from "ulid";
 import { z } from "zod";

@@ -23,8 +23,6 @@ export interface BoxController {
 export interface HttpBoxControllerOptions {
   /** `BOX_CONTROLLER_URL`, sem o caminho. */
   url: URL;
-  /** `BOX_CONTROLLER_TOKEN`: a credencial anterior, enviada junto ate ela sair (ADR 0061). */
-  token: string;
   /** Assina o pedido: a pessoa e a operacao, por pouco tempo. Vai em `x-braid-box-request`, um por chamada. */
   sign(userId: string, operation: BoxOperation): Promise<string>;
   fetch?: typeof fetch;
@@ -36,8 +34,7 @@ type Operation = Exclude<BoxOperation, "address">;
 const TIMEOUT_MS: Record<Operation, number> = { ensure: 15_000, wake: 150_000, pause: 15_000, delete: 90_000 };
 
 /**
- * O cliente HTTP do controlador: `POST /v1/boxes/<operacao> {userId}` com o pedido assinado pelo auth; o que nao e 2xx e erro. O
- * Bearer anterior vai junto, para um controlador que ainda nao confere a assinatura continuar atendendo durante a troca.
+ * O cliente HTTP do controlador: `POST /v1/boxes/<operacao> {userId}` com o pedido assinado pelo auth; o que nao e 2xx e erro.
  */
 export class HttpBoxControllerClient implements BoxController {
   constructor(private readonly options: HttpBoxControllerOptions) {}
@@ -74,7 +71,6 @@ export class HttpBoxControllerClient implements BoxController {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        authorization: `Bearer ${this.options.token}`,
         [BOX_REQUEST_HEADER]: await this.options.sign(userId, operation),
       },
       body: JSON.stringify({ userId }),

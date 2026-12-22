@@ -35,7 +35,6 @@ describe("a session opened before the issuer and audience became constants", () 
       AUTH_DATABASE_PATH: database.path,
       AUTH_WEB_APP_URL: "https://web.example.test",
       AUTH_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
-      AUTH_INTERNAL_SERVICE_KEY: "test-internal-service-key-32-bytes",
     });
     const start = (release: RuntimeEnv) => startAuth(release, { port: 0, host: "127.0.0.1" });
 

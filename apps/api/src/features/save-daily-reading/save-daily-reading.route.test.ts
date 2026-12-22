@@ -17,7 +17,6 @@ function setup(result = { taskId: "t1", artifactId: "a1", taskCreated: true, art
   const execute = vi.fn(async () => result);
   const app = createFastifyInstance();
   registerApiRoutes(app, [saveDailyReadingRoute({ execute } as unknown as SaveDailyReadingUseCase)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });

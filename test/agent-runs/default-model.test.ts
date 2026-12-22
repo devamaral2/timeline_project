@@ -14,11 +14,17 @@ import { type ApiWorkerSeam, type SeamWorker, startApiWorkerSeam, startHttpModel
  * O modelo por pessoa de ponta a ponta (spec #434, ticket #479): duas pessoas, uma delas o dono do app, ligam um provedor
  * pelo vault, escolhem o modelo padrao pela rota, conversam pelo caminho de producao do worker (a chave sai do vault e o pi
  * fala com o provedor de mentira por HTTP), apagam a chave e veem a falha com o erro proprio. As variaveis antigas de modelo
- * e de chave ficam no ambiente com um valor que, se fosse usado, apareceria no pedido.
+ * e de chave ficam no ambiente com um valor que, se fosse usado, apareceria no pedido. Entram todas as que o ticket #487
+ * tirou da instalacao (de provedor de modelo e de servico externo): nenhuma liga provedor na API nem entra no worker.
  */
 const OWNER = "default-model-owner";
 const OTHER = "default-model-other";
 const AMBIENT = "sentinela-do-ambiente";
+const REMOVED_ENVIRONMENT_NAMES = [
+  "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
+  "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL",
+];
+const pollute = () => REMOVED_ENVIRONMENT_NAMES.forEach((name) => vi.stubEnv(name, AMBIENT));
 const OTHER_MODEL = "google/gemini-4-neon";
 const pair = generateVaultKeyPair(1);
 const keyring = loadVaultKeyring(pair.privateKey);
@@ -78,19 +84,23 @@ async function say(userId: string, text: string, more: { sessionId?: string; mod
 }
 
 test("duas pessoas ligam o provedor, escolhem o padrao, conversam, apagam a chave e veem o erro proprio", async () => {
-  vi.stubEnv("AGENT_LLM_PROVIDER", AMBIENT);
-  vi.stubEnv("AGENT_LLM_MODEL", AMBIENT);
+  pollute();
   const worker = await seam.startWorker({ http: true, vaultKeyring: keyring });
-  // Depois de o worker subir: o andaime devolve a chave de mentira ao ambiente, e aqui ela vira a sentinela.
-  vi.stubEnv("OPENROUTER_API_KEY", AMBIENT);
+  // Depois de o worker subir tambem: nada do ambiente pode valer, nem o que ja estava carregado.
+  pollute();
   const keys = { [OWNER]: "sk-or-dono-de-mentira-0123456789", [OTHER]: "sk-or-outra-de-mentira-9876543210" };
   const path = "/api/ai/default-model";
   const choice = { provider: AGENT_PROVIDER, model: AGENT_MODEL, effort: "low" };
 
   for (const userId of [OWNER, OTHER]) {
-    // Sem chave: o padrao nao pode ser escolhido e a conversa falha com o erro proprio.
+    // Sem chave: o seletor do modo modelo nao tem provedor (nenhuma chave do ambiente liga um), o padrao nao pode ser escolhido e a
+    // conversa falha com o erro proprio.
+    expect((await seam.call(userId, "GET", "/api/requests/model/options")).status).toBe(404);
     expect((await withSession(userId, "PUT", path, choice)).status).toBe(400);
-    expect(await say(userId, "oi antes da chave")).toMatchObject({ status: "failed", errorCode: "model_key_missing" });
+    const before = await say(userId, "oi antes da chave");
+    expect(before).toMatchObject({ status: "failed", errorCode: "model_key_missing" });
+    // Sem chave nenhuma a mensagem leva a tela certa (#487).
+    expect(before.message).toContain("Configurações → Provedores");
 
     expect((await withSession(userId, "PUT", `/api/ai/vault/${AGENT_PROVIDER}`, { value: keys[userId] })).status).toBe(202);
     await acceptKeys(worker);

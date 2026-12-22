@@ -1,6 +1,6 @@
 import { RunFailedError } from "@repo/agents";
 import type { RunTokenDestination } from "@repo/runtime/auth-run-token";
-import type { RunTokenRole } from "@repo/runtime/run-token";
+import type { RunTokenRole } from "@repo/runtime/auth-run-token";
 import { workerAuthorization } from "../auth-internal/worker-authorization";
 
 /**

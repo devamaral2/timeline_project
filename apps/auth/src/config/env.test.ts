@@ -12,7 +12,6 @@ const base = (overrides: EnvSource = {}): EnvSource => ({
   AUTH_DATABASE_PATH: "/tmp/auth-env-test.sqlite",
   AUTH_WEB_APP_URL: "https://web.example.test",
   AUTH_KEY_ENCRYPTION_KEY: kek,
-  AUTH_INTERNAL_SERVICE_KEY: "test-internal-service-key-32-bytes",
   ...overrides,
 });
 
@@ -44,15 +43,11 @@ describe("auth environment", () => {
     } finally { process.chdir(originalCwd); }
   });
 
-  it("reads the box controller (ADR 0057) only as a pair: URL and a 32+ character token; half of it is no controller", () => {
+  it("reads the box controller (ADR 0057) only by its URL: the signed request has no shared token", () => {
     expect(getRuntimeEnv(base()).boxController).toBeUndefined();
-    const token = "c".repeat(40);
-    const env = getRuntimeEnv(base({ BOX_CONTROLLER_URL: "http://box-controller:3810", BOX_CONTROLLER_TOKEN: token }));
+    const env = getRuntimeEnv(base({ BOX_CONTROLLER_URL: "http://box-controller:3810" }));
     expect(env.boxController?.url.href).toBe("http://box-controller:3810/");
-    expect(env.boxController?.token).toBe(token);
-    expect(getRuntimeEnv(base({ BOX_CONTROLLER_URL: "http://box-controller:3810" })).boxController).toBeUndefined();
-    expect(getRuntimeEnv(base({ BOX_CONTROLLER_TOKEN: token })).boxController).toBeUndefined();
-    expect(() => getRuntimeEnv(base({ BOX_CONTROLLER_URL: "http://x", BOX_CONTROLLER_TOKEN: "curto" }))).toThrow();
+    expect(env.boxController).not.toHaveProperty("token");
   });
 
   it("finds the app's MCP (ADR 0060): the address given, or the worktree port on the loopback", () => {

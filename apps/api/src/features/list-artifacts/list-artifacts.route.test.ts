@@ -29,7 +29,7 @@ function setup(artifacts: Artifact[]) {
   registerApiRoutes(
     app,
     [listArtifactsRoute(new ListArtifactsUseCase(kit.artifactRepository, new InMemoryArtifactTaskLinkQuery(kit.database), new InMemoryProjectQuery()))],
-    { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() },
+    { idempotencyStore: new InMemoryIdempotencyStore() },
   );
   return app;
 }

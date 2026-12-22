@@ -123,7 +123,7 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   responde `410`.
 - **A chave.** Chave de dispositivo própria do pipeline, com a permissão `deploy:report`, que só abre
   `/api/deploy-report/*`. Em produção, na
-  VPS: `kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js issue --email EMAIL --label "pipeline" --permission deploy:report`,
+  VPS: `kubectl -n braid exec deploy/auth -- node apps/auth/dist/cli/device-key.cli.js issue --email EMAIL --label "pipeline" --permission deploy:report`,
   guardada no Environment `pipeline_prod` como `DEPLOY_REPORT_DEVICE_KEY`, a única variável dele. A presença da chave
   liga o relato; o endereço é o público do gateway, versionado em `scripts/production-gateway.json`. O pipeline lê a
   chave dentro do próprio processo, com prazo de 15 s: uma queda do 1Password só desliga o relato, com um aviso, nunca
@@ -134,9 +134,8 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   uma Service Account com leitura de `pipeline_prod` e de mais nada. Crie `~/.config/braid-pipeline/op.env`
   (`chmod 600`) com `PIPELINE_OP_SERVICE_ACCOUNT_TOKEN` e `PIPELINE_OP_ENVIRONMENT_ID`; a unidade do `install.sh` já
   aponta para ele, e a execução seguinte o usa, sem reinstalar. Não ponha esse par no arquivo que a sessão gráfica
-  carrega, de onde as worktrees o leriam. Enquanto ele não existir, vale o par antigo (`OP_SERVICE_ACCOUNT_TOKEN`,
-  `OP_ENVIRONMENT_ID`), e o log avisa que ainda usa o Environment antigo (a ordem da troca está no
-  [roteiro](./troca-segredos-por-servico.md), passo 4). Conferir, mostrando só nomes, no checkout
+  carrega, de onde as worktrees o leriam. Sem ele o relato fica desligado, com um aviso: o par sem prefixo
+  (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`), do Environment único antigo, não vale mais. Conferir, mostrando só nomes, no checkout
   principal: `( set -a; . ~/.config/braid-pipeline/op.env; ONEPASSWORD_SCOPE=pipeline-runtime pnpm secrets:check )`.
 - **As etapas não veem nada disso.** Testes, build, deploy e app rodam sem nenhum par de acesso (de serviço nenhum) e
   sem as variáveis do relator e do transcritor.
@@ -146,7 +145,7 @@ sozinha: é criada no começo da execução, acompanha cada transição de etapa
   `DEPLOY_REPORT_API_URL` junto, e um pipeline rodado de dentro de uma worktree não lê a chave de produção nem envia a
   um endereço que não seja local.
 - **Revogar.** Sem parar o transcritor: a chave, na VPS, com
-  `kubectl -n braid exec deploy/auth -- node scripts/onepassword/exec.mjs node apps/auth/dist/cli/device-key.cli.js revoke --id <keyId>` (o relato se desliga no `401` e o deploy segue); o
+  `kubectl -n braid exec deploy/auth -- node apps/auth/dist/cli/device-key.cli.js revoke --id <keyId>` (o relato se desliga no `401` e o deploy segue); o
   acesso ao 1Password, apagando a Service Account de `pipeline_prod` (a execução seguinte avisa e segue sem relato).
 - **Sem a chave.** O pipeline roda como sempre, nada é enviado e o log do serviço traz um aviso com o nome da variável
   e o Environment.

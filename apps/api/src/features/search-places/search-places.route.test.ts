@@ -21,7 +21,6 @@ class StubPlaceSearch implements PlaceSearchGateway {
 function appWith(gateway: PlaceSearchGateway) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [searchPlacesRoute(new SearchPlacesUseCase(gateway))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;

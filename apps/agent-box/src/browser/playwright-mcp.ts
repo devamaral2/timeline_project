@@ -66,7 +66,7 @@ const contentOf =(blocks: unknown): BrowserContent[] => {
 export interface BrowserProcessOptions extends BrowserOptions {
   /** A pasta do projeto: a raiz do workspace do Playwright (ele nao le nem grava fora dela) e onde `.browser/` fica. */
   folder: string;
-  /** De onde o processo herda (a lista de `safe-env.ts` vale): nunca o `AGENT_BOX_TOKEN_SECRET` do box. */
+  /** De onde o processo herda (a lista de `safe-env.ts` vale): sem nenhuma variavel do auth. */
   env: Readonly<Record<string, string | undefined>>;
 }
 

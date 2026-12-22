@@ -40,7 +40,6 @@ import { CurrentUserUseCase } from "./features/current-user/usecases/current-use
 import { InspectInviteUseCase } from "./features/inspect-invite/usecases/inspect-invite.usecase";
 import { AcceptInviteUseCase } from "./features/accept-invite/usecases/accept-invite.usecase";
 import { CreateInviteUseCase } from "./features/create-invite/usecases/create-invite.usecase";
-import { ApiUpgradeProxy } from "./http/api-proxy/api-upgrade-proxy";
 import { ScreenUpgradeProxy } from "./http/api-proxy/screen-upgrade-proxy";
 import { IssueScreenCredentialUseCase } from "./features/computer-screen/issue-screen-credential.usecase";
 import { ScreenTickets } from "./features/computer-screen/screen-tickets";
@@ -271,10 +270,8 @@ export async function startAuth(
     logger,
     routes: options.routes,
   });
-  const upgradeProxy = new ApiUpgradeProxy(env.apiServiceUrl);
   const screenProxy = new ScreenUpgradeProxy({
     apiServiceUrl: env.apiServiceUrl,
-    internalServiceKey: env.internalServiceKey,
     tickets: core.screenTickets,
     credential: (userId) => core.issueScreenCredential.execute(userId),
     authorize: async ({ userId, sessionId }) => {
@@ -316,7 +313,6 @@ export async function startAuth(
     if (closed) return;
     closed = true;
     await computers?.stop();
-    upgradeProxy.detach(http.server);
     screenProxy.detach(http.server);
     try {
       await internal?.close();
@@ -333,7 +329,6 @@ export async function startAuth(
 
     // O listener de upgrade é instalado antes do listen e removido no close,
     // sem depender de hooks de lifecycle de framework.
-    upgradeProxy.attach(http.server);
     screenProxy.attach(http.server);
 
     const url = await http.listen(options.port ?? env.port, options.host ?? env.host);

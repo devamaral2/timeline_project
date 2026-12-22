@@ -31,10 +31,10 @@ describe("a mensagem de termino do controlador, que o deploy le", () => {
   it("leva so o nome das variaveis que faltam ou nao valem, nunca o valor", () => {
     const file = terminationLog();
 
-    reportStartFailure(failureOf({ BOX_CONTROLLER_TOKEN: "s3gr3d0-curto", AGENT_BOX_IMAGE: "x", AGENT_BOX_CPU_LIMIT: "um" }), file);
+    reportStartFailure(failureOf({ AGENT_BOX_IMAGE: "x", AGENT_BOX_CPU_LIMIT: "um", AGENT_BOX_MEMORY_LIMIT: "s3gr3d0" }), file);
 
     const written = readFileSync(file, "utf8");
-    for (const name of ["BOX_CONTROLLER_TOKEN", "AGENT_BOX_MASTER_SECRET", "AGENT_BOX_CPU_LIMIT"]) expect(written).toContain(name);
+    for (const name of ["AGENT_BOX_CPU_LIMIT", "AGENT_BOX_MEMORY_LIMIT"]) expect(written).toContain(name);
     expect(written).not.toContain("s3gr3d0");
     expect(written).not.toMatch(/\bum\b/);
   });

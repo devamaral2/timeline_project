@@ -6,7 +6,9 @@ import { KNOWN_FILE, StandaloneCreationKit, WORK } from "./testing/standalone-cr
 
 /** A criacao das execucoes avulsas (`edit`, `voice`, `edit-request`) sobre um `agents.db` de verdade: o que o worker encontra la. */
 let kit: StandaloneCreationKit;
-const owner = { userId: "owner-1" };
+/** Quem administra (#461): so a sessao marcada pelo auth tem o papel; `owner` e a pessoa que pede as edicoes. */
+const owner = { userId: "owner-1", admin: true };
+const commonUser = { userId: "owner-1" };
 const haiku = { provider: "anthropic", model: "claude-haiku-5-5", effort: "low" } as const;
 const claude = { provider: "claude_code", model: "default", effort: "medium" } as const;
 const editBody = { userId: "owner-1", text: "mude para 19h", entityType: "task", entityId: "t1" } as const;
@@ -111,16 +113,11 @@ describe("startEdit (POST /api/requests/edit)", () => {
     expect(await kit.store.runs.list("owner-1", {})).toHaveLength(0);
   });
 
-  describe("skill e agente (so o dono)", () => {
+  describe("skill e agente (so quem administra)", () => {
     beforeEach(() => {
-      process.env.AGENT_CONFIG_OWNER_USER_ID = "owner-1";
       kit.artifacts.set("s1", { id: "s1", userId: "owner-1", type: "skill", data: { path: KNOWN_FILE, missing: false } });
       kit.artifacts.set("g1", { id: "g1", userId: "owner-1", type: "agent", data: { path: KNOWN_FILE, missing: false } });
     });
-    afterEach(() => {
-      delete process.env.AGENT_CONFIG_OWNER_USER_ID;
-    });
-
     test.each([
       ["skill_artifact", "s1"],
       ["agent_artifact", "g1"],
@@ -133,17 +130,13 @@ describe("startEdit (POST /api/requests/edit)", () => {
       expect(found.request).toMatchObject({ kind: "request", route: "steps", text: "seja mais curto" });
     });
 
-    test("quem nao e o dono recebe 403 antes de qualquer leitura e nada entra", async () => {
-      process.env.AGENT_CONFIG_OWNER_USER_ID = "someone-else";
-      await expect(kit.starts.startEdit({ ...editBody, entityType: "skill_artifact", entityId: "s1" }, owner)).rejects.toThrow(ForbiddenError);
-      process.env.AGENT_CONFIG_OWNER_USER_ID = "";
-      await expect(kit.starts.startEdit({ ...editBody, entityType: "skill_artifact", entityId: "s1" }, owner)).rejects.toThrow(ForbiddenError);
+    test("quem nao administra recebe 403 antes de qualquer leitura e nada entra, mesmo sendo a pessoa dona do artefato", async () => {
+      await expect(kit.starts.startEdit({ ...editBody, entityType: "skill_artifact", entityId: "s1" }, commonUser)).rejects.toThrow(ForbiddenError);
       expect(await kit.store.runs.list("owner-1", {})).toHaveLength(0);
     });
 
-    test("o dono tambem so edita a propria tarefa e o proprio artefato: os demais alvos nao pedem o dono", async () => {
-      process.env.AGENT_CONFIG_OWNER_USER_ID = "someone-else";
-      await expect(kit.starts.startEdit(editBody, owner)).resolves.toEqual(expect.any(String));
+    test("quem administra tambem so edita a propria tarefa e o proprio artefato; quem nao administra edita a propria tarefa", async () => {
+      await expect(kit.starts.startEdit(editBody, commonUser)).resolves.toEqual(expect.any(String));
     });
 
     test.each([

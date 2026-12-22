@@ -4,18 +4,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { signRunToken } from "@repo/runtime/run-token";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Box, INTERRUPTED_MESSAGE } from "./box/box";
 import { statePaths, sweepState } from "./box/state";
 import { type AgentBox, createAgentBox } from "./server";
+import { testAuth } from "./testing/auth-token";
 
-const SECRET = "s".repeat(40);
 /** Um PNG de 1x1 pixel. */
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
 let root: string;
 let clock: { value: number };
+const auth = testAuth({ now: () => clock.value });
 const started: { box: Box; service: AgentBox }[] = [];
 
 interface StartOptions {
@@ -35,7 +35,7 @@ async function start(options: StartOptions = {}): Promise<{ url: string; box: Bo
     ...(options.bootId ? { bootId: options.bootId } : {}),
   });
   await box.init();
-  const service = createAgentBox({ box: options.withBox === false ? undefined : box, tokenSecret: SECRET, ownerUserId: "u-1", now: () => clock.value });
+  const service = createAgentBox({ box: options.withBox === false ? undefined : box, authKeys: auth.keys, ownerUserId: "u-1", now: () => clock.value });
   const port = await service.listen();
   started.push({ box, service });
   return { url: `http://127.0.0.1:${port}`, box };
@@ -55,16 +55,16 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const token = (overrides: { runId?: string; projectId?: string | null; role?: "coder" | "researcher" | "organizador"; ttlMs?: number; secret?: string; userId?: string } = {}) =>
-  signRunToken({
-    secret: overrides.secret ?? SECRET,
+const token = (overrides: { runId?: string; projectId?: string | null; role?: "coder" | "researcher" | "organizador"; ttlMs?: number; userId?: string } = {}) =>
+  auth.token({
     userId: overrides.userId ?? "u-1",
     runId: overrides.runId ?? "run-1",
     projectId: overrides.projectId === undefined ? "proj-a" : overrides.projectId,
     role: overrides.role ?? "coder",
-    ttlMs: overrides.ttlMs ?? 3600_000,
-    now: clock.value,
+    exp: Math.floor(clock.value / 1000) + (overrides.ttlMs ?? 3600_000) / 1000,
   });
+
+const otherAuth = testAuth();
 
 interface ToolOutcome {
   status: number;
@@ -125,8 +125,8 @@ describe("a credencial", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   it("sem token, com token de outro segredo, adulterado ou vencido: 401 no MCP e em cada rota de controle", async () => {
     const { url } = await start();
     const forged = token().split(".");
-    forged[1] = Buffer.from(JSON.stringify({ userId: "u-2", runId: "run-1", projectId: "proj-b", role: "coder", exp: 9999999999 })).toString("base64url");
-    const rejected = [undefined, "lixo", token({ secret: "x".repeat(40) }), forged.join("."), token({ ttlMs: 1000 })];
+    forged[1] = Buffer.from(JSON.stringify({ sub: "u-2", run: "run-1", prj: "proj-b", role: "coder", aud: "computer", iat: 1, exp: 9999999999, jti: "j" })).toString("base64url");
+    const rejected = [undefined, "lixo", otherAuth.token({ exp: Math.floor(clock.value / 1000) + 100 }), forged.join("."), token({ ttlMs: 1000 })];
     clock.value += 5000;
 
     for (const bad of rejected) {
@@ -175,7 +175,7 @@ describe("a credencial", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
 });
 
 describe("o box e de um usuario so (ADR 0057)", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
-  it("um token assinado com o segredo deste box, mas de outro usuario, e 403 em toda rota, e nada e tocado", async () => {
+  it("um token do auth de outro usuario e 403 em toda rota, e nada e tocado", async () => {
     const { url } = await start();
     const other = token({ userId: "u-2" });
 
@@ -188,24 +188,23 @@ describe("o box e de um usuario so (ADR 0057)", { timeout: BOX_TEST_TIMEOUT_MS }
     expect(await readdir(root)).toEqual([".box"]);
   });
 
-  it("dois boxes, dois donos, dois segredos: o token de A nao abre o box de B, e cada um so ve a propria pasta", async () => {
+  it("dois boxes, dois donos: o token de A nao abre o box de B, e cada um so ve a propria pasta", async () => {
     const rootB = await realpath(await mkdtemp(join(tmpdir(), "agent-box-b-")));
-    const secretB = "b".repeat(40);
     const boxB = new Box({ workspaceRoot: rootB, idleMs: 60_000, maxRuns: 4, now: () => clock.value });
     await boxB.init();
-    const serviceB = createAgentBox({ box: boxB, tokenSecret: secretB, ownerUserId: "u-2", now: () => clock.value });
+    const serviceB = createAgentBox({ box: boxB, authKeys: auth.keys, ownerUserId: "u-2", now: () => clock.value });
     const urlB = `http://127.0.0.1:${await serviceB.listen()}`;
     started.push({ box: boxB, service: serviceB });
     const { url: urlA } = await start();
     try {
-      // A com o proprio token, no box de B: a assinatura nao fecha (o segredo de B e outro).
-      expect((await call(urlB, "write", { path: "de-a.txt", content: "a" }, { token: token() })).status).toBe(401);
-      // A forjando o id de B, mas com o segredo de A: tambem nao fecha no box de B.
-      expect((await call(urlB, "ls", {}, { token: token({ userId: "u-2" }) })).status).toBe(401);
+      // A com o proprio token, no box de B: o box e de outro dono.
+      expect((await call(urlB, "write", { path: "de-a.txt", content: "a" }, { token: token() })).status).toBe(403);
+      // A forjando o id de B no token: o token valido de B nao e de A.
+      expect((await call(urlB, "ls", {}, { token: token({ userId: "u-2" }) })).isError).toBe(false);
       // B no proprio box trabalha; no box de A, nao.
-      const tokenB = token({ userId: "u-2", secret: secretB });
+      const tokenB = token({ userId: "u-2" });
       expect((await call(urlB, "write", { path: "de-b.txt", content: "b" }, { token: tokenB })).isError).toBe(false);
-      expect((await call(urlA, "ls", {}, { token: tokenB })).status).toBe(401);
+      expect((await call(urlA, "ls", {}, { token: tokenB })).status).toBe(403);
 
       expect(await readdir(join(rootB, "proj-a"))).toEqual(["de-b.txt"]);
       expect(await readdir(root)).toEqual([".box"]);
@@ -217,7 +216,7 @@ describe("o box e de um usuario so (ADR 0057)", { timeout: BOX_TEST_TIMEOUT_MS }
   it("sem dono configurado nenhum token vale", async () => {
     const box = new Box({ workspaceRoot: root, idleMs: 60_000, maxRuns: 4, now: () => clock.value });
     await box.init();
-    const service = createAgentBox({ box, tokenSecret: SECRET, now: () => clock.value });
+    const service = createAgentBox({ box, authKeys: auth.keys, now: () => clock.value });
     const url = `http://127.0.0.1:${await service.listen()}`;
     started.push({ box, service });
 
@@ -235,7 +234,7 @@ describe("o modo local: acesso completo no computador do dono", { timeout: BOX_T
     await makeDir(elsewhere);
     const box = new Box({ workspaceRoot: root, layout: { kind: "local", folder }, stateRoot: state, idleMs: 60_000, maxRuns: 4, now: () => clock.value });
     await box.init();
-    const service = createAgentBox({ box, tokenSecret: SECRET, ownerUserId: "u-1", now: () => clock.value });
+    const service = createAgentBox({ box, authKeys: auth.keys, ownerUserId: "u-1", now: () => clock.value });
     const url = `http://127.0.0.1:${await service.listen()}`;
     started.push({ box, service });
 
@@ -254,7 +253,7 @@ describe("o modo local: acesso completo no computador do dono", { timeout: BOX_T
   it("o dono continua valendo no modo local: o token de outro usuario e 403", async () => {
     const box = new Box({ workspaceRoot: root, layout: { kind: "local", folder: root }, stateRoot: join(root, ".estado"), idleMs: 60_000, maxRuns: 4, now: () => clock.value });
     await box.init();
-    const service = createAgentBox({ box, tokenSecret: SECRET, ownerUserId: "u-1", now: () => clock.value });
+    const service = createAgentBox({ box, authKeys: auth.keys, ownerUserId: "u-1", now: () => clock.value });
     const url = `http://127.0.0.1:${await service.listen()}`;
     started.push({ box, service });
 

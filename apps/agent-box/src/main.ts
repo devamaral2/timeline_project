@@ -47,8 +47,7 @@ async function bootstrap(): Promise<void> {
     port: config.port,
     box,
     // As chaves do auth sao buscadas quando o primeiro token chega, e de novo quando aparece uma desconhecida (a chave foi trocada).
-    ...(config.authJwksUrl ? { authKeys: createAuthPublicKeys({ fetchJwks: jwksFetcher(config.authJwksUrl) }) } : {}),
-    tokenSecret: config.tokenSecret,
+    authKeys: createAuthPublicKeys({ fetchJwks: jwksFetcher(config.authJwksUrl as string) }),
     ownerUserId: config.ownerUserId,
     ...(viewer ? { viewer } : {}),
   });
