@@ -30,7 +30,7 @@ async function setup(recurrencesToSeed: Recurrence[]) {
   registerApiRoutes(
     app,
     [updateRecurrenceRoute(new UpdateRecurrenceUseCase(repository, kit.createTask, kit.taskRepository))],
-    { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() },
+    { idempotencyStore: new InMemoryIdempotencyStore() },
   );
   return { app, repository };
 }

@@ -28,14 +28,10 @@ export interface GeneralAgentEnvironment {
   skills: SkillCatalog;
   /** Os servidores MCP externos (`config/mcp.json`); sem ele, a capability `mcp` sobe sem servidor e o log diz `not_configured`. */
   mcp?: McpRuntime;
-  /** O `apps/mcp` (`BRAID_MCP_URL`): sem ele o papel segue sem as tools do app (`capability.unavailable`, ADR 0053). */
-  appMcpUrl?: string;
-  /** O segredo dos tokens por execucao (`AGENT_RUN_TOKEN_SECRET`) e a validade deles; sem ele o papel segue sem as tools do app. */
-  runToken?: { secret: string; ttlMs?: number };
   /**
    * O emissor do auth (`AUTH_INTERNAL_URL`, ADR 0061). Com ele a chamada ao box leva o token do auth, de destino `computer`, e, com o
-   * MCP do app pelo auth (`<AUTH_SERVICE_URL>/mcp`), as tools do app usam o de destino `app-mcp`. Sem ele vale o caminho anterior: o
-   * token que o proprio worker assina (`appMcpUrl` com `runToken`, e o segredo do box).
+   * MCP do app pelo auth (`<AUTH_SERVICE_URL>/mcp`), as tools do app usam o de destino `app-mcp`. Sem ele o papel segue sem as tools
+   * do app e sem computador.
    */
   runTokenIssuer?: RunTokenIssuer;
   authMcpUrl?: string;
@@ -54,13 +50,8 @@ export interface GeneralAgentEnvironment {
 }
 
 export interface LoadGeneralAgentEnvironmentOptions {
-  appMcpUrl?: string;
-  /** O segredo mestre dos boxes (`AGENT_BOX_MASTER_SECRET`): sem ele e sem o auth nao ha box para ninguem. */
-  boxMasterSecret?: string;
   /** O box no computador do dono (`AGENT_LOCAL_BOX_URL`, modo local). */
   localBoxUrl?: string;
-  runTokenSecret?: string;
-  runTokenTtlMs?: number;
   /** A porta interna do auth e o endereco interno dele (`WorkerEnv`): com o primeiro o box, e com os dois as tools do app, usam o token do auth. */
   authInternalUrl?: string;
   authServiceUrl?: string;
@@ -75,9 +66,8 @@ export interface LoadGeneralAgentEnvironmentOptions {
  */
 function boxOf(options: LoadGeneralAgentEnvironmentOptions): Pick<GeneralAgentEnvironment, "box"> {
   if (options.localBoxUrl) {
-    if (!options.boxMasterSecret && !options.authInternalUrl) return {};
-    const secret = options.boxMasterSecret ? { masterSecret: options.boxMasterSecret } : {};
-    return { box: { directory: createUserBoxDirectory({ ...secret, localUrl: options.localBoxUrl }) } };
+    if (!options.authInternalUrl) return {};
+    return { box: { directory: createUserBoxDirectory({ localUrl: options.localBoxUrl }) } };
   }
   if (!options.authInternalUrl) return {};
   return {
@@ -123,7 +113,6 @@ export async function loadGeneralAgentEnvironment(options: LoadGeneralAgentEnvir
   return {
     ...base,
     mcp,
-    ...(options.appMcpUrl ? { appMcpUrl: options.appMcpUrl } : {}),
     ...(options.authInternalUrl
       ? {
           runTokenIssuer: createRunTokenIssuer({
@@ -136,6 +125,5 @@ export async function loadGeneralAgentEnvironment(options: LoadGeneralAgentEnvir
     ...(options.authInternalUrl && options.authServiceUrl
       ? { authMcpUrl: `${options.authServiceUrl.replace(/\/+$/, "")}/mcp` }
       : {}),
-    ...(options.runTokenSecret ? { runToken: { secret: options.runTokenSecret, ...(options.runTokenTtlMs ? { ttlMs: options.runTokenTtlMs } : {}) } } : {}),
   };
 }

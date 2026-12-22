@@ -15,13 +15,12 @@ import { type Launched, launch } from "./launch";
 
 /**
  * O pod da API (#453, ADR 0058) com processos e sinais de verdade: o passo de migrations, a API e o worker construidos, cada
- * um no proprio processo e com os comandos do manifesto (sem o carregador do 1Password, que nao e o assunto), sobre bancos
+ * um no proprio processo e com os comandos do manifesto (nenhum leva carregador do 1Password), sobre bancos
  * temporarios. O que e do Kubernetes (esperar o initContainer, reiniciar um container so) esta no manifesto, conferido em
  * `ops/production/api-pod.test.mjs`. E tambem a fumaca do build: o que roda aqui e `node dist/...`.
  */
 
 const root = resolve(__dirname, "../..");
-const KEY = "pod-test-key-with-32-characters!!!!!!!";
 
 interface Container {
   name: string;
@@ -30,10 +29,9 @@ interface Container {
 const pod = podOf("apps.template.yaml", "api") as { initContainers: Container[]; containers: Container[] };
 const named = (name: string): Container => [...pod.initContainers, ...pod.containers].find((each) => each.name === name) as Container;
 
-/** O comando do container sem o carregador na frente: o resto e o que o container roda. */
+/** O comando do container sem o `node` na frente: o resto e o que o container roda. Nenhum leva carregador (#461). */
 function nodeArgs(command: string[]): string[] {
-  const loader = command.indexOf("scripts/onepassword/exec.mjs");
-  return command.slice(loader < 0 ? 1 : loader + 2);
+  return command.slice(1);
 }
 /** A API e o CMD da imagem. */
 const apiCommand = JSON.parse(/^CMD (\[.*\])$/m.exec(readFileSync(join(root, "apps/api/Dockerfile"), "utf8"))?.[1] ?? "[]") as string[];
@@ -77,14 +75,9 @@ const processEnv = (extra: Record<string, string> = {}): Record<string, string |
   AGENTS_DATABASE_PATH: agentsPath,
   API_HOST: "127.0.0.1",
   API_PORT: String(port),
-  AUTH_INTERNAL_SERVICE_KEY: KEY,
   AGENT_FILES_DIR: join(dir, "agent-files"),
   // O `.env.local` da raiz nao vale aqui: um valor ja definido (mesmo vazio) ganha dele.
-  OPENROUTER_API_KEY: "",
   FREE_MODEL_API_KEY: "",
-  ANTHROPIC_API_KEY: "",
-  OPENAI_API_KEY: "",
-  MCP_TOKEN: "",
   WORKER_AGENTS_POLL_MS: "50",
   WORKER_DEPLOY_SWEEP_MS: "100",
   WORKER_ALIVE_FILE: aliveFile,

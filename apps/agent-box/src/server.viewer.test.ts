@@ -3,7 +3,6 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createAuthPublicKeys } from "@repo/runtime/auth-run-token";
-import { signRunToken } from "@repo/runtime/run-token";
 import { userBoxId } from "@repo/runtime/user-box";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
@@ -15,7 +14,6 @@ import { type AgentBox, createAgentBox } from "./server";
  * A rota da tela do box (`/v1/screen`, ADR 0065): quem entra, o que volta e o que e descartado. O x11vnc e de mentira.
  */
 
-const TOOL_SECRET = "s".repeat(40);
 
 /** A chave de assinatura do auth de mentira: o JWKS publica so a da vez, como depois de uma troca sem a anterior. */
 let signing: { kid: string; privateKey: KeyObject; jwk: object };
@@ -58,7 +56,6 @@ beforeEach(async () => {
   vnc = await startFakeVnc(join(dir, "vnc.sock"));
   service = createAgentBox({
     ownerUserId: "u-1",
-    tokenSecret: TOOL_SECRET,
     authKeys: createAuthPublicKeys({ fetchJwks: async () => ({ keys: [signing.jwk] }), minRefetchMs: 0 }),
     now: () => Date.now() + clock.ahead,
     viewer: { vncSocket: join(dir, "vnc.sock"), status: () => "ready", pingMs: 50 },
@@ -141,7 +138,7 @@ describe("a rota da tela", () => {
 
   it.each([
     ["sem credencial", () => undefined, 401],
-    ["com o token de uma execucao", () => signRunToken({ secret: TOOL_SECRET, userId: "u-1", runId: "r-1", role: "coder" }), 401],
+    ["com o token antigo do worker", () => "v1.e30.assinatura-antiga", 401],
     ["com o token de uma execucao assinado pelo auth", () => authRunToken(), 401],
     ["com a tela de outra pessoa", () => screenToken({ sub: "u-2" }), 403],
     ["com a tela de outra pessoa dita deste computador", () => screenToken({ sub: "u-2", cmp: userBoxId("u-1") }), 403],
@@ -186,7 +183,7 @@ describe("a rota da tela", () => {
   });
 
   it("um box sem as chaves do auth nao deixa ninguem ver a tela", async () => {
-    const blind = createAgentBox({ ownerUserId: "u-1", tokenSecret: TOOL_SECRET, viewer: { vncSocket: join(dir, "vnc.sock"), status: () => "ready" } });
+    const blind = createAgentBox({ ownerUserId: "u-1", viewer: { vncSocket: join(dir, "vnc.sock"), status: () => "ready" } });
     const port = await blind.listen();
     const response = await fetch(`http://127.0.0.1:${port}/v1/screen`, { headers: bearer(screenToken()) });
     expect(response.status).toBe(401);
@@ -203,7 +200,7 @@ describe("a rota da tela", () => {
   });
 
   it("um box sem tela nao tem a rota", async () => {
-    const bare = createAgentBox({ ownerUserId: "u-1", tokenSecret: TOOL_SECRET });
+    const bare = createAgentBox({ ownerUserId: "u-1" });
     const port = await bare.listen();
     const response = await fetch(`http://127.0.0.1:${port}/v1/screen`, { headers: bearer(screenToken()) });
     expect(response.status).toBe(404);

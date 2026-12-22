@@ -5,12 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { signRunToken } from "@repo/runtime/run-token";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Box } from "./box/box";
 import { findChromium } from "./browser/testing";
 import { ComputerScreen } from "./screen/computer";
 import { type AgentBox, createAgentBox } from "./server";
+import { testAuth } from "./testing/auth-token";
 
 /**
  * O box com tela (ADR 0065): um Chromium so, sempre aberto, que as tools `browser_*` dirigem, e uma posse da tela. O Chromium e o MCP
@@ -18,7 +18,6 @@ import { type AgentBox, createAgentBox } from "./server";
  * `--headless=new`). A tela de verdade e provada dentro da imagem, por `scripts/smoke-image.mjs`.
  */
 
-const SECRET = "s".repeat(40);
 const TEST_TIMEOUT_MS = 90_000;
 const CHROMIUM = findChromium();
 
@@ -26,6 +25,7 @@ let base: string;
 let root: string;
 let home: string;
 let clock: { value: number };
+const auth = testAuth({ now: () => clock.value });
 let page: Server;
 let pageUrl: string;
 let xvfb: string;
@@ -79,7 +79,7 @@ async function startBox(screen: ComputerScreen, options: { idleMs?: number } = {
     screen,
   });
   await box.init();
-  const service = createAgentBox({ box, tokenSecret: SECRET, ownerUserId: "u-1", now: () => clock.value });
+  const service = createAgentBox({ box, authKeys: auth.keys, ownerUserId: "u-1", now: () => clock.value });
   const port = await service.listen();
   services.push({ box, service });
   return { url: `http://127.0.0.1:${port}`, box };
@@ -114,7 +114,7 @@ afterEach(async () => {
   await rm(base, { recursive: true, force: true });
 });
 
-const token = (runId: string, projectId: string) => signRunToken({ secret: SECRET, userId: "u-1", runId, projectId, role: "coder", ttlMs: 3600_000, now: clock.value });
+const token = (runId: string, projectId: string) => auth.token({ runId, projectId });
 
 async function callTool(url: string, runId: string, projectId: string, name: string, args: Record<string, unknown> = {}): Promise<{ isError: boolean; text: string }> {
   const client = new Client({ name: "teste", version: "1" });
@@ -248,14 +248,15 @@ describe("a posse da tela", () => {
 
 describe("a sessao grafica", () => {
   it("os processos da tela nao recebem o segredo do box, e recebem a tela deles", { timeout: TEST_TIMEOUT_MS }, async () => {
-    const screen = await startScreen({ AGENT_BOX_TOKEN_SECRET: SECRET, AGENT_BOX_OWNER_USER_ID: "u-1" });
+    const screen = await startScreen({ OP_SERVICE_ACCOUNT_TOKEN: "segredo-do-1password", AGENT_BOX_OWNER_USER_ID: "u-1" });
     await screen.ready(AbortSignal.timeout(20_000));
 
     const env = await readFile(join(base, "openbox.env"), "utf8");
 
     expect(env).toContain("DISPLAY=:99");
     expect(env).toContain(`HOME=${home}`);
-    expect(env).not.toContain(SECRET);
+    expect(env).not.toContain("segredo-do-1password");
+    expect(env).not.toContain("OP_SERVICE_ACCOUNT_TOKEN");
     expect(env).not.toContain("AGENT_BOX_");
   });
 

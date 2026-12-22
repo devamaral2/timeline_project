@@ -87,10 +87,10 @@ apps/api ──cria execução──▶ agents.db ◀──grava transcrição e
   codemode; `chat-turn/destinations/agent.ts` monta a execução e `runAgent` a grava. O `scripts/supervisor` **não muda**: o
   container da API continua com dois processos (ADRs 0038 e 0039).
 - **O box é só de ferramentas.** `apps/agent-box` não importa `@repo/agents`, o domínio, o pi nem outro app (`test/arquitetura`).
-  Guarda uma pasta por projeto e o estado dele (diário, posses) no volume. Não tem chave de modelo, de MCP nem banco: o único
-  segredo é o `AGENT_RUN_TOKEN_SECRET`, para conferir o token por execução.
+  Guarda uma pasta por projeto e o estado dele (diário, posses) no volume. Não tem chave de modelo, de MCP nem banco, e nenhum
+  segredo: confere o token por execução com a chave pública do auth (ADR 0061 e 0070).
 - **Onde roda.** Em desenvolvimento, o `pnpm dev` sobe o box como mais um processo, com porta na faixa da worktree
-  (`AGENT_BOX_PORT`, 3800 a 3899), quando há `AGENT_RUN_TOKEN_SECRET`. Em produção ele é um pod próprio ao lado do da API
+  (`AGENT_BOX_PORT`, 3800 a 3899), com o JWKS do auth da worktree. Em produção ele é um pod próprio ao lado do da API
   (`ops/production/agent-box.yaml`), alcançável só pelo pod da API (a NetworkPolicy), na porta 3800.
 - **Fronteira de pacote.** A entrada `@repo/agents/runtime` (sem banco) traz o montador, o `runLoop`, o pi, as capabilities sem
   domínio, o modelo e as métricas de cache; o vocabulário que o laço e o escritor do log dividem (`LoopUpdate`, os gatilhos de
@@ -106,7 +106,7 @@ O laço e o worker não têm protocolo próprio: o worker chama o box com o clie
 um script de codemode, `<runId>:<toolCallId>:<n>`). O contrato completo do box (rotas, token, diário, posse, teto, navegador) está
 em [`docs/runbook/agent-box.md`](../runbook/agent-box.md). O que o TDD fixa:
 
-- **Token.** O worker o assina com `AGENT_RUN_TOKEN_SECRET` (`@repo/runtime/run-token`): `userId`, `runId`, `projectId`, `role`,
+- **Token.** O auth o assina (`@repo/runtime/auth-run-token`, ADR 0061): `userId`, `runId`, `projectId`, `role`,
   `exp`. O box só atende o papel `coder`; o projeto, a execução e o papel de uma chamada vêm do token, nunca de um argumento.
 - **Transcrição.** O worker grava a mensagem do assistente **antes** de as tools dela rodarem, como sempre gravou. Não há espera de
   confirmação de gravação: gravar e executar são do mesmo processo.
@@ -239,8 +239,8 @@ dele. O perfil por projeto, quando vier, só poderá **restringir** um papel (ti
 O `apps/mcp` aceita dois tipos de credencial (ADR 0053):
 
 1. **Token de execução**, para o agente.
-   - O worker emite um token por execução: HMAC com `AGENT_RUN_TOKEN_SECRET`, contendo `userId`, `runId`, `projectId`,
-     `role` e `exp` (a duração máxima da execução, `AGENT_RUN_TOKEN_TTL_MS`, padrão 6 h).
+   - Cada execução leva um token assinado pelo auth (ADR 0061), contendo `userId`, `runId`, `projectId`, `role` e `exp`
+     (renovado pelo worker enquanto a execução vive).
    - O `apps/mcp` confere o token e age **como aquele usuário**, preenchendo o projeto padrão das criações com o `projectId`.
    - Toda chamada de tool leva o cabeçalho `idempotency-key: <runId>:<toolCallId>`, posto pelo worker com o `toolCallId` da
      chamada em curso.
@@ -248,8 +248,7 @@ O `apps/mcp` aceita dois tipos de credencial (ADR 0053):
      domínio (`claim`, `replay`, `complete`) nas rotas de criação, então **não há tabela nova**; as rotas de atualização usadas
      pelo MCP (`update_task`, `update_artifact`, `update_recurrence`) também aceitam a chave.
    - As escritas passam por MCP → API, e não por um job no worker, porque a tool precisa da resposta na hora.
-2. **Pessoa de fora**: o bearer emitido pelo `apps/auth`, conferido pelo gateway, como na issue #356. O dono continua com o
-   `MCP_TOKEN` até essa fase.
+2. **Pessoa de fora**: o bearer emitido pelo `apps/auth`, conferido pelo gateway, como na issue #356 (depois, a chave de acesso, ADR 0060).
 
 `ask_user` **não** vai para o MCP: é uma capability do worker, que guarda a pergunta em `run.meta.askUser` e fecha o turno com ela
 como resposta (a execução fica Aguardando resposta, ADR 0046).

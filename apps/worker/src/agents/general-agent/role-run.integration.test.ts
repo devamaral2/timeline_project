@@ -12,6 +12,7 @@ import { createRoleCatalog, loadRoleCatalog, resolveRoleCompaction } from "./rol
 import { assertRoleSkills } from "./skills/role-skills";
 import { createSkillCatalog, type Skill } from "./skills/skills";
 import { enqueueRoleTurn, roleTurnOptions } from "./testing";
+import type { RunTokenIssuer } from "../run-token/run-token-issuer";
 
 /**
  * O agente com papel no worker (ADR 0050, ADR 0051), no destino `agent` do handler do `chat-turn`: a roteadora escolhe o papel, o worker
@@ -30,10 +31,15 @@ afterEach(async () => {
 });
 
 const USER = "u1";
-const RUN_TOKEN_SECRET = "r".repeat(32);
-const BOX_MASTER_SECRET = "x".repeat(40);
+/** Um emissor do auth de mentira: devolve sempre um token valido e nao recusa a pessoa. */
+const fakeIssuer = (): RunTokenIssuer => ({
+  lease: () => {
+    const refused = new AbortController();
+    return { token: async () => "token-da-execucao", refused: refused.signal, close: () => refused.abort() };
+  },
+});
 /** O box do usuario em `url` (o diretorio no modo local), com os prazos de teste que vierem. */
-const boxAt = (url: string, tuning: Record<string, unknown> = {}) => ({ directory: createUserBoxDirectory({ masterSecret: BOX_MASTER_SECRET, localUrl: url }), ...tuning });
+const boxAt = (url: string, tuning: Record<string, unknown> = {}) => ({ directory: createUserBoxDirectory({ localUrl: url }), ...tuning });
 
 type Seen = ReturnType<typeof systemSeenBy>;
 
@@ -134,7 +140,7 @@ describe("o papel que a roteadora escolheu: o que o modelo recebe", () => {
     const { run: finished, seen, log } = await run({
       yes: { code: 0.99 },
       projectId: "proj-a",
-      environment: { box: boxAt(url, { connectTimeoutMs: 1000 }), runToken: { secret: RUN_TOKEN_SECRET } },
+      environment: { box: boxAt(url, { connectTimeoutMs: 1000 }), runTokenIssuer: fakeIssuer() },
     });
 
     expect(finished.status).toBe("succeeded");
@@ -148,7 +154,7 @@ describe("o papel que a roteadora escolheu: o que o modelo recebe", () => {
     const box = await startFakeHttpMcp([]);
     fakes.push(box);
 
-    const { log } = await run({ yes: { code: 0.99 }, environment: { box: boxAt(new URL(box.url).origin), runToken: { secret: RUN_TOKEN_SECRET } } });
+    const { log } = await run({ yes: { code: 0.99 }, environment: { box: boxAt(new URL(box.url).origin), runTokenIssuer: fakeIssuer() } });
 
     expect(log.find((entry) => entry.type === "role.applied")?.payload).toEqual({ requested: "coder", applied: "researcher", reason: "no_workspace" });
     expect(box.headers).toEqual([]);
@@ -167,7 +173,7 @@ describe("o papel que a roteadora escolheu: o que o modelo recebe", () => {
   it("o organizador e o researcher nunca falam com o box, mesmo configurado", async () => {
     const box = await startFakeHttpMcp([]);
     fakes.push(box);
-    const environment = { box: boxAt(new URL(box.url).origin), runToken: { secret: RUN_TOKEN_SECRET } };
+    const environment = { box: boxAt(new URL(box.url).origin), runTokenIssuer: fakeIssuer() };
 
     await run({ projectId: "proj-a", environment });
     await run({ projectId: "proj-a", environment, yes: { web: 0.99 } });
@@ -200,7 +206,7 @@ describe("o papel que a roteadora escolheu: o que o modelo recebe", () => {
     ]);
     const id = await enqueue({ projectId: "proj-a" });
 
-    const finished = await host.runTurn(id, handler(model, { yes: { code: 0.99 }, environment: { box: boxAt(new URL(box.url).origin), runToken: { secret: RUN_TOKEN_SECRET } } }));
+    const finished = await host.runTurn(id, handler(model, { yes: { code: 0.99 }, environment: { box: boxAt(new URL(box.url).origin), runTokenIssuer: fakeIssuer() } }));
 
     expect(finished.status).toBe("succeeded");
     expect(seen?.tools).toEqual(expect.arrayContaining(["read", "bash", "codemode"]));
@@ -232,7 +238,7 @@ describe("o papel que a roteadora escolheu: o que o modelo recebe", () => {
     ]);
     const id = await enqueue({ projectId: "proj-a" });
     const states = async () => (await host.log(id)).filter((entry) => entry.type === "screen.wait").map((entry) => (entry.payload as { state: string }).state);
-    const environment = { box: boxAt(new URL(box.url).origin, { screenPollMs: 20 }), runToken: { secret: RUN_TOKEN_SECRET } };
+    const environment = { box: boxAt(new URL(box.url).origin, { screenPollMs: 20 }), runTokenIssuer: fakeIssuer() };
 
     const running = host.runTurn(id, handler(model, { yes: { code: 0.99 }, environment }));
     await vi.waitFor(async () => expect(await states()).toEqual(["waiting"]), { timeout: 15_000 });
@@ -322,11 +328,11 @@ describe("o ask_user do papel", () => {
 });
 
 describe("o app do papel (ADR 0053)", () => {
-  it("com o MCP do app e o segredo dos tokens, as tools do app entram sem prefixo, depois das instrucoes do papel", async () => {
+  it("com o MCP do app e o emissor do auth, as tools do app entram sem prefixo, depois das instrucoes do papel", async () => {
     const app = await startFakeHttpMcp([{ name: "create_task", description: "Create a task", call: () => text("ok") }]);
     fakes.push(app);
 
-    const { seen, log } = await run({ environment: { appMcpUrl: app.url, runToken: { secret: RUN_TOKEN_SECRET } } });
+    const { seen, log } = await run({ environment: { authMcpUrl: app.url, runTokenIssuer: fakeIssuer() } });
 
     expect(seen.tools).toContain("create_task");
     expect(seen.text.indexOf("You work on the user's own timeline")).toBeGreaterThan(seen.text.indexOf("# Papel: organizador"));
@@ -335,15 +341,15 @@ describe("o app do papel (ADR 0053)", () => {
     expect(app.headers.some((headers) => typeof headers.authorization === "string" && headers.authorization.startsWith("Bearer "))).toBe(true);
   });
 
-  it("com o MCP do app mas sem o segredo dos tokens, o papel segue sem as tools do app e diz no_token", async () => {
+  it("sem o emissor do auth, o papel segue sem as tools do app e diz not_configured", async () => {
     const app = await startFakeHttpMcp([{ name: "create_task", call: () => text("ok") }]);
     fakes.push(app);
 
-    const { run: finished, seen, log } = await run({ environment: { appMcpUrl: app.url } });
+    const { run: finished, seen, log } = await run({ environment: { authMcpUrl: app.url } });
 
     expect(finished.status).toBe("succeeded");
     expect(seen.tools).not.toContain("create_task");
-    expect(log.filter((entry) => entry.type === "capability.unavailable").map((entry) => entry.payload)).toContainEqual({ name: "app", reason: "no_token" });
+    expect(log.filter((entry) => entry.type === "capability.unavailable").map((entry) => entry.payload)).toContainEqual({ name: "app", reason: "not_configured" });
     expect(app.headers).toEqual([]);
   });
 });
@@ -534,7 +540,7 @@ describe("o codemode do papel", () => {
 
     const { result, id } = await script(
       'const tasks = JSON.parse(await tools.list_tasks({}));\ntry { await tools.create_task({}); } catch (error) { text(error.message); }\nreturn tasks.length;',
-      { appMcpUrl: app.url, runToken: { secret: RUN_TOKEN_SECRET } },
+      { authMcpUrl: app.url, runTokenIssuer: fakeIssuer() },
     );
 
     expect(result).toContain("create_task writes to the app's domain");

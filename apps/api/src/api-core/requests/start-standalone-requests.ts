@@ -7,7 +7,7 @@ import { ForbiddenError } from "../../common/http-errors";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { refusedByRole } from "./free-limit";
 import type { StandaloneRunClient, StandaloneRunKind, StandaloneRunRequest } from "../agent-runs/standalone-run-client";
-import { assertConfigOwner } from "../agent/config/agent-config-access";
+import { assertConfigAdmin } from "../agent/config/agent-config-access";
 import { InvalidInputError } from "../agent/errors/agent.errors";
 
 /** O pedido completo como `GET /api/requests/:id` o devolve. */
@@ -45,14 +45,14 @@ export class StartStandaloneRequests {
 
   /**
    * `POST /api/requests/edit`, a edicao pela tela de detalhe (ADR 006). Skills e agentes mudam o comportamento de todos os
-   * pedidos, entao so o dono (ADR 0004) edita: o pedido deles e uma `agent-file-edit` (o worker reescreve o arquivo com
+   * pedidos, entao so quem administra (o papel `admin`, #461; ADR 0004) edita: o pedido deles e uma `agent-file-edit` (o worker reescreve o arquivo com
    * backup), e o dos demais tipos e uma `entity-edit`.
    */
   async startEdit(input: StartEditRequestInput, actor: AuthenticatedUser): Promise<string> {
     this.assertSelf(input.userId, actor);
     const isFile = input.entityType === "skill_artifact" || input.entityType === "agent_artifact";
     if (isFile) {
-      assertConfigOwner(actor);
+      assertConfigAdmin(actor);
       const path = await this.fileOf(input, actor.userId);
       if (path !== undefined) return this.enqueue(actor, "agent-file-edit", { path, request: input.text });
       // O artefato que nao e um arquivo editavel (nao e dele, nao existe, mudou de tipo, o arquivo saiu da pasta): o pedido

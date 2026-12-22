@@ -1,12 +1,14 @@
 import { type AuthPublicKeys, seconds, signedPayload, text } from "./auth-jwt";
-import { ROLES, type RunTokenRole } from "./run-token";
+
+/** Os papeis do agente geral (`ROLES` de `@repo/contracts/agent-runs`). */
+export const ROLES = ["organizador", "researcher", "coder"] as const;
+export type RunTokenRole = (typeof ROLES)[number];
 
 /**
  * O token por execucao que o **auth** assina (ADR 0061): um JWT EdDSA com a chave de assinatura do auth, de `typ` proprio. Quem o
  * recebe confere com a chave publica, sem segredo combinado. Este modulo e so de Node e sem dependencia, para o auth, o worker, o
  * box e o controlador o importarem (`test/arquitetura`). Importe por `@repo/runtime/auth-run-token`.
  *
- * O `@repo/runtime/run-token` (HMAC, assinado pelo worker) continua valendo ate os tickets que trocam os chamadores.
  */
 
 /** O `typ` do cabecalho. O da sessao e `at+jwt`: um nunca passa pelo conferidor do outro. */

@@ -1,7 +1,6 @@
 import { generateKeyPairSync, type KeyObject, sign } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { type AuthPublicKeys, createAuthPublicKeys, verifyAuthRunToken } from "./auth-run-token";
-import { signRunToken, verifyRunToken } from "./run-token";
 
 const NOW = 1_800_000_000_000;
 const AT = Math.floor(NOW / 1000);
@@ -89,10 +88,10 @@ describe("conferencia do token por execucao do auth", () => {
     await expect(verify(token({ ...payload, ...wrong }))).resolves.toBeUndefined();
   });
 
-  it("recusa o que nao e token, inclusive o token HMAC do worker", async () => {
-    const hmac = signRunToken({ secret: "s".repeat(32), userId: "pessoa-1", runId: "run-1", role: "coder", now: NOW });
+  it("recusa o que nao e token, inclusive o token HMAC antigo do worker", async () => {
+    const payload = Buffer.from(JSON.stringify({ userId: "pessoa-1", runId: "run-1", role: "coder", exp: AT + 600 })).toString("base64url");
+    const hmac = `v1.${payload}.${"x".repeat(43)}`;
     for (const value of ["", "a.b", "a.b.c", `${token()}x`, hmac]) await expect(verify(value)).resolves.toBeUndefined();
-    expect(verifyRunToken(token(), "s".repeat(32), NOW)).toBeUndefined();
   });
 });
 

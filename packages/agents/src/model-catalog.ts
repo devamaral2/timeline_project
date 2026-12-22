@@ -108,15 +108,6 @@ export function thinkingLevelFor(effort: ModelEffort, provider: string): "low" |
   return effort;
 }
 
-/** As chaves dos provedores no ambiente (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`); vazia vale como ausente. */
-export function providerKeysFromEnv(env: Readonly<Record<string, string | undefined>>): ProviderKeys {
-  return {
-    ...(env.ANTHROPIC_API_KEY ? { anthropic: env.ANTHROPIC_API_KEY } : {}),
-    ...(env.OPENAI_API_KEY ? { openai: env.OPENAI_API_KEY } : {}),
-    ...(env.OPENROUTER_API_KEY ? { openrouter: env.OPENROUTER_API_KEY } : {}),
-  };
-}
-
 /** Os provedores ligados, na ordem do seletor: os que tem chave. */
 export function enabledProviders(keys: ProviderKeys): CatalogProvider[] {
   return PROVIDER_ORDER.filter((provider) => keys[provider] !== undefined);

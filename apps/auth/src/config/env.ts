@@ -42,12 +42,11 @@ export interface RuntimeEnv {
   /** O `apps/mcp`, para onde o `/mcp` publico vai depois de a chave de acesso ser conferida (ADR 0060). */
   mcpServiceUrl: string;
   keyEncryptionKey: Buffer;
-  internalServiceKey?: string;
   /**
-   * O apps/box-controller (ADR 0057): o auth lhe entrega o pedido do box de cada usuario novo. Sem ele os pedidos ficam guardados em
-   * `user_box_requests` e `user_computers` e saem quando ele for configurado.
+   * O apps/box-controller (ADR 0057): o auth lhe entrega o pedido do box de cada usuario novo, assinado por ele. Sem o endereco os
+   * pedidos ficam guardados em `user_box_requests` e `user_computers` e saem quando ele for configurado.
    */
-  boxController?: { url: URL; token: string };
+  boxController?: { url: URL };
   /** `AGENT_BOX_MAX_AWAKE`: quantos computadores podem estar ligados ao mesmo tempo (ADR 0064). */
   maxAwakeComputers: number;
   /** `AGENT_BOX_SLEEP_AFTER_MINUTES`: quanto um computador fica ligado sem execucao nem tela aberta (ADR 0064). */
@@ -62,9 +61,8 @@ export interface RuntimeEnv {
 const runtimeKeys = [
   "NODE_ENV", "AUTH_PORT", "AUTH_HOST", "AUTH_INTERNAL_PORT", "AUTH_DATABASE_PATH",
   "AUTH_WEB_APP_URL", "AUTH_KEY_ENCRYPTION_KEY",
-  "AUTH_INTERNAL_SERVICE_KEY",
   "API_SERVICE_URL", "MCP_SERVICE_URL",
-  "BOX_CONTROLLER_URL", "BOX_CONTROLLER_TOKEN", "AGENT_BOX_MAX_AWAKE", "AGENT_BOX_SLEEP_AFTER_MINUTES",
+  "BOX_CONTROLLER_URL", "AGENT_BOX_MAX_AWAKE", "AGENT_BOX_SLEEP_AFTER_MINUTES",
   "AUTH_WORKER_TOKEN_ISSUER", "AUTH_WORKER_TOKEN_JWKS_URL", "AUTH_KUBERNETES_TOKEN_FILE", "AUTH_WORKER_NAMESPACE", "AUTH_WORKER_SERVICE_ACCOUNT",
   "AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS", "AUTH_PASSWORD_EMAIL_LIMIT", "AUTH_PASSWORD_IP_LIMIT",
   "AUTH_PASSWORD_WINDOW_SECONDS",
@@ -81,11 +79,9 @@ const runtimeSchema = z.object({
   AUTH_DATABASE_PATH: nonEmpty.optional(),
   AUTH_WEB_APP_URL: nonEmpty,
   AUTH_KEY_ENCRYPTION_KEY: nonEmpty,
-  AUTH_INTERNAL_SERVICE_KEY: nonEmpty.min(32).optional(),
   API_SERVICE_URL: nonEmpty.default("http://127.0.0.1:3001"),
   MCP_SERVICE_URL: nonEmpty.optional(),
   BOX_CONTROLLER_URL: nonEmpty.optional(),
-  BOX_CONTROLLER_TOKEN: nonEmpty.min(32).optional(),
   AGENT_BOX_MAX_AWAKE: positiveInteger.default(3),
   AGENT_BOX_SLEEP_AFTER_MINUTES: positiveInteger.default(30),
   AUTH_WORKER_TOKEN_ISSUER: nonEmpty.optional(),
@@ -136,11 +132,10 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     API_SERVICE_URL: source.API_SERVICE_URL,
   });
   const keyEncryptionKey = parseCanonicalKey(raw.AUTH_KEY_ENCRYPTION_KEY);
-  // O manifesto traz o endereco e o 1Password o token: sem um dos dois o auth sobe sem entregar os pedidos, que ficam guardados.
-  const boxController =
-    raw.BOX_CONTROLLER_URL && raw.BOX_CONTROLLER_TOKEN
-      ? Object.freeze({ url: parseUrl(raw.BOX_CONTROLLER_URL, "BOX_CONTROLLER_URL"), token: raw.BOX_CONTROLLER_TOKEN })
-      : undefined;
+  // Sem o endereco do controlador o auth sobe sem entregar os pedidos, que ficam guardados.
+  const boxController = raw.BOX_CONTROLLER_URL
+    ? Object.freeze({ url: parseUrl(raw.BOX_CONTROLLER_URL, "BOX_CONTROLLER_URL") })
+    : undefined;
   const limits = Object.freeze({
     passwordEmail: Object.freeze({ attempts: raw.AUTH_PASSWORD_EMAIL_LIMIT, windowSeconds: raw.AUTH_PASSWORD_WINDOW_SECONDS }),
     passwordIp: Object.freeze({ attempts: raw.AUTH_PASSWORD_IP_LIMIT, windowSeconds: raw.AUTH_PASSWORD_WINDOW_SECONDS }),
@@ -176,7 +171,6 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     apiServiceUrl: raw.API_SERVICE_URL,
     mcpServiceUrl: raw.MCP_SERVICE_URL ?? localMcpUrl(source.MCP_PORT),
     keyEncryptionKey,
-    internalServiceKey: raw.AUTH_INTERNAL_SERVICE_KEY,
     ...(boxController ? { boxController } : {}),
     maxAwakeComputers: raw.AGENT_BOX_MAX_AWAKE,
     computerSleepAfterMs: raw.AGENT_BOX_SLEEP_AFTER_MINUTES * 60_000,

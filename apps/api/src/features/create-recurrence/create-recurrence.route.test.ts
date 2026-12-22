@@ -25,7 +25,7 @@ function setup() {
   registerApiRoutes(
     app,
     [createRecurrenceRoute(new CreateRecurrenceUseCase(recurrences, kit.createTask, kit.taskRepository))],
-    { authInternalServiceKey: KEY, idempotencyStore: new InMemoryIdempotencyStore() },
+    { idempotencyStore: new InMemoryIdempotencyStore() },
   );
   return { app, recurrences };
 }

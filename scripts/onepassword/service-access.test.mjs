@@ -1,5 +1,5 @@
 // Transcritor e pipeline no computador do dono (#459): cada um le so o proprio Environment com o proprio par, um continua
-// sem o acesso do outro, o par antigo ainda vale e o transcritor sobe mesmo sem o 1Password. Sem SDK: um dublê por token.
+// sem o acesso do outro, o par antigo nao vale mais (#461) e o transcritor sobe mesmo sem o 1Password. Sem SDK: um dublê por token.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveReportTarget } from "../pipeline/report.mjs";
@@ -114,21 +114,18 @@ test("sem o par de um, o outro continua: cada um so precisa do proprio", async (
   assert.equal((await loadTranscriber(PIPELINE, fake)).env.TRANSCRIBER_DEVICE_KEY, undefined);
 });
 
-test("o par antigo continua aceito ate a troca, limitado a lista de cada servico e sem o endereco guardado la", async () => {
+test("o par antigo nao vale mais: sozinho nao le nada, e o transcritor e o pipeline avisam qual par definir", async () => {
   const fake = onePassword();
 
   const { env, warnings } = await loadTranscriber(OLD, fake);
-  assert.equal(env.TRANSCRIBER_DEVICE_KEY, "bdk_antiga-transcritor");
-  assert.equal(env.HF_TOKEN, "hf-antigo");
-  for (const name of ["TRANSCRIBER_API_URL", "TRANSCRIBER_POLL_SECONDS", "DEPLOY_REPORT_DEVICE_KEY", "OPENROUTER_API_KEY"]) {
-    assert.equal(env[name], undefined, name);
-  }
-  assert.match(warnings.join("\n"), /TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN.*usando o Environment antigo/);
+  assert.equal(env.TRANSCRIBER_DEVICE_KEY, undefined);
+  assert.match(warnings.join("\n"), /TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN, TRANSCRIBER_OP_ENVIRONMENT_ID/);
+  assert.match(warnings.join("\n"), /par antigo \(OP_SERVICE_ACCOUNT_TOKEN, OP_ENVIRONMENT_ID\) não vale mais/);
 
   const pipeline = await reportTarget(OLD, fake);
-  assert.equal(pipeline.target.key, "bdk_antiga-pipeline");
-  assert.equal(pipeline.target.url, "https://auth.braidapp.site");
-  assert.match(pipeline.warnings.join("\n"), /pipeline_prod.*usando o Environment antigo/);
+  assert.equal(pipeline.target, null);
+  assert.match(pipeline.warnings.join("\n"), /PIPELINE_OP_SERVICE_ACCOUNT_TOKEN, PIPELINE_OP_ENVIRONMENT_ID/);
+  assert.deepEqual(fake.reads, [], "o Environment antigo nao e aberto");
   assert.doesNotMatch([...warnings, ...pipeline.warnings].join("\n"), NEVER_PRINTED);
 });
 
@@ -209,9 +206,9 @@ test("sem par nenhum, ou pela metade, o transcritor sobe sem repetir e diz o nom
   }
 });
 
-test("os outros escopos continuam recusando subir sem o 1Password", async () => {
+test("os outros escopos nao existem: so o transcritor e o pipeline leem o 1Password fora do desenvolvimento", async () => {
   await assert.rejects(
     loadOnePasswordEnvironment({ ONEPASSWORD_SCOPE: "auth-runtime", ...TRANSCRIBER }, { localOverrides: {} }),
-    /OP_SERVICE_ACCOUNT_TOKEN não está definido/,
+    /scope desconhecido: 'auth-runtime'/,
   );
 });

@@ -7,7 +7,7 @@
  */
 import { rowDecoder, sql, type SqlExecutor, type Tx } from "@repo/sqlite";
 import { FreeLimitReachedError } from "./errors";
-import { freeSlotVerdict, type RunEnd } from "./free-slot";
+import { freeSlotVerdict, type RunEnd, transcriptionSlotVerdict } from "./free-slot";
 import type { StoreContext } from "./store-context";
 import { type UsageCredential, usageTable } from "./tables";
 import { TRANSCRIPTION_FORMAT_RUN_KIND, TRANSCRIPTION_RUN_KIND } from "./transcription-run";
@@ -124,8 +124,10 @@ async function recountCoveredIn(tx: Tx, messageRunId: string): Promise<void> {
  * `free` ou nao conta nunca e marcado.
  *
  * A transcricao so gasta a vaga com o documento pronto: o registro e o do pedido (`transcription`), e tanto o fim dele quanto
- * o da formatacao (`transcription-format`, que nao tem registro proprio) que nao seja concluida o devolvem. Ao devolver, a
- * mensagem que ela cobria (so o link) volta a contar.
+ * o da formatacao (`transcription-format`, que nao tem registro proprio) que nao seja concluida o devolvem, **menos o
+ * cancelamento depois de o modelo do app ser chamado** (`transcriptionSlotVerdict`): a formatacao grava o passo no registro da
+ * transcricao antes de cada chamada, e com passo gravado a vaga fica gasta. Ao devolver, a mensagem que ela cobria (so o
+ * link) volta a contar; ao gastar, ela segue coberta, sem contar de novo.
  *
  * A mensagem coberta (`counted = 0` por uma transcricao) tambem e classificada ao acabar, em qualquer ordem: o turno devolvido
  * fica marcado e a transcricao devolvida depois nao a faz contar de novo.
@@ -141,8 +143,7 @@ export async function refundFreeSlotIn(tx: Tx, context: StoreContext, runId: str
       )`,
   );
   if (!record) return;
-  const verdict =
-    record.kind === TRANSCRIPTION_RUN_KIND ? { refund: end.status !== "succeeded" } : freeSlotVerdict({ ...end, steps: record.steps });
+  const verdict = (record.kind === TRANSCRIPTION_RUN_KIND ? transcriptionSlotVerdict : freeSlotVerdict)({ ...end, steps: record.steps });
   if (!verdict.refund) return;
   await tx.execute(sql`UPDATE agent_usage SET refunded_at = ${at} WHERE run_id = ${record.runId}`);
   if (record.covers !== null) await recountCoveredIn(tx, record.covers);

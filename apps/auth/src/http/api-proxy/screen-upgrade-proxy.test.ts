@@ -25,7 +25,6 @@ describe("ScreenUpgradeProxy: o caminho do upgrade", () => {
     server.on("connection", (socket) => sockets.add(socket));
     proxy = new ScreenUpgradeProxy({
       apiServiceUrl: "http://127.0.0.1:9",
-      internalServiceKey: "gateway-key",
       tickets: { consume: (ticket) => { consumed.push(ticket); return undefined; } },
       authorize: async () => {},
       credential: async () => "credencial",

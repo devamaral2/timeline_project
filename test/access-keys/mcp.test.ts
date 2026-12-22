@@ -20,9 +20,6 @@ import { Client, StreamableHTTPClientTransport } from "../../apps/mcp/src/testin
  * de cada uma so tem a chave dela, e o MCP nao tem segredo nem id de pessoa nesse caminho.
  */
 
-/** A mesma chave interna que o auth de teste apresenta a API. */
-const GATEWAY_KEY = "test-internal-service-key-32-bytes";
-
 let ctx: SqliteTestContext;
 let dir: string;
 let agentsDatabasePath: string;
@@ -200,18 +197,13 @@ beforeAll(async () => {
     response.end(JSON.stringify({ features: [{ properties: { name: "Hospital", city: "Belo Horizonte" } }] }));
   });
   api = await createApiTestApp(
-    { API_DATABASE_PATH: ctx.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY, PLACES_SEARCH_URL: await listen(places) },
+    { API_DATABASE_PATH: ctx.path, PLACES_SEARCH_URL: await listen(places) },
     { agentsDatabasePath },
   );
   agents = new AgentsStore(openUpToDateAgentsDatabase(agentsDatabasePath));
 
-  // `API_SERVICE_URL` aponta para lugar nenhum: com a chave de acesso o MCP so fala com o auth.
-  mcpConfig = readConfig({
-    MCP_TOKEN: "m".repeat(40),
-    AUTH_INTERNAL_SERVICE_KEY: "x".repeat(40),
-    MCP_OWNER_USER_ID: "nobody",
-    API_SERVICE_URL: "http://127.0.0.1:1",
-  });
+  // O MCP nao tem segredo proprio: com a chave de acesso ele so fala com o auth.
+  mcpConfig = readConfig({ AUTH_SERVICE_URL: "http://127.0.0.1:1" });
   mcp = createMcpHttpServer(mcpConfig);
   auth = await createTestApp({ API_SERVICE_URL: api.url, MCP_SERVICE_URL: await listen(mcp) }, { ensureSigningKey: true });
   mcpConfig.AUTH_SERVICE_URL = auth.url;

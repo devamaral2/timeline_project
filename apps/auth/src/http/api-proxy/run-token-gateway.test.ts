@@ -70,7 +70,7 @@ describe("o token por execucao nas rotas da API", () => {
     expect(headers?.["x-auth-credential"]).toBe("run-token");
     expect(headers?.["x-braid-run-id"]).toBe("run-1");
     expect(headers?.["idempotency-key"]).toBe("run-1:call-1");
-    expect(headers?.["x-auth-gateway-key"]).toBe("test-internal-service-key-32-bytes");
+    expect(headers?.["x-auth-gateway-key"]).toBeUndefined();
     expect(headers?.["x-auth-admin"]).toBeUndefined();
     expect(headers?.["x-auth-session-id"]).toBeUndefined();
     expect(headers?.authorization).toBeUndefined();

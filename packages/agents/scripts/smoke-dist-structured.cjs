@@ -40,7 +40,7 @@ async function catalog() {
     json: async () => ({ data: [{ id: "x-ai/grok-4.7", name: "Grok 4.7", supported_parameters: ["tools"] }] }),
   });
   const lists = new agents.CatalogModelLists(http);
-  const keys = agents.providerKeysFromEnv({ ANTHROPIC_API_KEY: "a", OPENROUTER_API_KEY: "o" });
+  const keys = { anthropic: "a", openrouter: "o" };
   const options = await agents.modelOptions(keys, lists);
   assert.deepEqual(
     options.providers.map((provider) => provider.id),

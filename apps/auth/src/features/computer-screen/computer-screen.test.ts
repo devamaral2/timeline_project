@@ -15,7 +15,6 @@ import { IssueDeviceKeyUseCase } from "../device-keys/usecases/issue-device-key.
 
 const TICKET_PATH = "/api/computer/screen-ticket";
 const SCREEN_PATH = "/api/computer/screen";
-const GATEWAY_KEY = "test-internal-service-key-32-bytes";
 const CREDENTIAL = "x-auth-screen-credential";
 
 interface Forwarded {
@@ -169,7 +168,6 @@ describe("tela do computador no auth", () => {
     const forwarded = api.upgrades[0]!;
     expect(forwarded.path).toBe(SCREEN_PATH);
     expect(forwarded.headers).toMatchObject({
-      "x-auth-gateway-key": GATEWAY_KEY,
       "x-auth-user-id": ana.id,
       "x-auth-credential": "session",
       "sec-websocket-protocol": "binary",

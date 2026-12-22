@@ -5,7 +5,7 @@ import type { SqliteDatabase } from "@repo/sqlite";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { createApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { agentWriteKey } from "../../apps/worker/src/agents/domain-capability/domain-capability";
-import { type ApiWorkerSeam, type DetailDto, GATEWAY_KEY, type RunDto, startApiWorkerSeam, until } from "../integration/api-worker-seam";
+import { type ApiWorkerSeam, type DetailDto, type RunDto, startApiWorkerSeam, until } from "../integration/api-worker-seam";
 
 /**
  * A fatia vertical de `agent_runs` de ponta a ponta: a API de verdade (Fastify no loopback, `app.db` e `agents.db`
@@ -259,8 +259,6 @@ describe("sem o runtime", () => {
   test("a API que nao abriu o agents.db responde 503 em vez de cair", async () => {
     const bare = await createApiTestApp({
       API_DATABASE_PATH: appDb.path,
-      AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY,
-      AGENT_CONFIG_OWNER_USER_ID: "seam-owner",
       AGENT_FILES_DIR: seam.dir,
     });
     try {

@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { GATEWAY_KEY, KNOWN_FILE, StandaloneCreationKit, WORK, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { GATEWAY_KEY, KNOWN_FILE, StandaloneCreationKit, WORK, asAdmin, asUser } from "../../api-core/requests/testing/standalone-creation-kit";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance, registerApiRoutes } from "../../server/route-registrar";
 import { startEditRequestRoute } from "./start-edit-request.route";
@@ -15,12 +15,13 @@ const body = { userId: "owner-1", text: "mude para 19h", entityType: "task", ent
 
 function setup() {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [route()], { authInternalServiceKey: GATEWAY_KEY, idempotencyStore: new InMemoryIdempotencyStore() });
+  registerApiRoutes(app, [route()], { idempotencyStore: new InMemoryIdempotencyStore() });
   return app;
 }
 
 async function post(app: ReturnType<typeof setup>, payload: unknown, user = "owner-1") {
-  const response = await app.inject({ method: "POST", url: "/api/requests/edit", headers: asUser(user), payload: payload as string });
+  // Quem se chama "owner-1" administra (#461); "other" e pessoa comum.
+  const response = await app.inject({ method: "POST", url: "/api/requests/edit", headers: (user === "owner-1" ? asAdmin : asUser)(user), payload: payload as string });
   return { status: response.statusCode, body: response.body ? JSON.parse(response.body) : undefined };
 }
 
@@ -29,7 +30,6 @@ beforeEach(() => {
   kit.tasks.set("t1", { id: "t1", userId: "owner-1", projectId: WORK.id });
 });
 afterEach(() => {
-  vi.unstubAllEnvs();
   kit.close();
 });
 
@@ -52,8 +52,7 @@ test.each(["task", "artifact", "food_artifact", "sleep_artifact", "training_arti
   },
 );
 
-test.each(["skill_artifact", "agent_artifact"])("o alvo %s e so do dono: 403 para os demais, e do dono vira agent-file-edit", async (entityType) => {
-  vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", "owner-1");
+test.each(["skill_artifact", "agent_artifact"])("o alvo %s e so de quem administra: 403 para os demais, e de quem administra vira agent-file-edit", async (entityType) => {
   kit.artifacts.set("f1", { id: "f1", userId: "owner-1", type: entityType === "skill_artifact" ? "skill" : "agent", data: { path: KNOWN_FILE, missing: false } });
   kit.artifacts.set("f2", { id: "f2", userId: "other", type: entityType === "skill_artifact" ? "skill" : "agent", data: { path: KNOWN_FILE, missing: false } });
   const app = setup();

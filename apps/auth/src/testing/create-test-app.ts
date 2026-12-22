@@ -97,7 +97,6 @@ function testEnv(overrides: EnvSource = {}) {
     AUTH_DATABASE_PATH: join(mkdtempSync(join(tmpdir(), "auth-app-")), "auth.sqlite"),
     AUTH_WEB_APP_URL: "https://web.example.test",
     AUTH_KEY_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
-    AUTH_INTERNAL_SERVICE_KEY: "test-internal-service-key-32-bytes",
     ...overrides,
   });
 }

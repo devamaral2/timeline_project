@@ -18,7 +18,7 @@ import { zonedTimeAt } from "@repo/timeline";
 import { generateVaultKeyPair } from "@repo/vault/keygen";
 import { loadVaultKeyring } from "@repo/vault/open";
 import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test as it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createAgentsContext } from "..";
 import { composeVideoArticle } from "../format-transcription/video-article";
 import { fakeContentModel } from "../injection-guard/testing";
@@ -128,6 +128,8 @@ async function startContext(): Promise<void> {
     logger,
     pollMs: 10,
     vaultKeyring: keyring,
+    // Quem pede a edicao do arquivo do agente administra (#461).
+    isAdmin: async (userId) => userId === USER,
     connections: () => gateway,
     // A conferencia do conteudo de terceiros (transcricao, guia, entidade) e do app, nao da pessoa: um modelo de mentira, sem rede.
     freeModel: fakeContentModel(),
@@ -276,7 +278,6 @@ beforeEach(async () => {
   sent = [];
   for (const name of AMBIENT_VARIABLES) vi.stubEnv(name, AMBIENT);
   vi.stubEnv("AGENT_FILES_DIR", filesDir);
-  vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", USER);
 });
 
 afterEach(async () => {
@@ -289,7 +290,7 @@ afterEach(async () => {
 });
 
 describe.each(PATHS)("$name", (path) => {
-  it("usa o padrao da pessoa, com a chave dela, e nada do ambiente", async () => {
+  test("usa o padrao da pessoa, com a chave dela, e nada do ambiente", async () => {
     await saveKey();
     await startContext();
     const started = await path.start();
@@ -305,7 +306,7 @@ describe.each(PATHS)("$name", (path) => {
     if (started.signed) expect(await started.signed(run)).toEqual({ provider: "groq", model: chosenModel });
   });
 
-  it("sem a chave, falha com o erro proprio, sem chamar modelo e sem nova tentativa", async () => {
+  test("sem a chave, falha com o erro proprio, sem chamar modelo e sem nova tentativa", async () => {
     await startContext();
     const started = await path.start();
 
@@ -318,7 +319,7 @@ describe.each(PATHS)("$name", (path) => {
   });
 });
 
-it("a tarefa agendada sem chave registra o motivo e nao insiste", async () => {
+test("a tarefa agendada sem chave registra o motivo e nao insiste", async () => {
   await startContext();
   const started = await PATHS[1]?.start();
   const run = await finished(started?.run as () => Promise<AgentRun | undefined>);
@@ -328,7 +329,7 @@ it("a tarefa agendada sem chave registra o motivo e nao insiste", async () => {
   expect(await tasks()).toEqual([]);
 });
 
-it("a escolha que o pedido de edicao traz vale mais que o padrao", async () => {
+test("a escolha que o pedido de edicao traz vale mais que o padrao", async () => {
   await saveKey();
   await startContext();
   const groq = (await store.providerCatalog.read())?.find((provider) => provider.id === "groq");

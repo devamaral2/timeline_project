@@ -190,14 +190,159 @@ describe("a transcricao pedida", () => {
     expect(warnings).toEqual([]);
   });
 
-  it("a formatacao cancelada depois de chamar o modelo tambem devolve", async () => {
-    const { run } = await transcription("ana", 1);
-    const formatId = await deliver("ana", run.id);
-    await store.usage.takeStep(run.id, 30);
+  describe("a formatacao cancelada pela pessoa: conta a vaga se o modelo do app ja foi chamado (#436, ADR 0068)", () => {
+    /** A entrega pronta, a formatacao reservada pelo worker (o job `running`) e, se `called`, a chamada ao modelo ja paga. */
+    async function formatting(called: boolean, userId = "ana", limit = 1) {
+      const { run } = await transcription(userId, limit);
+      const formatId = await deliver(userId, run.id);
+      const fence = await claim(TRANSCRIPTION_FORMAT_RUN_KIND, formatId);
+      // O worker marca o passo antes de a chamada sair (`takeStep` no `streamFn` de `openFreeRun`).
+      if (called) expect(await store.usage.takeStep(run.id, 30)).toBe(true);
+      return { transcriptionId: run.id, formatId, fence };
+    }
 
-    await store.jobs.requestCancel(formatId, "ana");
+    it("antes de a formatacao comecar (ainda na fila), devolve", async () => {
+      const { run } = await transcription("ana", 1);
+      const formatId = await deliver("ana", run.id);
 
-    expect(await store.usage.freeUsed("ana")).toBe(0);
+      expect(await store.jobs.requestCancel(formatId, "ana")).toBe("cancelled");
+
+      expect(await store.usage.freeUsed("ana")).toBe(0);
+      expect(await store.usage.get(run.id)).toMatchObject({ steps: 0, refundedAt: expect.any(Date) });
+    });
+
+    it("com a formatacao rodando mas antes da chamada ao modelo, devolve", async () => {
+      const { formatId, fence, transcriptionId } = await formatting(false);
+
+      expect(await store.jobs.requestCancel(formatId, "ana")).toBe("requested");
+      await store.jobs.complete(fence, { status: "cancelled" });
+
+      expect(await store.usage.freeUsed("ana")).toBe(0);
+      expect(await store.usage.get(transcriptionId)).toMatchObject({ steps: 0, refundedAt: expect.any(Date) });
+    });
+
+    it("durante a chamada ao modelo, a vaga fica gasta", async () => {
+      const { formatId, fence, transcriptionId } = await formatting(true);
+
+      expect(await store.jobs.requestCancel(formatId, "ana")).toBe("requested");
+      await store.jobs.complete(fence, { status: "cancelled" });
+
+      expect(await store.usage.freeUsed("ana")).toBe(1);
+      expect(await store.usage.get(transcriptionId)).toMatchObject({ steps: 1, refundedAt: null });
+    });
+
+    it("depois da chamada (a seguinte, a dos comentarios, ainda por vir), a vaga fica gasta", async () => {
+      const { formatId, fence, transcriptionId } = await formatting(true);
+      await store.usage.takeStep(transcriptionId, 30);
+
+      await store.jobs.requestCancel(formatId, "ana");
+      await store.jobs.complete(fence, { status: "failed", error: "interrompido pela pessoa", retryable: true });
+
+      // O pedido de cancelamento vence a nova tentativa: o job termina cancelado, e a chamada ja foi paga.
+      expect(await store.runs.get(formatId)).toMatchObject({ status: "cancelled" });
+      expect(await store.usage.freeUsed("ana")).toBe(1);
+    });
+
+    it("o job cancelado pelo pedido que a queda do worker interrompeu tambem gasta, se o modelo ja foi chamado", async () => {
+      const { formatId, transcriptionId } = await formatting(true);
+      await store.jobs.requestCancel(formatId, "ana");
+
+      clock += 10_000;
+      await store.jobs.recover({ kinds: [TRANSCRIPTION_FORMAT_RUN_KIND] });
+
+      expect(await store.runs.get(formatId)).toMatchObject({ status: "cancelled" });
+      expect(await store.usage.get(transcriptionId)).toMatchObject({ steps: 1, refundedAt: null });
+      expect(await store.usage.freeUsed("ana")).toBe(1);
+    });
+
+    it("a falha nossa depois da chamada devolve (a formatacao que falha, o provedor sem resposta)", async () => {
+      for (const [index, error] of ["A formatação da transcrição falhou", "provider 529 overloaded"].entries()) {
+        const user = `pessoa${index}`;
+        const { fence, transcriptionId } = await formatting(true, user, 1);
+
+        await store.jobs.complete(fence, { status: "failed", error, retryable: false });
+
+        expect(await store.usage.freeUsed(user)).toBe(0);
+        expect(await store.usage.get(transcriptionId)).toMatchObject({ steps: 1, refundedAt: expect.any(Date) });
+      }
+      expect(warnings.filter((warning) => !warning.includes("provider 529") && !warning.includes("sem codigo"))).toEqual([]);
+    });
+
+    it("o worker que cai vezes demais depois da chamada falha por nossa conta e devolve", async () => {
+      const { run } = await transcription("ana", 1);
+      const formatId = await deliver("ana", run.id);
+      await claim(TRANSCRIPTION_FORMAT_RUN_KIND, formatId);
+      await store.usage.takeStep(run.id, 30);
+
+      // O lease vence e a fila devolve o job ate passar do teto de interrupcoes.
+      for (let round = 0; round < 20 && (await store.runs.get(formatId))?.status !== "failed"; round++) {
+        clock += 10_000;
+        await store.jobs.recover({ kinds: [TRANSCRIPTION_FORMAT_RUN_KIND] });
+        await store.jobs.claim([TRANSCRIPTION_FORMAT_RUN_KIND], 10);
+      }
+
+      expect((await store.runs.get(formatId))?.error).toMatch(/^Too many interruptions/);
+      expect(await store.usage.get(run.id)).toMatchObject({ steps: 1, refundedAt: expect.any(Date) });
+      expect(await store.usage.freeUsed("ana")).toBe(0);
+    });
+
+    it("a mesma vaga cancelada depois da chamada gasta uma vez so, por mais que o fim se repita", async () => {
+      const { formatId, fence, transcriptionId } = await formatting(true);
+      await store.jobs.requestCancel(formatId, "ana");
+      await store.jobs.complete(fence, { status: "cancelled" });
+
+      expect(await store.jobs.requestCancel(formatId, "ana")).toBe("finished");
+      await store.jobs.requestCancel(transcriptionId, "ana", { immediate: true });
+
+      expect(await store.usage.freeUsed("ana")).toBe(1);
+    });
+
+    it("repetir o pedido e cancelar depois da chamada nao e de graca: o limite chega", async () => {
+      for (const round of [1, 2]) {
+        const { run } = await transcription("ana", 2);
+        const formatId = await deliver("ana", run.id);
+        const fence = await claim(TRANSCRIPTION_FORMAT_RUN_KIND, formatId);
+        await store.usage.takeStep(run.id, 30);
+        await store.jobs.requestCancel(formatId, "ana");
+        await store.jobs.complete(fence, { status: "cancelled" });
+        expect(await store.usage.freeUsed("ana")).toBe(round);
+      }
+
+      await expect(transcription("ana", 2)).rejects.toBeInstanceOf(FreeLimitReachedError);
+    });
+
+    it("a mensagem so com o link, coberta pela transcricao, nao passa a contar duas vezes", async () => {
+      const message = (await store.enqueueRun({ userId: "ana", kind: "chat-turn", payload: { text: VIDEO.url, route: "steps" }, usage: free(1) })).run;
+      await store.usage.takeStep(message.id, 30);
+      const { run } = await transcription("ana", 1, { originRunId: message.id });
+      const formatId = await deliver("ana", run.id);
+      const fence = await claim(TRANSCRIPTION_FORMAT_RUN_KIND, formatId);
+      await store.usage.takeStep(run.id, 30);
+
+      await store.jobs.requestCancel(formatId, "ana");
+      await store.jobs.complete(fence, { status: "cancelled" });
+      // O turno da mensagem tambem acaba, depois da chamada: cancelado, ele gasta o dele, que a transcricao ja cobre.
+      await store.jobs.requestCancel(message.id, "ana");
+
+      expect(await store.usage.freeUsed("ana")).toBe(1);
+      expect(await store.usage.get(run.id)).toMatchObject({ counted: true, refundedAt: null });
+      expect(await store.usage.get(message.id)).toMatchObject({ counted: false });
+    });
+
+    it("cancelada antes da chamada, a transcricao devolve e a mensagem volta a contar, uma vez so", async () => {
+      const message = (await store.enqueueRun({ userId: "ana", kind: "chat-turn", payload: { text: VIDEO.url, route: "steps" }, usage: free(1) })).run;
+      await store.usage.takeStep(message.id, 30);
+      const { run } = await transcription("ana", 1, { originRunId: message.id });
+      const formatId = await deliver("ana", run.id);
+      const fence = await claim(TRANSCRIPTION_FORMAT_RUN_KIND, formatId);
+
+      await store.jobs.requestCancel(formatId, "ana");
+      await store.jobs.complete(fence, { status: "cancelled" });
+
+      expect(await store.usage.freeUsed("ana")).toBe(1);
+      expect(await store.usage.get(run.id)).toMatchObject({ refundedAt: expect.any(Date) });
+      expect(await store.usage.get(message.id)).toMatchObject({ counted: true, refundedAt: null });
+    });
   });
 });
 

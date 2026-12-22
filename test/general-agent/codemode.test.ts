@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startFakeHttpMcp, type FakeHttpServer } from "../../apps/worker/src/agents/general-agent/mcp/testing/fake-http-server";
-import { createFauxModel, openRoleHarness, startHoldingProxy, text, waitFor, type HoldingProxy, type RoleHarness } from "./harness";
+import { createFauxModel, fakeIssuer, openRoleHarness, startHoldingProxy, text, waitFor, type HoldingProxy, type RoleHarness } from "./harness";
 
 /**
  * O codemode no agente com papel do worker, de ponta a ponta (ADR 0054): o `AgentWorker`, o handler do `chat-turn` e um MCP do
  * app de mentira (que anota o cabecalho de cada requisicao) com o provedor roteirizado. A retomada repete o script inteiro: as
  * chamadas de dentro tem de levar as mesmas chaves `<runId>:<toolCallId>:<n>` nas duas tentativas.
  */
-const SECRET = "r".repeat(40);
 const SCRIPT = `
 const [a, b] = await Promise.all([tools.read_item({ name: "a" }), tools.read_item({ name: "b" })]);
 return { first: a, second: b };`;
@@ -41,7 +40,7 @@ describe("a retomada de um script do codemode", () => {
   it("o worker some no meio do script, o que assume repete o script: as chamadas repetidas levam as mesmas chaves e o resultado e o mesmo", async () => {
     const model = await createFauxModel();
     const { faux, ai } = model;
-    const options = harness.options(model, { yes: { web: 0.99 }, environment: { appMcpUrl: proxy.url, runToken: { secret: SECRET } } });
+    const options = harness.options(model, { yes: { web: 0.99 }, environment: { authMcpUrl: proxy.url, runTokenIssuer: fakeIssuer() } });
     faux.setResponses([ai.fauxAssistantMessage([ai.fauxToolCall("codemode", { code: SCRIPT }, { id: "call-7" })], { stopReason: "toolUse" })]);
     const id = await harness.enqueue({ userId: "u1" });
 

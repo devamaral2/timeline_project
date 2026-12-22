@@ -1,8 +1,8 @@
 # Deploy na VPS: k3s, Traefik e Cloudflare, desde a preparação inicial
 
-> **Atualização (ADR 0024 e 0025):** a API e o auth não usam mais PostgreSQL; cada um guarda tudo num arquivo SQLite
-> no volume do próprio pod. As seções que criam o PostgreSQL, os papéis `auth_owner`/`auth_runtime` e os Secrets com
-> URLs de banco só valem para uma instalação anterior, até o PostgreSQL ser desligado.
+> **Atualização (ADR 0024, 0025 e #461):** a API e o auth não usam PostgreSQL; cada um guarda tudo num arquivo SQLite no
+> volume do próprio pod, e este roteiro não sobe banco nenhum. Nenhum pod lê o 1Password: cada serviço recebe o próprio Secret,
+> enviado do computador do dono por `pnpm secrets:push` ([ADR 0059](../adr/0059-um-secret-por-servico-enviado-do-computador-do-dono.md)).
 
 Este roteiro parte **somente** do que você informou ter feito: inspeção da VPS,
 usuário com sudo e SSH por chave exclusivo, UFW, swap, fail2ban, atualizações
@@ -17,21 +17,20 @@ significa abrir uma porta pública para cada aplicação.
 
 ```text
 Navegador → HTTPS :443 Cloudflare → túnel cifrado → Traefik :80 interno
-                                                       ├─ web :3000 → API → Postgres
+                                                       ├─ web :3000 → API → SQLite no volume
                                                        ├─ API :3001
                                                        ├─ auth :3002
                                                        └─ Grafana :80
 ```
 
-SSH continua pela porta 22, como você já configurou. PostgreSQL :5432 fica
-interno: é protocolo de banco, não página HTTP. A fila de jobs de IA fica no `agents.db`
+SSH continua pela porta 22, como você já configurou. A fila de jobs de IA fica no `agents.db`
 (um arquivo SQLite no volume da API), sem serviço próprio. Não publicaremos a administração
 do Kubernetes, o dashboard do Traefik ou o Prometheus.
 
 Escolhemos imagens construídas na própria VPS e importadas no k3s. Isso dispensa
 registry e credenciais GHCR neste primeiro nó. O Docker constrói as imagens;
-o containerd que acompanha o k3s executa os apps. Não são dois servidores
-PostgreSQL. As migrations também executarão em containers.
+o containerd que acompanha o k3s executa os apps. As migrations também
+executarão em containers.
 
 **Limite do resultado:** uma VPS só não tem alta disponibilidade. Reiniciar a VPS
 interrompe todos os serviços. O mobile é um app instalado no celular, não um
@@ -40,8 +39,8 @@ servidor a subir no k3s; este roteiro publica a API que ele poderá consumir.
 > **Revisão necessária antes do deploy:** as migrations do auth agora chegam à
 > versão 6. A `0004_email_otp_mfa.sql` é histórica; a `0009` remove as tabelas
 > MFA inativas. Faça backup e valide as migrations e a readiness no ambiente
-> de destino antes de seguir. A chave `AUTH_INTERNAL_SERVICE_KEY` deve ser a
-> mesma em API e auth e permanecer privada à rede interna.
+> de destino antes de seguir. A API só é alcançada pelo auth
+> (regra de rede `api-from-auth-only`); não há chave combinada entre eles.
 
 ## Como executar este documento
 
@@ -168,7 +167,6 @@ chmod 700 /opt/braid/private /opt/braid/backups
 chmod 755 /opt/braid/bin
 
 read -rp "Domínio comprado, sem https://: " DOMAIN
-read -rp "ID do Environment de produção no 1Password: " OP_ENVIRONMENT_ID
 read -rp "Interface pública [eth0]: " PUB_IFACE
 PUB_IFACE=${PUB_IFACE:-eth0}
 read -rp "IP público IPv4 [179.199.138.185]: " PUBLIC_IP
@@ -178,9 +176,8 @@ PUBLIC_IP=${PUBLIC_IP:-179.199.138.185}
 ip link show "$PUB_IFACE"
 ip -4 addr show "$PUB_IFACE" | grep -F "$PUBLIC_IP"
 
-[[ -n "$OP_ENVIRONMENT_ID" ]] || { echo "Environment do 1Password obrigatório"; exit 1; }
-printf 'export DOMAIN=%q\nexport OP_ENVIRONMENT_ID=%q\nexport PUB_IFACE=%q\nexport PUBLIC_IP=%q\nexport KUBECONFIG=%q\n' \
-  "$DOMAIN" "$OP_ENVIRONMENT_ID" "$PUB_IFACE" "$PUBLIC_IP" /etc/rancher/k3s/k3s.yaml \
+printf 'export DOMAIN=%q\nexport PUB_IFACE=%q\nexport PUBLIC_IP=%q\nexport KUBECONFIG=%q\n' \
+  "$DOMAIN" "$PUB_IFACE" "$PUBLIC_IP" /etc/rancher/k3s/k3s.yaml \
   > /opt/braid/env.sh
 source /opt/braid/env.sh
 printf 'Web: https://timeline.%s\n' "$DOMAIN"
@@ -190,10 +187,6 @@ Confira se o IP foi encontrado na interface e se o endereço web está correto.
 `curl` consulta URLs e baixa instaladores; `git` baixa o repositório; `openssl`
 gera senhas; `dnsutils` fornece `dig` para conferir DNS. `jq` extrai campos de
 JSON: usaremos isso quando for necessário inspecionar a configuração.
-
-**Não instalamos `postgresql-client`.** As migrations Node usam o driver do
-banco, e o `psql` já está na imagem PostgreSQL para aplicar permissões.
-A afirmação anterior de que Drizzle dependeria de `psql` não se aplica aqui.
 
 Sempre que abrir outra sessão SSH para continuar:
 
@@ -482,7 +475,7 @@ sudo visudo -cf /etc/sudoers.d/braid-github-deploy
 O código e as migrations desta versão devem informar **6 versus 6**.
 Não avance ao passo 8 se os números divergirem. Números iguais são uma
 condição necessária, não prova suficiente: a correção precisa alinhar também os
-campos e fluxos e validar a integração com Postgres.
+campos e fluxos e validar a integração.
 Não edite uma migration já aplicada nem suprima arquivos para passar na checagem.
 
 ## 8. Configurar autenticação e credenciais externas
@@ -491,29 +484,31 @@ O web e a API usam o serviço `apps/auth`. O login do web usa sessão em
 cookies httpOnly; a API consulta `GET /auth/me` no serviço de autenticação.
 O Firebase do mobile não participa deste deploy web/API.
 
-Configure o Environment de produção conforme [o runbook de
-1Password](./onepassword.md). API e Auth recebem somente as credenciais do
-loader no Secret `onepassword-loader`; os valores da aplicação são resolvidos
-por scope dentro do Environment e não são gravados em imagens.
+Nenhum pod lê o 1Password, e nenhuma imagem leva o carregador dele. Cada serviço recebe o próprio Secret, que **você** envia do
+seu computador depois que os manifests estiverem aplicados (passo 13), como diz o [runbook de 1Password](./onepassword.md):
 
-No Environment de produção ficam só os segredos:
+| Serviço | Secret | Environment (1Password) | Variáveis |
+| --- | --- | --- | --- |
+| auth | `auth-secrets` | `auth_prod` | `AUTH_KEY_ENCRYPTION_KEY` |
+| worker (container do pod da API) | `worker-secrets` e o ConfigMap `api-config` | `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` |
+| API, web, MCP | nenhum | — | — |
 
-```dotenv
-AUTH_KEY_ENCRYPTION_KEY=...
-AUTH_INTERNAL_SERVICE_KEY=...
-```
+Os Environments e o primeiro envio estão no [roteiro do dono](./troca-segredos-por-servico.md). `AUTH_KEY_ENCRYPTION_KEY` de uma
+instalação nova nasce no seu computador (`openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`) e vai direto para o
+aplicativo do 1Password: não passa por arquivo nem por argumento de comando.
 
 Endereços, portas, `NODE_ENV` e limites de senha vêm dos manifests versionados
 (`ops/production/apps.template.yaml`), o endereço público do web sai do `DOMAIN`
 da instalação (`https://web.DOMAIN`) e o emissor e o público do token são
 constantes do auth.
 
-Se a aplicação usar IA, configure também o par de chaves do vault (`VAULT_PUBLIC_KEY` e `VAULT_PRIVATE_KEY`: cada pessoa
-usa o modelo e a chave dela) e as chaves de IA do app (a do roteador, por exemplo; a lista completa está em
-[worker.md](./worker.md) e os pré-requisitos de produção em [agent-runs.md](./agent-runs.md)). Sem elas,
-os recursos de IA ficam indisponíveis, mas o serviço de autenticação não depende delas.
+Se a aplicação usar IA, configure também o par de chaves do vault (`VAULT_PUBLIC_KEY` nos manifests e `VAULT_PRIVATE_KEY` no
+`worker_prod`: cada pessoa usa o modelo e a chave dela) e o modelo do app (`FREE_MODEL_API_KEY`, `FREE_MODEL`,
+`FREE_REQUEST_LIMIT`; a lista completa está em [worker.md](./worker.md) e os pré-requisitos de produção em
+[agent-runs.md](./agent-runs.md)). Sem elas, os recursos de IA ficam indisponíveis, mas o serviço de autenticação não depende
+delas.
 
-## 9. Criar namespaces e Secrets
+## 9. Criar namespaces e as senhas que ficam no servidor
 
 Namespace agrupa recursos. Secret guarda credenciais para que não precisem
 ficar dentro de imagens ou manifests de aplicação.
@@ -527,32 +522,10 @@ kubectl create namespace edge
 
 test ! -e /opt/braid/private/generated.env || { echo "Senhas já existem; não regenere"; exit 1; }
 umask 077
-PG_ADMIN_PASSWORD=$(openssl rand -hex 24)
-PG_APP_PASSWORD=$(openssl rand -hex 24)
-AUTH_OWNER_PASSWORD=$(openssl rand -hex 24)
-AUTH_RUNTIME_PASSWORD=$(openssl rand -hex 24)
 GRAFANA_PASSWORD=$(openssl rand -hex 24)
-AUTH_KEY_ENCRYPTION_KEY=$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')
-AUTH_INTERNAL_SERVICE_KEY=$(openssl rand -hex 32)
 
-printf '%s\n' \
-  "PG_ADMIN_PASSWORD=$PG_ADMIN_PASSWORD" \
-  "PG_APP_PASSWORD=$PG_APP_PASSWORD" \
-  "AUTH_OWNER_PASSWORD=$AUTH_OWNER_PASSWORD" \
-  "AUTH_RUNTIME_PASSWORD=$AUTH_RUNTIME_PASSWORD" \
-  "GRAFANA_PASSWORD=$GRAFANA_PASSWORD" \
-  "AUTH_KEY_ENCRYPTION_KEY=$AUTH_KEY_ENCRYPTION_KEY" \
-  "AUTH_INTERNAL_SERVICE_KEY=$AUTH_INTERNAL_SERVICE_KEY" \
-  > /opt/braid/private/generated.env
+printf '%s\n' "GRAFANA_PASSWORD=$GRAFANA_PASSWORD" > /opt/braid/private/generated.env
 chmod 600 /opt/braid/private/generated.env
-
-read -rsp "Token da Service Account de produção no 1Password: " OP_TOKEN; echo
-printf '%s' "$OP_TOKEN" > /opt/braid/private/onepassword-token
-unset OP_TOKEN
-chmod 600 /opt/braid/private/onepassword-token
-kubectl -n braid create secret generic onepassword-loader \
-  --from-file=OP_SERVICE_ACCOUNT_TOKEN=/opt/braid/private/onepassword-token \
-  --from-literal=OP_ENVIRONMENT_ID="$OP_ENVIRONMENT_ID"
 
 read -rsp "Passphrase do backup cifrado: " BACKUP_PASSPHRASE; echo
 printf '%s' "$BACKUP_PASSPHRASE" > /opt/braid/private/backup-passphrase
@@ -560,34 +533,13 @@ unset BACKUP_PASSPHRASE
 chmod 600 /opt/braid/private/backup-passphrase
 ```
 
-Abra `nano /opt/braid/private/generated.env`, copie os valores para seu
-gerenciador de senhas e saia sem alterar. **Não gere outras senhas se a conexão
+Abra `nano /opt/braid/private/generated.env`, copie o valor para seu
+gerenciador de senhas e saia sem alterar. **Não gere outra senha se a conexão
 cair.** Para retomar, carregue o arquivo:
-
-No Environment `timeline-production`, monte as URLs usando as credenciais
-geradas e o Service interno do PostgreSQL:
-
-```dotenv
-DATABASE_URL=postgres://braid:<PG_APP_PASSWORD>@postgres.braid.svc.cluster.local:5432/braid
-AUTH_DATABASE_URL=postgres://auth_runtime:<AUTH_RUNTIME_PASSWORD>@postgres.braid.svc.cluster.local:5432/braid_auth
-```
-
-Inclua também `AUTH_KEY_ENCRYPTION_KEY`, `AUTH_INTERNAL_SERVICE_KEY`, os URLs
-internos/externos do passo 8 e `NODE_ENV=production`. O `PG_ADMIN_PASSWORD`,
-`AUTH_OWNER_PASSWORD` e a senha do Grafana continuam nos Secrets
-locais correspondentes; não os reutilize como senha de login.
 
 ```bash
 source /opt/braid/env.sh
 source /opt/braid/private/generated.env
-
-kubectl -n braid create secret generic postgres-env \
-  --from-literal=POSTGRES_USER=postgres \
-  --from-literal=POSTGRES_PASSWORD="$PG_ADMIN_PASSWORD" \
-  --from-literal=POSTGRES_DB=postgres \
-  --from-literal=PG_APP_PASSWORD="$PG_APP_PASSWORD" \
-  --from-literal=AUTH_OWNER_PASSWORD="$AUTH_OWNER_PASSWORD" \
-  --from-literal=AUTH_RUNTIME_PASSWORD="$AUTH_RUNTIME_PASSWORD"
 
 kubectl -n observability create secret generic grafana-admin \
   --from-literal=admin-user=admin \
@@ -596,118 +548,19 @@ kubectl -n braid get secrets
 kubectl -n observability get secrets
 ```
 
-A chave PEM é extraída pelo `jq` com quebras de linha reais. Isso evita copiar
-aspas de um `.env` para dentro da chave. A API aceita esse formato.
-
-Se optou por IA, adicione as chaves de IA (veja o passo 8) ao Environment de produção no
-1Password (contratos `api-runtime` e `worker-runtime`, [runbook do 1Password](./onepassword.md)). Não use mais um patch de
-Secret Kubernetes: o loader da API e o do worker resolvem essas variáveis no boot.
+Os Secrets `auth-secrets` e `worker-secrets` ainda não existem, de propósito: o `pnpm secrets:push` os cria no passo 13.
 
 Não copie `private/` para o Git. Base64 em um Secret não é proteção por si só.
-O backup não leva `private/`: a cópia externa das senhas é a que você acabou de
+O backup não leva `private/`: a cópia externa da senha é a que você acabou de
 guardar no gerenciador de senhas.
 
-## 10. Subir PostgreSQL com disco persistente
+## 10. Banco de dados: nada a subir
 
-Um **StatefulSet** mantém identidade estável para o banco. Um **PVC** reserva
-disco que sobrevive à troca do pod. Esse disco continua na VPS: não é backup.
-
-Teremos um administrador `postgres`, um usuário `braid` para a API,
-um `auth_owner` para migrations e `auth_runtime` para uso diário do auth.
-A API não receberá a senha do superusuário.
-
-**Servidor / Bash:**
-
-```bash
-cat > /opt/braid/k8s/postgres.yaml <<'EOF'
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: postgres-init
-  namespace: braid
-data:
-  10-databases.sh: |
-    #!/bin/sh
-    set -eu
-    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<SQL
-      CREATE ROLE braid LOGIN PASSWORD '$PG_APP_PASSWORD';
-      CREATE DATABASE braid OWNER braid;
-      CREATE ROLE auth_owner LOGIN PASSWORD '$AUTH_OWNER_PASSWORD';
-      CREATE ROLE auth_runtime LOGIN PASSWORD '$AUTH_RUNTIME_PASSWORD';
-      CREATE DATABASE braid_auth OWNER auth_owner;
-    SQL
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: postgres
-  namespace: braid
-spec:
-  type: ClusterIP
-  selector: {app: postgres}
-  ports:
-    - {name: postgres, port: 5432, targetPort: 5432}
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: postgres
-  namespace: braid
-spec:
-  serviceName: postgres
-  replicas: 1
-  selector:
-    matchLabels: {app: postgres}
-  template:
-    metadata:
-      labels: {app: postgres}
-    spec:
-      containers:
-        - name: postgres
-          image: postgres:17-alpine
-          envFrom:
-            - secretRef: {name: postgres-env}
-          env:
-            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
-          ports:
-            - {containerPort: 5432}
-          volumeMounts:
-            - {name: data, mountPath: /var/lib/postgresql/data}
-            - {name: init, mountPath: /docker-entrypoint-initdb.d}
-          readinessProbe:
-            exec:
-              command: [sh, -c, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
-            initialDelaySeconds: 10
-            periodSeconds: 5
-          resources:
-            requests: {cpu: 100m, memory: 256Mi}
-            limits: {cpu: "1", memory: 1Gi}
-      volumes:
-        - name: init
-          configMap:
-            name: postgres-init
-            defaultMode: 493
-  volumeClaimTemplates:
-    - metadata: {name: data}
-      spec:
-        accessModes: [ReadWriteOnce]
-        storageClassName: local-path
-        resources:
-          requests: {storage: 20Gi}
-EOF
-kubectl apply -f /opt/braid/k8s/postgres.yaml
-kubectl -n braid rollout status statefulset/postgres --timeout=300s
-kubectl -n braid get pvc
-kubectl -n braid exec postgres-0 -- psql -U postgres -c '\l'
-```
-
-Esperado: PVC `Bound`, pod pronto e bancos `braid` e `braid_auth`
-na listagem. O `psql` acima executa **dentro do pod**, pelo `kubectl exec`.
-
-O script inicial só executa com disco vazio. Alterar o Secret depois não troca
-a senha de usuários existentes. Se a inicialização falhar, leia
-`kubectl -n braid logs postgres-0`. Não apague o PVC para tentar corrigir:
-isso pode apagar o banco.
+A API e o auth guardam tudo em arquivos SQLite nos volumes dos próprios pods ([ADR 0024](../adr/0024-api-em-sqlite-sem-orm.md) e
+[ADR 0025](../adr/0025-auth-em-sqlite.md)). Não há PostgreSQL, StatefulSet, PVC nem senha de banco a criar, e o `deploy-release.sh`
+e o `backup.sh` não os conhecem mais (#461). Se esta VPS veio de uma instalação anterior e ainda tem o `postgres` (StatefulSet,
+Service, volume) ou o Secret `postgres-env`, são restos: remova-os quando conferir que nada os usa (passo do dono em
+[1Password](./onepassword.md#tirar-o-que-sobrou-do-caminho-antigo-passos-do-dono)).
 
 ## 11. Fila de jobs de IA: nada a subir
 
@@ -756,9 +609,9 @@ Não há passo de migração aqui: a API e o auth guardam tudo em arquivos SQLit
 nos volumes dos próprios pods e aplicam as migrations pendentes ao subir, depois
 de copiar o arquivo ([ADR 0024](../adr/0024-api-em-sqlite-sem-orm.md) e
 [ADR 0025](../adr/0025-auth-em-sqlite.md)). Os bancos `braid` e `braid_auth` do
-PostgreSQL, se existirem de uma instalação anterior, não são mais lidos; o
-primeiro deploy copia os dados de acesso do `braid_auth` uma vez
-([runbook do banco do auth](./auth-database.md)).
+PostgreSQL, se existirem de uma instalação anterior, não são mais lidos e o
+deploy não copia nada deles. A cópia pontual dos dados de acesso, se ainda for
+preciso, é um comando do dono ([runbook do banco do auth](./auth-database.md)).
 
 Importe as imagens finais no runtime do k3s:
 
@@ -787,10 +640,24 @@ source /opt/braid/release.env
 source /opt/braid/env.sh
 sed -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" /opt/braid/k8s/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
+kubectl -n braid get pods
+```
+
+Os pods do auth e da API **esperam o Secret deles**: sem `auth-secrets` e `worker-secrets` ficam em
+`CreateContainerConfigError: secret "…" not found`, e o `web` e o MCP, que não têm Secret, sobem. Do seu computador, envie
+os dois (primeiro o auth) e espere ([detalhes e o que fazer se o envio disser `não ficou pronto`](./onepassword.md#um-secret-por-serviço-pnpm-secretspush)):
+
+```bash
+pnpm secrets:push auth
+pnpm secrets:push worker
+```
+
+**Servidor / Bash:**
+
+```bash
 for app in api auth web; do
   kubectl -n braid rollout status "deployment/$app" --timeout=300s || exit 1
 done
-kubectl -n braid get pods
 ```
 
 Esperado: os três Deployments prontos. A API ainda não tem health HTTP próprio;
@@ -942,7 +809,7 @@ Depois da primeira instalação, os três Ingress são reaplicados a cada deploy
 partir de `ops/production/ingress.template.yaml` (o deploy troca o domínio), para
 que uma cópia manual em `/opt/braid/k8s` não deixe um host apontando para outro
 serviço. O host da API aponta para o **auth** de propósito, e a NetworkPolicy
-`api-from-auth-and-mcp-only` impede qualquer outro pod, inclusive o Traefik, de
+`api-from-auth-only` impede qualquer outro pod, inclusive o Traefik, de
 abrir conexão com a API. O deploy prova as duas coisas e falha se alguma não valer.
 
 Teste o roteamento **antes** de envolver a Cloudflare:
@@ -1199,7 +1066,7 @@ uma única vez. O comando só funciona enquanto ainda não existe administrador.
 read -rp "Nome do administrador: " ADMIN_NAME
 read -rp "E-mail do administrador: " ADMIN_EMAIL
 kubectl -n braid exec deployment/auth -- \
-  node scripts/onepassword/exec.mjs node apps/auth/dist/cli/bootstrap-admin.cli.js \
+  node apps/auth/dist/cli/bootstrap-admin.cli.js \
   --email "$ADMIN_EMAIL" --name "$ADMIN_NAME"
 unset ADMIN_NAME ADMIN_EMAIL
 ```
@@ -1216,7 +1083,7 @@ Não passe a senha como argumento nem a coloque em um Secret do GitHub.
 read -rp "E-mail do administrador ativo: " ADMIN_EMAIL
 read -rsp "Nova senha: " ADMIN_PASSWORD; echo
 printf '%s\n' "$ADMIN_PASSWORD" | kubectl -n braid exec -i deployment/auth -- \
-  node scripts/onepassword/exec.mjs node apps/auth/dist/cli/update-password.cli.js \
+  node apps/auth/dist/cli/update-password.cli.js \
   --email "$ADMIN_EMAIL"
 unset ADMIN_EMAIL ADMIN_PASSWORD
 ```
@@ -1232,7 +1099,7 @@ O deploy do GitHub Actions executa este mesmo backup antes de cada release. A
 cópia para fora da VPS e a rotina diária continuam manuais; não há alerta
 configurado.
 
-O pacote leva os bancos (e os dumps do PostgreSQL antigo, enquanto ele existir), a pasta das skills e dos agentes (`agent-files.tar`), os manifests e a configuração. **Não
+O pacote leva os bancos, a pasta das skills e dos agentes (`agent-files.tar`), os manifests e a configuração. **Não
 leva segredo nenhum**: nem Secret do cluster, nem a pasta `/opt/braid/private`. Quem restaura os repõe
 ([restaurar um backup](./restaurar-backup.md)).
 A cópia cifrada precisa sair da VPS para sobreviver à perda do servidor.
@@ -1289,7 +1156,7 @@ Esperado: `api.sqlite`, `agents.sqlite` e `auth.sqlite` com `ok` e a contagem de
 confere o `.sha256`, abre o pacote numa pasta temporária, confere os bancos com a imagem da API no ar e apaga tudo; o
 cluster e os bancos reais não são tocados.
 
-Os dumps do PostgreSQL antigo, se o pacote os tiver, não entram nesse ensaio. A recuperação de um servidor perdido, do
+A recuperação de um servidor perdido, do
 cluster vazio ao app no ar, está em [restaurar um backup](./restaurar-backup.md).
 
 Este backup não inclui os volumes de Prometheus/Grafana.
@@ -1390,8 +1257,8 @@ done
 
 O template vem do checkout (`/opt/braid/src`), como no `deploy-release.sh`, e não da cópia
 instalada em `/opt/braid/k8s/apps.template.yaml`: essa cópia não se atualiza sozinha e pode
-ser de antes do `securityContext` dos containers e da retirada do Secret `onepassword-loader`
-do web.
+ser de antes do `securityContext` dos containers e da retirada do carregador do 1Password
+dos pods (#461).
 
 Repita o teste de login/criação/recarregamento do passo 19. Não execute
 `kubectl apply -f /opt/braid/k8s/` indiscriminadamente: a pasta também contém
@@ -1426,12 +1293,12 @@ worker juntos, sob um supervisor, e não tem o passo de migrations que o pod nov
 
 **Voltar com `braid-deploy` para um commit anterior à NetworkPolicy da API:** aquele checkout aponta o host da API
 direto para ela, e a política, que o `apply` não apaga, bloqueia o Traefik; o deploy falha no teste final. Apague-a
-antes: `kubectl -n braid delete networkpolicy api-from-auth-and-mcp-only`. A volta só da imagem, acima, não precisa disso.
+antes: `kubectl -n braid delete networkpolicy api-from-auth-only`. A volta só da imagem, acima, não precisa disso.
 
 O rollback troca só a imagem dos Deployments que já estão no cluster. Ele não renderiza
 template nenhum, nem o do checkout nem a cópia instalada em `/opt/braid/k8s/`: os dois podem
-estar numa versão anterior ao `securityContext` dos containers e à retirada do Secret
-`onepassword-loader` do web (o checkout muda de commit a cada `braid-deploy`, mesmo quando o
+estar numa versão anterior ao `securityContext` dos containers e à retirada do carregador
+do 1Password dos pods (#461) (o checkout muda de commit a cada `braid-deploy`, mesmo quando o
 deploy para antes do `apply`). Assim o que vale é a política que já está em uso.
 
 Confira antes de registrar a release, e pare se algum resultado for diferente:
@@ -1524,19 +1391,24 @@ as imagens, normalmente usando registry.
 
 Troca só de credencial: atualize o Secret e execute
 `kubectl -n braid rollout restart deployment/NOME` no app afetado.
-Senha do PostgreSQL já inicializada exige também alterar a credencial
-no próprio serviço; editar apenas Secret não basta.
+Para os Secrets da aplicação, não edite o objeto à mão: troque o valor no 1Password e rode `pnpm secrets:push <serviço>`.
 Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
 
 ### Primeira publicação com a identidade do worker (#469, ADR 0069)
 
-Tudo vai na mesma versão do deploy, sem versão intermediária (decisão do dono na #431). **A identidade do worker em si não
-pede valor novo no 1Password**: a credencial do worker é criada pelo próprio Kubernetes a partir da ServiceAccount
-`braid-worker`, e a do auth é só para ler o JWKS público do cluster. **A release como um todo pede dois:** os computadores das
-pessoas exigem `AGENT_BOX_MASTER_SECRET` e `BOX_CONTROLLER_TOKEN`, de 32 caracteres ou mais, no Environment de produção antes
-de publicar (e o mestre precisa ser diferente do `AGENT_RUN_TOKEN_SECRET`); a lista e a conferência estão em
-[Antes de publicar](./troca-segredos-por-servico.md#antes-de-publicar). Os demais segredos antigos
-(`AGENT_RUN_TOKEN_SECRET`, etc.) ficam onde estão até o #470.
+Tudo vai na mesma versão do deploy, sem versão intermediária (decisão do dono na #431). Esta versão traz os dois caminhos: o novo
+(o que o auth assina) e o antigo (os segredos combinados). **A identidade do worker em si não pede valor novo no 1Password**: a
+credencial do worker é criada pelo próprio Kubernetes a partir da ServiceAccount `braid-worker`, e a do auth é só para ler o JWKS
+público do cluster. **A release como um todo pede dois:** os computadores das pessoas exigem `AGENT_BOX_MASTER_SECRET` e
+`BOX_CONTROLLER_TOKEN`, de 32 caracteres ou mais, no Environment de produção antes de publicar (e o mestre precisa ser diferente
+do `AGENT_RUN_TOKEN_SECRET`); a lista e a conferência estão em
+[Antes de publicar](./troca-segredos-por-servico.md#antes-de-publicar). Os demais segredos antigos (`AGENT_RUN_TOKEN_SECRET`, etc.)
+ficam onde estão até a versão que os remove (#470, ADR 0070, seção "Saem os segredos antigos" abaixo).
+
+> **Decisão a conferir com o dono.** A decisão registrada na #431 (comentário 4) pede uma versão só, com a #470 junto desta. A
+> ticket #470 (critério da publicação) pede duas: esta primeiro e conferida, e a que remove o caminho antigo depois.
+> Seguiu-se a ticket (ADR 0070), porque a versão intermediária permite voltar da segunda versão sem repor segredo. Se o dono
+> preferir uma só, os segredos antigos saem na mesma troca.
 
 **Esta release não volta com `rollout undo` nem com `braid-deploy <sha anterior>`.** Ela migra `app.db`, `agents.db` e o
 `auth.sqlite`, e a imagem anterior recusa um banco que uma release mais nova migrou. Voltar é restaurar os três bancos
@@ -1590,6 +1462,94 @@ o "Voltar atrás" do [passo 2.1 da troca de segredos](./troca-segredos-por-servi
 O Service `auth-internal` e a NetworkPolicy extra podem ficar no cluster: a imagem anterior do auth não escuta essa porta.
 Depois de confirmar o worker pronto (`kubectl -n braid logs deploy/api -c worker --tail=20`), registre a release anterior
 como nos comandos acima desta seção.
+
+### Saem os segredos antigos (#470, ADR 0070)
+
+Esta é a **segunda** versão: a que remove o caminho antigo. Ela só vai ao ar depois da versão com os dois caminhos (a seção
+acima, #419 e #469), publicada e conferida. Não junte as duas: a versão intermediária é o que permite voltar atrás, porque a volta
+para a release anterior depende dos segredos antigos, que só saem desta.
+
+**Antes de publicar (a versão com os dois caminhos já no ar):**
+
+1. Os cinco passos da seção acima passaram, e uma execução do agente geral com papel `coder` usou o token do auth para o MCP do app
+   e para o computador (nada do caminho antigo).
+2. O controlador já confere o pedido assinado: `kubectl -n braid get deploy box-controller -o jsonpath='{.spec.template.spec.containers[0].env[*].name}'`
+   lista `BOX_CONTROLLER_AUTH_JWKS_URL` e `AGENT_BOX_AUTH_JWKS_URL`. Sem a primeira, o controlador antigo recusaria o pedido do auth novo.
+3. Um computador ligado já tem o JWKS do auth no pod: `kubectl -n braid-boxes get deploy -o jsonpath='{.items[0].spec.template.spec.containers[0].env[*].name}'`
+   lista `AGENT_BOX_AUTH_JWKS_URL`. Sem ele o box antigo só aceitaria o token antigo.
+4. Anote as revisões para a volta: `kubectl -n braid rollout history deployment/api` (e `auth`, `mcp`, `box-controller`).
+
+**Ordem dos serviços**, para nenhum pedido ser recusado entre um reinício e outro. O `deploy-release.sh` já a segue:
+
+1. **API e worker primeiro.** A API antiga exige a chave `x-auth-gateway-key`; o auth novo não a manda mais. A API nova ignora a
+   chave e serve o auth antigo e o novo. Por isso o script segura o auth (`rollout pause`) antes do `apply`, espera a API assentar e só
+   então o solta (`rollout resume`). Se a API não assentar, o script solta o auth e falha.
+2. **Depois o auth.** Já sem a chave. Um pedido sem identidade recebe 401 da API, e o Auth apaga qualquer `x-auth-*` que o cliente mandar.
+3. **O MCP junto com a regra de rede.** `mcp-from-auth-only` e `api-from-auth-only` entram no `apply`; o MCP antigo, que chamava a API
+   direto, deixa de alcançá-la na hora. A janela é só a das ferramentas do app, até o MCP novo (que só fala com o auth) assentar.
+4. **O controlador e os computadores por último.** O controlador novo só aceita o pedido assinado. O Secret de cada box perde o
+   segredo e o pod deixa de levar a anotação `braid.dev/secret-version`: **todo computador ligado reinicia uma vez** (os volumes ficam).
+   Quem estava no meio de uma execução perde a execução em curso; escolha um horário calmo.
+
+**Conferir depois** (o script já prova os três primeiros, de dentro dos pods):
+
+- O auth alcança a API e o web e o MCP não: a verificação `expect_api_port auth ABERTA`, `web FECHADA` e `mcp FECHADA`.
+- O `/mcp` do host da API responde 401 sem credencial, e `/internal/run-tokens` responde 404 nos dois hosts públicos.
+- `Worker: o auth emitiu o token da execucao com a credencial de servico.`
+- `kubectl -n braid get networkpolicy` não lista mais as políticas antigas (`api-from-auth-and-mcp-only`,
+  `mcp-from-api-and-auth-only`, `mcp-from-api-only`, `mcp-from-hermes-only`); o script as apaga.
+- Uma execução `coder` e a tela de um computador funcionam. Com o token antigo de um box (`v1.…`) a resposta é 401.
+- Nenhum segredo antigo voltou: `kubectl -n braid-boxes get secret` não traz `AGENT_BOX_TOKEN_SECRET` nem `AGENT_BOX_MASTER_SECRET` nos
+  Secrets dos boxes depois de o controlador reconciliar (o auth reabre todos os pedidos quando sobe); confira só os nomes das
+  chaves, nunca os valores.
+
+**Voltar à release anterior** (`rollout undo` de `auth`, `api`, `mcp` e `box-controller`, nessa ordem) **só funciona enquanto os
+segredos antigos existirem** no 1Password e nos Secrets: `AUTH_INTERNAL_SERVICE_KEY`, `MCP_TOKEN`, `AGENT_RUN_TOKEN_SECRET`,
+`AGENT_BOX_MASTER_SECRET` e `BOX_CONTROLLER_TOKEN`. Esta release não os usa e o manifesto dela não os monta; eles só ficam guardados,
+e é só nesta versão que o dono pode apagá-los. Volte o **auth antes da API**: o auth antigo manda a chave que a API antiga exige, e a
+API nova a ignora; o contrário (a API antiga com o auth novo) recusa todo pedido com 401. Como o manifesto desta release mudou o
+Secret e o pod de cada box, a volta também reinicia os computadores ligados.
+
+**O que o dono apaga no 1Password no fim**, só depois de a release nova estar estável (pelo menos um dia sem precisar voltar atrás):
+
+- `AUTH_INTERNAL_SERVICE_KEY`, `MCP_TOKEN` (e `MCP_URL`), `AGENT_RUN_TOKEN_SECRET` (e `AGENT_RUN_TOKEN_TTL_MS`),
+  `AGENT_BOX_MASTER_SECRET`, `BOX_CONTROLLER_TOKEN` e `BRAID_MCP_TOKEN` (e `BRAID_MCP_URL`), de todos os Environments em que
+  existirem (o de produção e os de desenvolvimento).
+- As entradas dos escopos `mcp-runtime` e `box-controller-runtime`, que deixaram de existir, e o Secret `AGENT_BOX_MASTER_SECRET`
+  que o controlador tenha gravado antes.
+- **Não apague** `MCP_OWNER_USER_ID`: é o dono da máquina para o `claude_code`, o modo modelo e o computador local (pendente do dono, #431).
+
+### Saem as chaves de provedor e de serviço do ambiente (#487, ADR 0067)
+
+Esta versão tira da instalação toda chave de provedor de modelo e de serviço externo. A API e o worker não leem mais nenhuma delas
+(e o carregador não as pede mais ao 1Password): o modelo de cada chamada sai da escolha da conversa, do **modelo padrão** da pessoa
+ou do uso grátis, e a chave, do Vault da própria pessoa. Os MCPs externos usam a chave da pessoa, e o endereço do ai-memory fica
+versionado em `apps/worker/config/mcp.json`, sem usuário, senha nem token.
+
+**Antes de publicar (o dono, e cada pessoa que usa o app):**
+
+1. Cada pessoa, **inclusive o dono**, salva as próprias chaves no Vault: em Configurações → Provedores, a do provedor do modelo, e,
+   em Configurações → Vault, as de `exa`, `firecrawl`, `github` e `ai-memory` que quiser usar. O dono **não** cola o valor antigo de
+   `AI_MEMORY_URL` (ele pode trazer credencial): cola só a chave, e o endereço é o do arquivo versionado.
+2. Cada pessoa escolhe o modelo padrão (a primeira chave ligada já o define). Quem não tiver chave nem uso grátis vê, ao falar com o
+   agente, `model_key_missing`, com o texto "Salve a chave em Configurações → Provedores"; nada cai no modelo de outro provedor sozinho.
+3. Confira que o dono ainda tem os valores antigos no 1Password (a volta, abaixo, depende deles). **Não apague nada agora.**
+
+**Depois de publicar, conferir:** uma conversa do dono usa o modelo padrão dele com a chave dele, e uma pessoa sem chave nem uso grátis
+recebe a mensagem acima, em vez de uma resposta. `GET /api/requests/model/options` responde 404 para quem não tem provedor ligado,
+mesmo que o 1Password ainda guarde os valores antigos: nenhum deles chega ao processo.
+
+**Voltar à release anterior** (`rollout undo`, na ordem da seção acima) **só funciona enquanto estes nomes existirem no 1Password**: a
+release anterior os pede ao Environment na subida, e sem eles ela não tem provedor de modelo, Exa, Firecrawl, GitHub nem
+ai-memory (sobe e recusa as execuções). Esta release não os usa e o manifesto dela não os monta; eles só ficam guardados. As chaves
+que as pessoas salvaram no Vault ficam intactas no banco e voltam a valer quando a release nova voltar. Se a release anterior for
+anterior a migrations já aplicadas, restaure os bancos como em [a troca de segredos por serviço](./troca-segredos-por-servico.md).
+
+**O que o dono apaga no 1Password no fim** (só depois de a release estar estável, pelo menos um dia sem precisar voltar atrás, e de
+todos terem salvo as próprias chaves): `AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`, `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`,
+`OPENAI_API_KEY`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`, `FIRECRAWL_API_URL`, `GITHUB_MCP_TOKEN` e `AI_MEMORY_URL`, de todos os
+Environments em que existirem (o de produção e os de desenvolvimento) e do item `env.local` do cofre `lifecomposure`. **Não apague**
+`FREE_MODEL_API_KEY`, `FREE_MODEL` nem `FREE_REQUEST_LIMIT` (o uso grátis, ADR 0068), nem `MCP_OWNER_USER_ID` (pendente do dono, #431).
 
 ### Migration que falha na subida (API ou auth reiniciando)
 

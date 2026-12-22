@@ -23,13 +23,12 @@ export interface WorkerEnv {
    */
   aliveFile?: string;
   /**
-   * O agente geral com papeis roda no worker (ADR 0050, opcao B). As tools de dominio chegam pelo MCP do app (ADR 0053):
-   * `BRAID_MCP_URL` e o token por execucao que o worker assina com `AGENT_RUN_TOKEN_SECRET` (validade `AGENT_RUN_TOKEN_TTL_MS`).
-   * Sem um dos dois o papel segue sem as tools do app e o log diz `capability.unavailable`. O `coder` usa o computador do usuario
-   * da execucao (ADR 0057, ADR 0064): na nuvem o worker o pede ao auth (`AUTH_INTERNAL_URL`, abaixo), que o liga e responde o
-   * endereco; no modo local, `AGENT_LOCAL_BOX_URL` (o box local, sem o caminho), com o token do auth ou o de
-   * `AGENT_BOX_MASTER_SECRET`. Sem nenhum, o `coder` roda como `researcher` (`role.applied`, `no_workspace`). Os MCPs externos usam a
-   * chave que a pessoa salvou no vault e os enderecos de `config/mcp.json`: nada deles vem do ambiente.
+   * O agente geral com papeis roda no worker (ADR 0050, opcao B). As tools de dominio e o computador do `coder` usam o token
+   * por execucao que o auth emite (`AUTH_INTERNAL_URL`, abaixo): o MCP do app pelo auth (`AUTH_SERVICE_URL/mcp`) e o
+   * computador de cada pessoa, que o auth liga e cujo endereco responde. Sem isso o papel segue sem as tools do app e o `coder`
+   * roda como `researcher` (`role.applied`, `no_workspace` ou `box_unavailable`). No modo local (`pnpm dev`), o box do dono fica em
+   * `AGENT_LOCAL_BOX_URL` e usa o mesmo token do auth. Os MCPs externos usam a chave que a pessoa salvou no vault e os enderecos
+   * de `config/mcp.json`: nada deles vem do ambiente.
    */
   /**
    * O modelo barato na nuvem (`FREE_MODEL_API_KEY` e `FREE_MODEL`, spec #432), que confere o conteudo de fora. Sem a chave o worker
@@ -37,7 +36,7 @@ export interface WorkerEnv {
    * tela dessa conferencia (ADR 0062); sem valor vale o padrao do codigo.
    */
   freeModel: { apiKey?: string; model?: string; visionModel?: string };
-  agentRun: { appMcpUrl?: string; boxMasterSecret?: string; localBoxUrl?: string; runTokenSecret?: string; runTokenTtlMs?: number };
+  agentRun: { localBoxUrl?: string };
   /**
    * A porta interna do auth (`AUTH_INTERNAL_URL`, ADR 0061), de onde o `agents/run-token` pede o token por execucao assinado pelo
    * auth. Sem ela (a producao, ate o ticket 8/9) vale o caminho anterior, com o token que o proprio worker assina.
@@ -70,7 +69,7 @@ function text(source: Source, key: string): string | undefined {
   return value === undefined || value === "" ? undefined : value;
 }
 
-/** Uma URL http(s) opcional (`BRAID_MCP_URL`, `AGENT_LOCAL_BOX_URL`); um valor que nao vale derruba a subida. */
+/** Uma URL http(s) opcional (`AGENT_LOCAL_BOX_URL`); um valor que nao vale derruba a subida. */
 function httpUrl(source: Source, name: string): string | undefined {
   const value = text(source, name);
   if (value === undefined) return undefined;
@@ -82,30 +81,10 @@ function httpUrl(source: Source, name: string): string | undefined {
   return value;
 }
 
-/** O MCP do app, o box e o segredo dos tokens por execucao; um valor que nao vale derruba a subida. */
+/** O box local do dono (modo local); um valor que nao vale derruba a subida. */
 function agentRun(source: Source): WorkerEnv["agentRun"] {
-  const appMcpUrl = httpUrl(source, "BRAID_MCP_URL");
   const localBoxUrl = httpUrl(source, "AGENT_LOCAL_BOX_URL");
-  const boxMasterSecret = text(source, "AGENT_BOX_MASTER_SECRET");
-  if (boxMasterSecret !== undefined && boxMasterSecret.length < 32) {
-    throw new Error("AGENT_BOX_MASTER_SECRET precisa ter pelo menos 32 caracteres");
-  }
-  const runTokenSecret = text(source, "AGENT_RUN_TOKEN_SECRET");
-  if (runTokenSecret !== undefined && runTokenSecret.length < 32) {
-    throw new Error("AGENT_RUN_TOKEN_SECRET precisa ter pelo menos 32 caracteres");
-  }
-  // O segredo do box de um usuario nao pode ser o mesmo do MCP do app: um box tomado assinaria token aceito pelo MCP.
-  if (boxMasterSecret !== undefined && boxMasterSecret === runTokenSecret) {
-    throw new Error("AGENT_BOX_MASTER_SECRET precisa ser diferente do AGENT_RUN_TOKEN_SECRET");
-  }
-  const ttl = text(source, "AGENT_RUN_TOKEN_TTL_MS");
-  return {
-    ...(appMcpUrl === undefined ? {} : { appMcpUrl }),
-    ...(boxMasterSecret === undefined ? {} : { boxMasterSecret }),
-    ...(localBoxUrl === undefined ? {} : { localBoxUrl }),
-    ...(runTokenSecret === undefined ? {} : { runTokenSecret }),
-    ...(ttl === undefined ? {} : { runTokenTtlMs: positiveInteger(source, "AGENT_RUN_TOKEN_TTL_MS", 0) }),
-  };
+  return localBoxUrl === undefined ? {} : { localBoxUrl };
 }
 
 function freeModel(source: Source): WorkerEnv["freeModel"] {

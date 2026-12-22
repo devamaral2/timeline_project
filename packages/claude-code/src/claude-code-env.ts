@@ -108,7 +108,7 @@ const ALLOWED_PREFIXES = ["LC_", "XDG_"];
 
 /**
  * O ambiente do `claude` que a API abre: so a lista de permissao acima, tirada do ambiente do processo. Por isso ficam de fora a
- * `ANTHROPIC_API_KEY` do modo modelo (com ela o `claude` cobraria a chave em vez de usar a assinatura), as variaveis de uma
+ * chave de API da Anthropic (com ela o `claude` cobraria a chave em vez de usar a assinatura), as variaveis de uma
  * sessao do Claude Code que tenha aberto a API (`CLAUDECODE`, `CLAUDE_CODE_*`), o `NODE_OPTIONS` do carregador e todo
  * segredo ou configuracao da propria API.
  */

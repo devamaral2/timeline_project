@@ -28,7 +28,6 @@ async function setup(recurrencesToSeed: Recurrence[]) {
   for (const stored of recurrencesToSeed) await repository.save(stored);
   const app = createFastifyInstance();
   registerApiRoutes(app, [deleteRecurrenceRoute(new DeleteRecurrenceUseCase(repository))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return { app, repository };

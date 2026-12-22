@@ -3,7 +3,7 @@ import { getServerEnv } from "../../config/env";
 import type { ClaudeCodeStatus } from "@repo/claude-code";
 import { CatalogModelLists, chatSelectionProblem, claudeCodeSelectionProblem, editSelectionProblem, modelOptions, type PersonProviders, type PublishedProviders } from "./model-catalog";
 
-const env = (keys: Record<string, string>) => getServerEnv({ ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", OPENROUTER_API_KEY: "", ...keys });
+const env = (values: Record<string, string>) => getServerEnv(values);
 
 const ROUTER_MODELS = {
   data: [
@@ -37,7 +37,7 @@ const NOBODY: PersonProviders = { providers: [] };
 describe("as opcoes do modo modelo", () => {
   test("sao os provedores que a pessoa ligou; o padrao e o dela, e nenhuma chave do ambiente conta", async () => {
     const person: PersonProviders = { providers: connected("groq", "openai"), default: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } };
-    const options = await modelOptions(person, "ana", env({ ANTHROPIC_API_KEY: "sk" }), routerLists(ok).lists);
+    const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists);
     expect(options?.providers.map((provider) => provider.id)).toEqual(["groq", "openai"]);
     expect(options?.efforts).toEqual(["low", "medium", "high", "max"]);
     expect(options?.default).toEqual(person.default);
@@ -58,7 +58,7 @@ describe("as opcoes do modo modelo", () => {
   });
 
   test("sem nenhum provedor ligado o modo nao existe, mesmo com chave no ambiente", async () => {
-    expect(await modelOptions(NOBODY, "ana", env({ ANTHROPIC_API_KEY: "sk" }), routerLists(ok).lists)).toBeUndefined();
+    expect(await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists)).toBeUndefined();
   });
 
   test("no chat, o modelo so precisa estar no catalogo publicado", async () => {

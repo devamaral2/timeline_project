@@ -12,13 +12,7 @@ const KEY = `bak_${"a".repeat(43)}`;
 
 /** O `/mcp` chamado pelo auth com a chave de acesso de uma pessoa (ADR 0060): a API e chamada pelo auth, com a mesma chave. */
 describe("the MCP called with a person's access key", () => {
-  const config = readConfig({
-    MCP_TOKEN: "t".repeat(40),
-    AUTH_INTERNAL_SERVICE_KEY: "k".repeat(40),
-    MCP_OWNER_USER_ID: "owner-1",
-    API_SERVICE_URL: "http://api.test:3001",
-    AUTH_SERVICE_URL: "http://auth.test:3002/",
-  });
+  const config = readConfig({ AUTH_SERVICE_URL: "http://auth.test:3002/" });
   const fetchApi = vi.fn<typeof fetch>();
   let server: Server;
   let client: Client;

@@ -1,7 +1,7 @@
 import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, LeaseLostError, type ResolvedModel, RunCancelledError, WorkerShutdownError } from "@repo/agents";
 import type { ContentOrigin } from "@repo/contracts";
 import type { AgentRole } from "@repo/contracts/agent-runs";
-import { type RunTokenRole, signRunToken } from "@repo/runtime/run-token";
+import type { RunTokenRole } from "@repo/runtime/auth-run-token";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
 import { acquireComputer, type ComputerUpdate, type ComputerUse } from "../computer/acquire-computer";
 import type { InternetSource } from "../injection-guard/guard";
@@ -116,11 +116,6 @@ async function screenedRepository(repository: AgentCapability, screen: MountRole
 const KEEP_FOLDER = ".codemode";
 const keepDirOf = (toolCallId: string): string => `${KEEP_FOLDER}/${toolCallId.replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 100) || "call"}`;
 
-/** O token por execucao, assinado agora (a validade conta de novo): o box e o MCP do app agem pelo usuario, o projeto e o papel dele. */
-function runTokenOf(runToken: { secret: string; ttlMs?: number }, run: MountRoleOptions["run"], role: RunTokenRole): string {
-  return signRunToken({ secret: runToken.secret, ttlMs: runToken.ttlMs, userId: run.userId, runId: run.id, projectId: run.projectId, role });
-}
-
 /** O fim da execucao como o `AgentWorker` o le: o erro lancado ou a razao do abort do sinal. */
 function endOf(error: unknown, signal: AbortSignal): "cancelled" | "interrupted" | "ended" {
   const cause = (type: new (...args: never[]) => Error) => error instanceof type || (signal.aborted && signal.reason instanceof type);
@@ -131,7 +126,7 @@ function endOf(error: unknown, signal: AbortSignal): "cancelled" | "interrupted"
 }
 
 /** O box de uma execucao de papel que exige o `workspace`: o endereco (e, na nuvem, o uso do computador), ou por que nao ha. */
-export type RoleBox = { url: string; secret?: string; computer?: ComputerUse } | { missing: DowngradeReason };
+export type RoleBox = { url: string; computer?: ComputerUse } | { missing: DowngradeReason };
 
 export interface AcquireRoleBoxOptions {
   environment: GeneralAgentEnvironment;
@@ -153,7 +148,7 @@ export async function acquireRoleBox(options: AcquireRoleBoxOptions): Promise<Ro
   if (!env.roles.get(options.requested).requires?.includes("workspace")) return undefined;
   if (!env.box || !run.projectId) return { missing: "no_workspace" };
   const local = env.box.directory?.resolve(run.userId);
-  if (local) return env.runTokenIssuer || local.secret ? local : { missing: "no_workspace" };
+  if (local) return env.runTokenIssuer ? local : { missing: "no_workspace" };
   // O computador so aceita o token do auth aqui: sem o emissor o worker nao teria o que mandar a ele.
   if (!env.box.computers || !env.runTokenIssuer) return { missing: "no_workspace" };
   const computer = await acquireComputer({
@@ -204,14 +199,14 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
   else if (roleBox) {
     const { directory: _directory, computers: _computers, timing: _timing, ...tuning } = env.box ?? {};
     // O box confere o dono, o papel e o projeto no token: o workspace e o do projeto da execucao, nunca um argumento da tool.
-    lease = env.runTokenIssuer?.lease({ userId: run.userId, runId: run.id, projectId: run.projectId ?? null, role: "coder", destination: "computer" });
-    // Sem o auth, o token anterior, assinado uma vez com o segredo do box.
-    const signed = lease ? undefined : runTokenOf({ secret: roleBox.secret as string, ttlMs: env.runToken?.ttlMs }, run, "coder");
+    const currentLease = env.runTokenIssuer?.lease({ userId: run.userId, runId: run.id, projectId: run.projectId ?? null, role: "coder", destination: "computer" });
+    lease = currentLease;
     try {
+      if (!currentLease) throw new Error("no run token issuer");
       box = await openBox({
         ...tuning,
         url: roleBox.url,
-        token: lease ? () => (lease as RunTokenLease).token() : async () => signed as string,
+        token: () => (currentLease as RunTokenLease).token(),
         runId: run.id,
         onScreenWait: (waiting) => options.record({ type: "screen.wait", state: waiting ? "waiting" : "resumed" }),
       });
@@ -294,10 +289,8 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
   };
   const issued = env.runTokenIssuer && env.authMcpUrl ? { issuer: env.runTokenIssuer, url: env.authMcpUrl } : undefined;
   if (names.includes(APP_CAPABILITY) && !issued) {
-    // Sem o emissor do auth vale o caminho anterior: sem o `BRAID_MCP_URL` o worker nao tem o MCP do app, e sem o segredo das
-    // execucoes nao assina o token. O papel segue sem as tools do app (como o agente seguia antes dos papeis) e o log diz por que.
-    const reason = !env.appMcpUrl ? "not_configured" : !env.runToken ? "no_token" : undefined;
-    if (reason) await unavailable(APP_CAPABILITY, reason);
+    // Sem o emissor do auth nao ha como abrir o MCP do app pelo auth. O papel segue sem as tools do app e o log diz por que.
+    await unavailable(APP_CAPABILITY, "not_configured");
   }
 
   const opened: AgentCapability[] = [];
@@ -305,8 +298,8 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     await Promise.allSettled(opened.map((capability) => capability.dispose?.()));
   };
   try {
-    // As tools do app chegam por MCP, como o usuario da execucao. Com o emissor, pelo auth e com o token dele, lido a cada pedido;
-    // uma recusa do emissor nunca cai no caminho anterior. Sem o emissor, o token e assinado agora, com a validade contada de novo.
+    // As tools do app chegam por MCP, como o usuario da execucao, pelo auth e com o token dele, lido a cada pedido; uma recusa
+    // do emissor encerra a execucao.
     let app: AgentCapability | undefined;
     let refused: AbortSignal | undefined;
     const guard = options.guardInternet;
@@ -315,16 +308,6 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       refused = credential.refused;
       opened.push(capability);
       // O que o app devolve (paginas salvas pela extensao, transcricoes, notas) pode ter vindo de terceiros: passa pela conferencia.
-      app = guard(capability, "app");
-    } else if (names.includes(APP_CAPABILITY) && env.appMcpUrl && env.runToken) {
-      const capability = await createAppCapability({
-        url: env.appMcpUrl,
-        token: runTokenOf(env.runToken, run, options.requested),
-        runId: run.id,
-        connectTimeoutMs: env.appConnectTimeoutMs,
-        onTouched: (entities) => options.recordTouched(entities),
-      });
-      opened.push(capability);
       app = guard(capability, "app");
     }
 

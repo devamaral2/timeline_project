@@ -28,7 +28,7 @@ beforeAll(async () => {
   const agentsDatabasePath = join(dir, "agents.sqlite");
   // O `agents.db` migrado antes, como o supervisor faz: sem ele as rotas de tarefa agendada nao atendem.
   openAgentsDatabase(agentsDatabasePath).close();
-  app = await createApiTestApp({ API_DATABASE_PATH: ctx.path, AUTH_INTERNAL_SERVICE_KEY: GATEWAY_KEY }, { agentsDatabasePath });
+  app = await createApiTestApp({ API_DATABASE_PATH: ctx.path }, { agentsDatabasePath });
 }, 120_000);
 
 afterAll(async () => {

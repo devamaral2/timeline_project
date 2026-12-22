@@ -13,6 +13,7 @@ import { ToolListCache } from "../general-agent/mcp/tool-list-cache";
 import { createRoleCatalog, loadRoleCatalog } from "../general-agent/roles/catalog";
 import { enqueueRoleTurn, type RoleTurnOptions, roleTurnOptions } from "../general-agent/testing";
 import { createRunKeys, type OpenRunKeys } from "../run-keys/run-keys";
+import type { RunTokenIssuer } from "../run-token/run-token-issuer";
 import { UNVERIFIED_ERROR_MESSAGE, UNVERIFIED_MESSAGE } from "./guard";
 import { ATTACK_IMAGE, ATTACK_MARK, fakeContentModel, PLAIN_IMAGE } from "./testing";
 
@@ -40,6 +41,14 @@ vi.mock("@repo/connections", async (importOriginal) => ({
     }
   },
 }));
+
+/** Um emissor do auth de mentira: devolve sempre um token valido e nao recusa a pessoa. */
+const ISSUER: RunTokenIssuer = {
+  lease: () => {
+    const refused = new AbortController();
+    return { token: async () => "token-da-execucao", refused: refused.signal, close: () => refused.abort() };
+  },
+};
 
 /** Um IP publico literal: o guard de SSRF confere o endereco sem consultar DNS, e a porta HTTP e de mentira. */
 const ATTACK_URL = "http://93.184.216.34/ataque";
@@ -118,8 +127,8 @@ async function box(tools: readonly FakeHttpTool[], instructions?: string): Promi
     yes: { code: 0.99 },
     projectId: "proj-a",
     environment: {
-      box: { directory: createUserBoxDirectory({ masterSecret: "x".repeat(40), localUrl: new URL(server.url).origin }) },
-      runToken: { secret: "r".repeat(32) },
+      box: { directory: createUserBoxDirectory({ localUrl: new URL(server.url).origin }) },
+      runTokenIssuer: ISSUER,
     },
   };
 }
@@ -398,7 +407,7 @@ const image = (picture: { data: string; mimeType: string }) => ({ content: [{ ty
 async function appMcp(tools: readonly FakeHttpTool[]): Promise<Turn> {
   const server = await startFakeHttpMcp(tools);
   fakes.push(server);
-  return { environment: { appMcpUrl: server.url, runToken: { secret: "r".repeat(32) } } };
+  return { environment: { authMcpUrl: server.url, runTokenIssuer: ISSUER } };
 }
 
 describe("o que ja esta guardado no app (a pagina salva pela extensao, o titulo de uma tarefa)", () => {

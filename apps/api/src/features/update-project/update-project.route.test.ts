@@ -24,7 +24,6 @@ function setup() {
   const query = new SqliteProjectQuery(database);
   const app = createFastifyInstance();
   registerApiRoutes(app, [updateProjectRoute(new UpdateProjectUseCase(repository))], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });

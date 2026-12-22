@@ -18,7 +18,6 @@ const tick = (ms = 10) => new Promise((resolve) => setTimeout(resolve, ms));
 async function serve(route: ApiStreamRoute, options: { maxStreamsPerUser?: number } = {}): Promise<string> {
   app = createFastifyInstance();
   registerApiRoutes(app, [route], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
     ...(options.maxStreamsPerUser === undefined ? {} : { maxStreamsPerUser: options.maxStreamsPerUser }),

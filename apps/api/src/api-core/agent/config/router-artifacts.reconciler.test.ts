@@ -10,7 +10,7 @@ function setup(owner: string | null = "owner", specs = routerArtifacts) {
     async update(artifact: Artifact) { stored.splice(stored.findIndex((item) => item.id === artifact.id), 1, artifact); },
     async listByUserId(userId: string) { return stored.filter((artifact) => artifact.userId === userId); },
   };
-  return { stored, reconciler: new RouterArtifactsReconciler(artifacts, () => owner ?? undefined, specs) };
+  return { stored, reconciler: new RouterArtifactsReconciler(artifacts, () => (owner ? [owner] : []), specs) };
 }
 
 describe("routerArtifacts", () => {
@@ -61,7 +61,7 @@ describe("RouterArtifactsReconciler", () => {
     expect(stored[1]?.data).toEqual({ body: "o JEV" });
   });
 
-  it("does nothing without an owner", async () => {
+  it("does nothing while no admin is known", async () => {
     const { reconciler, stored } = setup(null);
     await reconciler.sync();
     expect(stored).toHaveLength(0);

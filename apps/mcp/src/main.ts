@@ -1,7 +1,10 @@
+import { assertLocalBind } from "@repo/runtime/local-bind";
 import { readConfig } from "./config";
 import { createMcpHttpServer } from "./server";
 
 const config = readConfig();
+// O MCP so e alcancado pelo auth (#470): fora do cluster, so a maquina.
+assertLocalBind("MCP_HOST", config.MCP_HOST);
 const server = createMcpHttpServer(config);
 
 server.listen(config.MCP_PORT, config.MCP_HOST, () => {

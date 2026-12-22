@@ -28,7 +28,6 @@ const packageAliases = {
   // Logger, .env da raiz e relogio das varreduras, partilhados pela API e pelo worker.
   "@repo/runtime/auth-box-request": resolve("./packages/runtime/src/auth-box-request.ts"),
   "@repo/runtime/auth-run-token": resolve("./packages/runtime/src/auth-run-token.ts"),
-  "@repo/runtime/run-token": resolve("./packages/runtime/src/run-token.ts"),
   "@repo/runtime/user-box": resolve("./packages/runtime/src/user-box.ts"),
   "@repo/runtime/screen-token": resolve("./packages/runtime/src/screen-token.ts"),
   "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
@@ -131,7 +130,7 @@ export default defineWorkspace([
     },
   },
   {
-    // So o token por execucao vem de um pacote (`@repo/runtime/run-token`).
+    // So o token por execucao vem de um pacote (`@repo/runtime/auth-run-token`).
     resolve: { alias: packageAliases },
     test: {
       name: "mcp",
@@ -141,7 +140,7 @@ export default defineWorkspace([
     },
   },
   {
-    // O box do coder (ADR 0050): servidor MCP de ferramentas; so o token por execucao vem de um pacote (`@repo/runtime/run-token`).
+    // O box do coder (ADR 0050): servidor MCP de ferramentas; so o token por execucao vem de um pacote (`@repo/runtime/auth-run-token`).
     resolve: { alias: packageAliases },
     test: {
       name: "agent-box",

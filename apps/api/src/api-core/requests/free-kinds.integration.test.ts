@@ -11,14 +11,15 @@ import { KNOWN_FILE, StandaloneCreationKit } from "./testing/standalone-creation
  * "Executar agora". Cada um conta um, a falha nossa devolve e, sem vaga, `403` `free_limit_reached` e nada e criado.
  */
 const MODEL = "~deepseek/deepseek-flash-latest";
-const actor = { userId: "ana", email: "ana@example.com", owner: true } as never;
+const actor = { userId: "ana", email: "ana@example.com", } as never;
+/** Quem administra (#461) edita skills e agentes e, como em todo pedido, nao gasta o pedido gratis (#488). */
+const admin = { userId: "ana", email: "ana@example.com", admin: true } as never;
 const VIDEO = { url: "https://www.youtube.com/watch?v=abc123def45", videoId: "abc123def45", day: "2026-12-21" };
 const refused = { status: 403, details: { code: FREE_LIMIT_REACHED_CODE, used: 1, limit: 1 } };
 
 let kit: StandaloneCreationKit;
 
 beforeEach(() => {
-  vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", "ana");
   kit = new StandaloneCreationKit({ free: { model: MODEL, limit: 1 } });
   kit.tasks.set("t1", { id: "t1", userId: "ana", projectId: null });
   kit.artifacts.set("s1", { id: "s1", userId: "ana", type: "skill", data: { path: KNOWN_FILE } });
@@ -34,9 +35,24 @@ const spendTheSlot = () => kit.store.enqueueRun({ userId: "ana", kind: "chat-tur
 const requests: [string, string, () => Promise<unknown>][] = [
   ["a frase de voz", "voice", () => kit.starts.startVoice({ transcript: "correr amanha", clientMessageId: "v1" }, actor)],
   ["a edicao de um item", "entity-edit", () => kit.starts.startEdit({ userId: "ana", text: "mude", entityType: "task", entityId: "t1" }, actor)],
-  ["a edicao de uma skill pela tela", "agent-file-edit", () => kit.starts.startEdit({ userId: "ana", text: "mude", entityType: "skill_artifact", entityId: "s1" }, actor)],
-  ["o pedido de alteracao de um arquivo", "agent-file-edit", () => kit.starts.startAgentFileEdit({ path: KNOWN_FILE, request: "mude", clientMessageId: "f1" }, actor)],
 ];
+
+// Skills e agentes so se editam com o papel `admin`, e quem administra nao conta pedido gratis.
+const adminOnly: [string, () => Promise<unknown>][] = [
+  ["a edicao de uma skill pela tela", () => kit.starts.startEdit({ userId: "ana", text: "mude", entityType: "skill_artifact", entityId: "s1" }, admin)],
+  ["o pedido de alteracao de um arquivo", () => kit.starts.startAgentFileEdit({ path: KNOWN_FILE, request: "mude", clientMessageId: "f1" }, admin)],
+];
+
+describe.each(adminOnly)("%s", (_name, request) => {
+  it("abre a agent-file-edit sem gastar o pedido gratis, mesmo no limite", async () => {
+    await spendTheSlot();
+
+    await request();
+
+    expect(await runs()).toEqual(["chat-turn", "agent-file-edit"]);
+    expect(await kit.store.usage.freeUsed("ana")).toBe(1);
+  });
+});
 
 describe.each(requests)("%s", (_name, kind, request) => {
   it("conta um, e o cancelamento antes do modelo devolve", async () => {

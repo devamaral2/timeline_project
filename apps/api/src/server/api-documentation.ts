@@ -138,9 +138,11 @@ export function apiOpenApiDocument(operations: readonly ApiRouteOperation[]): Ap
     },
     paths,
     components: {
-      // A API nao aceita bearer: quem chama e o gateway Auth, que encaminha a chave interna e o usuario ja validado.
+      // A API nao aceita bearer: quem chama e o gateway Auth, que encaminha o usuario ja validado. O esquema `gateway-key` ficou so
+      // como marca da API interna: `scripts/mobile/release.sh` o procura no openapi para recusar que o app aponte para ela (#470).
+      // A chave que ele nomeia nao vale mais nada: a API ignora o cabecalho; quem a alcanca e so o auth, pela regra de rede.
       securitySchemes: {
-        "gateway-key": { type: "apiKey", in: "header", name: "x-auth-gateway-key" },
+        "gateway-key": { type: "apiKey", in: "header", name: "x-auth-gateway-key", description: "Ignorado: marca da API interna." },
         "user-id": { type: "apiKey", in: "header", name: "x-auth-user-id" },
       },
       schemas,

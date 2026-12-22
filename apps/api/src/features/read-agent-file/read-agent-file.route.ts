@@ -1,4 +1,4 @@
-import { assertConfigOwner, configAsNotFound, configPath, parseConfigInput } from "../../api-core/agent/config/agent-config-access";
+import { assertConfigAdmin, configAsNotFound, configPath, parseConfigInput } from "../../api-core/agent/config/agent-config-access";
 import type { AgentFilesService } from "@repo/agent-files";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 
@@ -14,7 +14,7 @@ export function readAgentFileRoute(files: Pick<AgentFilesService, "read">): ApiR
   return {
     ...readAgentFileOperation,
     handler: ({ query, actor }) => {
-      assertConfigOwner(actor);
+      assertConfigAdmin(actor);
       const safe = parseConfigInput(configPath, query.path);
       return configAsNotFound(() => files.read(safe));
     },

@@ -22,10 +22,9 @@ import { accessNames, isAccessName, withoutAccess } from "../onepassword/access.
 const REPORT_PATH = "api/deploy-report/runs";
 const KEY_PREFIX = "bdk_";
 const SCOPE = "pipeline-runtime";
-// O Environment do relator e o prefixo do par de acesso dele (#459); o par sem prefixo e o antigo, da transicao.
+// O Environment do relator e o prefixo do par de acesso dele (#459). O par sem prefixo (o Environment antigo) nao vale mais (#461).
 const ENVIRONMENT = "pipeline_prod";
 const PAIR = accessNames("PIPELINE");
-const OLD_PAIR = accessNames();
 const URL_VAR = "DEPLOY_REPORT_API_URL";
 const KEY_VAR = "DEPLOY_REPORT_DEVICE_KEY";
 const MIN_SECRET_LENGTH = 6;
@@ -133,7 +132,7 @@ async function loadFromOnePassword(source) {
 
 /**
  * Resolve o destino do relato. Uma chave ja no ambiente (worktree, teste) vale com o endereco que vier junto, e nunca com o
- * de producao. Sem ela, a chave vem de `pipeline_prod` (par `PIPELINE_OP_…`; na transicao, o antigo), pelo carregador,
+ * de producao. Sem ela, a chave vem de `pipeline_prod` (par `PIPELINE_OP_…`), pelo carregador,
  * DENTRO deste processo e com prazo duro, e vai ao endereco versionado. Uma queda do 1Password so desliga o relato: nunca
  * bloqueia o deploy, e as variaveis carregadas nao entram no ambiente dos testes. Uma worktree ligada nao le a chave de
  * producao. Devolve `null` (com um aviso) quando nao ha destino.
@@ -160,7 +159,7 @@ export async function resolveReportTarget({
     return off(direct.state === "partial" ? `configuracao incompleta: falta ${direct.missing[0]}` : direct.reason);
   }
   if (linkedWorktree) return off(`sem ${KEY_VAR} no ambiente, e uma worktree nao le a chave de producao`);
-  if (![PAIR, OLD_PAIR].some((pair) => Object.values(pair).some((name) => env[name]))) {
+  if (!Object.values(PAIR).some((name) => env[name])) {
     return off(`sem ${KEY_VAR} e sem o par de acesso de ${ENVIRONMENT} (${Object.values(PAIR).join(", ")})`);
   }
 
@@ -179,14 +178,11 @@ export async function resolveReportTarget({
       } catch {}
       return off(`o 1Password nao respondeu no prazo (${Math.round(deadlineMs / 1000)}s)`);
     }
-    const old = loaded?.environment === "antigo";
     const read = readReportTarget(loaded?.env ?? {}, { defaultUrl: productionGatewayUrl() });
     if (read.state === "invalid") return off(read.reason);
     if (read.state !== "ready") {
-      const where = old ? `antigo (o par de ${ENVIRONMENT} nao esta definido)` : ENVIRONMENT;
-      return off(`falta ${KEY_VAR} no Environment ${where}`);
+      return off(`falta ${KEY_VAR} no Environment ${ENVIRONMENT}`);
     }
-    if (old) safeWarn(warn, `o par de ${ENVIRONMENT} (${Object.values(PAIR).join(", ")}) nao esta definido; usando o Environment antigo.`);
     return { url: read.url, key: read.key, secrets: loadedSecrets(loaded) };
   } catch (error) {
     // O carregador usa o SDK do 1Password, que so existe depois do `pnpm install` do clone: na primeira execucao de um

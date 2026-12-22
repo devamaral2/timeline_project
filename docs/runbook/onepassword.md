@@ -1,8 +1,9 @@
 # 1Password: ambiente local e produção
 
-O repositório usa o SDK do 1Password para carregar variáveis no processo. O
-token de uma Service Account não é uma variável da aplicação e nunca deve ser
-incluído no `.env.example`, em imagens ou em manifests versionados.
+O repositório usa o SDK do 1Password para carregar variáveis no processo **no computador do dono**: o `pnpm dev`, a criação de
+worktree, o transcritor e o pipeline local. Nenhum pod, nenhuma imagem e nenhum passo do deploy o usa: em produção cada serviço
+recebe o próprio Secret, enviado por `pnpm secrets:push` (abaixo). O token de uma Service Account não é uma variável da
+aplicação e nunca deve ser incluído no `.env.example`, em imagens ou em manifests versionados.
 
 ## Ambiente local
 
@@ -13,7 +14,6 @@ worker. Cada Environment tem um par de variáveis, com o prefixo do nome dele:
 | --- | --- | --- | --- |
 | `auth_dev` | `AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID` | `AUTH_KEY_ENCRYPTION_KEY`, `ADMIN_PASSWORD` | o auth |
 | `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` | o worker; a API recebe só `FREE_MODEL` e `FREE_REQUEST_LIMIT` |
-| o antigo (transição) | `OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID` | o que ainda sai nas próximas entregas (`environments.mjs`) | cada serviço, o que o contrato dele pede |
 
 O transcritor e o pipeline local não são do `pnpm dev`: rodam no computador do dono, sozinhos, cada um com o próprio
 Environment e o próprio acesso de leitura, guardado só no `op.env` dele (não no arquivo da sessão gráfica):
@@ -23,8 +23,11 @@ Environment e o próprio acesso de leitura, guardado só no `op.env` dele (não 
 | `transcriber_prod` | `TRANSCRIBER_OP_SERVICE_ACCOUNT_TOKEN`, `TRANSCRIBER_OP_ENVIRONMENT_ID` | `TRANSCRIBER_DEVICE_KEY`, `HF_TOKEN` | `~/.config/braid-transcriber/op.env`; [README do transcritor](../../apps/transcriber/README.md) |
 | `pipeline_prod` | `PIPELINE_OP_SERVICE_ACCOUNT_TOKEN`, `PIPELINE_OP_ENVIRONMENT_ID` | `DEPLOY_REPORT_DEVICE_KEY` | `~/.config/braid-pipeline/op.env`; [runbook do pipeline](./pipeline-local.md#relato-do-deploy-ao-braid) |
 
-Enquanto o par novo não existir, os dois aceitam o par antigo, limitado à lista acima. O endereço do gateway é versionado
-(`scripts/production-gateway.json`) e não vem de Environment nenhum.
+O endereço do gateway é versionado (`scripts/production-gateway.json`) e não vem de Environment nenhum.
+
+**O par sem prefixo** (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`) abria o Environment único antigo, que saiu (#461): nada o
+aceita mais. Quem ainda o tem no ambiente recebe, junto da mensagem que aponta o par novo que falta, o aviso de que ele não vale
+e pode ser tirado.
 
 API, web e MCP não recebem segredo de `auth_dev` nem de `worker_dev`, e nenhum app recebe um par de acesso.
 
@@ -33,24 +36,23 @@ API, web e MCP não recebem segredo de `auth_dev` nem de `worker_dev`, e nenhum 
 1. No aplicativo do 1Password, em **Developer > View Environments**, crie o Environment `auth_dev` com
    `AUTH_KEY_ENCRYPTION_KEY` e `ADMIN_PASSWORD`. **Copie os valores que o Environment antigo tem hoje**: a chave abre o que
    está cifrado nos bancos locais do auth (da principal e das worktrees).
-2. Crie o `worker_dev` com as quatro variáveis da tabela. Sem `VAULT_PRIVATE_KEY` ou `FREE_*` o worker sobe e o carregador
+2. Crie o `worker_dev` com as cinco variáveis da tabela. Sem `VAULT_PRIVATE_KEY` ou `FREE_*` o worker sobe e o carregador
    avisa quais faltam. A chave do vault e a do modelo de desenvolvimento são próprias, não as de produção.
 3. Copie o id de cada um: **View environment > Manage environment > Copy environment ID**.
 4. Crie **uma Service Account por Environment**, com acesso só de leitura a ele e a nada mais
    ([Developer Tools > Service Accounts](https://www.1password.dev/service-accounts/get-started)). O token aparece uma vez.
-5. Guarde os quatro valores novos, junto do par antigo, no arquivo que a sessão gráfica carrega (por padrão
+5. Guarde os quatro valores no arquivo que a sessão gráfica carrega (por padrão
    `~/.config/uwsm/env.d/90-secrets`, com `chmod 600`; `BRAID_OP_ENV_FILE` troca o arquivo), uma variável por linha:
    `export AUTH_OP_SERVICE_ACCOUNT_TOKEN=...`. Os hooks de worktree leem de lá todo par, com qualquer prefixo.
 6. Abra um terminal novo e rode `pnpm secrets:check`: ele mostra, por Environment, só os nomes resolvidos e os que faltam.
-   Sem o aviso de "par não está definido", o desenvolvimento já usa os dois novos.
+   Sem o aviso de "par não está definido", o desenvolvimento usa os dois.
 
-Quem ainda não criou os Environments novos não precisa fazer nada: com o par antigo tudo continua subindo, e o carregador avisa
-o par que falta.
+Sem o par do `auth_dev`, o `pnpm dev` e a criação de worktree param e dizem qual par falta (o auth precisa da chave de cifra).
+Sem o do `worker_dev`, o worker sobe sem vault nem modelo grátis, e o carregador avisa o que falta.
 
 ### O que o carregador faz
 
-- O par antigo continua aceito enquanto durar a transição. Com o par de um Environment novo definido, as variáveis da lista dele
-  vêm **só dele**: o valor novo vence, e o que faltar lá não é buscado no antigo. Sem o par, vêm do antigo.
+- Cada Environment é lido só com o par dele, e as variáveis da lista dele vêm **só dele**: o que faltar lá não é buscado em outro.
 - Um nome que não está na lista do Environment é ignorado e não chega a processo nenhum.
 - Quando falta algo, a mensagem diz a variável e o Environment, ou o par de acesso que não foi definido. Nunca mostra um valor
   nem um id.
@@ -66,14 +68,14 @@ que ainda estejam lá: vêm do `.env.example` e, numa worktree, do `.env.local`,
 
 `scripts/onepassword/environments.mjs` é o único lugar que diz o que cada Environment tem
 (`auth_prod`, `auth_dev`, `worker_prod`, `worker_dev`, `transcriber_prod`, `pipeline_prod`),
-quais variáveis ainda estão em uso e saem depois (com a issue que as tira) e quais são
-configuração versionada. O loader lê do 1Password só os nomes das duas primeiras listas e
-ignora o resto. Acrescentar uma variável é acrescentá-la ali e no teste
-(`environments.test.mjs`).
+e quais são configuração versionada. A lista é fechada (#461): não há segundo conjunto "em transição". O loader lê do
+1Password só os nomes dela e ignora o resto. Acrescentar uma variável é acrescentá-la ali e no teste
+(`environments.test.mjs`); o teste `test/arquitetura/lista-fechada.test.ts` falha se um nome removido (o par sem prefixo, o
+carregador nas imagens, o dono da configuração do agente, as variáveis do Postgres) voltar ao código, aos manifestos ou à
+configuração.
 
-Com `ONEPASSWORD_SCOPE` (produção, e o MCP e o transcritor no computador), o que o processo
-já recebeu vence: o valor do manifesto nunca é trocado pelo Environment nem por um valor
-local do loader.
+Com `ONEPASSWORD_SCOPE` (só o transcritor e o pipeline, no computador do dono), o que o processo já recebeu vence: o valor
+versionado nunca é trocado pelo Environment nem por um valor local do loader.
 
 ## Um Secret por serviço: `pnpm secrets:push`
 
@@ -110,7 +112,7 @@ reiniciado.
 **No primeiro envio:**
 
 - Comece por `pnpm secrets:push auth`. O do worker é recusado enquanto `worker_prod` não tiver `VAULT_PRIVATE_KEY` e as
-  três `FREE_*`.
+  quatro `FREE_*` (`FREE_VISION_MODEL`, o modelo das imagens da conferência, é novo: `deepseek/deepseek-v4.1-flash-1214`).
 - `AUTH_KEY_ENCRYPTION_KEY` em `auth_prod` tem de ser **o mesmo valor que o auth usa hoje**: ela abre o que está cifrado
   no banco dele. O comando não compara com o Environment antigo e mostra `novo`.
 - Publique antes uma release com os manifests que referenciam os Secrets. Antes dela o envio grava, mas o serviço só
@@ -120,14 +122,13 @@ A ordem da troca na instalação, com a conferência e a volta de cada passo, es
 [roteiro do dono](./troca-segredos-por-servico.md). O backup não leva estes Secrets: num servidor novo, este comando os repõe
 ([restaurar um backup](./restaurar-backup.md)).
 
-Enquanto o caminho antigo existir, os pods continuam com o `onepassword-loader`, e o que vier do Secret do serviço vence o
-1Password. Para voltar ao caminho antigo, no servidor, apague o objeto e reinicie só o serviço:
+**O Secret é obrigatório.** Cada container referencia só o próprio Secret, sem `optional`: `auth-secrets` no auth e
+`worker-secrets` no container `worker`. Sem ele o pod não sobe (`CreateContainerConfigError: secret "…" not found`), e o
+`braid-deploy` imprime qual falta: `Falta o Secret worker-secrets: no computador do dono, rode 'pnpm secrets:push worker'`. A API,
+o web e o MCP não referenciam Secret nenhum; a API lê só o ConfigMap `api-config`, que tem os mesmos padrões do código quando falta.
 
-```bash
-kubectl -n braid delete secret auth-secrets && kubectl -n braid rollout restart deployment/auth
-kubectl -n braid delete secret worker-secrets && kubectl -n braid exec deploy/api -c worker -- sh -c 'kill 1'
-kubectl -n braid delete configmap api-config && kubectl -n braid exec deploy/api -c api -- sh -c 'kill 1'
-```
+Para desfazer um envio, ponha o valor anterior no Environment e rode o comando de novo. Apagar o Secret derruba o serviço, não o
+devolve a um caminho antigo: não há mais.
 
 **Cifra de Secrets.** O comando confere se a [cifra de Secrets do k3s](https://docs.k3s.io/security/secrets-encryption)
 está ativa e avisa quando não está. Ele não pede senha no servidor: se avisar que não conseguiu conferir, entre lá e rode
@@ -232,96 +233,49 @@ Só duas versões cabem no chaveiro: termine uma troca antes de começar a próx
 **Se a troca é porque a privada vazou**, recifrar protege só o banco em uso. Uma cópia antiga do banco, ou um backup, continua
 abrindo com a privada antiga: cada pessoa precisa trocar as próprias chaves nos serviços de origem.
 
-## Ambiente de produção (caminho antigo)
+## Produção
 
-Crie um Environment chamado, por exemplo, `timeline-production` e uma Service
-Account somente leitura para ele. Preencha os valores com as credenciais geradas
-no [runbook de deploy k3s](./deploy-k3s.md), sem reutilizar senhas locais.
+Nenhum pod, nenhuma imagem e nenhum passo do deploy usa o 1Password (#461). As imagens não levam o carregador, o SDK nem o
+`.env.example`; mudar o carregador não reconstrói imagem nenhuma. O que cada container lê:
 
-Os scopes de produção são (só segredo e o que ainda está em transição; o resto está nos
-manifests de `ops/production`):
+- `api`: nenhum segredo (o banco é um arquivo SQLite no volume do pod, ADR 0024; ela só é alcançada pelo auth e confia nos
+  cabeçalhos `x-auth-*` dele, sem chave combinada, ADR 0070). Lê o ConfigMap `api-config` (`FREE_MODEL`, `FREE_REQUEST_LIMIT`).
+- `worker` (o segundo container do pod da API, [ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)): o Secret
+  `worker-secrets`, com `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT`.
+- `auth`: o Secret `auth-secrets`, com `AUTH_KEY_ENCRYPTION_KEY`. É o auth que assina o token de cada execução, o pedido ao
+  controlador dos boxes e a credencial da tela; os outros serviços conferem pela chave pública dele (JWKS), sem segredo combinado.
+- `web`, `mcp`, o controlador dos boxes e o box de cada usuário: nenhum Secret. O MCP só confere a chave de acesso da pessoa ou o
+  token por execução do auth; o controlador só aceita o pedido assinado pelo auth (ADR 0070); o box não carrega chave de
+  modelo, de MCP nem do 1Password (ADR 0057). Ver [o runbook do box](./agent-box.md).
 
-- `api-runtime` (o container `api`): `AUTH_INTERNAL_SERVICE_KEY` (o banco é um arquivo SQLite no volume do pod, sem
-  segredo; ADR 0024). Opcionais: as chaves dos provedores do modo modelo (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`,
-  `OPENAI_API_KEY`), `MCP_TOKEN`, `MCP_OWNER_USER_ID` e `AGENT_CONFIG_OWNER_USER_ID`.
-- `worker-runtime` (o container `worker`, [ADR 0058](../adr/0058-api-e-worker-em-dois-containers.md)): nenhuma
-  obrigatória. As opcionais estão abaixo, em "As chaves do agente geral".
-- `auth-runtime`: `AUTH_KEY_ENCRYPTION_KEY` e `AUTH_INTERNAL_SERVICE_KEY`.
+**Nenhuma chave de provedor de modelo nem de serviço externo (Exa, Firecrawl, GitHub, ai-memory) vem do 1Password** (#487,
+[ADR 0067](../adr/0067-chave-explicita-e-modelo-padrao-da-pessoa.md)): cada pessoa salva as suas no Vault. O dono da configuração
+do agente (skills, agentes) é quem tem o papel `admin`: a variável `AGENT_CONFIG_OWNER_USER_ID` saiu (#461). `MCP_OWNER_USER_ID`
+(quem usa o modo modelo e o `claude_code` na máquina) é um id, não um segredo: vem do `.env.local` da worktree e, em produção,
+ninguém o define, e o `claude_code` fica desligado (pendente do dono, #431). Ver [o runbook do worker](./worker.md).
 
-A imagem do web não tem scope: é construída só com valores versionados
-(`apps/web/Dockerfile`), sem token e sem id de Environment. O emissor e o público do token
-de acesso são constantes do auth (`braid-auth` e `braid-api`).
+O transcritor e o pipeline não são da VPS: rodam no computador do dono, cada um com o próprio Environment (tabela em "Ambiente
+local", acima), e leem só `TRANSCRIBER_DEVICE_KEY`, `HF_TOKEN` e `DEPLOY_REPORT_DEVICE_KEY`; os endereços e os ajustes que
+ainda estiverem num Environment são ignorados.
 
-- `mcp-runtime`: `MCP_TOKEN`, `AUTH_INTERNAL_SERVICE_KEY` e `MCP_OWNER_USER_ID`. Opcional:
-  `AGENT_RUN_TOKEN_SECRET` (32+ caracteres, o mesmo valor do worker): com ele o MCP
-  também serve as execuções do agente geral do worker (ADR 0053), agindo como o usuário do
-  token de cada execução; sem ele, só o `MCP_TOKEN` do dono entra.
-
-- `box-controller-runtime`: `AGENT_BOX_MASTER_SECRET` (32+ caracteres, o mesmo valor do
-  `worker-runtime`, diferente do `AGENT_RUN_TOKEN_SECRET`) e `BOX_CONTROLLER_TOKEN` (o mesmo do
-  `auth-runtime`). O controlador grava no Secret de cada box o segredo derivado do mestre. O
-  box de cada usuário não tem escopo: não carrega o 1Password (ADR 0057). Ver
-  [o runbook do box](./agent-box.md).
-- `auth-runtime` (opcional): `BOX_CONTROLLER_TOKEN`, com que o auth entrega ao controlador o
-  pedido do box de cada usuário novo. Sem ele os pedidos ficam guardados no banco do auth.
-- **As chaves do agente geral são do worker** (escopo `worker-runtime`; a API não as recebe): as dos
-  provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`),
-  `AGENT_CONFIG_OWNER_USER_ID`, `MCP_URL`, `MCP_TOKEN` e `MCP_OWNER_USER_ID`, a chave e o modelo da conferência do que entra de
-  fora (`FREE_MODEL_API_KEY`, `FREE_MODEL` e `FREE_VISION_MODEL`, este o das imagens), o segredo `AGENT_RUN_TOKEN_SECRET` e o segredo mestre
-  dos boxes `AGENT_BOX_MASTER_SECRET`. Nenhuma é obrigatória. As antigas dos MCPs externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`,
-  `FIRECRAWL_API_URL`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) ainda são aceitas, mas o worker não as lê: cada pessoa salva a própria
-  chave no Vault (saem no #487). `BRAID_MCP_URL` e `AGENT_BOX_NAMESPACE`
-  dispensam o 1Password em produção: o manifesto do pod da API os traz
-  (`ops/production/apps.template.yaml`). O box de um usuário só tem o próprio segredo,
-  nenhuma chave de modelo, de MCP nem do 1Password. Ver
-  [o runbook do worker](./worker.md) e [o do box](./agent-box.md).
-- `transcriber-runtime` e `pipeline-runtime` não são da VPS nem deste Environment: são o transcritor e o relator do
-  pipeline, no computador do dono, cada um com o próprio Environment (tabela em "Ambiente local", acima). Enquanto a
-  troca não for feita, leem deste caminho antigo só `TRANSCRIBER_DEVICE_KEY`, `HF_TOKEN` e `DEPLOY_REPORT_DEVICE_KEY`;
-  os endereços e os ajustes que ainda estiverem no Environment são ignorados.
-
-Não adicione ao ambiente de produção `AUTH_TEST_DATABASE_URL`, `ADMIN_PASSWORD`,
-endereços, portas ou o IP privado usado pelo mobile. O mobile continua fora do
-deploy k3s.
-
-Na VPS, salve o token em arquivo root-only e crie o Secret usado pelos pods:
+**Comandos de administração** (o primeiro administrador, a troca de senha, a chave de dispositivo) rodam dentro do container, que
+já tem o ambiente do Secret dele, sem carregador:
 
 ```bash
-umask 077
-read -rsp "Token da Service Account de produção: " OP_TOKEN; echo
-printf '%s' "$OP_TOKEN" > /opt/braid/private/onepassword-token
-unset OP_TOKEN
-chmod 600 /opt/braid/private/onepassword-token
-
-kubectl -n braid create secret generic onepassword-loader \
-  --from-file=OP_SERVICE_ACCOUNT_TOKEN=/opt/braid/private/onepassword-token \
-  --from-literal=OP_ENVIRONMENT_ID="$OP_ENVIRONMENT_ID"
+kubectl -n braid exec deployment/auth -- node apps/auth/dist/cli/bootstrap-admin.cli.js --email … --name …
 ```
 
-Valide antes de iniciar os Deployments. Os containers `api`, `worker` e `auth` usam,
-respectivamente, `ONEPASSWORD_SCOPE=api-runtime`, `worker-runtime` e `auth-runtime`.
+Não adicione ao ambiente de produção `ADMIN_PASSWORD`, endereços, portas ou o IP privado usado pelo mobile. O mobile continua
+fora do deploy k3s.
 
-```bash
-OP_SERVICE_ACCOUNT_TOKEN="$(cat /opt/braid/private/onepassword-token)" \
-  OP_ENVIRONMENT_ID="$OP_ENVIRONMENT_ID" \
-  ONEPASSWORD_SCOPE=api-runtime node scripts/onepassword/check.mjs
-```
+### Tirar o que sobrou do caminho antigo (passos do dono)
 
-Repita com `ONEPASSWORD_SCOPE=worker-runtime` e `auth-runtime`.
+O repositório não toca na VPS, no cluster nem no 1Password. Depois da release que publica estes manifests e do `pnpm
+secrets:push` dos dois serviços (ver o [roteiro do dono](./troca-segredos-por-servico.md)):
 
-Com `ONEPASSWORD_SCOPE`, o carregador (`scripts/onepassword/exec.mjs`) não repassa o
-`OP_SERVICE_ACCOUNT_TOKEN` ao processo filho: o token (que abre o Environment inteiro) sai
-do ambiente do app, do `next build` e dos scripts das dependências. Isso não isola o
-processo: o carregador continua com o token no próprio ambiente, e um processo do mesmo
-usuário ainda consegue lê-lo em `/proc/<pid>/environ`. A medida evita o vazamento casual
-(um dump de ambiente, um log, uma dependência que lê `process.env`), não um invasor que já
-executa código no container. Sem scope (`pnpm dev`, `pnpm secrets:exec`) o token continua
-no filho, porque os carregadores aninhados precisam dele.
-
-O Deployment do web não tem `envFrom` do Secret `onepassword-loader`: o web não tem
-segredo, nem em build nem em execução. O deploy (`ops/production/deploy-release.sh`) também
-não acessa o 1Password: só os pods, ao subir.
-
-Depois de alterar uma variável deste Environment, reinicie somente os serviços
-afetados (o que já vem no Secret de um serviço se troca com `pnpm secrets:push`). Depois de rotacionar o token da Service Account, atualize o arquivo,
-recrie o Secret e reinicie API/Auth.
+1. `kubectl -n braid delete secret onepassword-loader` e, na VPS, apague `/opt/braid/private/onepassword-token` e a linha
+   `OP_ENVIRONMENT_ID` de `/opt/braid/env.sh`.
+2. No 1Password, revogue a Service Account do Environment de produção antigo e apague o Environment (e o `postgres-env`, se ainda
+   existir: `kubectl -n braid delete secret postgres-env`, e o StatefulSet, o Service e o volume do `postgres`, depois de
+   conferir que nada os usa).
+3. No computador do dono, tire do arquivo da sessão gráfica o par sem prefixo (`OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID`).

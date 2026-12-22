@@ -1,9 +1,14 @@
-// Fixa a lista fechada da #430 e as variaveis em transicao: acrescentar, tirar ou trocar uma variavel passa por aqui.
+// Fixa a lista fechada da #430 (sem conjunto em transicao desde a #461): acrescentar, tirar ou trocar uma variavel passa por aqui.
 import test from "node:test";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
-import { ENVIRONMENTS, IN_TRANSITION, READABLE_NAMES, VERSIONED_NAMES } from "./environments.mjs";
+import * as lists from "./environments.mjs";
 import { readEnvKeys, scopeKeys, scopeNames } from "./loader.mjs";
 
+const { ENVIRONMENTS, IN_TRANSITION, READABLE_NAMES, VERSIONED_NAMES } = lists;
+const HERE = dirname(fileURLToPath(import.meta.url));
 const WORKER = ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT"];
 
 test("a lista fechada, por Environment", () => {
@@ -17,21 +22,10 @@ test("a lista fechada, por Environment", () => {
   });
 });
 
-test("o que ainda esta em uso fica separado da lista final, com a issue que o tira", () => {
-  assert.deepEqual(IN_TRANSITION, {
-    431: [
-      "AUTH_INTERNAL_SERVICE_KEY", "AGENT_RUN_TOKEN_SECRET", "AGENT_BOX_MASTER_SECRET", "BOX_CONTROLLER_TOKEN",
-      "MCP_TOKEN", "MCP_OWNER_USER_ID", "BRAID_MCP_TOKEN",
-    ],
-    434: [
-      "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
-      "EXA_API_KEY", "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "GITHUB_MCP_TOKEN", "AI_MEMORY_URL",
-    ],
-    461: [
-      "AGENT_CONFIG_OWNER_USER_ID", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "DATABASE_URL",
-      "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL",
-    ],
-  });
+test("a lista e fechada: nao existe mais conjunto em transicao nem mecanismo para ele (#461)", () => {
+  assert.equal(IN_TRANSITION, undefined);
+  assert.equal(readFileSync(join(HERE, "environments.mjs"), "utf8").includes("IN_TRANSITION"), false);
+  assert.equal(readFileSync(join(HERE, "loader.mjs"), "utf8").includes("IN_TRANSITION"), false);
 });
 
 test("enderecos e ajustes do transcritor e do pipeline sao configuracao, nunca lida do 1Password (#459)", () => {
@@ -44,12 +38,9 @@ test("enderecos e ajustes do transcritor e do pipeline sao configuracao, nunca l
   }
 });
 
-test("o carregador le do 1Password exatamente a lista fechada mais a transicao, sem nome repetido entre os dois", () => {
-  const closed = new Set(Object.values(ENVIRONMENTS).flat());
-  const transition = Object.values(IN_TRANSITION).flat();
-  assert.equal(new Set(transition).size, transition.length);
-  assert.deepEqual(transition.filter((name) => closed.has(name)), []);
-  assert.deepEqual([...READABLE_NAMES].sort(), [...closed, ...transition].sort());
+test("o carregador le do 1Password exatamente a lista fechada, e nenhum nome versionado esta nela", () => {
+  const closed = Object.values(ENVIRONMENTS).flat();
+  assert.deepEqual([...READABLE_NAMES].sort(), [...new Set(closed)].sort());
   assert.deepEqual(VERSIONED_NAMES.filter((name) => READABLE_NAMES.has(name)), []);
 });
 
@@ -65,4 +56,29 @@ test("toda variavel do .env.example e segredo de uma das listas ou configuracao 
     readEnvKeys().filter((name) => !READABLE_NAMES.has(name) && !VERSIONED_NAMES.includes(name)),
     [],
   );
+});
+
+// O teste da lista cobre tudo o que os servicos leem (#461): cada nome que um manifesto de producao define, que o .env.example traz ou
+// que um Environment tem esta em UM so lugar: segredo da lista, configuracao versionada ou nome so de desenvolvimento.
+const ROOT = join(HERE, "../..");
+const manifestNames = () =>
+  [...readFileSync(join(ROOT, "ops/production/apps.template.yaml"), "utf8").matchAll(/- \{name: ([A-Z][A-Z0-9_]*), value:/g)].map((match) => match[1]);
+
+test("nenhuma variavel de um manifesto de producao e segredo da lista: o que o manifesto traz nao vem do 1Password", () => {
+  assert.deepEqual(manifestNames().filter((name) => READABLE_NAMES.has(name)), []);
+});
+
+test("a chave do vault e a do modelo nao ficam no manifesto, e a copia da API e so a que nao e segredo", () => {
+  const names = new Set(manifestNames());
+  for (const name of ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT", "AUTH_KEY_ENCRYPTION_KEY"]) {
+    assert.ok(!names.has(name), name);
+  }
+  assert.deepEqual(lists.API_COPY.filter((name) => ENVIRONMENTS.worker_prod.includes(name)), lists.API_COPY);
+});
+
+test("nenhum nome removido da lista (a transicao inteira) volta a ser lido do 1Password", () => {
+  const removed = ["AGENT_CONFIG_OWNER_USER_ID", "POSTGRES_USER", "POSTGRES_PASSWORD", "POSTGRES_DB", "DATABASE_URL", "AUTH_DATABASE_URL", "AUTH_TEST_DATABASE_URL"];
+  assert.deepEqual(removed.filter((name) => READABLE_NAMES.has(name)), []);
+  // Fora o dono da maquina (#431), que e um id e nao um segredo, nenhum nome removido e configuracao versionada.
+  assert.deepEqual(removed.filter((name) => VERSIONED_NAMES.includes(name)), []);
 });

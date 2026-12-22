@@ -15,7 +15,6 @@ const stubRoutes = (): ApiRoute[] => DECLARED_API_OPERATIONS.map((operation) => 
 async function serverWith(routes: readonly ApiRoute[]) {
   const app = createFastifyInstance();
   registerApiRoutes(app, routes, {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });
@@ -83,6 +82,16 @@ describe("documento e referência públicos", () => {
     expect(docs.headers["content-type"]).toContain("text/html");
     expect(docs.body).toContain("Braid API");
     expect(docs.body.toLowerCase()).toContain("scalar");
+    await app.close();
+  });
+});
+
+describe("marca da API interna", () => {
+  // O `scripts/mobile/release.sh` recusa publicar o Android com o endereco da API interna reconhecendo este esquema no openapi.
+  test("o /openapi.json servido continua trazendo o esquema gateway-key, que a publicação do Android procura", async () => {
+    const app = await serverWith(stubRoutes());
+    const response = await app.inject({ method: "GET", url: "/openapi.json" });
+    expect(response.body).toContain('"gateway-key"');
     await app.close();
   });
 });

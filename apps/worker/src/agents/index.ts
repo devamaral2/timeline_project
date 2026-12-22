@@ -21,6 +21,7 @@ import type { VaultKeyring } from "@repo/vault/open";
 import type { WorkerContext } from "../runtime/worker-runtime";
 import { AGENT_FILE_EDIT_KIND, createAgentFileEditHandler } from "./agent-file-edit/agent-file-edit";
 import { createAgentJobsFeature } from "./agent-jobs/agent-jobs";
+import type { IsAdmin } from "./auth-internal/admin-check";
 import { CHAT_TURN_KIND, type ChatTurnHandlerOptions, createChatTurnHandler } from "./chat-turn/chat-turn";
 import { createConnectionsFeature } from "./connections/connections";
 import { createPersonGateways, type PersonGateways } from "./connections/person-gateways";
@@ -74,6 +75,8 @@ export interface AgentsContextOptions {
   freeSchema?: SchemaCompletion;
   /** O uso gratis (spec #436): a chave do app que a config leu, para as execucoes registradas como gratis. */
   freeUsage?: FreeUsageOptions;
+  /** A pergunta ao auth "esta pessoa e administradora agora?" (`auth-internal/admin-check`): so quem administra edita skills e agentes (#461). Sem ela, ninguem edita. */
+  isAdmin?: IsAdmin;
   /** O chaveiro do vault (ADR 0066), que `takeVaultKeyring` montou: com ele a execucao usa as chaves de quem a pediu. */
   vaultKeyring?: VaultKeyring;
   /** O gateway do Composio com a chave de cada pessoa (Conexoes e `toolkit-guide`); os testes passam um de mentira. */
@@ -112,7 +115,7 @@ export function createAgentHandlers(options: AgentsContextOptions): Readonly<Rec
     [CHAT_TURN_KIND]: createChatTurnHandler({ workspace, appDatabase: options.appDatabase, generalAgent: options.generalAgent, freeModel: options.freeModel, freeSchema: options.freeSchema, freeUsage: options.freeUsage, openKeys, models: options.models, ...options.chatTurn }),
     [VOICE_KIND]: createVoiceHandler({ appDatabase: options.appDatabase, places: createPlaceResolver({ search: photonPlaceSearch() }), ...person }),
     [ENTITY_EDIT_KIND]: createEntityEditHandler({ appDatabase: options.appDatabase, places: createPlaceResolver({ search: photonPlaceSearch() }), ...person }),
-    [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, ...person }),
+    [AGENT_FILE_EDIT_KIND]: createAgentFileEditHandler({ appDatabase: options.appDatabase, isAdmin: options.isAdmin, ...person }),
     [FOOD_GENERATION_KIND]: createFoodGenerationHandler({ appDatabase: options.appDatabase, reserve, ...person }),
     [SCHEDULED_RUN_KIND]: createScheduledRunHandler({ workspace, ...person }),
     [TOOLKIT_GUIDE_KIND]: createToolkitGuideHandler({ ...person, gateways: connections }),

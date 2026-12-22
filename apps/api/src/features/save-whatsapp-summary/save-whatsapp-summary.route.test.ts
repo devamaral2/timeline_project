@@ -16,7 +16,6 @@ function setup(result = { taskId: "t1", artifactId: "a1", taskCreated: true, art
   const execute = vi.fn(async () => result);
   const app = createFastifyInstance();
   registerApiRoutes(app, [saveWhatsAppSummaryRoute({ execute } as unknown as SaveWhatsAppSummaryUseCase)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });

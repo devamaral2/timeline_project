@@ -22,7 +22,6 @@ const reservation = {
 function setup(reserve: () => Promise<unknown>) {
   const app = createFastifyInstance();
   registerApiRoutes(app, [reserveTranscriptionRoute({ reserve } as unknown as TranscriptionWorkerUseCase)], {
-    authInternalServiceKey: KEY,
     idempotencyStore: new InMemoryIdempotencyStore(),
     logger: { warn() {}, error() {} },
   });

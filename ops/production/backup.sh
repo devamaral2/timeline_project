@@ -59,8 +59,9 @@ remove_helper() {
 }
 
 # Os bancos so ficam em disco dentro do pacote cifrado. Estas sao as copias em claro que o script escreve na pasta antes
-# de empacotar. Saem na saida, com sucesso ou nao. Os YAML de Secrets e o `braid.dump` sao de versoes antigas, que os
-# deixavam soltos: este script nao os escreve mais, e os nomes ficam aqui so para limpar as pastas antigas.
+# de empacotar. Saem na saida, com sucesso ou nao. Os YAML de Secrets e os dumps do PostgreSQL (`braid_auth.dump`,
+# `braid.dump`, `globals.sql`) sao de versoes antigas, que os deixavam soltos: este script nao os escreve mais (o PostgreSQL
+# saiu, #461), e os nomes ficam aqui so para limpar as pastas antigas.
 PLAINTEXT=(api.sqlite agents.sqlite auth.sqlite agent-files.tar braid_auth.dump braid.dump globals.sql
   timeline-secrets.yaml grafana-secret.yaml tunnel-secret.yaml)
 remove_plaintext() {
@@ -164,31 +165,6 @@ else
   [[ $rc -eq 3 ]] || { echo "Backup da pasta de skills e agentes falhou ($rc)" >&2; exit 1; }
   echo "A pasta de skills e agentes ainda nao existe (agent-files.tar); backup dela pulado." >&2
 fi
-# O Postgres foi desligado quando a API e o auth passaram a usar SQLite (ADR 0024 e 0025). Enquanto ele existir, o
-# backup dele continua; sem o pod, o deploy nao para por causa de um banco que ja nao esta no ar.
-POSTGRES_ARCHIVE=()
-if kubectl -n braid get pod postgres-0 >/dev/null 2>&1; then
-  timeout 1800 kubectl -n braid exec postgres-0 -- pg_dump -U postgres -d braid_auth -Fc > "$DEST/braid_auth.dump"
-  # Sem `--no-role-passwords`, o resumo da senha de cada papel iria no pacote.
-  timeout 600 kubectl -n braid exec postgres-0 -- pg_dumpall -U postgres --globals-only --no-role-passwords > "$DEST/globals.sql"
-  POSTGRES_ARCHIVE=("backups/$STAMP/braid_auth.dump" "backups/$STAMP/globals.sql")
-else
-  echo "Postgres fora do ar; backup dele pulado." >&2
-fi
-# `pg_restore --list` le so o cabecalho e o TOC e sai sem consumir o resto do stdin.
-# Com um dump maior que o buffer do stream, o `kubectl exec -i` fica esperando para
-# sempre (travou o deploy de 2026-11-25). O `cat` le o arquivo inteiro antes da
-# listagem, e o `timeout` impede que outro travamento segure o deploy por uma hora.
-list_dump() {
-  timeout 600 kubectl -n braid exec -i postgres-0 -- sh -c \
-    'f=$(mktemp) || exit 1; cat > "$f" && pg_restore --list "$f"; rc=$?; rm -f "$f"; exit $rc' \
-    < "$1"
-}
-
-if [[ ${#POSTGRES_ARCHIVE[@]} -gt 0 ]]; then
-  list_dump "$DEST/braid_auth.dump" > "$DEST/auth-list.txt"
-fi
-
 # So o que esta nesta lista entra. `private/` (token do 1Password, chave do repositorio, senhas geradas e a passphrase deste
 # proprio pacote) fica de fora.
 ARCHIVE_PATHS=(k8s bin env.sh k3s-version.txt monitoring-version.txt)
@@ -204,7 +180,7 @@ while IFS= read -r file; do
 done < <(grep -rlE '^[[:space:]]*kind:[[:space:]]*Secret[[:space:]]*$' /opt/braid/k8s || true)
 
 tar -C /opt/braid -czf "$DEST/bundle.tar.gz" "${EXCLUDE[@]}" \
-  "${SQLITE_ARCHIVE[@]}" "${POSTGRES_ARCHIVE[@]}" "${ARCHIVE_PATHS[@]}"
+  "${SQLITE_ARCHIVE[@]}" "${ARCHIVE_PATHS[@]}"
 
 openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
   -pass "file:$PASSPHRASE_FILE" \

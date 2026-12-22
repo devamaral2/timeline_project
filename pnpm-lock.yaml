@@ -18,13 +18,13 @@ importers:
 
   .:
     dependencies:
-      '@1password/sdk':
-        specifier: ^0.6.0
-        version: 0.6.0
       '@typesafe-ai/sdk':
         specifier: ^0.6.0
         version: 0.6.0
     devDependencies:
+      '@1password/sdk':
+        specifier: ^0.6.0
+        version: 0.6.0
       '@biomejs/biome':
         specifier: 2.6.11
         version: 2.6.11

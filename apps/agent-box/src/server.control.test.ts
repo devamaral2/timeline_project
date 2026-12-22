@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { createAuthPublicKeys } from "@repo/runtime/auth-run-token";
-import { signRunToken } from "@repo/runtime/run-token";
 import { userBoxId } from "@repo/runtime/user-box";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
@@ -23,16 +22,18 @@ import { type AgentBox, createAgentBox } from "./server";
  * leitura de antes fica velha. Chromium e MCP de verdade; Xvfb, openbox, D-Bus e x11vnc de mentira (o resto e do `smoke-image.mjs`).
  */
 
-const SECRET = "s".repeat(40);
 /** A chave de assinatura do auth de mentira, e a credencial da tela que ele assina. */
 const AUTH_KEY = generateKeyPairSync("ed25519");
 const authKeys = createAuthPublicKeys({ fetchJwks: async () => ({ keys: [{ ...AUTH_KEY.publicKey.export({ format: "jwk" }), kid: "k1" }] }) });
 
-function screenToken(): string {
+function signed(typ: string, payload: object): string {
   const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
-  const now = Math.floor(Date.now() / 1000);
-  const input = `${part({ alg: "EdDSA", typ: "screen+jwt", kid: "k1" })}.${part({ sub: "u-1", cmp: userBoxId("u-1"), aud: "screen", iat: now, exp: now + 60, jti: "j-1" })}`;
+  const input = `${part({ alg: "EdDSA", typ, kid: "k1" })}.${part(payload)}`;
   return `${input}.${sign(null, Buffer.from(input), AUTH_KEY.privateKey).toString("base64url")}`;
+}
+function screenToken(): string {
+  const now = Math.floor(Date.now() / 1000);
+  return signed("screen+jwt", { sub: "u-1", cmp: userBoxId("u-1"), aud: "screen", iat: now, exp: now + 60, jti: "j-1" });
 }
 const TEST_TIMEOUT_MS = 90_000;
 const CHROMIUM = findChromium();
@@ -95,7 +96,6 @@ async function startBox(screen: ComputerScreen, options: { graceMs?: number } = 
   await box.init();
   const service = createAgentBox({
     box,
-    tokenSecret: SECRET,
     ownerUserId: "u-1",
     authKeys,
     viewer: { vncSocket: join(base, "vnc.sock"), status: () => "ready" },
@@ -138,7 +138,10 @@ afterEach(async () => {
   await rm(base, { recursive: true, force: true });
 });
 
-const token = (runId: string) => signRunToken({ secret: SECRET, userId: "u-1", runId, projectId: "proj-a", role: "coder", ttlMs: 3600_000 });
+const token = (runId: string) => {
+  const now = Math.floor(Date.now() / 1000);
+  return signed("run+jwt", { sub: "u-1", run: runId, role: "coder", prj: "proj-a", aud: "computer", iat: now, exp: now + 3600, jti: "j-2" });
+};
 
 async function callTool(url: string, runId: string, name: string, args: Record<string, unknown> = {}, key?: string): Promise<{ isError: boolean; text: string }> {
   const client = new Client({ name: "teste", version: "1" });

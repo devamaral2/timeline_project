@@ -34,12 +34,6 @@
       "vaultKey": "ai-memory",
       "headers": { "Authorization": "Bearer ${VAULT_KEY}" },
       "description": "Persistent memory (ai-memory): memory_query, memory_read_page and the other memory tools."
-    },
-    "braid": {
-      "url": "${BRAID_MCP_URL}",
-      "headers": { "Authorization": "Bearer ${BRAID_MCP_TOKEN}" },
-      "prefixTools": false,
-      "description": "The tasks and artifacts of the app (the MCP of apps/mcp); its tools keep their own names. Owned by the `app` capability, not by `mcp`."
     }
   }
 }

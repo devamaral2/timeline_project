@@ -52,7 +52,6 @@ beforeEach(async () => {
   logged.length = 0;
   resolveModel.mockClear();
   vi.stubEnv("AGENT_FILES_DIR", dir);
-  vi.stubEnv("AGENT_CONFIG_OWNER_USER_ID", USER);
   fetchSpy = vi.spyOn(globalThis, "fetch");
   connectSpy = vi.spyOn(Socket.prototype, "connect");
 });
@@ -88,6 +87,8 @@ async function host(run: () => Promise<void>) {
     appDatabase: app.database,
     logger,
     pollMs: 10,
+    // Quem pede a edicao do arquivo do agente administra (#461).
+    isAdmin: async (userId) => userId === USER,
     models: fixedModels({ provider: "teste", model: "faux", resolveModel }),
     chatTurn: { models: fixedModels({ provider: "teste", model: "faux", resolveModel }) },
     scheduled: { sweepMs: 20 },
