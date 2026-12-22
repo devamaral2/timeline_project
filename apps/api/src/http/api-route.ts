@@ -45,7 +45,7 @@ export interface ApiRouteOperation {
   /** A leitura tambem atende o visitante com o link da agenda (ADR 0027). Sem isto, ele recebe 403. */
   sharedRead?: boolean;
   /**
-   * So a sessao de uma pessoa, como o auth a disse (`x-auth-credential: session`): a chave de acesso e uma chamada interna sem
+   * So a sessao de uma pessoa, como o cracha do auth a diz (`crd: session`): a chave de acesso e uma chamada interna sem
    * credencial (o MCP, o worker) recebem 403 (ADR 0066).
    */
   sessionOnly?: boolean;

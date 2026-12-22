@@ -10,7 +10,7 @@ const PATH = "hermes/skills/a/SKILL.md";
 const BODY = { path: PATH, backupId: "20260101T000000000Z.bak" };
 
 const headers = (userId: string) => (as(userId));
-// O papel (#461) vem do auth, so numa sessao: `x-auth-credential: session` e `x-auth-admin: true`.
+// O papel (#461) vem do cracha do auth, so numa sessao: credencial `session` e `adm: true`.
 const adminHeaders = (userId: string) => (asAdmin(userId));
 
 async function setup() {

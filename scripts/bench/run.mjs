@@ -2,7 +2,7 @@
 //
 // Para cada tamanho: copia os bancos da worktree para uma pasta temporaria (VACUUM INTO; o `.data/` nunca e escrito),
 // semeia a copia (seed.mjs), sobe a API e o Auth ja compilados (`dist`) sobre a copia, mede a mesma requisicao pelos
-// dois caminhos (API direta com os headers do gateway; e o caminho real: bearer -> Auth -> API), roda as cargas
+// caminho real (bearer -> Auth -> API: a API so atende pedido com o cracha que o Auth assina, ADR 0070, entao nao ha "API direta"), roda as cargas
 // concorrentes, escreve o relatorio e APAGA a pasta (servidores parados, copias removidas).
 //
 // So consultas e insercoes no banco: nenhuma rota de IA (`/api/requests*`, `/api/agent-runs*`, `/api/ai/*`) nem de
@@ -157,12 +157,12 @@ function startServer(name, script, env) {
   return child;
 }
 
-async function waitReady(child, port, pathname) {
+async function waitReady(child, port, pathname, expected = 200) {
   for (let i = 0; i < 120; i++) {
     if (child.exitCode !== null) throw new Error(`${child.name} saiu (${child.exitCode}):\n${child.tail}`);
     try {
       const res = await call(port, "GET", pathname, {});
-      if (res.status === 200) return;
+      if (res.status === expected) return;
     } catch {
       /* ainda nao escuta */
     }
@@ -332,13 +332,12 @@ function buildScenarios(ctx) {
 }
 
 // ---------------------------------------------------------------------------------------------------- medicao
-function makeTargets(apiPort, authPort) {
+function makeTargets(authPort) {
   return {
-    "API direta": { port: apiPort, headers: () => ({ "x-auth-user-id": session.userId, "x-auth-session-id": session.sessionId }) },
     "via Auth": { port: authPort, headers: () => ({ authorization: `Bearer ${session.accessToken}` }) },
   };
 }
-const PATHS = ["API direta", "via Auth"];
+const PATHS = ["via Auth"];
 
 /** A primeira resposta de erro de cada status vira um exemplo no relatorio (a requisicao repetida traz o corpo). */
 const errorExamples = new Map();
@@ -355,18 +354,18 @@ const ok = (status) => status >= 200 && status < 300;
 
 async function sequentialBlock(targets, name, build, kind, authPort) {
   await ensureSession(authPort);
-  // Prova: o cenario precisa dar certo nos dois caminhos, e uma leitura precisa devolver dados.
+  // Prova: o cenario precisa dar certo, e uma leitura precisa devolver dados.
   const probe = {};
   for (const p of PATHS) {
     const r = await send(targets[p], build(), true);
     probe[p] = r;
     if (!ok(r.status)) return { name, kind, failed: `${p}: HTTP ${r.status} ${r.text?.slice(0, 160) ?? ""}` };
   }
-  const bytes = probe["API direta"].bytes;
+  const bytes = probe["via Auth"].bytes;
   if (kind === "read" && bytes <= 4) return { name, kind, failed: `resposta vazia (${bytes} B): o seed nao cobre este cenario` };
 
-  const samples = { "API direta": [], "via Auth": [] };
-  const errors = { "API direta": {}, "via Auth": {} };
+  const samples = { "via Auth": [] };
+  const errors = { "via Auth": {} };
   const budgetEnd = performance.now() + SEQUENTIAL_BUDGET_MS;
   for (let i = 0; i < WARM + SAMPLES; i++) {
     if (i > WARM && performance.now() > budgetEnd) break; // cenario lento: para com as amostras que ja tem
@@ -377,7 +376,7 @@ async function sequentialBlock(targets, name, build, kind, authPort) {
       else errors[p][r.status] = (errors[p][r.status] ?? 0) + 1;
     }
   }
-  return { name, kind, bytes, direct: stats(samples["API direta"]), auth: stats(samples["via Auth"]), errors };
+  return { name, kind, bytes, auth: stats(samples["via Auth"]), errors };
 }
 
 async function loadBlock(targets, pids, name, build, level, seconds, p, authPort) {
@@ -441,14 +440,16 @@ async function runTier(n) {
       API_PORT: String(apiPort), API_HOST: "127.0.0.1", AUTH_PORT: String(authPort), AUTH_HOST: "127.0.0.1", AUTH_INTERNAL_PORT: "", AUTH_INTERNAL_URL: "",
       API_DATABASE_PATH: seeded.files.api, AGENTS_DATABASE_PATH: seeded.files.agents, AUTH_DATABASE_PATH: seeded.files.auth,
       API_SERVICE_URL: `http://127.0.0.1:${apiPort}`,
+      // A API confere o cracha do Auth com o JWKS dele.
+      AUTH_SERVICE_URL: `http://127.0.0.1:${authPort}`,
     };
     const apiServer = startServer("API", "apps/api/dist/main.js", env);
     const authServer = startServer("Auth", "apps/auth/dist/main.js", env);
-    await Promise.all([waitReady(apiServer, apiPort, "/openapi.json"), waitReady(authServer, authPort, "/health/ready")]);
+    await Promise.all([waitReady(apiServer, apiPort, "/openapi.json", 401), waitReady(authServer, authPort, "/health/ready")]);
     const pids = { api: apiServer.pid, auth: authServer.pid };
     await login(authPort);
 
-    const targets = makeTargets(apiPort, authPort);
+    const targets = makeTargets(authPort);
     const scenarios = buildScenarios({ n, now, rand, detail: seeded.detail });
     const result = { n, rows: seeded.rows, sizes: seeded.sizes, seedSeconds: seeded.seedSeconds, sequential: [], load: [] };
 
@@ -457,7 +458,7 @@ async function runTier(n) {
     const sequential = async ([name, build], kind) => {
       const r = await sequentialBlock(targets, name, build, kind, authPort);
       result.sequential.push(r);
-      log(r.failed ? `  ${name}: PULADO (${r.failed})` : `  ${name}: direta p50 ${fmtMs(r.direct.p50)} ms, via Auth p50 ${fmtMs(r.auth.p50)} ms (${r.direct.n} amostras)`);
+      log(r.failed ? `  ${name}: PULADO (${r.failed})` : `  ${name}: via Auth p50 ${fmtMs(r.auth.p50)} ms (${r.auth.n} amostras)`);
     };
     const mixed = () => (rand() < 0.8 ? scenarios.byName["agenda: janela de 14 dias"]() : scenarios.byName["criar tarefa"]());
     const loadPhase = async (names) => {
@@ -501,9 +502,9 @@ function report(results, startedAt, failures) {
   w();
   w(`Gerado em ${new Date().toISOString()} (inicio ${startedAt.toISOString()}). Node ${process.version}, ${os.cpus().length} CPUs (${os.cpus()[0]?.model}), ${fmtBytes(os.totalmem())} de RAM.`);
   w();
-  w("**Como foi medido.** API e Auth compilados (`dist`), sobre copias dos bancos em `/tmp` (tmpfs: sem custo de disco nas escritas, entao as escritas saem otimistas), servidores e cliente na mesma maquina, por loopback. As copias sao semeadas por tamanho e apagadas no fim. Dois caminhos para a mesma requisicao: **API direta** (headers do gateway) e **via Auth** (bearer -> Auth -> API, o caminho real). Latencias em ms: `p50 / p99`. Sem nenhuma rota de IA.");
+  w("**Como foi medido.** API e Auth compilados (`dist`), sobre copias dos bancos em `/tmp` (tmpfs: sem custo de disco nas escritas, entao as escritas saem otimistas), servidores e cliente na mesma maquina, por loopback. As copias sao semeadas por tamanho e apagadas no fim. Um so caminho, o real: **via Auth** (bearer -> Auth -> API, com o cracha que o Auth assina em cada pedido; a API nao atende pedido sem ele). Latencias em ms: `p50 / p99`. Sem nenhuma rota de IA.");
   w();
-  w(`Sequencial: ${SAMPLES} amostras por cenario e caminho (apos ${WARM} de aquecimento), alternando a ordem. Carga: ${LOAD_SECONDS} s por nivel, ciclo fechado, niveis ${LEVELS.join(", ")}.`);
+  w(`Sequencial: ${SAMPLES} amostras por cenario (apos ${WARM} de aquecimento), alternando a ordem. Carga: ${LOAD_SECONDS} s por nivel, ciclo fechado, niveis ${LEVELS.join(", ")}.`);
   if (failures.length) {
     w();
     w("> **Tamanhos que nao rodaram:**");
@@ -518,15 +519,15 @@ function report(results, startedAt, failures) {
     w();
     w("### Uma requisicao por vez");
     w();
-    w("| Cenario | Resposta | API direta (p50 / p99) | Via Auth (p50 / p99) | Custo do salto (p50) | Salto (p99) | Erros |");
-    w("|---|---|---|---|---|---|---|");
+    w("| Cenario | Resposta | Via Auth (p50 / p99) | Erros |");
+    w("|---|---|---|---|");
     for (const s of r.sequential) {
       if (s.failed) {
-        w(`| ${s.name} | - | pulado: ${s.failed.replaceAll("|", "/")} | | | | |`);
+        w(`| ${s.name} | - | pulado: ${s.failed.replaceAll("|", "/")} | |`);
         continue;
       }
-      const errs = [...Object.entries(s.errors["API direta"]).map(([k, v]) => `direta ${k}x${v}`), ...Object.entries(s.errors["via Auth"]).map(([k, v]) => `Auth ${k}x${v}`)].join(", ") || "0";
-      w(`| ${s.name} | ${fmtBytes(s.bytes)} | ${cell(s.direct)} | ${cell(s.auth)} | +${fmtMs(s.auth.p50 - s.direct.p50)} ms | +${fmtMs(s.auth.p99 - s.direct.p99)} ms | ${errs} |`);
+      const errs = Object.entries(s.errors["via Auth"]).map(([k, v]) => `Auth ${k}x${v}`).join(", ") || "0";
+      w(`| ${s.name} | ${fmtBytes(s.bytes)} | ${cell(s.auth)} | ${errs} |`);
     }
     if (r.errorExamples?.length) {
       w();
@@ -555,30 +556,29 @@ function report(results, startedAt, failures) {
 
   if (results.length > 1) {
     w();
-    w("## Como o custo do salto escala com o tamanho do banco");
+    w("## Como o custo escala com o tamanho do banco");
     w();
     const names = results[0].sequential.filter((s) => !s.failed).map((s) => s.name);
-    w(`| Cenario | ${results.map((r) => `${r.n.toLocaleString("pt-BR")}: direta / via Auth / salto (p50)`).join(" | ")} |`);
+    w(`| Cenario | ${results.map((r) => `${r.n.toLocaleString("pt-BR")}: via Auth (p50)`).join(" | ")} |`);
     w(`|---|${results.map(() => "---").join("|")}|`);
     for (const name of names) {
       const cols = results.map((r) => {
         const s = r.sequential.find((x) => x.name === name);
-        return s && !s.failed ? `${fmtMs(s.direct.p50)} / ${fmtMs(s.auth.p50)} / +${fmtMs(s.auth.p50 - s.direct.p50)}` : "-";
+        return s && !s.failed ? fmtMs(s.auth.p50) : "-";
       });
       w(`| ${name} | ${cols.join(" | ")} |`);
     }
     if (RUN_LOAD) {
       const level = LEVELS.includes(50) ? 50 : LEVELS[LEVELS.length - 1];
       w();
-      w(`Vazao (req/s) a ${level} conexoes: API direta / via Auth.`);
+      w(`Vazao (req/s) a ${level} conexoes, via Auth.`);
       w();
       w(`| Cenario | ${results.map((r) => r.n.toLocaleString("pt-BR")).join(" | ")} |`);
       w(`|---|${results.map(() => "---").join("|")}|`);
       for (const name of [...new Set(results.flatMap((r) => r.load.map((l) => l.name)))]) {
         const cols = results.map((r) => {
-          const d = r.load.find((l) => l.name === name && l.level === level && l.path === "API direta");
           const a = r.load.find((l) => l.name === name && l.level === level && l.path === "via Auth");
-          return d && a ? `${d.rps.toFixed(0)} / ${a.rps.toFixed(0)}` : "-";
+          return a ? a.rps.toFixed(0) : "-";
         });
         w(`| ${name} | ${cols.join(" | ")} |`);
       }

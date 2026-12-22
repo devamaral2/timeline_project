@@ -1,6 +1,5 @@
 import { type DefaultModelDto } from "@repo/contracts/providers";
 import type { ModelSelection, RequestDto } from "@repo/contracts";
-import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { Logger } from "@repo/runtime";
 import { generateVaultKeyPair } from "@repo/vault/keygen";
@@ -68,7 +67,7 @@ const acceptKeys = (worker: SeamWorker) =>
 async function withSession<T = unknown>(userId: string, method: string, path: string, body?: unknown): Promise<{ status: number; json: T }> {
   const response = await fetch(`${seam.app.url}${path}`, {
     method,
-    headers: { ...seam.headers(userId), [CREDENTIAL_HEADER]: "session", ...(body === undefined ? {} : { "content-type": "application/json" }) },
+    headers: { ...seam.headers(userId), ...(body === undefined ? {} : { "content-type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await response.text();
