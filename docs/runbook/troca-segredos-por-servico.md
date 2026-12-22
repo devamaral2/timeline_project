@@ -64,22 +64,45 @@ Juntar o #419 na `main` já publica ([pipeline local](./pipeline-local.md)): fa�
   `AUTH_WEB_APP_URL`, `API_SERVICE_URL`, `NODE_ENV`, `BACKEND_URL` e `AUTH_SERVICE_URL`. A versão nova não os lê de lá, mas
   uma versão anterior à separação dos segredos (#451) só sobe com eles. Falta algum, acrescente-o no aplicativo.
 - No servidor continuam `/opt/braid/private/onepassword-token` e o `OP_ENVIRONMENT_ID` no `/opt/braid/env.sh`.
+- No Environment de produção **antigo**, confira que existem `AGENT_BOX_MASTER_SECRET` e `BOX_CONTROLLER_TOKEN`. São **novos e
+  obrigatórios** nesta versão, por causa dos computadores das pessoas ([primeira publicação](./agent-box.md#first-publication)):
+  - **os dois com 32 caracteres ou mais**; gere cada um no próprio aplicativo (o gerador de senhas, ou `openssl rand -hex 32`,
+    64 caracteres) e **o mestre tem de ser diferente do `AGENT_RUN_TOKEN_SECRET`**. Um mestre com menos de 32 caracteres, ou igual
+    ao `AGENT_RUN_TOKEN_SECRET`, **derruba a subida do container `worker`** (e do controlador): não é só os computadores que ficam
+    de fora;
+  - sem os dois, o controlador dos computadores não sobe (o deploy avisa e segue) e ninguém tem computador; o auth guarda os
+    pedidos até ele existir;
+  - **confira**, no seu computador, com o par antigo ainda no arquivo da sessão (só nomes):
+
+    ```bash
+    ONEPASSWORD_SCOPE=box-controller-runtime pnpm secrets:check
+    ```
+
+    O esperado é `faltam: nenhuma` e `acesso confirmado`. Essa conferência só vê **se o nome existe e não está vazio**: o
+    tamanho (32 ou mais) e a diferença do `AGENT_RUN_TOKEN_SECRET` você confere no aplicativo, com os valores ocultos. Quem
+    aplica o tamanho é a subida do controlador e do worker.
+  - Os dois saem do ambiente só no #470 (ponto de merge do #461).
 - No Environment de produção **antigo**, confira que `FREE_MODEL_API_KEY`, `FREE_MODEL` e `FREE_REQUEST_LIMIT` existem, com
   valor (os mesmos de `worker_prod`, sem imprimir): até o 2.3 é de lá que o worker os lê, e a roteadora e a conferência de conteúdo dependem
   deles. Depois que a versão estiver no ar, apague as variáveis do modelo local listadas no
   [passo do dono da ADR 0062](../adr/0062-sanitizador-e-modelo-barato-na-nuvem.md#passo-do-dono).
 - No seu computador: 1Password CLI **2.42.0 ou mais nova** (`op --version`) com a integração do aplicativo ligada, e
   `BRAID_VPS_ADMIN_HOST` no `.env.local` ([detalhes](./onepassword.md#um-secret-por-serviço-pnpm-secretspush)).
-- No servidor, anote o commit no ar, as migrations que a versão traz e a revisão de cada Deployment. É o que a volta usa:
+- No servidor, anote o commit no ar, as migrations que a versão traz e a revisão de cada Deployment. É o que a volta usa. O
+  commit a publicar você dá pelo SHA completo (a ponta do PR ou, depois do merge, o da `main`); nenhum nome de branch entra,
+  porque a branch de integração some depois do merge:
 
   ```bash
   cat /opt/braid/release.env
   cd /opt/braid/src
-  GIT_SSH_COMMAND="ssh -i /opt/braid/private/github-deploy -o IdentitiesOnly=yes" git fetch origin feat/agente-b
   source /opt/braid/release.env
-  git diff --name-only --diff-filter=A "$SHA" FETCH_HEAD -- '*/migrations/*.sql'
+  read -rp "Commit a publicar (SHA completo): " NEXT
+  GIT_SSH_COMMAND="ssh -i /opt/braid/private/github-deploy -o IdentitiesOnly=yes" git fetch origin "$NEXT"
+  git diff --name-only --diff-filter=A "$SHA" "$NEXT" -- '*/migrations/*.sql'
   for app in api auth web mcp; do echo "== $app"; kubectl -n braid rollout history "deployment/$app" | tail -3; done
   ```
+
+  Se o `fetch` recusar o SHA, use `git fetch origin pull/<número do PR>/head`, que também sobrevive à branch apagada.
 
 ### 2.1 Publicar
 
@@ -96,16 +119,18 @@ sudo /opt/braid/bin/backup.sh
 ```
 
 **Voltar atrás.** Se a lista de migrations que você anotou estiver vazia, volte as imagens e os manifests como no
-[passo 21](./deploy-k3s.md#21-atualizar-o-código-e-voltar-à-imagem-anterior). Se não estiver (a `feat/agente-b` traz
-migrations nos três bancos), **a imagem anterior não sobe sobre o banco migrado**: ela recusa um banco mais novo. O primeiro
-caminho é corrigir para frente. Só sem correção volte, e **o que foi gravado desde a publicação se perde**:
+[passo 21](./deploy-k3s.md#21-atualizar-o-código-e-voltar-à-imagem-anterior). Se não estiver (esta release traz
+migrations nos três bancos), **`rollout undo` e `braid-deploy <commit anterior>` não voltam sozinhos**: a imagem anterior não
+sobe sobre o banco migrado, ela recusa um banco mais novo. O primeiro caminho é corrigir para frente. Só sem correção volte, e
+**o que foi gravado desde a publicação se perde** (tarefas, conversas, logins, chaves salvas no Vault):
 
-1. Pare quem grava nos bancos: `kubectl -n braid scale deployment/api deployment/auth --replicas=0`.
-2. Ponha os três bancos como estavam antes: `api.sqlite` e `agents.sqlite` (volume `api-data`) e `auth.sqlite` (volume
-   `auth-data`). Cada um tem, no próprio volume, a cópia `<banco>.antes-de-<primeira migration nova dele>.sqlite`; os
-   comandos para achar o volume e trocar os arquivos estão em
-   [migration que falha na subida](./deploy-k3s.md#migration-que-falha-na-subida-api-ou-auth-reiniciando). O pacote que o
-   deploy fez antes de aplicar, em `/opt/braid/backups/`, tem os mesmos três bancos.
+1. Pare quem grava nos bancos: `kubectl -n braid scale deployment/api deployment/auth --replicas=0`, e espere os pods saírem.
+2. Ponha os três bancos (`api.sqlite` e `agents.sqlite` do volume `api-data`, `auth.sqlite` do `auth-data`) como estavam antes, com
+   o `ops/production/rollback-data.sh`. O roteiro, com os comandos (abrir o pacote que o deploy fez antes de aplicar, rodar o
+   script, apagar o que abriu), está em
+   [Migration que falha na subida, "Voltar à release anterior"](./deploy-k3s.md#migration-que-falha-na-subida-api-ou-auth-reiniciando);
+   use o commit que você anotou como release de volta. O script só troca com os três conferidos: `integrity_check` e
+   `schema_migrations` de cada um contra as migrations desse commit, guardando os bancos atuais em `guardado-<carimbo>/`.
 3. Volte cada Deployment à revisão que você anotou, que traz o manifesto junto, e suba:
 
    ```bash
@@ -131,8 +156,9 @@ caminho é corrigir para frente. Só sem correção volte, e **o que foi gravado
 
 Prefira este `rollout undo` a um `braid-deploy` do commit antigo: o deploy antigo roda o `backup.sh` antigo, que põe todos os
 Secrets do namespace no pacote, `worker-secrets` inclusive. Uma release anterior ao #451 precisa ainda das oito variáveis
-acima no Environment antigo, do arquivo do token e do `OP_ENVIRONMENT_ID`. A troca dos arquivos não foi ensaiada num
-cluster.
+acima no Environment antigo, do arquivo do token e do `OP_ENVIRONMENT_ID`. A pasta das skills e dos agentes
+(`/data/agent-files`) não é mexida pela volta. A troca dos bancos foi testada com `kubectl` de mentira e ensaiada em contêineres
+descartáveis, **não num cluster**.
 
 ### 2.2 Auth
 
