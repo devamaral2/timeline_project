@@ -5,6 +5,7 @@ import { CryptoSecretGenerator } from "../../common/secret-generator";
 import { IssueDeviceKeyUseCase } from "../../features/device-keys/usecases/issue-device-key.usecase";
 import { RevokeDeviceKeyUseCase } from "../../features/device-keys/usecases/revoke-device-key.usecase";
 import { InMemoryDeviceKeyRepository } from "../../testing/in-memory-device-key.repository";
+import { forwardedBadge } from "../../testing/badges";
 import { createTestApp, type TestApp } from "../../testing/create-test-app";
 import { startFakeHttpServer, type FakeHttpServer } from "../../testing/fake-http-server";
 
@@ -31,7 +32,7 @@ describe("device key at the gateway", () => {
     revoke = new RevokeDeviceKeyUseCase(keys, clock);
     issueDeploy = () => new IssueDeviceKeyUseCase(users, keys, clock, new CryptoSecretGenerator())
       .execute({ email: "dono@example.test", label: "pipeline", permission: "deploy:report", context: ANONYMOUS_CONTEXT });
-    app = await createTestApp({ API_SERVICE_URL: upstream.url }, { deviceKeys: keys });
+    app = await createTestApp({ API_SERVICE_URL: upstream.url }, { deviceKeys: keys, ensureSigningKey: true });
   });
 
   afterEach(async () => {
@@ -53,10 +54,14 @@ describe("device key at the gateway", () => {
     expect(upstream.requests).toHaveLength(1);
     const headers = upstream.requests[0]?.headers;
     expect(upstream.requests[0]).toMatchObject({ method: "POST", path: WORKER_ROUTE });
-    expect(headers?.["x-auth-gateway-key"]).toBeUndefined();
-    expect(headers?.["x-auth-user-id"]).toBe("user-1");
-    expect(headers?.["x-auth-permissions"]).toBe("transcription:work");
-    expect(headers?.["x-auth-session-id"]).toBeUndefined();
+    expect(await forwardedBadge(upstream.requests[0], app.core.signingKeyService)).toMatchObject({
+      userId: "user-1",
+      credential: "device-key",
+      permission: "transcription:work",
+      sessionId: undefined,
+      admin: false,
+    });
+    expect(headers?.["x-auth-user-id"]).toBeUndefined();
     expect(headers?.authorization).toBeUndefined();
   });
 
@@ -64,9 +69,8 @@ describe("device key at the gateway", () => {
     await call(WORKER_ROUTE, issued.key, { "x-auth-user-id": "intruder", "x-auth-session-id": "fake", "x-auth-permissions": "other" });
 
     const headers = upstream.requests[0]?.headers;
-    expect(headers?.["x-auth-user-id"]).toBe("user-1");
-    expect(headers?.["x-auth-session-id"]).toBeUndefined();
-    expect(headers?.["x-auth-permissions"]).toBe("transcription:work");
+    expect(await forwardedBadge(upstream.requests[0], app.core.signingKeyService)).toMatchObject({ userId: "user-1", sessionId: undefined, permission: "transcription:work" });
+    for (const name of ["x-auth-user-id", "x-auth-session-id", "x-auth-permissions"]) expect(headers?.[name], name).toBeUndefined();
   });
 
   it("refuses a revoked key without reaching the API", async () => {
@@ -114,9 +118,7 @@ describe("device key at the gateway", () => {
       expect(response.status).toBe(200);
       expect(upstream.requests[0]).toMatchObject({ method: "PUT", path: DEPLOY_ROUTE });
       const headers = upstream.requests[0]?.headers;
-      expect(headers?.["x-auth-user-id"]).toBe("user-1");
-      expect(headers?.["x-auth-permissions"]).toBe("deploy:report");
-      expect(headers?.["x-auth-device-key-id"]).toBe(deploy.keyId);
+      expect(await forwardedBadge(upstream.requests[0], app.core.signingKeyService)).toMatchObject({ userId: "user-1", credential: "device-key", permission: "deploy:report" });
       expect(headers?.authorization).toBeUndefined();
     });
 
@@ -128,7 +130,7 @@ describe("device key at the gateway", () => {
       expect((await put(logRoute, issued.key)).status).toBe(403);
       expect(upstream.requests).toHaveLength(1);
       expect(upstream.requests[0]).toMatchObject({ method: "PUT", path: logRoute });
-      expect(upstream.requests[0]?.headers["x-auth-permissions"]).toBe("deploy:report");
+      expect(await forwardedBadge(upstream.requests[0], app.core.signingKeyService)).toMatchObject({ permission: "deploy:report" });
     });
 
     it("não abre o serviço local de transcrição, e a chave de transcrição não abre o relato", async () => {

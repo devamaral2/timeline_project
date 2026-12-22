@@ -1,16 +1,11 @@
 import {
   ACCESS_KEY_ROUTES,
   accessKeyAllows,
-  ADMIN_HEADER,
-  CREDENTIAL_HEADER,
-  type Credential,
   MCP_BODY_LIMIT_BYTES,
   MCP_PATH,
-  RUN_HEADER,
 } from "@repo/contracts/access-key";
 import { COMPUTER_SCREEN_PATH } from "@repo/contracts/computer-screen";
-import { DEVICE_PERMISSIONS_HEADER } from "@repo/contracts/device-key";
-import { ACCESS_MODE_HEADER, SHARED_ACCESS_MODE, SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
+import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
 import { SCREEN_CREDENTIAL_HEADER } from "@repo/runtime/screen-token";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AuthorizationService } from "../auth-core/security/authorization.service";
@@ -23,6 +18,7 @@ import { SECURITY_POLICY } from "../config/security-policy";
 import type { Clock } from "../common/clock";
 import type { RuntimeEnv } from "../config/env";
 import { type DeviceKeyIdentity, permissionAllowsPath } from "../domain/device-keys/device-key";
+import type { BadgeIdentity, BadgeSigner } from "../features/gateway-badge/issue-badge.usecase";
 import { forwardToApi, forwardToMcp } from "../http/api-proxy/api-gateway.forward";
 import { gatewayUrlOf } from "../http/api-proxy/gateway-path";
 import { policiesFor, sharedReadResourceFor } from "../http/api-proxy/gateway-policy";
@@ -44,6 +40,8 @@ export interface ApiProxyDependencies {
   readonly shareLinks: Pick<ResolveShareLinkUseCase, "execute">;
   readonly signingKeyService: Pick<SigningKeyService, "publicKeyFor">;
   readonly deviceKeyAuthenticator: DeviceKeyAuthenticator;
+  /** Quem assina o cracha de cada pedido repassado (ADR 0070). */
+  readonly badges: BadgeSigner;
   /** A credencial da tela do computador da pessoa (ADR 0065), que so a sessao dela leva. */
   readonly screenCredential: (userId: string) => Promise<string>;
   /** O relogio com que o token por execucao e conferido; sem ele, o do processo. */
@@ -80,8 +78,6 @@ function targetUserIdOf(body: unknown): string | undefined {
 }
 
 type ProxyHandler = AuthRoute["handler"];
-
-const credential = (value: Credential): Record<string, string> => ({ [CREDENTIAL_HEADER]: value });
 
 const bearerOf = (request: FastifyRequest): string | undefined =>
   /^Bearer ([^\s]+)$/.exec(firstHeader(request.headers.authorization) ?? "")?.[1];
@@ -125,10 +121,7 @@ async function accessKeyForward(
   const identity = await deps.accessKeys.execute(key, request.authContext);
   await authorizeOwnRoute(deps, identity.userId, request);
 
-  await forwardToApi(deps.env, request, reply, {
-    "x-auth-user-id": identity.userId,
-    ...credential("access-key"),
-  });
+  await forwardToApi(deps.env, deps.badges, request, reply, { userId: identity.userId, credential: "access-key" });
 }
 
 /**
@@ -148,11 +141,7 @@ async function runTokenForward(
     throw new AccessDeniedError("the idempotency key does not belong to the run of the token");
   }
 
-  await forwardToApi(deps.env, request, reply, {
-    "x-auth-user-id": run.userId,
-    [RUN_HEADER]: run.runId,
-    ...credential("run-token"),
-  });
+  await forwardToApi(deps.env, deps.badges, request, reply, { userId: run.userId, credential: "run-token", runId: run.runId });
 }
 
 /**
@@ -165,10 +154,14 @@ const mcpForward = (deps: ApiProxyDependencies): ProxyHandler =>
     gatewayUrlOf(request.url, deps.env.mcpServiceUrl);
     const accessKey = accessKeyOf(request);
     const runToken = runTokenOf(request);
-    if (accessKey) await deps.accessKeys.execute(accessKey, request.authContext);
-    else if (runToken) await deps.authorization.requireActiveUser((await verifiedRun(deps, runToken)).userId);
-    else throw new AuthenticationFailedError("the MCP only takes an access key or a run token");
-    await forwardToMcp(deps.env, request, reply);
+    let identity: BadgeIdentity;
+    if (accessKey) identity = { userId: (await deps.accessKeys.execute(accessKey, request.authContext)).userId, credential: "access-key" };
+    else if (runToken) {
+      const run = await verifiedRun(deps, runToken);
+      await deps.authorization.requireActiveUser(run.userId);
+      identity = { userId: run.userId, credential: "run-token", runId: run.runId };
+    } else throw new AuthenticationFailedError("the MCP only takes an access key or a run token");
+    await forwardToMcp(deps.env, deps.badges, request, reply, identity);
   };
 
 /**
@@ -187,11 +180,7 @@ async function sharedForward(
   if (!resource) throw new AccessDeniedError("shared link only reads the agenda");
   await deps.authorization.executeSharedRead({ userId: owner.userId, resource });
 
-  await forwardToApi(deps.env, request, reply, {
-    "x-auth-user-id": owner.userId,
-    [ACCESS_MODE_HEADER]: SHARED_ACCESS_MODE,
-    ...credential("share-link"),
-  });
+  await forwardToApi(deps.env, deps.badges, request, reply, { userId: owner.userId, credential: "share-link" });
 }
 
 const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
@@ -237,14 +226,15 @@ const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
     // `GET /api/computer/screen` diz como a tela esta, perguntando ao box: a API leva a credencial que o auth assina aqui.
     const asksScreen = request.method === "GET" && pathname === COMPUTER_SCREEN_PATH;
 
-    await forwardToApi(deps.env, request, reply, {
-      "x-auth-user-id": actor.userId,
-      ...(asksScreen ? { [SCREEN_CREDENTIAL_HEADER]: await deps.screenCredential(actor.userId) } : {}),
-      "x-auth-session-id": actor.sessionId,
+    await forwardToApi(
+      deps.env,
+      deps.badges,
+      request,
+      reply,
       // So a sessao leva o papel: as outras credenciais sao sempre pessoa comum para a API.
-      ...(admin ? { [ADMIN_HEADER]: "true" } : {}),
-      ...credential("session"),
-    });
+      { userId: actor.userId, credential: "session", sessionId: actor.sessionId, admin },
+      asksScreen ? { [SCREEN_CREDENTIAL_HEADER]: await deps.screenCredential(actor.userId) } : {},
+    );
   };
 
 const deviceForward = (deps: ApiProxyDependencies): ProxyHandler =>
@@ -261,12 +251,7 @@ const deviceForward = (deps: ApiProxyDependencies): ProxyHandler =>
     if (!permissionAllowsPath(key.permission, pathname)) {
       throw new AccessDeniedError("device key does not open this route");
     }
-    await forwardToApi(deps.env, request, reply, {
-      "x-auth-user-id": key.userId,
-      [DEVICE_PERMISSIONS_HEADER]: key.permission,
-      "x-auth-device-key-id": key.keyId,
-      ...credential("device-key"),
-    });
+    await forwardToApi(deps.env, deps.badges, request, reply, { userId: key.userId, credential: "device-key", permission: key.permission });
   };
 
 /**

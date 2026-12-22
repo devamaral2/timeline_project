@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ANONYMOUS_CONTEXT } from "../../common/request-context";
 import { CryptoSecretGenerator } from "../../common/secret-generator";
 import { seedPerson, signIn, TEST_PASSWORD, type Person } from "../../testing/access-key-fixtures";
+import { forwardedBadge } from "../../testing/badges";
 import { createTestApp, type TestApp } from "../../testing/create-test-app";
 import { IssueDeviceKeyUseCase } from "../device-keys/usecases/issue-device-key.usecase";
 
@@ -167,11 +168,10 @@ describe("tela do computador no auth", () => {
     expect(api.upgrades).toHaveLength(1);
     const forwarded = api.upgrades[0]!;
     expect(forwarded.path).toBe(SCREEN_PATH);
-    expect(forwarded.headers).toMatchObject({
-      "x-auth-user-id": ana.id,
-      "x-auth-credential": "session",
-      "sec-websocket-protocol": "binary",
-    });
+    // A identidade e o cracha do aperto de mao (GET, so o caminho da tela), da sessao de quem trocou o bilhete.
+    expect(await forwardedBadge({ method: "GET", ...forwarded }, app.core.signingKeyService)).toMatchObject({ userId: ana.id, credential: "session", admin: false });
+    expect(forwarded.headers).toMatchObject({ "sec-websocket-protocol": "binary" });
+    for (const name of ["x-auth-user-id", "x-auth-credential", "x-auth-session-id"]) expect(forwarded.headers[name], name).toBeUndefined();
     expect(forwarded.headers.cookie).toBeUndefined();
     expect(forwarded.headers.authorization).toBeUndefined();
     expect(JSON.stringify(forwarded)).not.toContain(ticket);
@@ -234,7 +234,8 @@ describe("tela do computador no auth", () => {
     const { ticket } = (await response.json()) as { ticket: string };
 
     expect(await openScreen(app.url, { ticket, cookie: response.headers.get("set-cookie")!.split(";")[0] })).toBeDefined();
-    await vi.waitFor(() => expect(api.upgrades[0]?.headers["x-auth-user-id"]).toBe(ana.id));
+    await vi.waitFor(() => expect(api.upgrades).toHaveLength(1));
+    expect(await forwardedBadge({ method: "GET", ...api.upgrades[0]! }, app.core.signingKeyService)).toMatchObject({ userId: ana.id, credential: "session" });
   });
 
   it("recusa o bilhete usado, o de outro navegador, o de outra pessoa, o vencido e o pedido sem bilhete", async () => {

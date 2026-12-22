@@ -4,6 +4,7 @@ import { ANONYMOUS_CONTEXT } from "../../common/request-context";
 import { CryptoSecretGenerator } from "../../common/secret-generator";
 import { SECURITY_POLICY } from "../../config/security-policy";
 import { seedPerson, signIn, type Person } from "../../testing/access-key-fixtures";
+import { forwardedBadge } from "../../testing/badges";
 import { createTestApp, type TestApp } from "../../testing/create-test-app";
 import { startFakeHttpServer, type FakeHttpServer } from "../../testing/fake-http-server";
 import { IssueDeviceKeyUseCase } from "../device-keys/usecases/issue-device-key.usecase";
@@ -142,17 +143,22 @@ describe("chave de acesso", () => {
 
       expect(response.status).toBe(200);
       const headers = upstream.requests[0]?.headers;
-      expect(headers?.["x-auth-user-id"]).toBe(ana.id);
-      expect(headers?.["x-auth-credential"]).toBe("access-key");
-      expect(headers?.["x-auth-session-id"]).toBeUndefined();
-      expect(headers?.["x-braid-run-id"]).toBeUndefined();
+      expect(await forwardedBadge(upstream.requests[0], app.core.signingKeyService)).toMatchObject({
+        userId: ana.id,
+        credential: "access-key",
+        sessionId: undefined,
+        runId: undefined,
+        admin: false,
+      });
+      expect(headers?.["x-auth-user-id"]).toBeUndefined();
+      expect(headers?.["x-auth-credential"]).toBeUndefined();
       expect(headers?.authorization).toBeUndefined();
     });
 
     it("a sessão também diz o tipo da credencial", async () => {
       await call("/api/tasks", ana.accessToken, { headers: { "x-auth-credential": "access-key" } });
 
-      expect(upstream.requests[0]?.headers["x-auth-credential"]).toBe("session");
+      expect(await forwardedBadge(upstream.requests[0], app.core.signingKeyService)).toMatchObject({ credential: "session", userId: ana.id });
     });
 
     it.each([

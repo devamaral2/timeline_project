@@ -2,9 +2,10 @@ import { request as httpRequest, type IncomingMessage, type Server } from "node:
 import { request as httpsRequest } from "node:https";
 import type { Socket } from "node:net";
 import type { Duplex } from "node:stream";
-import { CREDENTIAL_HEADER } from "@repo/contracts/access-key";
 import { COMPUTER_SCREEN_PATH, SCREEN_PROTOCOL, SCREEN_TICKET_PROTOCOL_PREFIX } from "@repo/contracts/computer-screen";
+import { BADGE_HEADER } from "@repo/runtime/auth-badge";
 import { SCREEN_CREDENTIAL_HEADER } from "@repo/runtime/screen-token";
+import type { BadgeSigner } from "../../features/gateway-badge/issue-badge.usecase";
 import type { ScreenIdentity, ScreenTickets } from "../../features/computer-screen/screen-tickets";
 import { gatewayUrlOf } from "./gateway-path";
 
@@ -32,6 +33,8 @@ export interface ScreenUpgradeProxyOptions {
   authorize(identity: ScreenIdentity): Promise<void>;
   /** A credencial da tela da pessoa, assinada pelo auth. */
   credential(userId: string): Promise<string>;
+  /** Quem assina o cracha do aperto de mao (ADR 0070): a conexao aberta nao depende dele depois. */
+  badges: BadgeSigner;
   recheckMs?: number;
   /** Chamado quando a tela abre; o que volta e chamado quando ela fecha (ADR 0064: uma tela aberta impede a pausa). */
   opened?(identity: ScreenIdentity): () => void;
@@ -86,11 +89,18 @@ export class ScreenUpgradeProxy {
     socket.once("close", () => this.open.delete(screen));
     void this.options
       .authorize(identity)
-      .then(async () => this.forward(request, socket, head, identity, await this.options.credential(identity.userId)))
+      .then(async () => {
+        const credential = await this.options.credential(identity.userId);
+        const badge = await this.options.badges.sign(
+          { audience: "api", method: "GET", path: COMPUTER_SCREEN_PATH },
+          { userId: identity.userId, credential: "session", sessionId: identity.sessionId },
+        );
+        this.forward(request, socket, head, identity, credential, badge);
+      })
       .catch(() => socket.destroy());
   };
 
-  private forward(request: IncomingMessage, socket: Duplex, head: Buffer, identity: ScreenIdentity, credential: string): void {
+  private forward(request: IncomingMessage, socket: Duplex, head: Buffer, identity: ScreenIdentity, credential: string, badge: string): void {
     if (socket.destroyed) return;
     const target = new URL(COMPUTER_SCREEN_PATH, this.options.apiServiceUrl);
     const headers: Record<string, string> = {
@@ -98,9 +108,7 @@ export class ScreenUpgradeProxy {
       connection: "Upgrade",
       upgrade: "websocket",
       "sec-websocket-protocol": SCREEN_PROTOCOL,
-      "x-auth-user-id": identity.userId,
-      "x-auth-session-id": identity.sessionId,
-      [CREDENTIAL_HEADER]: "session",
+      [BADGE_HEADER]: badge,
       [SCREEN_CREDENTIAL_HEADER]: credential,
     };
     for (const name of FORWARDED) {

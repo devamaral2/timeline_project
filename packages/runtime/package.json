@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./auth-badge": {
+      "types": "./dist/auth-badge.d.ts",
+      "default": "./dist/auth-badge.js"
+    },
     "./auth-box-request": {
       "types": "./dist/auth-box-request.d.ts",
       "default": "./dist/auth-box-request.js"
