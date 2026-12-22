@@ -284,7 +284,7 @@ test("the box master secret is optional for the worker (default and worker scope
 
 test("the content check key and model are optional for the worker (default and worker scopes): without them the app still starts", () => {
   for (const scope of [defaultScope(), scopeKeys("worker-runtime")]) {
-    for (const key of ["FREE_MODEL_API_KEY", "FREE_MODEL"]) {
+    for (const key of ["FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL"]) {
       assert.ok(scope.optional.includes(key), key);
       assert.ok(!scope.required.includes(key), key);
     }
@@ -308,7 +308,7 @@ const API_KEYS = [
 const WORKER_KEYS = [
   "AGENT_BOX_MASTER_SECRET", "AGENT_CONFIG_OWNER_USER_ID", "AGENT_RUN_TOKEN_SECRET", "AI_MEMORY_URL",
   "ANTHROPIC_API_KEY", "BRAID_MCP_TOKEN", "EXA_API_KEY",
-  "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY",
+  "FIRECRAWL_API_KEY", "FIRECRAWL_API_URL", "FREE_MODEL", "FREE_MODEL_API_KEY", "FREE_REQUEST_LIMIT", "FREE_VISION_MODEL", "GITHUB_MCP_TOKEN", "MCP_OWNER_USER_ID", "MCP_TOKEN", "OPENAI_API_KEY",
   "OPENROUTER_API_KEY", "VAULT_PRIVATE_KEY",
 ];
 const keysOf = (name) => [...scopeKeys(name).required, ...scopeKeys(name).optional].sort();

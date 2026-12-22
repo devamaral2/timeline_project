@@ -12,7 +12,7 @@ worker. Cada Environment tem um par de variáveis, com o prefixo do nome dele:
 | Environment | Par de acesso | Variáveis | Quem recebe no `pnpm dev` |
 | --- | --- | --- | --- |
 | `auth_dev` | `AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID` | `AUTH_KEY_ENCRYPTION_KEY`, `ADMIN_PASSWORD` | o auth |
-| `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | o worker; a API recebe só `FREE_MODEL` e `FREE_REQUEST_LIMIT` |
+| `worker_dev` | `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL`, `FREE_REQUEST_LIMIT` | o worker; a API recebe só `FREE_MODEL` e `FREE_REQUEST_LIMIT` |
 | o antigo (transição) | `OP_SERVICE_ACCOUNT_TOKEN`, `OP_ENVIRONMENT_ID` | o que ainda sai nas próximas entregas (`environments.mjs`) | cada serviço, o que o contrato dele pede |
 
 O transcritor e o pipeline local não são do `pnpm dev`: rodam no computador do dono, sozinhos, cada um com o próprio
@@ -267,7 +267,7 @@ de acesso são constantes do auth (`braid-auth` e `braid-api`).
 - **As chaves do agente geral são do worker** (escopo `worker-runtime`; a API não as recebe): as dos
   provedores (`OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`),
   `AGENT_CONFIG_OWNER_USER_ID`, `MCP_URL`, `MCP_TOKEN` e `MCP_OWNER_USER_ID`, a chave e o modelo da conferência do que entra de
-  fora (`FREE_MODEL_API_KEY` e `FREE_MODEL`), o segredo `AGENT_RUN_TOKEN_SECRET` e o segredo mestre
+  fora (`FREE_MODEL_API_KEY`, `FREE_MODEL` e `FREE_VISION_MODEL`, este o das imagens), o segredo `AGENT_RUN_TOKEN_SECRET` e o segredo mestre
   dos boxes `AGENT_BOX_MASTER_SECRET`. Nenhuma é obrigatória. As antigas dos MCPs externos (`EXA_API_KEY`, `FIRECRAWL_API_KEY`,
   `FIRECRAWL_API_URL`, `GITHUB_MCP_TOKEN`, `AI_MEMORY_URL`) ainda são aceitas, mas o worker não as lê: cada pessoa salva a própria
   chave no Vault (saem no #487). `BRAID_MCP_URL` e `AGENT_BOX_NAMESPACE`

@@ -41,7 +41,8 @@ const DEFAULT_SCOPE_OPTIONAL_KEYS = new Set([
   // com as ferramentas sem dominio.
   "AGENT_RUN_TOKEN_SECRET",
   // O modelo barato da conferencia do que entra de fora (#447): sem a chave o app sobe, avisa e o conteudo de fora fica retido.
-  "FREE_MODEL_API_KEY", "FREE_MODEL",
+  // O de visao confere as imagens e as capturas de tela (ADR 0062): sem ele vale o padrao do codigo.
+  "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL",
   // O vault (ADR 0066): sem o par o app sobe, e o vault responde que nao esta pronto. A privada e o limite de pedidos sao o
   // resto de worker_dev (#457): em desenvolvimento o worker sobe sem eles, com um aviso.
   "VAULT_PUBLIC_KEY", "VAULT_PRIVATE_KEY", "FREE_REQUEST_LIMIT",
@@ -82,6 +83,8 @@ const SCOPES = Object.freeze({
       // FREE_REQUEST_LIMIT (o total de pedidos gratis por pessoa), sao o uso gratis (spec #436).
       "FREE_MODEL_API_KEY",
       "FREE_MODEL",
+      // O modelo com visao da conferencia das imagens (ADR 0062); vazio vale o padrao do codigo.
+      "FREE_VISION_MODEL",
       "FREE_REQUEST_LIMIT",
       // A privada do vault (ADR 0066), que so o worker recebe: sem ela nenhuma chave salva e conferida nem aberta.
       "VAULT_PRIVATE_KEY",

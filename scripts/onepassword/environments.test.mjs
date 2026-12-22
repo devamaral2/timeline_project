@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { ENVIRONMENTS, IN_TRANSITION, READABLE_NAMES, VERSIONED_NAMES } from "./environments.mjs";
 import { readEnvKeys, scopeKeys, scopeNames } from "./loader.mjs";
 
-const WORKER = ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_REQUEST_LIMIT"];
+const WORKER = ["VAULT_PRIVATE_KEY", "FREE_MODEL_API_KEY", "FREE_MODEL", "FREE_VISION_MODEL", "FREE_REQUEST_LIMIT"];
 
 test("a lista fechada, por Environment", () => {
   assert.deepEqual(ENVIRONMENTS, {

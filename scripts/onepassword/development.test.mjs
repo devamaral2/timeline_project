@@ -16,7 +16,7 @@ const OLD_VALUES = {
   OPENROUTER_API_KEY: "openrouter", FREE_MODEL_API_KEY: "free-antiga",
 };
 const AUTH_VALUES = { AUTH_KEY_ENCRYPTION_KEY: "kek-nova", ADMIN_PASSWORD: "senha-nova" };
-const WORKER_VALUES = { VAULT_PRIVATE_KEY: "vault-nova", FREE_MODEL_API_KEY: "free-nova", FREE_MODEL: "modelo", FREE_REQUEST_LIMIT: "20" };
+const WORKER_VALUES = { VAULT_PRIVATE_KEY: "vault-nova", FREE_MODEL_API_KEY: "free-nova", FREE_MODEL: "modelo", FREE_VISION_MODEL: "modelo-com-visao", FREE_REQUEST_LIMIT: "20" };
 
 /** Os tres Environments de mentira: cada token abre so o proprio, como uma Service Account de leitura de um Environment. */
 function onePassword({ old = OLD_VALUES, auth = AUTH_VALUES, worker = WORKER_VALUES } = {}) {
@@ -117,7 +117,7 @@ test("com um Environment novo so, o outro servico continua no antigo", async () 
 });
 
 test("sem a chave do vault ou as FREE_*, o carregador entrega o resto e avisa o nome e o Environment", async () => {
-  const { env, warnings } = await load({ ...LEGACY, ...AUTH, ...WORKER }, { worker: { FREE_MODEL: "modelo" } });
+  const { env, warnings } = await load({ ...LEGACY, ...AUTH, ...WORKER }, { worker: { FREE_MODEL: "modelo", FREE_VISION_MODEL: "modelo-com-visao" } });
 
   assert.equal(env.VAULT_PRIVATE_KEY, undefined);
   const warning = warnings.find((line) => line.includes("o worker sobe sem"));

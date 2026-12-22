@@ -31,7 +31,7 @@ Regras de todo o roteiro:
 | Environment | Variáveis | De onde vem cada valor | Service Account |
 | --- | --- | --- | --- |
 | `auth_prod` | `AUTH_KEY_ENCRYPTION_KEY` | **o mesmo valor** do Environment de produção antigo | não: você aprova no aplicativo |
-| `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_REQUEST_LIMIT` | a privada é nova ([o par do vault](./onepassword.md#o-par-de-chaves-do-vault), passos 1 e 2, sem o envio ainda); a chave do modelo é a de produção | não |
+| `worker_prod` | `VAULT_PRIVATE_KEY`, `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` (`deepseek/deepseek-v4.1-flash-1214`), `FREE_REQUEST_LIMIT` | a privada é nova ([o par do vault](./onepassword.md#o-par-de-chaves-do-vault), passos 1 e 2, sem o envio ainda); a chave do modelo é a de produção | não |
 | `auth_dev` | `AUTH_KEY_ENCRYPTION_KEY`, `ADMIN_PASSWORD` | os do Environment de desenvolvimento antigo | uma, só leitura |
 | `worker_dev` | as quatro de `worker_prod` | valores **próprios** de desenvolvimento | uma, só leitura |
 | `transcriber_prod` | `TRANSCRIBER_DEVICE_KEY`, `HF_TOKEN` | os de hoje ([README](../../apps/transcriber/README.md)) | uma, só leitura |
@@ -90,7 +90,7 @@ Juntar o #419 na `main` já publica ([pipeline local](./pipeline-local.md)): fa�
     tamanho (32 ou mais) e a diferença do `AGENT_RUN_TOKEN_SECRET` você confere no aplicativo, com os valores ocultos. Quem
     aplica o tamanho é a subida do auth, do controlador e do worker.
   - Os dois saem do ambiente só no #470 (ponto de merge do #461).
-- No Environment de produção **antigo**, confira que `FREE_MODEL_API_KEY`, `FREE_MODEL` e `FREE_REQUEST_LIMIT` existem, com
+- No Environment de produção **antigo**, confira que `FREE_MODEL_API_KEY`, `FREE_MODEL`, `FREE_VISION_MODEL` e `FREE_REQUEST_LIMIT` existem, com
   valor (os mesmos de `worker_prod`, sem imprimir): até o 2.3 é de lá que o worker os lê, e a roteadora e a conferência de conteúdo dependem
   deles. Depois que a versão estiver no ar, apague as variáveis do modelo local listadas no
   [passo do dono da ADR 0062](../adr/0062-sanitizador-e-modelo-barato-na-nuvem.md#passo-do-dono).
