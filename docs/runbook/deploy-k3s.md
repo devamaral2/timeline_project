@@ -1664,8 +1664,9 @@ sudo rm -rf "$OPEN"
 
 Depois, para `api`, `auth`, `web` e `mcp`, `rollout undo --to-revision=<N>` com a revisão da release de volta (as que você
 anotou antes de publicar) e `kubectl -n braid scale deployment/api deployment/auth --replicas=1`. **Confira** o `rollout status`
-de `api` e `auth` e o log da API, que não pode dizer `migrated by a newer build`: `kubectl -n braid logs deploy/api --all-containers --tail=100`
-(uma release com o container `migrate`, a #453, mostra o `pronto` dele; a anterior migra dentro do próprio container `api`).
+de `api` e `auth` e o log da API, que não pode dizer `migrated by a newer build`: `kubectl -n braid logs deploy/api -c api --tail=100`
+(uma release com o container `migrate`, a #453, mostra o `pronto` dele em `logs deploy/api -c migrate`; a anterior migra dentro
+do próprio container `api`).
 Só então registre a release anterior (`cp /opt/braid/previous-release.env /opt/braid/release.env`).
 O `guardado-<carimbo>/` de cada volume guarda os bancos de depois da publicação: apague-o a mão, no volume, quando não
 precisar mais deles.
