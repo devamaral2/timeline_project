@@ -1,7 +1,8 @@
 "use client";
 
-import type { ModelEffort, ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
+import type { FreeUsageDto, ModelEffort, ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
 import { useCallback, useSyncExternalStore } from "react";
+import { getFreeUsage } from "@/lib/api/providers";
 import { ModelOffError, getModelOptions } from "@/lib/api/requests";
 import { type ModelFavorite, readStoredFavorites, toggleFavorite, writeStoredFavorites } from "./model-favorites";
 import {
@@ -24,9 +25,14 @@ interface Snapshot {
   favorites: readonly ModelFavorite[];
   /** `off` é o 404 de quem ainda não ligou nenhum provedor; `error`, uma falha de rede. */
   status: ModelSelectionStatus;
+  /**
+   * O uso grátis (spec #436): o que o servidor disse junto das opções, ou, em `off`, o que ele diz agora (o total acabou?).
+   * `null` antes de saber, ou sem uso grátis neste ambiente.
+   */
+  free: FreeUsageDto | null;
 }
 
-const EMPTY: Snapshot = { options: null, state: null, favorites: [], status: "idle" };
+const EMPTY: Snapshot = { options: null, state: null, favorites: [], status: "idle", free: null };
 
 let snapshot: Snapshot = EMPTY;
 /** A leitura em curso: quem pede as opcoes enquanto ela anda espera a mesma. */
@@ -77,7 +83,7 @@ export function loadModelOptions(fresh = false): Promise<ModelOptionsDto> {
       off = null;
       const state = origin === "conversation" && snapshot.state ? snapshot.state
         : resolveSelection(options, origin === "pick" ? snapshot.state : null);
-      publish({ options, state, favorites: readStoredFavorites(), status: "ready" });
+      publish({ options, state, favorites: readStoredFavorites(), status: "ready", free: options.free ?? null });
       return options;
     },
     (error: unknown) => {
@@ -85,7 +91,12 @@ export function loadModelOptions(fresh = false): Promise<ModelOptionsDto> {
       if (error instanceof ModelOffError) {
         off = error;
         // O modo saiu do ar: o seletor nao mostra uma lista que o servidor ja nao oferece.
-        publish({ ...snapshot, options: null, status: "off" });
+        publish({ ...snapshot, options: null, status: "off", free: null });
+        // Sem provedor e sem grátis: o aviso precisa saber se o total acabou. Por trás; falhar deixa o aviso comum.
+        void getFreeUsage().then(
+          (free) => { if (off && snapshot.status === "off") publish({ ...snapshot, free }); },
+          () => undefined,
+        );
       } else {
         publish({ ...snapshot, status: snapshot.options ? "ready" : "error" });
       }
@@ -106,6 +117,11 @@ export function currentModelSelection(): ModelSelection | undefined {
 
 export function currentModelOptions(): ModelOptionsDto | null {
   return snapshot.options;
+}
+
+/** O uso grátis que o seletor mostra agora; `null` sem ele. */
+export function currentFreeUsage(): FreeUsageDto | null {
+  return snapshot.free;
 }
 
 /**
@@ -190,6 +206,8 @@ export interface ModelSelectionControls {
   favorites: readonly ModelFavorite[];
   /** `off` quando a pessoa ainda não ligou nenhum provedor (o campo explica e leva a Configurações). */
   status: ModelSelectionStatus;
+  /** O uso grátis (spec #436): o saldo, ou, em `off`, se o total acabou. */
+  free?: FreeUsageDto | null;
   chooseProvider: (provider: ModelProvider) => void;
   /** Troca o modelo; com `provider`, o provedor junto (a escolha feita na aba de favoritos ou de outro provedor). */
   chooseModel: (model: string, provider?: ModelProvider) => void;
@@ -207,7 +225,7 @@ const getServerSnapshot = () => EMPTY;
 
 /** A escolha de modelo para um campo: acompanha as trocas feitas em qualquer outro campo da pagina. */
 export function useModelSelection(): ModelSelectionControls {
-  const { options, state, favorites, status } = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const { options, state, favorites, status, free } = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const chooseProvider = useCallback((provider: ModelProvider) => {
     chooseModelProvider(provider);
   }, []);
@@ -217,6 +235,7 @@ export function useModelSelection(): ModelSelectionControls {
     selection: options ? (state?.current ?? null) : null,
     favorites,
     status,
+    free,
     chooseProvider,
     chooseModel,
     chooseEffort: chooseModelEffort,

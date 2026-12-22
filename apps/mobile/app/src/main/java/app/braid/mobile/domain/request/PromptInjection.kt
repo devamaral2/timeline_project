@@ -11,7 +11,11 @@ private const val PREFIX = "$PROMPT_INJECTION_CODE: "
 fun promptInjectionRunText(error: String?): String? = error?.takeIf { it.startsWith(PREFIX) }?.removePrefix(PREFIX)
 
 /** O que as telas de execução mostram no lugar do erro cru; um erro sem tradução passa como veio. */
-fun agentRunErrorText(error: String): String = sensitiveDataRunText(error) ?: promptInjectionRunText(error) ?: error
+fun agentRunErrorText(error: String): String =
+    sensitiveDataRunText(error) ?: promptInjectionRunText(error) ?: agentRunModelError(error)?.text ?: error
 
-/** As falhas em que o `message` do pedido diz o que o código sozinho não diz: o tipo do dado e a origem do conteúdo. */
-fun explainedByServer(code: String?): Boolean = code == SENSITIVE_DATA_CODE || code == PROMPT_INJECTION_CODE
+/**
+ * As falhas em que o `message` do pedido diz o que o código sozinho não diz: o tipo do dado, a origem do conteúdo e o
+ * provedor do modelo da pessoa e, nos erros do uso grátis, o total.
+ */
+fun explainedByServer(code: String?): Boolean = code == SENSITIVE_DATA_CODE || code == PROMPT_INJECTION_CODE || isModelSettingsCode(code)

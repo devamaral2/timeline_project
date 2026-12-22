@@ -50,7 +50,9 @@ import app.braid.mobile.domain.agentrun.runSituationOf
 import app.braid.mobile.domain.agentrun.runTitle
 import app.braid.mobile.domain.artifact.whenLabel
 import app.braid.mobile.domain.request.agentRunErrorText
+import app.braid.mobile.domain.request.agentRunModelError
 import app.braid.mobile.domain.task.TaskSituation
+import app.braid.mobile.ui.chat.ModelSettingsLink
 import app.braid.mobile.ui.computer.ComputerNotice
 import app.braid.mobile.ui.computer.ScreenShortcut
 import app.braid.mobile.ui.project.ProjectDetailLink
@@ -81,6 +83,7 @@ fun AgentRunPage(
     onOpenProject: (String) -> Unit,
     onOpenScheduled: (String) -> Unit,
     onOpenComputer: () -> Unit,
+    onOpenProviders: () -> Unit = {},
     viewModel: AgentRunDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -102,6 +105,7 @@ fun AgentRunPage(
         onOpenProject = onOpenProject,
         onOpenScheduled = onOpenScheduled,
         onOpenComputer = onOpenComputer,
+        onOpenProviders = onOpenProviders,
         deployBody = {
             val model: DeployRunViewModel = hiltViewModel()
             deploy = model
@@ -121,6 +125,7 @@ internal fun AgentRunScreen(
     onOpenScheduled: (String) -> Unit,
     deployBody: @Composable () -> Unit,
     onOpenComputer: () -> Unit = {},
+    onOpenProviders: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -161,7 +166,11 @@ internal fun AgentRunScreen(
                         Facts(state.detail, state.now, onOpenProject)
                         state.detail.run.error
                             ?.takeIf { state.detail.run.status == AgentRunStatus.Failed }
-                            ?.let { Failure(agentRunErrorText(it)) }
+                            ?.let { error ->
+                                Failure(agentRunErrorText(error))
+                                // A chave do modelo apagada ou recusada, ou o modelo aposentado: o atalho leva a Provedores.
+                                if (agentRunModelError(error) != null) ModelSettingsLink(onOpenProviders)
+                            }
                         Body(state.detail.run, deployBody, onOpenScheduled)
                     }
                 }

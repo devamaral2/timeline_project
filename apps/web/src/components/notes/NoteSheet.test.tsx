@@ -57,7 +57,7 @@ test.each([
   ["news", "lucide-newspaper"],
   ["email_summary", "lucide-letter"],
   ["whatsapp_summary", "lucide-chat"],
-  ["youtube_transcript", "lucide-youtube"],
+  ["youtube_transcript", "lucide-transcript"],
 ])("a %s artifact carries its own glyph, not the letter of the text note", (type, glyphClass) => {
   const { container } = render(<NoteSheet type={type} />);
 

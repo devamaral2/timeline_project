@@ -1,29 +1,26 @@
 package app.braid.mobile.domain.chat
 
+import app.braid.mobile.domain.request.FreeUsageTexts
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelOption
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelProviderOption
 import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.request.freeRowText
 import java.util.Locale
 
-/** O que o aparelho guarda: a escolha atual e o último modelo de cada provedor (a troca de provedor o retoma). */
+/** A escolha da memória do seletor: a atual e o último modelo de cada provedor (a troca de provedor o retoma). */
 data class StoredModelSelection(
     val current: ModelSelection,
     val models: Map<ModelProvider, String> = emptyMap(),
 )
 
 /**
- * Onde o aparelho guarda a escolha do modo modelo (`braid.model-selection` no web) e, ao lado dela, os modelos favoritos da
- * folha (`braid.model-favorites`).
+ * Onde o aparelho guarda os modelos favoritos da folha (`braid.model-favorites` no web). A escolha de modelo não fica no
+ * aparelho (spec #434): o padrão é o da pessoa, no servidor, e trocar numa conversa não o muda.
  */
 interface ModelSelectionStore {
-    /** A escolha guardada; ausente ou ilegível vale `null`. */
-    suspend fun read(): StoredModelSelection?
-
-    suspend fun write(state: StoredModelSelection)
-
     /** Os favoritos guardados, na ordem em que foram guardados; ausentes ou ilegíveis valem lista vazia. */
     suspend fun readFavorites(): List<ModelFavorite>
 
@@ -37,9 +34,14 @@ fun providerOffText(provider: ModelProvider): String =
         ModelProvider.OpenAi -> "A OpenAI não está ligada neste ambiente."
         ModelProvider.Anthropic -> "A Anthropic não está ligada neste ambiente."
         ModelProvider.ClaudeCode -> "O Claude Code da assinatura não está ligado neste ambiente."
+        else -> "O provedor ${provider.code} não está ligado neste ambiente."
     }
 
-const val MODEL_OFF_TEXT = "O modo modelo está desligado neste ambiente."
+/** Sem nenhum provedor ligado (o `GET /api/requests/model/options` responde 404): o chat explica e leva a Configurações. */
+const val MODEL_OFF_TEXT = FreeUsageTexts.CHAT_OFF
+
+/** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva à tela de Provedores. */
+const val MODEL_SETTINGS_LINK_TEXT = "Abrir Configurações"
 
 /** O aviso de quando o modo modelo liga: o nome do modelo, o do provedor e como voltar. */
 fun modelEnterText(
@@ -50,6 +52,10 @@ fun modelEnterText(
         "Escreva /app para voltar ao assistente da agenda."
 
 fun ModelOptions.providerOf(id: ModelProvider): ModelProviderOption? = providers.firstOrNull { it.id == id }
+
+/** A escolha inicial é o padrão da pessoa (`options.default`), não uma guardada no aparelho. */
+fun defaultSelectionState(options: ModelOptions): StoredModelSelection =
+    StoredModelSelection(options.default, mapOf(options.default.provider to options.default.model))
 
 /** O nome curto do modelo ("Sonnet 5.5"); sem ele na lista, o próprio id. */
 fun modelName(
@@ -67,15 +73,6 @@ fun providerName(
     options: ModelOptions?,
     id: ModelProvider,
 ): String = options?.providerOf(id)?.name?.takeIf { it.isNotEmpty() } ?: id.code
-
-/** O que o `/model` diz numa conversa que já começou: o modelo dela é o do primeiro turno, e outro só numa conversa nova. */
-fun conversationModelText(
-    options: ModelOptions?,
-    selection: ModelSelection,
-): String =
-    "Esta conversa usa ${modelName(options, selection)} (${providerName(options, selection.provider)}), " +
-        "esforço ${selection.effort.label.lowercase(Locale.ROOT)}, o modelo do primeiro turno. " +
-        "Para escolher outro, comece uma conversa nova com o +."
 
 /** O rodapé de uma resposta: "sonnet 5.5 · médio · anthropic"; no Claude Code da assinatura, "… · claude code". */
 fun modelFooter(
@@ -101,8 +98,9 @@ fun pendingLabelOf(
     }
 
 /**
- * Confere a escolha guardada contra o que o servidor oferece: provedor desconhecido volta ao padrão do servidor; modelo
- * desconhecido vira o padrão do provedor; esforço desconhecido, o do padrão. Sem nada guardado, o padrão.
+ * A escolha inicial é o padrão da pessoa (`options.default`). Confere a escolha da pessoa contra o que o servidor oferece:
+ * provedor desconhecido volta ao padrão do servidor; modelo desconhecido vira o padrão do provedor; esforço desconhecido, o do
+ * padrão. Sem escolha, o padrão.
  */
 fun resolveSelection(
     options: ModelOptions,
@@ -182,6 +180,16 @@ sealed interface ModelTab {
 }
 
 /**
+ * A aba em que a folha abre: a do provedor da escolha atual. A escolha pode ser de um provedor que já não é oferecido (chave
+ * apagada), e então a folha abre no primeiro oferecido, ou nos favoritos se não há nenhum: nada a escolhe por outro provedor.
+ */
+fun homeTab(
+    options: ModelOptions,
+    selection: ModelSelection,
+): ModelTab =
+    (options.providerOf(selection.provider) ?: options.providers.firstOrNull())?.let { ModelTab.OfProvider(it.id) } ?: ModelTab.Favorites
+
+/**
  * O aviso da lista vazia da folha, como o web: com busca, "sem resultado"; sem busca, nos favoritos, que nada foi guardado
  * e, num provedor, que ele não oferece modelo.
  */
@@ -203,6 +211,10 @@ data class ModelRow(
     val favorite: Boolean,
     /** É a escolha atual: o mesmo provedor e o mesmo modelo. */
     val selected: Boolean,
+    /** É o padrão da pessoa no servidor (`options.default`). */
+    val default: Boolean = false,
+    /** O que a linha diz ao lado do nome no lugar do provedor: "restam 7" no modelo grátis (spec #436); `null` nos demais. */
+    val remainingText: String? = null,
 )
 
 fun isFavorite(
@@ -258,6 +270,8 @@ fun modelRows(
             name = name,
             favorite = isFavorite(favorites, provider, id),
             selected = provider == selection.provider && id == selection.model,
+            default = options.default.provider == provider && options.default.model == id,
+            remainingText = freeRowText(options, provider, id),
         )
     }
 }

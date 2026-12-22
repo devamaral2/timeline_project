@@ -4,6 +4,7 @@ import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.agentrun.RunConversation
 import app.braid.mobile.domain.chat.AgentChatStep
 import app.braid.mobile.domain.chat.ChatAgent
+import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.chat.LOCAL_ROUTE_NAME
 import app.braid.mobile.domain.chat.ModelPicker
@@ -48,6 +49,8 @@ sealed interface ChatMessage {
         val retryText: String,
         val messageId: String,
         val reuseMessageId: Boolean,
+        /** Por que falhou; os erros do modelo da pessoa levam o atalho para Configurações. */
+        val failureCode: ChatFailureCode? = null,
     ) : ChatMessage
 
     /** A caixa de processo: [request] é nulo até o servidor responder o primeiro estado. */
@@ -178,10 +181,7 @@ data class ChatUiState(
     val taskId: String? = null,
     /** A conversa aberta pelo detalhe da tarefa; nula na que nasceu aqui. */
     val conversation: OpenedConversation? = null,
-    /**
-     * O modelo que a conversa da tela fixou no primeiro turno (o seletor só vale para a primeira mensagem de uma conversa
-     * nova); nulo enquanto não há conversa.
-     */
+    /** O modelo que o servidor gravou na conversa da tela (o do último pedido); nulo enquanto não há conversa. */
     val conversationModel: ModelSelection? = null,
     val voice: VoiceUiState = VoiceUiState(),
     /**
@@ -248,10 +248,9 @@ data class ChatUiState(
         }
 
     /**
-     * A próxima mensagem roda pelo Claude Code da assinatura (ADR 0037), pela mesma regra do envio: a conversa do modo modelo
-     * segue com o modelo que fixou, a do assistente segue nele fora de um modo, e qualquer outra rota abre uma conversa nova
-     * com o seletor. A barra "/" oferece também os comandos dele. No painel do assistente
-     * ([agendaAssistantOnly]), nunca.
+     * A próxima mensagem roda pelo Claude Code da assinatura (ADR 0037), pela mesma regra do envio: a conversa do assistente
+     * segue nele fora de um modo, e nas demais rotas vale o que o seletor mostra (o modelo da conversa, ou o que a pessoa
+     * trocou nela). A barra "/" oferece também os comandos dele. No painel do assistente ([agendaAssistantOnly]), nunca.
      */
     val claudeCodeActive: Boolean
         get() {
@@ -260,10 +259,8 @@ data class ChatUiState(
             val route = conversationRoute
             // Fora de um modo, a conversa do assistente segue nele, com o modelo dela ou sem nenhum.
             if (route != null && route.agent == null && agentMode == null) return false
-            // A conversa do modo modelo continua com o modelo dela; qualquer outra rota (o assistente no modo
-            // modelo) abre outra conversa, com o seletor, como faz o envio.
-            val selection = if (route?.agent == ChatAgent.Model) conversationModel else model.selection
-            return isClaudeCode(selection)
+            // O seletor mostra o modelo da conversa e a troca feita nela: é ele que o envio leva.
+            return isClaudeCode(model.selection)
         }
 
     /** Os comandos do Claude Code que a barra "/" pode oferecer agora: nenhum fora da escolha da assinatura. */

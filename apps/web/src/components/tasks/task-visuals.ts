@@ -10,7 +10,7 @@ export const ICON_STROKE_WIDTH = 1.75;
 
 /**
  * Como um tipo de tarefa se apresenta no cartao: o glifo do board da identidade
- * e o rotulo em portugues. O tipo nao tem cor — so o icone o distingue.
+ * e o rotulo em portugues. O glifo leva a cor do tipo no `task-kind-mark.tsx`.
  */
 export interface ItemTypeVisual {
   Icon: LucideIcon;

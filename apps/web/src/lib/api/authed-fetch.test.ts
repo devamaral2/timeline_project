@@ -62,6 +62,15 @@ test("carries the server text of a sensitive data refusal, with its kind", async
   expect(error).toMatchObject({ status: 400, code: "sensitive_data", userText: text });
 });
 
+test.each(["free_limit_reached", "admin_only_model"])("carries the server text of the free usage refusal %s, which says the total and the way out", async (code) => {
+  const text = "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.";
+  vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ error: text, code, used: 10, limit: 10 }), { status: 403 }));
+
+  const error = await authedFetch("/api/requests", { method: "POST" }).catch((cause: unknown) => cause);
+
+  expect(error).toMatchObject({ status: 403, code, userText: text });
+});
+
 test("carries the status of a failed response, and not only a message", async () => {
   vi.mocked(fetch).mockResolvedValue(new Response("nope", { status: 503 }));
 

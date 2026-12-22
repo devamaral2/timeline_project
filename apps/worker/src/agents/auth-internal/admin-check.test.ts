@@ -53,7 +53,7 @@ describe("a pergunta ao auth", () => {
       const seen: (string | undefined)[] = [];
       const { isAdmin } = setup(
         async (_url, init) => {
-          seen.push((init?.headers as Record<string, string>).authorization);
+          seen.push(new Headers(init?.headers).get("authorization") ?? undefined);
           return reply(200, { admin: true });
         },
         { credentialFile: file },

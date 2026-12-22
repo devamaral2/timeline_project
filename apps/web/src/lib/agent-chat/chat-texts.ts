@@ -1,11 +1,15 @@
 import type { ModelOptionsDto, ModelSelection } from "@repo/contracts";
+import { FREE_USAGE_TEXTS } from "@/lib/providers/free-usage";
 import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import type { AnswerAgent } from "./chat-types";
 import { modelName, providerName } from "./model-selection";
 
 export const LEAVE_TEXT = "De volta ao assistente da agenda.";
-/** Sem nenhum provedor ligado (o `GET /api/requests/model/options` responde 404): o chat explica e leva a Configurações. */
-export const MODEL_OFF_TEXT = "Nenhum provedor de modelos está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat.";
+/**
+ * Sem nenhum provedor ligado e sem o uso grátis (o `GET /api/requests/model/options` responde 404): o chat explica e leva a
+ * Configurações. Quem já gastou o total grátis lê isso dito (`chatOffText`, #493).
+ */
+export const MODEL_OFF_TEXT = FREE_USAGE_TEXTS.chatOff;
 
 /** "Falando com Sonnet 5.5": o que o chat diz enquanto espera a resposta do agente. */
 export function pendingLabelOf(agent: AnswerAgent, selection: ModelSelection | undefined, options: ModelOptionsDto | null): string {

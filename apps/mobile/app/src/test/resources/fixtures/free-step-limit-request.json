@@ -1,0 +1,22 @@
+{
+  "id": "req-free-step",
+  "kind": "request",
+  "route": "steps",
+  "status": "failed",
+  "title": "Teto de passos",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T14:00:00.000Z",
+  "updatedAt": "2026-09-14T14:00:05.000Z",
+  "text": "e amanhã?",
+  "steps": [],
+  "entities": [],
+  "message": "O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado.",
+  "errorCode": "free_step_limit"
+}

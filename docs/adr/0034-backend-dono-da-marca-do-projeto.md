@@ -54,3 +54,11 @@ fechadas dos contratos, onde o glifo e a cor passaram a ser texto, o id de um it
 - Um APK anterior ao #297 continua desenhando certo, mas não desenha glifos acrescentados depois (o catálogo dele é o que
   foi publicado com ele) e mostra um glifo automático como escolhido no resumo da aparência. Salvar a aparência nele grava
   o automático como escolhido; o desenho não muda.
+
+## Nota de 2026-12-21: o enquadramento do glifo é do cliente
+
+O catálogo continua mandando a grade e os traços, mas os clientes já não desenham o glifo na grade inteira com a
+`strokeWidth` dele: cada um centra o desenho pela própria caixa, leva o lado maior a 12,6 de 16 e fixa o traço na tela
+(1,5 a 14 px, 1,6 a 16, 2 a 24). A conta é a do `lib/projects/glyph-frame.ts` no web e a do
+`domain/project/GlyphFrame.kt` no Android, conferidas uma contra a outra por fixture. O desktop ainda usa a grade e a
+espessura do catálogo.

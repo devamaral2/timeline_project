@@ -363,7 +363,8 @@ Nothing is applied by hand. In every release, `ops/production/deploy-release.sh`
   input changed, reuse when not, build when in doubt) and imports both into k3s;
 - after the app passed its own checks, renders `ops/production/box-controller.yaml` from the checkout with the tag of each image, adds
   the IPv4 addresses of the node to the `except` of the egress rule (a node may have a public address, and it leads to the Kubernetes
-  API and the kubelet) and applies it;
+  API and the kubelet) and applies it. If no IPv4 address of a node can be read, **the release fails** before the manifest is written
+  (the computers stay as they were and the release is not recorded as the current one): the egress rule never goes out without them;
 - waits for the controller. If it does not come up, the release **warns and goes on** (the computers stay as they were), shows the
   state of the pod without application logs and, when a variable is missing or invalid, **its name, never its value**;
 - in the image cleanup, keeps the current release, the previous one and the image of **every computer**, the sleeping ones included
@@ -375,10 +376,13 @@ with another revision of the box configuration in `GET /health`, and the auth, w
 request and the controller re-applies each box. The volumes stay, who sleeps stays asleep (and wakes on the new version) and who is on
 restarts with the new image; a run in the middle of a command follows the rule of a box restart (the journal).
 
-Going back to the previous release (`braid-deploy <sha>`, [deploy runbook, step 21](deploy-k3s.md)) brings back both images. A release
-from before the computers were part of it does not touch them: they stay on the newest image. Its image cleanup only knows the release it
-replaces: going back **twice** to such releases removes the computer images, and a sleeping computer then fails to wake with
-`ErrImageNeverPull` (rebuild as in "Known limits").
+Going back to the previous release is **not** just `braid-deploy <sha>` or `rollout undo`: a release that brings migrations moves
+`app.db`, `agents.db` and `auth.sqlite`, and the previous image refuses a database a newer build migrated. Going back means
+restoring the three databases (what was written after the publication is lost) and only then bringing the Deployments back; the
+procedure is "Voltar atrás" in [troca-segredos-por-servico.md](troca-segredos-por-servico.md#21-publicar), and the box images follow
+[deploy runbook, step 21](deploy-k3s.md). A release from before the computers were part of it does not touch them: they stay on the
+newest image. Its image cleanup only knows the release it replaces: going back **twice** to such releases removes the computer
+images, and a sleeping computer then fails to wake with `ErrImageNeverPull` (rebuild as in "Known limits").
 
 **Never `kubectl delete -f ops/production/box-controller.yaml`**: it deletes the namespace `braid-boxes` and, with it, everyone's files.
 

@@ -7,6 +7,7 @@ import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.polling.SCHEDULED_IDLE_POLL_MS
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.task.RunAlreadyOpenException
+import app.braid.mobile.domain.task.RunFreeRefusedException
 import app.braid.mobile.domain.task.Schedule
 import app.braid.mobile.domain.task.ScheduleNotFoundException
 import app.braid.mobile.domain.task.ScheduledRun
@@ -71,6 +72,8 @@ sealed interface ScheduledTaskUiState {
         /** O "Executar agora" está em voo. */
         val starting: Boolean = false,
         val runError: String? = null,
+        /** O erro é o fim do uso grátis (spec #436): o texto do servidor diz o total, e a tela leva a Provedores. */
+        val freeRefused: Boolean = false,
         val refreshing: Boolean = false,
         val pullNotice: String? = null,
         /** Uma ação foi aceita e nenhuma leitura de depois dela chegou: a tela segue tentando ler. */
@@ -205,7 +208,7 @@ class ScheduledTaskViewModel
         fun runNow() {
             val content = current() ?: return
             if (content.busy) return
-            updateContent { it.copy(starting = true, runError = null) }
+            updateContent { it.copy(starting = true, runError = null, freeRefused = false) }
             val key = runKey ?: UUID.randomUUID().toString().also { runKey = it }
             viewModelScope.launch {
                 try {
@@ -216,6 +219,11 @@ class ScheduledTaskViewModel
                 } catch (open: RunAlreadyOpenException) {
                     runKey = null
                     updateContent { it.copy(runError = RUN_ALREADY_OPEN_TEXT) }
+                } catch (refused: RunFreeRefusedException) {
+                    // Nada foi criado, e a recusa é uma resposta: a próxima tentativa (depois de salvar uma chave) abre um pedido novo.
+                    runKey = null
+                    updateContent { it.copy(starting = false, runError = refused.text, freeRefused = true) }
+                    return@launch
                 } catch (failure: Exception) {
                     updateContent { it.copy(starting = false, runError = RUN_NOW_FAILED_TEXT) }
                     return@launch

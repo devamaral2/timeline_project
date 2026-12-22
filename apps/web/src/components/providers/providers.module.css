@@ -37,6 +37,10 @@
 .statusBox[data-tone="warning"] .badge { color: var(--destructive); font-weight: 600; }
 .statusBox[data-tone="ok"] .badge { color: var(--brand-accent); font-weight: 600; }
 
+.meter { display: block; height: 4px; margin-top: 4px; background: var(--hairline); overflow: hidden; }
+.meterFill { display: block; height: 100%; background: var(--brand-accent); }
+.statusBox[data-tone="warning"] .meterFill { background: var(--destructive); }
+
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .confirm .buttons { margin-top: 0; }
 

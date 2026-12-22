@@ -1,6 +1,6 @@
 import { isOpenRequestStatus } from "@repo/contracts";
-import type { ClaudeCommandDto, ModelOptionsDto, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
-import { claudeCommandsSchema, modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
+import type { ClaudeCommandDto, FreeUsageDto, ModelOptionsDto, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
+import { claudeCommandsSchema, freeUsageSchema, modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { FAKE_PERSONAL_PROJECT } from "./projects";
 import type { FakeApi, FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
@@ -73,6 +73,8 @@ export interface RequestsAreaOptions {
   model?: "on" | "off";
   /** O que `GET /api/requests/model/options` devolve com o modo modelo ligado. Padrão: `modelOptionsFixture()`. */
   modelOptions?: ModelOptionsDto;
+  /** O que `GET /api/ai/free-usage` devolve (spec #436). Padrão: `{ status: "off" }`, o ambiente sem uso grátis. */
+  freeUsage?: FreeUsageDto;
   /**
    * Os comandos `/` do Claude Code da assinatura (ADR 0037). A rota responde 404 quando `modelOptions` nao tem o
    * provedor `claude_code`. Padrão: `claudeCommandsFixture()`.
@@ -100,6 +102,22 @@ export const CLAUDE_CODE_PROVIDER: ModelOptionsDto["providers"][number] = {
   ],
   defaultModel: "default",
 };
+
+/** O modelo do uso grátis (spec #436), como a API o publica quando o ambiente o tem. */
+export const FREE_MODEL_FIXTURE = "~deepseek/deepseek-flash-latest";
+
+/**
+ * As opções de quem só tem o uso grátis, sem chave nenhuma: o modelo grátis é o único provedor e o padrão, com `used` pedidos
+ * gastos de `limit`.
+ */
+export function freeOptionsFixture({ used = 0, limit = 10, admin = false }: { used?: number; limit?: number; admin?: boolean } = {}): ModelOptionsDto {
+  return {
+    providers: [{ id: "free", name: "Grátis", defaultModel: FREE_MODEL_FIXTURE, models: [{ id: FREE_MODEL_FIXTURE, name: "Modelo grátis" }] }],
+    efforts: ["low", "medium", "high", "max"],
+    default: { provider: "free", model: FREE_MODEL_FIXTURE, effort: "medium" },
+    free: admin ? { status: "unlimited", model: FREE_MODEL_FIXTURE } : { status: "limited", model: FREE_MODEL_FIXTURE, used, limit, remaining: Math.max(0, limit - used) },
+  };
+}
 
 /** As opções do modo modelo para semear a API falsa: três provedores, o padrão no Anthropic. */
 export function modelOptionsFixture(overrides: Partial<ModelOptionsDto> = {}): ModelOptionsDto {
@@ -158,6 +176,7 @@ export function requestsArea(options: RequestsAreaOptions = {}): FakeArea {
       claudeCodeOn
         ? { method: "GET", path: "/api/requests/model/claude-code/commands", output: claudeCommandsSchema, handle: () => ({ status: 200, body: { commands: claudeCommands } }) }
         : { method: "GET", path: "/api/requests/model/claude-code/commands", handle: () => ({ status: 404 }) },
+      { method: "GET", path: "/api/ai/free-usage", output: freeUsageSchema, handle: () => ({ status: 200, body: options.freeUsage ?? { status: "off" } }) },
       { method: "POST", path: "/api/requests/voice", input: startVoiceBody, output: acceptedSchema, handle: startVoice },
       { method: "GET", path: "/api/requests", output: listSchema, handle: list },
       { method: "GET", path: "/api/requests/:requestId", output: requestSchema, handle: read },

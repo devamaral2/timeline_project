@@ -1,5 +1,6 @@
 package app.braid.mobile.domain.chat
 
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
@@ -24,14 +25,31 @@ data class ModelPicker(
     val favorites: List<ModelFavorite> = emptyList(),
 )
 
+/**
+ * De onde veio a escolha da memória, que diz o que uma releitura das opções faz com ela: a do padrão acompanha o padrão novo
+ * do servidor; a da pessoa é conferida contra as opções; a de uma conversa fica como está (chave apagada ou modelo
+ * aposentado viram o erro do servidor, nunca outro provedor em silêncio).
+ */
+enum class SelectionOrigin { Default, Pick, Conversation }
+
+/** Em que pé está a leitura das opções: `Off` é o 404 de quem ainda não ligou nenhum provedor; `Error`, uma falha de rede. */
+enum class ModelSelectorStatus { Idle, Loading, Ready, Off, Error }
+
 /** O que o app sabe da escolha de modelo agora. */
 data class ModelSelectorState(
-    /** O que o servidor oferece; `null` antes da leitura, com o modo modelo desligado ou sem rede. */
+    /** O que o servidor oferece; `null` antes da leitura, sem nenhum provedor ligado ou sem rede. */
     val options: ModelOptions? = null,
     /** A escolha conferida contra as opções e o último modelo de cada provedor; existe depois da primeira leitura. */
     val stored: StoredModelSelection? = null,
     /** Os modelos favoritos da folha, lidos do aparelho junto com as opções. */
     val favorites: List<ModelFavorite> = emptyList(),
+    val status: ModelSelectorStatus = ModelSelectorStatus.Idle,
+    val origin: SelectionOrigin = SelectionOrigin.Default,
+    /**
+     * O uso grátis (spec #436): o que o servidor disse junto das opções ou, sem nenhum provedor ligado, o que ele diz agora
+     * (o total acabou?). `null` antes de saber, ou sem uso grátis neste ambiente.
+     */
+    val free: FreeUsage? = null,
 ) {
     val selection: ModelSelection? get() = stored?.current
 
@@ -45,8 +63,9 @@ data class ModelSelectorState(
 
 /**
  * A escolha de provedor, modelo e esforço (ADR 0019), uma só para o app inteiro: o chat e a barra de edição dos detalhes
- * mostram a mesma, e a troca feita num vale no outro (o `model-selection-store` do web). Lê o que o servidor oferece,
- * confere a escolha guardada contra isso e grava cada troca no aparelho na hora.
+ * mostram a mesma, e a troca feita num vale no outro (o `model-selection-store` do web). Lê o que o servidor oferece, que é
+ * por pessoa: a escolha inicial é o padrão dela (`options.default`) e trocar numa conversa não o muda. Nada da escolha fica
+ * no aparelho, só os favoritos da folha.
  */
 @Singleton
 class ModelSelector
@@ -74,8 +93,8 @@ class ModelSelector
 
         /**
          * Um campo de IA apareceu (o chat abriu, a barra de um detalhe entrou na tela): lê as opções de novo, por trás; até
-         * a resposta vale o que já foi lido. Com o modo desligado (404) o seletor some; em outra falha fica o que havia.
-         * Nunca sobe o erro: sem as opções o campo só fica sem o seletor.
+         * a resposta vale o que já foi lido. Sem nenhum provedor (404) o seletor some e o campo explica; em outra falha fica o
+         * que havia. Nunca sobe o erro: sem as opções o campo só fica sem o seletor.
          */
         suspend fun load() {
             try {
@@ -122,30 +141,51 @@ class ModelSelector
         }
 
         private suspend fun fetch(): ModelPicker {
+            mutableState.update { if (it.options == null) it.copy(status = ModelSelectorStatus.Loading) else it }
             val options =
                 try {
                     repository.modelOptions()
                 } catch (off: ModelOffException) {
-                    // O modo saiu do ar: o seletor não mostra uma lista que o servidor já não oferece. A escolha fica.
-                    mutableState.update { it.copy(options = null) }
+                    // Sem nenhum provedor ligado: o seletor não mostra uma lista que o servidor já não oferece. A escolha fica.
+                    // O aviso precisa saber se o total grátis acabou: lê o saldo antes de dizer que a leitura terminou.
+                    val free = repository.freeUsage()
+                    mutableState.update { it.copy(options = null, status = ModelSelectorStatus.Off, free = free) }
                     finish(off)
                     throw off
                 } catch (failed: ChatRequestException) {
+                    mutableState.update {
+                        it.copy(
+                            status =
+                                if (it.options !=
+                                    null
+                                ) {
+                                    ModelSelectorStatus.Ready
+                                } else {
+                                    ModelSelectorStatus.Error
+                                },
+                        )
+                    }
                     finish(failed)
                     throw failed
                 }
-            val saved = mutableState.value.stored ?: store.read()
             // Já lida uma vez, a lista da memória vale: uma gravação em curso ainda não chegou ao aparelho.
             val favorites = if (mutableState.value.stored != null) mutableState.value.favorites else store.readFavorites()
             val next =
                 mutableState.updateAndGet {
                     val kept = if (it.stored != null) it.favorites else favorites
-                    ModelSelectorState(options, resolveSelection(options, it.stored ?: saved), kept)
+                    // A releitura trata a escolha conforme a origem dela: a da conversa fica; a da pessoa é conferida; a do
+                    // padrão acompanha o padrão novo.
+                    val held = it.stored
+                    val chosen =
+                        when {
+                            held != null && it.origin == SelectionOrigin.Conversation -> held
+                            held != null && it.origin == SelectionOrigin.Pick -> resolveSelection(options, held)
+                            else -> resolveSelection(options, null)
+                        }
+                    ModelSelectorState(options, chosen, kept, ModelSelectorStatus.Ready, it.origin, options.free)
                 }
-            val resolved = checkNotNull(next.stored)
-            if (resolved != saved) persist(resolved)
             finish(null)
-            return ModelPicker(options, resolved.current, next.favorites)
+            return ModelPicker(options, checkNotNull(next.stored).current, next.favorites)
         }
 
         private fun finish(result: Exception?) {
@@ -154,14 +194,14 @@ class ModelSelector
         }
 
         /** Troca o provedor: o modelo é o que ele tinha na última vez, ou o padrão dele. */
-        suspend fun chooseProvider(provider: ModelProvider) = change { options, stored -> stored.withProvider(options, provider) }
+        fun chooseProvider(provider: ModelProvider) = change { options, stored -> stored.withProvider(options, provider) }
 
         /**
          * Troca o modelo. Com [provider], troca os dois de uma vez (a escolha feita na aba dos favoritos ou de outro
          * provedor): o provedor novo retoma o modelo que tinha e logo o escolhido o substitui. Um modelo que o provedor não
          * oferece não muda nada.
          */
-        suspend fun chooseModel(
+        fun chooseModel(
             model: String,
             provider: ModelProvider? = null,
         ) = change { options, stored ->
@@ -184,22 +224,47 @@ class ModelSelector
             withContext(NonCancellable) { store.writeFavorites(mutableState.value.favorites) }
         }
 
-        suspend fun chooseEffort(effort: ModelEffort) = change { _, stored -> stored.withEffort(effort) }
+        fun chooseEffort(effort: ModelEffort) = change { _, stored -> stored.withEffort(effort) }
 
-        /** A troca vale já em todas as telas e fica no aparelho. Sem as opções lidas não há o que trocar. */
-        private suspend fun change(choose: (ModelOptions, StoredModelSelection) -> StoredModelSelection) {
-            var changed: StoredModelSelection? = null
+        /**
+         * Volta ao padrão da pessoa (conversa nova), sem tocar no padrão gravado no servidor. Sem as opções lidas, a escolha
+         * fica por vir.
+         */
+        fun reset() {
+            mutableState.update {
+                it.copy(stored = it.options?.let(::defaultSelectionState), origin = SelectionOrigin.Default)
+            }
+        }
+
+        /**
+         * Mostra no seletor o modelo de uma conversa aberta (o que o servidor gravou nela), mesmo que ele já não esteja nas
+         * opções: nada troca de provedor sozinho. Sem modelo (um pedido antigo), vale o padrão.
+         */
+        fun showConversation(selection: ModelSelection?) {
+            if (selection == null) return reset()
+            mutableState.update {
+                it.copy(
+                    stored = StoredModelSelection(selection, mapOf(selection.provider to selection.model)),
+                    origin = SelectionOrigin.Conversation,
+                )
+            }
+        }
+
+        /** Outra conta não herda as opções, a escolha nem o estado da anterior: tudo volta a ser lido. */
+        fun forget() {
+            mutableState.update { ModelSelectorState(favorites = it.favorites) }
+            failure = null
+        }
+
+        /** A troca vale já em todas as telas. Sem as opções lidas não há o que trocar. */
+        private fun change(choose: (ModelOptions, StoredModelSelection) -> StoredModelSelection) {
             mutableState.update { current ->
                 val options = current.options ?: return
                 val stored = current.stored ?: return
                 val chosen = choose(options, stored)
                 if (chosen == stored) return
-                changed = chosen
-                current.copy(stored = chosen)
+                // Uma escolha feita agora manda sobre a leitura em curso de uma conversa nova.
+                current.copy(stored = chosen, origin = SelectionOrigin.Pick)
             }
-            changed?.let { persist(it) }
         }
-
-        /** Sair da tela no meio da gravação não a interrompe. */
-        private suspend fun persist(next: StoredModelSelection) = withContext(NonCancellable) { store.write(next) }
     }

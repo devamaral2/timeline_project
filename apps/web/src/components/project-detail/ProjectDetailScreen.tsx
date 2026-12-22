@@ -9,8 +9,8 @@ import {
 import { RecordSection } from "@/components/detail/record-section";
 import { noteTypeIcon } from "@/components/notes/NoteSheet";
 import { ProjectMark } from "@/components/projects/project-line";
+import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { taskStatusName } from "@/components/tasks/task-status-glyph";
-import { visualForItemType } from "@/components/tasks/task-visuals";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { getProject } from "@/lib/api/projects";
 import { artifactTypeLabel, artifactVisualType } from "@/lib/artifacts/artifact-model";
@@ -132,12 +132,11 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
   );
 
   function taskRow(card: TaskCardDto) {
-    const { Icon } = visualForItemType(card.kind);
     const status = taskStatusName("human", card.status ?? null);
     return (
       <LinkRow
         key={card.id}
-        icon={<Icon {...detailIcon} />}
+        icon={<TaskKindMark kind={card.kind} showCode={false} />}
         title={card.name}
         sub={now ? `${status} · ${cardWhenLabel(card, now)}` : status}
         href={`/${userId}/tarefas/${card.id}`}

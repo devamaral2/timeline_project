@@ -1,0 +1,7 @@
+{
+  "status": "limited",
+  "model": "~deepseek/deepseek-flash-latest",
+  "used": 9,
+  "limit": 10,
+  "remaining": 1
+}

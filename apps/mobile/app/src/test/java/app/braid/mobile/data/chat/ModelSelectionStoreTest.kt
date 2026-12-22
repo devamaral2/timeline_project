@@ -1,13 +1,9 @@
 package app.braid.mobile.data.chat
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.braid.mobile.domain.chat.ModelFavorite
-import app.braid.mobile.domain.chat.StoredModelSelection
-import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
-import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.support.closeAndJoin
 import app.braid.mobile.support.fixtureCases
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** O DataStore é o de verdade, num arquivo temporário: "fechar o app" é abrir outro DataStore no mesmo arquivo. */
+/** Os favoritos da folha no DataStore de verdade, num arquivo temporário: "fechar o app" é abrir outro DataStore no mesmo arquivo. */
 class ModelSelectionStoreTest {
     @get:Rule
     val folder = TemporaryFolder()
@@ -41,57 +37,6 @@ class ModelSelectionStoreTest {
             .create(
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also(scopes::add),
             ) { folder.root.resolve("settings.preferences_pb") }
-
-    private val saved =
-        StoredModelSelection(
-            ModelSelection(ModelProvider.OpenRouter, "meta/llama-5", ModelEffort.Max),
-            mapOf(ModelProvider.OpenRouter to "meta/llama-5", ModelProvider.Anthropic to "claude-opus-5-5"),
-        )
-
-    @Test
-    fun `with nothing stored there is no choice`() =
-        runBlocking {
-            assertNull(DataStoreModelSelectionStore(open()).read())
-        }
-
-    @Test
-    fun `the choice survives closing the app`() =
-        runBlocking {
-            DataStoreModelSelectionStore(open()).write(saved)
-            scopes.closeAndJoin()
-
-            assertEquals(saved, DataStoreModelSelectionStore(open()).read())
-        }
-
-    @Test
-    fun `the stored text has the shape of the web, the current choice and the last model of each provider`() =
-        runBlocking {
-            val store = open()
-            DataStoreModelSelectionStore(store).write(saved)
-
-            val raw = store.data.first()[stringPreferencesKey("model_selection")]
-            assertEquals(
-                """{"current":{"provider":"openrouter","model":"meta/llama-5","effort":"max"},""" +
-                    """"models":{"openrouter":"meta/llama-5","anthropic":"claude-opus-5-5"}}""",
-                raw,
-            )
-        }
-
-    @Test
-    fun `broken or unknown text is nothing stored`() =
-        runBlocking {
-            val store = open()
-            val key = stringPreferencesKey("model_selection")
-            for (raw in listOf(
-                "{",
-                "[]",
-                """{"current":{"provider":"x","model":"m","effort":"low"}}""",
-                """{"current":{"provider":"openai","model":"m","effort":"huge"}}""",
-            )) {
-                store.edit { it[key] = raw }
-                assertNull(raw, DataStoreModelSelectionStore(store).read())
-            }
-        }
 
     private val gemini = ModelFavorite(ModelProvider.OpenRouter, "google/gemini-4-neon")
     private val sonnet = ModelFavorite(ModelProvider.Anthropic, "claude-sonnet-5-5")
@@ -112,20 +57,28 @@ class ModelSelectionStoreTest {
         }
 
     @Test
-    fun `the favorites are stored beside the choice, as the list the web keeps`() =
+    fun `the favorites are stored as the list the web keeps, and nothing of the choice is stored`() =
         runBlocking {
             val store = open()
-            val selection = DataStoreModelSelectionStore(store)
-            selection.write(saved)
-            selection.writeFavorites(listOf(gemini, sonnet))
+            DataStoreModelSelectionStore(store).writeFavorites(listOf(gemini, sonnet))
 
-            val raw = store.data.first()[stringPreferencesKey("model_favorites")]
+            val preferences = store.data.first()
             assertEquals(
                 """[{"provider":"openrouter","model":"google/gemini-4-neon"},{"provider":"anthropic","model":"claude-sonnet-5-5"}]""",
-                raw,
+                preferences[stringPreferencesKey("model_favorites")],
             )
-            // Gravar os favoritos não toca na escolha guardada.
-            assertEquals(saved, selection.read())
+            // O padrão é o da pessoa, no servidor: a escolha de modelo não fica no aparelho (spec #434).
+            assertNull(preferences[stringPreferencesKey("model_selection")])
+        }
+
+    @Test
+    fun `a favorite of a provider the app does not name is kept`() =
+        runBlocking {
+            val groq = ModelFavorite(ModelProvider("groq"), "llama-5-70b")
+            val store = DataStoreModelSelectionStore(open())
+            store.writeFavorites(listOf(gemini, groq))
+
+            assertEquals(listOf(gemini, groq), store.readFavorites())
         }
 
     private fun favorites(element: JsonElement): List<ModelFavorite> =

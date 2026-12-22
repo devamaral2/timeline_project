@@ -69,12 +69,12 @@ const TYPE_HUES: Record<string, number> = {
   food: 72,
   sleep: 287.8,
   training: 134.8,
-  walking_running: 134.8,
+  walking_running: 118,
   treadmill: 232.5,
-  free_training: 38,
-  workout: 232.5,
-  skill: 212,
-  agent: 187.8,
+  free_training: 52,
+  workout: 205,
+  skill: 265,
+  agent: 318,
   router: 252,
 };
 

@@ -35,6 +35,10 @@ interface RequestsApi {
     @GET("api/requests/model/options")
     suspend fun modelOptions(): ModelOptionsDto
 
+    /** O uso grátis da pessoa (spec #436): o saldo do total de pedidos grátis, ou o fim do limite para o administrador. */
+    @GET("api/ai/free-usage")
+    suspend fun freeUsage(): FreeUsageDto
+
     /** Os comandos `/` do Claude Code da assinatura (ADR 0037); 404 com o provedor desligado neste ambiente. */
     @GET("api/requests/model/claude-code/commands")
     suspend fun claudeCommands(): ClaudeCommandsDto

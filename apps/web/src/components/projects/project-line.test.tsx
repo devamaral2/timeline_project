@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
+import { glyphFrame } from "@/lib/projects/glyph-frame";
+import { MARK_CATALOG } from "@/test/mark-catalog-fixture";
 import { projectFixture } from "@/test/project-fixture";
-import { ProjectLine, ProjectMark } from "./project-line";
+import { GlyphDrawing, ProjectLine, ProjectMark } from "./project-line";
 
 const personal = projectFixture("p1", "diario", true);
 const named = projectFixture("p2", "timeline_project", false, { glyph: "sun", hue: 227 });
@@ -42,6 +44,28 @@ test("the glyph and the hue come from the project, whatever its name says", () =
   expect(drawn(mark)).toEqual(["M7 1h1"]);
   expect(mark).toHaveAttribute("data-neutral", "false");
   expect(mark?.style.getPropertyValue("--project-hue")).toBe("0");
+});
+
+test("o lado e o traço do glifo vão no estilo inline, que vence o `.shell svg` e o mantém 16 mesmo sem a marca", () => {
+  const paths = ["M5 1h1"];
+  const { container } = render(<GlyphDrawing catalog={MARK_CATALOG} paths={paths} size={16} />);
+  const svg = container.querySelector("svg") as SVGSVGElement;
+  const frame = glyphFrame(paths, 16, MARK_CATALOG.grid);
+
+  expect(svg.style.width).toBe("16px");
+  expect(svg.style.height).toBe("16px");
+  expect(svg.style.strokeWidth).toBe(`${frame.strokeWidth}`);
+});
+
+test("o glifo dentro da marca também leva o tamanho e o traço do G1 no estilo inline", () => {
+  const { container } = render(<ProjectMark project={named} />);
+  const svg = container.querySelector("[data-project-mark] svg") as SVGSVGElement;
+  const frame = glyphFrame(["M5 1h1"], 16, MARK_CATALOG.grid);
+
+  expect(svg.style.width).toBe("16px");
+  expect(svg.style.height).toBe("16px");
+  expect(svg.style.strokeWidth).toBe(`${frame.strokeWidth}`);
+  expect(svg).toHaveAttribute("stroke-width", `${frame.strokeWidth}`);
 });
 
 test("the mark beside the name is decorative, and a lone mark takes the project name as its accessible name", () => {

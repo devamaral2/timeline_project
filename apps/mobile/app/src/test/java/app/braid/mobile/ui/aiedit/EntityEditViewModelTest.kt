@@ -6,7 +6,6 @@ import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.chat.ModelSelector
-import app.braid.mobile.domain.chat.StoredModelSelection
 import app.braid.mobile.domain.request.EditEntityType
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
@@ -434,12 +433,10 @@ class EntityEditViewModelTest {
             assertEquals(sonnet, picker.selection)
             assertEquals(listOf("Anthropic", "OpenRouter"), picker.options.providers.map { it.name })
             assertEquals("Bearer access", backend.requestsTo("GET", optionsPath).single().getHeader("Authorization"))
-            // A escolha conferida contra as opções fica no aparelho, onde o chat também a lê.
-            assertEquals(sonnet, modelStore.stored?.current)
         }
 
     @Test
-    fun `the request carries the current selection, and a change in the picker is saved and goes in the next one`() =
+    fun `the request carries the current selection, and a change in the picker goes in the next one`() =
         runTest {
             backend.route("GET", optionsPath, fixture("chat-model-options"))
             servingInOrder("entity-edit-done")
@@ -455,12 +452,8 @@ class EntityEditViewModelTest {
             // Um modelo que o provedor não tem não vale.
             viewModel.chooseModel("claude-opus-5-5")
             val picked = ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Max)
-            assertEquals(
-                picked,
-                viewModel.state.value.picker
-                    ?.selection,
-            )
-            assertEquals(picked, modelStore.stored?.current)
+            // O estado da tela espelha o seletor por um coletor, que pode estar rodando em outra thread: espera-se por ele.
+            viewModel.until { it.picker?.selection == picked }
 
             viewModel.sendAndFinish("Mude de novo")
             val second = edits()[1]
@@ -486,27 +479,8 @@ class EntityEditViewModelTest {
             val running = viewModel.state.value
             assertTrue(running.busy)
             assertEquals(sonnet.copy(effort = ModelEffort.High), running.picker?.selection)
-            assertEquals(ModelEffort.High, modelStore.stored?.current?.effort)
             // O pedido em andamento saiu com a escolha de antes.
             assertEquals("medium", edits().single().selection().string("effort"))
-        }
-
-    @Test
-    fun `a saved selection is checked against the options before it shows and goes in the request`() =
-        runTest {
-            backend.route("GET", optionsPath, fixture("chat-model-options"))
-            servingInOrder("entity-edit-done")
-            // O que o chat deixou guardado: um modelo que saiu da lista vira o padrão do provedor; o esforço vale.
-            modelStore.stored = StoredModelSelection(sonnet.copy(model = "claude-velho", effort = ModelEffort.High))
-            val viewModel = newViewModel()
-
-            val shown = viewModel.until { it.picker != null }
-            assertEquals(sonnet.copy(effort = ModelEffort.High), shown.picker?.selection)
-
-            viewModel.sendAndFinish("Mude")
-            val model = edits().single().selection()
-            assertEquals("claude-sonnet-5-5", model.string("model"))
-            assertEquals("high", model.string("effort"))
         }
 
     @Test

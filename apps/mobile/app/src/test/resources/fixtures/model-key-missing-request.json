@@ -1,0 +1,22 @@
+{
+  "id": "req-ed",
+  "kind": "request",
+  "route": "steps",
+  "status": "failed",
+  "title": "Falta a chave",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T14:00:00.000Z",
+  "updatedAt": "2026-09-14T14:00:05.000Z",
+  "text": "e amanhã?",
+  "steps": [],
+  "entities": [],
+  "message": "Falta a chave da Anthropic. Salve a chave em Configurações → Provedores.",
+  "errorCode": "model_key_missing"
+}

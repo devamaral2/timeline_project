@@ -130,6 +130,9 @@ const privateKeyBlock: Detector = {
 /** Antes de `sk-` nao pode haver letra (`task-…`, `disk-…`); um escape de URL (`%3D`) conta como separador. */
 const AFTER_NON_LETTER = "(?:(?<![A-Za-z])|(?<=%[0-9A-Fa-f]{2}))";
 
+/** Como `AFTER_NON_LETTER`, mas tambem sem `_`, `-` e digito antes: o prefixo e o comeco de um nome, nao o fim de um identificador. */
+const AFTER_SEPARATOR = "(?:(?<![A-Za-z0-9_-])|(?<=%[0-9A-Fa-f]{2}))";
+
 interface TokenPattern {
   id: string;
   pattern: RegExp;
@@ -145,6 +148,11 @@ const TOKEN_PATTERNS: readonly TokenPattern[] = [
   { id: "gitlab", pattern: /gl(?:pat|dt|rtr?|cbt|ptt|ft|agent|wt|oas|soat|ffct)-[0-9A-Za-z_-]{20,}(?:\.[0-9A-Za-z_-]+)*/g, prefix: /^gl\w+-/ },
   { id: "npm", pattern: /npm_[A-Za-z0-9]{36,}/g, prefix: /^npm_/ },
   { id: "pypi", pattern: /pypi-AgE[A-Za-z0-9_-]{50,}/g, prefix: /^pypi-/ },
+  // A chave de acesso (`bak_`) e a de dispositivo (`bdk_`) do produto: 43 caracteres de base64url. Nao vale depois de letra,
+  // digito, `_` ou `-` (`users_bak_2024_...`, `devops_...`); o corpo e uma classe so, sem retrocesso.
+  { id: "braid_key", pattern: new RegExp(`${AFTER_SEPARATOR}(?:bak|bdk)_[A-Za-z0-9_-]{43,}`, "g"), prefix: /^b[ad]k_/ },
+  // O token de conta de servico do 1Password: `ops_` e o JSON em base64url, bem mais longo que 50 caracteres.
+  { id: "onepassword", pattern: new RegExp(`${AFTER_SEPARATOR}ops_[A-Za-z0-9_-]{50,}`, "g"), prefix: /^ops_/ },
   { id: "ai_memory", pattern: /(?:aim|ams|amk)_[A-Za-z0-9_-]{40,}/g, prefix: /^\w{3}_/ },
   { id: "aws", pattern: /(?:(?<![A-Za-z0-9])|(?<=%[0-9A-Fa-f]{2}))(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Za-z])/g, prefix: /^\w{4}/ },
   { id: "google", pattern: /AIza[A-Za-z0-9_-]{30,}/g, prefix: /^AIza/ },

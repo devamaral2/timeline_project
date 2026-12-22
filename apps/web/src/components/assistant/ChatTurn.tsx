@@ -7,7 +7,7 @@ import { RunProcess, processCount } from "@/components/agent-runs/RunProcess";
 import { ComputerNotice } from "@/components/computer/ComputerNotice";
 import { ScreenShortcut } from "@/components/computer/ScreenShortcut";
 import { noteTypeIcon } from "@/components/notes/NoteSheet";
-import { visualForItemType } from "@/components/tasks/task-visuals";
+import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { answerOf, askedOf, liveText, runPhase } from "@/lib/agent-runs/run-extras";
 import { useAgentRun } from "@/lib/agent-runs/use-agent-run";
 import { artifactTypeLabel, artifactVisualType } from "@/lib/artifacts/artifact-model";
@@ -86,18 +86,15 @@ export function ChatTurn({ userId, runId, pane, number, onInfo }: {
       {status === "cancelled" && !answer ? <p className={styles.aside}>Execução interrompida.</p> : null}
       {tasks.length + artifacts.length > 0 ? (
         <ul className={styles.entities} aria-label="O que este turno produziu">
-          {tasks.map((card) => {
-            const { Icon } = visualForItemType(card.kind);
-            return (
-              <li key={card.id}>
-                <Link href={`/${userId}/tarefas/${card.id}`} className={styles.entity}>
-                  <Icon width={17} height={17} aria-hidden />
-                  <span className={styles.entityName}>{card.name}</span>
-                  <span className={styles.entityKind}>Tarefa</span>
-                </Link>
-              </li>
-            );
-          })}
+          {tasks.map((card) => (
+            <li key={card.id}>
+              <Link href={`/${userId}/tarefas/${card.id}`} className={styles.entity}>
+                <TaskKindMark kind={card.kind} showCode={false} />
+                <span className={styles.entityName}>{card.name}</span>
+                <span className={styles.entityKind}>Tarefa</span>
+              </Link>
+            </li>
+          ))}
           {artifacts.map((artifact) => {
             const Icon = noteTypeIcon(artifactVisualType(artifact.type));
             return (
