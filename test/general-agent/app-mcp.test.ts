@@ -8,7 +8,7 @@ import { openAgentsDatabase } from "@repo/agents/store";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { as } from "../../apps/api/src/testing/auth-badges";
-import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
+import { createApiTestApp, trustAuth, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { createAppCapability } from "../../apps/worker/src/agents/general-agent/capabilities/app";
 import { startFakeHttpMcp } from "../../apps/worker/src/agents/general-agent/mcp/testing/fake-http-server";
 import { createMcpHttpServer } from "../../apps/mcp/src/server";
@@ -55,20 +55,24 @@ beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), "app-mcp-"));
   const agentsPath = join(dir, "agents.sqlite");
   openAgentsDatabase(agentsPath).close();
+  const trust = trustAuth();
   api = await createApiTestApp({
     API_DATABASE_PATH: appDb.path,
     AGENT_FILES_DIR: dir,
-  }, { agentsDatabasePath: agentsPath });
+  }, { agentsDatabasePath: agentsPath, alsoTrust: trust.keys });
   // O MCP sobe antes do auth (o auth precisa do endereco dele para o `/mcp` publico); o endereco do auth entra na configuracao depois.
   const mcpConfig = readConfig({ AUTH_SERVICE_URL: "http://127.0.0.1:1" });
   mcp = createMcpHttpServer(mcpConfig);
   await new Promise<void>((resolve) => mcp.listen(0, "127.0.0.1", resolve));
-  mcpUrl = `http://127.0.0.1:${(mcp.address() as AddressInfo).port}/mcp`;
+  const mcpOrigin = `http://127.0.0.1:${(mcp.address() as AddressInfo).port}`;
   auth = await createTestApp(
-    { API_SERVICE_URL: api.url, MCP_SERVICE_URL: new URL(mcpUrl).origin },
+    { API_SERVICE_URL: api.url, MCP_SERVICE_URL: mcpOrigin },
     { ensureSigningKey: true, internalPort: 0 },
   );
   mcpConfig.AUTH_SERVICE_URL = auth.url;
+  trust.follow(auth.url);
+  // O worker chama o `/mcp` do auth, que confere o token e repassa ao MCP com o cracha: ninguem chega ao MCP por fora dele.
+  mcpUrl = `${auth.url}/mcp`;
 }, 60_000);
 
 afterAll(async () => {

@@ -8,7 +8,7 @@ import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@re
 import { MCP_BODY_LIMIT_BYTES } from "@repo/contracts/access-key";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createApiTestApp, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
+import { createApiTestApp, trustAuth, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
 import { seedPerson, signIn, type Person } from "../../apps/auth/src/testing/access-key-fixtures";
 import { createTestApp, type TestApp } from "../../apps/auth/src/testing/create-test-app";
 import { type McpConfig, readConfig } from "../../apps/mcp/src/config";
@@ -196,9 +196,10 @@ beforeAll(async () => {
     response.writeHead(200, { "content-type": "application/json" });
     response.end(JSON.stringify({ features: [{ properties: { name: "Hospital", city: "Belo Horizonte" } }] }));
   });
+  const trust = trustAuth();
   api = await createApiTestApp(
     { API_DATABASE_PATH: ctx.path, PLACES_SEARCH_URL: await listen(places) },
-    { agentsDatabasePath },
+    { agentsDatabasePath, alsoTrust: trust.keys },
   );
   agents = new AgentsStore(openUpToDateAgentsDatabase(agentsDatabasePath));
 
@@ -207,6 +208,7 @@ beforeAll(async () => {
   mcp = createMcpHttpServer(mcpConfig);
   auth = await createTestApp({ API_SERVICE_URL: api.url, MCP_SERVICE_URL: await listen(mcp) }, { ensureSigningKey: true });
   mcpConfig.AUTH_SERVICE_URL = auth.url;
+  trust.follow(auth.url);
   ana = await personWithClient("ana");
   bruno = await personWithClient("bruno");
 }, 120_000);
@@ -321,6 +323,7 @@ describe("o MCP do app atras do auth, com a chave de acesso", () => {
       "x-auth-gateway-key": "k".repeat(40),
       "x-auth-credential": "session",
       "x-braid-run-id": "execucao-inventada",
+      "x-auth-badge": "forjado.forjado.forjado",
     };
     const client = await connect(ana.key, forged);
     const viaMcp = await ok<{ taskId: string }>(client, "create_task", { name: "forjada pelo mcp", status: "todo", idempotencyKey: "forjada" });

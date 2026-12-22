@@ -567,16 +567,20 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     ];
 
     assertDeclaredOperations(routes);
+    // O cracha vence em 30 s pelo relogio do runtime; quem injeta um relogio (testes) o move junto.
+    const { clock } = options;
+    const badgeClock = clock ? () => clock().getTime() : undefined;
     const fastify = createFastifyInstance({ bodyLimit: options.bodyLimit });
     registerApiRoutes(fastify, routes, {
       authKeys: options.authKeys,
+      badgeClock,
       idempotencyStore,
       logger: options.logger,
       onAdmin: (userId) => agentFilesBootstrap.adopt(userId),
     });
     await registerDocumentation(fastify, routes);
     // A tela do computador (ADR 0065) e um WebSocket: fora das rotas declaradas, no servidor HTTP.
-    const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes, authKeys: options.authKeys });
+    const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes, authKeys: options.authKeys, badgeClock });
     fastify.addHook("preClose", async () => detachScreen());
 
     const lifecycle = createRuntimeLifecycle({

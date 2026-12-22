@@ -1,3 +1,4 @@
+import { type AuthPublicKeys, createAuthPublicKeys, jwksFetcher } from "@repo/runtime/auth-run-token";
 import { createApiRuntime, type ApiRuntime, type CreateApiRuntimeOptions } from "../server/composition-root";
 import { startBadgeProxy, testAuthKeys, withBadges } from "./auth-badges";
 
@@ -13,10 +14,24 @@ export interface ApiTestApp {
 export type ApiTestEnv = Record<string, string>;
 
 /**
+ * Para os testes que sobem o auth de verdade na frente da API: a API passa a confiar tambem nas chaves publicas desse auth
+ * (alem das do auth de mentira), que so existem depois que ele sobe. `follow` diz onde esta o JWKS dele.
+ */
+export function trustAuth(): { keys: AuthPublicKeys; follow(authUrl: string): void } {
+  let real: AuthPublicKeys | undefined;
+  return {
+    keys: { publicKeyFor: async (kid) => (await real?.publicKeyFor(kid)) ?? null },
+    follow(authUrl) {
+      real = createAuthPublicKeys({ fetchJwks: jwksFetcher(`${authUrl}/.well-known/jwks.json`) });
+    },
+  };
+}
+
+/**
  * Sobe a API como o `main.ts` sobe: o runtime do composition root e o mesmo
  * Fastify, com o parser de corpo, o error handler e a documentacao. A unica diferenca e a porta efemera no loopback.
  */
-export async function createApiTestApp(env: ApiTestEnv, options: Pick<CreateApiRuntimeOptions, "clock" | "agentsDatabasePath" | "agentRunUpdates" | "logger"> = {}): Promise<ApiTestApp> {
+export async function createApiTestApp(env: ApiTestEnv, options: Pick<CreateApiRuntimeOptions, "clock" | "agentsDatabasePath" | "agentRunUpdates" | "logger"> & { alsoTrust?: AuthPublicKeys } = {}): Promise<ApiTestApp> {
   const previous = new Map<string, string | undefined>();
   for (const [key, value] of Object.entries(env)) {
     previous.set(key, process.env[key]);
@@ -34,7 +49,9 @@ export async function createApiTestApp(env: ApiTestEnv, options: Pick<CreateApiR
   let proxy: Awaited<ReturnType<typeof startBadgeProxy>> | undefined;
   try {
     runtime = await createApiRuntime({
-      authKeys: testAuthKeys,
+      authKeys: options.alsoTrust
+        ? { publicKeyFor: async (kid) => (await testAuthKeys.publicKeyFor(kid)) ?? options.alsoTrust!.publicKeyFor(kid) }
+        : testAuthKeys,
       databasePath: env.API_DATABASE_PATH,
       logger: options.logger ?? { warn() {}, error() {} },
       clock: options.clock,

@@ -19,6 +19,7 @@ export interface ScreenUpgradeOptions {
   boxes: ScreenBoxDirectory;
   /** As chaves publicas do auth: o aperto de mao leva o cracha que o auth assinou para `GET` da tela (ADR 0070). */
   authKeys: AuthPublicKeys;
+  badgeClock?: () => number;
 }
 
 /** Instala o ouvinte; devolve quem o tira e derruba as telas abertas (o servidor nao fecha com elas de pe). */
@@ -36,7 +37,7 @@ export function attachScreenUpgrade(server: Server, options: ScreenUpgradeOption
     track(socket);
     if ((request.url ?? "").split("?")[0] !== COMPUTER_SCREEN_PATH) return void socket.destroy();
     // So o cracha diz quem pede, e a rejeicao derruba o soquete: nada do que o cliente escreveu conta.
-    void verifyBadge({ method: request.method ?? "", url: request.url ?? "", headers: request.headers }, options.authKeys)
+    void verifyBadge({ method: request.method ?? "", url: request.url ?? "", headers: request.headers }, options.authKeys, options.badgeClock)
       .then((claims) => {
         const actor = authenticateRequest("gateway-session", claims);
         // So a sessao de uma pessoa: nem link da agenda, nem chave de acesso, nem chave de dispositivo.

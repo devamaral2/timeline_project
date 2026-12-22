@@ -86,3 +86,32 @@ export function badgedFetch(options: BadgedFetchOptions = {}): typeof fetch {
     return fetch(input, { ...init, headers });
   };
 }
+
+/**
+ * O auth de mentira na frente do MCP para quem fala com ele sem passar pelo `fetch` do teste (o cliente do worker, por exemplo):
+ * escuta numa porta propria, carimba o cracha de cada pedido e o repassa. O MCP sob teste usa `testAuthKeys`.
+ */
+export async function startMcpBadgeProxy(target: string): Promise<{ url: string; close(): Promise<void> }> {
+  const { createServer } = await import("node:http");
+  const badged = badgedFetch();
+  const server = createServer((request, response) => {
+    const chunks: Buffer[] = [];
+    request.on("data", (chunk: Buffer) => chunks.push(chunk));
+    request.on("end", () => {
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(request.headers)) {
+        if (name !== "host" && typeof value === "string") headers.set(name, value);
+      }
+      const body = Buffer.concat(chunks);
+      badged(`${target}${request.url}`, { method: request.method, headers, ...(body.length > 0 ? { body } : {}) })
+        .then(async (answer) => {
+          response.writeHead(answer.status, Object.fromEntries(answer.headers));
+          response.end(Buffer.from(await answer.arrayBuffer()));
+        })
+        .catch(() => response.destroy());
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  return { url: `http://127.0.0.1:${port}`, close: () => new Promise<void>((resolve) => server.close(() => resolve())) };
+}

@@ -24,6 +24,8 @@ declare module "fastify" {
 export interface RegisterApiRoutesOptions {
   /** As chaves publicas do auth (o JWKS dele) com que o cracha de cada pedido e conferido (ADR 0070). Sem elas a API nao sobe. */
   authKeys: AuthPublicKeys;
+  /** O relogio (ms) com que o cracha e conferido; so os testes que movem o tempo o trocam. */
+  badgeClock?: () => number;
   idempotencyStore: IdempotencyStore;
   logger?: LogSink;
   /** Quantos streams (SSE) a mesma pessoa mantem abertos ao mesmo tempo; o excesso responde 429. Padrao: `MAX_STREAMS_PER_USER`. */
@@ -127,7 +129,7 @@ export function registerApiRoutes(
   // Nada passa sem o cracha do auth, nem a documentacao nem a rota que nao existe: a identidade so vem dele.
   app.decorateRequest("badge", null);
   app.addHook("onRequest", async (request) => {
-    request.badge = await verifyBadge({ method: request.method, url: request.url, headers: request.headers }, options.authKeys);
+    request.badge = await verifyBadge({ method: request.method, url: request.url, headers: request.headers }, options.authKeys, options.badgeClock);
   });
 
   configureBodyParsers(app);

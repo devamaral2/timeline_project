@@ -29,9 +29,9 @@ export interface ReceivedRequest {
  * para quem pede: sem cracha, com cracha que nao fecha com a chave do auth, vencido, de outro servico, de outro metodo ou de outro
  * caminho, a resposta e 401, tambem quando as chaves do auth nao puderam ser lidas (falha fechada).
  */
-export async function verifyBadge(request: ReceivedRequest, keys: AuthPublicKeys): Promise<AuthBadgeClaims> {
+export async function verifyBadge(request: ReceivedRequest, keys: AuthPublicKeys, now?: () => number): Promise<AuthBadgeClaims> {
   const token = headerReader(request.headers)(BADGE_HEADER);
-  const claims = token ? await verifyAuthBadge(token, { keys, audience: "api", method: request.method, path: request.url }) : undefined;
+  const claims = token ? await verifyAuthBadge(token, { keys, audience: "api", method: request.method, path: request.url, now: now?.() }) : undefined;
   if (!claims) throw new HttpError(401, "Unauthorized");
   return claims;
 }
