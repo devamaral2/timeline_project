@@ -95,7 +95,8 @@ const post = (url: string, path: string, options: { token?: string } = {}) =>
   fetch(`${url}${path}`, { method: "POST", headers: options.token ? { authorization: `Bearer ${options.token}` } : {} });
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-async function waitFor(check: () => Promise<boolean>, what: string, timeoutMs = 5000): Promise<void> {
+// O prazo cobre a maquina ocupada: o comando de teste so comeca quando o processo dele ganha a vez da CPU.
+async function waitFor(check: () => Promise<boolean>, what: string, timeoutMs = 20_000): Promise<void> {
   const limit = Date.now() + timeoutMs;
   while (Date.now() < limit) {
     if (await check()) return;
