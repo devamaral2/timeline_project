@@ -110,7 +110,7 @@
   "Local database": "Banco local",
   "Log": "Log",
   "Meal": "Refeição",
-  "Messages are limited to 4000 characters": "As mensagens têm no máximo 4000 caracteres",
+  "Messages are limited to %1 characters": "As mensagens têm no máximo %1 caracteres",
   "Model": "Modelo",
   "Model mode is not allowed for this account": "O modo modelo não é permitido para esta conta",
   "Model mode is not available on this server": "O modo modelo não está disponível neste servidor",

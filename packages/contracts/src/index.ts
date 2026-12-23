@@ -9,6 +9,7 @@
 export type * from "./tasks/task-types";
 export * from "./tasks/task-status-groups";
 export * from "./agent/request-status-groups";
+export * from "./agent/chat-text";
 export type * from "./tasks/task.dto";
 export type * from "./tasks/task.input";
 export * from "./tasks/schedule";

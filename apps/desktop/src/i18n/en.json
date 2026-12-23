@@ -106,7 +106,7 @@
   "Local database": "Local database",
   "Log": "Log",
   "Meal": "Meal",
-  "Messages are limited to 4000 characters": "Messages are limited to 4000 characters",
+  "Messages are limited to %1 characters": "Messages are limited to %1 characters",
   "Model": "Model",
   "Model mode is not allowed for this account": "Model mode is not allowed for this account",
   "Model mode is not available on this server": "Model mode is not available on this server",
