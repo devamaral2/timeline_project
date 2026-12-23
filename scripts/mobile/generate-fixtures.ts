@@ -46,7 +46,7 @@ import { timelineFixtures } from "./fixtures/timeline";
 import { transcriptionFixtures } from "./fixtures/transcription";
 import { deployFixtures } from "./fixtures/deploy";
 import { deployLogFixtures } from "./fixtures/deploy-log";
-import { sleepNightFixtures } from "./fixtures/sleep-night";
+import { artifactViewFixtures } from "./fixtures/artifact-view";
 import { summaryCardsFixtures } from "./fixtures/summary-cards";
 import { workoutSessionFixtures } from "./fixtures/workout-session";
 import { youtubeFixtures } from "./fixtures/youtube";
@@ -60,6 +60,7 @@ import { providersFixtures } from "./fixtures/providers";
 import { vaultFixtures } from "./fixtures/vault";
 import { accessKeyFixtures } from "./fixtures/access-keys";
 import { computerFixtures } from "./fixtures/computer";
+import { generativeUiFixtures } from "./fixtures/generative-ui";
 
 /** O zod que o `packages/contracts` resolve: o raiz do repositório não o tem. */
 const requireFromContracts = createRequire(new URL("../../packages/contracts/package.json", import.meta.url));
@@ -70,7 +71,7 @@ export const fixtureDirectory = fileURLToPath(new URL("../../apps/mobile/app/src
 
 export async function collectFixtures(): Promise<Record<string, unknown>> {
   const context: FixtureContext = { z: requireFromContracts("zod").z };
-  return { ...sessionFixtures(context), ...timelineFixtures(), ...tasksFixtures(), ...taskListFixtures(), ...taskTabsFixtures(), ...taskSwipeFixtures(), ...executorFixtures(), ...facetsFixtures(), ...executionFixtures(), ...taskDetailFixtures(), ...taskEditFixtures(), ...taskHierarchyFixtures(), ...taskArtifactsFixtures(), ...recurrenceFixtures(), ...agendaFixtures(), ...agentRunFixtures(), ...documentsFixtures(), ...documentEditFixtures(), ...entityEditFixtures(), ...agentRequestFixtures(), ...agentFileFixtures(context), ...notificationsFixtures(), ...projectsFixtures(), ...projectDetailFixtures(), ...(await projectMarkFixtures()), ...chatFixtures(), ...connectionsFixtures(), ...modelFavoritesFixtures(), ...speechFixtures(), ...themeFixtures(), ...youtubeFixtures(), ...summaryCardsFixtures(), ...sleepNightFixtures(), ...deployFixtures(), ...deployLogFixtures(), ...transcriptionFixtures(), ...scheduledTaskFixtures(), ...threadScheduleFixtures(), ...workoutSessionFixtures(), ...cacheFormatFixtures(), ...sensitiveDataFixtures(), ...promptInjectionFixtures(), ...modelErrorFixtures(), ...freeUsageFixtures(), ...vaultFixtures(), ...providersFixtures(), ...computerFixtures(), ...accessKeyFixtures() };
+  return { ...sessionFixtures(context), ...timelineFixtures(), ...tasksFixtures(), ...taskListFixtures(), ...taskTabsFixtures(), ...taskSwipeFixtures(), ...executorFixtures(), ...facetsFixtures(), ...executionFixtures(), ...taskDetailFixtures(), ...taskEditFixtures(), ...taskHierarchyFixtures(), ...taskArtifactsFixtures(), ...recurrenceFixtures(), ...agendaFixtures(), ...agentRunFixtures(), ...documentsFixtures(), ...documentEditFixtures(), ...entityEditFixtures(), ...agentRequestFixtures(), ...agentFileFixtures(context), ...notificationsFixtures(), ...projectsFixtures(), ...projectDetailFixtures(), ...(await projectMarkFixtures()), ...chatFixtures(), ...connectionsFixtures(), ...modelFavoritesFixtures(), ...speechFixtures(), ...themeFixtures(), ...youtubeFixtures(), ...summaryCardsFixtures(), ...artifactViewFixtures(), ...deployFixtures(), ...deployLogFixtures(), ...transcriptionFixtures(), ...scheduledTaskFixtures(), ...threadScheduleFixtures(), ...workoutSessionFixtures(), ...cacheFormatFixtures(), ...sensitiveDataFixtures(), ...promptInjectionFixtures(), ...modelErrorFixtures(), ...freeUsageFixtures(), ...vaultFixtures(), ...providersFixtures(), ...computerFixtures(), ...accessKeyFixtures(), ...generativeUiFixtures() };
 }
 
 export async function generateFixtures(): Promise<string[]> {

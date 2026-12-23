@@ -1,0 +1,114 @@
+import type { CustomArtifactDefinition, CustomValues } from "@repo/contracts";
+import { Artifact } from "../artifacts/entities/artifact.entity";
+import { CustomType } from "../artifacts/entities/custom-type.entity";
+import { ArtifactNotFoundError, ArtifactValidationError } from "../artifacts/errors/artifact.errors";
+import type { ArtifactRepository } from "../artifacts/ports/artifact-repository";
+import type { CustomTypeRepository } from "../artifacts/ports/custom-type-repository";
+import { customValuesErrors } from "../artifacts/types/custom-rules";
+import type { ArtifactModel } from "../artifacts/value-objects/artifact-model";
+import { ProjectNotFoundError } from "../projects/errors/project.errors";
+import type { ProjectQuery } from "../projects/ports/project-query";
+
+/** De quem e a escrita, a execucao que a faz e a chave que impede a repeticao (ver `AgentWriteContext`). */
+interface RecordInput {
+  userId: string;
+  runId: string;
+  idempotencyKey: string;
+  projectId?: string;
+  name: string;
+  values: CustomValues;
+  tags?: string[];
+  model?: ArtifactModel;
+}
+
+/**
+ * Os tipos de artefato da pessoa e os registros deles, na mao do agente (ADR 0074). Um tipo nasce com o primeiro registro,
+ * e so muda para uma forma em que os registros que ja existem continuam validos.
+ */
+export class AgentCustomArtifacts {
+  constructor(
+    private readonly types: CustomTypeRepository,
+    private readonly artifacts: Pick<ArtifactRepository, "save" | "findById" | "update">,
+    private readonly projects: Pick<ProjectQuery, "find">,
+  ) {}
+
+  list(userId: string): Promise<CustomType[]> {
+    return this.types.listByUserId(userId);
+  }
+
+  async read(userId: string, typeId: string, limit: number): Promise<{ type: CustomType; records: Artifact[] }> {
+    const type = await this.owned(userId, typeId);
+    return { type, records: await this.types.recordsOf(type.id, limit) };
+  }
+
+  async createType(input: RecordInput & { definition: CustomArtifactDefinition }) {
+    await this.assertProject(input);
+    const type = CustomType.create({ ...input.definition, userId: input.userId, createdByRunId: input.runId, idempotencyKey: input.idempotencyKey });
+    const same = (await this.list(input.userId)).find((other) => sameName(other.name, type.name));
+    // A repeticao da mesma chamada encontra o proprio tipo: quem a reconhece e o repositorio, pela chave.
+    if (same && same.idempotencyKey !== input.idempotencyKey) {
+      throw new ArtifactValidationError(`O tipo "${same.name}" já existe (${same.id}): registre nele ou altere-o`);
+    }
+    return this.types.create(type, recordOf(type, input));
+  }
+
+  async updateType(input: { userId: string; id: string; changes: Partial<CustomArtifactDefinition> }): Promise<CustomType> {
+    const current = await this.owned(input.userId, input.id);
+    const revised = current.revise(input.changes);
+    const same = (await this.list(input.userId)).find((other) => other.id !== revised.id && sameName(other.name, revised.name));
+    if (same) throw new ArtifactValidationError(`Já existe outro tipo chamado "${same.name}"`);
+    if (input.changes.fields) {
+      for (const record of await this.types.recordsOf(current.id)) {
+        const [error] = customValuesErrors(revised.fields, customValuesOf(record));
+        if (error) throw new ArtifactValidationError(`O registro "${record.name}" (${record.id}) deixaria de valer: ${error}`);
+      }
+    }
+    await this.types.update(revised, current.revision);
+    return revised;
+  }
+
+  async createRecord(input: RecordInput & { typeId: string }): Promise<{ record: Artifact; replayed: boolean }> {
+    await this.assertProject(input);
+    const fresh = recordOf(await this.owned(input.userId, input.typeId), input);
+    const record = await this.artifacts.save(fresh);
+    return { record, replayed: record.id !== fresh.id };
+  }
+
+  /** `values` e o registro inteiro como fica: repetir a chamada nao muda nada. */
+  async updateRecord(input: { userId: string; id: string; name?: string; values: CustomValues; tags?: string[] }): Promise<Artifact> {
+    const current = await this.artifacts.findById(input.id);
+    if (!current?.customType || current.userId !== input.userId) throw new ArtifactNotFoundError(`Artifact not found: ${input.id}`);
+    const revised = current.revise({ name: input.name, tags: input.tags, data: { typeId: current.customType.id, values: input.values } });
+    await this.artifacts.update(revised, input.userId, current.revision);
+    return revised;
+  }
+
+  private async owned(userId: string, id: string): Promise<CustomType> {
+    const type = await this.types.find(userId, id);
+    if (!type) throw new ArtifactNotFoundError(`Artifact type not found: ${id}`);
+    return type;
+  }
+
+  private async assertProject({ userId, projectId }: RecordInput): Promise<void> {
+    if (projectId !== undefined && !(await this.projects.find(userId, projectId))) throw new ProjectNotFoundError();
+  }
+}
+
+export const customValuesOf = (record: Artifact): CustomValues => (record.data as { values: CustomValues }).values;
+
+const sameName = (left: string, right: string) => left.localeCompare(right, "pt-BR", { sensitivity: "base" }) === 0;
+
+function recordOf(type: CustomType, input: RecordInput): Artifact {
+  return Artifact.create({
+    userId: input.userId,
+    name: input.name,
+    type: "custom",
+    data: { typeId: type.id, values: input.values },
+    customType: type,
+    tags: input.tags,
+    model: input.model,
+    projectId: input.projectId,
+    createdByRunId: input.runId,
+    idempotencyKey: input.idempotencyKey,
+  });
+}

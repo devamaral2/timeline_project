@@ -124,6 +124,8 @@ export interface TurnDomain {
    * `entity.touched`. `model` marca os artefatos que a IA escreve (por padrao, a escolha do turno).
    */
   capability(options?: { model?: ArtifactModel }): AgentCapability;
+  /** Os tipos de artefato da pessoa (ADR 0074), com a mesma ligacao; ausente quando o espaco nao os alcanca. */
+  customArtifacts(options?: { model?: ArtifactModel }): AgentCapability | undefined;
 }
 
 /** A criacao de tarefas agendadas do chat (S26): so o turno de conversa a tem, a execucao agendada nao. */

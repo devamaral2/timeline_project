@@ -26,7 +26,7 @@ import { RUN_SITUATION_NAMES, RUN_SITUATION_OPTIONS } from "@/lib/agent-runs/run
 import { useAgentRun } from "@/lib/agent-runs/use-agent-run";
 import { cancelAgentRun, createAgentRun } from "@/lib/api/agent-runs";
 import { newIdempotencyKey } from "@/lib/api/client-request";
-import { artifactTypeLabel, artifactVisualType } from "@/lib/artifacts/artifact-model";
+import { artifactTypeName, artifactVisualType } from "@/lib/artifacts/artifact-model";
 import { formatCacheLine } from "@/lib/agent-chat/cache-format";
 import { runUsageToCacheSummary } from "@/lib/agent-runs/timeline";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
@@ -262,6 +262,6 @@ function TaskLink({ card, userId }: { card: TaskCardDto; userId: string }) {
 }
 
 function ArtifactLink({ artifact, userId }: { artifact: ArtifactDto; userId: string }) {
-  const Icon = noteTypeIcon(artifactVisualType(artifact.type));
-  return <LinkRow icon={<Icon {...detailIcon} />} title={artifact.name} sub={`Artefato · ${artifactTypeLabel(artifact.type)}`} href={`/${userId}/notas/${artifact.id}`} />;
+  const Icon = noteTypeIcon(artifactVisualType(artifact));
+  return <LinkRow icon={<Icon {...detailIcon} />} title={artifact.name} sub={`Artefato · ${artifactTypeName(artifact)}`} href={`/${userId}/notas/${artifact.id}`} />;
 }

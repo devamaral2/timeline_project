@@ -1,6 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, type ModelChoice } from "@repo/agents";
 import type { AgentRole } from "@repo/contracts/agent-runs";
+import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
 import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
@@ -15,6 +16,9 @@ import { formatNow, isoNow, TIME_ZONE } from "../time";
 
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
 export const AGENT_PROGRESS = "Analisando o pedido";
+
+/** O prompt do agente geral no chat: o dele e o das telas. A tarefa agendada usa so o primeiro (o resultado dela e lido em texto). */
+const CHAT_AGENT_INSTRUCTIONS = `${GENERAL_AGENT_INSTRUCTIONS}\n\n${GENERATIVE_UI_INSTRUCTIONS}`;
 
 /** As trocas anteriores da conversa como texto da mensagem: so o texto, da mais antiga a mais nova (para preservar cache do sistema). */
 export function historyBlock(history: readonly HistoryEntry[]): string | undefined {
@@ -162,7 +166,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
       model: resolved.model,
       streamFn,
       // Prompt de sistema fixo para manter o cache de prompt valido entre rodadas e turnos.
-      instructions: GENERAL_AGENT_INSTRUCTIONS,
+      instructions: CHAT_AGENT_INSTRUCTIONS,
       capabilities: [domain, web, subAgent, ...extras],
       active: [domain.name, web.name, subAgent.name, ...extras.map((capability) => capability.name)],
       prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),

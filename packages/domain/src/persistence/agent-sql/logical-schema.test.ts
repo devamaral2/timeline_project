@@ -44,9 +44,9 @@ describe("logical schema", () => {
   });
 
   test("os SELECTs excluem o que foi apagado, menos nas tabelas sem apagado logico", () => {
-    // `recurrences` e apagada de verdade e projeto nao se apaga (nenhuma das duas tem `deleted_at`); as tags dependem da
+    // `recurrences` e apagada de verdade e projeto nao se apaga (nenhuma das duas tem `deleted_at`), nem o tipo da pessoa; as tags dependem da
     // tarefa ou do artefato pai.
-    const HARD_DELETED = new Set(["recurrences", "projects"]);
+    const HARD_DELETED = new Set(["recurrences", "projects", "artifact_types"]);
     for (const table of logicalTables()) {
       if (!HARD_DELETED.has(table.name)) expect(table.select("u").text, table.name).toContain("deleted_at IS NULL");
     }

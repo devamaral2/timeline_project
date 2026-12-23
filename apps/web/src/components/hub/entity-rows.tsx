@@ -44,7 +44,7 @@ export function EntityRows({ entities, entityHref, onOpenEntity }: EntityRowsPro
         const content = (
           <>
             {entity.kind === "note" ? (
-              <ArtifactTypeCapsule type={entity.artifactType ?? "text"} />
+              <ArtifactTypeCapsule artifact={{ type: entity.artifactType ?? "text" }} />
             ) : (
               <span className={styles.chatEntityMark} aria-hidden>
                 <CalendarDays />

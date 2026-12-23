@@ -6,7 +6,8 @@ import type {
   TaskRepository,
   RecurrenceRepository,
 } from "@repo/domain";
-import type { TaskDto } from "@repo/contracts";
+import type { ArtifactDto, TaskDto } from "@repo/contracts";
+import { withArtifactView } from "@repo/generative-ui/view";
 import { toTaskDto } from "../../api-core/dto/task.dto";
 import { isSharedArtifactType, withoutRoute } from "../../api-core/shared-visibility";
 
@@ -30,9 +31,11 @@ export class GetTaskUseCase {
     ]);
     const project = projects.get(task.id);
     if (!project) throw new Error(`Task ${task.id} has no project`);
-    if (!actor.shared) return toTaskDto(task, project, artifacts, recurrence ?? undefined);
-    const visible = artifacts.filter((artifact) => isSharedArtifactType(artifact.type));
+    const visible = actor.shared ? artifacts.filter((artifact) => isSharedArtifactType(artifact.type)) : artifacts;
     const dto = toTaskDto(task, project, visible, recurrence ?? undefined);
-    return { ...dto, artifacts: dto.artifacts.map((link) => ({ ...link, artifact: withoutRoute(link.artifact) })) };
+    // A tela sai por ultimo, do que a pessoa pode ler: montada antes, levaria o trajeto do GPS a um visitante.
+    const types = new Map(visible.map((artifact) => [artifact.id, artifact.customType]));
+    const readable = (artifact: ArtifactDto) => withArtifactView(actor.shared ? withoutRoute(artifact) : artifact, types.get(artifact.id));
+    return { ...dto, artifacts: dto.artifacts.map((link) => ({ ...link, artifact: readable(link.artifact) })) };
   }
 }

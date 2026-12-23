@@ -91,6 +91,7 @@ COPY --link --from=builder /app/packages/runtime/dist ./packages/runtime/dist
 COPY --link --from=builder /app/packages/agents/dist ./packages/agents/dist
 COPY --link --from=builder /app/packages/claude-code/dist ./packages/claude-code/dist
 COPY --link --from=builder /app/packages/connections/dist ./packages/connections/dist
+COPY --link --from=builder /app/packages/generative-ui/dist ./packages/generative-ui/dist
 COPY --link --from=builder /app/packages/routing/dist ./packages/routing/dist
 COPY --link --from=builder /app/packages/voice/dist ./packages/voice/dist
 COPY --link --from=builder /app/packages/sanitizer/dist ./packages/sanitizer/dist

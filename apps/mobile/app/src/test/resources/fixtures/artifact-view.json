@@ -1,0 +1,2361 @@
+{
+  "blockTypes": [
+    "title",
+    "figures",
+    "progress",
+    "stats",
+    "parts",
+    "facts",
+    "rows",
+    "pairs",
+    "steps",
+    "table",
+    "ranges",
+    "scale",
+    "route",
+    "bars",
+    "line",
+    "text",
+    "status",
+    "section",
+    "group"
+  ],
+  "artifacts": [
+    {
+      "id": "doc-food",
+      "name": "Almoço de ontem",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tasks": [
+        {
+          "taskId": "task-2",
+          "relation": "creates",
+          "name": "Almoço",
+          "actor": "human",
+          "kind": "meal",
+          "startedAt": "2026-09-13T15:00:00.000Z"
+        }
+      ],
+      "tags": [
+        "casa"
+      ],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "view": {
+        "version": 1,
+        "spacing": "regular",
+        "blocks": [
+          {
+            "type": "group",
+            "label": "Informações nutricionais",
+            "children": [
+              {
+                "type": "figures",
+                "size": "lg",
+                "main": {
+                  "label": "Calorias consumidas",
+                  "amount": [
+                    {
+                      "value": "612,5",
+                      "unit": "kcal"
+                    }
+                  ]
+                }
+              },
+              {
+                "say": "De onde vêm as calorias: proteínas 25%, carboidratos 43%, gorduras 32%",
+                "type": "parts",
+                "layout": "columns",
+                "bar": "thin",
+                "items": [
+                  {
+                    "label": "Proteínas",
+                    "weight": 25,
+                    "color": "macro-protein",
+                    "amount": [
+                      {
+                        "value": "38,2",
+                        "unit": "g"
+                      }
+                    ],
+                    "share": "25%",
+                    "say": "Proteínas: 38,2 gramas"
+                  },
+                  {
+                    "label": "Carboidratos",
+                    "weight": 43,
+                    "color": "macro-carbs",
+                    "amount": [
+                      {
+                        "value": "64,1",
+                        "unit": "g"
+                      }
+                    ],
+                    "share": "43%",
+                    "say": "Carboidratos: 64,1 gramas"
+                  },
+                  {
+                    "label": "Gorduras",
+                    "weight": 32,
+                    "color": "macro-fat",
+                    "amount": [
+                      {
+                        "value": "21,2",
+                        "unit": "g"
+                      }
+                    ],
+                    "share": "32%",
+                    "say": "Gorduras: 21,2 gramas"
+                  }
+                ]
+              },
+              {
+                "type": "status",
+                "text": "Estimativa nutricional gerada por IA.",
+                "tone": "info"
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "list",
+            "title": "Alimentos",
+            "count": 2,
+            "children": [
+              {
+                "type": "rows",
+                "size": "md",
+                "items": [
+                  {
+                    "title": "Arroz",
+                    "note": "4 colheres",
+                    "amount": [
+                      {
+                        "value": "156",
+                        "unit": "kcal"
+                      }
+                    ],
+                    "amountSay": "156 quilocalorias consumidas"
+                  },
+                  {
+                    "title": "Frango grelhado",
+                    "note": "150 g",
+                    "amount": [
+                      {
+                        "value": "247,5",
+                        "unit": "kcal"
+                      }
+                    ],
+                    "amountSay": "247,5 quilocalorias consumidas"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "head",
+            "title": "Receita",
+            "badge": "Sugerida",
+            "children": [
+              {
+                "type": "text",
+                "text": "2 porções · Preparo em 1 h 15",
+                "style": "meta"
+              },
+              {
+                "type": "section",
+                "style": "sub",
+                "title": "Ingredientes",
+                "children": [
+                  {
+                    "type": "pairs",
+                    "items": [
+                      {
+                        "label": "Arroz",
+                        "value": "300 g"
+                      },
+                      {
+                        "label": "Sal",
+                        "value": "a gosto"
+                      },
+                      {
+                        "label": "Sal",
+                        "value": "1 pitada"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "style": "sub",
+                "title": "Modo de preparo",
+                "children": [
+                  {
+                    "type": "steps",
+                    "items": [
+                      "Lave o arroz.",
+                      "Refogue o alho.",
+                      "Cozinhe por 20 minutos."
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "type": "food",
+      "data": {
+        "description": "Arroz, feijão e frango grelhado",
+        "items": [
+          {
+            "id": "item-1",
+            "name": "Arroz",
+            "portion": "4 colheres",
+            "approximateWeightGrams": 120,
+            "caloriesKcal": 156,
+            "macronutrients": {
+              "carbohydratesGrams": 34,
+              "proteinsGrams": 3,
+              "totalFatGrams": 0.5,
+              "fiberGrams": 1
+            }
+          },
+          {
+            "id": "item-2",
+            "name": "Frango grelhado",
+            "portion": "",
+            "approximateWeightGrams": 150,
+            "caloriesKcal": 247.5,
+            "macronutrients": {
+              "carbohydratesGrams": 0,
+              "proteinsGrams": 33,
+              "totalFatGrams": 12,
+              "fiberGrams": 0
+            }
+          }
+        ],
+        "totals": {
+          "totalCaloriesKcal": 612.5,
+          "totalProteinGrams": 38.2,
+          "totalCarbohydrateGrams": 64.05,
+          "totalFatGrams": 21.15,
+          "totalFiberGrams": 9
+        },
+        "recipe": {
+          "source": "model",
+          "servings": 2,
+          "prepTimeMinutes": 75,
+          "ingredients": [
+            {
+              "name": "Arroz",
+              "quantity": "300 g"
+            },
+            {
+              "name": "Sal",
+              "quantity": "a gosto"
+            },
+            {
+              "name": "Sal",
+              "quantity": "1 pitada"
+            }
+          ],
+          "steps": [
+            "Lave o arroz.",
+            "Refogue o alho.",
+            "Cozinhe por 20 minutos."
+          ]
+        },
+        "nutritionSource": "model-estimate"
+      }
+    },
+    {
+      "id": "doc-food-pending",
+      "name": "Prato novo",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [
+        "casa"
+      ],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "view": {
+        "version": 1,
+        "spacing": "regular",
+        "blocks": [
+          {
+            "type": "text",
+            "text": "Arroz, feijão e frango grelhado",
+            "style": "body"
+          },
+          {
+            "type": "status",
+            "text": "Preparando informações nutricionais e receita…",
+            "tone": "pending"
+          }
+        ]
+      },
+      "type": "food",
+      "data": {
+        "description": "Arroz, feijão e frango grelhado",
+        "items": [],
+        "totals": {
+          "totalCaloriesKcal": 0,
+          "totalProteinGrams": 0,
+          "totalCarbohydrateGrams": 0,
+          "totalFatGrams": 0,
+          "totalFiberGrams": 0
+        },
+        "generation": {
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "doc-food-failed",
+      "name": "Prato que falhou",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [
+        "casa"
+      ],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "view": {
+        "version": 1,
+        "spacing": "regular",
+        "blocks": [
+          {
+            "type": "text",
+            "text": "Arroz, feijão e frango grelhado",
+            "style": "body"
+          },
+          {
+            "type": "status",
+            "text": "Não foi possível gerar as informações da refeição. Seu registro foi preservado.",
+            "tone": "error"
+          }
+        ]
+      },
+      "type": "food",
+      "data": {
+        "description": "Arroz, feijão e frango grelhado",
+        "items": [],
+        "totals": {
+          "totalCaloriesKcal": 0,
+          "totalProteinGrams": 0,
+          "totalCarbohydrateGrams": 0,
+          "totalFatGrams": 0,
+          "totalFiberGrams": 0
+        },
+        "generation": {
+          "status": "failed"
+        }
+      }
+    },
+    {
+      "id": "doc-food-bare",
+      "name": "Sem macros",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [
+        "casa"
+      ],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "view": {
+        "version": 1,
+        "spacing": "regular",
+        "blocks": [
+          {
+            "type": "group",
+            "label": "Informações nutricionais",
+            "children": [
+              {
+                "type": "figures",
+                "size": "lg",
+                "main": {
+                  "label": "Calorias consumidas",
+                  "amount": [
+                    {
+                      "value": "40",
+                      "unit": "kcal"
+                    }
+                  ]
+                }
+              },
+              {
+                "say": "De onde vêm as calorias: proteínas 0%, carboidratos 0%, gorduras 0%",
+                "type": "parts",
+                "layout": "columns",
+                "bar": "none",
+                "items": [
+                  {
+                    "label": "Proteínas",
+                    "weight": 0,
+                    "color": "macro-protein",
+                    "amount": [
+                      {
+                        "value": "0",
+                        "unit": "g"
+                      }
+                    ],
+                    "say": "Proteínas: 0 gramas"
+                  },
+                  {
+                    "label": "Carboidratos",
+                    "weight": 0,
+                    "color": "macro-carbs",
+                    "amount": [
+                      {
+                        "value": "0",
+                        "unit": "g"
+                      }
+                    ],
+                    "say": "Carboidratos: 0 gramas"
+                  },
+                  {
+                    "label": "Gorduras",
+                    "weight": 0,
+                    "color": "macro-fat",
+                    "amount": [
+                      {
+                        "value": "0",
+                        "unit": "g"
+                      }
+                    ],
+                    "say": "Gorduras: 0 gramas"
+                  }
+                ]
+              },
+              {
+                "type": "status",
+                "text": "Estimativa nutricional gerada por IA.",
+                "tone": "info"
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "list",
+            "title": "Alimentos",
+            "count": 2,
+            "children": [
+              {
+                "type": "rows",
+                "size": "md",
+                "items": [
+                  {
+                    "title": "Arroz",
+                    "note": "4 colheres",
+                    "amount": [
+                      {
+                        "value": "156",
+                        "unit": "kcal"
+                      }
+                    ],
+                    "amountSay": "156 quilocalorias consumidas"
+                  },
+                  {
+                    "title": "Frango grelhado",
+                    "note": "150 g",
+                    "amount": [
+                      {
+                        "value": "247,5",
+                        "unit": "kcal"
+                      }
+                    ],
+                    "amountSay": "247,5 quilocalorias consumidas"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "type": "food",
+      "data": {
+        "description": "Arroz, feijão e frango grelhado",
+        "items": [
+          {
+            "id": "item-1",
+            "name": "Arroz",
+            "portion": "4 colheres",
+            "approximateWeightGrams": 120,
+            "caloriesKcal": 156,
+            "macronutrients": {
+              "carbohydratesGrams": 34,
+              "proteinsGrams": 3,
+              "totalFatGrams": 0.5,
+              "fiberGrams": 1
+            }
+          },
+          {
+            "id": "item-2",
+            "name": "Frango grelhado",
+            "portion": "",
+            "approximateWeightGrams": 150,
+            "caloriesKcal": 247.5,
+            "macronutrients": {
+              "carbohydratesGrams": 0,
+              "proteinsGrams": 33,
+              "totalFatGrams": 12,
+              "fiberGrams": 0
+            }
+          }
+        ],
+        "totals": {
+          "totalCaloriesKcal": 40,
+          "totalProteinGrams": 0,
+          "totalCarbohydrateGrams": 0,
+          "totalFatGrams": 0,
+          "totalFiberGrams": 0
+        },
+        "nutritionSource": "model-estimate"
+      }
+    },
+    {
+      "id": "doc-training",
+      "name": "Treino de peito",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "view": {
+        "version": 1,
+        "spacing": "regular",
+        "blocks": [
+          {
+            "type": "figures",
+            "size": "lg",
+            "main": {
+              "label": "Calorias gastas",
+              "amount": [
+                {
+                  "value": "640",
+                  "unit": "kcal"
+                }
+              ]
+            },
+            "side": {
+              "label": "Tempo ativo",
+              "amount": [
+                {
+                  "value": "1",
+                  "unit": "h"
+                },
+                {
+                  "value": "30",
+                  "unit": "min"
+                }
+              ],
+              "say": "Tempo ativo: 1 h 30"
+            }
+          },
+          {
+            "type": "section",
+            "style": "list",
+            "title": "Treinos",
+            "count": 3,
+            "children": [
+              {
+                "type": "rows",
+                "size": "lg",
+                "items": [
+                  {
+                    "title": "Corrida",
+                    "note": "30 min · 4,8 km · 6′15″/km",
+                    "amount": [
+                      {
+                        "value": "320",
+                        "unit": "kcal"
+                      }
+                    ],
+                    "amountSay": "320 quilocalorias gastas"
+                  },
+                  {
+                    "title": "Musculação",
+                    "note": "45 min · 2 exercícios · 3 séries",
+                    "amount": [
+                      {
+                        "value": "280",
+                        "unit": "kcal"
+                      }
+                    ],
+                    "amountSay": "280 quilocalorias gastas",
+                    "detail": [
+                      {
+                        "title": "Supino",
+                        "note": "2 séries",
+                        "chips": [
+                          "10 × 60 kg",
+                          "8 × 62,5 kg"
+                        ]
+                      },
+                      {
+                        "title": "Crucifixo",
+                        "note": "1 série",
+                        "chips": [
+                          "12 × 14 kg"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "title": "Alongamento",
+                    "note": "15 min",
+                    "amount": [
+                      {
+                        "value": "40",
+                        "unit": "kcal"
+                      }
+                    ],
+                    "amountSay": "40 quilocalorias gastas"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "type": "training",
+      "data": {
+        "workouts": [
+          {
+            "id": "w1",
+            "workoutCode": "running",
+            "workoutName": "Corrida",
+            "calories": 320,
+            "duration": 30,
+            "pace": 6.25,
+            "distance": 4.8
+          },
+          {
+            "id": "w2",
+            "workoutCode": "weightlifting",
+            "workoutName": "Musculação",
+            "calories": 280,
+            "duration": 45,
+            "sets": [
+              {
+                "id": "s1",
+                "exercise": "Supino",
+                "repetitions": 10,
+                "weight": 60
+              },
+              {
+                "id": "s2",
+                "exercise": "Supino",
+                "repetitions": 8,
+                "weight": 62.5
+              },
+              {
+                "id": "s3",
+                "exercise": "Crucifixo",
+                "repetitions": 12,
+                "weight": 14
+              }
+            ]
+          },
+          {
+            "id": "w3",
+            "workoutCode": "free",
+            "workoutName": "Alongamento",
+            "calories": 40,
+            "duration": 15
+          }
+        ],
+        "caloriesBurned": 640
+      }
+    },
+    {
+      "id": "doc-sleep-compared",
+      "name": "Noite de 02/12",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "view": {
+        "version": 1,
+        "spacing": "regular",
+        "blocks": [
+          {
+            "type": "title",
+            "text": "Quarta, 2 de dezembro · 01:44 → 05:01",
+            "size": "md"
+          },
+          {
+            "type": "figures",
+            "size": "md",
+            "main": {
+              "label": "Pontuação do sono",
+              "amount": [
+                {
+                  "value": "41",
+                  "unit": "de 100"
+                }
+              ]
+            },
+            "side": {
+              "label": "Tempo registrado",
+              "amount": [
+                {
+                  "value": "3",
+                  "unit": "h"
+                },
+                {
+                  "value": "15",
+                  "unit": "min"
+                }
+              ],
+              "say": "Tempo registrado: 3 h 15"
+            }
+          },
+          {
+            "say": "Pontuação do sono: 41 de 100",
+            "type": "progress",
+            "percent": 41,
+            "color": "sleep"
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Estágios do sono",
+            "children": [
+              {
+                "type": "parts",
+                "layout": "rows",
+                "bar": "thin",
+                "items": [
+                  {
+                    "label": "Profundo",
+                    "weight": 48,
+                    "color": "sleep",
+                    "amount": [
+                      {
+                        "value": "48 min"
+                      }
+                    ],
+                    "share": "24%",
+                    "pill": "↑ 29 → 48 min"
+                  },
+                  {
+                    "label": "Leve",
+                    "weight": 104,
+                    "color": "routine",
+                    "amount": [
+                      {
+                        "value": "1 h 44"
+                      }
+                    ],
+                    "share": "53%"
+                  },
+                  {
+                    "label": "REM",
+                    "weight": 43,
+                    "color": "brand",
+                    "amount": [
+                      {
+                        "value": "43 min"
+                      }
+                    ],
+                    "share": "22%"
+                  },
+                  {
+                    "label": "Acordado",
+                    "weight": 2,
+                    "color": "warning",
+                    "amount": [
+                      {
+                        "value": "2 min"
+                      }
+                    ],
+                    "share": "1%",
+                    "pill": "↓ 9 → 2 min"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Sinais da noite",
+            "children": [
+              {
+                "type": "facts",
+                "items": [
+                  {
+                    "label": "Deitou",
+                    "value": "01:44"
+                  },
+                  {
+                    "label": "Acordou",
+                    "value": "05:01"
+                  },
+                  {
+                    "label": "FC de repouso",
+                    "value": "75 bpm",
+                    "aside": "ontem: 72 bpm"
+                  },
+                  {
+                    "label": "Despertares",
+                    "value": "0",
+                    "pill": "ontem: 7"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "Comparando com 01/12 (3h 19min, nota 40).",
+            "style": "foot"
+          }
+        ]
+      },
+      "type": "sleep",
+      "data": {
+        "trackedSleepTime": 195,
+        "score": 41,
+        "date": "2026-12-02",
+        "bedtime": "01:44",
+        "wakeTime": "05:01",
+        "deepMinutes": 48,
+        "lightMinutes": 104,
+        "remMinutes": 43,
+        "awakeMinutes": 2,
+        "restingHeartRateBpm": 75,
+        "awakenings": 0
+      },
+      "previousNight": {
+        "date": "2026-12-01",
+        "data": {
+          "trackedSleepTime": 199,
+          "score": 40,
+          "date": "2026-12-01",
+          "deepMinutes": 29,
+          "lightMinutes": 105,
+          "remMinutes": 41,
+          "awakeMinutes": 9,
+          "restingHeartRateBpm": 72,
+          "awakenings": 7
+        }
+      }
+    },
+    {
+      "id": "doc-walk",
+      "name": "Caminhada",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [
+        "treino"
+      ],
+      "revision": 1,
+      "createdAt": "2027-03-02T12:00:00.000Z",
+      "updatedAt": "2027-03-02T12:00:00.000Z",
+      "view": {
+        "version": 1,
+        "hue": 134.8,
+        "spacing": "loose",
+        "blocks": [
+          {
+            "type": "group",
+            "children": [
+              {
+                "type": "title",
+                "text": "Terça, 2 de março · 07:00 → 07:40",
+                "size": "md"
+              },
+              {
+                "type": "figures",
+                "size": "md",
+                "main": {
+                  "label": "Distância",
+                  "amount": [
+                    {
+                      "value": "2,50",
+                      "unit": "km"
+                    }
+                  ]
+                },
+                "side": {
+                  "label": "Duração",
+                  "amount": [
+                    {
+                      "value": "40:00"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "stats",
+                "items": [
+                  {
+                    "value": "16:00",
+                    "label": "ritmo médio /km"
+                  },
+                  {
+                    "value": "120",
+                    "label": "FC média, bpm"
+                  },
+                  {
+                    "value": "200",
+                    "label": "kcal"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Trajeto",
+            "children": [
+              {
+                "say": "Trajeto do GPS, da largada à chegada",
+                "type": "route",
+                "width": 356,
+                "height": 170,
+                "points": [
+                  [
+                    98.1,
+                    137.9
+                  ],
+                  [
+                    107.5,
+                    88.5
+                  ],
+                  [
+                    142.7,
+                    36.8
+                  ],
+                  [
+                    208.6,
+                    18
+                  ],
+                  [
+                    257.9,
+                    62.7
+                  ],
+                  [
+                    227.4,
+                    119.1
+                  ],
+                  [
+                    152.1,
+                    152
+                  ],
+                  [
+                    102.8,
+                    135.5
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Parciais",
+            "children": [
+              {
+                "type": "table",
+                "columns": [
+                  {
+                    "label": "Trecho"
+                  },
+                  {
+                    "label": "Ritmo",
+                    "strong": true
+                  },
+                  {
+                    "label": "FC"
+                  },
+                  {
+                    "label": "kcal"
+                  },
+                  {
+                    "label": "Cad.",
+                    "hint": "Cadência, passos por minuto"
+                  }
+                ],
+                "rows": [
+                  {
+                    "cells": [
+                      "km 1",
+                      "16:40",
+                      "111",
+                      "80",
+                      "103"
+                    ],
+                    "bar": 90
+                  },
+                  {
+                    "cells": [
+                      "km 2",
+                      "15:05",
+                      null,
+                      null,
+                      null
+                    ],
+                    "bar": 100
+                  },
+                  {
+                    "cells": [
+                      "0,51 km",
+                      "16:30",
+                      "128",
+                      null,
+                      null
+                    ],
+                    "bar": 91,
+                    "faded": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Forma da corrida",
+            "children": [
+              {
+                "type": "ranges",
+                "items": [
+                  {
+                    "label": "Contato com o solo",
+                    "value": "300 ms",
+                    "min": "200",
+                    "max": "600",
+                    "position": 25
+                  },
+                  {
+                    "label": "Oscilação vertical",
+                    "value": "6,3 cm",
+                    "min": "4,1",
+                    "max": "9,2",
+                    "position": 43
+                  },
+                  {
+                    "label": "Razão vertical",
+                    "value": "8,5 %",
+                    "min": "8,5",
+                    "max": "8,5",
+                    "position": 50
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Zonas de FC",
+            "children": [
+              {
+                "type": "parts",
+                "layout": "rows",
+                "bar": "thin",
+                "dense": true,
+                "items": [
+                  {
+                    "label": "< Z1",
+                    "weight": 600,
+                    "color": "faint",
+                    "amount": [
+                      {
+                        "value": "10:00"
+                      }
+                    ],
+                    "share": "25,0%"
+                  },
+                  {
+                    "label": "Z1",
+                    "weight": 1200,
+                    "color": "routine",
+                    "amount": [
+                      {
+                        "value": "20:00"
+                      }
+                    ],
+                    "share": "50,0%"
+                  },
+                  {
+                    "label": "Z2",
+                    "weight": 600,
+                    "color": "brand",
+                    "amount": [
+                      {
+                        "value": "10:00"
+                      }
+                    ],
+                    "share": "25,0%"
+                  },
+                  {
+                    "label": "Z3",
+                    "weight": 0,
+                    "color": "warning",
+                    "amount": [
+                      {
+                        "value": "—"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "Z4",
+                    "weight": 0,
+                    "color": "danger",
+                    "amount": [
+                      {
+                        "value": "—"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "Z5",
+                    "weight": 0,
+                    "color": "sleep",
+                    "amount": [
+                      {
+                        "value": "—"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Sinais do treino",
+            "children": [
+              {
+                "type": "facts",
+                "dense": true,
+                "items": [
+                  {
+                    "label": "FC máxima",
+                    "value": "150 bpm",
+                    "aside": "mín 90",
+                    "asideFirst": true
+                  },
+                  {
+                    "label": "Velocidade média",
+                    "value": "3,75 km/h",
+                    "aside": "máx 5,13",
+                    "asideFirst": true
+                  },
+                  {
+                    "label": "Cadência",
+                    "value": "105 passos/min",
+                    "aside": "máx 121",
+                    "asideFirst": true
+                  },
+                  {
+                    "label": "Passos",
+                    "value": "4.120"
+                  },
+                  {
+                    "label": "Passada média",
+                    "value": "0,61 m"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Efeito do treino",
+            "children": [
+              {
+                "type": "scale",
+                "max": 5,
+                "items": [
+                  {
+                    "label": "Aeróbico",
+                    "value": "2,4",
+                    "amount": 2.4
+                  },
+                  {
+                    "label": "Anaeróbico",
+                    "value": "0,3",
+                    "amount": 0.3
+                  }
+                ]
+              },
+              {
+                "type": "facts",
+                "dense": true,
+                "items": [
+                  {
+                    "label": "Carga do treino",
+                    "value": "42"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "type": "walking_running",
+      "data": {
+        "startedAt": "2027-03-02T07:00:00-03:00",
+        "finishedAt": "2027-03-02T07:40:00-03:00",
+        "durationSeconds": 2400,
+        "calories": 200,
+        "avgHeartRateBpm": 120,
+        "maxHeartRateBpm": 150,
+        "minHeartRateBpm": 90,
+        "hrZoneSeconds": [
+          600,
+          1200,
+          600,
+          0,
+          0,
+          0
+        ],
+        "aerobicTrainingEffect": 2.4,
+        "anaerobicTrainingEffect": 0.3,
+        "trainingLoad": 41.5,
+        "sourceFile": "exemplo.fit",
+        "distanceMeters": 2500,
+        "avgSpeedKmh": 3.75,
+        "maxSpeedKmh": 5.125,
+        "cadenceSpm": 104.5,
+        "maxCadenceSpm": 121,
+        "steps": 4120,
+        "strideLengthMeters": 0.605,
+        "groundContactMs": {
+          "average": 300,
+          "min": 200,
+          "max": 600
+        },
+        "verticalOscillationCm": {
+          "average": 6.25,
+          "min": 4.05,
+          "max": 9.15
+        },
+        "verticalRatioPercent": {
+          "average": 8.5,
+          "min": 8.5,
+          "max": 8.5
+        },
+        "splits": [
+          {
+            "distanceMeters": 1000,
+            "durationSeconds": 1000,
+            "heartRateBpm": 110.5,
+            "calories": 80.4,
+            "cadenceSpm": 103
+          },
+          {
+            "distanceMeters": 995,
+            "durationSeconds": 900
+          },
+          {
+            "distanceMeters": 505,
+            "durationSeconds": 500,
+            "heartRateBpm": 128
+          }
+        ],
+        "activity": "walking",
+        "route": [
+          [
+            0,
+            0
+          ],
+          [
+            0.0021,
+            0.0004
+          ],
+          [
+            0.0043,
+            0.0019
+          ],
+          [
+            0.0051,
+            0.0047
+          ],
+          [
+            0.0032,
+            0.0068
+          ],
+          [
+            0.0008,
+            0.0055
+          ],
+          [
+            -0.0006,
+            0.0023
+          ],
+          [
+            0.0001,
+            0.0002
+          ]
+        ]
+      }
+    },
+    {
+      "id": "doc-treadmill",
+      "name": "Esteira",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [
+        "treino"
+      ],
+      "revision": 1,
+      "createdAt": "2027-03-02T12:00:00.000Z",
+      "updatedAt": "2027-03-02T12:00:00.000Z",
+      "view": {
+        "version": 1,
+        "hue": 232.5,
+        "spacing": "loose",
+        "blocks": [
+          {
+            "type": "group",
+            "children": [
+              {
+                "type": "title",
+                "text": "Terça, 2 de março · 07:00 → 07:40",
+                "size": "md"
+              },
+              {
+                "type": "figures",
+                "size": "md",
+                "main": {
+                  "label": "Distância",
+                  "amount": [
+                    {
+                      "value": "2,50",
+                      "unit": "km"
+                    }
+                  ]
+                },
+                "side": {
+                  "label": "Duração",
+                  "amount": [
+                    {
+                      "value": "40:00"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "stats",
+                "items": [
+                  {
+                    "value": "16:00",
+                    "label": "ritmo médio /km"
+                  },
+                  {
+                    "value": "120",
+                    "label": "FC média, bpm"
+                  },
+                  {
+                    "value": "200",
+                    "label": "kcal"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Parciais",
+            "children": [
+              {
+                "type": "table",
+                "columns": [
+                  {
+                    "label": "Trecho"
+                  },
+                  {
+                    "label": "Ritmo",
+                    "strong": true
+                  },
+                  {
+                    "label": "FC"
+                  },
+                  {
+                    "label": "kcal"
+                  },
+                  {
+                    "label": "Cad.",
+                    "hint": "Cadência, passos por minuto"
+                  }
+                ],
+                "rows": [
+                  {
+                    "cells": [
+                      "km 1",
+                      "16:40",
+                      "111",
+                      "80",
+                      "103"
+                    ],
+                    "bar": 90
+                  },
+                  {
+                    "cells": [
+                      "km 2",
+                      "15:05",
+                      null,
+                      null,
+                      null
+                    ],
+                    "bar": 100
+                  },
+                  {
+                    "cells": [
+                      "0,51 km",
+                      "16:30",
+                      "128",
+                      null,
+                      null
+                    ],
+                    "bar": 91,
+                    "faded": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Forma da corrida",
+            "children": [
+              {
+                "type": "ranges",
+                "items": [
+                  {
+                    "label": "Contato com o solo",
+                    "value": "300 ms",
+                    "min": "200",
+                    "max": "600",
+                    "position": 25
+                  },
+                  {
+                    "label": "Oscilação vertical",
+                    "value": "6,3 cm",
+                    "min": "4,1",
+                    "max": "9,2",
+                    "position": 43
+                  },
+                  {
+                    "label": "Razão vertical",
+                    "value": "8,5 %",
+                    "min": "8,5",
+                    "max": "8,5",
+                    "position": 50
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Zonas de FC",
+            "children": [
+              {
+                "type": "parts",
+                "layout": "rows",
+                "bar": "thin",
+                "dense": true,
+                "items": [
+                  {
+                    "label": "< Z1",
+                    "weight": 600,
+                    "color": "faint",
+                    "amount": [
+                      {
+                        "value": "10:00"
+                      }
+                    ],
+                    "share": "25,0%"
+                  },
+                  {
+                    "label": "Z1",
+                    "weight": 1200,
+                    "color": "routine",
+                    "amount": [
+                      {
+                        "value": "20:00"
+                      }
+                    ],
+                    "share": "50,0%"
+                  },
+                  {
+                    "label": "Z2",
+                    "weight": 600,
+                    "color": "brand",
+                    "amount": [
+                      {
+                        "value": "10:00"
+                      }
+                    ],
+                    "share": "25,0%"
+                  },
+                  {
+                    "label": "Z3",
+                    "weight": 0,
+                    "color": "warning",
+                    "amount": [
+                      {
+                        "value": "—"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "Z4",
+                    "weight": 0,
+                    "color": "danger",
+                    "amount": [
+                      {
+                        "value": "—"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "Z5",
+                    "weight": 0,
+                    "color": "sleep",
+                    "amount": [
+                      {
+                        "value": "—"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Sinais do treino",
+            "children": [
+              {
+                "type": "facts",
+                "dense": true,
+                "items": [
+                  {
+                    "label": "FC máxima",
+                    "value": "150 bpm",
+                    "aside": "mín 90",
+                    "asideFirst": true
+                  },
+                  {
+                    "label": "Velocidade média",
+                    "value": "3,75 km/h",
+                    "aside": "máx 5,13",
+                    "asideFirst": true
+                  },
+                  {
+                    "label": "Cadência",
+                    "value": "105 passos/min",
+                    "aside": "máx 121",
+                    "asideFirst": true
+                  },
+                  {
+                    "label": "Passos",
+                    "value": "4.120"
+                  },
+                  {
+                    "label": "Passada média",
+                    "value": "0,61 m"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Efeito do treino",
+            "children": [
+              {
+                "type": "scale",
+                "max": 5,
+                "items": [
+                  {
+                    "label": "Aeróbico",
+                    "value": "2,4",
+                    "amount": 2.4
+                  },
+                  {
+                    "label": "Anaeróbico",
+                    "value": "0,3",
+                    "amount": 0.3
+                  }
+                ]
+              },
+              {
+                "type": "facts",
+                "dense": true,
+                "items": [
+                  {
+                    "label": "Carga do treino",
+                    "value": "42"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "type": "treadmill",
+      "data": {
+        "startedAt": "2027-03-02T07:00:00-03:00",
+        "finishedAt": "2027-03-02T07:40:00-03:00",
+        "durationSeconds": 2400,
+        "calories": 200,
+        "avgHeartRateBpm": 120,
+        "maxHeartRateBpm": 150,
+        "minHeartRateBpm": 90,
+        "hrZoneSeconds": [
+          600,
+          1200,
+          600,
+          0,
+          0,
+          0
+        ],
+        "aerobicTrainingEffect": 2.4,
+        "anaerobicTrainingEffect": 0.3,
+        "trainingLoad": 41.5,
+        "sourceFile": "exemplo.fit",
+        "distanceMeters": 2500,
+        "avgSpeedKmh": 3.75,
+        "maxSpeedKmh": 5.125,
+        "cadenceSpm": 104.5,
+        "maxCadenceSpm": 121,
+        "steps": 4120,
+        "strideLengthMeters": 0.605,
+        "groundContactMs": {
+          "average": 300,
+          "min": 200,
+          "max": 600
+        },
+        "verticalOscillationCm": {
+          "average": 6.25,
+          "min": 4.05,
+          "max": 9.15
+        },
+        "verticalRatioPercent": {
+          "average": 8.5,
+          "min": 8.5,
+          "max": 8.5
+        },
+        "splits": [
+          {
+            "distanceMeters": 1000,
+            "durationSeconds": 1000,
+            "heartRateBpm": 110.5,
+            "calories": 80.4,
+            "cadenceSpm": 103
+          },
+          {
+            "distanceMeters": 995,
+            "durationSeconds": 900
+          },
+          {
+            "distanceMeters": 505,
+            "durationSeconds": 500,
+            "heartRateBpm": 128
+          }
+        ]
+      }
+    },
+    {
+      "id": "doc-free",
+      "name": "Treino livre",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [
+        "treino"
+      ],
+      "revision": 1,
+      "createdAt": "2027-03-02T12:00:00.000Z",
+      "updatedAt": "2027-03-02T12:00:00.000Z",
+      "view": {
+        "version": 1,
+        "hue": 38,
+        "spacing": "loose",
+        "blocks": [
+          {
+            "type": "group",
+            "children": [
+              {
+                "type": "title",
+                "text": "Terça, 2 de março · 18:00 → 19:02",
+                "size": "md"
+              },
+              {
+                "type": "figures",
+                "size": "md",
+                "main": {
+                  "label": "Duração",
+                  "amount": [
+                    {
+                      "value": "1:02:05"
+                    }
+                  ]
+                },
+                "side": {
+                  "label": "Calorias",
+                  "amount": [
+                    {
+                      "value": "300 kcal"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "stats",
+                "items": [
+                  {
+                    "value": "130",
+                    "label": "FC média, bpm"
+                  },
+                  {
+                    "value": "170",
+                    "label": "FC máxima"
+                  },
+                  {
+                    "value": "80",
+                    "label": "FC mínima"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Zonas de FC",
+            "children": [
+              {
+                "type": "parts",
+                "layout": "rows",
+                "bar": "thick",
+                "dense": true,
+                "items": [
+                  {
+                    "label": "< Z1",
+                    "weight": 1,
+                    "color": "faint",
+                    "amount": [
+                      {
+                        "value": "0:01"
+                      }
+                    ],
+                    "share": "0,0%"
+                  },
+                  {
+                    "label": "Z1",
+                    "weight": 725,
+                    "color": "routine",
+                    "amount": [
+                      {
+                        "value": "12:05"
+                      }
+                    ],
+                    "share": "19,5%"
+                  },
+                  {
+                    "label": "Z2",
+                    "weight": 1500,
+                    "color": "brand",
+                    "amount": [
+                      {
+                        "value": "25:00"
+                      }
+                    ],
+                    "share": "40,3%"
+                  },
+                  {
+                    "label": "Z3",
+                    "weight": 1000,
+                    "color": "warning",
+                    "amount": [
+                      {
+                        "value": "16:40"
+                      }
+                    ],
+                    "share": "26,8%"
+                  },
+                  {
+                    "label": "Z4",
+                    "weight": 450,
+                    "color": "danger",
+                    "amount": [
+                      {
+                        "value": "7:30"
+                      }
+                    ],
+                    "share": "12,1%"
+                  },
+                  {
+                    "label": "Z5",
+                    "weight": 49,
+                    "color": "sleep",
+                    "amount": [
+                      {
+                        "value": "0:49"
+                      }
+                    ],
+                    "share": "1,3%"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Efeito do treino",
+            "children": [
+              {
+                "type": "scale",
+                "max": 5,
+                "items": [
+                  {
+                    "label": "Aeróbico",
+                    "value": "2,5",
+                    "amount": 2.5
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "type": "free_training",
+      "data": {
+        "startedAt": "2027-03-02T18:00:00-03:00",
+        "durationSeconds": 3725,
+        "calories": 300,
+        "avgHeartRateBpm": 130,
+        "maxHeartRateBpm": 170,
+        "minHeartRateBpm": 80,
+        "hrZoneSeconds": [
+          1,
+          725,
+          1500,
+          1000,
+          450,
+          49
+        ],
+        "aerobicTrainingEffect": 2.5
+      }
+    },
+    {
+      "id": "doc-custom",
+      "name": "Escalada de terça",
+      "schemaVersion": 1,
+      "global": false,
+      "derived": false,
+      "tags": [
+        "esporte"
+      ],
+      "revision": 1,
+      "createdAt": "2026-09-10T12:00:00.000Z",
+      "updatedAt": "2026-09-14T12:12:00.000Z",
+      "view": {
+        "version": 1,
+        "hue": 312,
+        "spacing": "loose",
+        "blocks": [
+          {
+            "type": "group",
+            "children": [
+              {
+                "type": "title",
+                "text": "Terça, 2 de março",
+                "size": "md"
+              },
+              {
+                "type": "figures",
+                "size": "md",
+                "main": {
+                  "label": "Metros escalados",
+                  "amount": [
+                    {
+                      "value": "54,5",
+                      "unit": "m"
+                    }
+                  ]
+                },
+                "side": {
+                  "label": "Duração",
+                  "amount": [
+                    {
+                      "value": "2",
+                      "unit": "h"
+                    },
+                    {
+                      "value": "15",
+                      "unit": "min"
+                    }
+                  ],
+                  "say": "Duração: 2 h 15"
+                }
+              },
+              {
+                "type": "stats",
+                "items": [
+                  {
+                    "value": "3",
+                    "label": "Vias feitas"
+                  },
+                  {
+                    "value": "Muro",
+                    "label": "Local"
+                  },
+                  {
+                    "value": "Sim",
+                    "label": "Encadenou"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Sobre o dia",
+            "children": [
+              {
+                "type": "facts",
+                "items": [
+                  {
+                    "label": "Local",
+                    "value": "Muro"
+                  },
+                  {
+                    "label": "Encadenou",
+                    "value": "Sim"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Como foi",
+            "children": [
+              {
+                "type": "scale",
+                "max": 5,
+                "items": [
+                  {
+                    "label": "Esforço",
+                    "value": "4",
+                    "amount": 4
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Altura por via",
+            "children": [
+              {
+                "items": [
+                  {
+                    "label": "Aresta",
+                    "value": 18,
+                    "text": "18 m"
+                  },
+                  {
+                    "label": "Diedro",
+                    "value": 12,
+                    "text": "12 m"
+                  },
+                  {
+                    "label": "Teto",
+                    "value": 24.5,
+                    "text": "24,5 m"
+                  }
+                ],
+                "goal": {
+                  "value": 20,
+                  "text": "20 m"
+                },
+                "type": "bars"
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Tempo por via",
+            "children": [
+              {
+                "items": [
+                  {
+                    "label": "Aresta",
+                    "value": 12,
+                    "text": "12 min"
+                  },
+                  {
+                    "label": "Diedro",
+                    "value": 9,
+                    "text": "9 min"
+                  },
+                  {
+                    "label": "Teto",
+                    "value": 21,
+                    "text": "21 min"
+                  }
+                ],
+                "type": "line"
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Estilos",
+            "children": [
+              {
+                "type": "parts",
+                "layout": "rows",
+                "bar": "thin",
+                "items": [
+                  {
+                    "label": "Guiada",
+                    "weight": 42.5,
+                    "color": "type",
+                    "amount": [
+                      {
+                        "value": "42,5 m"
+                      }
+                    ],
+                    "share": "78%"
+                  },
+                  {
+                    "label": "Top rope",
+                    "weight": 12,
+                    "color": "routine",
+                    "amount": [
+                      {
+                        "value": "12 m"
+                      }
+                    ],
+                    "share": "22%"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "list",
+            "title": "Vias",
+            "count": 3,
+            "children": [
+              {
+                "type": "rows",
+                "size": "md",
+                "items": [
+                  {
+                    "title": "Aresta",
+                    "note": "Guiada · 12 min",
+                    "amount": [
+                      {
+                        "value": "18",
+                        "unit": "m"
+                      }
+                    ],
+                    "amountSay": "Altura: 18 m"
+                  },
+                  {
+                    "title": "Diedro",
+                    "note": "Top rope · 9 min",
+                    "amount": [
+                      {
+                        "value": "12",
+                        "unit": "m"
+                      }
+                    ],
+                    "amountSay": "Altura: 12 m"
+                  },
+                  {
+                    "title": "Teto",
+                    "note": "Guiada · 21 min",
+                    "amount": [
+                      {
+                        "value": "24,5",
+                        "unit": "m"
+                      }
+                    ],
+                    "amountSay": "Altura: 24,5 m"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Tabela",
+            "children": [
+              {
+                "type": "table",
+                "columns": [
+                  {
+                    "label": "Nome"
+                  },
+                  {
+                    "label": "Altura (m)",
+                    "strong": true
+                  },
+                  {
+                    "label": "Tempo"
+                  }
+                ],
+                "rows": [
+                  {
+                    "cells": [
+                      "Aresta",
+                      "18",
+                      "12 min"
+                    ],
+                    "bar": 73
+                  },
+                  {
+                    "cells": [
+                      "Diedro",
+                      "12",
+                      "9 min"
+                    ],
+                    "bar": 49
+                  },
+                  {
+                    "cells": [
+                      "Teto",
+                      "24,5",
+                      "21 min"
+                    ],
+                    "bar": 100
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "style": "rule",
+            "title": "Anotação",
+            "children": [
+              {
+                "type": "text",
+                "text": "A terceira via pediu duas quedas antes de sair.",
+                "style": "body"
+              }
+            ]
+          }
+        ]
+      },
+      "type": "custom",
+      "data": {
+        "typeId": "type-climb",
+        "values": {
+          "dia": "2027-03-02",
+          "duracao": 135,
+          "vias_feitas": 3,
+          "local": "Muro",
+          "encadenou": true,
+          "esforco": 4,
+          "anotacao": "A terceira via pediu duas quedas antes de sair.",
+          "vias": [
+            {
+              "nome": "Aresta",
+              "estilo": "Guiada",
+              "metros": 18,
+              "tempo": 12
+            },
+            {
+              "nome": "Diedro",
+              "estilo": "Top rope",
+              "metros": 12,
+              "tempo": 9
+            },
+            {
+              "nome": "Teto",
+              "estilo": "Guiada",
+              "metros": 24.5,
+              "tempo": 21
+            }
+          ]
+        }
+      },
+      "customType": {
+        "id": "type-climb",
+        "name": "Escalada",
+        "icon": "mountain",
+        "hue": 312
+      }
+    }
+  ],
+  "extra": {
+    "version": 1,
+    "spacing": "regular",
+    "blocks": [
+      {
+        "type": "progress",
+        "label": "Meta da semana",
+        "value": "3 de 4 treinos",
+        "percent": 75,
+        "color": "routine"
+      },
+      {
+        "type": "stats",
+        "items": [
+          {
+            "value": "82",
+            "label": "Nota",
+            "hint": "+4",
+            "tone": "good"
+          },
+          {
+            "value": "61",
+            "label": "FC",
+            "hint": "igual",
+            "tone": "warn"
+          },
+          {
+            "value": "2",
+            "label": "Faltas",
+            "hint": "-1",
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "columns": [
+          {
+            "label": "Item"
+          },
+          {
+            "label": "Valor"
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "Um item com um nome comprido que quebra a linha",
+              null
+            ]
+          },
+          {
+            "cells": [
+              "Outro"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "newer": {
+    "version": 1,
+    "hue": 40,
+    "spacing": "wide",
+    "blocks": [
+      {
+        "type": "map",
+        "say": "Mapa da largada à chegada",
+        "pins": [
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "type": "hologram",
+        "frames": 3
+      },
+      {
+        "type": "progress",
+        "percent": 50,
+        "color": "neon"
+      },
+      {
+        "type": "parts",
+        "layout": "grid",
+        "bar": "wavy",
+        "items": [
+          {
+            "label": "Um",
+            "weight": 1,
+            "color": "neon",
+            "amount": [
+              {
+                "value": "1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "stats",
+        "items": [
+          {
+            "value": "1",
+            "label": "Um",
+            "tone": "great"
+          }
+        ]
+      },
+      {
+        "type": "status",
+        "tone": "warning",
+        "text": "Aviso de um tom novo"
+      },
+      {
+        "type": "section",
+        "style": "boxed",
+        "title": "Seção de um estilo novo",
+        "children": [
+          {
+            "type": "text",
+            "style": "huge",
+            "text": "Texto de um estilo novo"
+          }
+        ]
+      }
+    ]
+  }
+}

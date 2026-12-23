@@ -135,6 +135,22 @@ export const artifacts = defineTable("artifacts", {
   bookmarkedAt: c.timestamp.nullable(),
 });
 
+/** Os tipos de artefato da pessoa (ADR 0074). O registro e um artefato `custom`, que aponta para ca em `data.typeId`. */
+export const artifactTypes = defineTable("artifact_types", {
+  id: c.text,
+  revision: c.integer,
+  userId: c.text,
+  name: c.text,
+  icon: c.text,
+  hue: c.real,
+  fields: c.json<unknown>(),
+  layout: c.json<unknown>(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+  createdByRunId: c.text.nullable(),
+  idempotencyKey: c.text.nullable(),
+});
+
 export const tags = defineTable("tags", {
   id: c.text,
   userId: c.text,
@@ -189,6 +205,7 @@ export type ProjectRow = RowOf<typeof projects.columns>;
 export type RecurrenceRow = RowOf<typeof recurrences.columns>;
 export type TaskRow = RowOf<typeof tasks.columns>;
 export type ArtifactRow = RowOf<typeof artifacts.columns>;
+export type ArtifactTypeRow = RowOf<typeof artifactTypes.columns>;
 
 /** O nome do projeto pessoal de cada usuario (o CHECK `projects_personal_name` tem o mesmo). */
 export const PERSONAL_PROJECT_NAME = "diario";
