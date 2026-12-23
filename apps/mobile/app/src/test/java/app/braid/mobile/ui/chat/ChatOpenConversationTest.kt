@@ -297,6 +297,18 @@ class ChatOpenConversationTest {
         }
 
     @Test
+    fun `a local turn that ends on screen has no footer, as when the conversation is reopened`() =
+        runTest {
+            serve("chat-open-local-codex", "chat-open-local-codex-done")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val done = chat.until { state -> state.messages.lastOrNull() is ChatMessage.Assistant }
+
+            assertNull((done.messages.last() as ChatMessage.Assistant).model)
+        }
+
+    @Test
     fun `nothing is sent from a local chat, even when the field is forced`() =
         runTest {
             serve("chat-open-local")

@@ -8,7 +8,7 @@ import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, endCode, explainedByServer } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, ChatOpenOptions } from "./chat-types";
-import { agentOf, turnAnswered, turnRunning, turnView, turnsOf } from "./chat-turns";
+import { agentOf, answererOf, turnAnswered, turnRunning, turnView, turnsOf } from "./chat-turns";
 import { reviewChoiceOf, toggledReviewChoice } from "./review-choice";
 import { currentModelOptions, currentModelSelection, loadModelOptions, resetModelSelection } from "./model-selection-store";
 import type { ChatFollowing } from "./use-chat-following";
@@ -141,8 +141,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
         opened.push({ id: turn.id, role: "user", text: turn.text, ...(failed ? { failed: true } : {}) });
         if (!agent) opened.push({ id: `${turn.id}-process`, role: "process", request: as });
         if (success && agent) {
-          // O chat local so tem o que o desktop relatou: segue sem rodape.
-          const model = local ? view.model : as.answeredBy ?? view.model;
+          const model = answererOf(as);
           opened.push({
             id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [],
             ...(turn.scheduledTasks ? { scheduledTasks: turn.scheduledTasks } : {}),

@@ -10,7 +10,6 @@ import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.toggledReviewChoice
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.RequestRoute
-import app.braid.mobile.domain.request.TurnResponder
 import app.braid.mobile.domain.request.asTurn
 import app.braid.mobile.domain.request.conversationTurns
 import app.braid.mobile.domain.request.endCode
@@ -200,10 +199,7 @@ internal class ChatConversations(
                     ChatMessage.Assistant(
                         "${turn.id}-answer",
                         turn.message.orEmpty(),
-                        // O chat local é respondido no computador dele: vale o modelo da conversa.
-                        model =
-                            turn.answeredBy?.takeIf { agent != ChatAgent.Local }
-                                ?: view.model?.let { TurnResponder(it.provider, it.model, it.effort) },
+                        model = answererOf(turn.route, turn.answeredBy, view.model),
                         scheduledTasks = turn.scheduledTasks,
                     )
             }

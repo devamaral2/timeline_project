@@ -211,6 +211,11 @@ export function agentRequestFixtures(): Record<string, unknown> {
       route: "local", local: { program: "codex" }, status: "running", message: undefined,
       turns: [{ id: "t1", route: "local", status: "running", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z", steps: [], entities: [], trace: { route: "local", local: { program: "codex" }, status: "running", fields: [], entries: [] } }],
     }),
+    /** O mesmo turno terminado: quem respondeu vem relatado, e o chat local segue sem rodapé. */
+    "chat-open-local-codex-done": openConversation({
+      route: "local", local: { program: "codex" },
+      turns: [{ ...openTurn(1, "monte meus treinos da semana", "Criei os três treinos.", "local"), answeredBy: { provider: "openai", model: "gpt-x" } }],
+    }),
     /** Os textos do chat local, pelo web (`lib/tasks/local-chat.ts`): o nome de cada programa que responde e a explicação. */
     "local-chat-text": {
       names: ([{ program: "claude" }, { program: "opencode", model: "openai/gpt-x" }, { program: "codex" }, { program: "local-model", model: "qwen3-8b" }, { program: "local-model" }, undefined] as const)

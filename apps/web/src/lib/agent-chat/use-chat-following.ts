@@ -9,7 +9,7 @@ import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, RESUMABLE, endCode, explainedByServer, type ChatFailureCode } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, AgentChatOther } from "./chat-types";
-import { agentOf, currentTurnView, turnAnswered, turnRunning } from "./chat-turns";
+import { agentOf, answererOf, currentTurnView, turnAnswered, turnRunning } from "./chat-turns";
 import { agentChatStepsOf } from "./agent-chat-steps";
 import { reviewChoiceOf } from "./review-choice";
 import { isClaudeCode } from "./model-selection";
@@ -177,7 +177,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
         if (pendingRef.current?.id === id) commitPending(null);
         if (agentOf(view.route)) {
           // A resposta do agente entra na conversa; ele pode ter mexido em qualquer registro, então a agenda atualiza.
-          const model = currentTurnView(view).answeredBy ?? view.model;
+          const model = answererOf(currentTurnView(view));
           commitMessages((current) => [
             ...current,
             {
