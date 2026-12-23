@@ -55,10 +55,14 @@ test("cada alvo só vê o que o servidor aceita para ele", () => {
   }
 });
 
-test("outro modelo leva a primeira conexão, ou a que a pessoa tocou, e o nível pedido", () => {
-  const picked = chooseEntry(at("openrouter", "openai/gpt-6", "xhigh"), model("Claude Opus 5.5"), COMPANIES, EMPTY_MEMORY);
-  expect(picked?.asked).toEqual(at("claude_code", "opus", "xhigh"));
-  // Tocar no que já está escolhido não troca a conexão dele.
+test("outro modelo mantém a conexão pedida quando a oferece, senão leva a primeira, e o nível pedido segue", () => {
+  const first = chooseEntry(null, model("Claude Opus 5.5"), COMPANIES, EMPTY_MEMORY);
+  expect(first?.asked).toEqual(at("claude_code", "opus"));
+  // Sem a conexão atual no modelo novo, vale a primeira; a pedida volta no modelo que a tem.
+  const onGpt = chooseEntry(at("anthropic", "claude-opus", "xhigh"), model("GPT-6 Sol"), COMPANIES, EMPTY_MEMORY)!;
+  expect(onGpt.asked).toEqual(at("openrouter", "openai/gpt-6", "xhigh"));
+  expect(chooseEntry(onGpt.asked, model("Claude Opus 5.5"), COMPANIES, onGpt.memory)?.asked).toEqual(at("anthropic", "claude-opus", "xhigh"));
+  // Tocar no que já está escolhido não troca nada.
   expect(chooseEntry(at("anthropic", "claude-opus"), model("Claude Opus 5.5"), COMPANIES, EMPTY_MEMORY)).toBeUndefined();
 
   const tapped = chooseConnection(at("claude_code", "opus"), model("Claude Opus 5.5").connections[2]!, COMPANIES, EMPTY_MEMORY);
@@ -68,7 +72,7 @@ test("outro modelo leva a primeira conexão, ou a que a pessoa tocou, e o nível
 });
 
 test("o nível pedido fica guardado num modelo que não o aceita e volta quando cabe", () => {
-  const asked = at("claude_code", "opus", "xhigh");
+  const asked = at("openrouter", "anthropic/claude-opus", "xhigh");
   const onGpt = chooseEntry(asked, model("GPT-6 Sol"), COMPANIES, EMPTY_MEMORY)!;
   expect(sentSelection(onGpt.asked, COMPANIES, onGpt.memory).effort).toBe("high");
   const back = chooseEntry(onGpt.asked, model("Claude Opus 5.5"), COMPANIES, onGpt.memory)!;

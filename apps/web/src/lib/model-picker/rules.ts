@@ -147,14 +147,15 @@ function through(connection: ModelConnectionDto, effort: ModelEffort, memory: Pi
 }
 
 /**
- * Outro modelo: a conexão que a pessoa tocou, se ele a oferece, senão a primeira; o nível pedido segue o mesmo. Tocar no
- * modelo que já está escolhido não muda a conexão dele.
+ * Outro modelo: a conexão pedida (a tocada, ou a da escolha atual) se ele a oferece, senão a primeira; a pedida fica
+ * guardada e volta num modelo que a tem. O nível pedido segue o mesmo. Tocar no modelo que já está escolhido não muda nada.
  */
 export function chooseEntry(asked: ModelSelection | null, model: CompanyModelDto, companies: readonly ModelCompanyDto[], memory: PickerMemory): Picked | undefined {
   if (asked && model.connections.some((item) => item.provider === asked.provider && item.model === asked.model)) return undefined;
-  const connection = model.connections.find((item) => item.provider === memory.provider) ?? model.connections[0];
+  const wanted = memory.provider ?? asked?.provider;
+  const connection = model.connections.find((item) => item.provider === wanted) ?? model.connections[0];
   if (!connection) return undefined;
-  const next = remember(asked, companies, memory);
+  const next = { ...remember(asked, companies, memory), provider: wanted };
   return { asked: through(connection, asked?.effort ?? memory.effort ?? "medium", next), memory: next };
 }
 
