@@ -1,3 +1,4 @@
+import type { PersonAgent } from "@repo/domain";
 import {
   DEFAULT_EFFORT,
   decideModel,
@@ -55,4 +56,15 @@ export function fixedModels(options: { provider?: string; model?: string; resolv
 export function fixedPerson(options: Parameters<typeof fixedModels>[0]): PersonRunOptions {
   const none = { findUsable: async () => undefined, list: async () => [], refuseCurrent: async () => false };
   return { models: fixedModels(options), openKeys: createRunKeys({ store: none, logger: new Logger("test") }), freeModel: fakeContentModel() };
+}
+
+/** `models` com o Verificador ou o Subagente que o teste diz que a pessoa tem. */
+export function withBackstage(models: PersonModels, agents: Partial<Record<"checker" | "helper", Partial<Pick<PersonAgent, "name" | "how" | "model">>>>): PersonModels {
+  return {
+    ...models,
+    async backstage(_userId, kind) {
+      const found = agents[kind];
+      return found ? { id: kind, kind, name: kind, icon: "bot", access: null, when: "", how: "", model: null, ...found } : undefined;
+    },
+  };
 }

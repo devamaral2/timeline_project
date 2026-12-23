@@ -212,3 +212,15 @@ test("as instrucoes da conferencia nao mudam com nada que a pessoa escreva", asy
 
   expect(calls.map((call) => call.system)).toEqual([INJECTION_SYSTEM, INJECTION_SYSTEM]);
 });
+
+test("com a chave recusada pelo provedor, as conferencias seguintes da execucao vao direto ao do app", async () => {
+  await saveKey();
+  await checker("com modelo");
+
+  await screen(port({ person: { answer: null, reason: "key_refused" } }), async (ctx) => {
+    await ctx.screenContent("primeira pagina", { source: "web", tool: "web_read" });
+    await ctx.screenContent("segunda pagina", { source: "web", tool: "web_read" });
+  });
+
+  expect(used()).toEqual([theirs, ofTheApp, ofTheApp]);
+});

@@ -31,6 +31,9 @@ export function checkerModel(options: { models: PersonModels; freeModel?: Choice
     const own = await person;
     if (!own) return app(request);
     const result = await app({ ...request, ...own });
-    return "reason" in result && result.reason !== "cancelled" ? app(request) : result;
+    if (!("reason" in result) || result.reason === "cancelled") return result;
+    // Chave recusada e falta de provedor nao mudam ate o fim da execucao: as partes seguintes vao direto ao do app.
+    if (result.reason === "key_refused" || result.reason === "no_provider") person = Promise.resolve(undefined);
+    return app(request);
   };
 }

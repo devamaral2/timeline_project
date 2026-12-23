@@ -413,3 +413,64 @@ test("a chave do agente recusada no meio da chamada tambem diz o nome dele", asy
   expect(run.status).toBe("failed");
   expect(run.error).toBe("model_key_refused: Agente Nutrição: O provedor OpenAI recusou a sua chave. Salve outra em Configurações → Provedores.");
 });
+
+test("a conversa sem titulo, num pedido gratis, nao gasta a chave do app depois do Roteador: o titulo tambem sai no modelo do agente", async () => {
+  await saveKey();
+  await nutrition(OWN);
+  const { options } = await setup();
+  const { conversation } = await host.store.conversations.create({ userId: USER });
+  const { run } = await host.store.enqueueTurn(conversation.id, { userId: USER, turnId: "a", payload: { text: "monte o jantar", route: "steps" }, usage: free(1) });
+
+  const done = await host.runTurn(run.id, options());
+
+  expect(done.status).toBe("succeeded");
+  expect(appModel).toBe(0);
+  expect(resolved.length).toBeGreaterThan(1);
+  expect(new Set(resolved.map((entry) => entry.model))).toEqual(new Set(["do-agente"]));
+  expect(await host.store.usage.get(run.id)).toMatchObject({ credential: "own", model: "do-agente" });
+});
+
+test("sem chave de provedor, a nova tentativa de um agente no Claude (local) nao e barrada por o registro ja ter sido corrigido", async () => {
+  await nutrition(LOCAL);
+  const claude = localClaude(USER);
+  const { options } = await setup();
+  const { run } = await host.store.enqueueRun({
+    userId: USER,
+    kind: "chat-turn",
+    payload: { text: "monte o jantar", route: "steps", model: { provider: "free", model: FREE_MODEL, effort: "low" } },
+    usage: free(),
+  });
+  let attempts = 0;
+  const flaky = {
+    ...agentDestination,
+    run: async (ctx: Parameters<typeof agentDestination.run>[0]) => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("o provedor caiu");
+      return agentDestination.run(ctx);
+    },
+  };
+  // Sem `resolveDestination`: o portao do turno so existe com o Roteador de verdade, que aqui responde pela porta de mentira.
+  const complete = (async () => ({ answer: "agente_4", model: "roteador-teste" })) as unknown as ChoiceCompletion;
+  const turn = options({ providers: claude.providers, destinations: [flaky], resolveDestination: undefined, freeModel: complete });
+
+  await host.runTurn(run.id, turn);
+  const done = await host.runTurn(run.id, turn);
+
+  expect(done.error).toBeNull();
+  expect(done.status).toBe("succeeded");
+  expect(claude.inputs).toHaveLength(1);
+});
+
+test("o Subagente tambem segue a pessoa na conversa com o Gmail ligado, no nivel de quem delega", async () => {
+  await saveKey();
+  await subagent({ how: "Cite as fontes." });
+  const { faux, options } = await setup();
+  const seen = delegating(faux, faux);
+  const { conversation } = await host.store.conversations.create({ userId: USER, title: "Com Gmail" });
+  const { run } = await host.store.enqueueTurn(conversation.id, { userId: USER, turnId: "a", payload: { text: "/email pesquise", route: "steps", model: CONVERSATION } });
+
+  const done = await host.runTurn(run.id, options(toAgent));
+
+  expect(done.status).toBe("succeeded");
+  expect(seen).toEqual([{ system: expect.stringContaining("Cite as fontes."), reasoning: "low" }]);
+});

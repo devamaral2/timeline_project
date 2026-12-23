@@ -7,7 +7,7 @@ import { SecretMask } from "@repo/runtime";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createFreeModel } from "../free-model/free-model";
 import { ATTACK_MARK, fakeContentModel } from "../injection-guard/testing";
-import { fixedPerson } from "../model-choice/testing";
+import { fixedModels, fixedPerson, withBackstage } from "../model-choice/testing";
 import type { OpenRunKeys } from "../run-keys/run-keys";
 import { createToolkitGuideHandler, TOOLKIT_GUIDE_KIND, type ToolkitGuideCompleteStructured } from "./toolkit-guide";
 
@@ -116,6 +116,27 @@ function person(gateway: ConnectionsGateway = fakeGateway(), key: string | null 
 const FAKE_AGENT = { provider: "fake", model: "fake-model", resolveModel: async () => ({}) as ResolvedModel };
 
 describe("toolkit-guide worker handler", () => {
+  test("o texto de fora e conferido com o Verificador de quem abriu o servico", async () => {
+    const checks: (string | undefined)[] = [];
+    const freeModel = (async (request: { model?: string }) => {
+      checks.push(request.model);
+      return { answer: "não", model: "conferencia-teste" };
+    }) as never;
+    const models = withBackstage(fixedModels(FAKE_AGENT), { checker: { model: { provider: "openrouter", model: "empresa/conferente", effort: "medium" } } });
+    const completeFake = vi.fn(async () => ({
+      value: sampleOutput,
+      attempts: 1,
+      usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, costUsd: 0 },
+      provider: "fake",
+      model: "fake-model",
+    })) as unknown as ToolkitGuideCompleteStructured;
+    const claimed = await claimGuideJob("gmail");
+
+    await createToolkitGuideHandler({ ...fixedPerson(FAKE_AGENT), ...person(), models, freeModel, completeStructured: completeFake })(jobContext(claimed));
+
+    expect(checks).toEqual(["empresa/conferente"]);
+  });
+
   test("busca metadados e tools reais, gera guia em portugues, sanitiza URL e salva ready no cache", async () => {
     const completeFake = vi.fn(async (input) => {
       const userPrompt = String(input.messages[0]?.content ?? "");

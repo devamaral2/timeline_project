@@ -435,7 +435,7 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
           options,
           context,
           ({ model, choice, keys, signal: modelSignal }) =>
-            decide(target, { model, effort: choice.effort, signal: modelSignal }, createJobTripwire(context, { freeModel: checkerModel(options, context.run.userId, keys), mask: keys.mask })),
+            decide(target, { model, effort: choice.effort, signal: modelSignal }, createJobTripwire(context, { model: checkerModel(options, context.run.userId, keys), mask: keys.mask })),
           request.model,
         ));
       const edit = planOf(target.agent, saved);
