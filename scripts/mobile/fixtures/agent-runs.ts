@@ -196,6 +196,7 @@ const conversationOf = (log: ReturnType<typeof updatesPage>) => {
  */
 const excerptRuns = [
   run({ id: "excerpt-answer", kind: "chat-turn", result: { text: "\n\nTrês treinos nesta semana.\nMais um detalhe" } }),
+  run({ id: "excerpt-screen", kind: "chat-turn", result: { text: '```openui-lang\nroot = Panel([Text("tela")])\n```\n\nO texto depois da tela.' } }),
   run({ id: "excerpt-blank", kind: "chat-turn", result: { text: "   " } }),
   run({ id: "excerpt-plain", kind: "chat-turn", result: "texto solto" }),
   run({ id: "excerpt-null", kind: "chat-turn" }),

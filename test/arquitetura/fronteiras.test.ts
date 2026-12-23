@@ -20,6 +20,7 @@ describe("fronteiras do monorepo", () => {
     expect(codigoDe(repositorio, "packages/claude-code").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/agent-files").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/connections").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/generative-ui").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/domain").length).toBeGreaterThan(0);

@@ -5,6 +5,7 @@ import {
   ArtifactOwnershipError,
   ArtifactRevisionConflictError,
   type ArtifactWrites,
+  type CustomType,
   type FoodData,
 } from "../../..";
 import type {
@@ -13,13 +14,14 @@ import type {
   FoodGenerationRepository,
   PendingFoodQuery,
 } from "../../../ports";
-import { artifactArtifactRelation, artifacts, artifactTags } from "../../database/tables";
+import { artifactArtifactRelation, artifacts, artifactTags, artifactTypes } from "../../database/tables";
 import { NOW, sql, type SqlFragment } from "@repo/sqlite";
 import { resolveProjectId } from "../../projects/resolve-project";
 import { classifyUpdateFailure } from "../../shared/classify-update-failure";
 import type { Db, Tx } from "../../shared/tx";
 import { upsertTagIds } from "../../shared/upsert-tag-ids";
 import { mapArtifactRow, type ArtifactRow } from "../mappers/artifact-row.mapper";
+import { customTypeOf } from "../mappers/custom-type-row.mapper";
 import { scheduleFoodGeneration, selectPendingFoods } from "./food-generation";
 
 export async function insertArtifact(tx: Tx, artifact: Artifact): Promise<void> {
@@ -72,7 +74,7 @@ export async function findArtifactByIdempotencyKey(
   return row ? (await hydrateArtifacts(db, [row]))[0] : undefined;
 }
 
-/** Os artefatos de linhas ja lidas, com as etiquetas. */
+/** Os artefatos de linhas ja lidas, com as etiquetas e, no `custom`, com o tipo da pessoa. */
 export async function hydrateArtifacts(db: Pick<Db | Tx, "all">, rows: readonly ArtifactRow[]): Promise<Artifact[]> {
   if (rows.length === 0) return [];
 
@@ -84,7 +86,17 @@ export async function hydrateArtifacts(db: Pick<Db | Tx, "all">, rows: readonly 
   for (const { artifactId, name } of tagRows) {
     tagsByArtifact.set(artifactId, [...(tagsByArtifact.get(artifactId) ?? []), name]);
   }
-  return rows.map((row) => mapArtifactRow(row, tagsByArtifact.get(row.id) ?? []));
+  const types = await customTypesOf(db, rows);
+  return rows.map((row) => mapArtifactRow(row, tagsByArtifact.get(row.id) ?? [], types.get(typeIdOf(row))));
+}
+
+const typeIdOf = (row: ArtifactRow): string => (row.type === "custom" ? (row.data as { typeId: string }).typeId : "");
+
+async function customTypesOf(db: Pick<Db | Tx, "all">, rows: readonly ArtifactRow[]): Promise<Map<string, CustomType>> {
+  const ids = [...new Set(rows.map(typeIdOf).filter(Boolean))];
+  if (ids.length === 0) return new Map();
+  const found = await db.all(sql`SELECT ${artifactTypes.select()} FROM artifact_types WHERE id IN ${sql.in(ids)}`, artifactTypes);
+  return new Map(found.map((row) => [row.id, customTypeOf(row)]));
 }
 
 /** Artefato apagado conta como inexistente; artefato global nao e de ninguem, entao ninguem o edita. */

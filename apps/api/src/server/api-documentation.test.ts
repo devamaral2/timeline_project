@@ -168,10 +168,17 @@ describe("descrição das operações", () => {
   });
 
   test("describeOperation declara os parâmetros do caminho a partir do próprio caminho", () => {
-    const operation = describeOperation("/api/artifacts/{artifactId}", documentedOperations["GET /api/artifacts/{artifactId}"]);
+    const operation = describeOperation("/api/artifacts/{artifactId}", documentedOperations["DELETE /api/artifacts/{artifactId}"]);
 
     expect(operation.parameters).toEqual([
       expect.objectContaining({ name: "artifactId", in: "path", required: true }),
     ]);
+  });
+
+  test("a leitura condicional declara o If-None-Match e o 304", () => {
+    const operation = describeOperation("/api/artifacts/{artifactId}", documentedOperations["GET /api/artifacts/{artifactId}"]);
+
+    expect(operation.parameters).toContainEqual(expect.objectContaining({ name: "If-None-Match", in: "header", required: false }));
+    expect(operation.responses).toHaveProperty("304");
   });
 });

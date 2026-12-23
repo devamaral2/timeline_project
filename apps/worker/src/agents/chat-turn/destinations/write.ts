@@ -5,7 +5,7 @@ import { promptOf } from "../commands";
 import type { Destination, TurnContext } from "../destination";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
-import { APPLY_CHANGES_TOOL, appliedCalls, createWriteCapability, WRITE_CAPABILITY } from "../write/write-capability";
+import { appliedCalls, createWriteCapability, SAVING_TOOLS, WRITE_CAPABILITY } from "../write/write-capability";
 import { loadWriteContext } from "../write/write-context";
 import { writeInstructions, writePrompt } from "../write/write-prompt";
 
@@ -33,7 +33,7 @@ async function run(ctx: TurnContext) {
   // Marca os artefatos com o modelo que de fato escreve (nao com a escolha crua do turno, que pode ser `claude_code`).
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;
   const already = appliedCalls(await ctx.store.log.transcript(ctx.run.id));
-  const capability = createWriteCapability(ctx.domain.capability({ model: writer }), already);
+  const capability = createWriteCapability(ctx.domain.capability({ model: writer }), already, ctx.domain.customArtifacts({ model: writer }));
   const extras = chatCapabilities(ctx, { scheduling: false });
 
   return ctx.updates.withStep(WRITE_STEP, async (step) => {
@@ -55,9 +55,9 @@ async function run(ctx: TurnContext) {
       });
       await usageRecorder?.flush();
       // A transcricao, nao uma variavel: numa retomada a escrita ja pode ter rodado na tentativa anterior.
-      if (appliedCalls(await ctx.store.log.transcript(ctx.run.id)).length === 0) {
+      if (appliedCalls(await ctx.store.log.transcript(ctx.run.id), SAVING_TOOLS).length === 0) {
         await step.finish("failed", { errorCode: "empty" });
-        throw new RunFailedError(`empty: the model saved nothing (no ${APPLY_CHANGES_TOOL} call succeeded)`, false);
+        throw new RunFailedError(`empty: the model saved nothing (no ${SAVING_TOOLS.join(" or ")} call succeeded)`, false);
       }
       return { text: answer.text };
     } catch (error) {

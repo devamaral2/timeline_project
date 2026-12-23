@@ -289,7 +289,7 @@ private fun Body(
         onShowLess = onShowLess,
     ) { artifact ->
         IconLinkRow(
-            DocumentIcons.producedGlyph(artifact.type),
+            DocumentIcons.producedGlyph(artifact),
             artifact.name,
             projectArtifactLine(artifact, state.now),
             onClick = { onOpenArtifact(artifact.id) },

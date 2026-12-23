@@ -1,3 +1,5 @@
+#include <functional>
+
 #include <QAccessible>
 #include <QJsonDocument>
 #include <QQuickItem>
@@ -497,6 +499,52 @@ private slots:
         h.workspace.openArtifact("01MEAL");
         QTRY_VERIFY(h.shown("artifactNoText"));
         QVERIFY(!h.shown("artifactBody"));
+    }
+
+    // One of each block (ADR 0074), a group inside a section, and a block of a newer server.
+    void theScreenTheServerBuiltIsDrawnInBlocks() {
+        Harness h;
+        QVERIFY(open(h));
+        const QByteArray json = R"json({"id": "01VIEW", "name": "Escalada no Cipó", "type": "custom", "data": {}, "view": {
+          "version": 1, "spacing": "loose", "hue": 28, "blocks": [
+            {"type": "group", "children": [
+              {"type": "title", "size": "md", "text": "Domingo, 20 de dezembro"},
+              {"type": "figures", "size": "md", "main": {"label": "Altura escalada", "amount": [{"value": "45", "unit": "m"}]},
+               "side": {"label": "Duração", "amount": [{"value": "2", "unit": "h"}, {"value": "30", "unit": "min"}]}},
+              {"type": "stats", "items": [{"value": "2", "label": "Vias"}, {"value": "4", "label": "Tentativas", "hint": "+1", "tone": "good"}]}]},
+            {"type": "section", "style": "rule", "title": "Como foi", "children": [
+              {"type": "group", "children": [{"type": "scale", "max": 10, "items": [{"label": "Esforço", "value": "7", "amount": 7}]}]}]},
+            {"type": "section", "style": "list", "title": "Vias", "count": 1, "children": [
+              {"type": "rows", "size": "md", "items": [{"title": "Heróis da Resistência", "note": "7a", "amount": [{"value": "25", "unit": "m"}]}]}]},
+            {"type": "progress", "percent": 40, "color": "type"},
+            {"type": "parts", "layout": "rows", "bar": "thin", "items": [{"label": "Profundo", "weight": 48, "color": "sleep", "amount": [{"value": "48", "unit": "min"}], "share": "24%"}]},
+            {"type": "facts", "items": [{"label": "Local", "value": "Serra do Cipó"}]},
+            {"type": "pairs", "items": [{"label": "Macarrão", "value": "300 g"}]},
+            {"type": "steps", "items": ["Cozinhe.", "Sirva."]},
+            {"type": "table", "columns": [{"label": "Km"}, {"label": "Ritmo", "strong": true}], "rows": [{"cells": ["1", "5′00″"]}, {"cells": ["2", null]}]},
+            {"type": "ranges", "items": [{"label": "Cadência", "value": "170", "min": "160", "max": "180", "position": 50}]},
+            {"type": "route", "width": 100, "height": 50, "points": [[0, 0], [100, 50]]},
+            {"type": "bars", "items": [{"label": "Seg", "value": 3, "text": "3 km"}, {"label": "Ter", "value": 5, "text": "5 km"}]},
+            {"type": "line", "items": [{"label": "01/12", "value": 72, "text": "72 kg"}, {"label": "08/12", "value": 71, "text": "71 kg"}]},
+            {"type": "text", "style": "body", "text": "Pedra seca."},
+            {"type": "status", "tone": "error", "text": "Não deu para calcular."},
+            {"type": "holograma", "say": "Um bloco mais novo"}]}})json";
+        h.api.setArtifacts({Artifact::fromJson(QJsonDocument::fromJson(json).object())});
+        h.workspace.openArtifact("01VIEW");
+        QTRY_VERIFY(h.shown("artifactBlocks"));
+        QVERIFY(!h.shown("artifactNoText"));
+        QStringList texts;
+        std::function<void(QQuickItem *)> read = [&](QQuickItem *item) {
+            if (item->isVisible() && item->property("text").isValid())
+                texts << item->property("text").toString();
+            for (QQuickItem *child : item->childItems())
+                read(child);
+        };
+        read(h.find("artifactBlocks"));
+        for (const QString &expected : {"Domingo, 20 de dezembro", "45", "2 h 30 min", "Tentativas", "Esforço", "Heróis da Resistência", "25 m", "48 min  24%",
+                                        "Serra do Cipó", "300 g", "Sirva.", "5′00″", "—", "170", "5 km", "71 kg", "Pedra seca.", "Não deu para calcular.", "Um bloco mais novo"})
+            QVERIFY2(texts.contains(expected), qPrintable(expected + " | " + texts.join(" / ")));
+        QVERIFY_NO_QML_WARNINGS(h);
     }
 
     void anArtifactTheServerDoesNotHaveSaysSo() {

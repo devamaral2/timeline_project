@@ -283,6 +283,7 @@
   "This session has no folder, so there is no repository to look at.": "This session has no folder, so there is no repository to look at.",
   "The folder %1 of this session is not inside a git repository.": "The folder %1 of this session is not inside a git repository.",
   "Queued": "Queued",
+  "This part of the answer is a screen: open it on the web or on Android.": "This part of the answer is a screen: open it on the web or on Android.",
   "Waiting for your answer…": "Waiting for your answer…",
   "Allowed once": "Allowed once",
   "Allowed for this session": "Allowed for this session",

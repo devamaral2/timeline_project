@@ -1,3 +1,4 @@
+import { dropArtifactCopy } from "@/lib/artifacts/artifact-copies";
 import type { ArtifactDto, ArtifactType, CreateArtifactRequest, SetArtifactBookmarkInput, UpdateArtifactRequest } from "@repo/contracts";
 import { apiRequest, newIdempotencyKey } from "./client-request";
 
@@ -57,16 +58,19 @@ export async function createArtifact(
 }
 
 export function editArtifact(artifactId: string, input: EditArtifactInput): Promise<void> {
+  dropArtifactCopy(artifactId);
   return apiRequest<void>("PATCH", `/api/artifacts/${encodeURIComponent(artifactId)}`, { body: input });
 }
 
 /** Guarda o artefato em Salvos (`true`) ou o tira de la (`false`). Nao e edicao: nao pede revisao e nao a muda. */
 export function setArtifactBookmark(artifactId: string, bookmarked: boolean): Promise<void> {
+  dropArtifactCopy(artifactId);
   const body: SetArtifactBookmarkInput = { bookmarked };
   return apiRequest<void>("PUT", `/api/artifacts/${encodeURIComponent(artifactId)}/bookmark`, { body });
 }
 
 export function deleteArtifact(artifactId: string): Promise<void> {
+  dropArtifactCopy(artifactId);
   return apiRequest<void>("DELETE", `/api/artifacts/${encodeURIComponent(artifactId)}`);
 }
 

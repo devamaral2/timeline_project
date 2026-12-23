@@ -117,7 +117,7 @@ function ArtifactRow({ link, position, userId }: { link: TaskArtifactDto; positi
   return (
     <li className={styles.card} data-artifact-type={artifact.type} data-open={hasContent && open}>
       <div className={styles.head}>
-        <ArtifactTypeCapsule type={artifact.type} />
+        <ArtifactTypeCapsule artifact={artifact} />
         <Link href={`/${userId}/notas/${artifact.id}`} className={styles.body}>
           <span className={styles.name}>{artifact.name}</span>
           <span className={styles.meta}>

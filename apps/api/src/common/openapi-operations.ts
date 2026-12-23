@@ -536,9 +536,10 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Artefatos",
     summary: "Lê um artefato",
     description:
-      "O artefato de Sono traz também `previousNight` (`{ date, data }` ou nulo), calculada na hora e nunca guardada: a noite do mesmo dono com a maior `date` anterior à desta, até 7 dias antes. Noite sem `date` tem `previousNight` nulo. As listas não trazem o campo.",
+      "O artefato de Sono traz também `previousNight` (`{ date, data }` ou nulo), calculada na hora e nunca guardada: a noite do mesmo dono com a maior `date` anterior à desta, até 7 dias antes. Noite sem `date` tem `previousNight` nulo. As listas não trazem o campo. `view` é a tela do artefato em blocos (ADR 0074), dos tipos que têm uma: também só vem na leitura. O `ETag` é o resumo do corpo inteiro.",
     success: { status: 200, description: "O artefato, com as tarefas em que aparece.", schema: "Artifact" },
     errors: { 404: "Artefato não encontrado." },
+    conditional: true,
   },
   "PATCH /api/artifacts/{artifactId}": {
     tag: "Artefatos",

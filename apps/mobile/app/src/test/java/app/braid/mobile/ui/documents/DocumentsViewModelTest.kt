@@ -134,11 +134,12 @@ class DocumentsViewModelTest {
                     ArtifactType.Treadmill,
                     ArtifactType.FreeTraining,
                     ArtifactType.Workout,
+                    ArtifactType.Custom,
                 ),
                 viewModel.state.value.shown!!
                     .map { it.type },
             )
-            assertEquals("12 artefatos", viewModel.state.value.caption)
+            assertEquals("13 artefatos", viewModel.state.value.caption)
 
             chooseMode(viewModel, ViewMode.Agent)
             assertEquals(
@@ -310,7 +311,7 @@ class DocumentsViewModelTest {
             val state = viewModel.state.value
 
             assertEquals(listOf(ArtifactType.Food), state.shown!!.map { it.type })
-            assertEquals(12, state.owned!!.size)
+            assertEquals(13, state.owned!!.size)
             assertEquals(state.shown, state.placed)
         }
 

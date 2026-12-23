@@ -12,10 +12,11 @@ import {
   RunFailedError,
   runAgent,
 } from "@repo/agents";
-import { type AgentWorkspace, artifactModelOf } from "@repo/domain";
+import { type AgentWorkspace, type ArtifactModel, artifactModelOf } from "@repo/domain";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { SqliteProjectQuery } from "@repo/domain/persistence";
 import { createSchedulingCapability } from "../scheduling-capability/scheduling-capability";
+import { createCustomArtifactCapability } from "../custom-artifact-capability/custom-artifact-capability";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import {
   type ChatTurnPayload,
@@ -82,6 +83,14 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
   const model = createTurnModel(input);
   const projects = new SqliteProjectQuery(input.appDatabase);
 
+  const writerOf = (writer?: ArtifactModel) => ({
+    workspace: input.workspace,
+    userId: run.userId,
+    runId: run.id,
+    projectId: run.projectId ?? undefined,
+    model: writer ?? (model.choice ? artifactModelOf(model.choice.provider, model.choice.model) : undefined),
+    updates,
+  });
   return {
     run,
     turn: input.turn,
@@ -93,17 +102,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     domain: {
       workspace: input.workspace,
       database: input.appDatabase,
-      capability(options = {}) {
-        const marked = options.model ?? (model.choice ? artifactModelOf(model.choice.provider, model.choice.model) : undefined);
-        return createDomainCapability({
-          workspace: input.workspace,
-          userId: run.userId,
-          runId: run.id,
-          projectId: run.projectId ?? undefined,
-          model: marked,
-          updates,
-        });
-      },
+      capability: (options) => createDomainCapability(writerOf(options?.model)),
+      customArtifacts: (options) => createCustomArtifactCapability(writerOf(options?.model)),
     },
     scheduling: {
       capability: () =>

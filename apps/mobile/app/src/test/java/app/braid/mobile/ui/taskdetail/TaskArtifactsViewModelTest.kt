@@ -69,6 +69,20 @@ class TaskArtifactsViewModelTest {
 
     private val created = mutableListOf<TaskDetailViewModel>()
 
+    @Test
+    fun `the artifacts of a task bring their drawing`() =
+        runTest {
+            val details = DefaultTaskDetailRepository(graph.apis.create(TaskDetailApi::class.java))
+            val drawn =
+                listOf("task-meal", "task-training", "task-common")
+                    .flatMap { details.task(it).artifacts }
+                    .map { it.artifact }
+                    .filter { it.type in setOf(ArtifactType.Food, ArtifactType.Training, ArtifactType.Sleep) }
+
+            assertEquals(5, drawn.size)
+            assertTrue(drawn.all { it.view?.blocks?.isNotEmpty() == true })
+        }
+
     @After
     fun tearDown() {
         created.forEach { it.stopAndJoin() }

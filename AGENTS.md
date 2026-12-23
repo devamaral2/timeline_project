@@ -9,7 +9,8 @@
 - `packages/agent-files`: the skill/agent markdown folder (`AGENT_FILES_DIR`, ADR 0005): list, read, backup-before-write, restore, confined to the folder (no symlinks, no `..`). Filesystem only, no DB, no `@repo/domain`, `@repo/agents` or pi; `apps/api` (routes, artifact reconciler) and `apps/worker` (the `agent-file-edit` run) both import it.
 - `packages/routing` (JEV routing) and `packages/voice` (spoken phrase to command): pure packages, no DB, no `@repo/domain`, `@repo/agents` or pi; they take injected ports and the worker calls them. Enforced by `test/arquitetura`.
 - `packages/claude-code`: the Claude Code of the subscription (ADR 0037): `ClaudeCodeAgent`, the `initialize` probe and the child-process env over the Agent SDK (ESM only, loaded by `await import`); used by `apps/api` (model options, `/model/claude-code/commands`) and `apps/worker` (the `claude_code` provider turn). No `@repo/domain`, `@repo/agents`, DB or pi; enforced by `test/arquitetura`.
-- `packages/domain`: entities, business rules, migrations and SQLite persistence of `app.db` (projects, tasks of people, artifacts). It never imports `apps/api` or an agents package.
+- `packages/generative-ui`: `./view` builds the screen of an artifact in JSON blocks (`ArtifactView`, ADR 0074), called by `apps/api` on read and drawn by a translator in each app (`apps/web/src/components/artifact-view`, Compose, `ViewBlock.qml`): a new block needs all three, and new UI starts from these blocks. The root is the screens the agent draws inside a chat answer (ADR 0073, OpenUI Lang): the component vocabulary, the prompt section and `splitAnswer`. Pure, no DB, React or pi; `apps/worker` takes the prompt, `apps/web` binds each component to its own drawing and `apps/mobile` ports the reader (fixture `generative-ui`). A new component needs all three.
+- `packages/domain`: entities, business rules, migrations and SQLite persistence of `app.db` (projects, tasks of people, artifacts and the artifact types a person creates). It never imports `apps/api` or an agents package.
 - `apps/auth`: identity gateway handling sign-in, sessions, access, and roles.
 - `apps/transcriber`: local transcription service (systemd user service on the home computer); fetches YouTube transcription requests from production and from every local checkout that has its own key (ADR 0029), runs `yt-dlp`, whisper.cpp and pyannote, and delivers the result. Not part of `pnpm dev`.
 - `apps/extension`: Chrome extension that saves the open page, as markdown, into the day's "Leitura diária" task.
@@ -119,9 +120,9 @@ roda testes e o pipeline local só testa a `main` depois dele.
 
 O CI roda o job `mobile` (lint e APK de debug como artifact `braid-mobile-debug`; **sem testes**: nenhum teste roda no
 GitHub, ver `docs/runbook/pipeline-local.md`) nos pull requests que mudam `apps/mobile`,
-`packages/contracts`, `packages/timeline`, `packages/theme`, `scripts/mobile` ou o que o
+`packages/contracts`, `packages/timeline`, `packages/theme`, `packages/generative-ui`, `scripts/mobile` ou o que o
 gerador de fixtures importa do web (`apps/web/src/lib/**`, as pastas de
-componentes `agenda`, `detail`, `hub`, `notes`, `shell`, `task-detail`, `tasks` e `ui`, e
+componentes `agenda`, `detail`, `generative-ui`, `hub`, `notes`, `shell`, `task-detail`, `tasks` e `ui`, e
 `styles/globals.css`). Acrescentar um import de outra pasta do web em
 `scripts/mobile` pede acrescentá-la ao filtro `changes` de `.github/workflows/ci.yml`.
 Os demais jobs do monorepo excluem `@repo/mobile`.

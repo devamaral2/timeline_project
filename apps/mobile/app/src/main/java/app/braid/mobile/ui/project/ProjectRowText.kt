@@ -1,7 +1,7 @@
 package app.braid.mobile.ui.project
 
 import app.braid.mobile.domain.artifact.Artifact
-import app.braid.mobile.domain.artifact.artifactTypeLabel
+import app.braid.mobile.domain.artifact.artifactTypeName
 import app.braid.mobile.domain.artifact.whenLabel
 import app.braid.mobile.domain.task.TaskActor
 import app.braid.mobile.domain.task.TaskCard
@@ -26,4 +26,4 @@ internal fun projectTaskLine(
 internal fun projectArtifactLine(
     artifact: Artifact,
     now: Instant,
-): String = "${artifactTypeLabel(artifact.type)} · ${whenLabel(artifact.updatedAt, now)}"
+): String = "${artifactTypeName(artifact)} · ${whenLabel(artifact.updatedAt, now)}"

@@ -23,6 +23,8 @@ export type * from "./tasks/place-suggestion.dto";
 export type * from "./tasks/notification-offset-minutes";
 export type * from "./artifacts/artifact.dto";
 export type * from "./artifacts/artifact.input";
+export type * from "./artifacts/artifact-view";
+export type * from "./artifacts/custom-artifact";
 export type * from "./artifacts/types/agent-file-data";
 export type * from "./artifacts/types/food-data";
 export type * from "./artifacts/types/sleep-data";

@@ -1,4 +1,5 @@
 import type { AgentRunDto } from "@repo/contracts";
+import { answerText } from "@repo/generative-ui/answer";
 
 /**
  * As regras puras do detalhe da thread (spec 364, ticket 369) que nao sao da lista: o trecho de uma linha de cada execucao.
@@ -10,7 +11,7 @@ const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 /**
  * O trecho de uma linha da execucao no detalhe da thread: a pergunta em que o agente parou, o motivo da falha ou a primeira
- * linha da resposta (`result.text`). Vazio nas demais (na fila, rodando, sem resposta registrada).
+ * linha da resposta (`result.text`), sem as telas que o agente desenhou. Vazio nas demais (na fila, rodando, sem resposta registrada).
  */
 export function runExcerpt(run: Pick<AgentRunDto, "status" | "error" | "result" | "meta">): string {
   if (run.status === "awaiting_user") return oneLine(run.meta?.askUser?.question ?? "");
@@ -18,5 +19,5 @@ export function runExcerpt(run: Pick<AgentRunDto, "status" | "error" | "result" 
   if (run.status !== "succeeded") return "";
   const text = (run.result as { text?: unknown } | null)?.text;
   if (typeof text !== "string") return "";
-  return oneLine(text.split("\n").find((line) => line.trim() !== "") ?? "");
+  return oneLine(answerText(text).split("\n").find((line) => line.trim() !== "") ?? "");
 }

@@ -60,6 +60,36 @@ describe("o que o visitante lê dos artefatos", () => {
   });
 });
 
+describe("o trajeto do GPS na tela do artefato (ADR 0035 e 0074)", () => {
+  const run = {
+    ...artifact("corrida", "walking_running"),
+    data: { activity: "running", startedAt: "2026-12-21T07:00:00-03:00", durationSeconds: 2950, distanceMeters: 8420, route: [[-16.68, -49.24], [-16.67, -49.23]] },
+  };
+  const getArtifact = new GetArtifactUseCase({ findById: async () => run } as never, { linksOf: async () => new Map() } as never, projects);
+  const task = {
+    id: "treino", userId: "owner", kind: "common", actor: "human", name: "Treino", tags: [], revision: 1, taskLinks: [], notifyOffsetsMinutes: [], subtaskIds: [], dependencyIds: [],
+    artifactLinks: [{ artifactId: "corrida", relation: "uses", position: 0 }], createdAt: new Date(0), updatedAt: new Date(0),
+  };
+  const project = { id: "p", key: "diario", name: "diario", personal: true, mark: { glyph: "wave", color: null } };
+  const getTask = new GetTaskUseCase(
+    { findById: async () => task } as never, { findByIds: async () => [run] } as never, { findById: async () => null } as never,
+    { ofTasks: async () => new Map([["treino", project]]) } as never,
+  );
+  const reads = {
+    artefato: async (actor: typeof visitor | typeof owner) => getArtifact.execute({ artifactId: "corrida" }, actor),
+    tarefa: async (actor: typeof visitor | typeof owner) => (await getTask.execute({ taskId: "treino" }, actor))?.artifacts[0]?.artifact,
+  };
+
+  test.each(["artefato", "tarefa"] as const)("na leitura por %s o dono recebe o trajeto e o visitante recebe a tela sem ele", async (read) => {
+    expect(JSON.stringify((await reads[read](owner))?.view)).toContain('"type":"route"');
+
+    const seen = await reads[read](visitor);
+    expect(seen?.view?.blocks.length).toBeGreaterThan(0);
+    expect(JSON.stringify(seen)).not.toContain('"type":"route"');
+    expect(JSON.stringify(seen)).not.toContain("-49.24");
+  });
+});
+
 describe("o que o visitante lê das tarefas", () => {
   test("as listas leem as tarefas do dono, com as séries do dono já geradas", async () => {
     const materialize = vi.fn(async () => undefined);

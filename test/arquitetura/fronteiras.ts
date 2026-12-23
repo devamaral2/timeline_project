@@ -39,6 +39,7 @@ const NOMES: Record<string, string> = {
   "packages/agent-files": "@repo/agent-files",
   "packages/claude-code": "@repo/claude-code",
   "packages/connections": "@repo/connections",
+  "packages/generative-ui": "@repo/generative-ui",
   "packages/runtime": "@repo/runtime",
   "apps/api": "@repo/api",
   "apps/worker": "@repo/worker",
@@ -96,6 +97,26 @@ const REGRAS: readonly Regra[] = [
       "apps/worker",
     ],
     modulos: [PI, "node:sqlite", "better-sqlite3", "sqlite3"],
+  },
+  // As telas (ADR 0073 e 0074) rodam no worker, na API e no navegador: so os contratos e as datas de `@repo/timeline`, nem
+  // Node, nem React.
+  {
+    area: "packages/generative-ui",
+    areas: [
+      "packages/domain",
+      "packages/agents",
+      "packages/sqlite",
+      "packages/routing",
+      "packages/voice",
+      "packages/claude-code",
+      "packages/agent-files",
+      "packages/connections",
+      "packages/runtime",
+      "apps/api",
+      "apps/worker",
+    ],
+    modulos: [PI, "react", "@openuidev/react-lang", "better-sqlite3", "sqlite3", ...builtinModules],
+    semNode: true,
   },
   // As skills e os agentes como arquivos (ADR 0005) sao so o sistema de arquivos: nem dominio, nem agentes, nem banco, nem
   // contratos, nem o pi, nenhum app. A API e o worker o consomem.

@@ -1,0 +1,157 @@
+import { AgentWorkspace, customValuesOf } from "@repo/domain";
+import {
+  SqliteArtifactRepository, SqliteCustomTypeRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteRecurrenceRepository,
+  SqliteTaskCardQuery, SqliteTaskRepository, SqliteTranscriptionRequestPlanner, SqliteWorkoutCatalog,
+} from "@repo/domain/persistence";
+import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { artifactViewOf } from "@repo/generative-ui/view";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { TouchedEntity } from "../domain-capability/run-updates-port";
+import { createCustomArtifactCapability } from "./custom-artifact-capability";
+import { CUSTOM_TYPE_EXAMPLE } from "./instruction";
+
+/** As ferramentas dos tipos da pessoa (ADR 0074) sobre o `app.db` de verdade, com o exemplo que vai no prompt. */
+let ctx: SqliteTestContext;
+let workspace: AgentWorkspace;
+let types: SqliteCustomTypeRepository;
+let artifacts: SqliteArtifactRepository;
+
+beforeAll(async () => {
+  ctx = await createSqliteTestContext();
+  artifacts = new SqliteArtifactRepository(ctx.db);
+  types = new SqliteCustomTypeRepository(ctx.db);
+  const taskCards = new SqliteTaskCardQuery(ctx.db);
+  const recurrences = new SqliteRecurrenceRepository(ctx.db);
+  workspace = new AgentWorkspace({
+    tasks: new SqliteTaskRepository(ctx.db), artifacts, taskCards, recurrences, customTypes: types,
+    projects: new SqliteProjectQuery(ctx.db),
+    workouts: new SqliteWorkoutCatalog(ctx.db),
+    transcriptions: new SqliteTranscriptionRequestPlanner({
+      runs: { open: async () => ({ requestId: "unused", created: true }), placed: async () => {}, discard: async () => {} },
+      taskCards, artifacts, recurrences,
+    }),
+    batchWriter: new SqliteEntityBatchWriter(ctx.db),
+  });
+}, 60_000);
+beforeEach(() => ctx.reset());
+afterAll(() => ctx?.stop());
+
+const signal = new AbortController().signal;
+const example = () => structuredClone(CUSTOM_TYPE_EXAMPLE) as unknown as Record<string, unknown> & { fields: Record<string, unknown>[]; values: Record<string, unknown> };
+
+function call(name: string, params: Record<string, unknown>, { callId = "call-1", userId = "u1", touched }: { callId?: string; userId?: string; touched?: TouchedEntity[] } = {}) {
+  const capability = createCustomArtifactCapability({
+    workspace, userId, runId: "run-1",
+    updates: { recordTouched: async ({ entities }) => void touched?.push(...entities) },
+  });
+  const tool = capability?.tools?.find((candidate) => candidate.name === name);
+  if (!tool) throw new Error(`no tool ${name}`);
+  return tool.execute(callId, params, signal) as Promise<{ content: { text?: string }[]; details: Record<string, string> }>;
+}
+const count = async (table: string, where = "1") => (await ctx.query(`SELECT 1 FROM ${table} WHERE ${where}`)).rowCount;
+const records = () => count("artifacts", "type = 'custom'");
+
+describe("criar um tipo", () => {
+  it("o exemplo do prompt cria o tipo e o primeiro registro, que abre desenhado", async () => {
+    const touched: TouchedEntity[] = [];
+    const { details } = await call("create_custom_type", example(), { touched });
+
+    const [type] = await types.listByUserId("u1");
+    expect(type).toMatchObject({ id: details.typeId, name: "Escalada", icon: "mountain", hue: 28 });
+    const record = await artifacts.findById(details.artifactId ?? "");
+    expect(record?.customType?.id).toBe(type?.id);
+    expect(customValuesOf(record as NonNullable<typeof record>)).toEqual(CUSTOM_TYPE_EXAMPLE.values);
+    expect(touched).toEqual([{ kind: "artifact", id: details.artifactId, artifactType: "custom", operation: "create", linkedTo: [] }]);
+
+    const view = artifactViewOf({ type: "custom", data: record?.data } as never, type);
+    expect(view?.hue).toBe(28);
+    expect(JSON.stringify(view)).toContain("Heróis da Resistência");
+  });
+
+  it("a mesma chamada repetida nao duplica nada", async () => {
+    const first = await call("create_custom_type", example());
+    const again = await call("create_custom_type", example());
+    expect(again.details.typeId).toBe(first.details.typeId);
+    expect(again.details.artifactId).toBe(first.details.artifactId);
+    expect(await count("artifact_types")).toBe(1);
+    expect(await records()).toBe(1);
+  });
+
+  it("um valor que nao cabe no tipo desfaz tudo e diz o que corrigir", async () => {
+    const wrong = example();
+    wrong.values.data = "20/12/2026";
+    await expect(call("create_custom_type", wrong)).rejects.toThrow(/AAAA-MM-DD/);
+    expect(await count("artifact_types")).toBe(0);
+    expect(await records()).toBe(0);
+  });
+
+  it("um layout que aponta para um campo que nao existe e recusado com o nome dele", async () => {
+    await expect(call("create_custom_type", { ...example(), layout: [{ type: "facts", items: ["parceiro"] }] })).rejects.toThrow(/parceiro/);
+  });
+
+  it("um layout que nao desenha nada com os dados recebidos e recusado", async () => {
+    const empty = { ...example(), layout: [{ type: "text", field: "notas" }] };
+    await expect(call("create_custom_type", empty)).rejects.toThrow(/no block draws/);
+    expect(await count("artifact_types")).toBe(0);
+  });
+
+  it("o mesmo nome, com outra caixa, aponta o tipo que ja existe", async () => {
+    await call("create_custom_type", example());
+    await expect(call("create_custom_type", { ...example(), name: "ESCALADA" }, { callId: "call-2" })).rejects.toThrow(/já existe/);
+  });
+});
+
+describe("registrar num tipo que existe", () => {
+  const created = async () => (await call("create_custom_type", example())).details as { typeId: string; artifactId: string };
+  const values = { data: "2026-12-22", local: "Pedra Grande", duracao: 90 };
+
+  it("grava o registro com o mesmo tipo, e null vale como nao informado", async () => {
+    const { typeId } = await created();
+    const { details } = await call("save_custom_record", { typeId, name: "Pedra Grande", values: { ...values, esforco: null } }, { callId: "call-2" });
+    const record = await artifacts.findById(details.artifactId ?? "");
+    expect(record?.customType?.name).toBe("Escalada");
+    expect(customValuesOf(record as NonNullable<typeof record>)).toEqual(values);
+  });
+
+  it("o modelo que repete o mesmo registro no mesmo pedido nao o duplica", async () => {
+    const { typeId } = await created();
+    await call("save_custom_record", { typeId, name: "Pedra Grande", values }, { callId: "call-2" });
+    await call("save_custom_record", { typeId, name: "Pedra Grande", values }, { callId: "call-3" });
+    expect(await records()).toBe(2);
+  });
+
+  it("corrige um registro pelo id, sem criar outro", async () => {
+    const { artifactId } = await created();
+    await call("save_custom_record", { id: artifactId, values }, { callId: "call-2" });
+    const record = await artifacts.findById(artifactId);
+    expect(customValuesOf(record as NonNullable<typeof record>)).toEqual(values);
+    expect(await records()).toBe(1);
+  });
+
+  it("o tipo e o registro de outra pessoa nao aparecem nem aceitam escrita", async () => {
+    const { typeId, artifactId } = await created();
+    const other = { userId: "u2", callId: "call-2" };
+    expect((await call("list_custom_types", {}, other)).content[0]?.text).toContain("no artifact type");
+    await expect(call("list_custom_types", { typeId }, other)).rejects.toThrow();
+    await expect(call("save_custom_record", { typeId, name: "x", values }, other)).rejects.toThrow();
+    await expect(call("save_custom_record", { id: artifactId, values }, other)).rejects.toThrow();
+    await expect(call("update_custom_type", { id: typeId, name: "Meu" }, other)).rejects.toThrow();
+  });
+});
+
+describe("alterar um tipo", () => {
+  it("o layout novo vale para os registros que ja existem", async () => {
+    const { details } = await call("create_custom_type", example());
+    await call("update_custom_type", { id: details.typeId, hue: 200, layout: [{ type: "facts", items: ["local"] }] }, { callId: "call-2" });
+    const [type] = await types.listByUserId("u1");
+    expect(type).toMatchObject({ hue: 200, revision: 2, layout: [{ type: "facts", items: ["local"] }] });
+    expect((await artifacts.findById(details.artifactId ?? ""))?.customType?.hue).toBe(200);
+  });
+
+  it("tirar um campo que um registro usa e recusado, com o nome do registro", async () => {
+    const { details } = await call("create_custom_type", example());
+    const fields = example().fields.filter((field) => field.key !== "local");
+    await expect(call("update_custom_type", { id: details.typeId, fields, layout: [{ type: "figures", main: "duracao" }] }, { callId: "call-2" })).rejects.toThrow(/Escalada no Cipó/);
+    expect((await types.listByUserId("u1"))[0]?.revision).toBe(1);
+  });
+});

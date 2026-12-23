@@ -13,7 +13,7 @@ import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { taskStatusName } from "@/components/tasks/task-status-glyph";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { getProject } from "@/lib/api/projects";
-import { artifactTypeLabel, artifactVisualType } from "@/lib/artifacts/artifact-model";
+import { artifactTypeName, artifactVisualType } from "@/lib/artifacts/artifact-model";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { whenLabel } from "@/lib/notes/notes-model";
 import { projectBackLink } from "@/lib/projects/project-origin";
@@ -145,8 +145,8 @@ export function ProjectDetailScreen({ userId, projectId, from }: { userId: strin
   }
 
   function artifactRow(artifact: ArtifactDto) {
-    const Icon = noteTypeIcon(artifactVisualType(artifact.type));
-    const type = artifactTypeLabel(artifact.type);
+    const Icon = noteTypeIcon(artifactVisualType(artifact));
+    const type = artifactTypeName(artifact);
     return (
       <LinkRow
         key={artifact.id}

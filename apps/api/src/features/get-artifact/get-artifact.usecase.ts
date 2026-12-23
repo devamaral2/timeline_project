@@ -2,6 +2,7 @@ import type { AuthenticatedUser } from "../../http/request-identity/authenticate
 import { ArtifactOwnershipError, sleepNightsOf, type Artifact } from "@repo/domain";
 import type { ArtifactTaskLinkQuery, ArtifactRepository, ProjectQuery } from "@repo/domain";
 import type { ArtifactDto, SleepData, SleepPreviousNight } from "@repo/contracts";
+import { withArtifactView } from "@repo/generative-ui/view";
 import { shiftDayKey } from "@repo/timeline";
 import { toArtifactDto } from "../../api-core/dto/artifact.dto";
 import { isSharedArtifactType, withoutRoute } from "../../api-core/shared-visibility";
@@ -22,7 +23,7 @@ export class GetArtifactUseCase {
   async execute(input: { artifactId: string }, actor: AuthenticatedUser): Promise<ArtifactDto | null> {
     const artifact = await this.artifactRepository.findById(input.artifactId);
     if (!artifact) return null;
-    if (artifact.isGlobal) return toArtifactDto(artifact, []);
+    if (artifact.isGlobal) return withArtifactView(toArtifactDto(artifact, []));
     if (artifact.userId !== actor.userId) throw new ArtifactOwnershipError();
     if (actor.shared && !isSharedArtifactType(artifact.type)) return null;
 
@@ -30,8 +31,9 @@ export class GetArtifactUseCase {
     const projectId = artifact.projectId ?? "";
     const project = (await this.projects.byIds([projectId])).get(projectId);
     const dto = toArtifactDto(artifact, links, project);
-    if (dto.type !== "sleep") return actor.shared ? withoutRoute(dto) : dto;
-    return { ...dto, previousNight: await this.previousNightOf(artifact) };
+    if (dto.type === "sleep") return withArtifactView({ ...dto, previousNight: await this.previousNightOf(artifact) });
+    // A tela sai por ultimo, do que a pessoa pode ler: montada antes, levaria o trajeto do GPS a um visitante.
+    return withArtifactView(actor.shared ? withoutRoute(dto) : dto, artifact.customType);
   }
 
   /**

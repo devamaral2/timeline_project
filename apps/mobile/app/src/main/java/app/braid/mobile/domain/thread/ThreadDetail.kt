@@ -2,6 +2,7 @@ package app.braid.mobile.domain.thread
 
 import app.braid.mobile.domain.agentrun.AgentRun
 import app.braid.mobile.domain.agentrun.AgentRunStatus
+import app.braid.mobile.domain.generativeui.answerText
 
 /*
  * As regras do detalhe da thread (spec 364, #369). Port de `apps/web/src/lib/threads/thread-detail.ts`; as saídas das funções do
@@ -20,7 +21,7 @@ fun runExcerpt(run: AgentRun): String =
     when (run.status) {
         AgentRunStatus.AwaitingUser -> oneLine(run.meta.askUser.orEmpty())
         AgentRunStatus.Failed -> oneLine(run.error.orEmpty())
-        AgentRunStatus.Succeeded -> oneLine(firstFilledLine(run.resultText.orEmpty()))
+        AgentRunStatus.Succeeded -> oneLine(firstFilledLine(answerText(run.resultText.orEmpty())))
         else -> ""
     }
 

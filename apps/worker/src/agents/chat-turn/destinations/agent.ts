@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, isCatalogProvider, type ModelChoice } from "@repo/agents";
+import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
 import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
 import { chatCapabilities } from "../capabilities";
 import { gmailCapabilities } from "../gmail";
@@ -11,6 +12,9 @@ import { formatNow, isoNow, TIME_ZONE } from "../time";
 
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
 export const AGENT_PROGRESS = "Analisando o pedido";
+
+/** O prompt do agente geral no chat: o dele e o das telas. A tarefa agendada usa so o primeiro (o resultado dela e lido em texto). */
+const CHAT_AGENT_INSTRUCTIONS = `${GENERAL_AGENT_INSTRUCTIONS}\n\n${GENERATIVE_UI_INSTRUCTIONS}`;
 
 /** O modelo que roda o agente geral: a escolha do usuario no turno ou o padrao do ambiente. O `claude_code` e do modo modelo, nao do pi. */
 function agentChoice(ctx: TurnContext): ModelChoice | undefined {
@@ -52,7 +56,8 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
   const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
 
   const history = await ctx.history();
-  const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx))];
+  const custom = ctx.domain.customArtifacts();
+  const extras = [...(custom ? [custom] : []), ...chatCapabilities(ctx), ...(await gmailCapabilities(ctx))];
   const catalogChoice = choice && isCatalogProvider(choice.provider) ? choice : undefined;
   const usageRecorder = catalogChoice ? createTurnUsageRecorder(ctx, catalogChoice, resolved.model) : undefined;
   if (catalogChoice) await recordAnsweredBy(ctx, catalogChoice);
@@ -62,7 +67,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
       model: resolved.model,
       streamFn,
       // Prompt de sistema fixo para manter o cache de prompt valido entre rodadas e turnos.
-      instructions: GENERAL_AGENT_INSTRUCTIONS,
+      instructions: CHAT_AGENT_INSTRUCTIONS,
       capabilities: [domain, web, subAgent, ...extras],
       active: [domain.name, web.name, subAgent.name, ...extras.map((capability) => capability.name)],
       prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
