@@ -56,7 +56,7 @@ export function EntityAiEditBar({ userId, entityType, entityId, onEdited, disabl
   async function send() {
     if (disabled || !text.trim()) return;
     // `/model` abre a folha da escolha do modelo, em vez de virar pedido.
-    if (picker.choice && isModelCommand(text)) {
+    if (picker.controls.status !== "off" && isModelCommand(text)) {
       setText("");
       picker.show();
       return;
@@ -140,7 +140,10 @@ export function EntityAiEditBar({ userId, entityType, entityId, onEdited, disabl
           className={styles.input}
           rows={1}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            if (picker.waiting) picker.close();
+            setText(event.target.value);
+          }}
           onKeyDown={onKeyDown}
           placeholder={`Peça uma mudança n${target}`}
           aria-label={`Pedir à IA para editar ${target}`}

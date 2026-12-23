@@ -343,6 +343,8 @@ export function AgentChatPanel({
   }
 
   function updatePrompt(value: string) {
+    // Quem voltou a escrever seguiu adiante: a folha que ainda esperava a lista não abre por cima.
+    if (value && picker.waiting) picker.close();
     setPrompt(value);
     setActiveCommand(0);
   }
@@ -377,7 +379,7 @@ export function AgentChatPanel({
     if (isModelCommand(draft)) {
       if (listening) cancel();
       updatePrompt("");
-      if (picker.choice) picker.show();
+      picker.show();
       return;
     }
     if (sendDraft(draft)) {

@@ -685,3 +685,64 @@ test("o Subagente não oferece o Claude (local)", async () => {
   expect(subtitle()).toBe("Opus 5.5· Anthropic");
   expect(within(dialog()).queryByRole("button", { name: "Claude (local)" })).toBeNull();
 });
+
+/** A API falsa com a primeira leitura das opções presa até `answer`; `fail` a derruba como uma falta de rede. */
+function holdOptions() {
+  let answer = () => {};
+  let fail = () => {};
+  const held = new Promise<void>((resolve, reject) => {
+    answer = resolve;
+    fail = () => reject(new TypeError("Failed to fetch"));
+  });
+  net.authedFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.includes("/model/options")) await held;
+    return api.authedFetch(url, init);
+  });
+  return { answer: () => answer(), fail: () => fail() };
+}
+
+test("/model antes de a lista chegar avisa que está carregando e abre quando ela chega", async () => {
+  const options = holdOptions();
+  render(<Harness />);
+  await waitFor(() => expect(field()).toBeEnabled());
+
+  ask("/model");
+  expect(field()).toHaveValue("");
+  expect(screen.getByRole("status", { name: "Modelos" })).toHaveTextContent("Carregando os modelos...");
+  expect(sheet()).toBeNull();
+
+  options.answer();
+  await waitFor(() => expect(sheet()).toBeInTheDocument());
+  expect(screen.queryByRole("status", { name: "Modelos" })).toBeNull();
+  expect(modelPosts()).toHaveLength(0);
+});
+
+test("quem volta a escrever antes de a lista chegar não é interrompido pela folha", async () => {
+  const options = holdOptions();
+  render(<Harness />);
+  await waitFor(() => expect(field()).toBeEnabled());
+
+  ask("/model");
+  fireEvent.change(field(), { target: { value: "amanhã" } });
+  expect(screen.queryByRole("status", { name: "Modelos" })).toBeNull();
+
+  options.answer();
+  await choiceReady();
+  expect(sheet()).toBeNull();
+  expect(field()).toHaveValue("amanhã");
+});
+
+test("quando a lista não chega o /model diz, e enviar de novo tenta outra vez", async () => {
+  const options = holdOptions();
+  render(<Harness />);
+  await waitFor(() => expect(field()).toBeEnabled());
+
+  ask("/model");
+  options.fail();
+  await waitFor(() => expect(screen.getByRole("status", { name: "Modelos" }))
+    .toHaveTextContent("Não foi possível carregar os modelos. Envie /model de novo."));
+
+  net.authedFetch.mockImplementation(api.authedFetch);
+  ask("/model");
+  await waitFor(() => expect(sheet()).toBeInTheDocument());
+});
