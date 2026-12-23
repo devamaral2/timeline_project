@@ -274,6 +274,16 @@ describe("a execucao que devolve a vez e e retomada", () => {
     expect(await write(await runToken())).toBe(200);
   });
 
+  it("parar, retomar e parar de novo no mesmo segundo ainda derruba o token da retomada", async () => {
+    await stopped(true);
+    const resumed = await runToken();
+
+    await stopped(true);
+
+    expect(await write(resumed)).toBe(401);
+    expect(await write(await runToken())).toBe(200);
+  });
+
   it("acabada depois de retomada, nada mais dela vale", async () => {
     await stopped(true);
     const resumed = await runToken();

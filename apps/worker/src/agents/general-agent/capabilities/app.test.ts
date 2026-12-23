@@ -4,6 +4,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { RunFailedError } from "@repo/agents";
+import { fetchWithRunCredential } from "../../run-token/run-credential";
 import { APP_CAPABILITY, createAppCapability, idempotencyKeyOf } from "./app";
 
 /** Um servidor MCP de mentira, sem estado como o `apps/mcp`, que anota o que chegou de cada chamada. */
@@ -15,7 +17,7 @@ interface Seen {
 let server: Server;
 let url: string;
 let seen: Seen[];
-let tools: "ok" | "broken";
+let tools: "ok" | "broken" | "refused";
 
 function buildServer(): McpServer {
   const mcp = new McpServer({ name: "braid", version: "0.0.0" });
@@ -51,6 +53,8 @@ beforeEach(async () => {
       method: body.method,
     });
     if (tools === "broken") return void res.writeHead(500).end();
+    // O auth que deixou de aceitar o token no meio da execucao: recusa a chamada, mesmo com o token novo.
+    if (tools === "refused" && body.method === "tools/call") return void res.writeHead(401).end();
     const mcp = buildServer();
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => void mcp.close());
@@ -126,6 +130,19 @@ describe("a capability `app`", () => {
     const capability = await createAppCapability(options());
 
     await expect(capability.tools?.[2]?.execute("call-1", {})).rejects.toThrow("API 404: Task not found");
+  });
+
+  it("o token cortado no meio (ADR 0087) e erro da tool, e nao falha da execucao: quem a encerra e o pedido de cancelamento", async () => {
+    let renewals = 0;
+    const credential = { token: async () => "run-token", renew: async () => void renewals++, refused: new AbortController().signal, close: () => undefined };
+    const app = await createAppCapability({ url, runId: "run-1", fetch: fetchWithRunCredential(credential) });
+    tools = "refused";
+
+    const failure = await app.tools.find((tool) => tool.name === "create_task")?.execute("call-1", { name: "x" }, undefined).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(Error);
+    expect(failure).not.toBeInstanceOf(RunFailedError);
+    expect(renewals).toBe(1);
   });
 
   it("recusa o MCP fora do ar em vez de seguir sem as tools do app", async () => {

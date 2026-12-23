@@ -25,7 +25,8 @@ export class RunRevocations {
   /** Idempotente. A que acabou nao volta a ser retomavel, e o corte so avanca. */
   async revoke({ userId, runId, resumable }: RevokeRunInput): Promise<void> {
     const now = this.clock.now();
-    // Todo token emitido ate agora vence ate aqui.
+    // Todo token emitido ate agora vence ate aqui, fora o da retomada, que nasce um passo adiante: por isso o corte que ja existe
+    // avanca pelo menos um passo.
     const revokedExp = resumable ? Math.floor(now.getTime() / 1000) + this.ttlSeconds : null;
     await this.database.transaction(async (tx) => {
       await tx.query("DELETE FROM revoked_runs WHERE expires_at <= $1", [now]);
@@ -33,7 +34,7 @@ export class RunRevocations {
         `INSERT INTO revoked_runs (user_id, run_id, revoked_exp, expires_at) VALUES ($1, $2, $3, $4)
          ON CONFLICT (user_id, run_id) DO UPDATE SET
            revoked_exp = CASE WHEN revoked_runs.revoked_exp IS NULL OR excluded.revoked_exp IS NULL THEN NULL
-                              ELSE max(revoked_runs.revoked_exp, excluded.revoked_exp) END,
+                              ELSE max(revoked_runs.revoked_exp + 1, excluded.revoked_exp) END,
            expires_at = excluded.expires_at`,
         [userId, runId, revokedExp, new Date(now.getTime() + this.retentionSeconds * 1000)],
       );
