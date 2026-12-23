@@ -48,7 +48,7 @@ export const SCREEN_INSTRUCTION = [
 
 /** Vai junto das instrucoes quando o box sai pelo proxy da lista (ADR 0084): sem isto um `403` do proxy parece defeito. */
 export const EGRESS_INSTRUCTION =
-  "Network: this computer has no direct internet and no DNS. It reaches only a list of destinations (by default package registries, GitHub and this app's sign-in), only over HTTPS, through a proxy that the terminal, git, npm/pnpm and the browser already use. Anything else is refused with 403 by the proxy (`curl -v` shows the refused name); plain http, ssh and other ports do not work. Do not try to get around it: tell the person the name, which the owner can add to EGRESS_ALLOWED_HOSTS in ops/production/box-controller.yaml.";
+  "Network: this computer has no direct internet and no DNS. It reaches only a list of destinations (by default package registries, GitHub and this app's sign-in), only over HTTPS, through a proxy that the terminal, git, npm/pnpm and the browser already use. Anything else is refused with 403 by the proxy (npm prints the refused name; git prints only the 403, so take the name from the URL you used); plain http, ssh and other ports do not work. Do not try to get around it: tell the person the name, which the owner can add to EGRESS_ALLOWED_HOSTS in ops/production/box-controller.yaml.";
 
 export interface WorkspaceTools {
   tools: BoxTool[];

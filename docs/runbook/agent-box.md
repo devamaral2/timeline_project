@@ -171,8 +171,8 @@ npm registry, PyPI, GitHub with its download, raw and page-asset (`github.github
 publish as always; the proxy restarts with the new list (the computers are not touched). The screen browser of the person follows
 the same list, and searching from the address bar does not work (the search engine is not on it).
 
-A refusal is a `403` whose status line and body name the destination and this setting. What each program shows: `curl` and `git` show
-only `CONNECT tunnel failed, response 403` (`curl -v` shows the status line with the name), npm shows `E403`, Chromium shows
+A refusal is a `403` whose status line and body name the destination and this setting. What each program shows: npm (`E403`) and
+Python print the status line, name included; `git` prints only `CONNECT tunnel failed, response 403`; Chromium shows
 `ERR_TUNNEL_CONNECTION_FAILED`. Every refusal is in the log of the proxy, with the name:
 
 ```bash
