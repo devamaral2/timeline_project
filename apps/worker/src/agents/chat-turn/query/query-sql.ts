@@ -58,7 +58,9 @@ export function createQuerySqlCapability(options: QuerySqlOptions): AgentCapabil
         rows: outcome.rows.slice(0, QUERY_RESULT_ROWS),
         truncated: outcome.truncated || outcome.rows.length > QUERY_RESULT_ROWS,
       };
-      return { content: [{ type: "text" as const, text: JSON.stringify(result) }], details: result };
+      // O modelo ve a origem mesmo sem ter pedido a coluna; a caixa do pedido (`details`) continua a mesma.
+      const read = outcome.outside ? { ...result, origin: "tool" } : result;
+      return { content: [{ type: "text" as const, text: JSON.stringify(read) }], details: result };
     },
   };
   return {

@@ -108,7 +108,9 @@ describe("lastQueryResult", () => {
 
     await run({ ok: true, columns: ["n"], rows: [["a"]], truncated: false });
     expect(marked).not.toHaveBeenCalled();
-    await run({ ok: true, columns: ["n"], rows: [["a"]], truncated: false, outside: true });
+    const read = await run({ ok: true, columns: ["n"], rows: [["a"]], truncated: false, outside: true });
     expect(marked).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(read.content)).toContain('\\"origin\\":\\"tool\\"');
+    expect(read.details).toEqual({ columns: ["n"], rows: [["a"]], truncated: false });
   });
 });
