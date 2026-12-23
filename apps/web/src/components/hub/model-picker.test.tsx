@@ -269,6 +269,12 @@ test("the effort shows the levels of the chosen model, marks and sends the one i
   await waitFor(() => expect(modelPosts()).toHaveLength(1));
   expect(modelPosts()[0]?.body).toMatchObject({ model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" } });
   expect(modelPosts()[0]?.body).not.toHaveProperty("model.fast");
+
+  // A conversa guarda o que valeu; o nivel pedido segue no seletor e volta no modelo que o aceita.
+  await screen.findByText("Falando com Sonnet 5.5…");
+  openPanel();
+  fireEvent.click(screen.getByRole("button", { name: "Opus 5.5" }));
+  expect(marked()).toBe("Alto extra");
 });
 
 test("the star keeps a model in the favorites tab, on the device, and picking there switches provider and model", async () => {

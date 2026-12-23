@@ -1,4 +1,4 @@
-import { LeaseLostError, RunCancelledError, RunFailedError } from "@repo/agents";
+import { AgentWorker, LeaseLostError, RunCancelledError, RunFailedError } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import type { MachineOwner } from "@repo/runtime/machine-owner";
@@ -7,6 +7,7 @@ import type { AgentWorkspace } from "@repo/domain";
 import { type SqliteDatabase, sql } from "@repo/sqlite";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { fixedModels } from "../../model-choice/testing";
+import { createChatTurnHandler } from "../chat-turn";
 import { createTurnContext } from "../context";
 import type { ChatTurnPayload, ProviderTurnRequest, TurnContext } from "../destination";
 import { createProviderRegistry } from "../registry";
@@ -97,6 +98,27 @@ describe("o turno", () => {
     await claude.provider().run(ctx, { ...REQUEST("oi"), choice });
 
     expect(claude.chat.mock.calls[0]?.[0].selection).toEqual(choice);
+  });
+
+  test("o que o pedido gravado escolheu atravessa o worker ate o Claude Code", async () => {
+    const claude = fakeClaude(async () => reply("ok"));
+    const model = { provider: "claude_code", model: "haiku", effort: "xhigh", fast: true, ultracode: true } as const;
+    const { run } = await store.enqueueRun({ userId: OWNER, kind: "chat-turn", payload: { text: "oi", route: "model", model } });
+    const handler = createChatTurnHandler({
+      workspace: {} as AgentWorkspace,
+      appDatabase: {} as SqliteDatabase,
+      models: fixedModels({}),
+      providers: [claude.provider()],
+      resolveDestination: () => "model",
+    });
+    const worker = new AgentWorker({ store, handlers: { "chat-turn": handler }, heartbeatMs: 0 });
+
+    await worker.tick();
+    await worker.idle();
+    await worker.shutdown();
+
+    expect((await store.runs.get(run.id))?.status).toBe("succeeded");
+    expect(claude.chat.mock.calls[0]?.[0].selection).toEqual(model);
   });
 
   test("o Claude Code recebe a mensagem como foi escrita, sem historico; o log ganha o rastro, o consumo e quem respondeu, e o resultado e o texto", async () => {

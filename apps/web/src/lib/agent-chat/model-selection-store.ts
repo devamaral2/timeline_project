@@ -158,7 +158,15 @@ export function setModelSelection(selection: ModelSelection | null | undefined):
     return;
   }
   origin = "conversation";
+  // A conversa guarda o que valeu no pedido. Se e o que o seletor ja leva, o nivel e as chaves pedidos ficam.
+  if (isCurrent(selection)) return;
   publish({ ...snapshot, state: { current: selection, models: { [selection.provider]: selection.model } } });
+}
+
+function isCurrent({ provider, model, effort, fast, ultracode }: ModelSelection): boolean {
+  const current = currentModelSelection();
+  return current?.provider === provider && current.model === model && current.effort === effort
+    && !current.fast === !fast && !current.ultracode === !ultracode;
 }
 
 /** Troca de provedor: retoma o modelo que ele tinha na ultima vez. Devolve a escolha nova, ou nada se ele nao existe aqui. */
