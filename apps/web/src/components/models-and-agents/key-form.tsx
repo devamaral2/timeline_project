@@ -49,6 +49,7 @@ export function KeyForm({ service, way, provider, sent, onSave, onClose }: {
 
   // O formulário inteiro, com "Ligar", fica acima da busca: ao abrir e quando um aviso o faz crescer.
   // Com chaves: o `scrollIntoView` do navegador devolve uma promessa, que o efeito tomaria por limpeza.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: o aviso não entra no corpo, mas muda a altura do formulário.
   useEffect(() => {
     form.current?.scrollIntoView?.({ block: "nearest" });
   }, [message]);
