@@ -4,6 +4,7 @@ import {
   createNodeHttpPort,
   createSubAgentCapability,
   createWebAccessCapability,
+  frameContent,
   type JobContext,
   type JobHandler,
   RunFailedError,
@@ -73,7 +74,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
       return refuse(context, `The scheduled task "${agent.name}" has no instruction: its agent config needs a non-empty "instruction"`);
     }
 
-    // A instrucao vira o pedido e o nome entra no prompt de sistema: os dois passam pelo sanitizador (#446).
+    // A instrucao vira o pedido e o nome vai junto, como conteudo: os dois chegam ao modelo e passam pelo sanitizador (#446).
     const refusal = refusalOf(agent.name, instruction);
     if (refusal !== undefined) return refuse(context, refusal);
 
@@ -115,7 +116,6 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
           model: model.model,
           streamFn,
           instructions: scheduledRunInstructions({
-            name: agent.name,
             now: run.createdAt,
             timeZone,
             trigger,
@@ -124,6 +124,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
           }),
           capabilities: [domain, web, subAgent, ...keyed],
           active: [domain.name, web.name, subAgent.name, ...keyed.map((capability) => capability.name)],
+          context: frameContent("nome da tarefa agendada", agent.name),
           prompt: instruction,
         };
         const result = await runAgent({ ...withRunKeys(setup, keys), store, runId: run.id, fence, signal: AbortSignal.any([keyedSignal, tripwire.signal]) });

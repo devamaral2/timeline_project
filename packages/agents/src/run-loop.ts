@@ -35,6 +35,11 @@ export interface RunLoopSink {
 }
 
 export interface RunLoopOptions extends Omit<AssembleAgentOptions, "messages" | "beforeToolCall" | "maxTurns" | "transformContext"> {
+  /**
+   * O que vai antes do pedido, na mesma mensagem, e nao foi escrito pela pessoa agora (historico, registros do app), ja emoldurado
+   * (`frameContent`). Fica num bloco proprio: a compactacao resume o bloco e guarda o pedido inteiro. Numa retomada nao e usado.
+   */
+  context?: string;
   sink: RunLoopSink;
   /** A transcricao a retomar (a gravada pela tentativa anterior). Vazia ou sem valor: execucao nova. */
   messages?: AgentMessage[];
@@ -211,7 +216,9 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
       const tool = agent.state.tools.find((candidate) => candidate.name === call.name);
       let result: AgentToolResult<unknown>;
       let isError: boolean;
-      if (tool?.replay === "never") {
+      // O aviso de chamada interrompida e texto do sistema, e nao conteudo de fora: o modelo o le sem a moldura.
+      const notice = tool?.replay === "never";
+      if (notice) {
         result = {
           content: [{ type: "text", text: `The call to ${call.name} was interrupted by a restart and is not replayed. Its outcome is unknown: it may have already taken effect (for example, the message may have been sent). Do not call it again before checking, and tell the user it may have happened.` }],
           details: null,
@@ -236,6 +243,7 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
         content: result.content,
         details: result.details,
         isError,
+        ...(notice ? { productNotice: true } : {}),
         timestamp: Date.now(),
       } as AgentMessage;
       agent.state.messages = [...agent.state.messages, toolResult];
@@ -254,7 +262,10 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
     try {
       const onlySystem = stored.every((message) => message.role === "system");
       if (!resumed || onlySystem) {
-        await agent.prompt(options.prompt);
+        if (options.context) {
+          const blocks = [options.context, options.prompt].map((text) => ({ type: "text" as const, text }));
+          await agent.prompt({ role: "user", content: blocks, timestamp: Date.now() });
+        } else await agent.prompt(options.prompt);
       } else {
         const { assistant, calls } = findUnansweredToolCalls(stored);
         const tail = stored.at(-1);
