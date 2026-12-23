@@ -1,10 +1,12 @@
 import type { CustomField, CustomScalarField } from "@repo/contracts";
+import { CURRENCY_UNITS } from "@repo/generative-ui/view";
 import type { CustomTypeCandidate } from "../write/write-context";
 
 /**
  * O pedido que pode ser um registro num tipo da pessoa (ADR 0074). O caminho rapido nao grava registro, e o modelo barato dele
  * nem sabe que os tipos existem: quem decide e este codigo, so sobre o texto do pedido e os tipos, antes de qualquer modelo.
- * Na duvida o pedido segue o agente de escrita, que tambem cria tarefa e nota: errar para esse lado so custa tempo.
+ * Na duvida o pedido segue o agente de escrita, que tambem cria tarefa e nota: errar para esse lado so custa tempo. Por isso,
+ * fora da agenda, basta um numero ou uma palavra do nome de um tipo.
  */
 
 /** Sem acento e em minusculas, como o resto do caminho rapido compara. */
@@ -19,10 +21,26 @@ export const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\
 const named = (said: string, name: string) =>
   new RegExp(`(?<![a-z0-9])${name.trim().split(/\s+/).map((word) => `${escaped(word)}(?:s|es)?`).join("\\s+")}(?![a-z0-9])`).test(said);
 
+/** A terminacao de plural, de nome ou de verbo: o que sobra e o radical ("escalada" e "escalei" -> "escal", "sessoes" -> "sess"). */
+const ENDING = /(?:amentos?|imentos?|acoes|acao|ados?|adas?|idos?|idas?|agens|agem|uras?|ando|endo|indo|aram|eram|iram|amos|emos|imos|oes|aes|ao|ar|er|ir|ei|ou|eu|iu|as|es|os|a|e|i|o|s)$/;
+const stemOf = (word: string) => {
+  const stem = word.replace(ENDING, "");
+  return stem.length >= 3 ? stem : word;
+};
+const wordsOf = (text: string) => text.match(/[a-z]+/g) ?? [];
+/** As palavras de ligacao de um nome, que nao o citam. */
+const LINKING = new Set(["para", "como", "sobre", "minha", "meus", "minhas", "pela", "pelo"]);
+
+/** Se o pedido cita o tipo: o nome inteiro, ou o radical de uma palavra dele de quatro letras ou mais. Os dois ja dobrados. */
+function cites(said: string, name: string): boolean {
+  if (named(said, name)) return true;
+  const stems = new Set(wordsOf(said).map(stemOf));
+  return wordsOf(name).some((word) => word.length >= 4 && !LINKING.has(word) && stems.has(stemOf(word)));
+}
+
 /** Um horario ("as 9h", "das 14:00", "as 15 da tarde"): e da agenda, nao um dado de registro. */
 const CLOCK = /(?<![a-z0-9])(?:as|das|ate as)\s+(?:[01]?\d|2[0-3])(?:\s*(?:h(?:[0-5]\d)?|:[0-5]\d|horas|hs)(?![a-z0-9])|(?=\s*(?:$|[.,;!?]|da manha|da tarde|da noite)))|(?<![\d/])\d{1,2}:\d{2}(?!\d)/g;
 
-const CURRENCY_UNITS = new Set(["r$", "us$", "$", "€", "£"]);
 const MONEY = /(?:r\$|us\$|€|£)\s*\d|\d\s*(?:reais|real|dolar(?:es)?|euros?|libras?)(?![a-z])|\d,\d{2}(?!\d)/;
 const DATE = /\d{1,2}\/\d{1,2}|\d{4}-\d{2}-\d{2}|\d{1,2} de (?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)/;
 const DURATION = /\d\s*(?:h(?:\d{2})?|min|minutos?|horas?)(?![a-z0-9])/;
@@ -45,7 +63,7 @@ const SAME_AS_BEFORE = new RegExp(`(?<![a-z0-9])(?:${SAVE_VERB}|anota|anotar|ano
 function evidenceOf(said: string, field: CustomScalarField | CustomField): string | undefined {
   if (field.type === "number" && field.unit) {
     const unit = fold(field.unit);
-    if (CURRENCY_UNITS.has(unit)) {
+    if (CURRENCY_UNITS.has(field.unit)) {
       if (MONEY.test(said)) return "money";
     } else if (new RegExp(`\\d\\s*${escaped(unit)}(?![a-z0-9])`).test(said)) return `unit:${unit}`;
   }
@@ -73,16 +91,14 @@ export function mayBeOwnRecord(message: string, types: readonly Pick<CustomTypeC
   const saves = SAVES.test(said);
   const scheduling = !saves && SCHEDULING.test(said);
   const inAgenda = scheduling || (!saves && (AHEAD.test(said) || said !== written));
+  const numbered = /\d/.test(said);
+  if (!inAgenda) return numbered || types.some((type) => cites(said, fold(type.name)));
+  // No pedido de agenda o numero e o nome sao os do compromisso ("marca escalada sabado as 9h"): so um dado do tipo o tira dai.
+  if (!numbered) return false;
   return types.some((type) => {
-    const data = /\d/.test(said) ? dataSaid(said, type.fields) : new Set<string>();
+    const data = dataSaid(said, type.fields);
     if (scheduling) for (const when of WHEN) data.delete(when);
-    // Varios valores que cabem nos campos de um mesmo tipo.
-    if (data.size >= 2) return true;
-    // Uma medida do tipo que se manda guardar.
-    const measured = [...data].some((found) => !WHEN.includes(found));
-    if (saves && measured) return true;
-    // Um tipo dito pelo nome. Num pedido de agenda o nome e o do compromisso ("marca escalada sabado as 9h"), a menos que
-    // venha com uma medida dele.
-    return named(said, fold(type.name)) && (!inAgenda || measured);
+    // Varios valores que cabem nos campos de um mesmo tipo, ou uma medida do tipo dito pelo nome.
+    return data.size >= 2 || (named(said, fold(type.name)) && [...data].some((found) => !WHEN.includes(found)));
   });
 }

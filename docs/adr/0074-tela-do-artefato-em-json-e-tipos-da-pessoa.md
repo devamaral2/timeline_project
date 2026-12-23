@@ -41,7 +41,8 @@ do chat (ADR 0073) tinha um terceiro desenho, que não era o dos artefatos.
    modo modelo, o Claude Code e a execução agendada não as têm. Nenhuma apaga um tipo: o pedido de apagar vai ao agente
    geral, que diz que não consegue. O caminho rápido da escrita (spec #432) não grava registro:
    antes de qualquer modelo, o código olha o texto do pedido e os tipos da pessoa (`fast-db/own-types.ts`) e deixa com o agente
-   de escrita o que pode ser um registro. A regra erra de propósito para esse lado, porque o agente também cria tarefa e nota.
+   de escrita o que pode ser um registro. A regra erra de propósito para esse lado, porque o agente também cria tarefa e nota:
+   fora de um pedido de agenda, basta um número que não seja horário ou uma palavra do nome de um tipo.
 8. **O cache tem duas camadas.** A leitura de um artefato leva `ETag`, o resumo do corpo inteiro: mudar o layout de um tipo muda
    a tela sem mexer na revisão do registro. No web, os 50 últimos artefatos abertos na aba reaparecem na hora, e a leitura
    confirma ou troca. A cópia fica só na memória (sono e saúde não são gravados no computador), sai com a conta e não existe
