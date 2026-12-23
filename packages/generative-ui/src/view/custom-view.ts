@@ -8,8 +8,8 @@ const fieldOf = (fields: readonly CustomField[], key: string): CustomField | und
 const number = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 const money = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** As unidades de dinheiro: vem antes do numero, sempre com os centavos ("R$ 287,40"). */
-const CURRENCIES = new Set(["R$", "US$", "$", "€", "£"]);
-const isMoney = (field: CustomScalarField): boolean => field.type === "number" && CURRENCIES.has(field.unit ?? "");
+export const CURRENCY_UNITS = new Set(["R$", "US$", "$", "€", "£"]);
+const isMoney = (field: CustomScalarField): boolean => field.type === "number" && CURRENCY_UNITS.has(field.unit ?? "");
 
 /** Quantas partes tem cor propria; da sexta em diante as menores viram "Outros". */
 const PART_COUNT = 5;

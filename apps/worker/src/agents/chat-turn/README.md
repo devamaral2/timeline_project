@@ -111,10 +111,13 @@ deixou no comeco. (Os comandos de modo, `/modelo`, `/claude`..., o cliente resol
 
 **Registro num tipo da pessoa (`fast-db/own-types.ts`).** O caminho rapido da escrita nao grava registro: quem tem tipos proprios
 (ADR 0074) e pede algo que pode ser um registro vai direto ao agente de escrita, sem perguntar ao modelo barato, para a resposta
-dele nao virar uma tarefa ou uma nota. Decide o codigo, sobre o texto do pedido: dois ou mais dados que cabem nos campos de um
-mesmo tipo (dinheiro, unidade, data, duracao, nome do campo com numero); um verbo de guardar com uma medida do tipo ou com o
-objeto na conversa ("guarda a de dezembro"); ou o nome do tipo, fora de um pedido de agenda ("marca escalada sabado as 9h"
-continua virando tarefa). Sem tipos proprios nada muda, e os nomes dos tipos nao entram em prompt nenhum do caminho rapido.
+dele nao virar uma tarefa ou uma nota. Decide o codigo, sobre o texto do pedido, e erra para o lado do agente, que so custa
+tempo. Fora da agenda basta um numero que nao seja horario, o objeto na conversa ("guarda a de dezembro") ou uma palavra do
+nome de um tipo, pelo radical ("escalei" cita "Escalada"). Num pedido de agenda o numero e o nome sao os do compromisso ("marca
+escalada sabado as 9h" continua virando tarefa): so varios dados que cabem nos campos de um mesmo tipo, ou o nome inteiro com
+uma medida dele, o tiram dali. Sem tipos proprios nada muda, e os nomes dos tipos nao entram em prompt nenhum do caminho rapido.
+Se a conferencia nao respondeu e os tipos ficaram retidos, a escrita nao grava nada num pedido desses que cite um tipo ou traga
+um dado que cabe nele: responde que nao conseguiu ler os tipos agora. "Comprar 3 livros" segue sendo escrito.
 
 **Caminho rapido do banco (`fast-db/fast-query.ts`, `fast-db/fast-write.ts`).** Os destinos `query` e `write` pedem antes ao
 modelo barato na nuvem (porta `SchemaCompletion`, `ctx.freeSchema`, o mesmo modelo e a mesma chave da roteadora: os do app

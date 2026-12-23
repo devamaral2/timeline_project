@@ -1,4 +1,4 @@
-import type { CustomArtifactDefinition, CustomValues } from "@repo/contracts";
+import type { CustomArtifactDefinition, CustomField, CustomValues } from "@repo/contracts";
 import { Artifact } from "../artifacts/entities/artifact.entity";
 import { CustomType } from "../artifacts/entities/custom-type.entity";
 import { ArtifactNotFoundError, ArtifactValidationError } from "../artifacts/errors/artifact.errors";
@@ -8,6 +8,7 @@ import { customValuesErrors } from "../artifacts/types/custom-rules";
 import type { ArtifactModel } from "../artifacts/value-objects/artifact-model";
 import { ProjectNotFoundError } from "../projects/errors/project.errors";
 import type { ProjectQuery } from "../projects/ports/project-query";
+import { sameArtifact } from "./agent-edits";
 
 /** De quem e a escrita, a execucao que a faz e a chave que impede a repeticao (ver `AgentWriteContext`). */
 interface RecordInput {
@@ -59,6 +60,13 @@ export class AgentCustomArtifacts {
     if (same) throw new ArtifactValidationError(`Já existe outro tipo chamado "${same.name}"`);
     if (input.changes.fields) {
       for (const record of await this.types.recordsOf(current.id)) {
+        // Antes da conferencia dos valores: o que a mudanca relê passaria por ela, ou seria recusado sem dizer o que fazer.
+        const reread = rereadField(current.fields, revised.fields, [customValuesOf(record)]);
+        if (reread) {
+          throw new ArtifactValidationError(
+            `Não dá para trocar o tipo ou a unidade de "${reread.label}" (${reread.key}): o registro "${record.name}" (${record.id}) já tem valor nele. Crie um campo novo, com outra chave, e deixe este como está`,
+          );
+        }
         const [error] = customValuesErrors(revised.fields, customValuesOf(record));
         if (error) throw new ArtifactValidationError(`O registro "${record.name}" (${record.id}) deixaria de valer: ${error}`);
       }
@@ -79,6 +87,7 @@ export class AgentCustomArtifacts {
     const current = await this.artifacts.findById(input.id);
     if (!current?.customType || current.userId !== input.userId) throw new ArtifactNotFoundError(`Artifact not found: ${input.id}`);
     const revised = current.revise({ name: input.name, tags: input.tags, data: { typeId: current.customType.id, values: input.values } });
+    if (sameArtifact(current, revised)) return current;
     await this.artifacts.update(revised, input.userId, current.revision);
     return revised;
   }
@@ -95,6 +104,23 @@ export class AgentCustomArtifacts {
 }
 
 export const customValuesOf = (record: Artifact): CustomValues => (record.data as { values: CustomValues }).values;
+
+/**
+ * O campo que tem valor em alguma das linhas e passaria a dizer outra coisa com os campos novos: outro tipo, ou outra
+ * unidade. Dar unidade a um campo que nao tinha nenhuma nao muda o que o numero diz.
+ */
+function rereadField(before: readonly CustomField[], after: readonly CustomField[], rows: readonly Record<string, unknown>[]): CustomField | undefined {
+  for (const field of before) {
+    const next = after.find((other) => other.key === field.key);
+    const held = rows.map((row) => row[field.key]).filter((value) => value !== undefined);
+    if (!next || held.length === 0) continue;
+    if (next.type !== field.type) return field;
+    if (field.type === "list" && next.type === "list") {
+      const inner = rereadField(field.fields, next.fields, held.flat() as Record<string, unknown>[]);
+      if (inner) return inner;
+    } else if (field.type !== "list" && next.type !== "list" && field.unit && next.unit !== field.unit) return field;
+  }
+}
 
 const sameName = (left: string, right: string) => left.localeCompare(right, "pt-BR", { sensitivity: "base" }) === 0;
 

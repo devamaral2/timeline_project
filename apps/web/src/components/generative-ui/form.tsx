@@ -23,7 +23,7 @@ export function GeneratedForm({ intent, fields, submit, onSend }: { intent: stri
   }
 
   return (
-    <form className={styles.form} onSubmit={send} noValidate aria-label={submit}>
+    <form onSubmit={send} noValidate aria-label={submit}>
       <fieldset disabled={!onSend} className={styles.fields}>
         {fields.map((field, index) => {
           const fieldId = `${id}-${index}`;

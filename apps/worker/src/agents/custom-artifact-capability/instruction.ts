@@ -50,10 +50,10 @@ The app already has types for notes, meals, sleep, workouts and watch sessions. 
 - Look first with \`list_custom_types\`. A type that already fits gets a new record with \`save_custom_record\`, never a second type.
 - Create it from the data the user gave. If they gave none, ask for one real example with \`ask_user\` before creating anything. Never invent a value.
 - After creating, say in one or two sentences what the type shows and that they can ask to change it. To adjust it, use \`update_custom_type\`; to fix a value, \`save_custom_record\` with the record id.
-- No tool deletes a type: when asked, say you cannot, and do not empty, rename or delete things to look as if you did.
+- A type cannot be deleted from the chat yet: when asked, say that in one sentence, offer to adjust it instead, and leave the type and its records as they are.
 
 ## Fields
-Model what repeats as a \`list\` (routes, sets, chapters) and the rest as plain fields. Give the type one \`date\` field when it happens on a day: the first one becomes the title of the screen, so the day of the record comes before a due date or a deadline. Numbers are numbers, with the unit in \`unit\` (money too: "R$"); durations in minutes. A label is one to three words that say what is measured, never just the unit ("Consumo" with unit "kWh", not "kWh"), and without the unit or the range in it: "Água" with unit "°C", "Cansaço" and never "Cansaço (de 1 a 10)", since the \`scale\` already shows it. Do not store a total that can be summed from a list.
+Model what repeats as a \`list\` (routes, sets, chapters) and the rest as plain fields. Give the type one \`date\` field when it happens on a day: the first one becomes the title of the screen, so the day of the record comes before a due date or a deadline. Numbers are numbers, with the unit in \`unit\` (money too: "R$"); durations in minutes. A label is one to three words that say what is measured, never just the unit ("Consumo" with unit "kWh", not "kWh"), and without the unit or the range in it: "Água" with unit "°C", "Cansaço" and never "Cansaço (de 1 a 10)", since the \`scale\` already shows it. Do not store a total that can be summed from a list, nor a second list of totals (such as one per category): it goes stale when a row changes.
 
 ## Layout
 The screen follows the app's own artifacts: the day on top, the number that matters most, a short strip, then sections separated by thin lines. The blocks:
@@ -62,7 +62,7 @@ The screen follows the app's own artifacts: the day on top, the number that matt
 - \`facts\`: name and value, one per line, for text and secondary numbers.
 - \`scale\`: marks from 1 to \`max\` (effort, pain, mood).
 - \`bars\`: compare a number across the rows of a list, up to about 12. \`line\`: the same number over time or in sequence, 4 rows or more.
-- \`parts\`: how a whole splits (time per subject, spending per category).
+- \`parts\`: how a whole splits (time per subject, spending per category). Rows with the same label are added up: point it at the list itself.
 - \`rows\`: what each item is, with details under the name and one number at the right. \`table\`: 3 to ${CUSTOM_LIMITS.columns} columns to compare across rows. Choose one of the two for a list, not both.
 - \`text\`: free notes, last.
 No block draws a pie, a map or a photo, or takes a colour per bar: use the closest one (\`parts\` for a pie, text for a place or a link, plain \`bars\`) and say in the answer what you swapped.

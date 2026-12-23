@@ -13,6 +13,8 @@ const types = [
     fields: [date("data", "Data"), text("local", "Local"), duration("duracao", "Duração"), { key: "vias", label: "Vias", type: "list" as const, fields: [text("nome", "Via"), number("altura", "Altura", "m")] }],
   },
   { name: "Leitura", fields: [text("livro", "Livro"), number("paginas", "Páginas"), number("nota", "Nota")] },
+  { name: "Sessão de fisioterapia", fields: [date("data", "Data"), number("dor", "Dor")] },
+  { name: "Estudo de violão", fields: [date("data", "Data"), duration("duracao", "Duração")] },
 ];
 
 describe("mayBeOwnRecord", () => {
@@ -35,6 +37,18 @@ describe("mayBeOwnRecord", () => {
     "40 páginas hoje, nota 9",
     "registra a leitura de hoje",
     "guarda as contas de luz: 301,20 e 341,95",
+    "fiz 2 sessões de fisioterapia, dor 4",
+    "escalei duas vias hoje no Cipó",
+    "li 40 páginas do Duna",
+    "abasteci 40 litros hoje",
+    // Sem numero: basta uma palavra do nome do tipo, no plural ou num verbo da mesma familia.
+    "fiz sessões de fisioterapia hoje",
+    "escalei no Cipó hoje",
+    "estudei violão hoje",
+    // Um numero fora de horario, fora da agenda: o agente de escrita tambem cria a tarefa.
+    "comprar 3 livros",
+    "transferir 200 reais para a Ana",
+    "salva o telefone 99999-0000",
   ])("segue o agente de escrita: %j", (message) => {
     expect(mayBeOwnRecord(message, types)).toBe(true);
   });
@@ -54,14 +68,20 @@ describe("mayBeOwnRecord", () => {
     "já paguei o aluguel",
     "muda o jantar com a Bia para as 21h",
     "comprar 2 kg de carne amanhã",
-    "transferir 200 reais para a Ana",
+    "aula de violão sábado às 10h",
+    "registra a reunião às 9h",
     "acrescenta ovos na lista de compras",
     "salva o contato do João",
-    "salva o telefone 99999-0000",
     "reunião no local da obra, levar notas",
-    "comprar 3 livros",
   ])("continua no caminho rapido: %j", (message) => {
     expect(mayBeOwnRecord(message, types)).toBe(false);
+  });
+
+  it("o nome no plural acha o pedido no singular", () => {
+    const bills = [{ name: "Contas de luz", fields: types[0]?.fields ?? [] }];
+
+    expect(mayBeOwnRecord("conta de luz 341,95", bills)).toBe(true);
+    expect(mayBeOwnRecord("chegou a conta de luz", bills)).toBe(true);
   });
 
   it("sem tipos proprios, nada muda", () => {

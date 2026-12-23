@@ -76,6 +76,12 @@ describe("regras de fronteira", () => {
     expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`, `${area}/src/b.ts -> ${proibido}/sub/caminho`]);
   });
 
+  it("packages/generative-ui importa do repositorio so os contratos e as datas", () => {
+    escrever("packages/generative-ui/src/a.ts", `import { a } from "@repo/contracts"; import { b } from "@repo/timeline"; import { c } from "@repo/theme"; import { d } from "@repo/sanitizer";`);
+
+    expect(atravessadas()).toEqual(["packages/generative-ui/src/a.ts -> @repo/theme", "packages/generative-ui/src/a.ts -> @repo/sanitizer"]);
+  });
+
   it.each([
     ["packages/agents", "@repo/contracts", "src/a.ts"],
     ["packages/agents", "@repo/contracts/schemas", "src/a.ts"],

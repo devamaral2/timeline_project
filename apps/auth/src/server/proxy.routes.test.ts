@@ -384,7 +384,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
   });
 
   it("repassa a leitura condicional de um artefato com o cracha assinado e devolve o 304 sem corpo (ADR 0074)", async () => {
-    upstream = await startFakeHttpServer(() => ({ status: 304, body: "", headers: { etag: '"tela"', "cache-control": "private, no-cache" } }));
+    upstream = await startFakeHttpServer(() => ({ status: 304, body: "", headers: { etag: '"tela"', "cache-control": "private, no-store" } }));
     proxy = await startProxyServer({ apiServiceUrl: upstream.url });
 
     const response = await fetch(`${proxy.base}/api/artifacts/a1`, {
@@ -394,7 +394,7 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     expect(response.status).toBe(304);
     expect(await response.text()).toBe("");
     expect(response.headers.get("etag")).toBe('"tela"');
-    expect(response.headers.get("cache-control")).toBe("private, no-cache");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(upstream.requests[0]?.headers["if-none-match"]).toBe('"tela"');
     expect(await forwardedBadge(upstream.requests[0], keys)).toMatchObject({ userId: "user-1", credential: "session" });
   });

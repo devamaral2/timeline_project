@@ -42,6 +42,8 @@ export interface ApiRequestOptions {
   idempotencyKey?: string;
   /** A versão que já se tem, para a leitura condicional: sem mudança, a chamada devolve `undefined` (304). */
   ifNoneMatch?: string;
+  /** Recebe a versao (`ETag`, sem as aspas) da resposta que traz uma, para a proxima leitura condicional. */
+  onEntityTag?: (entityTag: string) => void;
 }
 
 /** Chave nova para um formulário. Guarde-a enquanto o formulário estiver aberto. */
@@ -94,12 +96,18 @@ export async function apiRequest<T>(method: ApiMethod, path: string, options: Ap
   if (options.idempotencyKey !== undefined) headers["Idempotency-Key"] = options.idempotencyKey;
   if (options.ifNoneMatch !== undefined) headers["If-None-Match"] = `"${options.ifNoneMatch}"`;
 
+  const { onEntityTag } = options;
+  const readTag = onEntityTag && ((received: Headers) => {
+    const entityTag = received.get("etag")?.replace(/^W\//, "").replace(/"/g, "");
+    if (entityTag) onEntityTag(entityTag);
+  });
+
   try {
     return await authedFetch<T>(url, {
       method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
+    }, ...(readTag ? [readTag] as const : []));
   } catch (error) {
     throw translateFailure(error, method, path);
   }

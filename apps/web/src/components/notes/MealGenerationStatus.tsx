@@ -1,5 +1,5 @@
 import type { FoodData } from "@repo/contracts";
-import { FAILED_MEAL, PENDING_MEAL } from "@repo/generative-ui/view";
+import { ESTIMATED_MEAL, FAILED_MEAL, PENDING_MEAL } from "@repo/generative-ui/view";
 
 export function MealGenerationStatus({ data }: { data: Pick<FoodData, "generation" | "nutritionSource"> }) {
   if (data.generation?.status === "pending") {
@@ -9,6 +9,6 @@ export function MealGenerationStatus({ data }: { data: Pick<FoodData, "generatio
     return <p role="alert" className="text-sm text-destructive">{FAILED_MEAL}</p>;
   }
   return data.nutritionSource === "model-estimate"
-    ? <p className="text-sm text-muted-foreground">Estimativa nutricional gerada por IA.</p>
+    ? <p className="text-sm text-muted-foreground">{ESTIMATED_MEAL}</p>
     : null;
 }

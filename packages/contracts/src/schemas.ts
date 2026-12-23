@@ -4,6 +4,7 @@ import { artifactViewSchema } from "./artifact-view-schema";
 import { customDataSchema, customTypeRefSchema } from "./custom-artifact-schema";
 
 export { artifactViewSchema } from "./artifact-view-schema";
+export { CUSTOM_ARTIFACT_ICONS } from "./artifacts/custom-artifact";
 export { customArtifactDefinitionSchema, customArtifactIconSchema, customValuesSchema } from "./custom-artifact-schema";
 
 /**

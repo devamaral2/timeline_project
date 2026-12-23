@@ -516,7 +516,7 @@ private slots:
               {"type": "group", "children": [{"type": "scale", "max": 10, "items": [{"label": "Esforço", "value": "7", "amount": 7}]}]}]},
             {"type": "section", "style": "list", "title": "Vias", "count": 1, "children": [
               {"type": "rows", "size": "md", "items": [{"title": "Heróis da Resistência", "note": "7a", "amount": [{"value": "25", "unit": "m"}]}]}]},
-            {"type": "progress", "percent": 40, "color": "type"},
+            {"type": "progress", "label": "Meta do mês", "value": "37%", "percent": 37, "color": "type"},
             {"type": "parts", "layout": "rows", "bar": "thin", "items": [{"label": "Profundo", "weight": 48, "color": "sleep", "amount": [{"value": "48", "unit": "min"}], "share": "24%"}]},
             {"type": "facts", "items": [{"label": "Local", "value": "Serra do Cipó"}]},
             {"type": "pairs", "items": [{"label": "Macarrão", "value": "300 g"}]},
@@ -534,7 +534,13 @@ private slots:
         QTRY_VERIFY(h.shown("artifactBlocks"));
         QVERIFY(!h.shown("artifactNoText"));
         QStringList texts;
+        // What has no text of its own: the fill of the progress bar and the box a route keeps its shape in.
+        bool progress = false, route = false;
         std::function<void(QQuickItem *)> read = [&](QQuickItem *item) {
+            if (item->isVisible()) {
+                progress = progress || item->property("percent").toDouble() == 37;
+                route = route || (item->property("boxWidth").toDouble() == 100 && item->property("boxHeight").toDouble() == 50);
+            }
             if (item->isVisible() && item->property("text").isValid())
                 texts << item->property("text").toString();
             for (QQuickItem *child : item->childItems())
@@ -542,8 +548,10 @@ private slots:
         };
         read(h.find("artifactBlocks"));
         for (const QString &expected : {"Domingo, 20 de dezembro", "45", "2 h 30 min", "Tentativas", "Esforço", "Heróis da Resistência", "25 m", "48 min  24%",
-                                        "Serra do Cipó", "300 g", "Sirva.", "5′00″", "—", "170", "5 km", "71 kg", "Pedra seca.", "Não deu para calcular.", "Um bloco mais novo"})
+                                        "Serra do Cipó", "Meta do mês", "37%", "300 g", "Sirva.", "5′00″", "—", "170", "5 km", "71 kg", "Pedra seca.", "Não deu para calcular.", "Um bloco mais novo"})
             QVERIFY2(texts.contains(expected), qPrintable(expected + " | " + texts.join(" / ")));
+        QVERIFY2(progress, "the progress bar");
+        QVERIFY2(route, "the route");
         QVERIFY_NO_QML_WARNINGS(h);
     }
 

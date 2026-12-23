@@ -123,6 +123,22 @@ describe("registrar num tipo que existe", () => {
     expect(await records()).toBe(2);
   });
 
+  it("duas sessoes iguais com nomes diferentes sao dois registros", async () => {
+    const { typeId } = await created();
+    await call("save_custom_record", { typeId, name: "Sessao 1", values }, { callId: "call-2" });
+    const { details } = await call("save_custom_record", { typeId, name: "Sessao 2", values }, { callId: "call-3" });
+    expect(details.replayed).toBe(false);
+    expect(await records()).toBe(3);
+  });
+
+  it("a resposta de um registro que ja existia diz como gravar outro igual de proposito", async () => {
+    const { typeId } = await created();
+    await call("save_custom_record", { typeId, name: "Pedra Grande", values }, { callId: "call-2" });
+    const again = await call("save_custom_record", { typeId, name: "Pedra Grande", values }, { callId: "call-3" });
+    expect(again.content[0]?.text).toMatch(/^The record already existed: .* different name/);
+    expect(await records()).toBe(2);
+  });
+
   it("a ordem das chaves, tambem dentro de uma lista, nao faz do mesmo registro outro", async () => {
     const { typeId } = await created();
     const vias = [{ nome: "Sinos", grau: "6sup" }];
@@ -141,6 +157,18 @@ describe("registrar num tipo que existe", () => {
     expect(await records()).toBe(1);
   });
 
+  it("alterar um registro sem mudar nada nao sobe a revisao nem a data, mesmo com as chaves em outra ordem", async () => {
+    const { artifactId } = await created();
+    const before = await artifacts.findById(artifactId);
+    const same = Object.fromEntries(Object.entries(example().values).reverse());
+
+    await call("save_custom_record", { id: artifactId, values: same }, { callId: "call-2" });
+
+    const after = await artifacts.findById(artifactId);
+    expect(after?.revision).toBe(before?.revision);
+    expect(after?.updatedAt).toEqual(before?.updatedAt);
+  });
+
   it("o tipo e o registro de outra pessoa nao aparecem nem aceitam escrita", async () => {
     const { typeId, artifactId } = await created();
     const other = { userId: "u2", callId: "call-2" };
@@ -152,6 +180,35 @@ describe("registrar num tipo que existe", () => {
   });
 });
 
+describe("o recibo so repete o que a chamada mandou", () => {
+  const textOf = async (name: string, params: Record<string, unknown>) => (await call(name, params, { callId: "call-2" })).content[0]?.text ?? "";
+
+  it("mudar so o matiz ou um registro sem nome nao devolve o nome guardado", async () => {
+    const { details } = await call("create_custom_type", example());
+
+    expect(await textOf("update_custom_type", { id: details.typeId, hue: 200 })).toBe(`Type updated: ${details.typeId}`);
+    expect(await textOf("save_custom_record", { id: details.artifactId, values: { data: "2026-12-22" } })).toBe(`Record updated: ${details.artifactId}`);
+  });
+
+  it("com o nome na chamada, o recibo o repete", async () => {
+    const { details } = await call("create_custom_type", example());
+
+    expect(await textOf("update_custom_type", { id: details.typeId, name: "Boulder" })).toBe(`Type updated: ${details.typeId} | Boulder`);
+    expect(await textOf("save_custom_record", { id: details.artifactId, name: "Cipo", values: { data: "2026-12-22" } })).toBe(`Record updated: ${details.artifactId} | Cipo`);
+  });
+
+  it("a criacao repetida nao devolve os nomes que mudaram depois", async () => {
+    const first = await call("create_custom_type", example());
+    await call("update_custom_type", { id: first.details.typeId, name: "Guardado no banco" }, { callId: "call-2" });
+    await call("save_custom_record", { id: first.details.artifactId, name: "Registro guardado", values: { data: "2026-12-22" } }, { callId: "call-3" });
+
+    const again = await call("create_custom_type", example());
+
+    expect(again.content[0]?.text).not.toContain("guardado");
+    expect(again.content[0]?.text).not.toContain("Guardado");
+  });
+});
+
 describe("alterar um tipo", () => {
   it("o layout novo vale para os registros que ja existem", async () => {
     const { details } = await call("create_custom_type", example());
@@ -159,6 +216,31 @@ describe("alterar um tipo", () => {
     const [type] = await types.listByUserId("u1");
     expect(type).toMatchObject({ hue: 200, revision: 2, layout: [{ type: "facts", items: ["local"] }] });
     expect((await artifacts.findById(details.artifactId ?? ""))?.customType?.hue).toBe(200);
+  });
+
+  /** Os campos do exemplo com um deles (ou um de dentro das vias) mudado. */
+  const changed = (key: string, change: (field: Record<string, unknown>) => Record<string, unknown>) => {
+    const apply = (fields: Record<string, unknown>[]): Record<string, unknown>[] =>
+      fields.map((field) => (field.key === key ? change(field) : field.fields ? { ...field, fields: apply(field.fields as Record<string, unknown>[]) } : field));
+    return apply(example().fields);
+  };
+
+  it.each<[string, string, (field: Record<string, unknown>) => Record<string, unknown>]>([
+    ["trocar o tipo de um campo", "duracao", (field) => ({ ...field, type: "number" })],
+    ["trocar a unidade de um campo de uma lista", "altura", (field) => ({ ...field, unit: "ft" })],
+    ["tirar a unidade", "altura", ({ unit: _unit, ...field }) => field],
+  ])("%s que ja tem valor e recusado, dizendo para criar um campo novo", async (_case, key, change) => {
+    const { details } = await call("create_custom_type", example());
+    await expect(call("update_custom_type", { id: details.typeId, fields: changed(key, change) }, { callId: "call-2" })).rejects.toThrow(/Escalada no Cipó.*campo novo, com outra chave/);
+    expect((await types.listByUserId("u1"))[0]?.revision).toBe(1);
+  });
+
+  it("dar unidade a um campo que nao tinha, ou mudar um sem valor, continua valendo", async () => {
+    const { details } = await call("create_custom_type", example());
+    const fields = [...changed("esforco", (field) => ({ ...field, unit: "pts" })), { key: "parceiro", label: "Parceiro", type: "text" }];
+    await call("update_custom_type", { id: details.typeId, fields }, { callId: "call-2" });
+    await call("update_custom_type", { id: details.typeId, fields: fields.map((field) => (field.key === "parceiro" ? { ...field, type: "number" } : field)) }, { callId: "call-3" });
+    expect((await types.listByUserId("u1"))[0]?.revision).toBe(3);
   });
 
   it("tirar um campo que um registro usa e recusado, com o nome do registro", async () => {
