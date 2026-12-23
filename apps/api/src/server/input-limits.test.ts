@@ -15,7 +15,8 @@ import { createFastifyInstance } from "./route-registrar";
 const session = as("user-1");
 
 function appFor(operation: Partial<ApiRouteOperation> = {}): FastifyInstance {
-  const app = createFastifyInstance({ bodyLimit: 4 * 1024 * 1024 });
+  // O teto do corpo e o de verdade: o da operacao ou o padrao da API.
+  const app = createFastifyInstance();
   const route: ApiRoute = { authentication: "gateway-session", status: 200, method: "POST", path: "/api/things", ...operation, handler: () => ({ ok: true }) };
   registerApiRoutes(app, [route], { idempotencyStore: new InMemoryIdempotencyStore(), logger: { warn() {}, error() {} } });
   return app;
@@ -75,24 +76,29 @@ describe("o teto dos campos", () => {
     await app.close();
   });
 
-  const sessionBody = (turn: object) => ({ turns: [turn] });
+  const longFood = text(100_000);
+  const document = text(250_000);
   test.each([
     ["POST /api/tasks/daily-reading", { markdown: text(DAILY_READING_MARKDOWN_MAX) }],
     ["POST /api/tasks/daily-reading/whatsapp-summary", { markdown: text(DAILY_READING_MARKDOWN_MAX) }],
-    ["PUT /api/requests/local/:sessionId", sessionBody({ message: text(LOCAL_CHAT_LIMITS.messageChars), answer: text(LOCAL_CHAT_LIMITS.answerChars) })],
-    ["POST /api/agent/changes", { notes: [{ content: text(100_000) }], tasks: [{ description: text(100_000), foods: text(100_000) }] }],
-    ["POST /api/tasks", { description: text(100_000), artifacts: [{ data: { body: text(DAILY_READING_MARKDOWN_MAX) } }] }],
-    ["PATCH /api/tasks/:taskId", { description: text(100_000), artifacts: [{ data: { body: text(DAILY_READING_MARKDOWN_MAX) } }] }],
-    ["POST /api/artifacts", { data: { body: text(DAILY_READING_MARKDOWN_MAX) } }],
-    ["PATCH /api/artifacts/:artifactId", { data: { body: text(DAILY_READING_MARKDOWN_MAX) } }],
-    ["POST /api/recurrences", { template: { description: text(100_000) } }],
-    ["PATCH /api/recurrences/:recurrenceId", { template: { description: text(100_000) } }],
+    ["PUT /api/requests/local/:sessionId", { turns: [{ message: text(LOCAL_CHAT_LIMITS.messageChars), answer: text(LOCAL_CHAT_LIMITS.answerChars) }] }],
+    ["POST /api/agent/changes", { notes: [{ content: text(100_000) }], tasks: [{ description: text(100_000) }] }],
+    ["POST /api/agent/changes", { tasks: [{ foods: longFood }] }],
+    ["POST /api/tasks", { artifacts: [{ data: { body: document } }] }],
+    ["PATCH /api/tasks/:taskId", { artifacts: [{ data: { body: document } }] }],
+    ["POST /api/tasks", { description: text(100_000), artifacts: [{ data: { inputText: longFood } }] }],
+    ["POST /api/artifacts", { data: { body: document } }],
+    ["POST /api/artifacts", { data: { inputText: longFood } }],
+    ["PATCH /api/artifacts/:artifactId", { data: { body: document } }],
+    ["PATCH /api/artifacts/:artifactId", { data: { description: longFood } }],
+    ["POST /api/recurrences", { template: { description: text(100_000), artifacts: [{ data: { inputText: longFood } }] } }],
+    ["PATCH /api/recurrences/:recurrenceId", { template: { artifacts: [{ data: { body: document } }] } }],
     ["POST /api/transcription-worker/deliver", { result: { segments: Array.from({ length: 20_000 }, () => ({ text: "fala" })) } }],
     ["PUT /api/deploy-report/runs/:runId/steps/:stepId/log", { text: text(64 * 1024) }],
   ])("o maior uso de %s passa", async (key, body) => {
     const operation = DECLARED_API_OPERATIONS.find((entry) => `${entry.method} ${entry.path}` === key);
     expect(operation).toBeDefined();
-    const app = appFor({ inputLimits: operation?.inputLimits });
+    const app = appFor({ inputLimits: operation?.inputLimits, bodyLimit: operation?.bodyLimit });
 
     expect((await send(app, body)).status).toBe(200);
     await app.close();

@@ -9,7 +9,7 @@ export const updateTaskOperation = {
   path: "/api/tasks/:taskId",
   status: 204,
   authentication: "gateway-session",
-  inputLimits: { text: { description: LONG_TEXT_CHARS, body: DOCUMENT_CHARS } },
+  inputLimits: { text: { description: LONG_TEXT_CHARS, inputText: LONG_TEXT_CHARS, body: DOCUMENT_CHARS } },
   // A retomada de uma execucao do agente repete a chamada com a mesma revisao: a chave devolve o primeiro resultado (ADR 0053).
   idempotent: true,
 } as const satisfies ApiRouteOperation;

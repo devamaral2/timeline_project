@@ -189,7 +189,9 @@ longest ago, then the oldest job. The order inside a conversation (`concurrency_
   (`apps/api/src/http/input-limits.ts`); `name`, `title` and `tags` are narrower, and an operation that needs more declares
   `inputLimits`. A new long field must be declared there, or it is refused with `400`.
 - An error nobody mapped answers `500` with a generic text; the detail is only in the log.
-- Codemode (worker): a script's `timeout_ms` is capped at 5 minutes and at most 2 scripts run at a time in the process.
+- Codemode (worker): a script's `timeout_ms` is capped at 5 minutes and at most 2 scripts run at a time in the process. A
+  script waiting for the person to give the screen back hands its turn over and does not take it again, so then more than 2
+  may be alive (still bounded by the runs the worker runs at once).
 
 ## Free use: refused at creation, stopped by the step ceiling, given back on our failures
 

@@ -1,4 +1,3 @@
-import { DAILY_READING_MARKDOWN_MAX } from "@repo/contracts/schemas";
 import { BadRequestError } from "../common/http-errors";
 
 /**
@@ -23,8 +22,8 @@ const FIELD_LIMITS = { text: { name: 1_000, title: 1_000, tags: 200 }, list: { t
 
 /** O texto longo que o agente e a pessoa escrevem numa descricao ou numa nota (`BODY_MAX` das tools do agente). */
 export const LONG_TEXT_CHARS = 100_000;
-/** O markdown de um documento: o maior que o app grava por uma rota (a leitura diaria). */
-export const DOCUMENT_CHARS = DAILY_READING_MARKDOWN_MAX;
+/** O texto de um artefato escrito por uma rota comum: o que cabe no corpo dela (`DEFAULT_BODY_LIMIT_BYTES`). */
+export const DOCUMENT_CHARS = 250_000;
 
 function walk(value: unknown, field: string, depth: number, limits: InputLimits): void {
   if (typeof value === "string") {

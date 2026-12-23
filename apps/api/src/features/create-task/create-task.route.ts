@@ -9,7 +9,7 @@ export const createTaskOperation = {
   path: "/api/tasks",
   status: 201,
   authentication: "gateway-session",
-  inputLimits: { text: { description: LONG_TEXT_CHARS, body: DOCUMENT_CHARS } },
+  inputLimits: { text: { description: LONG_TEXT_CHARS, inputText: LONG_TEXT_CHARS, body: DOCUMENT_CHARS } },
   idempotent: true,
 } as const satisfies ApiRouteOperation;
 
