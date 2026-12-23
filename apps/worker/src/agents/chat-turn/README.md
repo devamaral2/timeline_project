@@ -142,7 +142,7 @@ cancelamento e da retomada. Ele roda por dois caminhos (`destinations/agent.ts`)
   `askedQuestion`.
 - **Conversa com o Gmail** (`meta.gmailEnabled`, `usesGmail` em `gmail.ts`): segue o caminho de antes dos papeis, com a capability
   de dominio e o Gmail do Composio dentro do worker, sem o MCP do app e **sem web** (ADR 0049): o que foi lido volta no historico,
-  entao a marca e da conversa e nao se desliga. O turno `/email` a grava antes do modelo. No modo modelo, o pi monta o mesmo Gmail e
+  entao a marca e da conversa e nao se desliga. O turno `/email` a grava antes de o agente rodar. No modo modelo, o pi monta o mesmo Gmail e
   o `claude_code` e recusado (`model/model-mode.ts`). Quem der web a um caminho novo da conversa pergunta antes a `usesGmail`.
 
 Ver `docs/runbook/worker.md` ("The general agent, with roles") e `docs/runbook/agent-box.md`.

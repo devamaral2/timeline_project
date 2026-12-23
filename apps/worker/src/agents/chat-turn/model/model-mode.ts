@@ -21,7 +21,7 @@ export async function runModelMode(ctx: TurnContext, choice: ModelChoice | undef
   if (choice?.provider === "claude_code" && hasEmailCommand(ctx.turn.text)) {
     throw new RunFailedError(EMAIL_NOT_IN_CLAUDE_CODE, false);
   }
-  // Depois da recusa acima, para ela nao marcar a conversa; antes do modelo, para o `/email` valer mesmo se o turno cair.
+  // Depois da recusa acima, para ela nao marcar a conversa; antes de o agente rodar, para o `/email` valer mesmo se o turno cair.
   const gmail = await usesGmail(ctx);
   if (!choice) {
     await ctx.model.resolve();

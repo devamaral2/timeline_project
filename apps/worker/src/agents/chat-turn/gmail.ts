@@ -37,8 +37,9 @@ export function personGmailPort(keys: RunKeys): GmailPort {
 
 /**
  * A conversa usa o Gmail? E o que decide o turno: nela nao ha web, busca nem sub-agente, porque o que foi lido volta no historico.
- * O `/email` do texto grava a marca aqui, na primeira pergunta do turno e antes do modelo: o que vier depois (o modelo caindo, o
- * worker morrendo) ja encontra a conversa marcada. A marca nao se desliga. Execucao sem conversa nunca usa o Gmail.
+ * O `/email` do texto grava a marca aqui, na primeira pergunta do destino, antes de o agente rodar e de qualquer e-mail ser lido: o
+ * que vier depois (o modelo caindo, o worker morrendo) ja encontra a conversa marcada. A marca nao se desliga. Execucao sem
+ * conversa nunca usa o Gmail.
  */
 export async function usesGmail(ctx: TurnContext): Promise<boolean> {
   const conversationId = ctx.run.conversationId;

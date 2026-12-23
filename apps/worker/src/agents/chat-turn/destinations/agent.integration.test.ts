@@ -110,15 +110,16 @@ test("a conversa que ja usou a web a perde quando liga o Gmail, e os turnos segu
   const conversation = await newConversation();
 
   const before = await seenIn(model, conversation, "pesquise o preco do dolar");
-  await seenIn(model, conversation, `${EMAIL}ha algum email novo?`);
+  const linking = await seenIn(model, conversation, `${EMAIL}ha algum email novo?`);
   const after = await seenIn(model, conversation, "e o que mais?");
 
   expect(before.tools).toEqual(expect.arrayContaining(["web_read", "run_sub_agent"]));
+  expect(linking.tools.filter((tool) => WEB_TOOLS.includes(tool))).toEqual([]);
   expect(after.tools).toContain("search_emails");
   expect(after.tools.filter((tool) => WEB_TOOLS.includes(tool))).toEqual([]);
 });
 
-test("o /email marca a conversa antes do modelo: o turno que cai logo depois nao devolve a web ao seguinte", async () => {
+test("o /email marca a conversa antes de o agente rodar: o turno que cai logo depois nao devolve a web ao seguinte", async () => {
   const model = await faux();
   const conversation = await newConversation();
   const failed = await turn(`${EMAIL}ha algum email novo?`, {}, conversation);
