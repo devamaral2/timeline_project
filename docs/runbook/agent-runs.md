@@ -177,7 +177,11 @@ A person has at most `MAX_OPEN_RUNS_PER_USER` (10, `packages/agents/src/open-run
 checked inside `enqueueInTransaction`, so every way of creating a run goes through it; past it the API answers `429` with
 `code: "open_run_limit"` and a text for the person. Runs the system opens by itself (`systemOwned: true`: a schedule firing and its
 retries, the transcription format follow-up, food generation, the first-visit toolkit guide) are neither counted nor refused.
-Runs without a job (reported runs) and runs `awaiting_user` hold no slot. A transcription waiting for the home computer does.
+Runs without a job (reported runs) and runs `awaiting_user` hold no slot.
+
+`transcription` runs wait for the home computer, which may be off, so they are counted apart:
+`MAX_PENDING_TRANSCRIPTIONS_PER_USER` (10), same `429` and `code`, with a text about videos waiting for transcription. Pending
+videos never block a chat, and open runs never block asking for a video.
 
 The queue picks one job at a time: the person with the fewest jobs running (of the kinds being claimed), then the one served
 longest ago, then the oldest job. The order inside a conversation (`concurrency_key`) is unchanged.
