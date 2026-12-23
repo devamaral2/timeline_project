@@ -1,0 +1,10 @@
+{
+  "router": "Roteador",
+  "conversation": "Conversa",
+  "choosing": "Escolhendo o agente...",
+  "options": "Escolha uma resposta",
+  "awaiting": "aguardando resposta",
+  "writeYourOwn": "Ou escreva do seu jeito",
+  "answered": "Essa pergunta já foi respondida.",
+  "questionGone": "Não achei essa pergunta nesta conversa. Escreva a resposta."
+}

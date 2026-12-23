@@ -13,11 +13,13 @@ import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.modelName
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
+import app.braid.mobile.domain.request.AnswerTo
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.RequestScheduledTask
 import app.braid.mobile.domain.request.TurnCacheSummary
+import app.braid.mobile.domain.request.TurnResponder
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.ui.taskedit.ScheduledActivation
@@ -30,6 +32,8 @@ sealed interface ChatMessage {
         override val id: String,
         val text: String,
         val failed: Boolean = false,
+        /** A mensagem é o toque numa opção da pergunta do Roteador (spec #509). */
+        val answerTo: AnswerTo? = null,
     ) : ChatMessage
 
     /** A resposta (ou um aviso do chat, como o do modo Hermes): markdown, sempre texto puro. */
@@ -37,8 +41,8 @@ sealed interface ChatMessage {
         override val id: String,
         val text: String,
         val entities: List<RequestEntity> = emptyList(),
-        /** A escolha que atendeu a resposta (modo modelo): a conversa a mostra no rodapé dela. */
-        val model: ModelSelection? = null,
+        /** Quem respondeu (modo modelo): a conversa a encabeça como "Conversa" e o diz no rodapé dela. */
+        val model: TurnResponder? = null,
         /** As tarefas agendadas que a resposta criou ou alterou. */
         val scheduledTasks: List<RequestScheduledTask> = emptyList(),
     ) : ChatMessage
@@ -212,6 +216,15 @@ data class ChatUiState(
     val refusedText: String? = null,
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
+
+    /** As perguntas do Roteador na conversa (spec #509), pelo id da caixa de processo de cada uma. */
+    val questions: Map<String, QuestionState> by lazy { questionsOf(this) }
+
+    /** Há uma pergunta do Roteador esperando: o campo convida a responder escrevendo. */
+    val asking: Boolean get() = questions.values.any { it.waiting }
+
+    /** A linha de status diz "Escolhendo o agente..." em vez do passo do pedido. */
+    val choosing: Boolean get() = !voice.listening && pending != null && choosingAgent(messages, pending.id)
 
     /**
      * O [run] só vale enquanto a mensagem dele é a última da pessoa na conversa da tela (o "+" e outra conversa o escondem), e
