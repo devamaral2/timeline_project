@@ -75,6 +75,7 @@ class TestBackend : AutoCloseable {
                 .setHeader("Content-Type", "application/json")
                 .setBody(Fixtures.text(name))
 
-        fun status(code: Int): MockResponse = MockResponse().setResponseCode(code).setBody("{}")
+        fun status(code: Int): MockResponse =
+            MockResponse().setResponseCode(code).apply { if (code != 204 && code != 205 && code != 304) setBody("{}") }
     }
 }
