@@ -2,6 +2,7 @@
 
 import type { AccessKeySummary, CreatedAccessKey } from "@repo/contracts/access-key";
 import { ApiError, authedFetch, sendWithSession } from "@/lib/api/authed-fetch";
+import { EMPTY_JSON } from "@/lib/session/session-change";
 
 /** As chaves de acesso da propria pessoa, pelo proxy do Next (`/api/session/access-keys`), que leva a sessao ao auth. */
 const PATH = "/api/session/access-keys";
@@ -33,4 +34,4 @@ export async function createAccessKey(input: { name: string; expiresAt?: string 
   return (await response.json()) as CreatedAccessKey;
 }
 
-export const revokeAccessKey = (id: string) => authedFetch<void>(`${PATH}?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+export const revokeAccessKey = (id: string) => authedFetch<void>(`${PATH}?id=${encodeURIComponent(id)}`, { method: "DELETE", ...EMPTY_JSON });

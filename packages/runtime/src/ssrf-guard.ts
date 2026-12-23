@@ -33,14 +33,16 @@ for (const [network, prefix] of [
 }
 // IPv6. Os enderecos IPv4 mapeados (`::ffff:a.b.c.d`) o `BlockList` confere pelas regras de IPv4.
 for (const [network, prefix] of [
-  ["::", 128],
-  ["::1", 128],
+  // `::`, `::1` e os antigos "compativeis com IPv4" (`::127.0.0.1`).
+  ["::", 96],
   ["64:ff9b::", 96],
+  ["64:ff9b:1::", 48],
   ["100::", 64],
   ["2001:db8::", 32],
   ["2002::", 16],
   ["fc00::", 7],
   ["fe80::", 10],
+  ["fec0::", 10],
   ["ff00::", 8],
 ] as const) {
   blocked.addSubnet(network, prefix, "ipv6");
@@ -59,6 +61,8 @@ export interface GuardedTarget {
   url: URL;
   /** O endereco validado: a conexao vai a ele, e nao a um novo `lookup` (que um DNS malicioso poderia mudar). */
   address: string;
+  /** Todos os que o nome resolveu, todos validados (o primeiro e `address`): quem conecta pode tentar o seguinte. */
+  addresses: readonly string[];
 }
 
 export interface UrlGuard {
@@ -67,7 +71,7 @@ export interface UrlGuard {
 }
 
 /**
- * A defesa contra SSRF das ferramentas que o modelo comanda: so http e https, sem credencial na URL, sem nomes que so
+ * A defesa contra SSRF das ferramentas que o modelo comanda (a leitura da web no worker e o proxy do navegador do box): so http e https, sem credencial na URL, sem nomes que so
  * existem dentro de uma rede (`localhost`, `*.cluster.local`, nome de servico sem ponto) e so enderecos publicos, para
  * o literal e para cada resposta do DNS. Quem segue um redirecionamento passa pelo guard de novo a cada salto.
  */
@@ -89,7 +93,7 @@ export function createUrlGuard(lookup: DnsLookup): UrlGuard {
       const host = url.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "").toLowerCase();
       if (isIP(host) !== 0) {
         if (!isPublicAddress(host)) throw new UnsafeUrlError(`The address ${host} is not a public address`);
-        return { url, address: host };
+        return { url, address: host, addresses: [host] };
       }
       if (!host.includes(".") || host === "localhost" || INTERNAL_SUFFIXES.some((suffix) => host.endsWith(suffix))) {
         throw new UnsafeUrlError(`The host ${host} is an internal name`);
@@ -98,7 +102,7 @@ export function createUrlGuard(lookup: DnsLookup): UrlGuard {
       if (addresses.length === 0) throw new UnsafeUrlError(`The host ${host} did not resolve`);
       const internal = addresses.find((address) => !isPublicAddress(address));
       if (internal !== undefined) throw new UnsafeUrlError(`The host ${host} resolves to a non-public address (${internal})`);
-      return { url, address: addresses[0] as string };
+      return { url, address: addresses[0] as string, addresses };
     },
   };
 }

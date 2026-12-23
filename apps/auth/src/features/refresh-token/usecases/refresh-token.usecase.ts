@@ -1,5 +1,4 @@
 import type { Clock } from "../../../common/clock";
-import { AuthenticationFailedError } from "../../../common/errors";
 import type { RequestContext } from "../../../common/request-context";
 import type { SecretGenerator } from "../../../common/secret-generator";
 import { SECURITY_POLICY } from "../../../config/security-policy";
@@ -8,6 +7,8 @@ import type { SignAccessToken } from "../../../auth-core/security/jwt";
 import type { ResolvedAccess } from "../../../domain/users/user";
 import type { Session } from "../../../domain/sessions/session";
 import type { SessionRepository } from "../../../auth-core/persistence/postgres-session.repository";
+import type { RateLimiter } from "../../login-with-password/services/rate-limit/rate-limiter";
+import { refuseToken } from "../../login-with-password/services/rate-limit/refuse-token";
 
 export interface RefreshedSession {
   accessToken: string;
@@ -29,6 +30,7 @@ export class RefreshTokenUseCase {
     private readonly sign: SignAccessToken,
     private readonly clock: Clock,
     private readonly secrets: SecretGenerator,
+    private readonly limiter: RateLimiter,
   ) {}
 
   async execute(input: { refreshToken: string; context: RequestContext }): Promise<RefreshedSession> {
@@ -51,7 +53,9 @@ export class RefreshTokenUseCase {
       this.sign,
     );
 
-    if (result.kind !== "rotated") throw new AuthenticationFailedError(result.kind);
+    if (result.kind !== "rotated") {
+      return refuseToken(this.limiter, { scope: "token_refresh", context: input.context, now, reason: result.kind });
+    }
 
     return {
       accessToken: result.accessToken,

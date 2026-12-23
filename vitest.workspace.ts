@@ -32,6 +32,8 @@ const packageAliases = {
   "@repo/runtime/machine-owner": resolve("./packages/runtime/src/machine-owner.ts"),
   "@repo/runtime/user-box": resolve("./packages/runtime/src/user-box.ts"),
   "@repo/runtime/screen-token": resolve("./packages/runtime/src/screen-token.ts"),
+  "@repo/runtime/ssrf-guard": resolve("./packages/runtime/src/ssrf-guard.ts"),
+  "@repo/runtime/filter-proxy": resolve("./packages/runtime/src/filter-proxy.ts"),
   "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
   // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
   "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),

@@ -21,6 +21,7 @@ import { Clock, SystemClock } from "./common/clock";
 import { ConsoleAuthLogger, type AuthLogger } from "./common/logger";
 import { CryptoSecretGenerator, type SecretGenerator } from "./common/secret-generator";
 import type { RuntimeEnv } from "./config/env";
+import { bindStoredSigningKeys } from "./bootstrap/signing-key-binding";
 import { ensureSigningKeyActive } from "./bootstrap/signing-key-startup";
 import { AuthenticateDeviceKeyUseCase } from "./features/device-keys/usecases/authenticate-device-key.usecase";
 import { SignBoxRequestUseCase } from "./features/user-box/sign-box-request.usecase";
@@ -32,6 +33,7 @@ import { createAuthInternalServer, type AuthInternalServer } from "./server/inte
 import { LoginWithPasswordUseCase } from "./features/login-with-password/usecases/login-with-password.usecase";
 import { LoginCredentialChecker } from "./features/login-with-password/services/login-credential-checker";
 import { PostgresRateLimiter } from "./features/login-with-password/services/rate-limit/postgres-rate-limiter";
+import { deriveRateLimitKey } from "./features/login-with-password/services/rate-limit/rate-limit-key";
 import { PostgresLoginRepository } from "./features/login-with-password/postgres-login.repository";
 import { RefreshTokenUseCase } from "./features/refresh-token/usecases/refresh-token.usecase";
 import { LogoutUseCase } from "./features/logout/usecases/logout.usecase";
@@ -136,7 +138,8 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
   const shareLinkRepository = new ShareLinkRepository(database);
 
   const loginRepository = new PostgresLoginRepository(database, env.issuer, env.audience);
-  const rateLimiter = new PostgresRateLimiter(database, env.keyEncryptionKey);
+  // Os contadores sao marcados com uma chave derivada: a que cifra as chaves de assinatura nao serve a mais nada (ADR 0083).
+  const rateLimiter = new PostgresRateLimiter(database, deriveRateLimitKey(env.keyEncryptionKey));
   const accessKeyRepository = new AccessKeyRepository(database);
 
   // O hash de comparação é calculado uma única vez por processo: toda tentativa
@@ -177,12 +180,13 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
         signingKeyService.signAccessToken,
         clock,
         secrets,
+        rateLimiter,
       ),
       logout: new LogoutUseCase(sessionRepository, clock),
       logoutAll: new LogoutAllUseCase(sessionRepository, clock),
       currentUser: new CurrentUserUseCase(authorizationService),
-      inspectInvite: new InspectInviteUseCase(inviteRepository, clock),
-      acceptInvite: new AcceptInviteUseCase(inviteRepository, preparePassword, clock),
+      inspectInvite: new InspectInviteUseCase(inviteRepository, clock, rateLimiter),
+      acceptInvite: new AcceptInviteUseCase(inviteRepository, preparePassword, clock, rateLimiter),
       createInvite: new CreateInviteUseCase(
         inviteRepository,
         clock,
@@ -190,7 +194,7 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
         env.webAppUrl,
       ),
       manageShareLink: new ManageShareLinkUseCase(authorizationService, shareLinkRepository, clock, secrets),
-      resolveShareLink: new ResolveShareLinkUseCase(shareLinkRepository),
+      resolveShareLink: new ResolveShareLinkUseCase(shareLinkRepository, rateLimiter, clock),
       manageAccessKeys: new ManageAccessKeysUseCase(authorizationService, accessKeyRepository, rateLimiter, clock, secrets),
       authenticateAccessKey: new AuthenticateAccessKeyUseCase(accessKeyRepository, rateLimiter, clock),
       issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds),
@@ -232,7 +236,7 @@ export interface RunningAuth {
 
 /**
  * A ordem do processo é parte do contrato operacional: composição, servidor
- * com as rotas registradas, garantia da chave de assinatura, listener de
+ * com as rotas registradas, recifragem e garantia da chave de assinatura, listener de
  * upgrade, listen. O shutdown desfaz na ordem inversa.
  */
 export async function startAuth(
@@ -272,6 +276,7 @@ export async function startAuth(
       },
     },
     logger,
+    ...(env.trustedProxies ? { trustedProxies: env.trustedProxies } : {}),
     routes: options.routes,
   });
   const screenProxy = new ScreenUpgradeProxy({
@@ -328,6 +333,9 @@ export async function startAuth(
   };
 
   try {
+    // Antes de qualquer assinatura e do listen (`bootstrap/signing-key-binding.ts`, que diz quando este passo sai).
+    await bindStoredSigningKeys(core.database, env.keyEncryptionKey);
+
     if (options.ensureSigningKey !== false) {
       await ensureSigningKeyActive(core.signingKeyService);
     }

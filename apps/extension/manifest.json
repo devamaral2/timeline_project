@@ -3,7 +3,8 @@
   "name": "Candeia: Leitura diária",
   "short_name": "Leitura diária",
   "description": "Guarda a página aberta, em markdown, na tarefa Leitura diária do dia.",
-  "version": "0.2.0",
+  "version": "0.3.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv2BZWyG1Mxril3at4OWXEOGKjDU7a7Wc7XqQUt06J86qmfCSaC9Qu6NM9hsX6DXBaYCKvXorcFVsZCfsIAvJevFXjVWjalYdMFj2hr9mvkzwpD/ymfAYsVkOkp+IkLJGNxhhzJB49iJGd1YkqcL5XUGWrODWjIWGYajItT2Mfq8pa6x7fNb/HX6rAWrJuJ8UUdQ9rUfx11nw5KWaPekUENR4Ruqz80lAeqIntHKs1YSRVXX0uHzJBGDqAxJSbDogd4pTyzqgFjYrS1FOEXCVwy1LgSm8zmNw3nI5YSbxaiCeYzE3dqylFOqPaJUjQ0P8Gq66+3QzHnG+Ncq8TDWNUwIDAQAB",
   "minimum_chrome_version": "116",
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "action": {

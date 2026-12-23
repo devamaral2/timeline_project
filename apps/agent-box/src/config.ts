@@ -77,6 +77,12 @@ export interface AgentBoxConfig {
   maxRuns: number;
   journalTtlMs: number;
   chromiumPath: string | undefined;
+  /**
+   * O sandbox do proprio Chromium, nos dois jeitos de abrir o navegador. Desligado so no box dentro de um conteiner: sem root, sem
+   * capabilities e com o seccomp padrao o Chromium nao cria o espaco de usuarios dele ("No usable sandbox!", provado por
+   * `scripts/smoke-image.mjs`), e o pod nao e afrouxado por isso.
+   */
+  browserSandbox: boolean;
   /** O box sobe com a tela do computador (ADR 0065). */
   screen: boolean;
   /** `AGENT_BOX_CONTROL_GRACE_MS`. */
@@ -170,6 +176,7 @@ export function readConfig(source: NodeJS.ProcessEnv = process.env, options: Rea
     maxRuns: env.AGENT_BOX_MAX_RUNS,
     journalTtlMs: env.AGENT_BOX_JOURNAL_TTL_MS,
     chromiumPath: env.AGENT_BOX_CHROMIUM_PATH,
+    browserSandbox: local || !containerExists(),
     screen: env.AGENT_BOX_SCREEN === "1" && !local && tools.enabled,
     controlGraceMs: env.AGENT_BOX_CONTROL_GRACE_MS,
     tools,

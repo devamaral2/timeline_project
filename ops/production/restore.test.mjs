@@ -3,7 +3,7 @@
 // bancos identicos ao do pacote, e a recusa de tocar num cluster ou num volume que ja tem dados.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
@@ -76,7 +76,11 @@ describe("restore-data.sh com kubectl de mentira", () => {
     };
   };
 
+  let umask;
+  after(() => process.umask(umask));
   before(() => {
+    // A mascara comum, que deixaria os bancos legiveis por outros: o modo tem de sair do proprio script.
+    umask = process.umask(0o022);
     root = mkdtempSync(join(tmpdir(), "restore-"));
     box = join(root, "opt/braid");
     write(join(box, "env.sh"), "export DOMAIN=x.test\n");
@@ -118,6 +122,7 @@ exit 0
     const result = restore({ keep: true });
     assert.equal(result.status, 0, result.stderr);
     for (const [file, claim] of Object.entries(BANKS)) assert.equal(read(volume(claim, file)), `conteudo de ${file}\n`);
+    for (const [file, claim] of Object.entries(BANKS)) assert.equal((statSync(volume(claim, file)).mode & 0o777).toString(8), "600", file);
     assert.deepEqual(readdirSync(volume("api-data")).sort(), ["agents.sqlite", "api.sqlite"]);
     assert.deepEqual(readdirSync(volume("auth-data")), ["auth.sqlite"]);
     assert.deepEqual(result.pods, []);
