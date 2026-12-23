@@ -22,6 +22,17 @@ const NOT_OFFERED: Record<string, string> = {
   "google-vertex": "pede o projeto e a regiao",
   "github-copilot": "login de assinatura",
   "openai-codex": "login de assinatura",
+  // Planos de assinatura com chave propria: os termos deles nao aceitam o servidor de um app (ADR 0072).
+  "kimi-coding": "plano de assinatura, so para uso interativo",
+  "qwen-token-plan": "plano de assinatura, sem servidor de app",
+  "qwen-token-plan-cn": "plano de assinatura, sem servidor de app",
+  "qwen-token-plan-individual": "plano de assinatura, sem servidor de app",
+  "qwen-token-plan-individual-cn": "plano de assinatura, sem servidor de app",
+  "xiaomi-token-plan-ams": "plano de assinatura, sem servidor de app",
+  "xiaomi-token-plan-cn": "plano de assinatura, sem servidor de app",
+  "xiaomi-token-plan-sgp": "plano de assinatura, sem servidor de app",
+  zai: "plano de assinatura, so nas ferramentas da lista deles",
+  "zai-coding-cn": "plano de assinatura, so nas ferramentas da lista deles",
 };
 
 /** As variantes `:batch` do OpenRouter nao conversam. */
@@ -63,7 +74,6 @@ export const CURATED_DEFAULT_MODELS: Readonly<Record<string, string>> = {
   xai: "grok-4.7",
   moonshotai: "kimi-k3",
   "moonshotai-cn": "kimi-k3",
-  zai: "glm-5.4",
   groq: "openai/gpt-oss-120b",
   huggingface: "openai/gpt-oss-120b",
   together: "moonshotai/Kimi-K3",

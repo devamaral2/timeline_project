@@ -4,9 +4,13 @@ import { CURATED_DEFAULT_MODELS, providerSnapshot } from "./offered-providers";
 /** Os provedores de uma chave so do pi instalado. Um provedor novo (ou que sai) numa troca de versao do pi passa por aqui. */
 const OFFERED = [
   "ant-ling", "anthropic", "baseten", "cerebras", "deepseek", "fireworks", "google", "groq", "huggingface",
-  "kimi-coding", "meta", "minimax", "minimax-cn", "mistral", "moonshotai", "moonshotai-cn", "nvidia", "openai",
-  "opencode", "opencode-go", "openrouter", "qwen-token-plan", "qwen-token-plan-cn", "qwen-token-plan-individual",
-  "qwen-token-plan-individual-cn", "radius", "together", "vercel-ai-gateway", "xai", "xiaomi",
+  "meta", "minimax", "minimax-cn", "mistral", "moonshotai", "moonshotai-cn", "nvidia", "openai",
+  "opencode", "opencode-go", "openrouter", "radius", "together", "vercel-ai-gateway", "xai", "xiaomi",
+];
+
+/** Planos de assinatura com chave propria cujos termos nao aceitam o servidor de um app (ADR 0072). */
+const SUBSCRIPTION_PLANS = [
+  "kimi-coding", "qwen-token-plan", "qwen-token-plan-cn", "qwen-token-plan-individual", "qwen-token-plan-individual-cn",
   "xiaomi-token-plan-ams", "xiaomi-token-plan-cn", "xiaomi-token-plan-sgp", "zai", "zai-coding-cn",
 ];
 
@@ -33,6 +37,16 @@ describe("providerSnapshot", () => {
     const snapshot = await providerSnapshot();
 
     expect(snapshot.map((provider) => provider.id).sort()).toEqual([...OFFERED].sort());
+  });
+
+  it("os planos de assinatura que nao aceitam o servidor de um app ficam fora, e o pi ainda os tem com esses ids", async () => {
+    const offered = (await providerSnapshot()).map((provider) => provider.id);
+    const installed = (await installedPi()).providers.map((provider) => provider.id);
+
+    for (const id of SUBSCRIPTION_PLANS) {
+      expect(installed, id).toContain(id);
+      expect(offered, id).not.toContain(id);
+    }
   });
 
   it("nenhum provedor do retrato pede mais de um dado ao pi instalado", async () => {
