@@ -4,9 +4,9 @@
 set -euo pipefail
 
 source /opt/braid/env.sh
+source "$(dirname "${BASH_SOURCE[0]}")/backup-lib.sh"
 umask 077
-PASSPHRASE_FILE=${BACKUP_PASSPHRASE_FILE:-/opt/braid/private/backup-passphrase}
-test -r "$PASSPHRASE_FILE" || { echo "Arquivo de passphrase do backup ausente" >&2; exit 1; }
+require_passphrase || exit 1
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 DEST="/opt/braid/backups/$STAMP"
 mkdir -p "$DEST"
@@ -14,12 +14,6 @@ if [[ ${BACKUP_REASON:-} == deploy ]]; then
   : > "$DEST/.deploy"
 fi
 
-# Autenticacao do pacote (encrypt-then-MAC): o HMAC-SHA256 e calculado sobre o pacote cifrado, com a passphrase como chave,
-# e conferido ANTES de qualquer decrypt. O .sha256 continua sendo so o resumo de transporte.
-backup_hmac() {
-  openssl dgst -sha256 -mac HMAC -macopt key:file:"$PASSPHRASE_FILE" "$1" | awk '{print $NF}'
-}
-hmac_of_file() { awk 'NF {print $NF}' "$1"; }
 release_image() {
   local sha
   [[ -f /opt/braid/release.env ]] || return 1
@@ -224,7 +218,7 @@ openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
   -pass "file:$PASSPHRASE_FILE" \
   -in "$DEST/bundle.tar.gz" -out "$DEST/bundle.tar.gz.enc"
 sha256sum "$DEST/bundle.tar.gz.enc" > "$DEST/bundle.tar.gz.enc.sha256"
-backup_hmac "$DEST/bundle.tar.gz.enc" > "$DEST/bundle.tar.gz.enc.hmac"
+sign_package "$DEST/bundle.tar.gz.enc" "$DEST/bundle.tar.gz.enc.hmac"
 # Ja cifrado e autenticado: as copias em claro saem agora, antes da conferencia e da limpeza das pastas antigas. O `trap` cobre
 # a saida por falha.
 remove_plaintext
@@ -233,11 +227,8 @@ remove_plaintext
 # tar, a integridade e a contagem de linhas de cada banco. A conferencia usa a imagem da API da release (o `node:sqlite`).
 verify_own_package() {
   local dir=$1 rel work image
-  local expected actual
   [[ -f "$dir/bundle.tar.gz.enc.hmac" ]] || { echo "Pacote sem HMAC" >&2; return 1; }
-  actual=$(backup_hmac "$dir/bundle.tar.gz.enc")
-  expected=$(hmac_of_file "$dir/bundle.tar.gz.enc.hmac")
-  [[ -n "$expected" && "$actual" == "$expected" ]] || { echo "O pacote nao passou na autenticacao (HMAC) antes de decifrar" >&2; return 1; }
+  verify_signature "$dir/bundle.tar.gz.enc" "$dir/bundle.tar.gz.enc.hmac" || { echo "O pacote nao passou na autenticacao (HMAC) antes de decifrar" >&2; return 1; }
   sha256sum -c --status "$dir/bundle.tar.gz.enc.sha256" || { echo "O pacote nao confere com o .sha256" >&2; return 1; }
   image=$(release_image) || { echo "Sem release.env: nao ha imagem para conferir os bancos do backup" >&2; return 1; }
   work=$(mktemp -d)
@@ -292,7 +283,7 @@ clean_old_backup() {
   [[ -f "$dir/bundle.tar.gz.enc" && -f "$dir/bundle.tar.gz.enc.sha256" ]] || return 1
   sha256sum -c --status "$dir/bundle.tar.gz.enc.sha256" || return 1
   if [[ -f "$dir/bundle.tar.gz.enc.hmac" ]]; then
-    [[ "$(backup_hmac "$dir/bundle.tar.gz.enc")" == "$(hmac_of_file "$dir/bundle.tar.gz.enc.hmac")" ]] || return 1
+    verify_signature "$dir/bundle.tar.gz.enc" "$dir/bundle.tar.gz.enc.hmac" || return 1
   fi
   listing=$(openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$PASSPHRASE_FILE" \
     -in "$dir/bundle.tar.gz.enc" 2>/dev/null | tar -tzf - 2>/dev/null) || return 1

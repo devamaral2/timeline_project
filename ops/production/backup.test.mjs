@@ -3,6 +3,7 @@
 // ar e quando nao ha container onde entrar (migration que falha na subida). O tar e o openssl sao os de verdade.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHmac, pbkdf2Sync } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
@@ -141,7 +142,7 @@ describe("backup.sh com kubectl de mentira", () => {
     write(join(box, "release.env"), `export SHA=${"a".repeat(40)}\n`);
     write(join(box, "k3s-version.txt"), "v\n");
     write(join(box, "monitoring-version.txt"), "v\n");
-    write(join(root, "backup.sh"), readFileSync(join(HERE, "backup.sh"), "utf8").replaceAll("/opt/braid", box));
+    for (const script of ["backup.sh", "backup-lib.sh"]) write(join(root, script), readFileSync(join(HERE, script), "utf8").replaceAll("/opt/braid", box));
     write(
       join(root, "bin/kubectl"),
       `#!/bin/bash
@@ -349,12 +350,20 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
     }
   });
 
+  /** Assina um pacote montado pelo teste, com o `node:crypto`. */
+  const sign = (dir, passphrase = "segredo-de-teste") => {
+    const salt = "0011223344556677";
+    const key = pbkdf2Sync(passphrase, Buffer.from(salt, "hex"), 200_000, 32, "sha512");
+    const mac = createHmac("sha256", key).update(readFileSync(join(dir, "bundle.tar.gz.enc"))).digest("hex");
+    writeFileSync(join(dir, "bundle.tar.gz.enc.hmac"), `braid-hmac-v1 ${salt} ${mac}\n`);
+  };
+
   /** O ensaio de restauracao (docs/runbook/restaurar-backup.md) sobre a pasta de um backup. */
-  const rehearse = (dir, { passphrase = "private/backup-passphrase" } = {}) => {
+  const rehearse = (dir, { passphrase = "private/backup-passphrase", options = [] } = {}) => {
     const temporary = mkdtempSync(join(root, "tmp-"));
     rmSync(join(root, "images.log"), { force: true });
-    write(join(root, "restore-check.sh"), readFileSync(join(HERE, "restore-check.sh"), "utf8").replaceAll("/opt/braid", box));
-    const run = spawnSync("bash", [join(root, "restore-check.sh"), dir], {
+    for (const script of ["restore-check.sh", "backup-lib.sh"]) write(join(root, script), readFileSync(join(HERE, script), "utf8").replaceAll("/opt/braid", box));
+    const run = spawnSync("bash", [join(root, "restore-check.sh"), ...options, dir], {
       encoding: "utf8",
       env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}`, STUB_ROOT: root, TMPDIR: temporary, BACKUP_PASSPHRASE_FILE: join(box, passphrase) },
     });
@@ -410,7 +419,7 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
     const dir = mkdtempSync(join(root, "velho-"));
     execFileSync("bash", ["-c", 'tar -C "$1" -czf - . | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass "file:$0" -out "$2/bundle.tar.gz.enc" && cd "$2" && sha256sum bundle.tar.gz.enc > bundle.tar.gz.enc.sha256',
       join(box, "private/backup-passphrase"), open, dir]);
-    const result = rehearse(dir);
+    const result = rehearse(dir, { options: ["--copia-sem-assinatura"] });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stderr, /pacote antigo, com credenciais/);
   });
@@ -435,6 +444,7 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
       const dir = mkdtempSync(join(root, "alterado-"));
       execFileSync("bash", ["-c", 'tar -C "$1" -czf - . | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass "file:$0" -out "$2/bundle.tar.gz.enc" && cd "$2" && sha256sum bundle.tar.gz.enc > bundle.tar.gz.enc.sha256',
         join(box, "private/backup-passphrase"), open, dir]);
+      sign(dir);
       const result = rehearse(dir);
       assert.equal(result.status, 1, kind);
       assert.match(result.stderr, message);
@@ -652,6 +662,57 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
     assert.equal(existsSync(join(destination(), ".deploy")), true);
     assert.equal(backup().status, 0);
     assert.equal(existsSync(join(destination(), ".deploy")), false);
+  });
+
+  /** A assinatura esperada de um pacote, calculada pelo `node:crypto`, que nao tem nada em comum com o roteiro. */
+  const expectedSignature = (dir, passphrase) => {
+    const [format, salt] = readFileSync(join(dir, "bundle.tar.gz.enc.hmac"), "utf8").trim().split(" ");
+    const key = pbkdf2Sync(passphrase, Buffer.from(salt, "hex"), 200_000, 32, "sha512");
+    return `${format} ${salt} ${createHmac("sha256", key).update(readFileSync(join(dir, "bundle.tar.gz.enc"))).digest("hex")}`;
+  };
+
+  test("a assinatura sai do conteudo do arquivo da passphrase: outra passphrase, outra assinatura", () => {
+    rmSync(join(box, "backups"), { recursive: true, force: true });
+    assert.equal(backup({ real: true }).status, 0);
+    const signature = readFileSync(join(destination(), "bundle.tar.gz.enc.hmac"), "utf8").trim();
+    assert.equal(signature, expectedSignature(destination(), "segredo-de-teste"));
+    assert.notEqual(signature, expectedSignature(destination(), "outra-passphrase"));
+    // A quebra de linha que o editor poe no fim do arquivo nao muda a chave, como no `-pass file:` da cifra.
+    write(join(box, "private/sem-quebra"), "segredo-de-teste");
+    assert.equal(rehearse(destination(), { passphrase: "private/sem-quebra" }).status, 0);
+  });
+
+  test("pacote adulterado e reassinado sem a passphrase e recusado antes de decifrar", () => {
+    rmSync(join(box, "backups"), { recursive: true, force: true });
+    assert.equal(backup({ real: true }).status, 0);
+    const file = join(destination(), "bundle.tar.gz.enc");
+    const bytes = readFileSync(file);
+    bytes[bytes.length - 1] ^= 1;
+    writeFileSync(file, bytes);
+    writeFileSync(`${file}.sha256`, execFileSync("sha256sum", [file]));
+    // Quem controla a pasta, mas nao tem a passphrase, assina com o que tem: o caminho do arquivo dela, ou um palpite.
+    const salt = readFileSync(`${file}.hmac`, "utf8").split(" ")[1];
+    for (const guess of [join(box, "private/backup-passphrase"), "palpite"]) {
+      const key = pbkdf2Sync(guess, Buffer.from(salt, "hex"), 200_000, 32, "sha512");
+      writeFileSync(`${file}.hmac`, `braid-hmac-v1 ${salt} ${createHmac("sha256", key).update(bytes).digest("hex")}\n`);
+      const result = rehearse(destination());
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /autenticacao \(HMAC\) antes de decifrar/);
+      assert.deepEqual(result.left, []);
+    }
+  });
+
+  test("sem assinatura o pacote e recusado; a opcao para copias antigas e explicita", () => {
+    rmSync(join(box, "backups"), { recursive: true, force: true });
+    assert.equal(backup({ real: true }).status, 0);
+    rmSync(join(destination(), "bundle.tar.gz.enc.hmac"));
+    const refused = rehearse(destination());
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /sem assinatura/);
+    assert.deepEqual(refused.left, []);
+    const allowed = rehearse(destination(), { options: ["--copia-sem-assinatura"] });
+    assert.equal(allowed.status, 0, allowed.stderr);
+    assert.match(allowed.stderr, /AVISO: .*sem assinatura/);
   });
 
 });
