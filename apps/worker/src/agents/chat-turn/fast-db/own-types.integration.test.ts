@@ -1,6 +1,6 @@
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel } from "@repo/agents/testing";
-import type { SchemaCompletion } from "@repo/routing";
+import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { createFreeSchemaModel } from "../../free-model/free-model";
 import { enqueueRoleTurn, roleTurnOptions } from "../../general-agent/testing";
@@ -78,9 +78,9 @@ async function silentAgent() {
   return model;
 }
 
-async function writeTurn(text: string, model: Awaited<ReturnType<typeof createFauxModel>>, id?: string) {
+async function writeTurn(text: string, model: Awaited<ReturnType<typeof createFauxModel>>, id?: string, freeModel?: ChoiceCompletion) {
   const runId = id ?? (await enqueueRoleTurn(host.store, { userId: USER, text }));
-  return host.runTurn(runId, { ...roleTurnOptions(model), destinations: [writeDestination], resolveDestination: () => "write", freeSchema });
+  return host.runTurn(runId, { ...roleTurnOptions(model, freeModel ? { freeModel } : {}), destinations: [writeDestination], resolveDestination: () => "write", freeSchema });
 }
 
 /** O que existe no app: os registros dos tipos, as tarefas e as notas. */
@@ -138,6 +138,41 @@ describe("registrar num tipo da pessoa", () => {
 
     expect(run.result).toEqual({ text: "Guardei." });
     expect(await saved()).toEqual(ONE_RECORD);
+  });
+});
+
+describe("a conferencia nao responde", () => {
+  const silent = (async () => ({ answer: null, reason: "unavailable" })) as unknown as ChoiceCompletion;
+
+  /** O agente de escrita que, sem os tipos na mao, anotaria o registro como texto. */
+  async function noteAgent() {
+    const model = await createFauxModel();
+    model.faux.setResponses([
+      model.ai.fauxAssistantMessage([model.ai.fauxToolCall("apply_changes", { notes: [{ name: "Conta de dezembro", content: SENTENCE }] } as never, { id: "c1" })], { stopReason: "toolUse" }),
+      model.ai.fauxAssistantMessage("Anotei."),
+    ] as never);
+    return model;
+  }
+
+  test("o registro num tipo da pessoa nao vira nota nem tarefa: a resposta diz que os tipos nao puderam ser lidos", async () => {
+    await seedType();
+    const model = await noteAgent();
+
+    const run = await writeTurn(SENTENCE, model, undefined, silent);
+
+    expect(run.status).toBe("succeeded");
+    expect((run.result as { text: string }).text).toBe("Não consegui ler os seus tipos agora, então não gravei nada. Tente de novo em instantes.");
+    expect(await saved()).toEqual({ records: ["Conta de novembro"], tasks: [], notes: [] });
+    expect(model.faux.state.callCount).toBe(0);
+  });
+
+  test("o pedido que nao e registro continua sendo escrito", async () => {
+    await seedType();
+
+    const run = await writeTurn("anota: ideia de app", await noteAgent(), undefined, silent);
+
+    expect(run.result).toEqual({ text: "Anotei." });
+    expect((await saved()).notes).toEqual(["Conta de dezembro"]);
   });
 });
 

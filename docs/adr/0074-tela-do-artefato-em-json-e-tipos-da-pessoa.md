@@ -49,7 +49,8 @@ do chat (ADR 0073) tinha um terceiro desenho, que não era o dos artefatos.
    para o visitante.
 9. **O que a pessoa guardou passa pela Conferência de conteúdo**, como o resto do que o app devolve ao modelo (origem `app`):
    os nomes, os campos, os layouts e os valores que `list_custom_types` lê, no agente e na escrita, e a recusa de quem grava,
-   que repete nomes guardados. Ordens escondidas param o turno; sem resposta do modelo de conferência, o conteúdo fica retido.
+   que repete nomes guardados. Ordens escondidas param o turno; sem resposta do modelo de conferência, o conteúdo fica retido. Na escrita, um pedido que
+   pode ser um registro para aí: a resposta diz que não deu para ler os tipos, e nada vira nota nem tarefa no lugar.
    O recibo de criar, alterar e registrar não é conferido: é o que prova que a gravação aconteceu. Repetir a execução não grava
    um segundo tipo nem um segundo registro (a chave é a da execução e da chamada de ferramenta).
 

@@ -116,6 +116,8 @@ tempo. Fora da agenda basta um numero que nao seja horario, o objeto na conversa
 nome de um tipo, pelo radical ("escalei" cita "Escalada"). Num pedido de agenda o numero e o nome sao os do compromisso ("marca
 escalada sabado as 9h" continua virando tarefa): so varios dados que cabem nos campos de um mesmo tipo, ou o nome inteiro com
 uma medida dele, o tiram dali. Sem tipos proprios nada muda, e os nomes dos tipos nao entram em prompt nenhum do caminho rapido.
+Se a conferencia nao respondeu e os tipos ficaram retidos, a escrita nao grava nada num pedido desses: responde que nao
+conseguiu ler os tipos agora.
 
 **Caminho rapido do banco (`fast-db/fast-query.ts`, `fast-db/fast-write.ts`).** Os destinos `query` e `write` pedem antes ao
 modelo barato na nuvem (porta `SchemaCompletion`, `ctx.freeSchema`, o mesmo modelo e a mesma chave da roteadora: os do app

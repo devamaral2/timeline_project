@@ -5,6 +5,7 @@ import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
 import type { Destination, TurnContext } from "../destination";
 import { fastWrite } from "../fast-db/fast-write";
+import { mayBeOwnRecord } from "../fast-db/own-types";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
 import { APPLY_CHANGES_TOOL, appliedCalls, createWriteCapability, SAVING_TOOLS, WRITE_CAPABILITY } from "../write/write-capability";
@@ -16,6 +17,9 @@ const WRITE_STEP = { id: "entity", agent: "entity", label: "Criando e atualizand
 
 /** Chamadas ao modelo no maximo: uma busca ou duas, a escrita, uma correcao e a resposta. */
 const MAX_TURNS = 8;
+
+/** A resposta quando o pedido pode ser um registro e os tipos da pessoa ficaram retidos sem conferencia. */
+const TYPES_UNREAD = "Não consegui ler os seus tipos agora, então não gravei nada. Tente de novo em instantes.";
 
 async function run(ctx: TurnContext) {
   const { choice } = ctx.model;
@@ -31,6 +35,10 @@ async function run(ctx: TurnContext) {
   const isEmpty = [loaded.types, loaded.projects, loaded.tasks, loaded.artifacts, loaded.series].every((list) => list.length === 0);
   const withheld = isEmpty ? undefined : await ctx.screenContent(JSON.stringify(loaded), { source: "app", tool: "write-context" });
   const context: WriteContext = withheld === undefined ? loaded : { types: [], projects: [], tasks: [], artifacts: [], series: [] };
+  // Sem os tipos, um registro viraria nota ou tarefa: o pedido que pode ser um para aqui. Com a transcricao ja comecada (uma
+  // retomada) o laco segue, porque a gravacao pode ter acontecido na tentativa anterior.
+  const started = (await ctx.store.log.transcript(ctx.run.id)).length > 0;
+  if (withheld !== undefined && !started && mayBeOwnRecord(promptOf(ctx.turn.text), loaded.types)) return { text: TYPES_UNREAD };
   const history = await ctx.history();
   // Marca os artefatos com o modelo que de fato escreve (nao com a escolha crua da conversa, que pode ser `claude_code`).
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;
