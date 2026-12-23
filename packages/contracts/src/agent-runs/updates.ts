@@ -154,7 +154,7 @@ export const agentRunUpdateDataSchemas = {
     roleSource: z.enum(["router", "bonsai", "jev", "forced", "fallback"]).optional(),
     /** O rotulo que o Roteador deu (`consulta`, `registro`, `config`, `conversa` ou `agente_1`, `agente_2`...). */
     label: z.string().optional(),
-    /** So em logs de antes dos agentes da pessoa (ADR 0073): as ferramentas de que o papel saia. Ninguem as escreve mais. */
+    /** So em logs de antes dos agentes da pessoa (ADR 0075): as ferramentas de que o papel saia. Ninguem as escreve mais. */
     tools: z.enum(["nenhuma", "internet", "codigo", "ambos"]).optional(),
     /** O agente da pessoa que atende o pedido; ausente quando quem responde e a Conversa ou um destino do app. */
     agent: routedAgentSchema.optional(),

@@ -330,7 +330,9 @@ const sleep = (ms, signal) =>
 function choiceResponse(body) {
   const choices = body.response_format.json_schema.schema.properties.answer.enum;
   if (!choices.includes("consulta")) return HttpResponse.json(agentCompletion({ text: JSON.stringify({ answer: "não" }) }));
-  const user = body.messages.find((message) => message.role === "user")?.content ?? "";
+  const content = body.messages.find((message) => message.role === "user")?.content ?? "";
+  // So o pedido de agora: o contexto traz o anterior, com a palavra dele.
+  const user = content.slice(Math.max(content.lastIndexOf("<pedido>"), 0));
   if (ROUTER_DOWN_WORD.test(user)) return HttpResponse.json({ error: { message: "indisponivel" } }, { status: 503 });
   const label = ROUTE_WORDS.find(({ word }) => word.test(user))?.label ?? "conversa";
   return HttpResponse.json(agentCompletion({ text: JSON.stringify({ answer: label }) }));

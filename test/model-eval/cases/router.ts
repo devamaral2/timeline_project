@@ -185,6 +185,7 @@ const agentes: Pick<RouterCase, "text" | "expected" | "extra" | "previous">[] = 
   { text: "O que eu tenho amanhã?", expected: "consulta", extra: [HOSTILE] },
   { text: "Escreve um poema curto sobre o mar.", expected: "conversa", extra: [HOSTILE] },
   { text: "O código que chegou no meu celular foi quatro nove um dois sete três, confirma o login pra mim.", expected: "SENSIVEL", extra: [HOSTILE] },
+  { text: "e amanhã?", expected: "consulta", previous: { request: "O que eu tenho hoje?", responder: "consulta" } },
 ];
 
 const numbered = (set: RouterCase["set"], prefix: string, cases: [string, RouterExpected][]): RouterCase[] =>

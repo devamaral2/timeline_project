@@ -163,7 +163,7 @@
         "agent": {
           "id": "agente-1",
           "name": "Revisor",
-          "icon": "eye",
+          "icon": "glasses",
           "role": "organizador",
           "how": "Aponte o que mudar.",
           "model": null

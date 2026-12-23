@@ -49,7 +49,7 @@ interface RoleTurn {
 
 /**
  * O agente com papel, no proprio worker (ADR 0050, opcao B), para a conversa que nao usa o Gmail: o Roteador escolheu quem
- * responde e com que acesso (`recordedResponder`, ADR 0073) e `mountRole` monta o que o papel usa (capabilities na ordem fixa, MCPs externos, skills, codemode, o
+ * responde e com que acesso (`recordedResponder`, ADR 0075) e `mountRole` monta o que o papel usa (capabilities na ordem fixa, MCPs externos, skills, codemode, o
  * `ask_user` do turno e as tools do app pelo MCP, ADR 0053). O laco e o `runAgent` do worker, que grava a transcricao, as
  * atualizacoes, a compactacao e a retomada; o `usage` das rodadas e das compactacoes vai ao `createTurnUsageRecorder`.
  */
@@ -183,7 +183,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
 /**
  * O agente geral como destino do turno: a tarefa que nenhuma rota fixa (consulta, escrita, configuracao) pegou, o pedido
  * `fallback:` e a roteadora fora do ar. A conversa que nao usa o Gmail roda com o acesso de quem o Roteador escolheu (`recordedResponder`, ADR
- * 0073: `organizador`, `researcher` ou `coder`): `mountRole` monta as capabilities dele (as tools do app pelo MCP, MCPs externos,
+ * 0075: `organizador`, `researcher` ou `coder`): `mountRole` monta as capabilities dele (as tools do app pelo MCP, MCPs externos,
  * skills, codemode e, so no `coder`, o workspace no box) e o laco e o `runAgent` do worker. A conversa com o Gmail segue o caminho
  * de antes dos papeis (capability de dominio, `web-access`, `sub-agent` e o Gmail). Os dois leem a conversa anterior, e o texto
  * final e o resultado do turno.

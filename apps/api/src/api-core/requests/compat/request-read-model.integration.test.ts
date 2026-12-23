@@ -888,6 +888,24 @@ describe("quem respondeu cada turno", () => {
     expect(routing(nutrition)?.fields).toContainEqual({ label: "Agente", value: "Nutrição" });
     expect(routing(plain)).toMatchObject({ summary: "Agente: Conversa" });
   });
+
+  test("o log de antes dos agentes da pessoa abre como antes: o resumo diz o destino, sem creditar a Conversa", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Antiga", projectId: WORK.id });
+    const run = await startTurn(conversation.id, "msg-1", { text: "Corrija o bug", route: "steps" }, "RUN1");
+    await work(run.id, "chat-turn", [decision({ role: "coder", tools: "codigo" }), text("Feito.")], { status: "succeeded", result: { text: "Feito." } });
+    const second = await startTurn(conversation.id, "msg-2", { text: "E o outro", route: "steps" }, "RUN2");
+    await work(second.id, "chat-turn", [decision({ source: "jev", roleSource: "jev" }), text("Feito.")], { status: "succeeded", result: { text: "Feito." } });
+
+    const lookup = await model.get(USER, conversation.id);
+
+    if (!lookup.found) throw new Error("conversa sumiu");
+    for (const turn of contract(lookup.request).turns ?? []) {
+      const routing = turn.trace?.entries.find((entry) => entry.kind === "routing");
+      expect(routing?.summary).toMatch(/^Destino: /);
+      expect(routing?.fields?.map((field) => field.label)).not.toContain("Agente");
+      expect(turn).not.toHaveProperty("agent");
+    }
+  });
 });
 
 describe("conversa pelo modo modelo", () => {

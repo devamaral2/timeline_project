@@ -198,6 +198,18 @@ test("o Roteador recebe o pedido anterior da conversa e quem o respondeu, como c
   expect(fourth.user).toContain('{"pedido_anterior":"escreva um poema","respondido_por":"Conversa"}');
 });
 
+test.each(["consulta", "registro", "config"])("depois de um turno de %s, o contexto diz que foi ele quem respondeu, nao a Conversa", async (label) => {
+  const { conversation } = await host.store.conversations.create({ userId: "u1", title: "Agenda" });
+  const enqueue = async (text: string) => (await host.store.enqueueTurn(conversation.id, { userId: "u1", turnId: `t-${text}`, payload: { text, route: "steps" } })).run.id;
+  // A configuracao so vai ao destino dela com um modelo disponivel.
+  await host.runTurn(await enqueue("o que eu tenho hoje?"), options(answers(label), withModel));
+  const { spy, request } = asked(label);
+
+  await host.runTurn(await enqueue("e amanha?"), options(spy));
+
+  expect(request().user).toContain(`"respondido_por":"${label}"`);
+});
+
 test("o pedido anterior recusado por dado sensivel nao volta como contexto", async () => {
   const { conversation } = await host.store.conversations.create({ userId: "u1", title: "Segredo" });
   const enqueue = async (text: string) => (await host.store.enqueueTurn(conversation.id, { userId: "u1", turnId: `t-${text}`, payload: { text, route: "steps" } })).run.id;

@@ -8,6 +8,8 @@ import {
   forcedDecision,
   portraitOf,
   type PreviousExchange,
+  ROUTER_LABEL_NAMES,
+  ROUTER_LABELS,
   type RoutingAgent,
   type RoutingDecision,
   SensitiveDataError,
@@ -22,7 +24,7 @@ import { usesGmail } from "./gmail";
 import { readRoutingAgents } from "./routing-agents";
 import { ensureChatTitle } from "./title/chat-title";
 
-/** O nome de quem responde sem agente da pessoa. */
+/** O nome de quem responde no agente geral sem agente da pessoa. */
 const CONVERSATION_NAME = "Conversa";
 /** Quantas execucoes da conversa se olham para achar o pedido anterior (os `/compact` no meio nao contam). */
 const PREVIOUS_LOOKBACK = 10;
@@ -53,6 +55,15 @@ async function modelModeAvailable(ctx: TurnContext): Promise<boolean> {
   }
 }
 
+/** O rotulo do destino do app que atendeu o turno (consulta, registro ou config); no agente geral, a Conversa. */
+function destinationResponder(destination: RecordedDecision["destination"] | undefined): string {
+  const label = ROUTER_LABEL_NAMES.find((name) => {
+    const to = ROUTER_LABELS[name];
+    return "destination" in to && to.destination !== "agent" && to.destination === destination;
+  });
+  return label ?? CONVERSATION_NAME;
+}
+
 /**
  * O pedido anterior da conversa e o nome de quem o respondeu, para "continua" ficar com o mesmo agente. O recusado por
  * dado sensivel nao volta a um modelo: o que so o rotulo pega passaria pelo sanitizador.
@@ -65,9 +76,10 @@ async function previousExchange(ctx: TurnContext, agents: readonly RoutingAgent[
     const text = (earlier.payload as { text?: unknown } | null)?.text;
     if (earlier.id >= run.id || typeof text !== "string" || parseCompactCommand(text)) continue;
     if (earlier.error?.startsWith(SENSITIVE_DATA_ERROR)) return undefined;
-    const agent = (await recordedDecision(ctx, earlier.id))?.agent;
+    const decision = await recordedDecision(ctx, earlier.id);
+    const agent = decision?.agent;
     // O nome de hoje, pelo id, para casar com a lista; o do agente que sumiu e o da epoca.
-    const responder = agent ? (agents.find((current) => current.id === agent.id)?.name ?? cleanForModel(agent.name)) : CONVERSATION_NAME;
+    const responder = agent ? (agents.find((current) => current.id === agent.id)?.name ?? cleanForModel(agent.name)) : destinationResponder(decision?.destination);
     return { request: cleanForModel(promptOf(text)), responder };
   }
   return undefined;
