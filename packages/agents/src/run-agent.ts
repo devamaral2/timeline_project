@@ -17,7 +17,8 @@ import {
 } from "./transcript";
 
 
-export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" | "beforeToolCall" | "maxTurns" | "transformContext"> {
+export interface RunAgentOptions
+  extends Omit<AssembleAgentOptions, "messages" | "beforeToolCall" | "maxTurns" | "transformContext" | "onOutsideRead"> {
   store: AgentsStore;
   runId: string;
   /** O job que roda a execucao: toda escrita confere que o worker ainda e o dono dele. */
@@ -82,6 +83,8 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
 
   const outcome = await runLoop({
     ...options,
+    // A classe e da execucao e mora no `agents.db`: sobrevive a queda, e a retomada a le de la (ADR 0082).
+    onOutsideRead: () => store.runs.markOutsideRead(runId),
     messages: stored,
     maxTurns: options.maxTurns ?? DEFAULT_MAX_TURNS,
     compactionSeed: lastCompaction
