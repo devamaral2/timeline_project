@@ -153,7 +153,7 @@ class AgentFormFixturesTest {
     }
 
     @Test
-    fun `access levels, icons, notes, refusals and limits are the ones of the web`() {
+    fun `access levels, icons, explanations, refusals and limits are the ones of the web`() {
         assertEquals(
             cases("accessOptions").map { Triple(it.text("access"), it.text("label"), it.text("hint")) },
             AgentAccess.entries.map { Triple(it.code, it.label, it.hint) },
@@ -162,9 +162,9 @@ class AgentFormFixturesTest {
         for ((icon, _) in AGENT_ICON_LABELS) assertTrue(icon, icon in AGENT_ICONS)
         assertEquals(
             fixture.strings("behindNotes"),
-            listOf(PersonAgentKind.Checker, PersonAgentKind.Helper).associate { it.code to behindNote(it) },
+            listOf(PersonAgentKind.Checker, PersonAgentKind.Helper).associate { it.code to behindText(it) },
         )
-        assertEquals(fixture.strings("removeNotes"), PersonAgentKind.entries.associate { it.code to removeNote(it) })
+        assertEquals(fixture.strings("removeNotes"), PersonAgentKind.entries.associate { it.code to removalText(it) })
         assertEquals(fixture.strings("modelRefusals"), MODEL_REFUSALS)
         assertEquals(fixture.strings("errorMessages"), AGENT_ERRORS.mapValues { it.value.second })
         assertEquals(fixture.getValue("reservedNames").jsonArray.map { it.jsonPrimitive.content }, RESERVED_AGENT_NAMES)

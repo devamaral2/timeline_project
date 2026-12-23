@@ -102,9 +102,9 @@ import app.braid.mobile.domain.agents.AgentField
 import app.braid.mobile.domain.agents.AgentTemplate
 import app.braid.mobile.domain.agents.AgentTexts
 import app.braid.mobile.domain.agents.PersonAgentKind
-import app.braid.mobile.domain.agents.behindNote
+import app.braid.mobile.domain.agents.behindText
 import app.braid.mobile.domain.agents.pickerKind
-import app.braid.mobile.domain.agents.removeNote
+import app.braid.mobile.domain.agents.removalText
 import app.braid.mobile.domain.agents.trimmed
 import app.braid.mobile.domain.chat.PickerTarget
 import app.braid.mobile.ui.picker.AgentIcon
@@ -340,7 +340,7 @@ private fun ColumnScope.FormContent(
             }
         } else {
             Padded {
-                Text("${behindNote(draft.kind)} ${AgentTexts.NOT_CHOSEN}", color = scheme.onSurfaceVariant, style = SmallText)
+                Text("${behindText(draft.kind)} ${AgentTexts.NOT_CHOSEN}", color = scheme.onSurfaceVariant, style = SmallText)
             }
         }
 
@@ -768,7 +768,7 @@ private fun Confirmation(
                 fontSize = 20.sp,
                 lineHeight = 28.sp,
             )
-            Text(removeNote(kind), Modifier.padding(bottom = 8.dp), color = scheme.onSurfaceVariant, fontSize = 16.sp, lineHeight = 24.sp)
+            Text(removalText(kind), Modifier.padding(bottom = 8.dp), color = scheme.onSurfaceVariant, fontSize = 16.sp, lineHeight = 24.sp)
             if (form.removeFailed) Alert(AgentTexts.REMOVE_FAILED)
             val removing = form.busy == AgentBusy.Removing
             WideButton(

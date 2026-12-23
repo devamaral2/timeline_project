@@ -97,7 +97,7 @@ val AGENT_ICON_LABELS: Map<String, String> =
     )
 
 /** O que faz quem trabalha por trás, antes de [AgentTexts.NOT_CHOSEN]; vazio em quem recebe pedidos. */
-fun behindNote(kind: PersonAgentKind): String =
+fun behindText(kind: PersonAgentKind): String =
     when (kind) {
         PersonAgentKind.Receiver -> ""
         PersonAgentKind.Checker -> "Confere sozinho tudo que vem da internet, antes de os outros agentes lerem."
@@ -105,7 +105,7 @@ fun behindNote(kind: PersonAgentKind): String =
     }
 
 /** O que acontece ao remover, por tipo. */
-fun removeNote(kind: PersonAgentKind): String =
+fun removalText(kind: PersonAgentKind): String =
     when (kind) {
         PersonAgentKind.Receiver -> "O roteador deixa de escolher este agente. As conversas antigas continuam."
         PersonAgentKind.Checker -> "A conferência do que vem da internet continua, com o modelo do app."
