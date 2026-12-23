@@ -90,7 +90,7 @@ for (const provider of ["anthropic", "openai", "openrouter"] as const) {
     expect(lookup.request.status).toBe("completed");
     expect(lookup.request.route).toBe("model");
     expect(lookup.request.message).toBe(`Criei a tarefa do ${provider}.`);
-    expect(turn?.answeredBy).toEqual({ provider, model: "faux-model" });
+    expect(turn?.answeredBy).toEqual({ provider, model: "faux-model", effort: "high" });
     const fields = Object.fromEntries((turn?.trace?.fields ?? []).map((field) => [field.label, field.value]));
     expect(fields).toMatchObject({ Provedor: PROVIDER_NAMES[provider], Modelo: "faux-model" });
     expect(Number(String(fields["Tokens de entrada"]).replace(/\D/g, ""))).toBeGreaterThan(0);
