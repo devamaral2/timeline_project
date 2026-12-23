@@ -428,6 +428,29 @@ test("a chave do agente recusada no meio da chamada tambem diz o nome dele", asy
   expect(run.error).toBe("model_key_refused: Agente Nutrição: O provedor OpenAI recusou a sua chave. Salve outra em Configurações → Modelos e agentes.");
 });
 
+test("a chave do Subagente recusada no meio da delegacao diz o nome dele", async () => {
+  await saveKey();
+  await subagent({ model: { provider: "openai", model: "do-ajudante", effort: "low" } });
+  const { faux, helper, options, refusals } = await setup();
+  faux.faux.setResponses([
+    faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("run_sub_agent", { task: "pesquise" }, { id: "call-sub" })], { stopReason: "toolUse" }),
+    faux.ai.fauxAssistantMessage("Pronto."),
+  ] as never);
+  helper.faux.setResponses([
+    () => {
+      // So a do Subagente, a ultima chave entregue: a de quem delega segue boa.
+      refusals.at(-1)?.();
+      return helper.ai.fauxAssistantMessage("", { stopReason: "error", errorMessage: "401" });
+    },
+  ] as never);
+  const id = await enqueue({ model: CONVERSATION });
+
+  const run = await host.runTurn(id, options(toAgent));
+
+  expect(run.status).toBe("failed");
+  expect(run.error).toBe("model_key_refused: Agente Subagente: O provedor OpenAI recusou a sua chave. Salve outra em Configurações → Modelos e agentes.");
+});
+
 test("a conversa sem titulo, num pedido gratis, nao gasta a chave do app depois do Roteador: o titulo tambem sai no modelo do agente", async () => {
   await saveKey();
   await nutrition(OWN);

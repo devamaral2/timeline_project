@@ -5,7 +5,7 @@
  * execucao com o nome dele, em vez de o agente seguir com outro.
  */
 import { type AgentCapability, createSubAgentCapability, MODEL_RETIRED_CODE, RunFailedError, streamAtEffort, type SubAgentModel } from "@repo/agents";
-import type { RunKeys } from "../run-keys/run-keys";
+import type { RunKeys, VaultKeyRefusedError } from "../run-keys/run-keys";
 import { cleanForModel } from "../sensitive-data/sensitive-data";
 import { agentModelFailure, namingAgent } from "./agent-model";
 import type { PersonModels } from "./person-models";
@@ -33,7 +33,9 @@ export function createHelper({ models, userId, keys }: { models: PersonModels; u
       }
       const failure = agentModelFailure(helper.name, await models.decide(userId, undefined, wanted));
       if (failure) throw failure;
-      const resolved = await models.resolve({ provider: wanted.provider, model: wanted.model }, keys).catch((error: unknown) => {
+      // Recusada no meio da chamada, o erro que derruba a execucao e este mesmo objeto: ele ganha o nome do Subagente aqui.
+      const named: RunKeys = { ...keys, refused: async (service) => namingAgent(await keys.refused(service), helper.name) as VaultKeyRefusedError | undefined };
+      const resolved = await models.resolve({ provider: wanted.provider, model: wanted.model }, named).catch((error: unknown) => {
         throw namingAgent(error, helper.name);
       });
       return { model: resolved.model, streamFn: await streamAtEffort({ ...resolved, effort: wanted.effort }), ...instructions };

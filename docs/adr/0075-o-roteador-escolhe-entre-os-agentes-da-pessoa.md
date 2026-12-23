@@ -76,5 +76,7 @@ morar no `app.db` (`person_agents`).
 - Uma descrição hostil só atrapalha a escolha da própria pessoa: os rótulos são uma lista fechada e o dado sensível de forma
   reconhecível é barrado antes, sem modelo.
 - A `routing.decision` ganha `agent`; `tools` só se lê, em logs antigos.
+- O Ultracode de cada modelo do Claude (local) é deduzido: o programa só responde pelo modelo da sessão, e essa resposta vale
+  nos modelos que têm o nível `xhigh`.
 - O quanto o Roteador acerta com este texto de sistema **não foi medido**: os casos da avaliação foram reescritos
   (`test/model-eval`), e a medição com o modelo de verdade é paga e fica com o dono.
