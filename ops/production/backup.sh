@@ -102,22 +102,26 @@ spec:
   restartPolicy: Never
   activeDeadlineSeconds: 1800
   automountServiceAccountToken: false
-  securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
+  securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
   volumes:
     - name: data
       persistentVolumeClaim: {claimName: $app-data}
+    - name: tmp
+      emptyDir: {sizeLimit: 1Gi}
   containers:
     - name: backup
       image: "$image"
       imagePullPolicy: Never
       command: ["sleep", "1800"]
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
       env:
         - {name: $variable, value: "$path"}
       volumeMounts:
         - {name: data, mountPath: /data}
+        - {name: tmp, mountPath: /tmp}
       resources:
-        requests: {cpu: 50m, memory: 128Mi}
-        limits: {cpu: 500m, memory: 512Mi}
+        requests: {cpu: 50m, memory: 128Mi, ephemeral-storage: 16Mi}
+        limits: {cpu: 500m, memory: 512Mi, ephemeral-storage: 2Gi}
 YAML
   kubectl -n braid wait --for=condition=Ready "pod/$HELPER_POD" --timeout=300s >&2 || return 1
   "$copier" "pod/$HELPER_POD" backup "$variable" "$output" || rc=$?

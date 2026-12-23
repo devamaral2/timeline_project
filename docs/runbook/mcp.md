@@ -138,7 +138,7 @@ tira a identidade só do crachá. Nada que o cliente diga sobre quem é ou de qu
 | `AUTH_SERVICE_URL` | MCP | endereço interno do auth |
 | `MCP_PUBLIC_URL` | web | endereço público que a tela Chaves de acesso mostra (`https://api.<domínio>/mcp`) |
 
-O MCP não tem Ingress: a NetworkPolicy `mcp-from-auth-only` só deixa entrar o pod do auth. A verificação do release confere
+O MCP não tem Ingress: a NetworkPolicy `rede-mcp` só deixa entrar o pod do auth ([mapa da rede](../rede-do-cluster.md)). A verificação do release confere
 que `api.<domínio>/mcp` sem credencial responde `401`.
 
 O agente do app usa o mesmo caminho quando há o emissor do token por execução (`AUTH_INTERNAL_URL` no worker; em produção pelo

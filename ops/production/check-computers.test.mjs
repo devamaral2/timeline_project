@@ -66,8 +66,19 @@ else if (line.includes("get pvc")) say(scenario.claims.join("\\n"));
 else { process.stderr.write("chamada inesperada: " + line); exit(3); }
 `;
 
+// A sonda do proprio no (nenhum pod alcanca o kubelet com a rede do app aplicada): `timeout ... bash -c ... <ip> <porta>`.
+const TIMEOUT = `#!/usr/bin/env node
+const fs = require("node:fs");
+const root = process.env.STUB_ROOT;
+const scenario = JSON.parse(fs.readFileSync(root + "/scenario.json", "utf8"));
+const target = process.argv.slice(-2).join(":");
+fs.appendFileSync(root + "/calls.log", JSON.stringify("no " + target) + "\\n");
+process.exit(scenario.hostClosed.includes(target) ? 1 : 0);
+`;
+
 const HEALTHY = {
   controllerUp: true,
+  hostClosed: [],
   enforce: "restricted",
   privilegedRefused: true,
   createFails: [],
@@ -104,6 +115,8 @@ describe("check-computers.sh com um cluster de mentira", () => {
     mkdirSync(bin);
     writeFileSync(join(bin, "kubectl"), KUBECTL);
     chmodSync(join(bin, "kubectl"), 0o755);
+    writeFileSync(join(bin, "timeout"), TIMEOUT);
+    chmodSync(join(bin, "timeout"), 0o755);
   });
   after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -131,26 +144,30 @@ describe("check-computers.sh com um cluster de mentira", () => {
     assert.match(result.output, /Conferencia dos computadores: passou/);
     assert.doesNotMatch(result.output, /FALHA/);
     assert.deepEqual(deleted(result), ["braid-check-a", "braid-check-b"]);
-    // Por endereco: o computador nao resolve nomes.
-    const targets = [
-      "10.43.1.1 3001",
-      "10.43.1.2 3002",
-      "10.43.1.3 3003",
-      "10.43.1.4 3000",
-      "10.43.1.5 3810",
-      "10.43.0.1 443",
-      "10.43.2.2 3800",
-      "10.42.0.50 3800",
-      "1.1.1.1 443",
-      "10.43.0.10 53",
-      "dns 10.43.0.10",
-      "203.0.113.7 6443",
-      "203.0.113.7 10250",
+    // Por endereco: o computador nao resolve nomes. Antes de cada bloqueio, quem o mapa da rede deixa passar (ADR 0086)
+    // alcanca o alvo: sem isso, porta fechada nao prova nada.
+    const probes = result.calls.filter((call) => call.includes(" -- node -e "));
+    const from = (deploy, target) => probes.some((call) => call.includes(`deploy/${deploy} `) && call.endsWith(` ${target}`));
+    const controls = [
+      ["auth", "10.43.1.1 3001"],
+      ["api", "10.43.1.2 3002"],
+      ["auth", "10.43.1.3 3003"],
+      ["web", "127.0.0.1 3000", "10.43.1.4 3000"],
+      ["auth", "10.43.1.5 3810"],
+      ["box-controller", "10.43.0.1 443"],
+      ["api", "10.43.2.2 3800"],
+      ["api", "10.42.0.50 3800"],
+      ["auth", "1.1.1.1 443"],
+      ["auth", "10.43.0.10 53"],
+      ["auth", "dns 10.43.0.10"],
     ];
-    for (const target of targets) {
-      const probes = result.calls.filter((call) => call.includes(" -- node -e ") && call.endsWith(` ${target}`));
-      assert.ok(probes.some((call) => call.includes(`deploy/${BOX_A} `)), `do computador: ${target}`);
-      assert.ok(probes.some((call) => !call.includes(`deploy/${BOX_A} `)), `de quem pode, antes: ${target}`);
+    for (const [deploy, control, target = control] of controls) {
+      assert.ok(from(BOX_A, target), `do computador: ${target}`);
+      assert.ok(from(deploy, control), `de ${deploy}, antes: ${control}`);
+    }
+    for (const target of ["203.0.113.7 6443", "203.0.113.7 10250"]) {
+      assert.ok(from(BOX_A, target), `do computador: ${target}`);
+      assert.ok(result.calls.includes(`no ${target.replace(" ", ":")}`), `do proprio no, antes: ${target}`);
     }
   });
 
@@ -202,6 +219,8 @@ describe("check-computers.sh com um cluster de mentira", () => {
     failsWith(check({ probes: { "computador>10.43.1.1:3001": "SEM_DNS" } }), /nao deu para provar o bloqueio/);
     failsWith(check({ services: { ...HEALTHY.services, api: "" } }), /API.*nao deu para provar, sem o endereco/);
     failsWith(check({ probes: { "computador>10.43.0.200:3128": "FECHADA" } }), /nao alcanca o proxy/);
+    failsWith(check({ probes: { "web>127.0.0.1:3000": "FECHADA" } }), /web.*nao deu para provar/);
+    failsWith(check({ hostClosed: ["203.0.113.7:10250"] }), /kubelet no no.*nao deu para provar/);
   });
 
   test("o perfil restricted precisa estar valendo, no cluster e dentro do computador", () => {

@@ -64,8 +64,8 @@ export function createRehearsal(name) {
   };
 }
 
-/** Sobe o k3s (sem Traefik nem balanceador) e espera o no, o DNS e o armazenamento. */
-export async function startCluster(rehearsal) {
+/** Sobe o k3s (sem balanceador e, sem `traefik`, sem o Traefik) e espera o no, o DNS e o armazenamento. */
+export async function startCluster(rehearsal, { traefik = false } = {}) {
   if (!imageExists(K3S_IMAGE)) rehearsal.defer(() => docker(["rmi", K3S_IMAGE], { stdio: "ignore" }));
   // Os pods herdam os servidores de nomes da ponte padrao do Docker, gravados a parte: ligar o conteiner a outra rede troca o
   // `/etc/resolv.conf` dele pelo DNS embutido (127.0.0.11), e com ele o CoreDNS entra em laco e morre.
@@ -83,7 +83,7 @@ export async function startCluster(rehearsal) {
     `${resolvConf}:/etc/ensaio-resolv.conf:ro`,
     K3S_IMAGE,
     "server",
-    "--disable=traefik,servicelb,metrics-server",
+    `--disable=${traefik ? "" : "traefik,"}servicelb,metrics-server`,
     "--kubelet-arg=fail-swap-on=false",
     "--resolv-conf=/etc/ensaio-resolv.conf",
   ]);
@@ -136,7 +136,8 @@ export async function startCluster(rehearsal) {
   };
 
   await until("o no ficar pronto", () => run(["get", "nodes", "-o", 'jsonpath={.items[*].status.conditions[?(@.type=="Ready")].status}']).stdout === "True");
-  for (const deployment of ["coredns", "local-path-provisioner"]) {
+  // O Traefik e instalado por um job do Helm, depois de o no ficar pronto.
+  for (const deployment of ["coredns", "local-path-provisioner", ...(traefik ? ["traefik"] : [])]) {
     await until(`o ${deployment} existir`, () => run(["-n", "kube-system", "get", `deployment/${deployment}`]).status === 0);
     cluster.rollout("kube-system", deployment);
   }

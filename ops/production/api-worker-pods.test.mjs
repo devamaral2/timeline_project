@@ -116,8 +116,8 @@ describe("o pod do worker", () => {
 
   test("memoria e processador tem pedido e limite em cada container", () => {
     for (const container of [migrate, api, worker]) {
-      assert.match(container.raw, /requests: \{cpu: \S+, memory: \d+[MG]i\}/, container.name);
-      assert.match(container.raw, /limits: \{cpu: \S+, memory: \d+[MG]i\}/, container.name);
+      assert.match(container.raw, /requests: \{cpu: \S+, memory: \d+[MG]i[,}]/, container.name);
+      assert.match(container.raw, /limits: \{cpu: \S+, memory: \d+[MG]i[,}]/, container.name);
     }
   });
 });

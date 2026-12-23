@@ -62,6 +62,7 @@ describe("deploy-release.sh com stubs", () => {
     controller = {},
     extraImages = [],
     nodeIps = "203.0.113.7",
+    apiServer = "10.0.0.5",
     stuck,
     statuses = "",
     waiting = "",
@@ -104,6 +105,7 @@ describe("deploy-release.sh com stubs", () => {
     write(join(root, "controller-termination"), controller.termination ?? "");
     write(join(root, "extra-images"), extraImages.join("\n"));
     write(join(root, "node-ips"), nodeIps);
+    write(join(root, "api-server"), apiServer);
     write(join(root, "target"), target);
     write(join(root, "k3s-has"), k3sHas.join("\n"));
     git(src, "checkout", "-q", "--detach", target);
@@ -121,6 +123,7 @@ describe("deploy-release.sh com stubs", () => {
       calls,
       manifest: read("k8s/apps.yaml"),
       boxes: existsSync(join(box, "k8s/box-controller.yaml")) ? read("k8s/box-controller.yaml") : "",
+      network: read("k8s/network-policies.yaml"),
     };
   };
   const built = ({ calls }) => SERVICES.filter((s) => calls.some((c) => c.startsWith("docker build") && c.includes(`-t braid-${s}:`)));
@@ -139,7 +142,7 @@ describe("deploy-release.sh com stubs", () => {
     for (const dir of ["k8s", "bin"]) mkdirSync(join(box, dir), { recursive: true });
     mkdirSync(src, { recursive: true });
     git(src, "init", "-q");
-    for (const file of ["service-changes.sh", "apps.template.yaml", "ingress.template.yaml", "box-controller.yaml"]) {
+    for (const file of ["service-changes.sh", "apps.template.yaml", "ingress.template.yaml", "box-controller.yaml", "network-policies.sh", "network-policies.template.yaml"]) {
       mkdirSync(join(src, "ops/production"), { recursive: true });
       cpSync(join(HERE, file), join(src, "ops/production", file));
     }
@@ -196,6 +199,8 @@ elif [[ "$*" == *"get deployment"* ]]; then
   printf 'braid-%s:%s' "$svc" "$(cat "$STUB_ROOT/running-$svc")"
 fi
 if [[ "$*" == *"get nodes"* ]]; then cat "$STUB_ROOT/node-ips"; fi
+if [[ "$*" == *"endpointslices"*"addresses"* ]]; then cat "$STUB_ROOT/api-server"; fi
+if [[ "$*" == *"endpointslices"*"ports"* ]]; then echo 6443; fi
 if [[ "$*" == *"apply -f"*box-controller.yaml* && -s "$STUB_ROOT/controller-apply-fails" ]]; then echo "error: forbidden" >&2; exit 1; fi
 if [[ "$*" == *"rollout status deployment/box-controller"* && -s "$STUB_ROOT/controller-down" ]]; then exit 1; fi
 if [[ "$*" == *"rollout status deployment/egress-proxy"* && -s "$STUB_ROOT/proxy-down" ]]; then exit 1; fi
@@ -409,13 +414,39 @@ exit 0
     assert.deepEqual(backendOf("web.x.test"), ["web", "3000"]);
   });
 
-  test("a politica de rede da API aceita so o auth, na porta 3001", () => {
-    const { manifest } = deploy({ target: webChange });
-    const policy = manifest.split(/^---$/m).find((doc) => doc.includes("name: api-from-auth-only"));
-    assert.match(policy, /podSelector:\s+matchLabels: \{app: api\}\s+policyTypes: \[Ingress\]/);
-    const allowed = [...policy.slice(policy.indexOf("ingress:")).matchAll(/matchLabels: \{app: (\w+)\}/g)].map((match) => match[1]);
-    assert.deepEqual(allowed, ["auth"]);
-    assert.deepEqual([...policy.matchAll(/port: (\d+)/g)].map((match) => match[1]), ["3001"]);
+  test("a rede do app e a deste checkout, com os enderecos do cluster: os dos nos fora da internet e o da API do Kubernetes liberado", () => {
+    const { network } = deploy({ target: webChange });
+    assert.doesNotMatch(network, /REPLACE_/);
+    assert.match(network, /name: rede-nega-tudo/);
+    assert.match(network, /except: \[203\.0\.113\.7\/32, 10\.0\.0\.0\/8,/);
+    assert.match(network, /ipBlock: \{cidr: 10\.0\.0\.5\/32\}/);
+  });
+
+  test("a rede e aplicada logo depois dos manifestos, e as politicas antigas, que somariam com ela, saem so depois", () => {
+    const { calls } = deploy({ target: webChange });
+    const at = (part) => calls.findIndex((call) => call.includes(part));
+    const apps = at("apply -f " + join(box, "k8s/apps.yaml"));
+    const network = at("apply -f " + join(box, "k8s/network-policies.yaml"));
+    assert.ok(apps >= 0 && network > apps, "um manifesto invalido do app nao deixa os pods antigos sob a rede nova");
+    assert.ok(network < at("rollout status deployment/api"));
+    for (const old of ["auth-internal-from-worker-only", "api-from-auth-only", "mcp-from-auth-only", "box-controller-from-auth-only"]) {
+      assert.ok(at(`-n braid delete networkpolicy ${old} --ignore-not-found`) > network, old);
+    }
+  });
+
+  test("sem os enderecos dos nos ou o da API do Kubernetes a release falha antes de parar o worker ou aplicar qualquer coisa", () => {
+    // Uma listagem vazia, uma que so traz IPv6 e uma sem IPv4 valido: nenhuma deixa o `except` sem o endereco do no.
+    const cases = [...["", "fe80::1", "  ", "no-1 nao-e-ip"].map((nodeIps) => ({ nodeIps })), { apiServer: "" }];
+    for (const scenario of cases) {
+      assert.throws(
+        () => deploy({ target: docsChange, running: webChange, ...scenario }),
+        (error) => /::error title=Rede do cluster::/.test(error.stderr),
+        JSON.stringify(scenario),
+      );
+      const calls = readFileSync(join(root, "calls.log"), "utf8");
+      assert.doesNotMatch(calls, /apply -f|scale deployment|delete networkpolicy/, JSON.stringify(scenario));
+      assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${webChange}\n`, "a release que falhou nao vira a atual");
+    }
   });
 
   test("o deploy falha, sem registrar a release, quando a API esta exposta ou nao da para provar o bloqueio", () => {
@@ -667,22 +698,5 @@ exit 0
     assert.ok(egress(withPublicIp).includes("203.0.113.7/32"));
     assert.ok(egress(withPublicIp).includes("10.0.0.0/8"), "as faixas privadas continuam fora");
     assert.equal(egress(withPublicIp).filter((entry) => entry.includes(":")).length, 0, "so IPv4");
-
-  });
-
-  test("sem nenhum IPv4 dos nos a release falha, e a saida dos computadores nao e liberada", () => {
-    // Uma listagem vazia, uma que so traz IPv6 e uma sem IPv4 valido: nenhuma deixa o `except` sem o endereco do no.
-    for (const nodeIps of ["", "fe80::1", "  ", "no-1 nao-e-ip"]) {
-      rmSync(join(box, "k8s/box-controller.yaml"), { force: true }); // sobra de uma release anterior do cenario
-      assert.throws(
-        () => deploy({ target: docsChange, running: webChange, nodeIps }),
-        (error) => /::error title=Rede dos computadores::/.test(error.stderr) && /check-computers\.sh/.test(error.stderr),
-        JSON.stringify(nodeIps),
-      );
-      const calls = readFileSync(join(root, "calls.log"), "utf8");
-      assert.doesNotMatch(calls, /apply -f .*box-controller\.yaml/, "a politica dos computadores nao e aplicada");
-      assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${webChange}\n`, "a release que falhou nao vira a atual");
-      assert.equal(existsSync(join(box, "k8s/box-controller.yaml")), false, "o manifesto sem o no nem chega a ser escrito");
-    }
   });
 });

@@ -1,0 +1,278 @@
+# A rede do app (ADR 0086): o namespace `braid` nega entrada e saida por padrao, e cada pod recebe so o que esta no mapa de
+# docs/rede-do-cluster.md (o teste ops/production/network-policies.test.mjs confere um contra o outro). Os computadores das pessoas
+# e o proxy de saida deles tem as proprias regras em box-controller.yaml (ADR 0084).
+#
+# Este arquivo nao e aplicado como esta: `network-policies.sh` poe os enderecos do cluster (os nos ficam fora da saida para a
+# internet, e a API do Kubernetes entra para o auth e para o controlador) e o release aplica o resultado. A mao:
+#   bash ops/production/network-policies.sh | kubectl apply -f -
+# Uma politica por pod, com a entrada e a saida juntas: um pod passa a ser restrito pela primeira regra que o pega, e assim
+# nenhum fica meio liberado enquanto o arquivo e aplicado. O rotulo `braid.dev/rede: mapa` e o que a volta para uma release
+# anterior a este mapa usa para apagar as regras (docs/runbook/deploy-k3s.md).
+---
+# O web: so o Traefik entra, e ele so fala com o auth (o gateway e as rotas de sessao).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rede-web
+  namespace: braid
+  labels: {braid.dev/rede: mapa}
+spec:
+  podSelector:
+    matchLabels: {app: web}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: traefik}
+      ports:
+        - {protocol: TCP, port: 3000}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {app: auth}
+      ports:
+        - {protocol: TCP, port: 3002}
+---
+# A API: so o auth entra. Sai para o auth (as chaves), para a tela do computador de cada pessoa e, na internet, para o mapa e
+# as conexoes (Composio).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rede-api
+  namespace: braid
+  labels: {braid.dev/rede: mapa}
+spec:
+  podSelector:
+    matchLabels: {app: api}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: auth}
+      ports:
+        - {protocol: TCP, port: 3001}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {app: auth}
+      ports:
+        - {protocol: TCP, port: 3002}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: braid-boxes}
+          podSelector:
+            matchLabels: {app: agent-box}
+      ports:
+        - {protocol: TCP, port: 3800}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
+      ports:
+        - {protocol: TCP, port: 443}
+---
+# O worker: ninguem entra. Sai para o auth (porta publica: o MCP do app; porta interna: o token por execucao e o
+# computador), para os computadores das pessoas e, na internet, para os modelos e as ferramentas.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rede-worker
+  namespace: braid
+  labels: {braid.dev/rede: mapa}
+spec:
+  podSelector:
+    matchLabels: {app: worker}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {app: auth}
+      ports:
+        - {protocol: TCP, port: 3002}
+        - {protocol: TCP, port: 3700}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: braid-boxes}
+          podSelector:
+            matchLabels: {app: agent-box}
+      ports:
+        - {protocol: TCP, port: 3800}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
+      ports:
+        - {protocol: TCP, port: 443}
+---
+# O auth, a porta de entrada: na 3002 entram o Traefik e so os pods do app que falam com ele (ele acredita no endereco de
+# quem chamou quando o pedido vem da rede dos pods, ADR 0083); na 3700, fora do Ingress, so o worker. Sai para a API, o
+# MCP e o controlador que ele repassa, para a API do Kubernetes (as chaves da conta de servico do worker, ADR 0069) e, na
+# internet, para a checagem de senha vazada.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rede-auth
+  namespace: braid
+  labels: {braid.dev/rede: mapa}
+spec:
+  podSelector:
+    matchLabels: {app: auth}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: traefik}
+        - podSelector:
+            matchExpressions:
+              - {key: app, operator: In, values: [web, api, worker, mcp, box-controller]}
+      ports:
+        - {protocol: TCP, port: 3002}
+    - from:
+        - podSelector:
+            matchLabels: {app: worker}
+      ports:
+        - {protocol: TCP, port: 3700}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {app: api}
+      ports:
+        - {protocol: TCP, port: 3001}
+    - to:
+        - podSelector:
+            matchLabels: {app: mcp}
+      ports:
+        - {protocol: TCP, port: 3003}
+    - to:
+        - podSelector:
+            matchLabels: {app: box-controller}
+      ports:
+        - {protocol: TCP, port: 3810}
+    - to:
+        - ipBlock: {cidr: REPLACE_API_SERVER}
+      ports:
+        - {protocol: TCP, port: 6443}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
+      ports:
+        - {protocol: TCP, port: 443}
+---
+# O MCP do app: so o auth entra, e ele chama a API de volta pelo auth (ADR 0060).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rede-mcp
+  namespace: braid
+  labels: {braid.dev/rede: mapa}
+spec:
+  podSelector:
+    matchLabels: {app: mcp}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: auth}
+      ports:
+        - {protocol: TCP, port: 3003}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {app: auth}
+      ports:
+        - {protocol: TCP, port: 3002}
+---
+# O controlador dos computadores: so o auth pede. Sai para a API do Kubernetes (o que ele cria no braid-boxes) e para o auth
+# (as chaves publicas).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rede-box-controller
+  namespace: braid
+  labels: {braid.dev/rede: mapa}
+spec:
+  podSelector:
+    matchLabels: {app: box-controller}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: auth}
+      ports:
+        - {protocol: TCP, port: 3810}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock: {cidr: REPLACE_API_SERVER}
+      ports:
+        - {protocol: TCP, port: 6443}
+    - to:
+        - podSelector:
+            matchLabels: {app: auth}
+      ports:
+        - {protocol: TCP, port: 3002}
+---
+# Nada entra nem sai de um pod do namespace sem uma regra acima: os auxiliares de backup, de restauracao e de volta de versao,
+# que so falam com o kubelet (`kubectl exec`), e qualquer pod novo. Fica por ultimo de proposito: quando ela vale, as regras de
+# quem precisa de rede ja existem.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rede-nega-tudo
+  namespace: braid
+  labels: {braid.dev/rede: mapa}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

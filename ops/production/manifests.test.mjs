@@ -114,7 +114,7 @@ test("o proxy roda no namespace dos boxes, com a imagem do controlador e as rest
   for (const line of ["runAsNonRoot: true", "runAsUser: 1000", "allowPrivilegeEscalation: false", "readOnlyRootFilesystem: true", "capabilities: {drop: [ALL]}", "seccompProfile: {type: RuntimeDefault}"]) {
     assert.ok(proxy.raw.includes(`            ${line}`), line);
   }
-  assert.match(proxy.raw, /limits: \{cpu: \S+, memory: \S+\}/);
+  assert.match(proxy.raw, /limits: \{cpu: \S+, memory: \d+[MG]i[,}]/);
   // O rotulo nao e o dos boxes: as politicas deles nao valem para o proxy.
   assert.match(deployment, /labels: \{app: egress-proxy\}/);
 });

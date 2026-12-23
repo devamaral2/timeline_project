@@ -74,6 +74,17 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
     expect(resources.limits.memory).toBe("2Gi");
   });
 
+  it("tem teto de disco temporario, maior do que o /tmp dele: o uso do emptyDir conta no limite do pod (ADR 0086)", () => {
+    const pod = of(userBoxManifests({ userId: "user-a", spec, power: "on" }), "Deployment").spec.template.spec;
+    const resources = pod.containers[0].resources;
+    const gibibytes = (quantity: string) => Number(quantity.match(/^(\d+)Gi$/)?.[1]);
+
+    const tmp = pod.volumes.find((volume: { name: string }) => volume.name === "tmp");
+    expect(gibibytes(resources.limits["ephemeral-storage"])).toBeGreaterThan(gibibytes(tmp.emptyDir.sizeLimit));
+    // Explicito: sem o pedido, ele viraria o limite, e o no teria de reservar o disco inteiro de cada computador.
+    expect(resources.requests["ephemeral-storage"]).toBe("256Mi");
+  });
+
   it("a partida nao espera pela sonda: quem acorda o computador fica sabendo em segundos que ele ficou pronto (ADR 0064)", () => {
     const container = of(userBoxManifests({ userId: "user-a", spec, power: "on" }), "Deployment").spec.template.spec.containers[0];
 

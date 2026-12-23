@@ -23,6 +23,10 @@
 - `packages/timeline`: shared date windows, grouping, and timeline calculations.
 - `packages/theme`: shared visual tokens, colors and motion. `src/motion.ts` holds every shared transition time plus `MOTION_SCALE`, the one knob for all transitions on web and Android; `pnpm generate:motion` writes `apps/web/src/styles/motion.css` and the app's `Motion.kt`.
 
+In the cluster every pod is default-deny in both directions and every container has a read-only root (ADR 0086): a new service,
+or a new conversation between services, goes in `docs/rede-do-cluster.md` and in `ops/production/network-policies.template.yaml`
+(a test compares them), and a folder the process writes to needs an `emptyDir` in its manifest.
+
 Terms live in `CONTEXT.md`; decisions in `docs/adr`. Say "update" (`AgentRunUpdate`), never "event", outside `packages/agents` (`test/residuos` enforces it).
 
 Use `pnpm` from the repository root. Common commands: `pnpm install`, `pnpm dev`, `pnpm build`, and `pnpm test`.

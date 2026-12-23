@@ -148,17 +148,28 @@ verdict() {
     *) fail "$1: nao deu para provar o bloqueio ($3)" ;;
   esac
 }
-# blocked <nome> <pod do braid que pode> <endereco> <porta>: primeiro quem pode alcanca (o alvo esta no ar), depois o computador
-# nao. Sempre por endereco: o computador nao resolve nomes.
+# blocked <nome> <pod do braid que pode> <endereco> <porta> [endereco para ele]: primeiro quem o mapa da rede deixa passar
+# (docs/rede-do-cluster.md) alcanca o alvo, ou seja, ele esta no ar; depois o computador nao. Sempre por endereco: o computador
+# nao resolve nomes. O web so e alcancado pelo Traefik: a prova de que ele atende vem dele mesmo, por 127.0.0.1.
 blocked() {
-  local label=$1 from=$2 host=$3 port=$4 state
+  local label=$1 from=$2 host=$3 port=$4 control=${5:-$3} state
   if [[ -z "$host" ]]; then
     fail "$label: nao deu para provar, sem o endereco dele"
     return
   fi
-  state=$(until_state ABERTA probe braid "$from" "$host" "$port")
+  state=$(until_state ABERTA probe braid "$from" "$control" "$port")
   if [[ "$state" != ABERTA ]]; then
     fail "$label: nao deu para provar, o alvo nao respondeu nem ao pod $from ($state)"
+    return
+  fi
+  verdict "$label" "$host:$port" "$(until_state FECHADA probe "$BOXES" "$NAME_A" "$host" "$port")"
+}
+# blocked_node <nome> <endereco> <porta>: nenhum pod do app chega ao kubelet, entao quem prova que o alvo atende e o proprio no,
+# de onde este roteiro roda.
+blocked_node() {
+  local label=$1 host=$2 port=$3
+  if ! timeout 5 bash -c 'exec 3<>"/dev/tcp/$0/$1"' "$host" "$port" 2>/dev/null; then
+    fail "$label: nao deu para provar, o alvo nao respondeu nem ao proprio no"
     return
   fi
   verdict "$label" "$host:$port" "$(until_state FECHADA probe "$BOXES" "$NAME_A" "$host" "$port")"
@@ -179,8 +190,8 @@ else
 fi
 blocked "API" auth "$(address_of braid api)" 3001
 blocked "auth" api "$(address_of braid auth)" 3002
-blocked "MCP" api "$(address_of braid mcp)" 3003
-blocked "web" auth "$(address_of braid web)" 3000
+blocked "MCP" auth "$(address_of braid mcp)" 3003
+blocked "web" web "$(address_of braid web)" 3000 127.0.0.1
 blocked "controlador" auth "$(address_of braid box-controller)" 3810
 blocked "API do Kubernetes" box-controller "$(address_of default kubernetes)" 443
 blocked "outro computador, pelo Service" api "$(address_of "$BOXES" "$NAME_B")" 3800
@@ -189,8 +200,8 @@ NODES=$(kubectl get nodes -o jsonpath='{.items[*].status.addresses[?(@.type=="In
   | tr ' ' '\n' | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}$' | sort -u)
 [[ -n "$NODES" ]] || fail "nao deu para ler o endereco do no do cluster"
 for ip in $NODES; do
-  blocked "API do Kubernetes no no ($ip)" auth "$ip" 6443
-  blocked "kubelet no no ($ip)" auth "$ip" 10250
+  blocked_node "API do Kubernetes no no ($ip)" "$ip" 6443
+  blocked_node "kubelet no no ($ip)" "$ip" 10250
 done
 
 title "Proxy de saida"

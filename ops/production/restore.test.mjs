@@ -91,6 +91,9 @@ describe("restore-data.sh com kubectl de mentira", () => {
       `#!/bin/bash
 echo "$*" | head -n 1 >> "$STUB_ROOT/calls.log"
 args="$*"
+if [[ "$args" == *"get nodes"* ]]; then echo 203.0.113.7; exit 0; fi
+if [[ "$args" == *endpointslices*addresses* ]]; then echo 10.0.0.5; exit 0; fi
+if [[ "$args" == *endpointslices*ports* ]]; then echo 6443; exit 0; fi
 if [[ "$args" == *"get deployment"* ]]; then [[ ! -e "$STUB_ROOT/deployed" ]] || echo "deployment.apps/api"; exit 0; fi
 if [[ "$args" == *"apply -f -"* ]]; then
   manifest=$(cat)
@@ -115,7 +118,7 @@ exit 0
   });
   after(() => rmSync(root, { recursive: true, force: true }));
 
-  test("cluster novo: cria so os volumes, poe os tres bancos identicos, sem -wal nem -shm velho, e apaga os pods", () => {
+  test("cluster novo: cria a rede e os volumes, poe os tres bancos identicos, sem -wal nem -shm velho, e apaga os pods", () => {
     for (const claim of ["api-data", "auth-data"]) mkdirSync(volume(claim), { recursive: true });
     write(volume("api-data", "api.sqlite-wal"), "velho");
     write(volume("auth-data", "auth.sqlite-shm"), "velho");
@@ -126,8 +129,11 @@ exit 0
     assert.deepEqual(readdirSync(volume("api-data")).sort(), ["agents.sqlite", "api.sqlite"]);
     assert.deepEqual(readdirSync(volume("auth-data")), ["auth.sqlite"]);
     assert.deepEqual(result.pods, []);
-    // Do manifesto de producao saem os dois volumes e nenhum objeto que suba o app.
-    assert.deepEqual([...result.manifests.matchAll(/^kind: (\w+)$/gm)].map((match) => match[1]), ["PersistentVolumeClaim", "PersistentVolumeClaim", "Pod", "Pod"]);
+    // A rede do app antes de tudo (o pod auxiliar nasce sem rede), depois os dois volumes, e nenhum objeto que suba o app.
+    const kinds = [...result.manifests.matchAll(/^kind: (\w+)$/gm)].map((match) => match[1]);
+    assert.deepEqual(kinds.filter((kind) => kind !== "NetworkPolicy"), ["PersistentVolumeClaim", "PersistentVolumeClaim", "Pod", "Pod"]);
+    assert.equal(kinds.indexOf("PersistentVolumeClaim"), kinds.lastIndexOf("NetworkPolicy") + 1);
+    assert.match(result.manifests, /name: rede-nega-tudo/);
     for (const claim of ["api-data", "auth-data"]) assert.match(result.manifests, new RegExp(`name: ${claim}\\b`));
     assert.match(result.manifests, new RegExp(`image: "braid-api:${SHA}"`));
     assert.match(result.manifests, /runAsUser: 1000/);

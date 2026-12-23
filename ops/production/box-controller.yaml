@@ -115,8 +115,8 @@ spec:
             tcpSocket: {port: 3128}
             periodSeconds: 20
           resources:
-            requests: {cpu: 20m, memory: 64Mi}
-            limits: {cpu: 500m, memory: 256Mi}
+            requests: {cpu: 20m, memory: 64Mi, ephemeral-storage: 16Mi}
+            limits: {cpu: 500m, memory: 256Mi, ephemeral-storage: 256Mi}
 ---
 apiVersion: v1
 kind: Service
@@ -185,8 +185,8 @@ spec:
             httpGet: {path: /health, port: 3810}
             periodSeconds: 20
           resources:
-            requests: {cpu: 20m, memory: 64Mi}
-            limits: {cpu: 200m, memory: 192Mi}
+            requests: {cpu: 20m, memory: 64Mi, ephemeral-storage: 16Mi}
+            limits: {cpu: 200m, memory: 192Mi, ephemeral-storage: 256Mi}
 ---
 apiVersion: v1
 kind: Service
@@ -198,23 +198,6 @@ spec:
   selector: {app: box-controller}
   ports:
     - {port: 3810, targetPort: 3810}
----
-# auth -> controlador: so o pod do auth pede box.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: box-controller-from-auth-only
-  namespace: braid
-spec:
-  podSelector:
-    matchLabels: {app: box-controller}
-  policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels: {app: auth}
-      ports:
-        - {protocol: TCP, port: 3810}
 ---
 # Nada entra nem sai do namespace dos boxes sem uma regra abaixo.
 apiVersion: networking.k8s.io/v1
