@@ -120,10 +120,14 @@ function routingEntry(input: TraceInput): AgentTraceEntryDto | undefined {
     return undefined;
   }
   const { data } = routing;
+  // No destino `agent` quem responde e um agente da pessoa ou a Conversa: e isso que o resumo diz.
+  const answering = data.destination === "agent" ? (data.agent?.name ?? "Conversa") : undefined;
+  const chosen = answering ? `Agente: ${answering}` : `Destino: ${ROUTE_LABELS[data.destination] ?? data.destination}`;
   const fields: AgentTraceField[] = [];
   if (data.model) fields.push({ label: "Modelo", value: data.model });
   fields.push({ label: "Latência", value: formatDuration(data.latencyMs) });
   fields.push({ label: "Destino", value: ROUTE_LABELS[data.destination] ?? data.destination });
+  if (answering) fields.push({ label: "Agente", value: answering });
   fields.push({ label: "Origem", value: ROUTING_SOURCE_LABELS[data.source] ?? data.source });
   if (data.reason) fields.push({ label: "Motivo", value: data.reason });
   const answers = Object.entries(data.answers).map(
@@ -132,7 +136,7 @@ function routingEntry(input: TraceInput): AgentTraceEntryDto | undefined {
   return {
     ...base, status: "done",
     ...(data.model ? { source: data.model } : {}),
-    summary: `Destino: ${ROUTE_LABELS[data.destination] ?? data.destination}`,
+    summary: chosen,
     startedAt: routing.at.toISOString(),
     durationMs: data.latencyMs,
     fields,

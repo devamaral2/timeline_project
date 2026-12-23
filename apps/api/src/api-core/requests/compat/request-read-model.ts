@@ -56,6 +56,7 @@ function turnDto(view: TurnView): RequestTurnDto {
     ...(view.progress ? { progress: view.progress } : {}),
     ...(view.trace ? { trace: view.trace } : {}),
     ...(view.answeredBy ? { answeredBy: view.answeredBy } : {}),
+    ...(view.agent ? { agent: view.agent } : {}),
     ...(view.cache ? { cache: view.cache } : {}),
   };
 }
