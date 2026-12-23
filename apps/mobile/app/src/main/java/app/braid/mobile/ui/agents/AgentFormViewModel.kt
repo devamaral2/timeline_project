@@ -4,9 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.core.network.BraidJson
-import app.braid.mobile.data.requests.ModelSelectionDto
-import app.braid.mobile.data.requests.toDomain
-import app.braid.mobile.data.requests.toDto
 import app.braid.mobile.domain.agents.AgentAccess
 import app.braid.mobile.domain.agents.AgentDraft
 import app.braid.mobile.domain.agents.AgentField
@@ -30,6 +27,8 @@ import app.braid.mobile.domain.agents.withTemplate
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.PickerMemory
+import app.braid.mobile.domain.request.ModelEffort
+import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.session.SessionState
@@ -116,9 +115,24 @@ private data class SavedForm(
     val whenToUse: String,
     val how: String,
     val access: AgentAccess,
-    val model: ModelSelectionDto?,
+    val model: SavedModel?,
     val modelChanged: Boolean,
 )
+
+@Serializable
+private data class SavedModel(
+    val provider: String,
+    val model: String,
+    val effort: String,
+    val fast: Boolean,
+    val ultracode: Boolean,
+)
+
+private fun SavedModel.toSelection(): ModelSelection? {
+    val knownProvider = ModelProvider.fromCodeOrNull(provider) ?: return null
+    val knownEffort = ModelEffort.fromCodeOrNull(effort) ?: return null
+    return ModelSelection(knownProvider, model, knownEffort, fast, ultracode)
+}
 
 private const val SAVED_KEY = "agent-form"
 
@@ -368,7 +382,7 @@ class AgentFormViewModel
                     whenToUse = draft.whenToUse,
                     how = draft.how,
                     access = draft.access,
-                    model = draft.model?.toDto(),
+                    model = draft.model?.let { SavedModel(it.provider.code, it.model, it.effort.code, it.fast, it.ultracode) },
                     modelChanged = draft.modelChanged,
                 )
             savedState[SAVED_KEY] = BraidJson.encodeToString(SavedForm.serializer(), saved)
@@ -392,7 +406,7 @@ class AgentFormViewModel
                     whenToUse = saved.whenToUse,
                     how = saved.how,
                     access = saved.access,
-                    model = saved.model?.toDomain(),
+                    model = saved.model?.toSelection(),
                     modelChanged = saved.modelChanged,
                 )
             val form = AgentForm(saved.agentId, saved.savedName, saved.withModel, draft)

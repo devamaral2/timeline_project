@@ -32,7 +32,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -112,7 +115,7 @@ fun AgentsScreen(
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.fillMaxSize().widthIn(max = 640.dp).statusBarsPadding()) {
+            Column(Modifier.widthIn(max = 640.dp).fillMaxSize().statusBarsPadding()) {
                 DetailTopBar(title = AgentTexts.SECTION.uppercase(), onBack = onBack, backDescription = AgentTexts.BACK)
                 Column(
                     Modifier
@@ -355,11 +358,15 @@ private fun AgentRow(
         view.bringIntoView()
         onFocused()
     }
-    // A linha salva chega de cima e redesenha o ícone; voltar à tela não repete.
+    // A linha salva chega de cima e redesenha o ícone, uma vez: girar a tela não repete.
     val turn = state.arrival?.takeIf { it.key == id }?.turn ?: 0
-    val arriving = turn > 0 && !reduced
+    var played by rememberSaveable { mutableIntStateOf(0) }
+    val arriving = turn > played && !reduced
     val entrance = remember(turn) { Animatable(if (arriving) 0f else 1f) }
-    LaunchedEffect(entrance) { entrance.animateTo(1f, tween(Motion.DURATION_SCREEN_MS, easing = EaseOut)) }
+    LaunchedEffect(entrance) {
+        entrance.animateTo(1f, tween(Motion.DURATION_SCREEN_MS, easing = EaseOut))
+        played = turn
+    }
     Row(
         Modifier
             .fillMaxWidth()
