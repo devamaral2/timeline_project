@@ -16,6 +16,7 @@
     "@repo/connections": "workspace:*",
     "@repo/contracts": "workspace:*",
     "@repo/domain": "workspace:*",
+    "@repo/generative-ui": "workspace:*",
     "@repo/routing": "workspace:*",
     "@repo/runtime": "workspace:*",
     "@repo/sanitizer": "workspace:*",

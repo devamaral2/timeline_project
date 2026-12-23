@@ -247,10 +247,19 @@ Item {
                     linkColor: theme.brand
                     onLinkActivated: link => links.open(link)
                 }
+                // Sleep, workouts, meals and the person's own types: the screen
+                // the server built, in blocks.
+                ViewBlocks {
+                    objectName: "artifactBlocks"
+                    Layout.fillWidth: true
+                    visible: blocks.length > 0
+                    blocks: root.shown.viewBlocks !== undefined ? root.shown.viewBlocks : []
+                    hue: root.shown.viewHue !== undefined ? root.shown.viewHue : -1
+                }
                 Label {
                     objectName: "artifactNoText"
                     Layout.fillWidth: true
-                    visible: root.shown.id !== undefined && !root.shown.body
+                    visible: root.shown.id !== undefined && !root.shown.body && !(root.shown.viewBlocks && root.shown.viewBlocks.length > 0)
                     text: qsTr("This kind of artifact has no text to show here.")
                     color: theme.muted
                     font.pixelSize: theme.textLabel

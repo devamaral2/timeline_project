@@ -4,6 +4,7 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.svgCircle
 import app.braid.mobile.core.designsystem.svgRect
+import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactVisualType
 
@@ -132,6 +133,115 @@ object DocumentIcons {
             "code" to listOf(SvgPart("m8.5 7-5 5 5 5"), SvgPart("m15.5 7 5 5-5 5")),
         )
 
+    /** Os desenhos que um tipo da pessoa pode ter (`CustomArtifactIcon`), os mesmos do lucide. */
+    private val custom: Map<String, List<SvgPart>> =
+        mapOf(
+            "activity" to
+                listOf(
+                    SvgPart(
+                        "M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2",
+                    ),
+                ),
+            "book" to
+                listOf(
+                    SvgPart("M12 7v14"),
+                    SvgPart(
+                        "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
+                    ),
+                ),
+            "calendar" to listOf(SvgPart("M8 2v4"), SvgPart("M16 2v4"), SvgPart(svgRect(3f, 4f, 18f, 18f, 2f)), SvgPart("M3 10h18")),
+            "camera" to
+                listOf(
+                    SvgPart(
+                        "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",
+                    ),
+                    SvgPart(svgCircle(12f, 13f, 3f)),
+                ),
+            "car" to
+                listOf(
+                    SvgPart(
+                        "M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2",
+                    ),
+                    SvgPart(svgCircle(7f, 17f, 2f)),
+                    SvgPart("M9 17h6"),
+                    SvgPart(svgCircle(17f, 17f, 2f)),
+                ),
+            "chart" to listOf(SvgPart("M3 3v16a2 2 0 0 0 2 2h16"), SvgPart("M18 17V9"), SvgPart("M13 17V5"), SvgPart("M8 17v-3")),
+            "coffee" to
+                listOf(
+                    SvgPart("M10 2v2"),
+                    SvgPart("M14 2v2"),
+                    SvgPart("M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"),
+                    SvgPart("M6 2v2"),
+                ),
+            "dumbbell" to
+                listOf(
+                    SvgPart(
+                        "M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z",
+                    ),
+                    SvgPart("m2.5 21.5 1.4-1.4"),
+                    SvgPart("m20.1 3.9 1.4-1.4"),
+                    SvgPart(
+                        "M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z",
+                    ),
+                    SvgPart("m9.6 14.4 4.8-4.8"),
+                ),
+            "flag" to
+                listOf(
+                    SvgPart(
+                        "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528",
+                    ),
+                ),
+            "heart" to
+                listOf(
+                    SvgPart(
+                        "M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5",
+                    ),
+                ),
+            "home" to
+                listOf(
+                    SvgPart("M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"),
+                    SvgPart("M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"),
+                ),
+            "leaf" to
+                listOf(
+                    SvgPart("M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"),
+                    SvgPart("M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"),
+                ),
+            "map" to
+                listOf(
+                    SvgPart("M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"),
+                    SvgPart(svgCircle(12f, 10f, 3f)),
+                ),
+            "mountain" to listOf(SvgPart("m8 3 4 8 5-5 5 15H2L8 3z")),
+            "music" to listOf(SvgPart("M9 18V5l12-2v13"), SvgPart(svgCircle(6f, 18f, 3f)), SvgPart(svgCircle(18f, 16f, 3f))),
+            "paw" to
+                listOf(
+                    SvgPart(svgCircle(11f, 4f, 2f)),
+                    SvgPart(svgCircle(18f, 8f, 2f)),
+                    SvgPart(svgCircle(20f, 16f, 2f)),
+                    SvgPart("M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"),
+                ),
+            "star" to
+                listOf(
+                    SvgPart(
+                        "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z",
+                    ),
+                ),
+            "wallet" to
+                listOf(
+                    SvgPart("M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"),
+                    SvgPart("M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"),
+                ),
+        )
+
+    /** O desenho de um tipo da pessoa; o nome que o app não conhece, ou a falta dele, sai na estrela. */
+    private fun customGlyph(name: String?): List<SvgPart> = custom[name] ?: custom.getValue("star")
+
+    /** O desenho da cápsula de um artefato: o que a pessoa escolheu para o tipo dela, ou o do tipo do app. */
+    fun capsuleGlyph(artifact: Artifact): List<SvgPart> =
+        artifact.customType?.let { customGlyph(it.icon) } ?: capsuleGlyph(artifact.typeCode)
+
     /** O desenho da cápsula, pelo código da API: o dos tipos previstos ou o do tipo que o app lê. */
     fun capsuleGlyph(typeCode: String): List<SvgPart> = planned[typeCode] ?: glyph(ArtifactType.fromCode(typeCode))
 
@@ -153,6 +263,7 @@ object DocumentIcons {
             "email_summary" -> letter
             "whatsapp_summary" -> chat
             "youtube_transcript" -> transcript
+            "custom" -> customGlyph(null)
             else -> letterA
         }
 
@@ -160,6 +271,8 @@ object DocumentIcons {
      * O ícone do artefato na lista "Produziu" do pedido (`noteTypeIcon` do web): o do tipo quando o contrato o diz; sem tipo,
      * na nota de texto e no tipo desconhecido, a folha de texto.
      */
+    fun producedGlyph(artifact: Artifact): List<SvgPart> = artifact.customType?.let { customGlyph(it.icon) } ?: producedGlyph(artifact.type)
+
     fun producedGlyph(type: ArtifactType?): List<SvgPart> =
         when (type) {
             null, ArtifactType.Text, ArtifactType.Unknown -> BraidIcons.fileText

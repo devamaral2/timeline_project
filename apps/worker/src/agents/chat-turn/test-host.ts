@@ -2,7 +2,7 @@ import { AgentWorker } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace } from "@repo/domain";
-import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteRecurrenceRepository, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
+import { SqliteArtifactRepository, SqliteCustomTypeRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteRecurrenceRepository, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { fakeContentModel } from "../injection-guard/testing";
 import { createChatTurnHandler, type ChatTurnHandlerOptions } from "./chat-turn";
@@ -38,6 +38,7 @@ export async function openTurnHost(): Promise<TurnHost> {
     taskCards: new SqliteTaskCardQuery(app.db),
     projects: new SqliteProjectQuery(app.db),
     recurrences: new SqliteRecurrenceRepository(app.db),
+    customTypes: new SqliteCustomTypeRepository(app.db),
     batchWriter: new SqliteEntityBatchWriter(app.db),
   });
   const host: TurnHost = {

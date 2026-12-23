@@ -35,5 +35,144 @@
       "restingHeartRateBpm": 72,
       "awakenings": 7
     }
+  },
+  "view": {
+    "version": 1,
+    "spacing": "regular",
+    "blocks": [
+      {
+        "type": "title",
+        "size": "md",
+        "text": "Quarta, 2 de dezembro · 01:44 → 05:01"
+      },
+      {
+        "type": "figures",
+        "size": "md",
+        "main": {
+          "label": "Pontuação do sono",
+          "amount": [
+            {
+              "value": "41",
+              "unit": "de 100"
+            }
+          ]
+        },
+        "side": {
+          "label": "Tempo registrado",
+          "amount": [
+            {
+              "value": "3",
+              "unit": "h"
+            },
+            {
+              "value": "15",
+              "unit": "min"
+            }
+          ],
+          "say": "Tempo registrado: 3 h 15"
+        }
+      },
+      {
+        "type": "progress",
+        "percent": 41,
+        "color": "sleep",
+        "say": "Pontuação do sono: 41 de 100"
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Estágios do sono",
+        "children": [
+          {
+            "type": "parts",
+            "layout": "rows",
+            "bar": "thin",
+            "items": [
+              {
+                "label": "Profundo",
+                "weight": 48,
+                "color": "sleep",
+                "amount": [
+                  {
+                    "value": "48 min"
+                  }
+                ],
+                "share": "24%",
+                "pill": "↑ 29 → 48 min"
+              },
+              {
+                "label": "Leve",
+                "weight": 104,
+                "color": "routine",
+                "amount": [
+                  {
+                    "value": "1 h 44"
+                  }
+                ],
+                "share": "53%"
+              },
+              {
+                "label": "REM",
+                "weight": 43,
+                "color": "brand",
+                "amount": [
+                  {
+                    "value": "43 min"
+                  }
+                ],
+                "share": "22%"
+              },
+              {
+                "label": "Acordado",
+                "weight": 2,
+                "color": "warning",
+                "amount": [
+                  {
+                    "value": "2 min"
+                  }
+                ],
+                "share": "1%",
+                "pill": "↓ 9 → 2 min"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Sinais da noite",
+        "children": [
+          {
+            "type": "facts",
+            "items": [
+              {
+                "label": "Deitou",
+                "value": "01:44"
+              },
+              {
+                "label": "Acordou",
+                "value": "05:01"
+              },
+              {
+                "label": "FC de repouso",
+                "value": "75 bpm",
+                "aside": "ontem: 72 bpm"
+              },
+              {
+                "label": "Despertares",
+                "value": "0",
+                "pill": "ontem: 7"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "style": "foot",
+        "text": "Comparando com 01/12 (3h 19min, nota 40)."
+      }
+    ]
   }
 }

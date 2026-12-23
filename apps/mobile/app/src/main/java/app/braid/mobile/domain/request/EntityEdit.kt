@@ -43,6 +43,7 @@ fun editEntityTypeOfArtifact(
         ArtifactType.WalkingRunning,
         ArtifactType.Treadmill,
         ArtifactType.FreeTraining,
+        ArtifactType.Custom,
         ArtifactType.Unknown,
         -> null
         // Os de texto livre já saíram acima; o ramo fica para o `when` seguir completo e o compilador apontar um tipo novo.

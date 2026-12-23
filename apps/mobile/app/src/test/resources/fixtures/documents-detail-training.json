@@ -56,5 +56,102 @@
       }
     ],
     "caloriesBurned": 640
+  },
+  "view": {
+    "version": 1,
+    "spacing": "regular",
+    "blocks": [
+      {
+        "type": "figures",
+        "size": "lg",
+        "main": {
+          "label": "Calorias gastas",
+          "amount": [
+            {
+              "value": "640",
+              "unit": "kcal"
+            }
+          ]
+        },
+        "side": {
+          "label": "Tempo ativo",
+          "amount": [
+            {
+              "value": "1",
+              "unit": "h"
+            },
+            {
+              "value": "30",
+              "unit": "min"
+            }
+          ],
+          "say": "Tempo ativo: 1 h 30"
+        }
+      },
+      {
+        "type": "section",
+        "style": "list",
+        "title": "Treinos",
+        "count": 3,
+        "children": [
+          {
+            "type": "rows",
+            "size": "lg",
+            "items": [
+              {
+                "title": "Corrida",
+                "note": "30 min · 4,8 km · 6′15″/km",
+                "amount": [
+                  {
+                    "value": "320",
+                    "unit": "kcal"
+                  }
+                ],
+                "amountSay": "320 quilocalorias gastas"
+              },
+              {
+                "title": "Musculação",
+                "note": "45 min · 2 exercícios · 3 séries",
+                "amount": [
+                  {
+                    "value": "280",
+                    "unit": "kcal"
+                  }
+                ],
+                "amountSay": "280 quilocalorias gastas",
+                "detail": [
+                  {
+                    "title": "Supino",
+                    "note": "2 séries",
+                    "chips": [
+                      "10 × 60 kg",
+                      "8 × 62,5 kg"
+                    ]
+                  },
+                  {
+                    "title": "Crucifixo",
+                    "note": "1 série",
+                    "chips": [
+                      "12 × 14 kg"
+                    ]
+                  }
+                ]
+              },
+              {
+                "title": "Alongamento",
+                "note": "15 min",
+                "amount": [
+                  {
+                    "value": "40",
+                    "unit": "kcal"
+                  }
+                ],
+                "amountSay": "40 quilocalorias gastas"
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

@@ -415,6 +415,9 @@ Artifact Artifact::fromJson(const QJsonObject &object) {
     artifact.personal = project.value("personal").toBool();
     artifact.projectGlyph = project.value("glyph").toString();
     artifact.projectHue = projectHueOf(project);
+    const QJsonObject view = object.value("view").toObject();
+    artifact.viewBlocks = view.value("blocks").toArray().toVariantList();
+    artifact.viewHue = view.value("hue").toDouble(-1);
     return artifact;
 }
 

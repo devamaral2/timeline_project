@@ -243,8 +243,8 @@ async function handleRoute(
 
   if (route.entityTag) {
     const etag = `"${route.entityTag(result)}"`;
-    // `no-cache` guarda a copia, mas manda revalidar a cada leitura.
-    reply.header("etag", etag).header("cache-control", "private, no-cache");
+    // `no-cache` guarda a copia, mas manda revalidar a cada leitura; com `no-store` quem guarda a copia e so o app, em memoria.
+    reply.header("etag", etag).header("cache-control", route.noStore ? "private, no-store" : "private, no-cache");
     if (matchesEntityTag(header(request, "if-none-match"), etag)) return reply.code(304).send();
   }
 
