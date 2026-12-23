@@ -41,6 +41,7 @@ function chat(overrides: Partial<Chat> = {}): Chat {
     agentMode: null,
     model: { options: null, selection: null, memory: { thinkOff: {}, ultracode: {}, fast: {} }, favorites: [], status: "idle", chooseProvider: () => {}, choose: () => {}, toggleFavorite: () => {}, load: async () => {} },
     send: () => false,
+    answer: () => false,
     retry: () => {},
     refused: null,
     cancel: () => {},

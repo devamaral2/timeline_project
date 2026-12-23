@@ -148,7 +148,7 @@ function responderOf(run: CompatRun, folded: FoldedUpdates, status: RequestStatu
     const model = (run.payload as { model?: unknown } | null)?.model;
     return { provider: "anthropic", ...(typeof model === "string" && model ? { model } : {}) };
   }
-  if (folded.answeredBy) return { provider: folded.answeredBy.provider, model: folded.answeredBy.model };
+  if (folded.answeredBy) return folded.answeredBy;
   if (folded.usage.last) return { provider: folded.usage.last.provider, model: folded.usage.last.model };
   const chosen = modelOf(run);
   if (route === "model" && chosen && status !== "queued") return { provider: chosen.provider, model: chosen.model };

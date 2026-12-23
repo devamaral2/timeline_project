@@ -91,7 +91,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       if (!userId) return;
       const wantsTarget = options.runId !== undefined || options.focus === true;
       // Já está na tela: não há o que carregar, mas o pedido de turno e de foco vale.
-      if (sessionRef.current === id) {
+      if (sessionRef.current === id && !options.reload) {
         if (wantsTarget) requestOpenTarget((options.runId && turnOfRunRef.current.get(options.runId)) || null, options.focus === true);
         return;
       }
@@ -141,7 +141,9 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
         opened.push({ id: turn.id, role: "user", text: turn.text, ...(failed ? { failed: true } : {}) });
         if (!agent) opened.push({ id: `${turn.id}-process`, role: "process", request: as });
         if (success && agent) {
-          opened.push({ id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [], ...(view.model ? { model: view.model } : {}) });
+          // O chat local so tem o que o desktop relatou: segue sem rodape.
+          const model = local ? view.model : as.answeredBy ?? view.model;
+          opened.push({ id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [], ...(model ? { model } : {}) });
         }
         if (code) {
           const notice = explainedByServer(code) || (agent && code === "unavailable") ? turn.message : undefined;

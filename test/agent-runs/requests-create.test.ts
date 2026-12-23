@@ -152,7 +152,7 @@ test("POST /api/requests/model: 202 com o pedido, o turno roda no provedor escol
   expect(contract(started.json)).toMatchObject({ kind: "chat", route: "model", status: "queued", model: haiku });
   const dto = await settled(user, started.json.id);
   expect(dto).toMatchObject({ route: "model", status: "completed", message: "Criei a tarefa.", model: haiku });
-  expect(dto.turns?.[0]?.answeredBy).toEqual({ provider: "anthropic", model: "claude-haiku-5-5" });
+  expect(dto.turns?.[0]?.answeredBy).toEqual({ provider: "anthropic", model: "claude-haiku-5-5", effort: "low" });
   const [run] = await store().runs.list(user, {});
   const detail = await seam.call<{ tasks: { name: string; createdByRunId: string | null }[] }>(user, "GET", `/api/agent-runs/${run?.id}`);
   expect(detail.json.tasks).toMatchObject([{ name: "Tarefa do modo modelo", createdByRunId: run?.id }]);

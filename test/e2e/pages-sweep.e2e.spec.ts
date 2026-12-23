@@ -206,6 +206,14 @@ const CASES: PageCase[] = [
     ready: (page) => expect(page.getByText("Você ainda não salvou nenhuma chave.", { exact: false })).toBeVisible(),
   },
   {
+    route: "/[userId]/agentes",
+    as: "owner",
+    open: ({ userId }) => `/${userId}/agentes`,
+    ready: (page) => expect(page.getByRole("heading", { level: 1, name: "Agentes" })).toBeVisible(),
+    // Sem provedor ligado a tela pede o seletor de modelos, como a tarefa e a nota.
+    expectedNotFound: NO_MODEL,
+  },
+  {
     route: "/[userId]/modelos-e-agentes",
     as: "owner",
     open: ({ userId }) => `/${userId}/modelos-e-agentes`,

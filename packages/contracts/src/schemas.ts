@@ -912,7 +912,7 @@ const requestTurnSchema = z.object({
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
-  answeredBy: z.object({ provider: modelProviderSchema, model: z.string().optional() }).strict().optional(),
+  answeredBy: z.object({ provider: modelProviderSchema, model: z.string().optional(), effort: modelEffortSchema.optional() }).strict().optional(),
   agent: turnAgentSchema.optional(),
   options: z.array(turnOptionSchema).optional(),
   cache: turnCacheSummarySchema.optional(),

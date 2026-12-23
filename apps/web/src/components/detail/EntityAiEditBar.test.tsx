@@ -2,6 +2,8 @@ import { sensitiveDataText } from "@repo/contracts";
 import type { RequestDto } from "@repo/contracts";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
+import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
+import { chatOffText } from "@/lib/providers/free-usage";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { advanceRequest, requestsArea } from "@/test/fake-api/requests";
 import { EntityAiEditBar } from "./EntityAiEditBar";
@@ -280,4 +282,41 @@ test("/model antes de a lista chegar não vira pedido e abre a folha quando ela 
 
   answer();
   expect(await screen.findByRole("dialog", { name: "Escolha do modelo" })).toBeInTheDocument();
+});
+
+const CHAT_OFF_TEXT = chatOffText(null);
+
+test("/model antes de a lista chegar, sem provedor ligado: o campo diz o que falta e leva a Configurações", async () => {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  net.authedFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.includes("/model/options")) await held;
+    return api.authedFetch(url, init);
+  });
+  setup();
+  const input = screen.getByRole("textbox");
+
+  fireEvent.change(input, { target: { value: "/model" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+  expect(screen.queryByText(CHAT_OFF_TEXT, { exact: false })).toBeNull();
+
+  answer();
+  expect(await screen.findByRole("alert")).toHaveTextContent(CHAT_OFF_TEXT);
+  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", modelSettingsHref("user-1"));
+  expect(input).toHaveValue("");
+  expect(editCall()).toBeUndefined();
+});
+
+test("sem provedor ligado, /model enviado depois não vira pedido de edição: diz o mesmo aviso", async () => {
+  setup();
+  await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/requests/model/options")).toBe(true));
+  expect(screen.queryByRole("alert")).toBeNull();
+
+  const input = screen.getByRole("textbox");
+  fireEvent.change(input, { target: { value: "/model" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(CHAT_OFF_TEXT);
+  expect(input).toHaveValue("");
+  expect(editCall()).toBeUndefined();
 });

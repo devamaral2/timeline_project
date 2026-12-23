@@ -443,6 +443,7 @@ describe("conversa pela rota por passos", () => {
         "turns": [
           {
             "answeredBy": {
+              "effort": "medium",
               "model": "google/gemini-4-neon",
               "provider": "openrouter",
             },
@@ -979,6 +980,7 @@ describe("conversa pelo modo modelo", () => {
         "turns": [
           {
             "answeredBy": {
+              "effort": "medium",
               "model": "claude-sonnet-5-5",
               "provider": "anthropic",
             },

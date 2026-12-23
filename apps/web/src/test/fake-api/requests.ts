@@ -1,6 +1,6 @@
 import { CHAT_TEXT_MAX_LENGTH, connectionOf, isOpenRequestStatus } from "@repo/contracts";
 import type { ClaudeCommandDto, FreeUsageDto, ModelEffort, ModelOptionsDto, ModelProvider, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
-import { claudeCommandsSchema, freeUsageSchema, modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
+import { answerToSchema, claudeCommandsSchema, freeUsageSchema, modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { FAKE_PERSONAL_PROJECT } from "./projects";
 import type { FakeApi, FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
@@ -17,6 +17,8 @@ const OWNERS = "requestOwners";
 const CLIENT_MESSAGES = "clientMessages";
 /** Os turnos que uma conversa já fechou quando a mensagem seguinte chegou; o último turno é o do próprio pedido. */
 const PAST_TURNS = "pastTurns";
+/** O que so o turno diz (quem respondeu e o que perguntou), por conversa e turno: o topo do pedido nao o repete. */
+const TURN_EXTRAS = "turnExtras";
 /** A rota do primeiro turno de cada conversa: ela a fixa (assistente da agenda ou modelo). */
 const MODES = "conversationModes";
 
@@ -36,6 +38,7 @@ const startRequestBody = z.object({
   sessionId: requestId.optional(),
   clientMessageId: clientMessageId.optional(),
   model: modelSelectionSchema.optional(),
+  answerTo: answerToSchema.optional(),
 });
 
 const startEditBody = z.object({
@@ -258,10 +261,34 @@ function pastTurns(store: FakeStore) {
   return store.table<RequestTurnDto[]>(PAST_TURNS);
 }
 
+/** O que o turno diz alem do topo do pedido: o agente, quem respondeu e, na pergunta do Roteador, as opcoes. */
+export type TurnExtras = Pick<RequestTurnDto, "agent" | "answeredBy" | "options">;
+
+function turnExtras(store: FakeStore) {
+  return store.table<TurnExtras>(TURN_EXTRAS);
+}
+
+/**
+ * Como `advanceRequest`, para o ultimo turno de uma conversa: o que o worker escreve dele, com o agente, quem respondeu e a
+ * pergunta do Roteador (`options`, com a pergunta em `message` e o status `waiting`).
+ */
+export function advanceTurn(api: FakeApi, id: string, change: Partial<RequestDto> & TurnExtras): RequestDto {
+  const { agent, answeredBy, ...request } = change;
+  const next = advanceRequest(api, id, request);
+  turnExtras(api.store).set(`${id}:${next.turnId ?? next.id}`, {
+    ...(agent ? { agent } : {}),
+    ...(answeredBy ? { answeredBy } : {}),
+    ...(change.options ? { options: change.options } : {}),
+  });
+  return next;
+}
+
 /** O turno que o topo da conversa descreve agora: o pedido sem a identidade da tarefa. */
-function currentTurn(request: RequestDto): RequestTurnDto {
+function currentTurn(request: RequestDto, store: FakeStore): RequestTurnDto {
   return {
+    ...turnExtras(store).get(`${request.id}:${request.turnId ?? request.id}`),
     id: request.turnId ?? request.id,
+    runId: `run-${request.turnId ?? request.id}`,
     route: request.route,
     status: request.status,
     text: request.text ?? "",
@@ -361,8 +388,16 @@ function startText(options: ModelOptionsDto | undefined) {
     if (again) return { status: 202, body: { requestId: again } };
     const fault = sessionFault(store, body.userId, body.sessionId);
     if (fault) return fault;
+    if (!body.answerTo) return openTurn(store, { ...body, route: "steps" });
+    // A opcao tocada: o texto e o dela; pergunta de outra conversa e 404, a que ja teve resposta e 409.
+    const conversation = body.sessionId ? requests(store).get(body.sessionId) : undefined;
+    const turns = conversation ? (conversation.turns ?? [...(pastTurns(store).get(conversation.id) ?? []), currentTurn(conversation, store)]) : [];
+    const asked = turns.find((turn) => turn.runId === body.answerTo?.runId);
+    const option = asked?.options?.find((candidate) => candidate.id === body.answerTo?.optionId);
+    if (!conversation || !option) return { status: 404 };
+    if (asked !== turns.at(-1) || conversation.status !== "waiting") return { status: 409 };
     // Como a API: a mensagem do chat é um turno da conversa, uma tarefa `chat`.
-    return openTurn(store, { ...body, route: "steps" });
+    return openTurn(store, { ...body, text: option.text, route: "steps" });
   };
 }
 
@@ -377,8 +412,16 @@ function openTurn(
   const turnId = body.clientMessageId ?? newRequestId(store);
   const conversation = body.sessionId ? requests(store).get(body.sessionId) : undefined;
   if (conversation?.kind === "chat" && (modes(store).get(conversation.id) ?? "steps") === body.route) {
-    pastTurns(store).set(conversation.id, [...(pastTurns(store).get(conversation.id) ?? []), currentTurn(conversation)]);
-    const { message: _message, errorCode: _errorCode, situation: _situation, progress: _progress, trace: _trace, model: previousModel, ...kept } = conversation;
+    const closed = currentTurn(conversation, store);
+    // Quem responde fecha a pergunta que esperava (ADR 0046). Uma conversa semeada com `turns` segue com os dela.
+    const turns = conversation.turns;
+    pastTurns(store).set(conversation.id, [
+      ...(turns ? turns.slice(0, -1) : (pastTurns(store).get(conversation.id) ?? [])),
+      { ...(turns?.at(-1) ?? closed), ...(closed.status === "waiting" ? { status: "completed" as const } : {}) },
+    ]);
+    const {
+      message: _message, errorCode: _errorCode, situation: _situation, progress: _progress, trace: _trace, options: _options, turns: _turns, model: previousModel, ...kept
+    } = conversation;
     const model = body.model ?? previousModel;
     requests(store).set(conversation.id, requestSchema.parse({
       ...kept, ...(model ? { model } : {}), status: "queued", route: body.route, text: body.text, turnId, steps: [], entities: [], updatedAt: new Date().toISOString(),
@@ -442,7 +485,7 @@ function read(request: FakeRequest, store: FakeStore): FakeResult {
   if (!found) return { status: 404 };
   // Uma conversa traz os turnos que fechou e o de agora; a lista (`list`) não traz turnos. Uma conversa semeada com
   // `turns` (testes de tela) responde com eles.
-  if (found.kind === "chat") return { status: 200, body: { ...found, turns: found.turns ?? [...(pastTurns(store).get(found.id) ?? []), currentTurn(found)] } };
+  if (found.kind === "chat") return { status: 200, body: { ...found, turns: found.turns ?? [...(pastTurns(store).get(found.id) ?? []), currentTurn(found, store)] } };
   return { status: 200, body: found };
 }
 
