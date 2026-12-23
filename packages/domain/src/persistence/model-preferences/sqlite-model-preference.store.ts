@@ -1,5 +1,5 @@
 import { MODEL_EFFORTS, type ModelEffort } from "@repo/contracts";
-import { c, rowDecoder, sql, type SqliteDatabase } from "@repo/sqlite";
+import { c, type RowDecoder, rowDecoder, sql, type SqliteDatabase } from "@repo/sqlite";
 import type {
   ModelPreferenceChoice,
   ModelPreferenceRecord,
@@ -18,7 +18,7 @@ const row = rowDecoder({
 });
 
 /** As duas chaves so aparecem ligadas: desligada e a falta do campo, como na escolha de um pedido. */
-const toRecord = ({ fast, ultracode, ...record }: ReturnType<typeof row>): ModelPreferenceRecord => ({
+const toRecord = ({ fast, ultracode, ...record }: typeof row extends RowDecoder<infer Row> ? Row : never): ModelPreferenceRecord => ({
   ...record,
   ...(fast ? { fast } : {}),
   ...(ultracode ? { ultracode } : {}),
@@ -50,7 +50,7 @@ export class SqliteModelPreferenceStore implements ModelPreferenceStore, RouterM
         default_fast = excluded.default_fast,
         default_ultracode = excluded.default_ultracode,
         updated_at = excluded.updated_at`);
-    return { ...choice, effort: choice.effort as ModelEffort, updatedAt: now };
+    return toRecord({ ...choice, effort: choice.effort as ModelEffort, fast: choice.fast === true, ultracode: choice.ultracode === true, updatedAt: now });
   }
 
   async setIfAbsent(userId: string, choice: ModelPreferenceChoice, now: Date = new Date()): Promise<ModelPreferenceRecord> {

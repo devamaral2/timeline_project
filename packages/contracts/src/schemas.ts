@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MODEL_EFFORTS } from "./agent/model.dto";
+import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
 import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
 
 /**
@@ -1181,3 +1182,49 @@ export const routerModelSchema = z
     providers: z.array(z.string()),
   })
   .strict();
+
+/** Os agentes da pessoa (`/api/ai/agents`). Os limites de texto quem recusa e o dominio, com o `code` de cada um. */
+const personAgentIconSchema = z.enum(PERSON_AGENT_ICONS);
+const personAgentKindSchema = z.enum(PERSON_AGENT_KINDS);
+const personAgentOriginSchema = z.enum(PERSON_AGENT_ORIGINS);
+const personAgentAccessSchema = z.enum(["organizador", "researcher", "coder"]);
+const personAgentTemplateShape = {
+  name: z.string(),
+  icon: personAgentIconSchema,
+  when: z.string(),
+  how: z.string(),
+  access: personAgentAccessSchema.nullable(),
+};
+
+export const personAgentSchema = z
+  .object({
+    id: z.string(),
+    kind: personAgentKindSchema,
+    origin: personAgentOriginSchema.nullable(),
+    ...personAgentTemplateShape,
+    model: modelSelectionSchema.nullable(),
+  })
+  .strict();
+
+export const personAgentsSchema = z
+  .object({
+    router: routerModelSchema,
+    agents: z.array(personAgentSchema),
+    removed: z.array(z.object({ origin: personAgentOriginSchema, kind: personAgentKindSchema, ...personAgentTemplateShape }).strict()),
+    examples: z.array(z.object(personAgentTemplateShape).strict()),
+  })
+  .strict();
+
+export const createPersonAgentInputSchema = z
+  .object({
+    origin: personAgentOriginSchema.optional(),
+    name: z.string(),
+    icon: personAgentIconSchema,
+    when: z.string().optional(),
+    how: z.string().optional(),
+    access: personAgentAccessSchema.optional(),
+    model: modelSelectionSchema.nullable().optional(),
+  })
+  .strict();
+
+export const updatePersonAgentInputSchema = createPersonAgentInputSchema.omit({ origin: true }).partial();
