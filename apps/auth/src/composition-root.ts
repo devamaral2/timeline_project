@@ -21,6 +21,7 @@ import { Clock, SystemClock } from "./common/clock";
 import { ConsoleAuthLogger, type AuthLogger } from "./common/logger";
 import { CryptoSecretGenerator, type SecretGenerator } from "./common/secret-generator";
 import type { RuntimeEnv } from "./config/env";
+import { bindStoredSigningKeys } from "./bootstrap/signing-key-binding";
 import { ensureSigningKeyActive } from "./bootstrap/signing-key-startup";
 import { AuthenticateDeviceKeyUseCase } from "./features/device-keys/usecases/authenticate-device-key.usecase";
 import { SignBoxRequestUseCase } from "./features/user-box/sign-box-request.usecase";
@@ -235,7 +236,7 @@ export interface RunningAuth {
 
 /**
  * A ordem do processo é parte do contrato operacional: composição, servidor
- * com as rotas registradas, garantia da chave de assinatura, listener de
+ * com as rotas registradas, recifragem e garantia da chave de assinatura, listener de
  * upgrade, listen. O shutdown desfaz na ordem inversa.
  */
 export async function startAuth(
@@ -332,6 +333,9 @@ export async function startAuth(
   };
 
   try {
+    // Antes de qualquer assinatura e do listen (`bootstrap/signing-key-binding.ts`, que diz quando este passo sai).
+    await bindStoredSigningKeys(core.database, env.keyEncryptionKey);
+
     if (options.ensureSigningKey !== false) {
       await ensureSigningKeyActive(core.signingKeyService);
     }
