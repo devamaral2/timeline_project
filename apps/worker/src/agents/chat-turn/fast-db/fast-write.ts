@@ -1,4 +1,4 @@
-import { CONTENT_RULE, frameContent } from "@repo/agents";
+import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 import { intentUserText, localDay, localInstant, type NoAnswerReason, resolveDay, WRITE_INTENT, type WriteIntent, writeIntentSchema } from "@repo/routing";
 import { promptOf } from "../commands";
 import type { StepInit, TurnContext, TurnOutcome } from "../destination";

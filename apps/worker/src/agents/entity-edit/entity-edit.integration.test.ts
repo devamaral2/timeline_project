@@ -1,6 +1,6 @@
 import { type JobContext, type JobHandler, RunCancelledError } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
-import { CONTENT_RULE } from "@repo/agents";
+import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import { createFauxModel, openTempAgentsDatabase, type TempAgentsDatabase, systemSeenBy } from "@repo/agents/testing";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { Artifact, Task } from "@repo/domain";

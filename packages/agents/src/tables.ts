@@ -1,4 +1,5 @@
 import { c, defineTable } from "@repo/sqlite";
+import { SCHEDULE_ORIGINS } from "./origin";
 
 /** `awaiting_user` e so da execucao (ADR 0046): o agente parou numa pergunta, e nenhum job a conduz. */
 export const RUN_STATUSES = ["queued", "running", "awaiting_user", "succeeded", "failed", "cancelled"] as const;
@@ -141,7 +142,7 @@ export const schedulesTable = defineTable("agent_schedules", {
   lastRunAt: c.timestamp.nullable(),
   meta: c.json<Record<string, unknown>>(),
   /** De onde veio o nome e a instrucao (ADR 0082). */
-  origin: c.oneOf(["person", "model", "tool"] as const),
+  origin: c.oneOf(SCHEDULE_ORIGINS),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });

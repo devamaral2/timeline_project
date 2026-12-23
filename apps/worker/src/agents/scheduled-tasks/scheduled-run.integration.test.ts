@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
-import { CONTENT_RULE, frameContent } from "@repo/agents";
+import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { sql } from "@repo/sqlite";

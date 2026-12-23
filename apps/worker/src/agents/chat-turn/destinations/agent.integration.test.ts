@@ -1,4 +1,5 @@
-import { CONTENT_RULE, frameContent, RunFailedError } from "@repo/agents";
+import { RunFailedError } from "@repo/agents";
+import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { createPersonAgent, readPersonAgents } from "@repo/domain";
 import { SqlitePersonAgentStore } from "@repo/domain/persistence";
@@ -16,8 +17,10 @@ import { fixedModels } from "../../model-choice/testing";
  * com o papel da roteadora, ou, na conversa com o Gmail, so com o dominio e o Gmail (sem web); o texto final dele e o resultado do turno.
  */
 let host: TurnHost;
+/** O que foi procurado no mapa. */
+const searched: string[] = [];
 beforeAll(async () => {
-  host = await openTurnHost();
+  host = await openTurnHost({ places: { resolve: async (text) => (searched.push(text), undefined) } });
 }, 60_000);
 afterAll(() => host.close());
 beforeEach(async () => {
@@ -237,6 +240,29 @@ test("o agente cria a tarefa em app.db ligada ao turno, e o turno registra o que
   expect(touched[0]?.payload).toMatchObject({ kind: "task", operation: "create" });
   const tasks = await host.app.query<{ name: string; created_by_run_id: string }>("SELECT name, created_by_run_id FROM tasks WHERE name = 'Marcar o dentista'");
   expect(tasks.rows).toEqual([{ name: "Marcar o dentista", created_by_run_id: id }]);
+});
+
+test("na conversa com o Gmail, o lugar que o agente grava nao sai do app: nem no turno que a liga, nem nos seguintes", async () => {
+  const model = await faux();
+  const conversation = await newConversation();
+  const create = async (text: string, location: string) => {
+    model.faux.setResponses([
+      model.ai.fauxAssistantMessage([model.ai.fauxToolCall("apply_changes", { tasks: [{ name: "Visita", location }] }, { id: "call-1" })], { stopReason: "toolUse" }),
+      model.ai.fauxAssistantMessage("Criei."),
+    ]);
+    expect((await host.runTurn(await turn(text, {}, conversation), model.options)).status).toBe("succeeded");
+  };
+  searched.length = 0;
+
+  await create(`${EMAIL}marque a visita do e-mail`, "segredo do e-mail");
+  await create("marque outra", "outro segredo do e-mail");
+
+  expect(searched).toEqual([]);
+  const saved = await host.app.query<{ location: string }>("SELECT location FROM tasks WHERE name = 'Visita' ORDER BY location");
+  expect(saved.rows.map((row) => row.location)).toEqual(["outro segredo do e-mail", "segredo do e-mail"]);
+  // O mesmo dominio, fora do Gmail, procura: sem isso a lista vazia nao provaria nada.
+  await host.workspace.applyChanges({ userId: USER, origin: "model", writeKey: String, tasks: [{ name: "Visita", location: "padaria" }] });
+  expect(searched).toEqual(["padaria"]);
 });
 
 test("o prefixo fallback: e tirado: o agente recebe so o pedido", async () => {

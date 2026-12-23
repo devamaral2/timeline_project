@@ -1,4 +1,4 @@
-import { CONTENT_RULE } from "@repo/agents";
+import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { createPersonAgent, readPersonAgents, removePersonAgent, updatePersonAgent } from "@repo/domain";
 import { SqlitePersonAgentStore } from "@repo/domain/persistence";

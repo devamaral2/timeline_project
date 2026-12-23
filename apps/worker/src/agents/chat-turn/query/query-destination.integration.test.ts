@@ -1,4 +1,4 @@
-import { CONTENT_RULE } from "@repo/agents";
+import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import { AgentWorker, type ResolvedModel } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";

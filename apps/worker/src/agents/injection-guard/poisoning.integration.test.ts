@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { frameContent } from "@repo/agents";
+import { frameContent } from "@repo/runtime/content-frame";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { SqliteArtifactRepository, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { Logger } from "@repo/runtime";

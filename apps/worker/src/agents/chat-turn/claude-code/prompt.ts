@@ -1,4 +1,4 @@
-import { CONTENT_RULE } from "@repo/agents";
+import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import { TIME_ZONE } from "@repo/domain";
 import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
 

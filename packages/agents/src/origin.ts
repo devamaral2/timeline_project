@@ -1,12 +1,19 @@
 /**
- * De onde veio o que uma execucao faz (spec #534, #539, ADR 0082). As classes dos registros sao as de `@repo/contracts`
- * (`person`, `model`, `tool`); uma execucao e de um agente, entao so tem as duas ultimas.
+ * De onde veio o que uma execucao faz (spec #534, #539, ADR 0082). As classes sao as de `@repo/contracts/data-origin`, que este
+ * pacote nao pode importar (ADR 0039): `test/arquitetura/origem-do-dado.test.ts` confere que as duas listas sao iguais. Uma
+ * execucao e de um agente, entao so tem as duas ultimas.
  */
 import { sql, type SqlExecutor } from "@repo/sqlite";
 
-export type RunOrigin = "model" | "tool";
 /** A classe da instrucao de uma tarefa agendada: a da pessoa, a que um agente escreveu, ou escrita depois de ler algo de fora. */
-export type ScheduleOrigin = "person" | RunOrigin;
+export const SCHEDULE_ORIGINS = ["person", "model", "tool"] as const;
+export type ScheduleOrigin = (typeof SCHEDULE_ORIGINS)[number];
+export type RunOrigin = Exclude<ScheduleOrigin, "person">;
+
+/** A classe do que um agente escreve: nunca `person`, e `tool` se alguma das partes for (ou nao se souber qual e). */
+export function agentOrigin(...parts: readonly (ScheduleOrigin | undefined)[]): RunOrigin {
+  return parts.some((part) => part === undefined || part === "tool") ? "tool" : "model";
+}
 
 /**
  * A classe de uma execucao agora: a dela, ou `tool` se um turno anterior da mesma conversa leu algo de fora (quem le o
@@ -41,7 +48,7 @@ export function runOriginPort(
   userId?: string,
 ): RunOriginPort {
   return {
-    current: async () => (await runs.originOf(runId, userId)) ?? "tool",
+    current: async () => agentOrigin(await runs.originOf(runId, userId)),
     markOutsideRead: () => runs.markOutsideRead(runId),
   };
 }

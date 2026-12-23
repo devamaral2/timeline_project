@@ -1,4 +1,4 @@
-import { frameContent } from "@repo/agents";
+import { frameContent } from "@repo/runtime/content-frame";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startFakeHttpMcp, type FakeHttpServer } from "../../apps/worker/src/agents/general-agent/mcp/testing/fake-http-server";
 import { createFauxModel, fakeIssuer, openRoleHarness, startHoldingProxy, text, waitFor, type HoldingProxy, type RoleHarness } from "./harness";

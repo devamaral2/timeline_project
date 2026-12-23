@@ -1,4 +1,5 @@
-import { frameContent, type HistoryEntry, historyBlock } from "@repo/agents";
+import { type HistoryEntry, historyBlock } from "@repo/agents";
+import { frameContent } from "@repo/runtime/content-frame";
 import { formatNow, isoNow, TIME_ZONE } from "../time";
 import type { WriteContext } from "./write-context";
 

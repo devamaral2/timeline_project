@@ -1,16 +1,7 @@
 import { sanitizeEntries } from "@repo/sanitizer";
 import { lookup } from "node:dns/promises";
-import {
-  type AgentCapability,
-  createNodeHttpPort,
-  createWebAccessCapability,
-  frameContent,
-  type JobContext,
-  type JobHandler,
-  RunFailedError,
-  runAgent,
-  streamAtEffort,
-} from "@repo/agents";
+import { type AgentCapability, createNodeHttpPort, createWebAccessCapability, type JobContext, type JobHandler, RunFailedError, runAgent, streamAtEffort } from "@repo/agents";
+import { frameContent } from "@repo/runtime/content-frame";
 import { runOriginPort, SCHEDULED_RUN_KIND } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { scheduleSchema } from "@repo/contracts/schemas";

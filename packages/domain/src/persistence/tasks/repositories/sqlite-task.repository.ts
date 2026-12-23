@@ -10,9 +10,9 @@ import {
 import type { TaskRepository } from "../../../ports";
 import { recurrenceExceptions, tasks, taskTags } from "../../database/tables";
 import { c, NOW, rowDecoder, sql } from "@repo/sqlite";
-import type { DataOrigin } from "@repo/contracts/data-origin";
+import { type DataOrigin, leastTrustedOrigin } from "@repo/contracts/data-origin";
 import { resolveProjectId } from "../../projects/resolve-project";
-import { insertedOrigin, updatedOrigin } from "../../shared/origin";
+import { updatedOrigin } from "../../shared/origin";
 import { inheritTaskProject, writeArtifacts } from "../../artifacts/repositories/sqlite-artifact.repository";
 import { occurrenceColumnsOf } from "../../recurrences/mappers/occurrence-columns";
 import { classifyUpdateFailure } from "../../shared/classify-update-failure";
@@ -75,7 +75,7 @@ export async function insertTaskAggregate(
       updatedAt: task.updatedAt,
       createdByRunId: task.createdByRunId ?? null,
       idempotencyKey: task.idempotencyKey ?? null,
-      origin: insertedOrigin(task.origin, author),
+      origin: leastTrustedOrigin(task.origin, author),
       ...occurrenceColumnsOf(task.occurrence),
     })}
     ON CONFLICT (recurrence_id, occurrence_on) WHERE recurrence_id IS NOT NULL DO NOTHING
