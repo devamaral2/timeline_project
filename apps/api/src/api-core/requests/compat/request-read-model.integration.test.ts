@@ -1,11 +1,14 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase, type AgentRun } from "@repo/agents/store";
 import type { ProjectDto, RequestDto, ThreadSituation } from "@repo/contracts";
+import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { requestSchema } from "@repo/contracts/schemas";
 import { sql } from "@repo/sqlite";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { AgentsStoreRuntimeClient } from "../../../infrastructure/agents/agents-store.runtime-client";
 import { AgentsStoreRequestSource } from "./agents-store-request-source";
 import { entityKey, type EntityDescription, type RequestAppData } from "./ports";
 import { DETAIL_TURN_LIMIT, LIST_UPDATE_LIMIT, RequestReadModel } from "./request-read-model";
@@ -78,7 +81,7 @@ async function work(
   if (!job || job.runId !== runId) throw new Error(`o job de ${runId} nao foi o primeiro da fila`);
   const fence = { jobId: job.id, fencingToken: job.fencingToken };
   tick();
-  await store.log.append(runId, updates, fence);
+  await store.log.append(runId, sanitizeEntries(updates), fence);
   if (outcome) {
     tick();
     await store.jobs.complete(fence, outcome);
@@ -152,6 +155,39 @@ describe("a tarefa agendada que o turno criou (o cartão do chat)", () => {
     const after = await read();
     expect(after.turns?.[1]?.scheduledTasks).toBeUndefined();
     expect(after.scheduledTasks).toBeUndefined();
+  });
+});
+
+describe("execucao cujo conteudo de fora saiu pelo prazo (#540)", () => {
+  test("a conversa abre como antes (rastro, resposta e gasto) e a lista de atualizacoes mostra a marca no lugar do resultado", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Ler o e-mail", projectId: WORK.id });
+    name(conversation.id, "CONV");
+    const run = await startTurn(conversation.id, "msg-1", { text: "Leia o e-mail", route: "steps" }, "RUN1");
+    const toolMessage = { role: "toolResult", toolCallId: "c1", toolName: "read_email", content: [{ type: "text", text: "corpo do e-mail" }], details: { raw: "corpo do e-mail" }, isError: false };
+    await work(run.id, "chat-turn", [
+      { type: "routing.decision", payload: { destination: "agent", confidence: 1, answers: {}, latencyMs: 1, model: null, source: "forced" } },
+      toolCallMessage("Vou ler.", "c1", "read_email"),
+      { type: "tool.started", payload: { toolCallId: "c1", name: "read_email", args: { id: "m1" } } },
+      { type: "tool.finished", payload: { toolCallId: "c1", name: "read_email", isError: false } },
+      { type: "message", payload: { message: toolMessage } },
+      { type: "usage", payload: { provider: "openrouter", model: "google/gemini-4-neon", inputTokens: 1200, outputTokens: 300, costUsd: 0.0012 } },
+      text("O e-mail pede o relatório."),
+    ], { status: "succeeded", result: { ok: true } });
+    const open = async () => {
+      const lookup = await model.get(USER, conversation.id);
+      if (!lookup.found) throw new Error("conversa sumiu");
+      return contract(lookup.request);
+    };
+    const before = await open();
+
+    const purged = await store.log.removeOutsideContent({ finishedBefore: new Date(clock + 1), fromOutside: (tool) => tool === "read_email", mark: "[removido]", limit: 5 });
+
+    expect(purged).toEqual({ runs: 1, results: 1 });
+    expect(await open()).toEqual(before);
+    const { updates } = await new AgentsStoreRuntimeClient(store).readUpdates(USER, run.id, 0, 100);
+    const messages = updates.filter((update) => update.type === "message").map((update) => parseAgentRunUpdateData(update.type, update.data)?.data);
+    expect(messages).toContainEqual({ role: "tool", text: "[removido]", toolName: "read_email", isError: false });
+    expect(JSON.stringify(updates)).not.toContain("corpo do e-mail");
   });
 });
 

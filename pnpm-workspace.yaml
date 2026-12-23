@@ -29,3 +29,28 @@ overrides:
   "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-linux-x64-musl": "-"
   "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-win32-arm64": "-"
   "@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-win32-x64": "-"
+
+# Versao recem-publicada espera 7 dias antes de entrar (#553): e o tempo de um pacote sequestrado ser notado e retirado.
+# Declarar a idade liga tambem o modo estrito do pnpm (sem versao madura no intervalo, a instalacao falha em vez de pegar a
+# mais nova). O Dependabot espera o mesmo prazo (.github/dependabot.yml). Uma correcao de falha grave que nao possa esperar
+# entra com `minimumReleaseAgeExclude: ["<pacote>@<versao>"]`, com o motivo e a data ao lado.
+minimumReleaseAge: 10080
+
+# Auditoria de dependencias (#553): o job `audit` (.github/workflows/ci.yml) roda `pnpm audit` e reprova o PR com falha alta
+# ou critica. Uma excecao so entra com a data e o motivo na linha de cima, e sai quando o motivo deixar de valer. Falha em
+# dependencia de producao se corrige atualizando; excecao e para o que nao chega a producao nem roda exposto.
+audit:
+  level: high
+  ignore:
+    # 2026-12-23: vitest e so desenvolvimento; a falha exige o servidor do Vitest UI escutando, que o repo nao usa. Sai com o vitest 3.2.6+.
+    - GHSA-5xrq-8626-4rwp
+    # 2026-12-23: vite 5 so vem pelo vitest, que nao abre o servidor para a rede; corrigido na 6.4.6, que pede outro vitest.
+    - GHSA-p4f5-76q4-ffq7
+    # 2026-12-23: vite 5 so vem pelo vitest; a falha e do abrir-no-editor em Windows, e ninguem roda os testes em Windows.
+    - GHSA-587h-7wmj-h5pm
+    # 2026-12-23: tinypool so roda dentro do vitest, com opcoes que o proprio repo escreve. Sai com o vitest 3.2.6+.
+    - GHSA-5gmw-xhrv-c9v3
+    # 2026-12-23: tinypool, o mesmo caso: nenhuma entrada de fora chega as opcoes de run() do executor de testes.
+    - GHSA-85c8-ppgw-ccpr
+    # 2026-12-23: parse5 so vem pelo jsdom dos testes, que le HTML escrito pelos proprios testes. Sai com o jsdom que traz o parse5 8.
+    - GHSA-wp8c-jm64-5g84

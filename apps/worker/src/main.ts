@@ -1,7 +1,8 @@
 import { checkProviderKey, freeUsageSettings, readModelState } from "@repo/agents";
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { openUpToDateAppDatabase, SqliteProjectQuery } from "@repo/domain/persistence";
-import { loadRootEnv, Logger } from "@repo/runtime";
+import { loadRootEnv, Logger, maskLogPatterns } from "@repo/runtime";
+import { maskSecrets } from "@repo/sanitizer";
 import { getWorkerEnv } from "./config/env";
 import { takeVaultKeyring } from "./config/vault-keyring";
 import { createAgentsContext } from "./agents";
@@ -19,6 +20,8 @@ import { createWorkerRuntime } from "./runtime/worker-runtime";
  * pendente).
  */
 async function bootstrap(): Promise<void> {
+  // Primeiro de tudo: o que a subida escreve no log tambem sai sem segredos (#540).
+  maskLogPatterns(maskSecrets);
   // Antes de qualquer coisa que leia process.env.
   loadRootEnv();
   const env = getWorkerEnv();

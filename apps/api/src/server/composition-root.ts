@@ -8,7 +8,8 @@ import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materiali
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
-import { Logger, type LogSink } from "@repo/runtime";
+import { Logger, maskLogPatterns, type LogSink } from "@repo/runtime";
+import { maskSecrets } from "@repo/sanitizer";
 import type { AuthPublicKeys } from "@repo/runtime/auth-badge";
 import { getDatabaseEnv, getServerEnv, type ServerEnv } from "../config/env";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
@@ -282,6 +283,8 @@ function vaultPublicKey(value: string | undefined, logger: LogSink = new Logger(
  * container, tokens, reflection nem auto-registro.
  */
 export async function createApiRuntime(options: CreateApiRuntimeOptions): Promise<ApiRuntime> {
+  // Toda linha de log deste processo sai sem os segredos de formato conhecido.
+  maskLogPatterns(maskSecrets);
   const databasePath = options.databasePath ?? getDatabaseEnv().API_DATABASE_PATH;
   const serverEnv: ServerEnv = getServerEnv();
 

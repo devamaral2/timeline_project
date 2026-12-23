@@ -1,3 +1,5 @@
+import { maskLogPatterns } from "@repo/runtime";
+import { maskSecrets } from "@repo/sanitizer";
 import type { JobHandler } from "@repo/agents";
 import { createUsageReservation } from "@repo/agents/catalog";
 import { type AgentsStore, createFoodGenerationRuns } from "@repo/agents/store";
@@ -129,6 +131,8 @@ export function createAgentHandlers(options: AgentsContextOptions): Readonly<Rec
  * fluxo (uma pasta por feature): hoje o agente geral, que compoe a capability de dominio sobre `app.db`.
  */
 export function createAgentsContext(options: AgentsContextOptions): WorkerContext {
+  // Toda linha de log deste processo sai sem os segredos de formato conhecido.
+  maskLogPatterns(maskSecrets);
   // Todo alimento que nasce pendente neste `app.db` (apply_changes, fala, edicao, serie) abre a execucao `food-generation` depois do commit.
   useFoodGenerationRuns(options.appDatabase, createFoodGenerationRuns(options.store), (error) =>
     options.logger.warn(`A execucao food-generation nao foi aberta (a varredura repara): ${error instanceof Error ? error.message : String(error)}`),

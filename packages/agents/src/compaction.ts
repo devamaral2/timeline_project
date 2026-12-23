@@ -19,6 +19,7 @@
  * - so a fala da pessoa vai solta ao resumo, o resto vai emoldurado; o pedido original dela nao e resumido e segue no contexto, e o
  *   resumo nao volta como fala dela (ADR 0080).
  */
+import { maskSecrets } from "@repo/sanitizer";
 import { CONTENT_RULE, frameContent, PAST_PERSON_ORIGIN } from "./content-frame";
 import { type AgentMessage, type AssistantMessage, type Api, loadPi, type Model, type StreamFn, type Usage } from "./pi";
 import { estimateTokensOfChars } from "./token-estimate";
@@ -383,7 +384,7 @@ export function serializeConversation(messages: readonly AgentMessage[]): string
       if (toolCalls.length > 0) parts.push(`[Assistant tool calls]: ${frameContent("chamadas do agente", toolCalls.join("; "))}`);
     } else if (any.role === "toolResult") {
       const text = textOf(any.content);
-      if (text) parts.push(`[Tool result]: ${frameContent(`ferramenta ${any.toolName}`, truncateForSummary(text))}`);
+      if (text) parts.push(`[Tool result]: ${frameContent(`ferramenta ${any.toolName}`, truncateForSummary(maskSecrets(text)))}`);
     }
   }
   return parts.join("\n\n");
@@ -417,6 +418,8 @@ export async function generateSummary(options: SummaryOptions): Promise<SummaryR
   let text = `<conversation>\n${serializeConversation(options.messages)}\n</conversation>\n\n`;
   if (options.previousSummary) text += `${frameContent(PREVIOUS_SUMMARY_ORIGIN, options.previousSummary)}\n\n`;
   text += prompt;
+  // O pedido sai para o provedor e o resumo fica gravado: nenhum dos dois leva segredo.
+  text = maskSecrets(text);
 
   const context = ai.normalizeContext({
     systemPrompt: SUMMARIZATION_SYSTEM_PROMPT,
@@ -435,5 +438,5 @@ export async function generateSummary(options: SummaryOptions): Promise<SummaryR
   if (response.stopReason === "aborted") throw new Error("Summarization was aborted");
   if (response.stopReason === "length") throw new Error("Summarization failed: generation hit the token cap and the summary is incomplete");
   if (response.content.some((block) => block.type === "toolCall")) throw new Error("Summarization attempted to call a tool");
-  return { summary: ai.contentText(response.content), usage: response.usage };
+  return { summary: maskSecrets(ai.contentText(response.content)), usage: response.usage };
 }

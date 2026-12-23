@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { AgentsStore, SCHEDULED_RUN_KIND } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import type { Schedule } from "@repo/contracts";
@@ -285,7 +286,7 @@ describe("nao ha nova tentativa", () => {
 
   test.each([
     ["criou ou alterou algo (entity.touched)", async (_agentId: string, runId: string) => {
-      await store.log.append(runId, [{ type: "entity.touched", payload: { kind: "task", id: "t1", operation: "create", linkedTo: [] } }]);
+      await store.log.append(runId, sanitizeEntries([{ type: "entity.touched", payload: { kind: "task", id: "t1", operation: "create", linkedTo: [] } }]));
     }],
     ["foi marcada como sem volta pelo handler (configuracao que repetir nao muda)", async (_agentId: string, runId: string) => {
       await store.runs.setMeta(runId, { noRetry: true });
@@ -310,7 +311,7 @@ describe("nao ha nova tentativa", () => {
 
   test("a execucao que so leu (sem entity.touched) e tentada de novo", async () => {
     const { created, run } = await failedRun(async (_agentId, runId) => {
-      await store.log.append(runId, [{ type: "tool.finished", payload: { toolCallId: "c1", name: "list_tasks", isError: false } }]);
+      await store.log.append(runId, sanitizeEntries([{ type: "tool.finished", payload: { toolCallId: "c1", name: "list_tasks", isError: false } }]));
     });
     await finish(run?.id ?? "", { status: "failed" });
 

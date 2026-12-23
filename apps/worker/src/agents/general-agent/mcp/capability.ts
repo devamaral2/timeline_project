@@ -1,3 +1,4 @@
+import { maskSecrets } from "@repo/sanitizer";
 import { createHash } from "node:crypto";
 import type { AnyAgentTool } from "@repo/agents";
 import type { SecretMask } from "@repo/runtime";
@@ -46,7 +47,7 @@ class ConnectTimeoutError extends Error {
 /** O motivo que vai ao log: curto, sem quebra de linha e sem a chave (o corpo de um erro pode repeti-la). */
 function safeReason(error: unknown, mask: SecretMask | undefined): string {
   const message = (error instanceof Error ? error.message : String(error)).replace(/\s+/g, " ").trim();
-  const text = mask ? mask.text(message) : message;
+  const text = maskSecrets(mask ? mask.text(message) : message);
   return text.length > 200 ? `${text.slice(0, 200)}...` : text;
 }
 

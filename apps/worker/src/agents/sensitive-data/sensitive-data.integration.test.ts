@@ -6,6 +6,7 @@ import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@re
 import { createFauxModel } from "@repo/agents/testing";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { Logger } from "@repo/runtime";
 import { SANITIZER_MAX_CHARS } from "@repo/sanitizer";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi, type MockInstance } from "vitest";
 import { Artifact } from "@repo/domain";
@@ -76,6 +77,14 @@ const until = async (check: () => Promise<boolean>, timeoutMs = 10_000) => {
   }
   throw new Error("a condicao nao veio a tempo");
 };
+
+test("o log do worker sai sem os segredos de formato conhecido, depois de o contexto ser montado", async () => {
+  const printed = vi.spyOn(console, "warn").mockImplementation(() => {});
+  await host(async () => {
+    new Logger("Teste").warn(`falhou com ${TOKEN}`);
+  });
+  expect(printed).toHaveBeenCalledWith("[Teste] falhou com [REDACTED:api_key]");
+});
 
 const finished = async (runId: string) => {
   await until(async () => ["succeeded", "failed", "cancelled"].includes((await store.runs.get(runId))?.status ?? ""));

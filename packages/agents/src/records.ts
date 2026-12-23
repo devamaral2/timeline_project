@@ -1,3 +1,4 @@
+import type { SanitizedEntry } from "@repo/sanitizer";
 import type { ConversationKind, JobStatus, RunStatus, ThreadKind, ThreadSituation } from "./tables";
 
 export type { ConversationKind, JobStatus, RunStatus, ThreadKind, ThreadSituation };
@@ -52,10 +53,8 @@ export interface AgentRunEvent {
 /** `AgentRunEvent` com o nome neutro de quem esta fora deste pacote (ver `AgentsStore.log`). */
 export type RunLogEntry = AgentRunEvent;
 
-export interface NewRunEvent {
-  type: string;
-  payload?: unknown;
-}
+/** A linha que o log aceita: a carga passou pelo sanitizador (`sanitizeEntry` de `@repo/sanitizer`); crua, nao compila. */
+export type NewRunEvent = SanitizedEntry;
 
 export interface AgentJob {
   id: string;
