@@ -6,9 +6,10 @@
 # volume, cada processo com a sua conexao.
 #
 # O contexto de build e a raiz do monorepo, nao apps/api: a API e o worker importam @repo/contracts, @repo/domain,
-# @repo/agents, @repo/agent-files, @repo/claude-code, @repo/routing, @repo/voice, @repo/sanitizer, @repo/runtime, @repo/sqlite,
-# @repo/timeline e @repo/vault, que sao workspaces irmaos (o worker usa @repo/routing, @repo/voice e @repo/sanitizer; os dois
-# usam @repo/claude-code e @repo/agent-files; no @repo/vault a API so cifra e o worker abre, ADR 0066).
+# @repo/agents, @repo/agent-files, @repo/claude-code, @repo/generative-ui, @repo/routing, @repo/voice, @repo/sanitizer,
+# @repo/runtime, @repo/sqlite, @repo/timeline e @repo/vault, que sao workspaces irmaos (o worker usa @repo/routing, @repo/voice
+# e @repo/sanitizer; os dois usam @repo/claude-code, @repo/agent-files e @repo/generative-ui, que monta a tela dos artefatos,
+# ADR 0074; no @repo/vault a API so cifra e o worker abre, ADR 0066).
 #
 #   docker build -f apps/api/Dockerfile -t timeline-api .
 #
