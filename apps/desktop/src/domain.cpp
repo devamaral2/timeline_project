@@ -77,60 +77,91 @@ QVariantMap ModelChoice::toVariant() const {
 
 ModelOptions ModelOptions::fromJson(const QJsonObject &object) {
     ModelOptions options;
-    for (const QJsonValue &value : object.value("providers").toArray()) {
-        const QJsonObject provider = value.toObject();
-        ModelProvider parsed{str(provider, "id"), str(provider, "name"), str(provider, "defaultModel"), {}};
-        for (const QJsonValue &model : provider.value("models").toArray())
-            parsed.models << ModelEntry{str(model.toObject(), "id"), str(model.toObject(), "name")};
-        options.providers << parsed;
-    }
-    for (const QJsonValue &effort : object.value("efforts").toArray())
-        options.efforts << effort.toString();
-    for (const QJsonValue &company : object.value("companies").toArray())
-        for (const QJsonValue &model : company.toObject().value("models").toArray())
-            for (const QJsonValue &value : model.toObject().value("connections").toArray()) {
-                const QJsonObject connection = value.toObject();
-                QStringList &levels = options.connectionEfforts[str(connection, "provider") + '\n' + str(connection, "model")];
+    for (const QJsonValue &value : object.value("companies").toArray()) {
+        const QJsonObject company = value.toObject();
+        ModelCompany parsed{str(company, "id"), str(company, "name"), {}};
+        for (const QJsonValue &entry : company.value("models").toArray()) {
+            CompanyModel model{str(entry.toObject(), "name"), {}};
+            for (const QJsonValue &item : entry.toObject().value("connections").toArray()) {
+                const QJsonObject connection = item.toObject();
+                ModelConnection way{str(connection, "provider"), str(connection, "name"), str(connection, "model"), {}};
                 for (const QJsonValue &effort : connection.value("efforts").toArray())
-                    levels << effort.toString();
+                    way.efforts << effort.toString();
+                model.connections << way;
             }
+            parsed.models << model;
+        }
+        options.companies << parsed;
+    }
     options.defaults = ModelChoice::fromJson(object.value("default").toObject());
     return options;
 }
 
-QVariantList ModelOptions::choices() const {
+QVariantList ModelOptions::choices(const std::function<bool(const ModelConnection &)> &hidden) const {
     QVariantList list;
-    for (const ModelProvider &provider : providers)
-        for (const ModelEntry &model : provider.models)
-            list << QVariantMap{{"provider", provider.id},
-                                {"providerName", provider.name},
-                                {"model", model.id},
-                                {"name", model.name.isEmpty() ? model.id : model.name}};
+    for (const ModelCompany &company : companies) {
+        bool heading = true;
+        for (const CompanyModel &model : company.models) {
+            QVariantList connections;
+            for (const ModelConnection &connection : model.connections)
+                if (!hidden || !hidden(connection))
+                    connections << QVariantMap{{"provider", connection.provider},
+                                               {"name", connection.name},
+                                               {"model", connection.model}};
+            if (connections.isEmpty())
+                continue;
+            const QVariantMap preferred = connections.first().toMap();
+            list << QVariantMap{{"company", company.id},
+                                {"companyName", company.name},
+                                {"heading", heading},
+                                {"name", model.name},
+                                {"provider", preferred.value("provider")},
+                                {"model", preferred.value("model")},
+                                {"connections", connections}};
+            heading = false;
+        }
+    }
     return list;
 }
 
+QVariantMap ModelOptions::describe(const ModelChoice &choice) const {
+    for (const ModelCompany &company : companies)
+        for (const CompanyModel &model : company.models)
+            for (const ModelConnection &connection : model.connections)
+                if (connection.provider == choice.provider && connection.model == choice.model)
+                    return {{"provider", connection.provider},
+                            {"providerName", connection.name},
+                            {"model", connection.model},
+                            {"name", model.name}};
+    return {};
+}
+
 QStringList ModelOptions::effortsOf(const ModelChoice &choice) const {
-    return connectionEfforts.value(choice.provider + '\n' + choice.model, efforts);
+    for (const ModelCompany &company : companies)
+        for (const CompanyModel &model : company.models)
+            for (const ModelConnection &connection : model.connections)
+                if (connection.provider == choice.provider && connection.model == choice.model)
+                    return connection.efforts;
+    return {};
 }
 
 QString ModelOptions::effectiveEffort(const ModelChoice &choice, const QString &asked) const {
-    static const QStringList order{"none", "minimal", "low", "medium", "high", "xhigh", "max"};
+    static const QStringList scale{"none", "minimal", "low", "medium", "high", "xhigh", "max"};
     const QStringList accepted = effortsOf(choice);
     if (accepted.isEmpty() || accepted.contains(asked))
         return asked;
-    QString lowest, below;
-    for (const QString &level : accepted) {
-        if (level == "none")
-            continue;
-        if (lowest.isEmpty())
-            lowest = level;
-        const int rank = int(order.indexOf(level));
-        if (rank >= 0 && rank < order.indexOf(asked))
-            below = level;
-    }
-    if (!below.isEmpty())
-        return below;
-    return lowest.isEmpty() ? accepted.first() : lowest;
+    // By the scale, whatever order the server listed them in; "none" only when asked or alone.
+    QStringList ordered = scale;
+    ordered.removeIf([&accepted](const QString &level) { return !accepted.contains(level); });
+    if (ordered.isEmpty())
+        return accepted.first();
+    if (ordered.size() > 1)
+        ordered.removeAll("none");
+    QString effective = ordered.first();
+    for (const QString &level : std::as_const(ordered))
+        if (scale.indexOf(level) < scale.indexOf(asked))
+            effective = level;
+    return effective;
 }
 
 TraceEntry TraceEntry::fromJson(const QJsonObject &object) {
@@ -208,6 +239,7 @@ Turn Turn::fromJson(const QJsonObject &object) {
     for (const QJsonValue &value : trace.value("entries").toArray())
         turn.traceEntries << TraceEntry::fromJson(value.toObject());
     turn.answeredBy = AnsweredBy::fromJson(object.value("answeredBy").toObject());
+    turn.agentName = str(object.value("agent").toObject(), "name");
     return turn;
 }
 
@@ -243,7 +275,8 @@ QVariantMap Turn::toVariant() const {
             {"traceCount", count},
             {"durationMs", traceDurationMs},
             {"answeredBy", answeredBy.toVariant()},
-            {"author", author}};
+            {"author", author},
+            {"agentName", agentName}};
 }
 
 RequestDto RequestDto::fromJson(const QJsonObject &object) {

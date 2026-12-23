@@ -162,6 +162,19 @@ Item {
             spacing: 10
             visible: root.hasTrace || root.hasAnswer || root.turn.open || root.failed || root.cards.length > 0
 
+            // The person's agent that answered; the conversation itself has no name of its own.
+            Text {
+                objectName: "turnAgent"
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: root.turn.agentName
+                color: theme.fg
+                font.pixelSize: theme.textLabel
+                font.weight: Font.DemiBold
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+            }
+
             Rectangle {
                 id: traceButton
 

@@ -111,6 +111,13 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   permission, and every session is started with `--permission-mode` so the user's own default cannot choose bypass; a session
   the CLI reports in bypass gets a warning with a way back to Default); a window that is inactive gets a desktop notification when a turn ends or a card waits
   (`Chat::setNotifier`, `notify-send` in `main.cpp`).
+- Model and effort of a chat task (`ModelOptions`, `Chat::modelChoices`, the popover of `Composer.qml`):
+  `GET /api/requests/model/options` is read by company (`companies`), each model once with the connections that reach it
+  (provider, the model's id there and the levels it takes there); `default` is the first choice. The list is split by
+  company and, under the chosen model, offers its connections when there is more than one. The level asked for is kept
+  and a request carries it, else the highest the connection takes below it, else its lowest (`effectiveEffort`, the rule
+  of `@repo/contracts`); a model with no levels shows no effort chip. A turn that one of the person's agents answered
+  shows its name on top (`agent` of the turn). The local Claude chat has its own list, from Claude Code itself.
 - `claudecommands`: the `/` list of a local chat. The session announces its commands, skills and agents on
   `initialize` (description and argument hint already read from the user, project and plugin files); the terminal-only
   ones (a fixed list plus `init.terminal_slash_commands`) are left out and never sent. `chat.claudeSlash` is the

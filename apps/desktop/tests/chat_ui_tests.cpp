@@ -51,8 +51,16 @@ class ChatUiTests : public QObject {
 
     static ModelOptions options() {
         return ModelOptions::fromJson(QJsonDocument::fromJson(R"j({
-          "providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-haiku-5-5","name":"Haiku 5.5"},{"id":"claude-opus-5-5","name":"Opus 5.5"}],"defaultModel":"claude-haiku-5-5"},{"id":"openai","name":"OpenAI","models":[{"id":"gpt-x","name":"GPT X"},{"id":"gpt-y","name":"GPT Y"}],"defaultModel":"gpt-x"}],
-          "efforts":["low","medium","high"],"default":{"provider":"anthropic","model":"claude-haiku-5-5","effort":"medium"}})j").object());
+          "companies":[
+            {"id":"anthropic","name":"Anthropic","models":[
+              {"id":"anthropic/claude-haiku-5-5","name":"Haiku 5.5","connections":[{"provider":"anthropic","name":"Anthropic","model":"claude-haiku-5-5","efforts":["low","medium","high"],"fast":false,"ultracode":false}]},
+              {"id":"anthropic/claude-opus-5-5","name":"Opus 5.5","connections":[{"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["low","medium","high"],"fast":false,"ultracode":false}]}]},
+            {"id":"openai","name":"OpenAI","models":[
+              {"id":"openai/gpt-x","name":"GPT X","connections":[{"provider":"openai","name":"OpenAI","model":"gpt-x","efforts":["low","medium","high"],"fast":false,"ultracode":false}]},
+              {"id":"openai/gpt-y","name":"GPT Y","connections":[
+                {"provider":"openai","name":"OpenAI","model":"gpt-y","efforts":["low","medium","high"],"fast":false,"ultracode":false},
+                {"provider":"openrouter","name":"OpenRouter","model":"openai/gpt-y","efforts":["low","medium","high"],"fast":false,"ultracode":false}]}]}],
+          "default":{"provider":"anthropic","model":"claude-haiku-5-5","effort":"medium"}})j").object());
     }
 
     // A window on the fake server, signed in, with one finished and one running conversation.
@@ -286,12 +294,87 @@ private slots:
         QTRY_COMPARE(h.chat.effort(), QString("high"));
         h.click(h.find("composerModel"));
         QCOMPARE(h.chat.route(), QString("steps"));
-        QTRY_VERIFY(h.shown("modelOption_gpt-y"));
+        QTRY_VERIFY(h.shown("modelOption_gpt-x"));
         QVERIFY(!h.find("modelOption_claude-opus-5-5")); // the server's Claude is not offered in a new chat
+        QTest::qWait(60);
+        h.click(h.find("modelOption_gpt-x"));
+        QTRY_COMPARE(h.chat.modelChoice().value("model").toString(), QString("gpt-x"));
+        QTRY_VERIFY(!h.shown("modelPopover"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void theModelListIsByCompanyAndOffersTheConnectionsOfTheChosenModel() {
+        Harness h;
+        QVERIFY(open(h));
+        QTRY_COMPARE(h.chat.effort(), QString("medium"));
+        QTRY_VERIFY(h.shown("composerModel"));
+        QTest::qWait(60);
+        h.click(h.find("composerModel"));
+        QTRY_VERIFY(h.shown("modelCompany_openai"));
+        QCOMPARE(h.find("modelCompany_openai")->property("text").toString(), QString("OpenAI"));
+        QVERIFY(!h.shown("modelCompany_anthropic")); // nothing of it is offered in a new chat
+        QVERIFY(!h.shown("modelConnection_openrouter")); // only under the chosen model
         QTest::qWait(60);
         h.click(h.find("modelOption_gpt-y"));
         QTRY_COMPARE(h.chat.modelChoice().value("model").toString(), QString("gpt-y"));
+        QCOMPARE(h.chat.modelChoice().value("provider").toString(), QString("openai")); // the preferred one
+        QTRY_VERIFY(h.shown("modelConnection_openrouter"));
+        QVERIFY(h.shown("modelPopover")); // still open, to say by which connection
+        QTest::qWait(60);
+        h.click(h.find("modelConnection_openrouter"));
+        QTRY_COMPARE(h.chat.modelChoice().value("provider").toString(), QString("openrouter"));
+        QCOMPARE(h.chat.modelChoice().value("model").toString(), QString("openai/gpt-y"));
         QTRY_VERIFY(!h.shown("modelPopover"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void theConnectionsOfAModelAtTheFootOfTheListComeIntoView() {
+        Harness h;
+        // Five models of one connection, then one of two, which ends where the list's box does.
+        ModelOptions long_;
+        ModelCompany company{"openai", "OpenAI", {}};
+        for (int i = 1; i <= 5; ++i)
+            company.models << CompanyModel{QString("GPT %1").arg(i), {{"openai", "OpenAI", QString("gpt-%1").arg(i), {"low"}}}};
+        company.models << CompanyModel{"GPT Y", {{"openai", "OpenAI", "gpt-y", {"low"}}, {"openrouter", "OpenRouter", "openai/gpt-y", {"low"}}}};
+        long_.companies = {company};
+        long_.defaults = {"openai", "gpt-1", "low"};
+        h.api.setModelOptions(long_);
+        QVERIFY(h.load() && h.signIn());
+        QTRY_VERIFY(h.shown("composerRoute"));
+        h.chat.chooseRoute("model");
+        QTRY_VERIFY(h.shown("composerModel"));
+        QTest::qWait(60);
+        h.click(h.find("composerModel"));
+        QTRY_VERIFY(h.shown("modelOption_gpt-y"));
+        QTest::qWait(60);
+        h.click(h.find("modelOption_gpt-y"));
+        QTRY_VERIFY(h.shown("modelConnection_openrouter"));
+        const auto inside = [&h] {
+            QQuickItem *list = h.find("modelList"), *chip = h.find("modelConnection_openrouter");
+            const qreal bottom = chip->mapToItem(list, QPointF(0, chip->height())).y();
+            return bottom > 0 && bottom <= list->height();
+        };
+        QTest::qWait(100); // the positioners lay the pills out after the tap
+        QTRY_VERIFY(inside());
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
+    void aTurnShowsTheAgentThatAnswered() {
+        Harness h;
+        QVERIFY(open(h));
+        h.api.setRequests({RequestDto::fromJson(QJsonDocument::fromJson(
+            R"j({"id":"01AGT","kind":"chat","route":"steps","status":"completed","title":"Contas",
+              "project":{"id":"01PROJ","name":"diario","personal":true},
+              "turns":[{"id":"t1","route":"steps","status":"completed","text":"quais contas vencem","message":"Luz e internet.",
+                "agent":{"id":"01A","name":"Financas","icon":"wallet"}}]})j").object())});
+        h.workspace.openConversation("01AGT", "Contas");
+        QTRY_VERIFY(h.shown("turnAgent"));
+        QCOMPARE(h.find("turnAgent")->property("text").toString(), QString("Financas"));
+        // A turn of the conversation itself has no name on top.
+        h.workspace.openConversation("01CHAT", "Planejar migracao");
+        QTRY_COMPARE(h.chat.activeConversationId(), QString("01CHAT"));
+        QTRY_VERIFY(h.shown("turnMessage"));
+        QTRY_VERIFY(!h.shown("turnAgent"));
         QVERIFY_NO_QML_WARNINGS(h);
     }
 

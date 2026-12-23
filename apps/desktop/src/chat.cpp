@@ -357,10 +357,11 @@ bool Chat::hidesServerClaude(const QString &route) const {
 ModelChoice Chat::choiceFor(const QString &route) const {
     if (!hidesServerClaude(route) || !isServerClaude(m_model.provider, m_model.model))
         return m_model;
-    for (const ModelProvider &provider : m_options.providers)
-        for (const ModelEntry &entry : provider.models)
-            if (!isServerClaude(provider.id, entry.id))
-                return {provider.id, entry.id, m_model.effort};
+    for (const ModelCompany &company : m_options.companies)
+        for (const CompanyModel &model : company.models)
+            for (const ModelConnection &connection : model.connections)
+                if (!isServerClaude(connection.provider, connection.model))
+                    return {connection.provider, connection.model, m_model.effort};
     return {};
 }
 
@@ -385,22 +386,14 @@ bool Chat::modelApplies() const {
 }
 
 QVariantList Chat::modelChoices() const {
-    QVariantList choices = m_options.choices();
-    if (hidesServerClaude(route()))
-        choices.removeIf([](const QVariant &choice) {
-            return isServerClaude(choice.toMap().value("provider").toString(), choice.toMap().value("model").toString());
-        });
-    return choices;
+    const bool hide = hidesServerClaude(route());
+    return m_options.choices([hide](const ModelConnection &connection) {
+        return hide && isServerClaude(connection.provider, connection.model);
+    });
 }
 
 QVariantMap Chat::modelChoice() const {
-    const ModelChoice chosen = choiceFor(route());
-    for (const QVariant &choice : m_options.choices()) {
-        const QVariantMap map = choice.toMap();
-        if (map.value("provider") == chosen.provider && map.value("model") == chosen.model)
-            return map;
-    }
-    return {};
+    return m_options.describe(choiceFor(route()));
 }
 
 QVariantList Chat::chips() const {
@@ -1087,9 +1080,7 @@ void Chat::ensureOptions() {
             m_optionsLoaded = true;
             if (!m_model.isValid())
                 m_model = m_options.defaults;
-            m_effort = !m_options.defaults.effort.isEmpty() ? m_options.defaults.effort
-                       : m_options.efforts.isEmpty()        ? QString()
-                                                            : m_options.efforts.first();
+            m_effort = m_options.defaults.effort;
         } else if (reply.error.kind == ApiError::NotFound || reply.error.kind == ApiError::Forbidden) {
             m_modelOff = true;
         }

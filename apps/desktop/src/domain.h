@@ -5,13 +5,14 @@
 // append their own structs (TaskItem, Turn, AgendaBlock, Artifact ...) at the
 // end, each with `fromJson` and `toVariant`.
 
-#include <QHash>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
+
+#include <functional>
 
 // What the desktop keeps of a sign-in: both tokens, who it is, and which server
 // it belongs to (a local worktree and production never share a session).
@@ -80,32 +81,40 @@ struct ModelChoice {
     QVariantMap toVariant() const;
 };
 
-struct ModelEntry {
-    QString id;
-    QString name;
+// One way the person has to reach a model: a provider, the model's id there and the levels it takes there.
+struct ModelConnection {
+    QString provider;
+    QString name; // "OpenRouter"
+    QString model;
+    QStringList efforts; // empty: nothing to choose
 };
 
-struct ModelProvider {
+// A model of a company, once, with its connections; the first is the preferred one.
+struct CompanyModel {
+    QString name;
+    QList<ModelConnection> connections;
+};
+
+struct ModelCompany {
     QString id;
     QString name;
-    QString defaultModel;
-    QList<ModelEntry> models;
+    QList<CompanyModel> models;
 };
 
 // GET /api/requests/model/options
 struct ModelOptions {
-    QList<ModelProvider> providers;
-    QStringList efforts;
-    // The levels each connection of `companies` takes, by provider and model id.
-    QHash<QString, QStringList> connectionEfforts;
+    QList<ModelCompany> companies;
     ModelChoice defaults;
 
-    bool isValid() const { return !providers.isEmpty(); }
+    bool isValid() const { return !companies.isEmpty(); }
     static ModelOptions fromJson(const QJsonObject &object);
-    // Every provider/model pair, flat: {provider, providerName, model, name}.
-    QVariantList choices() const;
-    // The levels the chosen model takes, in the order the server lists them; the general list
-    // when `companies` does not have the choice.
+    // One row per model, in the server's order: {company, companyName, heading (the first of its
+    // company), name, provider, model (those of the preferred connection), connections: [{provider,
+    // name, model}]}. A hidden connection is left out, and a model left with none with it.
+    QVariantList choices(const std::function<bool(const ModelConnection &)> &hidden = {}) const;
+    // {provider, providerName, model, name} of a choice; {} when the options don't have it.
+    QVariantMap describe(const ModelChoice &choice) const;
+    // The levels the chosen model takes in that connection.
     QStringList effortsOf(const ModelChoice &choice) const;
     // The level a request carries: the asked one, else the highest the model takes below it,
     // else its lowest. The server refuses a level the model does not take.
@@ -191,12 +200,14 @@ struct Turn {
     QList<TraceField> traceFields;
     QList<TraceEntry> traceEntries;
     AnsweredBy answeredBy;
+    // The person's agent that answered; empty when the conversation itself (or the app) did.
+    QString agentName;
 
     bool isOpen() const { return isOpenRequestStatus(status); }
     static Turn fromJson(const QJsonObject &object);
     // Everything QML and later tickets read: id, route, status, text, message,
     // errorCode, progress, open, steps, entities, trace {status, durationMs,
-    // fields, entries}, traceCount, durationMs, answeredBy, author.
+    // fields, entries}, traceCount, durationMs, answeredBy, author, agentName.
     QVariantMap toVariant() const;
 };
 
