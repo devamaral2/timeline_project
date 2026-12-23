@@ -85,8 +85,8 @@ export function modelCompanies(connected: readonly ProviderConnections[], catalo
   const index = catalogIndex(catalog);
   const groups = new Map<string, { name: string; entries: Map<string, Entry> }>();
   const groupOf = (id: string, name: string) => {
-    let group = groups.get(id);
-    if (!group) groups.set(id, (group = { name, entries: new Map() }));
+    const group = groups.get(id) ?? { name, entries: new Map<string, Entry>() };
+    groups.set(id, group);
     return group;
   };
 

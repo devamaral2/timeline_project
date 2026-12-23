@@ -267,7 +267,8 @@ test("the effort shows the levels of the chosen model, marks and sends the one i
   closeSheet();
   ask("oi");
   await waitFor(() => expect(modelPosts()).toHaveLength(1));
-  expect((modelPosts()[0]?.body as { model: unknown }).model).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" });
+  expect(modelPosts()[0]?.body).toMatchObject({ model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" } });
+  expect(modelPosts()[0]?.body).not.toHaveProperty("model.fast");
 });
 
 test("the star keeps a model in the favorites tab, on the device, and picking there switches provider and model", async () => {
