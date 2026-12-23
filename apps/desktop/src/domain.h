@@ -226,8 +226,9 @@ struct RequestDto {
     QString progress;
     ModelChoice model;
     QString turnId;
-    // Route `local` (ticket 288): the id of the Claude Code session that holds the conversation on the
-    // computer it ran in.
+    // Route `local` (ticket 288): the program of a computer that answered (ADR 0032) and the id of the
+    // session that holds the conversation in it, on the computer it ran in.
+    QString localProgram;
     QString localSessionId;
     QString createdAt; // ISO-8601; the list orders the execution drawer by it
     QString updatedAt;
@@ -323,6 +324,7 @@ struct LocalTurnReport {
 bool isFinalLocalStatus(const QString &status);
 
 struct LocalChatReport {
+    QString program; // the program of this computer that answered; the API requires it
     QString projectId;
     QString title;
     QList<LocalTurnReport> turns; // 1 to 8
