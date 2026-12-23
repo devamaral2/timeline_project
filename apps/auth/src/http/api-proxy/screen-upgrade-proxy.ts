@@ -6,6 +6,7 @@ import { COMPUTER_SCREEN_PATH, SCREEN_PROTOCOL, SCREEN_TICKET_PROTOCOL_PREFIX } 
 import { BADGE_HEADER } from "@repo/runtime/auth-badge";
 import { SCREEN_CREDENTIAL_HEADER } from "@repo/runtime/screen-token";
 import type { BadgeSigner } from "../../features/gateway-badge/issue-badge.usecase";
+import type { AcceptsHost } from "../../common/public-hosts";
 import type { ScreenIdentity, ScreenTickets } from "../../features/computer-screen/screen-tickets";
 import { gatewayUrlOf } from "./gateway-path";
 
@@ -19,6 +20,9 @@ export interface UpgradeProxyLogger {
  * Nada do que o cliente mandou segue alem do aperto de mao. Enquanto a tela esta aberta, a sessao e conferida de novo: sair da conta,
  * ser suspenso ou perder o papel a fecha. A recusa e a do proxy do chat: o soquete cai. Nem bilhete, nem credencial, nem imagem vao
  * para log.
+ *
+ * Este e o unico ouvinte de `upgrade` do auth, e o Fastify nao passa por ele: o caminho que nao e o da tela e o `Host` de fora
+ * da lista fecham a conexao aqui.
  */
 
 /** De quanto em quanto tempo as telas abertas conferem a sessao. */
@@ -36,6 +40,8 @@ export interface ScreenUpgradeProxyOptions {
   /** Quem assina o cracha do aperto de mao (ADR 0070): a conexao aberta nao depende dele depois. */
   badges: BadgeSigner;
   recheckMs?: number;
+  /** A mesma conferencia do `Host` das rotas (ADR 0083); sem ela, qualquer nome vale. */
+  acceptsHost?: AcceptsHost;
   /** Chamado quando a tela abre; o que volta e chamado quando ela fecha (ADR 0064: uma tela aberta impede a pausa). */
   opened?(identity: ScreenIdentity): () => void;
   logger?: UpgradeProxyLogger;
@@ -68,6 +74,9 @@ export class ScreenUpgradeProxy {
   }
 
   private readonly onUpgrade = (request: IncomingMessage, socket: Duplex, head: Buffer): void => {
+    // Antes de qualquer recusa: um soquete sem ouvinte de erro que leva um `reset` derruba o processo.
+    socket.on("error", () => socket.destroy());
+    if (this.options.acceptsHost?.(request.headers.host) === false) return void socket.destroy();
     let pathname: string;
     try {
       pathname = gatewayUrlOf(request.url, "http://localhost").pathname;
@@ -75,8 +84,7 @@ export class ScreenUpgradeProxy {
       socket.destroy();
       return;
     }
-    if (pathname !== COMPUTER_SCREEN_PATH) return;
-    socket.on("error", () => socket.destroy());
+    if (pathname !== COMPUTER_SCREEN_PATH) return void socket.destroy();
     // O servidor HTTP aceita meia conexao; num WebSocket, o fim de um lado e o fim dos dois.
     socket.once("end", () => socket.destroy());
     const offered = (request.headers["sec-websocket-protocol"] ?? "").split(",").map((value) => value.trim());

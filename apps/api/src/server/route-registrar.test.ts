@@ -456,3 +456,39 @@ describe("quem administra (#461)", () => {
     await app.close();
   });
 });
+
+describe("o cache e o tipo das respostas", () => {
+  const headersOf = (response: Awaited<ReturnType<FastifyInstance["inject"]>>) => [
+    response.statusCode,
+    response.headers["cache-control"],
+    response.headers["x-content-type-options"],
+  ];
+
+  test("por padrao nada se guarda e o tipo nao se adivinha: no sucesso, no erro e na recusa", async () => {
+    const app = appWith([
+      route({ method: "GET", path: "/api/things", handler: () => [] }),
+      route({ method: "DELETE", path: "/api/things", status: 204, handler: () => undefined }),
+      route({ method: "GET", path: "/api/boom", handler: () => { throw new Error("boom"); } }),
+    ]);
+    const get = (url: string, headers: Record<string, string> = session) => app.inject({ method: "GET", url, headers });
+
+    expect(headersOf(await get("/api/things"))).toEqual([200, "no-store", "nosniff"]);
+    expect(headersOf(await app.inject({ method: "DELETE", url: "/api/things", headers: session }))).toEqual([204, "no-store", "nosniff"]);
+    expect(headersOf(await get("/api/things", {}))).toEqual([401, "no-store", "nosniff"]);
+    expect(headersOf(await get("/api/nao-existe"))).toEqual([404, "no-store", "nosniff"]);
+    expect(headersOf(await get("/api/boom"))).toEqual([500, "no-store", "nosniff"]);
+    await app.close();
+  });
+
+  test("a leitura com ETag mantem a regra dela, no 200 e no 304", async () => {
+    const app = appWith([route({ method: "GET", path: "/api/things", handler: () => ["a"], entityTag: () => "versao" })]);
+
+    expect(headersOf(await app.inject({ method: "GET", url: "/api/things", headers: session }))).toEqual([200, "private, no-cache", "nosniff"]);
+    expect(headersOf(await app.inject({ method: "GET", url: "/api/things", headers: { ...session, "if-none-match": '"versao"' } }))).toEqual([
+      304,
+      "private, no-cache",
+      "nosniff",
+    ]);
+    await app.close();
+  });
+});

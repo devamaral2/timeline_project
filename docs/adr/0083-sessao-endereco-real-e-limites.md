@@ -54,3 +54,29 @@ travar o login de outra errando a senha.
 - Quem divide um endereço (NAT) divide o limite de 30 por endereço do login; um e-mail sozinho não o esgota.
 - Numa instalação sem Cloudflare, o cabeçalho não vem e os limites voltam a ver o proxy.
 - A extensão muda de id: precisa ser recompilada, recarregada e configurada de novo uma vez.
+
+## Emenda: o auth em produção é fechado por padrão (#545)
+
+O auth publicava a própria documentação, atendia por qualquer nome, lia o corpo de quem não tinha se identificado, não punha
+prazo para receber um pedido e deixava aberto o upgrade para um caminho desconhecido.
+
+1. **Sem documentação em produção**: `/docs` e `/openapi.json` respondem 404, no auth e na API. O `scripts/mobile/release.sh`,
+   que reconhecia a API interna pelo `/openapi.json`, passa a usar o JWKS: 200 é o auth, 401 é a API, 421 é um nome fora da
+   lista.
+2. **Só pelos nomes esperados.** Os nomes públicos vêm de `AUTH_PUBLIC_HOSTS` (no manifesto, `auth.` e `api.` do domínio). Os
+   nomes do Service no cluster e o loopback estão no código, e as sondas `/health/*` valem com qualquer nome, porque o kubelet
+   usa o IP do pod. Os demais recebem 421 `misdirected_request`, inclusive no upgrade da tela, e a recusa vai para o log.
+   `X-Forwarded-Host` não é lido. Em desenvolvimento não há filtro (aliases `*.braid.local`, rede de casa, celular).
+3. **Lista ausente ou inválida em produção não derruba o login**: o auth deriva `auth.` e `api.` do `web.<domínio>` de
+   `AUTH_WEB_APP_URL`; se não der, atende por qualquer nome. Nos dois casos registra `public_hosts_not_configured` ao subir.
+   Como a sonda de saúde passa com qualquer nome, o deploy confere o JWKS nos dois hosts públicos e falha se um for recusado.
+4. **Quem não se identificou é recusado antes de o corpo ser lido**: a credencial do cabeçalho é conferida no `onRequest`. As
+   rotas em que a credencial vem no corpo (login, renovação, saída e convite) continuam lendo o corpo, dentro do teto delas.
+5. **`Cache-Control: no-store` e `nosniff` por padrão**, no auth (nas duas portas) e na API. Quem já tinha regra a mantém: o
+   JWKS, a leitura com ETag, o stream e os arquivos.
+6. **Prazo de 120 s para receber o pedido inteiro** (408), nas duas portas do auth. Vale só para o que o cliente manda: o stream
+   SSE e o WebSocket da tela continuam sem prazo. A folga cobre a entrega de uma transcrição de 4 MiB.
+7. **Upgrade para caminho desconhecido encerra a conexão.**
+
+Consequência: quem chega ao auth por outro nome (um IP, um segundo domínio) precisa pô-lo em `AUTH_PUBLIC_HOSTS`. O prazo e o
+teto de corpo da própria API ficam com o ticket dos limites (#546).

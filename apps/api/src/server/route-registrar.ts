@@ -128,7 +128,10 @@ export function registerApiRoutes(
 
   // Nada passa sem o cracha do auth, nem a documentacao nem a rota que nao existe: a identidade so vem dele.
   app.decorateRequest("badge", null);
-  app.addHook("onRequest", async (request) => {
+  app.addHook("onRequest", async (request, reply) => {
+    // Antes da conferencia, para a recusa tambem levar. O padrao e nao guardar, porque quase tudo aqui e dado de pessoa; a
+    // leitura com ETag e o stream escrevem a regra deles por cima.
+    reply.headers({ "cache-control": "no-store", "x-content-type-options": "nosniff" });
     request.badge = await verifyBadge({ method: request.method, url: request.url, headers: request.headers }, options.authKeys, options.badgeClock);
   });
 

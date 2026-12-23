@@ -579,7 +579,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       logger: options.logger,
       onAdmin: (userId) => agentFilesBootstrap.adopt(userId),
     });
-    await registerDocumentation(fastify, routes);
+    // Em producao a API nao se descreve (#545): o caminho passa a ser 404, como qualquer outro que nao existe.
+    if (serverEnv.NODE_ENV !== "production") await registerDocumentation(fastify, routes);
     // A tela do computador (ADR 0065) e um WebSocket: fora das rotas declaradas, no servidor HTTP.
     const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes, authKeys: options.authKeys, badgeClock: options.badgeClock });
     fastify.addHook("preClose", async () => detachScreen());

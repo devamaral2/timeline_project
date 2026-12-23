@@ -670,52 +670,47 @@ describe("Auth HTTP contract baseline", () => {
       expect(upstream.requests).toEqual([]);
     });
 
+    // O corpo so e lido de quem se identificou (#545): o teto aparece para quem tem credencial.
     describe("limites de corpo", () => {
       const bodyOf = (field: string, bytes: number): string => {
         const overhead = Buffer.byteLength(JSON.stringify({ [field]: "" }));
         return JSON.stringify({ [field]: "a".repeat(bytes - overhead) });
       };
+      const post = (path: string, token: string, body: string) =>
+        call(path, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body });
+      async function sessionToken(label: string): Promise<string> {
+        return (await login((await seedUser(label)).email)).accessToken;
+      }
 
       it("aceita o corpo da Leitura diária até o teto e recusa um byte acima", async () => {
+        const token = await sessionToken("leitura-no-teto");
         const atLimit = bodyOf("markdown", SECURITY_POLICY.maxLargeRequestBodyBytes);
         const aboveLimit = bodyOf("markdown", SECURITY_POLICY.maxLargeRequestBodyBytes + 1);
         expect(Buffer.byteLength(atLimit)).toBe(SECURITY_POLICY.maxLargeRequestBodyBytes);
 
-        const accepted = await call("/api/tasks/daily-reading", {
-          method: "POST", headers: { "content-type": "application/json" }, body: atLimit,
-        });
-        await expectEmpty(accepted, 401);
+        expect((await post("/api/tasks/daily-reading", token, atLimit)).status).toBe(200);
+        upstream.requests.length = 0;
 
-        const refused = await call("/api/tasks/daily-reading", {
-          method: "POST", headers: { "content-type": "application/json" }, body: aboveLimit,
-        });
+        const refused = await post("/api/tasks/daily-reading", token, aboveLimit);
         expect(refused.status).toBe(413);
         expect(await refused.json()).toEqual({ code: "payload_too_large" });
         expect(upstream.requests).toEqual([]);
       });
 
       it("recusa nas rotas comuns o corpo que a Leitura diária aceita", async () => {
-        const pageSized = bodyOf("markdown", 200 * 1024);
-
-        const refused = await call("/api/requests", {
-          method: "POST", headers: { "content-type": "application/json" }, body: pageSized,
-        });
+        const refused = await post("/api/requests", await sessionToken("leitura-comum"), bodyOf("markdown", 200 * 1024));
         expect(refused.status).toBe(413);
         expect(await refused.json()).toEqual({ code: "payload_too_large" });
       });
 
       it("aceita a entrega da transcrição até o teto e recusa um byte acima", async () => {
+        const { key } = await issueKeyFor(await seedUser("entrega-no-teto"));
         const atLimit = bodyOf("result", TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES);
         const aboveLimit = bodyOf("result", TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES + 1);
 
-        const accepted = await call("/api/transcription-worker/deliver", {
-          method: "POST", headers: { "content-type": "application/json" }, body: atLimit,
-        });
-        await expectEmpty(accepted, 401);
+        expect((await post("/api/transcription-worker/deliver", key, atLimit)).status).toBe(200);
 
-        const refused = await call("/api/transcription-worker/deliver", {
-          method: "POST", headers: { "content-type": "application/json" }, body: aboveLimit,
-        });
+        const refused = await post("/api/transcription-worker/deliver", key, aboveLimit);
         expect(refused.status).toBe(413);
         expect(await refused.json()).toEqual({ code: "payload_too_large" });
       });

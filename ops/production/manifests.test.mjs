@@ -37,6 +37,7 @@ const EXPECTED = {
       API_SERVICE_URL: "http://api.braid.svc.cluster.local:3001",
       MCP_SERVICE_URL: "http://mcp.braid.svc.cluster.local:3003",
       AUTH_WEB_APP_URL: "https://web.REPLACE_DOMAIN",
+      AUTH_PUBLIC_HOSTS: "auth.REPLACE_DOMAIN,api.REPLACE_DOMAIN",
       AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS: "2000",
       AUTH_PASSWORD_EMAIL_LIMIT: "5",
       AUTH_PASSWORD_IP_LIMIT: "30",
