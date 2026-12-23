@@ -35,26 +35,29 @@ awk 'function emit() { if (doc ~ /\nkind: PersistentVolumeClaim\n/) printf "---%
   BEGIN { doc = "\n" } /^---$/ { emit(); next } { doc = doc $0 "\n" } END { emit() }' "$TEMPLATE" | kubectl apply -f -
 
 HELPER=""
+HELPER_NS=braid
 remove_helper() {
-  [[ -z "$HELPER" ]] || kubectl -n braid delete pod "$HELPER" --ignore-not-found >&2 || true
+  [[ -z "$HELPER" ]] || kubectl -n "$HELPER_NS" delete pod "$HELPER" --ignore-not-found >&2 || true
   HELPER=""
+  HELPER_NS=braid
 }
 trap remove_helper EXIT
 
-in_volume() { kubectl -n braid exec "pod/$HELPER" -c restore -- sh -c "$1"; }
+in_volume() { kubectl -n "$HELPER_NS" exec "pod/$HELPER" -c restore -- sh -c "$1"; }
 
 # Um pod auxiliar monta o volume `<app>-data`, sem rede (nenhuma NetworkPolicy o libera) e sem privilegio, com a imagem da API
 # da release restaurada.
 start_helper() {
-  local app=$1
+  local app=$1 namespace=${2:-braid} claim=${3:-$1-data}
   HELPER="restore-$app"
-  kubectl -n braid delete pod "$HELPER" --ignore-not-found >&2
-  kubectl apply -f - <<YAML
+  HELPER_NS=$namespace
+  kubectl -n "$namespace" delete pod "$HELPER" --ignore-not-found >&2
+  kubectl -n "$namespace" apply -f - <<YAML
 apiVersion: v1
 kind: Pod
 metadata:
   name: $HELPER
-  namespace: braid
+  namespace: $namespace
   labels: {app: braid-restore}
 spec:
   restartPolicy: Never
@@ -63,7 +66,7 @@ spec:
   securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
   volumes:
     - name: data
-      persistentVolumeClaim: {claimName: $app-data}
+      persistentVolumeClaim: {claimName: $claim}
     - name: tmp
       emptyDir: {sizeLimit: 1Gi}
   containers:
@@ -79,7 +82,7 @@ spec:
         requests: {cpu: 50m, memory: 128Mi, ephemeral-storage: 16Mi}
         limits: {cpu: 500m, memory: 512Mi, ephemeral-storage: 2Gi}
 YAML
-  kubectl -n braid wait --for=condition=Ready "pod/$HELPER" --timeout=300s >&2
+  kubectl -n "$namespace" wait --for=condition=Ready "pod/$HELPER" --timeout=300s >&2
 }
 
 # Uso: restore_volume <app> <arquivo>...; o volume do app e <app>-data.
@@ -144,7 +147,52 @@ restore_agent_files() {
   remove_helper
 }
 
+# O volume do ai-memory (ADR 0085): o tar e do /data do pod (a memoria e a configuracao). Cria o namespace e o PVC do manifesto
+# quando ainda nao existem, e grava so num volume vazio; repetir com o mesmo pacote nao muda nada.
+restore_ai_memory() {
+  local archive="$BANKS/ai-memory.tar" want have
+  if [[ ! -f "$archive" ]]; then
+    echo "AVISO: o pacote esta sem ai-memory.tar; a memoria de longo prazo dos agentes nao sera restaurada." >&2
+    return 0
+  fi
+  tar -tf "$archive" >/dev/null || fail "O ai-memory.tar do pacote nao abre."
+  ! grep -qE '(^|/)\.\.(/|$)' <<<"$(tar -tf "$archive")" || fail "O ai-memory.tar tem entradas com ..: nada foi gravado."
+  kubectl apply -f - >&2 <<'EOF'
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai-memory
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ai-memory-data
+  namespace: ai-memory
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: {storage: 10Gi}
+EOF
+  start_helper aimemory ai-memory ai-memory-data
+  want=$(sha256sum < "$archive" | cut -d' ' -f1)
+  have=$(in_volume 'if [ -f /data/.braid-restore-sha256 ]; then cat /data/.braid-restore-sha256; elif [ -n "$(ls -A /data/ 2>/dev/null)" ]; then echo dados; else echo vazia; fi')
+  if [[ "$have" == "$want" ]]; then
+    echo "O volume ai-memory-data ja esta com este pacote do ai-memory."
+  else
+    [[ "$have" == vazia ]] || fail "O volume ai-memory-data ja tem dados diferentes: nada foi substituido."
+    if ! kubectl -n ai-memory exec -i "pod/$HELPER" -c restore -- sh -c "umask 077; tar -xf - -C /data/" < "$archive"; then
+      in_volume 'rm -rf /data/* /data/.[!.]* 2>/dev/null || true'
+      fail "O ai-memory.tar chegou cortado ao volume; nada foi gravado. Rode de novo."
+    fi
+    in_volume "umask 077; printf '%s\n' '$want' > /data/.braid-restore-sha256"
+    echo "O volume ai-memory-data foi restaurado."
+  fi
+  remove_helper
+}
+
 restore_volume api api.sqlite agents.sqlite
 restore_volume auth auth.sqlite
 restore_agent_files
-echo "Bancos e pasta das skills nos volumes. Agora o app pode subir."
+restore_ai_memory
+echo "Bancos, pasta das skills e ai-memory nos volumes. Agora o app pode subir."

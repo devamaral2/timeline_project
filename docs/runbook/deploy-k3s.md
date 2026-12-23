@@ -1102,31 +1102,51 @@ com a nova senha e confirme que a senha anterior não funciona.
 Execute agora, **antes de armazenar dados importantes**, e repita diariamente
 enquanto estiver usando este deploy, além de antes de cada atualização.
 O deploy do GitHub Actions executa este mesmo backup antes de cada release. A
-cópia para fora da VPS e a rotina diária continuam manuais; não há alerta
-configurado.
+rotina diária (`backup-daily.sh` + `braid-backup.timer`) copia o pacote para
+fora da VPS quando `BACKUP_OFFSITE_DIR` está no `/opt/braid/backup.env`, aplica
+a retenção (7 diários, 4 semanais, 3 mensais) e avisa quando falha se
+`BACKUP_ALERT_WEBHOOK` estiver preenchido (`ops/production/backup.env.example`).
+Sem os dois valores o backup local funciona e o resultado diz que estão
+ausentes.
 
 O pacote leva os bancos, a pasta das skills e dos agentes (`agent-files.tar`), os manifests e a configuração. **Não
 leva segredo nenhum**: nem Secret do cluster, nem a pasta `/opt/braid/private`. Quem restaura os repõe
 ([restaurar um backup](./restaurar-backup.md)).
 A cópia cifrada precisa sair da VPS para sobreviver à perda do servidor.
 Os bancos são consistentes individualmente, mas não são uma transação
-conjunta entre eles.
+conjunta entre eles. O pacote é autenticado (`.hmac`); um pacote antigo, sem
+`.hmac`, só abre com o script antigo do histórico do git (ver
+[restaurar um backup](./restaurar-backup.md)).
 
 **Servidor / Bash:**
 
 ```bash
 cp /opt/braid/src/ops/production/backup.sh /opt/braid/bin/backup.sh
-chmod 700 /opt/braid/bin/backup.sh
+cp /opt/braid/src/ops/production/backup-daily.sh /opt/braid/bin/backup-daily.sh
+chmod 700 /opt/braid/bin/backup.sh /opt/braid/bin/backup-daily.sh
 /opt/braid/bin/backup.sh
+
+# Rotina diária (systemd do servidor): copie as unidades e ative o timer.
+sudo cp /opt/braid/src/ops/production/braid-backup.service /opt/braid/src/ops/production/braid-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now braid-backup.timer
+systemctl list-timers braid-backup.timer
+
+# Valores que só o dono preenche, em /opt/braid/backup.env (veja ops/production/backup.env.example):
+#   BACKUP_OFFSITE_DIR=/mnt/braid-backup    (pasta montada fora da VPS)
+#   BACKUP_ALERT_WEBHOOK=https://...         (webhook de aviso de falha)
+sudoedit /opt/braid/backup.env
+chmod 600 /opt/braid/backup.env
 ```
 
 A cópia instalada não se atualiza sozinha: repita o `cp` quando o `backup.sh` mudar no repositório.
 O script usa a passphrase root-only criada no passo 9. Guarde uma cópia dela no
 gerenciador de senhas: sem ela não há recuperação, e ela não vai dentro do pacote.
 
-As cópias em claro dos bancos só existem na pasta enquanto o script roda: no fim sobram o pacote cifrado e o `.sha256`.
-Mantenha o acesso da VPS restrito e não disponibilize esse diretório
-por Ingress. O checksum serve para comparar a transferência.
+As cópias em claro dos bancos só existem na pasta enquanto o script roda: no fim sobram o pacote cifrado, o `.hmac` (a
+autenticação) e o `.sha256` (o checksum de transporte). O próprio `backup.sh` reabre o pacote e confere integridade e
+contagem de linhas antes de dizer que deu certo. Mantenha o acesso da VPS restrito e não disponibilize esse diretório
+por Ingress. O checksum serve para comparar a transferência; o `.hmac` recusa um pacote alterado antes de decifrar.
 
 **Computador / PowerShell:** informe o mesmo usuário e a chave privada que
 você já usa no SSH. No último campo, cole o caminho que o script acabou de imprimir.
@@ -1145,8 +1165,9 @@ Get-Content (Join-Path $LocalBackup "bundle.tar.gz.enc.sha256")
 
 Os hashes devem coincidir, desconsiderando maiúsculas/minúsculas. Guarde essa
 pasta também em seu armazenamento externo habitual. Não apague a última cópia
-verificada. Confira `df -h /` e `du -sh /opt/braid/backups` diariamente:
-este roteiro não remove backups automaticamente.
+verificada. Confira `df -h /` e `du -sh /opt/braid/backups` de tempos em tempos: a rotina
+diária (`backup-daily.sh`) aplica a retenção de 7 diários, 4 semanais e 3
+mensais, guardando sempre o mais novo e o backup de deploy recente.
 
 ### Ensaio de restauração sem substituir os bancos em uso
 
@@ -1674,8 +1695,7 @@ source /opt/braid/previous-release.env   # o SHA da release de volta
 STAMP=<carimbo do backup, ex. 20261221T180000Z>
 sudo bash /opt/braid/src/ops/production/restore-check.sh "/opt/braid/backups/$STAMP"
 OPEN=$(sudo mktemp -d /opt/braid/backups/volta.XXXXXX)
-sudo sh -c "openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/opt/braid/private/backup-passphrase \
-  -in /opt/braid/backups/$STAMP/bundle.tar.gz.enc | tar -xzf - -C $OPEN"
+sudo sh -c "test \"\$(openssl dgst -sha256 -mac HMAC -macopt key:file:/opt/braid/private/backup-passphrase /opt/braid/backups/$STAMP/bundle.tar.gz.enc | awk '{print \$NF}')\" = \"\$(awk 'NF {print \$NF}' /opt/braid/backups/$STAMP/bundle.tar.gz.enc.hmac)\" && openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/opt/braid/private/backup-passphrase -in /opt/braid/backups/$STAMP/bundle.tar.gz.enc | tar -xzf - -C $OPEN"
 ```
 
 **3. Restaure os três bancos**, com a imagem `braid-api:$SHA` ainda no k3s (a limpeza de imagens guarda a anterior):

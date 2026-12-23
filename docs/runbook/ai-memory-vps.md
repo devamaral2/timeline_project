@@ -450,8 +450,7 @@ semana como reversão e só então apague-o (seção "Parar e desfazer").
 
 ### D1. Backup cifrado do volume
 
-O `backup.sh` da VPS ainda não inclui o ai-memory. Até incluir, faça à mão,
-semanalmente e antes de toda atualização:
+O `backup.sh` da VPS já inclui o volume do ai-memory no pacote cifrado e autenticado (`ai-memory.tar`), e o `restore-data.sh` o devolve para `ai-memory-data`. O bloco à mão abaixo continua útil só para uma cópia pontual antes de atualizar a versão:
 
 **Servidor:**
 

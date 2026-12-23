@@ -16,7 +16,7 @@ if [[ -f /opt/braid/release.env && "$CURRENT" != "$SHA" ]]; then
 fi
 # O backup vem do proprio checkout: o script instalado em /opt/braid/bin fica para tras e e root, e o deploy
 # precisa da versao que acabou de ser revisada (foi o que travou as releases depois do Postgres sair do ar).
-bash ops/production/backup.sh
+BACKUP_REASON=deploy bash ops/production/backup.sh
 bash ops/production/check-auth-schema.sh "$ROOT"
 
 # A rede do app (ADR 0086) com os enderecos deste cluster, antes de construir, parar ou aplicar qualquer coisa: sem o endereco

@@ -1,0 +1,11 @@
+[Unit]
+Description=Braid daily backup timer (ADR 0085)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+Persistent=true
+RandomizedDelaySec=15m
+Unit=braid-backup.service
+
+[Install]
+WantedBy=timers.target

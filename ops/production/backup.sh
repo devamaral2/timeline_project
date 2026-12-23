@@ -10,6 +10,23 @@ test -r "$PASSPHRASE_FILE" || { echo "Arquivo de passphrase do backup ausente" >
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 DEST="/opt/braid/backups/$STAMP"
 mkdir -p "$DEST"
+if [[ ${BACKUP_REASON:-} == deploy ]]; then
+  : > "$DEST/.deploy"
+fi
+
+# Autenticacao do pacote (encrypt-then-MAC): o HMAC-SHA256 e calculado sobre o pacote cifrado, com a passphrase como chave,
+# e conferido ANTES de qualquer decrypt. O .sha256 continua sendo so o resumo de transporte.
+backup_hmac() {
+  openssl dgst -sha256 -mac HMAC -macopt key:file:"$PASSPHRASE_FILE" "$1" | awk '{print $NF}'
+}
+hmac_of_file() { awk 'NF {print $NF}' "$1"; }
+release_image() {
+  local sha
+  [[ -f /opt/braid/release.env ]] || return 1
+  sha=$(grep -oE '[0-9a-f]{40}' /opt/braid/release.env | head -1) || return 1
+  [[ -n "$sha" ]] || return 1
+  echo "braid-api:$sha"
+}
 
 # A API (app.db e agents.db) e o auth em SQLite (ADR 0024 e 0025): copia consistente com o banco no ar (`VACUUM INTO`, nunca o arquivo e o
 # `-wal` soltos), conferida com `integrity_check` antes de sair do pod. O primeiro deploy do SQLite ainda nao tem o arquivo.
@@ -64,7 +81,7 @@ remove_helper() {
 # de empacotar. Saem na saida, com sucesso ou nao. Os YAML de Secrets e os dumps do PostgreSQL (`braid_auth.dump`,
 # `braid.dump`, `globals.sql`) sao de versoes antigas, que os deixavam soltos: este script nao os escreve mais (o PostgreSQL
 # saiu, #461), e os nomes ficam aqui so para limpar as pastas antigas.
-PLAINTEXT=(api.sqlite agents.sqlite auth.sqlite agent-files.tar braid_auth.dump braid.dump globals.sql
+PLAINTEXT=(api.sqlite agents.sqlite auth.sqlite agent-files.tar ai-memory.tar braid_auth.dump braid.dump globals.sql
   timeline-secrets.yaml grafana-secret.yaml tunnel-secret.yaml)
 remove_plaintext() {
   local file
@@ -171,6 +188,21 @@ else
   [[ $rc -eq 3 ]] || { echo "Backup da pasta de skills e agentes falhou ($rc)" >&2; exit 1; }
   echo "A pasta de skills e agentes ainda nao existe (agent-files.tar); backup dela pulado." >&2
 fi
+# O volume do ai-memory entra como tar (o backup online do proprio programa nao e necessario para restaurar o volume):
+# o dado e os arquivos de configuracao moram em /data no pod. Se o ai-memory nunca foi instalado, avisa e segue.
+copy_ai_memory() {
+  local output=$1
+  kubectl -n ai-memory get deployment ai-memory >/dev/null 2>&1 || return 3
+  timeout 600 kubectl -n ai-memory exec deploy/ai-memory -c ai-memory -- tar -C /data -cf - . > "$DEST/$output" || return 1
+  tar -tf "$DEST/$output" >/dev/null || { echo "A copia do volume do ai-memory saiu cortada" >&2; return 1; }
+}
+if copy_ai_memory ai-memory.tar; then
+  SQLITE_ARCHIVE+=("backups/$STAMP/ai-memory.tar")
+else
+  rc=$?
+  [[ $rc -eq 3 ]] || { echo "Backup do volume do ai-memory falhou ($rc)" >&2; exit 1; }
+  echo "O ai-memory ainda nao esta instalado (ai-memory.tar); backup dele pulado." >&2
+fi
 # So o que esta nesta lista entra. `private/` (token do 1Password, chave do repositorio, senhas geradas e a passphrase deste
 # proprio pacote) fica de fora.
 ARCHIVE_PATHS=(k8s bin env.sh k3s-version.txt monitoring-version.txt)
@@ -192,8 +224,65 @@ openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
   -pass "file:$PASSPHRASE_FILE" \
   -in "$DEST/bundle.tar.gz" -out "$DEST/bundle.tar.gz.enc"
 sha256sum "$DEST/bundle.tar.gz.enc" > "$DEST/bundle.tar.gz.enc.sha256"
-# Ja cifrado: as copias em claro saem agora, antes da limpeza das pastas antigas. O `trap` cobre a saida por falha.
+backup_hmac "$DEST/bundle.tar.gz.enc" > "$DEST/bundle.tar.gz.enc.hmac"
+# Ja cifrado e autenticado: as copias em claro saem agora, antes da conferencia e da limpeza das pastas antigas. O `trap` cobre
+# a saida por falha.
 remove_plaintext
+
+# O backup so conta como feito depois de o proprio roteiro abrir o pacote numa pasta temporaria e conferir a autenticacao, o
+# tar, a integridade e a contagem de linhas de cada banco. A conferencia usa a imagem da API da release (o `node:sqlite`).
+verify_own_package() {
+  local dir=$1 rel work image
+  local expected actual
+  [[ -f "$dir/bundle.tar.gz.enc.hmac" ]] || { echo "Pacote sem HMAC" >&2; return 1; }
+  actual=$(backup_hmac "$dir/bundle.tar.gz.enc")
+  expected=$(hmac_of_file "$dir/bundle.tar.gz.enc.hmac")
+  [[ -n "$expected" && "$actual" == "$expected" ]] || { echo "O pacote nao passou na autenticacao (HMAC) antes de decifrar" >&2; return 1; }
+  sha256sum -c --status "$dir/bundle.tar.gz.enc.sha256" || { echo "O pacote nao confere com o .sha256" >&2; return 1; }
+  image=$(release_image) || { echo "Sem release.env: nao ha imagem para conferir os bancos do backup" >&2; return 1; }
+  work=$(mktemp -d)
+  chmod 700 "$work"
+  if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$PASSPHRASE_FILE" -in "$dir/bundle.tar.gz.enc" \
+    | tar -xzf - -C "$work"; then
+    rm -rf "$work"
+    echo "O pacote nao abre" >&2
+    return 1
+  fi
+  local sqlite=()
+  for rel in "${SQLITE_ARCHIVE[@]}"; do
+    [[ -f "$work/$rel" ]] || { rm -rf "$work"; echo "No pacote falta $rel" >&2; return 1; }
+    case "$rel" in
+      *.sqlite) sqlite+=("$rel") ;;
+      *agent-files.tar|*ai-memory.tar) tar -tf "$work/$rel" >/dev/null || { rm -rf "$work"; echo "O arquivo $rel nao abre" >&2; return 1; } ;;
+    esac
+  done
+  if [[ ${#sqlite[@]} -gt 0 ]]; then
+    docker run --rm --user "$(id -u):$(id -g)" -v "$work:/restore" "$image" node -e '
+      const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
+      for (const name of process.argv.slice(1)) {
+        const db = new DatabaseSync("/restore/" + name, { readOnly: true });
+        const check = db.prepare("PRAGMA integrity_check").get().integrity_check;
+        const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type = ?").all("table").map((row) => row.name);
+        let rows = 0;
+        const q = String.fromCharCode(34);
+        for (const table of tables) rows += db.prepare("SELECT count(*) AS n FROM " + q + table.split(q).join(q + q) + q).get().n;
+        db.close();
+        console.log(`${name}: ${check}, ${tables.length} ${tables.length === 1 ? "tabela" : "tabelas"}, ${rows} ${rows === 1 ? "linha" : "linhas"}`);
+        if (check !== "ok" || tables.length === 0) process.exitCode = 1;
+      }
+    ' "${sqlite[@]}" >/dev/null || {
+      rm -rf "$work"
+      echo "Um banco do pacote nao passou na conferencia de integridade" >&2
+      return 1
+    }
+  fi
+  rm -rf "$work"
+}
+if ! verify_own_package "$DEST"; then
+  rm -f "$DEST/bundle.tar.gz.enc" "$DEST/bundle.tar.gz.enc.sha256" "$DEST/bundle.tar.gz.enc.hmac"
+  echo "Backup nao passou na propria conferencia; nada foi dado como feito." >&2
+  exit 1
+fi
 
 # Pastas de antes desta limpeza ainda tem copias soltas. Cada uma so sai quando esta dentro do pacote cifrado da mesma
 # pasta, conferido e aberto com a passphrase atual: assim a unica copia de alguma coisa nunca e apagada. Chamada depois
@@ -202,6 +291,9 @@ clean_old_backup() {
   local dir=$1 stamp=${1##*/} listing file rc=0
   [[ -f "$dir/bundle.tar.gz.enc" && -f "$dir/bundle.tar.gz.enc.sha256" ]] || return 1
   sha256sum -c --status "$dir/bundle.tar.gz.enc.sha256" || return 1
+  if [[ -f "$dir/bundle.tar.gz.enc.hmac" ]]; then
+    [[ "$(backup_hmac "$dir/bundle.tar.gz.enc")" == "$(hmac_of_file "$dir/bundle.tar.gz.enc.hmac")" ]] || return 1
+  fi
   listing=$(openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$PASSPHRASE_FILE" \
     -in "$dir/bundle.tar.gz.enc" 2>/dev/null | tar -tzf - 2>/dev/null) || return 1
   rm -f "$dir/bundle.tar.gz"
