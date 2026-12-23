@@ -5,6 +5,9 @@ date: 2026-12-13
 
 # Aguardando resposta é um status da execução
 
+> Emendada pela [ADR 0075](./0075-o-roteador-escolhe-entre-os-agentes-da-pessoa.md): o item 8 (só o agente do chat pergunta)
+> passa a valer também para o Roteador.
+
 Emenda a [ADR 0045](./0045-execucoes-como-threads-com-projeto-obrigatorio.md), item 1 (o status que a thread mostra é o da
 última execução) e item 5 (a tradução para os clientes publicados). Segue a
 [ADR 0039](./0039-dois-bancos-e-dois-processos.md): o status vive no `agents.db` e a API só importa `@repo/agents/store`.

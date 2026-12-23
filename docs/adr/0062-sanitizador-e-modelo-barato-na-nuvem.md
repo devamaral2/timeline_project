@@ -7,6 +7,9 @@ supersedes: [0056]
 
 # Sanitizador sem modelo, e um modelo barato na nuvem que roteia e confere o que vem de fora
 
+> Emendada pela [ADR 0075](./0075-o-roteador-escolhe-entre-os-agentes-da-pessoa.md): os rótulos do Roteador (item 4) e o que o
+> Verificador da pessoa muda na conferência.
+
 Substitui a [ADR 0056](./0056-bonsai-no-lugar-do-jev.md) e o item 8 da [ADR 0057](./0057-um-box-por-usuario.md) (spec #432).
 Não valem mais: o servidor local `apps/bonsai`, as variáveis `BONSAI_URL` e `BONSAI_TOKEN`, o interruptor
 `AGENT_INJECTION_GUARD`, a resposta presa por gramática e o filtro de padrões que acompanhava o roteador.

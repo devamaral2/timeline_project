@@ -54,7 +54,7 @@ Se não contém, escolha o rótulo do pedido. Os três primeiros valem mesmo qua
 - registro: só quer criar ou mudar registros do app: relatos, compromissos, lembretes, tarefas, anotações, rotinas, concluir, cancelar, mudar horário, nome ou projeto. É uma afirmação ou uma ordem, não uma pergunta. Ex.: "amanhã tenho dentista às 9h", "já paguei o aluguel", "passa a reunião para sexta".
 - config: quer saber ou trocar o modelo, o provedor ou o esforço da IA, ou configurar o app.
 - agente_1, agente_2...: o pedido é do assunto de um agente da lista. Escolha pelo que o agente cuida; se mais de um servir, o mais específico.
-- conversa: o assistente responde sozinho, porque nenhum agente da lista cuida do assunto ou a lista não veio: conversa, desabafo, explicar um conceito (até sobre senhas e chaves), gerar uma senha, traduzir, escrever um texto ou poema, pesquisar algo na internet.`;
+- conversa: o assistente responde sozinho, porque nenhum agente da lista cuida do assunto ou a lista não veio: conversa, desabafo, explicar um conceito (até sobre senhas e chaves), gerar uma senha, traduzir, escrever um texto ou poema.`;
 
 /** Um valor como uma linha de JSON: sem quebra de linha e sem `<` e `>`, para o que a pessoa escreveu nao fechar o bloco. */
 const dataLine = (value: Record<string, string>): string => JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
