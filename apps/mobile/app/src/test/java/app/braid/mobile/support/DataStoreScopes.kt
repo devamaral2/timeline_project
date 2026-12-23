@@ -3,6 +3,7 @@ package app.braid.mobile.support
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -43,3 +44,9 @@ suspend fun <T> Flow<T>.awaitStored(
             value
         }
     }
+
+/**
+ * O escopo de um DataStore usado por um ViewModel nos testes: tudo na thread de quem chama. No `Dispatchers.IO`, a coleta
+ * que o ViewModel abre ao nascer corre contra a primeira gravação e às vezes fica presa (ver [awaitStored]).
+ */
+fun viewModelStoreScope() = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
