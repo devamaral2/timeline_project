@@ -94,6 +94,7 @@ describe("o teto dos campos", () => {
     ["POST /api/recurrences", { template: { description: text(100_000), artifacts: [{ data: { inputText: longFood } }] } }],
     ["PATCH /api/recurrences/:recurrenceId", { template: { artifacts: [{ data: { body: document } }] } }],
     ["POST /api/transcription-worker/deliver", { result: { segments: Array.from({ length: 20_000 }, () => ({ text: "fala" })) } }],
+    ["POST /api/transcription-worker/deliver", { result: { segments: [{ text: text(2 * 1024 * 1024) }] } }],
     ["PUT /api/deploy-report/runs/:runId/steps/:stepId/log", { text: text(64 * 1024) }],
   ])("o maior uso de %s passa", async (key, body) => {
     const operation = DECLARED_API_OPERATIONS.find((entry) => `${entry.method} ${entry.path}` === key);
