@@ -33,7 +33,7 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
   - `touched(entity)` registra `entity.touched` uma vez por `(kind, id, operation)` na execucao, tambem entre novas tentativas.
 - `ctx.generalAgent`: o `GeneralAgentEnvironment` do worker (`general-agent/environment.ts`): os papeis, as skills, os MCPs
   externos, o emissor do token do auth (`AUTH_INTERNAL_URL`, ADR 0061) e o
-  computador de cada pessoa (ADR 0064: o auth o liga e responde o endereco; no modo local, `AGENT_LOCAL_BOX_URL`). `mountRole` o le para montar o papel que a roteadora escolheu;
+  computador de cada pessoa (ADR 0064: o auth o liga e responde o endereco; no modo local, `AGENT_LOCAL_BOX_URL`). `mountRole` o le para montar o papel de quem o Roteador escolheu;
   `ctx.confirmLease()` renova a posse do job antes de uma escrita fora do banco.
 - `ctx.domain`: `workspace`, `database` (o `app.db`, para o SQL da consulta) e `capability()` (a capability de dominio ja
   ligada a usuario, projeto e execucao; marca a IA que escreve com o modelo do turno e registra `entity.touched`).
@@ -50,7 +50,7 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
   que terminaram antes deste, da mais nova para tras ate `historyBudgetTokens` (padrao 30.000), mais o resumo da conversa
   (`agent_conversations.meta.summary`, com `summarizedThroughTurnId`) como primeira entrada (`summary: true`). O resumo e gerado
   quando as trocas de fora passam de `summaryTriggerTokens` (padrao 30.000) ou pelo `/compact [instrucao]`, que o handler atende
-  antes da roteadora e responde com uma linha. Os dois numeros sao parametro (`ChatTurnHandlerOptions.history`).
+  antes do Roteador e responde com uma linha. Os dois numeros sao parametro (`ChatTurnHandlerOptions.history`).
 - `ctx.providers`: o registro de `ProviderTurn` para o ramo de modelo. `ProviderTurn { providers; run(ctx, request) }`,
   com `request = { choice, prompt, history }`; quem roda o turno escreve `usage`, `answered.by` e o rastro pelo `ctx`.
 
@@ -64,7 +64,7 @@ Os destinos e provedores ja estao ligados em `wiring.ts` por arquivos que hoje f
 
 | Fatia | Arquivo | O que e |
 | --- | --- | --- |
-| S09 | `route.ts`, `destinations/agent.ts` (e `commands.ts`, `fast-db/`, `title/`, `prompts/`) | roteadora (`decideRoute`, `routing.decision`), prefixos, titulo; destino do agente geral |
+| S09 | `route.ts`, `routing-agents.ts`, `destinations/agent.ts` (e `commands.ts`, `fast-db/`, `title/`, `prompts/`) | Roteador (`decideRoute`, `routing.decision`), prefixos, titulo; destino do agente geral |
 | S10 | `destinations/query.ts` | consulta (`query_sql`, `step.finished` com `result`) |
 | S11 | `destinations/write.ts` | escrita de entidades (`apply_changes`, `entity.touched`) |
 | S12 | `destinations/config.ts`, `destinations/model.ts`, `providers/pi.ts` | configuracao, modo modelo e provedores do pi |
@@ -75,25 +75,29 @@ sobre `agents.db` e `app.db` de verdade), `chat-turn.integration.test.ts` (o han
 `test/agent-runs/chat-turn.test.ts` (a costura API + worker). `testing.ts` tem o destino `echo`, **so para testes**: nao
 esta em `DEFAULT_DESTINATIONS`; os testes o registram por `createAgentsContext({ chatTurn })`.
 
-## A roteadora, o titulo e o agente geral (S09)
+## O Roteador, o titulo e o agente geral (S09)
 
 **Roteamento (`route.ts`, `createResolveDestination`; em producao, sobre a porta `freeModel` do handler).** A ordem do turno e
-sanitizador, roteadora, agente. O que o handler chama para escolher o destino:
+sanitizador, Roteador, agente. O que o handler chama para escolher o destino (ADR 0075):
 
-- rota `model` do payload: destino `model`, sem roteadora e **sem** `routing.decision` (o contrato da decisao so tem
+- rota `model` do payload: destino `model`, sem Roteador e **sem** `routing.decision` (o contrato da decisao so tem
   `query|write|config|agent`);
-- texto com o prefixo `fallback:`: decisao forcada (`forcedDecision("agent")`, `source: "forced"`), a roteadora nao e chamada (o mesmo com o `/email`);
+- texto com o prefixo `fallback:`: decisao forcada (`forcedDecision("agent")`, `source: "forced"`), o Roteador nao e chamado (o mesmo com o `/email`);
 - antes de tudo, no handler, o sanitizador (`@repo/sanitizer`) falha com `sensitive_data` o texto com dado sensivel, em
   qualquer rota (`../sensitive-data`);
-- senao `decideRoute` (`@repo/routing`) com o modelo barato na nuvem como porta (`../free-model`, spec #432): o rotulo
-  `SENSIVEL` falha a execucao com `sensitive_data` e o tipo `other` (sem nova tentativa, sem `routing.decision`); `consulta`,
-  `registro` e `config` escolhem o destino; `conversa`, `internet`, `codigo` e `internet+codigo` vao ao `agent` com as
-  ferramentas (`tools`) e o papel delas (`role`), com `source: "router"`; sem resposta (`reason: "router_no_key"`,
-  `router_no_provider`, `router_unavailable`, `router_timeout`, `router_out_of_list`) o pedido vai ao `agent` como
-  `researcher`;
-- o titulo da conversa so e pedido ao modelo depois que a roteadora aceitou o texto;
+- senao `decideRoute` (`@repo/routing`) com o modelo barato na nuvem como porta (`../free-model`, spec #432). O worker le a
+  cada pedido os agentes da pessoa que recebem pedidos (`routing-agents.ts`, do `app.db`, com o texto livre sanitizado de novo)
+  e passa o pedido anterior da conversa com o nome de quem o respondeu, os dois como dados. O rotulo `SENSIVEL` falha a
+  execucao com `sensitive_data` e o tipo `other` (sem nova tentativa, sem `routing.decision`); `consulta`, `registro` e
+  `config` escolhem o destino; `agente_1`, `agente_2`... vao ao `agent` com o retrato do agente (`agent`) e o acesso dele
+  (`role`); `conversa` vai ao `agent` como `researcher`, sem agente. Sem resposta (`reason: "router_no_key"`,
+  `router_no_provider`, `router_unavailable`, `router_timeout`, `router_out_of_list`) ou com o agente removido enquanto o
+  Roteador escolhia (`agent_removed`), responde a Conversa: `agent` como `researcher`, nunca codigo;
+- a conversa com o Gmail ligado nao leva agentes ao Roteador: ela roda sem papel e sem agente;
+- numa nova tentativa vale a decisao gravada, com o retrato: o agente mudado ou removido depois nao muda o turno;
+- o titulo da conversa so e pedido ao modelo depois que o Roteador aceitou o texto;
 - `config` sem modo modelo (a pessoa sem modelo que de para usar, ou o pi nao resolve o modelo/credencial) vira `agent`, numa
-  unica decisao `source: "fallback"`, `reason: "model_unavailable"`, que guarda o rotulo e o modelo da roteadora;
+  unica decisao `source: "fallback"`, `reason: "model_unavailable"`, que guarda o rotulo e o modelo do Roteador;
 - grava **uma** `routing.decision` por turno (`toRunUpdate`), com a fase `routing` enquanto decide e `null` depois.
 
 O nome devolvido e o do destino registrado: `agent`, `query`, `write`, `config` (S10, S11, S12). **Quem le o texto do usuario usa
@@ -133,8 +137,9 @@ primeira mensagem do usuario continuar sendo a do turno. Escreve `progress` ("An
 O destino `agent` tem um so laco, o `ctx.runAgent` do worker, que grava a transcricao e o log e e dono da posse do job, do
 cancelamento e da retomada. Ele roda por dois caminhos (`destinations/agent.ts`):
 
-- **Com papel** (`runRole`): a roteadora escolheu o papel (`organizador`, `researcher` ou `coder`, ADR 0051) e `mountRole`
-  (`general-agent/role-run.ts`) monta o que ele usa: capabilities, MCPs externos, skills, codemode, o `ask_user` do turno e as tools
+- **Com papel** (`runRole`): quem o Roteador escolheu traz o acesso (`organizador`, `researcher` ou `coder`, ADR 0075;
+  `recordedResponder`) e `mountRole` (`general-agent/role-run.ts`) monta o que ele usa. O nome e o "Como trabalhar" do agente
+  da pessoa entram nas instrucoes depois das regras do papel. O que o papel usa: capabilities, MCPs externos, skills, codemode, o `ask_user` do turno e as tools
   do app pelo MCP (ADR 0053). As ferramentas de arquivo, shell e navegador do `coder` rodam no box do usuario da execucao
   (`apps/agent-box`, ADR 0057); o resto roda no proprio worker. O `ask_user` guarda a pergunta em `run.meta.askUser` e o handler a le com
   `askedQuestion`.
