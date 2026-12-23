@@ -531,7 +531,7 @@ describe("segredos de formato conhecido no registro", () => {
     const lookup = tool("lookup", async () => text(`token ${TOKEN}`));
     faux.setResponses([
       ai.fauxAssistantMessage([ai.fauxThinking("antes de ler"), ai.fauxToolCall("lookup", { text: "a" }, { id: "c1" })], { stopReason: "toolUse" }),
-      ai.fauxAssistantMessage([ai.fauxThinking(`li ${TOKEN}`), ai.fauxToolCall("lookup", { text: "b" }, { id: "c2" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage([ai.fauxThinking("li o resultado"), ai.fauxToolCall("lookup", { text: "b" }, { id: "c2" })], { stopReason: "toolUse" }),
       ai.fauxAssistantMessage("", { stopReason: "error", errorMessage: "queda de rede" }),
     ]);
     await expect(
@@ -550,7 +550,8 @@ describe("segredos de formato conhecido no registro", () => {
 
     expect(result).toMatchObject({ text: "Tudo certo.", resumed: true });
     expect(seen).toContain("antes de ler");
-    expect(seen).not.toContain('"type":"thinking","thinking":"li ');
+    // Este bloco nao tem segredo: sai porque o resultado anterior a ele foi trocado.
+    expect(seen).not.toContain("li o resultado");
     expect(seen).toContain('"id":"c2"');
     expect(seen).not.toContain(TOKEN);
   });
