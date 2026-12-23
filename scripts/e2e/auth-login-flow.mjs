@@ -14,9 +14,8 @@
  * apps/auth, e rodar o script algumas vezes trancaria a conta de teste.
  *
  * Faz dois logins por execucao, e o apps/auth conta ate os bem-sucedidos no
- * limite por e-mail (AUTH_PASSWORD_EMAIL_LIMIT, padrao 5 por janela): rodar o
- * script mais de duas vezes seguidas devolve 429. As sessoes que ele abre
- * terminam revogadas.
+ * limite por endereco (AUTH_PASSWORD_IP_LIMIT, padrao 30 por janela). As
+ * sessoes que ele abre terminam revogadas.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -71,7 +70,8 @@ function browser() {
       const response = await fetch(`${WEB}${path}`, {
         ...init,
         redirect: "manual",
-        headers: { ...init.headers, ...(cookie ? { cookie } : {}) },
+        // Como o navegador: o web so muda a sessao de quem vem do proprio app (ADR 0083).
+        headers: { origin: WEB, ...init.headers, ...(cookie ? { cookie } : {}) },
       });
       for (const header of response.headers.getSetCookie()) {
         const [pair, ...attributes] = header.split(";");
@@ -111,13 +111,13 @@ async function webFlow() {
   check("Authorization forjado sem cookie", (await fetch(`${WEB}${DAY}`, { headers: { authorization: "Bearer forged" } })).status, 401);
 
   const before = new Map(tab.jar);
-  check("POST /api/session/refresh", (await tab.fetch("/api/session/refresh", { method: "POST" })).status, 204);
+  check("POST /api/session/refresh", (await tab.fetch("/api/session/refresh", json({}))).status, 204);
   check("refresh rotacionou o token", tab.jar.get(REFRESH_COOKIE) !== before.get(REFRESH_COOKIE), true);
   check("GET /api/tasks depois do refresh", (await tab.fetch(DAY)).status, 200);
 
   const replay = browser();
   for (const [name, value] of before) replay.jar.set(name, value);
-  check("reusar o refresh antigo e recusado", (await replay.fetch("/api/session/refresh", { method: "POST" })).status, 401);
+  check("reusar o refresh antigo e recusado", (await replay.fetch("/api/session/refresh", json({}))).status, 401);
   check("reuso derruba a sessao inteira", (await tab.fetch("/api/session")).status, 401);
 }
 
@@ -138,13 +138,13 @@ async function mobileFlow() {
   check("API com token renovado", (await fetch(`${API}${DAY}`, bearer(renewed.accessToken))).status, 200);
 
   // O logout do web recebe a sessao aberta aqui, em vez de um terceiro login:
-  // cada login conta no rate limit por e-mail do apps/auth.
+  // cada login conta no rate limit por endereco do apps/auth.
   console.log(`\n# logout pelo web, com a sessao do mobile`);
   const tab = browser();
   tab.jar.set(ACCESS_COOKIE, renewed.accessToken);
   tab.jar.set(REFRESH_COOKIE, renewed.refreshToken);
   check("GET /api/session", (await tab.fetch("/api/session")).status, 200);
-  check("POST /api/session/logout", (await tab.fetch("/api/session/logout", { method: "POST" })).status, 204);
+  check("POST /api/session/logout", (await tab.fetch("/api/session/logout", json({}))).status, 204);
   check("cookies limpos", tab.jar.size, 0);
   check(
     "refresh revogado pelo logout",

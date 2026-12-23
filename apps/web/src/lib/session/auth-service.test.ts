@@ -17,7 +17,7 @@ test("logs the auth status, correlation id and safe error code", async () => {
     headers: { "content-type": "application/json", "x-correlation-id": "auth-correlation-1" },
   }));
 
-  await login("admin@admin.com", "do-not-log-this-password");
+  await login("admin@admin.com", "do-not-log-this-password", new Headers());
 
   expect(console.error).toHaveBeenCalledWith("[AuthServiceClient] request failed", expect.objectContaining({
     path: "/auth/login",

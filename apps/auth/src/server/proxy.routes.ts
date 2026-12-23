@@ -174,7 +174,7 @@ async function sharedForward(
   reply: FastifyReply,
 ): Promise<void> {
   const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
-  const owner = await deps.shareLinks.execute(token);
+  const owner = await deps.shareLinks.execute(token, request.authContext);
   const resource = sharedReadResourceFor(request.method, pathname);
   if (!resource) throw new AccessDeniedError("shared link only reads the agenda");
   await deps.authorization.executeSharedRead({ userId: owner.userId, resource });

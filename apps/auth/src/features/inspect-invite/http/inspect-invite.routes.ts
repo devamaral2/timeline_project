@@ -18,7 +18,7 @@ export function inspectInviteRoutes(dependencies: InspectInviteRouteDependencies
       status: 201,
       handler: async (request) => {
         const value = parseRequest(inspectBody, request.body);
-        return dependencies.inspectInvite.execute(value.token);
+        return dependencies.inspectInvite.execute(value.token, request.authContext);
       },
     },
   ];
