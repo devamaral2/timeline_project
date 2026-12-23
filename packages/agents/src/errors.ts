@@ -6,6 +6,14 @@ export class LeaseLostError extends Error {
   }
 }
 
+/** A pergunta que o turno responde ja teve resposta (ou nao espera mais uma): nada e criado. */
+export class QuestionAnsweredError extends Error {
+  constructor(runId: string) {
+    super(`The question of run ${runId} is not waiting for an answer`);
+    this.name = "QuestionAnsweredError";
+  }
+}
+
 /** A execucao foi cancelada (pedido do usuario): o job fecha como cancelado, sem nova tentativa. */
 export class RunCancelledError extends Error {
   constructor(message = "Run cancelled") {

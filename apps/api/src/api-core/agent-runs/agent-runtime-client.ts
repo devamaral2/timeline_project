@@ -89,6 +89,8 @@ export interface CreateConversationTurnRequest {
   payload: ChatTurnInput;
   /** O registro de uso do pedido (ver `CreateAgentRunRequest.usage`). */
   usage?: UsageReservation;
+  /** A execucao cuja pergunta o turno responde: a que nao espera mais resposta e 409, conferido ao gravar o turno. */
+  answers?: string;
 }
 
 export interface ConversationTurn {

@@ -1,4 +1,5 @@
 import { CONTENT_RULE } from "@repo/agents";
+import { RunFailedError } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel } from "@repo/agents/testing";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
@@ -303,6 +304,58 @@ test("a referencia que nao e de uma pergunta desta conversa e ignorada: o texto 
 
   expect(routed).toHaveLength(2);
   expect(await decisionOf(id)).not.toHaveProperty("replyTo");
+});
+
+/** O agente que o turno escolhe falha sem nova tentativa. */
+const broken: Destination = {
+  name: "agent",
+  async run() {
+    throw new RunFailedError("o modelo caiu", false);
+  },
+};
+const failing = { destinations: [broken] };
+
+/** Um turno que a pessoa cancelou antes de o worker o pegar. */
+async function cancelled(text: string): Promise<void> {
+  turns += 1;
+  const { run } = await host.store.enqueueTurn(conversationId, { userId: USER, turnId: `t${turns}`, payload: { text, route: "steps" } });
+  await host.store.jobs.requestCancel(run.id, USER);
+}
+
+test.each([
+  ["a resposta escrita falhou", async () => {
+    await send("quero comer bem por lá", {}, failing);
+  }],
+  ["a opcao tocada falhou", async (askedId: string) => {
+    await send("Planejar as refeições", { answerTo: { runId: askedId, optionId: "2" } }, failing);
+  }],
+  ["o turno foi cancelado", async () => {
+    await cancelled("quero comer bem por lá");
+  }],
+  ["duas falhas seguidas e um /compact no meio", async () => {
+    await send("quero comer bem por lá", {}, failing);
+    await cancelled("/compact");
+    await send("quero comer bem mesmo", {}, failing);
+  }],
+  ["mais falhas seguidas do que uma leitura da conversa traz", async () => {
+    for (let attempt = 0; attempt < 12; attempt += 1) await cancelled("quero comer bem por lá");
+  }],
+])("a pergunta segue em aberto quando %s: a resposta escrita ainda responde a ela, sem outra pergunta", async (_label, fail) => {
+  const asked = await send(TRIP);
+  await fail(asked.id);
+  const before = routed.length;
+  labels = ["perguntar"];
+
+  const { id, run } = await send("o que der para comer bem");
+
+  const last = routed[before];
+  expect(last?.choices).not.toContain("perguntar");
+  expect(last?.user).toContain(`{"pedido_original":"${TRIP}","pergunta":"${QUESTION}"}`);
+  // O texto que falhou nao vira contexto: o pedido anterior da conversa e o da pergunta.
+  expect(last?.user).not.toContain("quero comer bem");
+  expect(run.status).toBe("succeeded");
+  expect(await decisionOf(id)).toMatchObject({ replyTo: { runId: asked.id } });
+  expect(seen.at(-1)).toContain(TRIP);
 });
 
 test("se escrever a pergunta falha, responde a Conversa", async () => {

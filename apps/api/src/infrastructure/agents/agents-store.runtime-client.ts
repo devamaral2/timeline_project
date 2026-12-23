@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { type AgentRun, type AgentsStore, ConversationNotFoundError, type RunLogEntry, ThreadNotFoundError } from "@repo/agents/store";
-import { NotFoundError } from "../../common/http-errors";
+import { type AgentRun, type AgentsStore, ConversationNotFoundError, QuestionAnsweredError, type RunLogEntry, ThreadNotFoundError } from "@repo/agents/store";
+import { HttpError, NotFoundError } from "../../common/http-errors";
 import { DEFAULT_AGENT_RUN_KIND, isOpenAgentRun, type ThreadSituation } from "@repo/contracts";
 import { refusedByLimit } from "../../api-core/requests/free-limit";
 import { taskSituationOfThread } from "../../api-core/threads/threads.service";
@@ -101,6 +101,7 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
       turnId: request.turnId,
       payload: request.payload,
       ...(request.usage ? { usage: request.usage } : {}),
+      ...(request.answers ? { answers: request.answers } : {}),
     };
     const { conversationId } = request;
     if (conversationId !== undefined && request.projectId !== undefined) {
@@ -127,6 +128,7 @@ export class AgentsStoreRuntimeClient implements AgentRuntimeClient, Conversatio
       return { run: toAgentRunRecord(run), conversationId: run.conversationId ?? (conversationId as string), created };
     } catch (error) {
       if (error instanceof ConversationNotFoundError) return undefined;
+      if (error instanceof QuestionAnsweredError) throw new HttpError(409, "Essa pergunta já foi respondida.");
       throw refusedByLimit(error);
     }
   }

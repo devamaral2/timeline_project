@@ -45,6 +45,10 @@ morar no `app.db` (`person_agents`).
   agente dela; escrever outra coisa volta ao Roteador sem o rótulo `perguntar`, então nunca há duas perguntas seguidas. Se a
   segunda chamada falhar, responde a Conversa. A opção tocada leva a referência da pergunta, conferida na API (pergunta,
   conversa e pessoa). A resposta usa o pedido original pelo histórico da conversa e não passa pelo caminho rápido do banco.
+- **A pergunta segue em aberto enquanto não houver resposta.** Se todo turno depois dela falhou ou foi cancelado (o pedido de
+  cancelamento já conta), a API aceita de novo a mesma referência, web e Android a mantêm em "Tentar de novo" (o turno lido a
+  traz, `answerTo`) e a resposta escrita procura a pergunta por cima desses turnos, sem perguntar outra vez. Fora disso é 409.
+  A conferência é feita na transação que grava o turno, antes da vaga grátis: de duas respostas ao mesmo tempo, uma vale.
 - **ADR 0062.** O item 4 (os destinos de antes, por um rótulo) passa a ser o item 1 daqui; a falta de resposta continua indo ao
   agente geral como `researcher`. A conferência continua sempre ligada (itens 6 e 7): o Verificador da pessoa muda nome, ícone e
   modelo, nunca as instruções da conferência. Removido, ou com um modelo que não respondeu, vale o modelo do app, e sem veredito

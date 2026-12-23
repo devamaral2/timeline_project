@@ -114,7 +114,9 @@ sanitizador, Roteador, agente. O que o handler chama para escolher o destino (AD
 - **resposta a pergunta**: a opcao tocada (`payload.answerTo`) vai direto a quem a atende, sem o Roteador (`source: "forced"`;
   agente removido vira a Conversa com `agent_removed`); a resposta escrita volta ao Roteador com o pedido original, a pergunta
   e as opcoes, sem o rotulo `perguntar`. Nos dois casos a decisao guarda `replyTo`, o pedido original chega a quem responde pelo
-  historico da conversa e o caminho rapido do banco fica de fora (ele leria so a resposta);
+  historico da conversa e o caminho rapido do banco fica de fora (ele leria so a resposta). A pergunta segue em aberto
+  enquanto todo turno depois dela falhar ou for cancelado: a API aceita a opcao de novo, a resposta escrita procura a pergunta
+  por cima desses turnos e nada se pergunta outra vez;
 - a conversa com o Gmail ligado nao leva agentes ao Roteador: ela roda sem papel e sem agente;
 - numa nova tentativa vale a decisao gravada, com o retrato: o agente mudado ou removido depois nao muda o turno;
 - o titulo da conversa so e pedido ao modelo depois que o Roteador aceitou o texto;

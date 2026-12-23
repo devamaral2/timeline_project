@@ -30,8 +30,11 @@ import { ensureChatTitle } from "./title/chat-title";
 
 /** O nome de quem responde no agente geral sem agente da pessoa. */
 const CONVERSATION_NAME = "Conversa";
-/** Quantas execucoes da conversa se olham para achar o pedido anterior (os `/compact` no meio nao contam). */
-const PREVIOUS_LOOKBACK = 10;
+/**
+ * Quantas execucoes da conversa se olham para achar o pedido anterior e a pergunta em aberto, que atravessa os `/compact` e os
+ * turnos que falharam ou foram cancelados.
+ */
+const PREVIOUS_LOOKBACK = 100;
 
 /** Escolhe o nome do destino do turno. Pode gravar `routing.decision` e passos pelo `ctx`. */
 export type ResolveDestination = (ctx: TurnContext) => Promise<string> | string;
@@ -90,17 +93,21 @@ interface EarlierTurn {
   decision: RecordedDecision | undefined;
 }
 
-/** O turno logo antes deste na conversa; os `/compact` no meio nao contam. */
-async function earlierTurn(ctx: TurnContext): Promise<EarlierTurn | undefined> {
+/**
+ * O turno logo antes deste na conversa e o ultimo que nao falhou nem foi cancelado (o mesmo, em geral): e nele que uma
+ * pergunta segue em aberto. Os `/compact` no meio nao contam.
+ */
+async function earlierTurns(ctx: TurnContext): Promise<{ last?: EarlierTurn; standing?: EarlierTurn }> {
   const { run } = ctx;
-  if (!run.conversationId) return undefined;
+  if (!run.conversationId) return {};
   const runs = await ctx.store.runs.list(run.userId, { conversationId: run.conversationId, kind: run.kind, order: "desc", limit: PREVIOUS_LOOKBACK });
-  for (const earlier of runs) {
+  const turns = runs.flatMap((earlier) => {
     const text = (earlier.payload as { text?: unknown } | null)?.text;
-    if (earlier.id >= run.id || typeof text !== "string" || parseCompactCommand(text)) continue;
-    return { run: earlier, text, decision: await recordedDecision(ctx, earlier.id) };
-  }
-  return undefined;
+    return earlier.id >= run.id || typeof text !== "string" || parseCompactCommand(text) ? [] : [{ run: earlier, text }];
+  });
+  const read = async (turn: (typeof turns)[number] | undefined): Promise<EarlierTurn | undefined> =>
+    turn && { ...turn, decision: await recordedDecision(ctx, turn.run.id) };
+  return { last: await read(turns[0]), standing: await read(turns.find((turn) => turn.run.status !== "failed" && turn.run.status !== "cancelled")) };
 }
 
 /** O nome de hoje do agente, pelo id, para casar com a lista do Roteador; o do agente que sumiu e o da epoca. */
@@ -119,7 +126,7 @@ function previousExchange(earlier: EarlierTurn | undefined, agents: readonly Rou
 }
 
 /**
- * A pergunta do Roteador que este turno responde, quando o anterior acabou nela. So a ja fechada: quem responde fecha a execucao
+ * A pergunta do Roteador que este turno responde, quando o ultimo turno que nao falhou acabou nela. So a ja fechada: quem responde fecha a execucao
  * ao enfileirar (ADR 0046), entao a que ainda espera resposta aqui e de uma pergunta que a mensagem, enviada antes, nao viu.
  */
 function answeredQuestion(earlier: EarlierTurn | undefined, agents: readonly RoutingAgent[]): AnsweredQuestion | undefined {
@@ -168,11 +175,12 @@ async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>):
   await ctx.setPhase("routing");
   // A conversa com o Gmail segue sem agente: o Roteador nao os ve, para a decisao nao creditar quem nao vai responder.
   const agents = (await usesGmail(ctx)) ? [] : await readRoutingAgents(ctx.domain.database, ctx.run.userId);
-  const earlier = await earlierTurn(ctx);
-  const answering = answeredQuestion(earlier, agents);
-  const previous = previousExchange(earlier, agents);
+  const { last, standing } = await earlierTurns(ctx);
+  const answering = answeredQuestion(standing, agents);
+  // Respondendo a uma pergunta, o pedido anterior e o dela: o texto de um turno que falhou depois nao vai como contexto.
+  const previous = previousExchange(answering ? standing : last, agents);
   // So pergunta quem tem a quem perguntar e nunca duas vezes seguidas, seja a pergunta anterior do Roteador ou de um agente.
-  const canAsk = ctx.run.conversationId !== null && !earlier?.run.meta[ASK_USER_META_KEY];
+  const canAsk = ctx.run.conversationId !== null && !last?.run.meta[ASK_USER_META_KEY] && !standing?.run.meta[ASK_USER_META_KEY];
   let decision: RoutingDecision;
   try {
     const complete = withContentRule(choiceWithRouter(deps.complete, () => ctx.routerCredential()));
@@ -187,7 +195,7 @@ async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>):
         signal: ctx.signal,
       },
     );
-    if (answering && earlier) decision = { ...decision, replyTo: { runId: earlier.run.id } };
+    if (answering && standing) decision = { ...decision, replyTo: { runId: standing.run.id } };
   } catch (error) {
     // O rotulo SENSIVEL do Roteador (o sanitizador ja rodou no handler): a execucao falha sem nova tentativa e o destino nao
     // e escolhido. Ele nao diz o tipo do dado.

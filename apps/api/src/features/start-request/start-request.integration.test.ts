@@ -1,7 +1,9 @@
 import { requestSchema } from "@repo/contracts/schemas";
+import type { JobOutcome } from "@repo/agents/store";
 import { sanitizeEntries } from "@repo/sanitizer";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { toAgentRunDto } from "../../api-core/agent-runs/agent-run.dto";
+import type { CreateConversationTurnRequest } from "../../api-core/agent-runs/agent-runtime-client";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { ChatCreationKit, asUser } from "../../api-core/requests/testing/chat-creation-kit";
 import { createFastifyInstance } from "../../server/route-registrar";
@@ -247,6 +249,127 @@ describe("a pergunta do Roteador", () => {
 
     expect(refused.map((response) => response.status)).toEqual([404, 404, 404, 404, 400]);
     expect((await kit.store.runs.list("owner-1", {})).filter((run) => (run.payload as { answerTo?: unknown }).answerTo)).toEqual([]);
+    await app.close();
+  });
+
+  /** O worker fecha o turno da fila. */
+  async function finish(outcome: JobOutcome) {
+    const worker = kit.worker();
+    const [job] = await worker.jobs.claim(["chat-turn"], 1);
+    if (!job) throw new Error("no job");
+    await worker.jobs.complete({ jobId: job.id, fencingToken: job.fencingToken }, outcome);
+  }
+  const failed: JobOutcome = { status: "failed", error: "caiu", retryable: false };
+  const answered: JobOutcome = { status: "succeeded", result: { text: "Feito." } };
+
+  test.each([
+    ["a opcao cujo agente falhou", async (app: ReturnType<typeof setup>, sessionId: string, runId: string) => {
+      await post(app, tap(sessionId, { runId, optionId: "1" }));
+      await finish(failed);
+    }],
+    ["a resposta escrita que falhou", async (app: ReturnType<typeof setup>, sessionId: string) => {
+      await post(app, { ...body, text: "so os hoteis", sessionId, clientMessageId: "m2" });
+      await finish(failed);
+    }],
+    ["o turno cancelado", async (app: ReturnType<typeof setup>, sessionId: string, runId: string) => {
+      await post(app, tap(sessionId, { runId, optionId: "1" }));
+      const queued = (await turns()).find((run) => run.status === "queued");
+      await kit.store.jobs.requestCancel(queued?.id ?? "", "owner-1");
+    }],
+    ["o turno rodando com o cancelamento ja pedido", async (app: ReturnType<typeof setup>, sessionId: string, runId: string) => {
+      await post(app, tap(sessionId, { runId, optionId: "1" }));
+      const [job] = await kit.worker().jobs.claim(["chat-turn"], 1);
+      await kit.store.jobs.requestCancel(job?.runId ?? "", "owner-1");
+    }],
+    ["duas falhas seguidas", async (app: ReturnType<typeof setup>, sessionId: string, runId: string) => {
+      await post(app, tap(sessionId, { runId, optionId: "1" }));
+      await finish(failed);
+      await post(app, { ...body, text: "so os hoteis", sessionId, clientMessageId: "m3" });
+      await finish(failed);
+    }],
+  ])("sem resposta, a pergunta aceita a opcao de novo: %s", async (_label, fail) => {
+    const app = setup();
+    const { sessionId, runId } = await asked(app);
+    await fail(app, sessionId, runId);
+
+    const again = await post(app, tap(sessionId, { runId, optionId: "2" }, { clientMessageId: "m9" }));
+
+    expect(again.status).toBe(202);
+    expect((await turns()).map((run) => run.payload)).toContainEqual(expect.objectContaining({ answerTo: { runId, optionId: "2" } }));
+    await app.close();
+  });
+
+  test.each([
+    ["pela opcao", (sessionId: string, runId: string) => tap(sessionId, { runId, optionId: "1" })],
+    ["escrevendo", (sessionId: string) => ({ ...body, text: "so os hoteis", sessionId, clientMessageId: "m2" })],
+  ])("respondida com sucesso %s, a pergunta nao aceita mais a opcao, mesmo que um turno depois falhe", async (_label, reply) => {
+    const app = setup();
+    const { sessionId, runId } = await asked(app);
+    await post(app, reply(sessionId, runId));
+    await finish(answered);
+    await post(app, { ...body, text: "e depois?", sessionId, clientMessageId: "m3" });
+    await finish(failed);
+
+    const late = await post(app, tap(sessionId, { runId, optionId: "2" }, { clientMessageId: "m9" }));
+
+    expect(late).toMatchObject({ status: 409, body: { error: "Essa pergunta já foi respondida." } });
+    expect(await turns()).toHaveLength(3);
+    await app.close();
+  });
+
+  /** Segura a gravacao dos turnos que `held` escolhe ate `release` ser chamado: as duas conferencias passam antes de qualquer escrita. */
+  function holdCreation(held: (request: CreateConversationTurnRequest) => Promise<void> | undefined) {
+    const create = kit.runtime.createConversationTurn.bind(kit.runtime);
+    vi.spyOn(kit.runtime, "createConversationTurn").mockImplementation(async (request) => {
+      await held(request);
+      return create(request);
+    });
+  }
+
+  /** Um uso gratis com uma vaga so depois da que a pergunta gasta. */
+  function lastFreeSlot() {
+    kit.close();
+    kit = new ChatCreationKit({ free: { model: "gratis/modelo", limit: 2 } });
+  }
+
+  test("dois aparelhos tocando em opcoes ao mesmo tempo: um turno so, e quem perde leva o 409 sem gastar vaga", async () => {
+    lastFreeSlot();
+    const app = setup();
+    const { sessionId, runId } = await asked(app);
+    let arrived = 0;
+    let open = () => {};
+    const both = new Promise<void>((resolve) => { open = resolve; });
+    holdCreation(() => {
+      if ((arrived += 1) === 2) open();
+      return both;
+    });
+
+    const responses = await Promise.all([
+      post(app, tap(sessionId, { runId, optionId: "1" }, { clientMessageId: "a" })),
+      post(app, tap(sessionId, { runId, optionId: "2" }, { clientMessageId: "b" })),
+    ]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([202, 409]);
+    expect((await turns()).filter((run) => (run.payload as { answerTo?: unknown }).answerTo)).toHaveLength(1);
+    expect(await kit.store.usage.freeUsed("owner-1")).toBe(2);
+    await app.close();
+  });
+
+  test("a resposta escrita que entra no meio do toque numa opcao vence: a opcao leva o 409 e nada e criado para ela", async () => {
+    lastFreeSlot();
+    const app = setup();
+    const { sessionId, runId } = await asked(app);
+    let open = () => {};
+    const written = new Promise<void>((resolve) => { open = resolve; });
+    holdCreation((request) => ((request.payload as { answerTo?: unknown }).answerTo ? written : undefined));
+
+    const tapped = post(app, tap(sessionId, { runId, optionId: "1" }, { clientMessageId: "a" }));
+    expect((await post(app, { ...body, text: "so os hoteis", sessionId, clientMessageId: "b" })).status).toBe(202);
+    open();
+
+    expect((await tapped).status).toBe(409);
+    expect((await turns()).filter((run) => (run.payload as { answerTo?: unknown }).answerTo)).toEqual([]);
+    expect(await kit.store.usage.freeUsed("owner-1")).toBe(2);
     await app.close();
   });
 });
