@@ -33,7 +33,7 @@ export class RealYtDlp implements YtDlp {
   }
 
   async metadata(url: string, signal: AbortSignal): Promise<VideoMetadata> {
-    const { stdout } = await this.run(this.options.bin, this.args(["--dump-single-json", "--skip-download", "--no-playlist", url]), { signal });
+    const { stdout } = await this.run(this.options.bin, this.args(["--dump-single-json", "--skip-download", "--no-playlist", "--", url]), { signal });
     return parseMetadata(JSON.parse(stdout));
   }
 
@@ -54,6 +54,7 @@ export class RealYtDlp implements YtDlp {
         "after_move:filepath",
         // Com `--print` o yt-dlp cala o aviso de "maior que o teto"; só o modo detalhado o deixa no stderr.
         "--verbose",
+        "--",
         input.url,
       ]),
       { signal },
@@ -85,6 +86,7 @@ export class RealYtDlp implements YtDlp {
           "-o",
           `${folder}/subs.%(ext)s`,
           "--quiet",
+          "--",
           input.url,
         ]),
         { signal },
@@ -100,12 +102,13 @@ export class RealYtDlp implements YtDlp {
   async comments(url: string, signal: AbortSignal): Promise<RawComment[]> {
     const { stdout } = await this.run(
       this.options.bin,
-      this.args(["--dump-single-json", "--skip-download", "--no-playlist", "--write-comments", "--extractor-args", COMMENT_ARGS, url]),
+      this.args(["--dump-single-json", "--skip-download", "--no-playlist", "--write-comments", "--extractor-args", COMMENT_ARGS, "--", url]),
       { signal },
     );
     return parseComments(JSON.parse(stdout));
   }
 
+  /** O endereço é sempre o último argumento, depois de `--`: o yt-dlp nunca o lê como opção. */
   private args(args: string[]): string[] {
     return [...this.options.extraArgs, "--no-warnings", ...args];
   }
