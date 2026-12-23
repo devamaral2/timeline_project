@@ -28,7 +28,8 @@ case "$modo" in
     # A arvore tambem: a leitura por commits nao mostra o que so aparece na resolucao de um merge.
     mkdir "$trabalho/arvore"
     git archive HEAD | tar -x -C "$trabalho/arvore"
-    "$gitleaks" dir "$trabalho/arvore" --config .gitleaks.toml --redact --no-banner --verbose || falhou=1
+    # De dentro da pasta, para os caminhos sairem relativos como as excecoes do .gitleaks.toml os escrevem.
+    (cd "$trabalho/arvore" && "$gitleaks" dir . --redact --no-banner --verbose) || falhou=1
     ;;
   history)
     "$gitleaks" git . --redact --no-banner --verbose || falhou=1
