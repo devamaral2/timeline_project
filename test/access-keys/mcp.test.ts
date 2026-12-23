@@ -155,7 +155,7 @@ async function everyTool(person: Keyed, mark: string): Promise<Owned> {
   expect(await ok(client, "get_recurrence", { id: recurrenceId })).toMatchObject({ timeOfDay: "08:00" });
   expect(JSON.stringify(await ok(client, "list_recurrences"))).toContain(recurrenceId);
 
-  const scheduled = await ok<{ taskId: string; nextRunAt: string }>(client, "create_scheduled_task", {
+  const scheduled = await ok<{ taskId: string; status: string }>(client, "create_scheduled_task", {
     name: `Resumo de ${mark}`,
     instruction: "Resuma o dia",
     mode: "repeat",
@@ -165,7 +165,9 @@ async function everyTool(person: Keyed, mark: string): Promise<Owned> {
     idempotencyKey: "agendada",
   });
   // A leitura da regra, que so vem se o `GET` da tarefa agendada passar pelo auth.
-  expect(scheduled.nextRunAt).toBeTruthy();
+  // Criada por chave, ela espera a pessoa ativar e nao tem proxima execucao (ADR 0081).
+  expect(scheduled).toMatchObject({ status: "awaiting_activation", schedule: expect.anything() });
+  expect(scheduled).not.toHaveProperty("nextRunAt");
 
   const conversation = await conversationOf(person.id);
   expect(await ok(client, "set_conversation_project", { conversationId: conversation, project: `Projeto de ${mark}` })).toMatchObject({ moved: true });
