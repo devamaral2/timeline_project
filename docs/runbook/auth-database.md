@@ -37,6 +37,22 @@ processo não é o dono (a raiz de um volume do `local-path` costuma ser do root
 para o dono (EPERM)` e o serviço segue. Quem mexer no volume à mão deve deixar os arquivos com o uid 1000: com `0600`, um
 banco de outro usuário não abre.
 
+Para conferir em produção de quem é a pasta de cada volume (a resposta é o uid e o modo, por exemplo `1000 700`):
+
+```bash
+kubectl -n braid exec deploy/api -c api -- stat -c '%u %a' /data
+kubectl -n braid exec deploy/auth -- stat -c '%u %a' /data
+```
+
+Se o uid não for 1000, a pasta segue com o modo antigo (os arquivos dentro dela já são `0600`). Ache o diretório do volume no
+servidor e passe-o ao usuário do serviço; a abertura seguinte o deixa `0700`:
+
+```bash
+kubectl get pv "$(kubectl -n braid get pvc api-data -o jsonpath='{.spec.volumeName}')" -o jsonpath='{.spec.hostPath.path}{.spec.local.path}{"\n"}'
+sudo chown 1000:1000 <diretório>      # e o mesmo com o pvc auth-data
+kubectl -n braid rollout restart deployment/api deployment/auth
+```
+
 ## Chaves de assinatura
 
 A chave privada é guardada cifrada com a `AUTH_KEY_ENCRYPTION_KEY` e amarrada ao `kid` dela. Na primeira subida depois da
