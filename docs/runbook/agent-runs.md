@@ -171,6 +171,33 @@ The detail is two independent reads joined in `GetAgentRunUseCase`: the project,
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
 `app.db`.
 
+## Open run cap and queue turn (#546)
+
+A person has at most `MAX_OPEN_RUNS_PER_USER` (10, `packages/agents/src/open-run-limit.ts`) jobs `queued` or `running`. It is
+checked inside `enqueueInTransaction`, so every way of creating a run goes through it; past it the API answers `429` with
+`code: "open_run_limit"` and a text for the person. Runs the system opens by itself (`systemOwned: true`: a schedule firing and its
+retries, the transcription format follow-up, food generation, the first-visit toolkit guide) are neither counted nor refused.
+Runs without a job (reported runs) and runs `awaiting_user` hold no slot.
+
+`transcription` runs wait for the home computer, which may be off, so they are counted apart:
+`MAX_PENDING_TRANSCRIPTIONS_PER_USER` (10), same `429` and `code`, with a text about videos waiting for transcription. Pending
+videos never block a chat, and open runs never block asking for a video.
+
+The queue picks one job at a time: the person with the fewest jobs running (of the kinds being claimed), then the one served
+longest ago, then the oldest job. The order inside a conversation (`concurrency_key`) is unchanged.
+
+## Request limits (#546)
+
+- Body: `MCP_BODY_LIMIT_BYTES` (256 KiB) unless the operation declares `bodyLimit`; the request must arrive within 60 s
+  (`apps/api/src/config/body-limits.ts`).
+- Fields: every string has at most 20 000 characters and every list at most 1 000 items, checked by the route registrar
+  (`apps/api/src/http/input-limits.ts`); `name`, `title` and `tags` are narrower, and an operation that needs more declares
+  `inputLimits`. A new long field must be declared there, or it is refused with `400`.
+- An error nobody mapped answers `500` with a generic text; the detail is only in the log.
+- Codemode (worker): a script's `timeout_ms` is capped at 5 minutes and at most 2 scripts run at a time in the process. A
+  script waiting for the person to give the screen back hands its turn over and does not take it again, so then more than 2
+  may be alive (still bounded by the runs the worker runs at once).
+
 ## Free use: refused at creation, stopped by the step ceiling, given back on our failures
 
 See [ADR 0068](../adr/0068-uso-gratis.md) and the [worker runbook](./worker.md#free-use-free_model_api_key-free_model-free_request_limit).
@@ -264,6 +291,15 @@ and `local-chat-turn` answer 409 (delete the food; only the desktop cancels a lo
 (cancel the transcription request) and `transcription` first settles the document and the daily reading, then leaves the queue.
 Every other kind goes to the runtime. A job with a retry pending when the cancel was requested ends `cancelled`, not `queued`
 (`jobs.fail` honours `cancel_requested` before scheduling the next attempt).
+
+### The run token stops with the run (ADR 0087)
+
+The auth refuses (401, on `/api/*` and `/mcp`) the per-run token of a run that is no longer running. It learns it two ways: the
+two cancel routes name the cancelled run in the `x-braid-run-cancelled` response header, which the auth reads and strips before
+answering; and the worker posts `/internal/run-tokens/revoke` after every stop (end, `awaiting_user`, retry, deferral,
+shutdown, recovered lease). A run that goes back to the queue gets a working token again when it resumes. If the notice does
+not arrive, the worker log says so (`Não consegui avisar o auth`) and the token expires by itself within 10 minutes. The box
+checks tokens offline and keeps that window.
 
 ## The store beyond job runs (`@repo/agents/store`, migration 0001)
 

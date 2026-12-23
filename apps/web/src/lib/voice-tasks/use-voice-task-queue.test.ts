@@ -118,3 +118,14 @@ test("a frase recusada pelo worker também sai do navegador", async () => {
   await waitFor(() => expect(result.current.jobs[0]?.error).toBe(sensitiveDataText("card")), { timeout: 4000 });
   await waitFor(() => expect(localStorage.getItem("voice-jobs:u")).not.toContain("o cartão é este"));
 });
+
+test("com pedidos demais em andamento a frase espera na fila, e a tela diz por quê", async () => {
+  const text = "Você já tem 10 pedidos em andamento. Espere um deles terminar, ou cancele algum, e tente de novo.";
+  api.failNext("POST", "/api/requests/voice", 429, "open_run_limit", text);
+  const { result } = renderHook(() => useVoiceTaskQueue({ onCreated: vi.fn() }));
+  act(() => result.current.enqueue("almocei arroz"));
+
+  await waitFor(() => expect(result.current.jobs[0]?.progress).toBe(text));
+  expect(result.current.jobs[0]?.status).toBe("pending");
+  expect(requests().size).toBe(0);
+});

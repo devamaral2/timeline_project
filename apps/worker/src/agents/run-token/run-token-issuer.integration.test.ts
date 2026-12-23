@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createRunStopNotice } from "./run-stop-notice";
 import { createRunTokenIssuer, RunTokenRefusedError } from "./run-token-issuer";
 
 /**
@@ -76,5 +77,28 @@ describe("o worker pede o token por execucao ao auth", () => {
     await expect.poll(() => lease.refused.aborted).toBe(true);
     await expect(lease.token()).rejects.toBeInstanceOf(RunTokenRefusedError);
     lease.close();
+  });
+
+  it("o aviso de que a execucao parou faz o gateway recusar o token dela", async () => {
+    await auth.core.database.query("UPDATE users SET status = 'active' WHERE id = 'pessoa-1'");
+    const lease = createRunTokenIssuer({ url: auth.internalUrl as string }).lease({
+      userId: "pessoa-1",
+      runId: "run-parada",
+      projectId: null,
+      role: "organizador",
+      destination: "app-mcp",
+    });
+    const token = await lease.token();
+    lease.close();
+    const status = async () => (await fetch(`${auth.url}/api/tasks/tracked`, { headers: { authorization: `Bearer ${token}` } })).status;
+    // Antes do aviso o token passa da identificacao (a pessoa nao tem papel: 403).
+    expect(await status()).toBe(403);
+
+    const warnings: string[] = [];
+    const notify = createRunStopNotice({ url: auth.internalUrl as string, warn: (message) => warnings.push(message) });
+    await notify({ userId: "pessoa-1", runId: "run-parada", resumable: false });
+
+    expect(warnings).toEqual([]);
+    expect(await status()).toBe(401);
   });
 });

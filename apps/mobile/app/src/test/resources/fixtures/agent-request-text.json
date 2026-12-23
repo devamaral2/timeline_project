@@ -355,6 +355,10 @@
       "text": "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Provedores."
     },
     {
+      "code": "open_run_limit",
+      "text": "Você já tem pedidos demais em andamento. Espere um deles terminar, ou cancele algum, e tente de novo."
+    },
+    {
       "code": "conflict",
       "text": "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo."
     },

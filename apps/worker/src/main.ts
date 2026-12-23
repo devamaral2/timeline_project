@@ -10,6 +10,7 @@ import { createAdminCheck } from "./agents/auth-internal/admin-check";
 import { modelStateSources } from "./agents/model-choice/person-models";
 import { createFreeSchemaModel, createWorkerFreeModel } from "./agents/free-model/free-model";
 import { loadGeneralAgentEnvironment } from "./agents/general-agent/environment";
+import { createRunStopNotice } from "./agents/run-token/run-stop-notice";
 import { createDomainContext } from "./domain";
 import { createHttpKeyChecker } from "./domain/vault-key-check/key-checker";
 import { createWorkerRuntime } from "./runtime/worker-runtime";
@@ -64,6 +65,10 @@ async function bootstrap(): Promise<void> {
   const agentsStore = new AgentsStore(agentsDatabase, { leaseMs: env.agentsLeaseMs, cancelPollMs: env.agentsCancelPollMs, defaultProject: (userId) => new SqliteProjectQuery(appDatabase).defaultProjectId(userId), warn: (message) => logger.warn(message) });
 
   const isAdmin = createAdminCheck({ url: env.authInternalUrl, credentialFile: env.authCredentialFile, warn: (message) => logger.warn(message) });
+  // O token por execucao deixa de valer quando ela para (ADR 0087): so ha token onde ha porta interna.
+  const onRunStopped = env.authInternalUrl
+    ? createRunStopNotice({ url: env.authInternalUrl, credentialFile: env.authCredentialFile, warn: (message) => logger.warn(message) })
+    : undefined;
   const runtime = createWorkerRuntime({
     contexts: [
       createAgentsContext({
@@ -73,6 +78,7 @@ async function bootstrap(): Promise<void> {
         pollMs: env.agentsPollMs,
         concurrency: env.agentsConcurrency,
         aliveFile: env.aliveFile,
+        onRunStopped,
         reportedRunsSweepMs: env.deploySweepMs,
         generalAgent,
         scheduled: { sweepMs: env.scheduledSweepMs },

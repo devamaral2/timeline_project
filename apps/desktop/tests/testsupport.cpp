@@ -83,9 +83,9 @@ static QDir preparedDir(const QTemporaryDir &dir) {
 Harness::Harness()
     : theme((preparedDir(dir), dir.path())),
       translator(languageFile(dir)),
-      api("http://fake.invalid"),
+      api("https://fake.invalid"),
       settings(dir.filePath("settings.ini"), QSettings::IniFormat),
-      session(&api, &store, &settings, "http://fake.invalid"),
+      session(&api, &store, &settings, "https://fake.invalid"),
       chat(&api, &session, &workspace),
       worktree(&runner, &workspace, &settings, {"/repos"}),
       tasks(&api, &workspace, &session),
@@ -124,6 +124,10 @@ Harness::Harness()
         openedUrls << url;
         return true;
     });
+    links.setOpener([this](const QUrl &url) {
+        openedUrls << url;
+        return true;
+    });
     // The style can be chosen once per process, before the first engine loads QML.
     static const bool styled = (QQuickStyle::setStyle("Material"), true);
     Q_UNUSED(styled);
@@ -137,6 +141,7 @@ Harness::Harness()
     QObject::connect(&translator, &Translator::changed, &m_engine, &QQmlEngine::retranslate);
     QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
     QObject::connect(&translator, &Translator::changed, &worktree, &Worktree::retranslate);
+    setContext("links", &links);
     setContext("translator", &translator);
     setContext("theme", &theme);
     setContext("session", &session);

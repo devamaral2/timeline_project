@@ -116,7 +116,7 @@ void setProject(T &item, const QString &name) {
 
 namespace Demo {
 
-const char *const kUrl = "http://demo.candeia.invalid";
+const char *const kUrl = "https://demo.candeia.invalid";
 
 namespace {
 

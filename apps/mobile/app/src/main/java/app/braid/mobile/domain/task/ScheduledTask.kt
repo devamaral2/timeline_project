@@ -194,3 +194,9 @@ class RunFreeRefusedException(
     val text: String,
     cause: Throwable? = null,
 ) : Exception(text, cause)
+
+/** "Executar agora" recusado porque há execuções abertas demais (429 `open_run_limit`): [text] é o que o servidor escreveu. */
+class RunLimitRefusedException(
+    val text: String,
+    cause: Throwable? = null,
+) : Exception(text, cause)

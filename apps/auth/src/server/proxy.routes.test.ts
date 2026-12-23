@@ -132,6 +132,13 @@ async function startProxyServer(input: {
           async requireActiveUser() {},
         },
         badges: testBadgeSigner(badgeKey),
+        runRevocations: {
+          async revoke() {},
+          async revokes() {
+            return false;
+          },
+        },
+        logger: new RecordingAuthLogger(),
         async screenCredential() {
           return "credencial-da-tela";
         },
@@ -378,6 +385,43 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     expect(await identified.json()).toEqual({ code: "invalid_request" });
     expect((await send({})).status).toBe(401);
     expect(upstream.requests).toEqual([]);
+  });
+
+  describe("o modelo declarado pelo cliente", () => {
+    const declared = { "x-braid-model": "claude-opus-5-5", "x-braid-model-provider": "anthropic" };
+    const forwardedModel = () => [upstream?.requests[0]?.headers["x-braid-model"], upstream?.requests[0]?.headers["x-braid-model-provider"]];
+
+    it.each([
+      ["da sessao de uma pessoa", "POST", "/api/artifacts", () => ({ authorization: `Bearer ${accessToken()}`, "content-type": "application/json" })],
+      ["do visitante com o link", "GET", "/api/tasks/t1", () => ({ "x-share-token": "segredo" })],
+      ["da chave de dispositivo", "POST", "/api/transcription-worker/next", () => ({ authorization: "Bearer bdk_valid", "content-type": "application/json" })],
+    ])("e ignorado no pedido %s", async (_, method, path, credential) => {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url, shareToken: "segredo", deviceKey: owner });
+
+      const response = await fetch(`${proxy.base}${path}`, {
+        method,
+        headers: { ...credential(), ...declared },
+        ...(method === "GET" ? {} : { body: "{}" }),
+      });
+
+      expect(response.status).toBe(200);
+      expect(forwardedModel()).toEqual([undefined, undefined]);
+    });
+
+    it("vale com a chave de acesso: e o agente dizendo quem e", async () => {
+      const accessKey = `bak_${"m".repeat(43)}`;
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url, accessKey });
+
+      await fetch(`${proxy.base}/api/artifacts`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${accessKey}`, "content-type": "application/json", ...declared },
+        body: "{}",
+      });
+
+      expect(forwardedModel()).toEqual(["claude-opus-5-5", "anthropic"]);
+    });
   });
 
   describe("visitante com o link da agenda", () => {

@@ -38,6 +38,13 @@ export function isAwaitingUser(value: unknown): value is AwaitingUserOutcome {
   return typeof value === "object" && value !== null && (value as Record<symbol, unknown>)[AWAITING_USER] === true;
 }
 
+/** Uma execucao que deixou de rodar: acabou, ou voltou a fila para ser retomada (`resumable`). */
+export interface StoppedRun {
+  userId: string;
+  runId: string;
+  resumable: boolean;
+}
+
 export interface AgentWorkerOptions {
   store: AgentsStore;
   /** O handler de cada tipo de job; o worker so pega os tipos que tem handler. */
@@ -53,6 +60,11 @@ export interface AgentWorkerOptions {
    * `store.cancelPollMs` (2 s); 0 desliga (o pedido so chega no heartbeat).
    */
   cancelPollMs?: number;
+  /**
+   * Chamada depois de cada parada gravada: o fim, a nova tentativa, o adiamento, a devolucao no desligamento e a recuperacao do
+   * lease vencido. Quem perdeu o lease nao chama nada: a execucao e de outro. Uma falha dela nao muda a execucao.
+   */
+  onRunStopped?: (run: StoppedRun) => Promise<void>;
   log?: (message: string, error?: unknown) => void;
 }
 
@@ -74,6 +86,8 @@ export class AgentWorker {
   private readonly cancelPollMs: number;
   private cancelTimer: ReturnType<typeof setInterval> | undefined;
   private polling = false;
+  /** Os avisos de parada em andamento: fora de `running`, para nao segurar a vaga do job. */
+  private readonly notices = new Set<Promise<void>>();
 
   constructor(private readonly options: AgentWorkerOptions) {
     this.concurrency = options.concurrency ?? 4;
@@ -86,7 +100,9 @@ export class AgentWorker {
   async tick(): Promise<number> {
     const { store, handlers } = this.options;
     // O job de quem o reserva por HTTP (a transcricao) tem o lease e as tentativas do dono: o worker nao o recupera.
-    await store.jobs.recover({ excludeKinds: this.options.externalKinds ?? EXTERNALLY_CLAIMED_KINDS });
+    const recovered = await store.jobs.recover({ excludeKinds: this.options.externalKinds ?? EXTERNALLY_CLAIMED_KINDS });
+    // Antes de pegar: o aviso de quem volta a fila nao chega depois de a retomada ter o token novo.
+    await Promise.all(recovered.map((job) => this.stopped(job, job.status)));
     const free = this.concurrency - this.running.size;
     if (free <= 0) return 0;
     const claimed = await store.jobs.claim(Object.keys(handlers), free);
@@ -94,9 +110,10 @@ export class AgentWorker {
     return claimed.length;
   }
 
-  /** Espera os jobs em andamento terminarem. */
+  /** Espera os jobs em andamento terminarem, e os avisos deles. */
   async idle(): Promise<void> {
     await Promise.all([...this.running.values()].map((entry) => entry.done));
+    await Promise.all(this.notices);
   }
 
   /** Pede o cancelamento e, se a execucao roda neste processo, aborta o signal dela na hora. */
@@ -190,29 +207,30 @@ export class AgentWorker {
       if (isAwaitingUser(result)) await this.close(fence, { status: "succeeded", result: result.result, awaitingUser: true });
       else await this.close(fence, { status: "succeeded", result });
     } catch (error) {
-      await this.settle(fence, controller.signal, error);
+      await this.settle(job, fence, controller.signal, error);
     } finally {
       if (timer) clearInterval(timer);
     }
   }
 
-  private async settle(fence: JobFence, signal: AbortSignal, error: unknown): Promise<void> {
+  private async settle(job: AgentJob, fence: JobFence, signal: AbortSignal, error: unknown): Promise<void> {
     const reason = signal.aborted ? signal.reason : undefined;
     const cause = (type: new (...args: never[]) => Error) => error instanceof type || reason instanceof type;
     if (cause(LeaseLostError)) return this.options.log?.(`Job ${fence.jobId} lost its lease; its writes were dropped`);
     // Desligando, o job volta a fila na hora, sem gastar tentativa: outro worker o retoma de onde parou, sem esperar o lease.
     if (cause(WorkerShutdownError)) return this.release(fence);
     if (cause(RunCancelledError)) return this.close(fence, { status: "cancelled" });
-    if (error instanceof RunDeferredError) return this.defer(fence, error.delayMs);
+    if (error instanceof RunDeferredError) return this.defer(job, fence, error.delayMs);
     const retryable = error instanceof RunFailedError ? error.retryable : true;
     const message = error instanceof Error ? error.message : String(error);
     this.options.log?.(`Job ${fence.jobId} failed`, error);
     await this.close(fence, { status: "failed", error: message, retryable });
   }
 
-  private async defer(fence: JobFence, delayMs: number): Promise<void> {
+  private async defer(job: AgentJob, fence: JobFence, delayMs: number): Promise<void> {
     try {
-      await this.options.store.jobs.defer(fence, delayMs);
+      const status = await this.options.store.jobs.defer(fence, delayMs);
+      void this.stopped(job, status);
     } catch (error) {
       if (error instanceof LeaseLostError) this.options.log?.(`Job ${fence.jobId} lost its lease before it could be deferred`);
       // O banco indisponivel: o lease vence e o `recover` o devolve a fila.
@@ -222,7 +240,8 @@ export class AgentWorker {
 
   private async release(fence: JobFence): Promise<void> {
     try {
-      await this.options.store.jobs.release(fence, "shutdown");
+      const released = await this.options.store.jobs.release(fence, "shutdown");
+      void this.stopped(released, released.status);
     } catch (error) {
       if (error instanceof LeaseLostError) this.options.log?.(`Job ${fence.jobId} lost its lease before it could be released`);
       // O banco indisponivel: o job fica `running`, o lease vence e o `recover` o devolve a fila, tambem sem gastar tentativa.
@@ -232,11 +251,24 @@ export class AgentWorker {
 
   private async close(fence: JobFence, outcome: Parameters<AgentsStore["jobs"]["complete"]>[1]): Promise<void> {
     try {
-      await this.options.store.jobs.complete(fence, outcome);
+      const closed = await this.options.store.jobs.complete(fence, outcome);
+      void this.stopped(closed, closed.status);
     } catch (error) {
       if (error instanceof LeaseLostError) this.options.log?.(`Job ${fence.jobId} lost its lease before closing`);
       // O banco ocupado alem do busy_timeout: o job fica `running`, o lease vence e o `recover` o devolve a fila.
       else this.options.log?.(`Job ${fence.jobId} could not be closed`, error);
     }
+  }
+
+  /** O job que fica na fila sera retomado; qualquer outro estado e o fim da execucao. Nunca rejeita. */
+  private stopped({ userId, runId }: Pick<AgentJob, "userId" | "runId">, status: AgentJob["status"]): Promise<void> {
+    const { onRunStopped, log } = this.options;
+    if (!onRunStopped) return Promise.resolve();
+    const notice: Promise<void> = Promise.resolve()
+      .then(() => onRunStopped({ userId, runId, resumable: status === "queued" }))
+      .catch((error: unknown) => log?.(`The stop notice of run ${runId} failed`, error))
+      .finally(() => this.notices.delete(notice));
+    this.notices.add(notice);
+    return notice;
   }
 }

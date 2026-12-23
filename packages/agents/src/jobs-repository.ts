@@ -93,6 +93,11 @@ export class JobsRepository {
    * Pega ate `limit` jobs prontos dos tipos que o worker sabe executar, com lease e um fencing token novo. Um job com
    * `concurrency_key` so sai quando nenhum outro da chave roda ou espera antes dele. Escolher, marcar o job e marcar a
    * execucao sao uma escrita so: o escritor unico com `BEGIN IMMEDIATE` serializa dois `claim`.
+   *
+   * A vez e de uma pessoa de cada vez, e cada vaga e escolhida sozinha (a anterior ja conta como rodando): leva quem tem menos
+   * jobs rodando; no empate, quem espera a vez ha mais tempo (nunca atendida, depois a atendida ha mais tempo); e, ainda
+   * empatados, o job mais antigo. Entre os jobs da mesma pessoa a ordem de chegada nao muda. So contam os tipos deste claim: o
+   * job que outro processo roda nao tira a vez de ninguem aqui.
    */
   async claim(kinds: readonly string[], limit: number, options: ClaimOptions = {}): Promise<AgentJob[]> {
     if (kinds.length === 0 || limit <= 0) return [];
@@ -102,22 +107,32 @@ export class JobsRepository {
     const phase = options.phase === undefined ? sql.empty : sql` AND j.run_id IN (SELECT id FROM agent_runs WHERE phase = ${options.phase})`;
     return database.transaction(async (tx) => {
       const at = now();
-      const claimed = await tx.all(
-        sql`UPDATE agent_jobs SET status = 'running', attempts = attempts + 1, fencing_token = fencing_token + 1,
-            lease_until = ${new Date(at.getTime() + leaseMs)}, updated_at = ${at}
-          WHERE id IN (
-            SELECT j.id FROM agent_jobs j
-            WHERE j.status = 'queued' AND j.available_at <= ${at} AND j.cancel_requested = 0
-              AND j.kind IN ${sql.in(kinds)}${owner}${phase}
-              AND (j.concurrency_key IS NULL OR NOT EXISTS (
-                SELECT 1 FROM agent_jobs other
-                WHERE other.concurrency_key = j.concurrency_key AND other.id <> j.id
-                  AND (other.status = 'running' OR (other.status = 'queued' AND other.id < j.id))))
-            ORDER BY j.available_at, j.id
-            LIMIT ${limit})
-          RETURNING ${projection}`,
-        decoder,
-      );
+      const claimed: AgentJob[] = [];
+      while (claimed.length < limit) {
+        const [job] = await tx.all(
+          sql`UPDATE agent_jobs SET status = 'running', attempts = attempts + 1, fencing_token = fencing_token + 1,
+              lease_until = ${new Date(at.getTime() + leaseMs)}, claimed_at = ${at}, updated_at = ${at}
+            WHERE id IN (
+              SELECT j.id FROM agent_jobs j
+              WHERE j.status = 'queued' AND j.available_at <= ${at} AND j.cancel_requested = 0
+                AND j.kind IN ${sql.in(kinds)}${owner}${phase}
+                AND (j.concurrency_key IS NULL OR NOT EXISTS (
+                  SELECT 1 FROM agent_jobs other
+                  WHERE other.concurrency_key = j.concurrency_key AND other.id <> j.id
+                    AND (other.status = 'running' OR (other.status = 'queued' AND other.id < j.id))))
+              ORDER BY
+                (SELECT count(*) FROM agent_jobs mine
+                  WHERE mine.user_id = j.user_id AND mine.status = 'running' AND mine.kind IN ${sql.in(kinds)}),
+                coalesce((SELECT max(served.claimed_at) FROM agent_jobs served
+                  WHERE served.user_id = j.user_id AND served.claimed_at IS NOT NULL AND served.kind IN ${sql.in(kinds)}), ''),
+                j.available_at, j.id
+              LIMIT 1)
+            RETURNING ${projection}`,
+          decoder,
+        );
+        if (!job) break;
+        claimed.push(job);
+      }
       if (claimed.length > 0) {
         await tx.execute(
           sql`UPDATE agent_runs SET status = 'running', started_at = coalesce(started_at, ${at}), updated_at = ${at}
@@ -203,7 +218,8 @@ export class JobsRepository {
           await tx.execute(sql`UPDATE agent_runs SET meta = ${jsonMerge(sql.raw("meta"), options.meta)} WHERE id = ${current.runId}`);
         }
         // O proximo passo e da mesma thread: a execucao que acabou o causou (a de formatacao da transcricao entregue).
-        if (options.followUp) await enqueueInTransaction(tx, this.context, { originRunId: current.runId, ...options.followUp });
+        // E passo de um fluxo ja aceito, e do sistema: uma recusa aqui desfaria o fim do job que acabou.
+        if (options.followUp) await enqueueInTransaction(tx, this.context, { originRunId: current.runId, ...options.followUp, systemOwned: true });
       }
       return { ...current, status: jobStatus, error, leaseUntil: null, updatedAt: at, finishedAt: finished };
     });
@@ -212,11 +228,11 @@ export class JobsRepository {
   /**
    * O job que roda volta a fila para daqui a `delayMs`, sem culpa de ninguem: a tentativa e devolvida e nenhuma interrupcao e
    * somada. A execucao volta a `queued`, sem linha no log (quem adiou diz por que). Com cancelamento pedido, termina cancelado.
-   * `LeaseLostError` se o job nao e mais dele.
+   * Devolve o estado em que ficou. `LeaseLostError` se o job nao e mais dele.
    */
-  async defer(fence: JobFence, delayMs: number): Promise<void> {
+  async defer(fence: JobFence, delayMs: number): Promise<"queued" | "cancelled"> {
     const { database, now } = this.context;
-    await database.transaction(async (tx) => {
+    return database.transaction(async (tx) => {
       const at = now();
       const current = await tx.get(
         sql`SELECT ${projection} FROM agent_jobs
@@ -238,6 +254,7 @@ export class JobsRepository {
         await promoteFinishedOnceOfRunIn(tx, current.runId, at);
         await refundFreeSlotIn(tx, this.context, current.runId, { status: "cancelled" }, at);
       }
+      return status;
     });
   }
 
