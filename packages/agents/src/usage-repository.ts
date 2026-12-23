@@ -177,6 +177,15 @@ export class UsageRepository {
   }
 
   /**
+   * O pedido passa a ser respondido por outro modelo, com a credencial da pessoa (o do agente, spec #509): o registro diz o
+   * que respondeu, e a vaga gratis que ele tinha volta a ficar livre. Numa instrucao so, que so libera vaga, nunca toma; a
+   * execucao que nasceu sem registro segue sem.
+   */
+  async answeredWithOwnKey(runId: string, { provider, model }: { provider: string; model: string }): Promise<void> {
+    await this.context.database.execute(sql`UPDATE agent_usage SET credential = 'own', provider = ${provider}, model = ${model} WHERE run_id = ${runId}`);
+  }
+
+  /**
    * Conta um passo do agente no pedido; `false` quando ele ja fez `max` ou a vaga dele ja voltou (nada e contado): o pedido
    * devolvido nao paga mais nenhuma chamada.
    */

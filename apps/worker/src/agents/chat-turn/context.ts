@@ -20,6 +20,7 @@ import { createSchedulingCapability } from "../scheduling-capability/scheduling-
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
 import type { FreeRun } from "../free-usage/free-run";
+import { agentModelFailure, namingAgent } from "../model-choice/agent-model";
 import type { PersonModels } from "../model-choice/person-models";
 import { readRouterCredential, schemaWithRouter } from "../model-choice/router-model";
 import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "../general-agent/environment";
@@ -64,21 +65,48 @@ export interface TurnContextInput {
 }
 
 function createTurnModel(input: TurnContextInput, keys: RunKeys): TurnModel {
-  const { decision, models, free } = input;
-  const choice: ModelChoice | undefined = "choice" in decision ? decision.choice : undefined;
+  const { models } = input;
+  const { store, run } = input.job;
+  // Os tres mudam quando o turno passa ao modelo do agente que responde (`follow`).
+  let { decision, free } = input;
+  let agentName: string | undefined;
+  const chosen = (): ModelChoice | undefined => ("choice" in decision ? decision.choice : undefined);
   return {
     requested: input.turn.model,
-    choice,
-    async resolve(wanted = choice, options) {
+    get choice() {
+      return chosen();
+    },
+    async follow(agent) {
+      const wanted = agent?.model;
+      if (!wanted) return;
+      // O Claude (local) roda fora do pi: as chamadas do pi deste turno (titulo, resumo) ficam no padrao da pessoa.
+      const local = wanted.provider === "claude_code";
+      const next = local ? await models.decide(run.userId, undefined) : await models.decide(run.userId, undefined, wanted);
+      // Antes de uma falha tambem: quem escolheu um modelo para o agente nao gasta vaga com ele.
+      await store.usage.answeredWithOwnKey(run.id, wanted);
+      if (!local) {
+        const failure = agentModelFailure(agent.name, next);
+        if (failure) throw failure;
+        agentName = agent.name;
+      }
+      decision = next;
+      free = undefined;
+    },
+    async resolve(wanted = chosen(), options) {
       const failure = modelDecisionError(decision);
       if (failure || !wanted) throw new RunFailedError(failure ?? "There is no model for this turn", false);
       if (free) {
         // A chave do app so atende o modelo gratis: nunca outro, nem o da pessoa com a chave do app.
-        if (wanted.provider !== choice?.provider || wanted.model !== free.model) throw new RunFailedError("The free request has no other model", false);
+        if (wanted.provider !== chosen()?.provider || wanted.model !== free.model) throw new RunFailedError("The free request has no other model", false);
         return { ...(await free.resolve(options)), effort: wanted.effort };
       }
-      const resolved = await models.resolve({ provider: wanted.provider, model: wanted.model }, keys);
-      return { ...resolved, effort: wanted.effort };
+      try {
+        const resolved = await models.resolve({ provider: wanted.provider, model: wanted.model }, keys);
+        return { ...resolved, effort: wanted.effort };
+      } catch (error) {
+        // A chave apagada ou o modelo aposentado entre a decisao e a chamada.
+        throw agentName === undefined ? error : namingAgent(error, agentName);
+      }
     },
   };
 }

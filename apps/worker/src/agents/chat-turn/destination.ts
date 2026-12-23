@@ -10,7 +10,7 @@ import type {
 } from "@repo/agents";
 import type { AgentRun, AgentsStore } from "@repo/agents/store";
 import type { ContentOrigin } from "@repo/contracts";
-import type { AgentRunPayload, AgentRunUpdateData, AgentRunUpdateType } from "@repo/contracts/agent-runs";
+import type { AgentRunPayload, AgentRunUpdateData, AgentRunUpdateType, RoutedAgent } from "@repo/contracts/agent-runs";
 import type { AgentWorkspace, ArtifactModel } from "@repo/domain";
 import type { SchemaCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
@@ -149,6 +149,12 @@ export interface TurnModel {
    * `step: false` (titulo e resumo) nao conta no teto de passos de um pedido gratis (spec #436); fora dele nada muda.
    */
   resolve(choice?: ModelChoice, options?: { step?: boolean }): Promise<ResolvedChoice>;
+  /**
+   * O turno passa a ser do modelo proprio do agente que responde (spec #509): `choice` e `resolve` passam a ser os dele, com
+   * a chave da pessoa, e o registro de uso passa a dizer o que responde (a vaga gratis volta). Modelo que nao da para usar:
+   * `RunFailedError` com o `code` de sempre e o nome do agente. Sem agente, ou sem modelo proprio, nada muda.
+   */
+  follow(agent: RoutedAgent | undefined): Promise<void>;
 }
 
 /** O pedido ao turno de um provedor: o que o destino de modelo (S12) entrega. */

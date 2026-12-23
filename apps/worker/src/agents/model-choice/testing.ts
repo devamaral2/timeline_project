@@ -23,13 +23,13 @@ export function fixedModels(options: { provider?: string; model?: string; resolv
   const personDefault: ModelChoice | undefined =
     options.provider && options.model ? { provider: options.provider, model: options.model, effort: DEFAULT_EFFORT } : undefined;
   return {
-    async decide(_userId, conversation) {
-      const choices = [conversation, personDefault].filter((choice): choice is ModelChoice => choice !== undefined);
+    async decide(_userId, conversation, agent) {
+      const choices = [agent, conversation, personDefault].filter((choice): choice is ModelChoice => choice !== undefined);
       const catalog = choices.map((choice) => ({
         id: choice.provider,
         models: choices.filter((other) => other.provider === choice.provider).map((other) => ({ id: other.model })),
       }));
-      return decideModel({ conversation, default: personDefault, connected: choices.map((choice) => choice.provider), catalog });
+      return decideModel({ agent, conversation, default: personDefault, connected: choices.map((choice) => choice.provider), catalog });
     },
     async resolve(selection) {
       if (!options.resolveModel) throw new RunFailedError("The test has no model to resolve", false);

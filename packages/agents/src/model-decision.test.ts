@@ -117,6 +117,27 @@ describe("o uso gratis e a terceira opcao (spec #436)", () => {
   });
 });
 
+describe("o modelo do agente vem na frente (spec #509)", () => {
+  const free = { model: "~app/gratis" };
+  const agent: ModelChoice = { provider: "groq", model: "gpt-oss", effort: "high" };
+  const decide = (input: Partial<ModelDecisionInput>) => decideModel({ agent, conversation, connected: ["anthropic", "groq"], catalog: CATALOG, free, ...input });
+
+  it("vale o dele, com a chave da pessoa, mesmo com a conversa em outro ou no gratis", () => {
+    expect(decide({})).toMatchObject({ ok: true, source: "agent", choice: agent, credential: { owner: "person", provider: "groq" } });
+    expect(decide({ conversation: { provider: FREE_PROVIDER, model: free.model, effort: "low" } })).toMatchObject({ ok: true, choice: agent });
+  });
+
+  it.each([
+    ["sem chave", { connected: ["anthropic"] }, "missing_key"],
+    ["recusado", { connected: ["anthropic"], refused: ["groq"] }, "refused"],
+    ["aposentado", { agent: { ...agent, model: "velho" } }, "retired"],
+    ["gratis, que e do app", { agent: { provider: FREE_PROVIDER, model: free.model, effort: "low" as const } }, "retired"],
+    ["claude_code, que nao e do pi", { agent: { provider: "claude_code", model: "default", effort: "low" as const } }, "retired"],
+  ])("o que nao da para usar (%s) falha, sem cair na conversa nem no gratis", (_case, input, reason) => {
+    expect(decide(input)).toMatchObject({ ok: false, source: "agent", reason });
+  });
+});
+
 describe("o erro proprio", () => {
   const error = (input: Partial<ModelDecisionInput>) => modelDecisionError(decideModel({ connected: [], catalog: CATALOG, ...input }));
 

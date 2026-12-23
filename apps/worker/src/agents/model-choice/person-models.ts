@@ -24,8 +24,8 @@ import type { RunKeys } from "../run-keys/run-keys";
  * dela. Nada aqui le chave de provedor nem modelo do ambiente.
  */
 export interface PersonModels {
-  /** A decisao de uma execucao da pessoa: a escolha da conversa, senao o padrao dela. */
-  decide(userId: string, conversation: ModelChoice | undefined): Promise<ModelDecision>;
+  /** A decisao de uma execucao da pessoa: o modelo do agente, senao a escolha da conversa, senao o padrao dela. */
+  decide(userId: string, conversation: ModelChoice | undefined, agent?: ModelChoice): Promise<ModelDecision>;
   /** O modelo do pi com a chave da pessoa, pela porta da execucao. Sem chave, ou fora do catalogo, `RunFailedError` com o `code`. */
   resolve(selection: ModelSelection, keys: RunKeys): Promise<ResolvedModel>;
 }
@@ -57,9 +57,9 @@ export interface PersonModelsOptions {
 export function createPersonModels(sources: ModelStateSources, options: PersonModelsOptions = {}): PersonModels {
   const resolveProvider = options.resolveProvider ?? resolveProviderModel;
   return {
-    async decide(userId, conversation) {
+    async decide(userId, conversation, agent) {
       const state = await readModelState(sources, userId);
-      return decideModel({ ...state, conversation });
+      return decideModel({ ...state, conversation, agent });
     },
     async resolve(selection, keys) {
       const provider = (await sources.catalog())?.find((item) => item.id === selection.provider);
