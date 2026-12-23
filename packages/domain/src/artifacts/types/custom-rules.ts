@@ -14,8 +14,8 @@ const fieldOf = (fields: readonly CustomField[], key: string): CustomField | und
 
 /** "Consumo (kWh)", "Dor (0 a 10)": a tela ja mostra a unidade ao lado do numero e a escala nas marcas. */
 const bracketed = (label: unknown): string | null => {
-  const found = typeof label === "string" ? /\s*(\([^()]*\))\s*$/.exec(label) : null;
-  return found ? `tire "${found[1]}" do nome: a unidade vai em unit e a escala em max` : null;
+  const found = typeof label === "string" ? /\([^()]*\)$/.exec(label.trimEnd()) : null;
+  return found ? `tire "${found[0]}" do nome: a unidade vai em unit e a escala em max` : null;
 };
 
 /** Simbolos de unidade: sozinhos como nome, o numero nao diz o que mede. Os que tambem sao palavra ("bar", "pa") ficam de fora. */
