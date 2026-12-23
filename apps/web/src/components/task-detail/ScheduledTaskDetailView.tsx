@@ -12,7 +12,7 @@ import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { AgentStatusIcon } from "@/components/tasks/agent-status-icon";
 import { DeleteTaskDialog } from "@/components/tasks/DeleteTaskDialog";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
-import { useActivateScheduledTask } from "@/components/tasks/use-activate-scheduled-task";
+import { ACTIVATION_NOTICE, useActivateScheduledTask } from "@/components/tasks/use-activate-scheduled-task";
 import controls from "@/components/ui/controls.module.css";
 import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { ApiRequestError, newIdempotencyKey } from "@/lib/api/client-request";
@@ -73,7 +73,7 @@ export function ScheduledTaskDetailView({ userId, task, routes, onPull, notice }
   const running = status === "running" || runs.some((run) => isOpenRequestStatus(run.status));
   const manual = useRunNow(task.id, reloadAfterWrite);
   const activation = useActivateScheduledTask(task.id, reloadAfterWrite);
-  const paused = status === "awaiting_activation";
+  const awaitingActivation = status === "awaiting_activation";
 
   // Em execução, ou com uma gravação por ler, relê a cada intervalo curto; aguardando um horário marcado ou uma nova
   // tentativa, sem pressa, para notar que a execução começou.
@@ -111,16 +111,16 @@ export function ScheduledTaskDetailView({ userId, task, routes, onPull, notice }
         </p>
       </header>
       <div className={styles.run}>
-        {paused ? (
+        {awaitingActivation ? (
           <>
-            <p className={styles.waiting}>Um agente criou ou alterou esta tarefa. Ela só roda depois que você a ativar.</p>
+            <p className={styles.waiting}>{ACTIVATION_NOTICE}</p>
             <button type="button" className={`${controls.primaryButton} ${styles.runButton}`} disabled={activation.activating} onClick={() => void activation.activate()}>
               {activation.activating ? "Ativando…" : "Ativar"}
             </button>
           </>
         ) : null}
         {activation.failure ? <DetailMessage alert>{activation.failure}</DetailMessage> : null}
-        <button type="button" className={`${paused ? controls.outlineButton : controls.primaryButton} ${styles.runButton}`} disabled={running || manual.starting} onClick={() => void manual.start()}>
+        <button type="button" className={`${awaitingActivation ? controls.outlineButton : controls.primaryButton} ${styles.runButton}`} disabled={running || manual.starting} onClick={() => void manual.start()}>
           <Play aria-hidden />
           {running || manual.starting ? "Executando…" : "Executar agora"}
         </button>
@@ -138,7 +138,7 @@ export function ScheduledTaskDetailView({ userId, task, routes, onPull, notice }
     <DetailFrame type={task.kind} leadLabel="Resumo da tarefa" bodyLabel="Conteúdo da tarefa" lead={lead}>
       {notice ? <DetailMessage alert>{notice}</DetailMessage> : null}
       {behind && !problem ? <DetailMessage alert>Não foi possível atualizar a tela. Tentando de novo…</DetailMessage> : null}
-      {data && now ? <ScheduleSection schedule={data.schedule} now={now} paused={paused} onSave={saveSchedule} /> : null}
+      {data && now ? <ScheduleSection schedule={data.schedule} now={now} awaitingActivation={awaitingActivation} onSave={saveSchedule} /> : null}
       {problem === "missing" ? <DetailMessage>Esta tarefa não tem agendamento.</DetailMessage> : null}
       {problem === "failed" ? <DetailMessage alert>Não foi possível carregar o agendamento e as execuções.</DetailMessage> : null}
       <DetailSection title="O que executa" labelId="scheduled-action">
