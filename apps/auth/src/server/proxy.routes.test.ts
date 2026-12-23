@@ -2,6 +2,7 @@ import { createServer, request as httpRequest, type Server, type ServerResponse 
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { ACCESS_KEY_ROUTES, MCP_BODY_LIMIT_BYTES } from "@repo/contracts/access-key";
+import { CHAT_TEXT_MAX_LENGTH } from "@repo/contracts";
 import {
   DEPLOY_REPORT_PERMISSION,
   DEPLOY_LOG_BODY_LIMIT_BYTES,
@@ -684,6 +685,16 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       expect((await fetch(path, { method: "PUT", headers, body: bodyOf("message", LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES + 1) })).status).toBe(413);
       const other = await fetch(`${proxy.base}/api/requests`, { method: "POST", headers, body: bodyOf("text", SECURITY_POLICY.maxRequestBodyBytes + 1) });
       expect(other.status).toBe(413);
+    });
+
+    it("deixa passar um pedido do chat no limite de caracteres, todos acentuados", async () => {
+      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
+      const body = JSON.stringify({ userId: "user-1", text: "ã".repeat(CHAT_TEXT_MAX_LENGTH) });
+
+      const response = await fetch(`${proxy.base}/api/requests`, { method: "POST", headers: { "content-type": "application/json" }, body });
+
+      // 401 e nao 413: o corpo coube no teto, e a recusa e a falta de sessao.
+      expect(response.status).toBe(401);
     });
 
     it("aceita na entrega da transcrição até o teto e recusa um byte acima", async () => {

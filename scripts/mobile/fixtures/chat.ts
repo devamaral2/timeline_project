@@ -8,6 +8,8 @@
  */
 import "../css-stub";
 import { claudeCommandsSchema, modelOptionsSchema, requestSchema } from "../../../packages/contracts/src/schemas";
+import { CHAT_TEXT_MAX_LENGTH } from "../../../packages/contracts/src/agent/chat-text";
+import { CHAT_TEXT_CUT_NOTICE } from "../../../apps/web/src/lib/agent-chat/chat-texts";
 import { answerChoices, choiceLabel, remarkAnswer, shortUrl } from "../../../apps/web/src/lib/agent-chat/answer-format";
 import { parseChatCommand } from "../../../apps/web/src/lib/agent-chat/chat-mode-command";
 import {
@@ -405,6 +407,7 @@ const PENDING_STEP_CASES: { messages: AgentChatMessage[]; pending: AgentChatPend
 export function chatFixtures(): Record<string, unknown> {
   return {
     "chat-accepted": { requestId: FIRST },
+    "chat-text-limit": { maxLength: CHAT_TEXT_MAX_LENGTH, cutNotice: CHAT_TEXT_CUT_NOTICE },
     "chat-request-queued": queued,
     "chat-request-running": running,
     "chat-request-done": done,
