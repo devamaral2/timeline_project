@@ -10,6 +10,14 @@ date: 2026-12-07
 > Emendada pela [ADR 0037](./0037-claude-code-da-assinatura-no-modo-modelo.md): em desenvolvimento, na máquina do dono, a
 > API executa o `claude` para o provedor `claude_code` do modo modelo. As conversas de rota `local` não mudam.
 
+> Emendada pela spec #501 (#525): a conversa não é só com o Claude. O relato diz qual programa da máquina respondeu (`program`,
+> obrigatório: `claude`, `opencode`, `codex` ou `local-model`; sem ele o corpo é recusado, e há um formato só), e a identidade da
+> conversa é **pessoa, programa e sessão**: no `agents.db`, `external_key` é `programa:sessão` na conversa e `programa:turno` na
+> execução (as linhas que já existiam são do Claude, migration `0018_programa_da_conversa_local`). No `local-model` cada turno traz
+> `model`. Quem respondeu sai do programa e do modelo relatados (`claude`: Anthropic; `codex`: OpenAI; `opencode`: o provedor do
+> `provedor/modelo`; `local-model`: a máquina), e a leitura traz `local: { program, model? }`: o nome na tela é "Claude (local)",
+> "OpenCode (local)", "Codex (local)" ou o nome do modelo. Os itens 1, 2, 6 e 12 mudam nesses pontos.
+
 Spec #282, entregue em fatias (#283 a #288); este ADR nasce com a fatia da API (#284). Altera a
 [ADR 0026](./0026-tarefa-de-chat.md) (a rota `local` entra, e quem executa a conversa deixa de ser sempre a API) e continua
 a [ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md) (o status no card de agente e a gaveta Contínuas no desktop;
