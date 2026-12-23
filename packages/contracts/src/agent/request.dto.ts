@@ -3,7 +3,7 @@ import type { PersonAgentIcon } from "../person-agents";
 import type { ProjectDto } from "../tasks/task.dto";
 import type { TaskSituation } from "../tasks/task-types";
 import type { AgentTraceDto } from "./agent-trace.dto";
-import type { ModelProvider, ModelSelection } from "./model.dto";
+import type { ModelEffort, ModelProvider, ModelSelection } from "./model.dto";
 
 /**
  * Por onde o pedido anda: `steps` desdobra o pedido em passos de agentes de
@@ -94,10 +94,11 @@ export interface RequestEntityDto {
   linkedTo: Array<{ kind: "task" | "artifact"; id: string }>;
 }
 
-/** Quem respondeu um turno: o provedor e, quando se sabe qual foi, o id do modelo nele. */
+/** Quem respondeu um turno: o provedor e, quando se sabe qual foi, o id do modelo nele e o esforco com que rodou. */
 export interface TurnResponderDto {
   provider: ModelProvider;
   model?: string;
+  effort?: ModelEffort;
 }
 
 /** O agente da pessoa que atendeu um turno (spec #509): o nome e o icone que tinha quando foi escolhido. */
