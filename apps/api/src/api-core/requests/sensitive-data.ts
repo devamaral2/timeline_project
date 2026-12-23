@@ -16,7 +16,8 @@ export class SensitiveDataRefusedError extends HttpError {
 /**
  * O sanitizador (`@repo/sanitizer`) sobre os textos de um pedido ao agente, um por um. Toda rota que cria pedido o chama
  * depois de validar a forma e antes de ler ou gravar qualquer coisa: o recusado nao entra em banco nenhum, e o worker,
- * que so pega o que esta no `agents.db`, nao o ve. Salvar tarefas, artefatos e outros dados da pessoa nao passa por aqui.
+ * que so pega o que esta no `agents.db`, nao o ve. O texto livre de um agente da pessoa tambem passa aqui ao ser salvo
+ * (spec #509), porque vai a um modelo. Salvar tarefas, artefatos e outros dados da pessoa nao passa por aqui.
  */
 export function refuseSensitiveData(...texts: readonly string[]): void {
   for (const text of texts) {
