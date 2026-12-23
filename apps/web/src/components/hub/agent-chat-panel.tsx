@@ -44,7 +44,7 @@ import { AgentTrace } from "./agent-trace";
 import { ChatAnswer } from "./chat-answer";
 import { ModelFooter, useModelPicker } from "./model-picker";
 import { OtherConversations } from "./other-conversations";
-import { CHANGE_LABELS, EntityRows } from "./entity-rows";
+import { EntityRows, entityChangeLabel } from "./entity-rows";
 import { ProcessAnswer } from "./process-answer";
 import {
   HUB_COMMANDS, type HubCommand, type HubCommandId, isStopSpeech, isWholeClaudeCommand, parseClaudeCommand, parseCommand,
@@ -69,7 +69,7 @@ const SILENCE_SEND_MS = 1800;
 const AGENDA_CONTEXT: RequestScreenContext = { screen: "agenda" };
 
 export function entityChipText(entity: AgentChatEntityRef): string {
-  const change = CHANGE_LABELS[entity.kind][entity.change];
+  const change = entityChangeLabel(entity);
   return entity.label ? `${change} · ${entity.label}` : change;
 }
 
