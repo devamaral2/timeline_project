@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -53,7 +52,7 @@ class PersonAgentsStoreTest {
         runBlocking { graph.sessionRepository.restore() }
         store = graph.personAgents()
         backend.route("GET", agentsPath, fixture("model-picker-agents"))
-        backend.route("PATCH", programmerPath, MockResponse().setResponseCode(204))
+        backend.route("PATCH", programmerPath, fixture("person-agent-saved"))
     }
 
     @After

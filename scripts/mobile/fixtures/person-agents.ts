@@ -1,0 +1,169 @@
+/**
+ * Fixtures dos agentes da pessoa (spec #509): o que `/api/ai/agents` devolve, os textos da tela e da ficha e as regras do
+ * web (nome, rascunho, exemplo, corpo do pedido, recusa e modelo na tela), com entradas e saídas que o Kotlin reproduz.
+ */
+import {
+  MAX_PERSON_AGENT_HOW, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, PERSON_AGENT_ERROR_CODES, PERSON_AGENT_ERROR_MESSAGES,
+  PERSON_AGENT_ICONS, personAgentName, personAgentNameKey, RESERVED_PERSON_AGENT_NAMES,
+} from "../../../packages/contracts/src/person-agents";
+import { modelOptionsSchema, personAgentSchema, personAgentsSchema } from "../../../packages/contracts/src/schemas";
+import { DEFAULT_PERSON_AGENTS, PERSON_AGENT_EXAMPLES } from "../../../packages/domain/src/person-agents/types/default-person-agents";
+import {
+  agentDraft, type AgentDraft, createInput, draftErrors, limitName, modelSummary, NEW_DRAFT, refusal, updateInput, withTemplate,
+} from "../../../apps/web/src/lib/person-agents/form";
+import {
+  ACCESS_OPTIONS, AGENT_TEXTS, BEHIND_NOTES, ICON_LABELS, MODEL_REFUSALS, REMOVE_NOTES,
+} from "../../../apps/web/src/lib/person-agents/texts";
+import type { PickerTargetKind } from "../../../apps/web/src/lib/model-picker/rules";
+import { PICKER_OPTIONS } from "./model-picker";
+
+const PRIVATE = ["anthropic", "openrouter"];
+
+type Access = "organizador" | "researcher" | "coder" | null;
+
+const agent = (
+  id: string, kind: string, origin: string | null, name: string, icon: string, when: string, how: string, access: Access,
+  model: AgentDraft["model"] = null,
+) => ({ id, kind, origin, name, icon, when, how, access, model });
+
+const factory = (origin: string, id: string, model: AgentDraft["model"] = null) => {
+  const template = DEFAULT_PERSON_AGENTS.find((entry) => entry.origin === origin);
+  if (!template) throw new Error(`pronto desconhecido: ${origin}`);
+  const { kind, name, icon, when, how, access } = template;
+  return agent(id, kind, origin, name, icon, when, how, access, model);
+};
+
+const AGENTS = [
+  factory("programmer", "ag-programmer", { provider: "claude_code", model: "opus", effort: "high" }),
+  factory("researcher", "ag-researcher"),
+  factory("reviewer", "ag-reviewer"),
+  agent(
+    "ag-nutri", "receiver", null, "Nutrição", "apple", "Refeições, receitas e mercado",
+    "Use primeiro o que já tenho em casa. Receitas de até 40 minutos.", "organizador",
+  ),
+  factory("checker", "ag-checker"),
+  factory("helper", "ag-helper"),
+];
+
+const router = { model: null, status: "app", providers: PRIVATE };
+
+const PERSON = personAgentsSchema.parse({ router, agents: AGENTS, removed: [], examples: PERSON_AGENT_EXAMPLES });
+
+/** A mesma pessoa depois de remover o Revisor e o Verificador: os dois voltam como exemplo na ficha. */
+const WITHOUT = personAgentsSchema.parse({
+  router,
+  agents: AGENTS.filter((entry) => entry.origin !== "reviewer" && entry.origin !== "checker"),
+  removed: DEFAULT_PERSON_AGENTS.filter((entry) => entry.origin === "reviewer" || entry.origin === "checker"),
+  examples: PERSON_AGENT_EXAMPLES,
+});
+
+const SAVED = personAgentSchema.parse(
+  agent("ag-financas", "receiver", null, "Finanças", "wallet", "Contas, gastos e orçamento do mês", "", "organizador"),
+);
+
+const NAMES = [
+  "", "   ", "Nutrição", "  nutricao  ", "NUTRIÇÃO", "Nutric\u0327a\u0303o", "Meu\u00a0\u00a0agente", "\ufeffPlanos\ufeff",
+  "a\u200bb", "a\u00adb", "x\t\ny\u000bz", "a\u0007b", "a\u0085b", "a\u2028b\u3000c", "İstanbul", "Straße", "ΟΔΟΣ", "😀 Emoji",
+  "  CONVERSA ", "Rotéador", "\u200b", "́",
+];
+
+const LONG = ["a".repeat(30), "a".repeat(31), "😀".repeat(30), "😀".repeat(31), "é".repeat(29) + "😀x", "curto"];
+
+const draft = (part: Partial<AgentDraft> = {}): AgentDraft => ({ ...NEW_DRAFT, ...part });
+
+const opus = { provider: "claude_code", model: "opus", effort: "high" as const, ultracode: true };
+const haiku = { provider: "anthropic", model: "claude-haiku-5-5", effort: "none" as const };
+const openai = { provider: "openai", model: "gpt-6.2-sol", effort: "low" as const };
+
+const DRAFTS: AgentDraft[] = [
+  draft(),
+  draft({ model: opus, modelChanged: true }),
+  draft({ name: "  Jardim  ", icon: "house", when: "  Plantas ", how: " Regue pouco. ", access: "coder", model: haiku }),
+  draft({ name: "nutricao", when: "x" }),
+  draft({ name: " Conversa ", when: "x" }),
+  draft({ name: "roteador", when: "x" }),
+  draft({ name: "a".repeat(31), when: "b".repeat(201), how: "c".repeat(2001) }),
+  draft({ name: "a".repeat(30), when: "b".repeat(200), how: "c".repeat(2000) }),
+  draft({ name: "😀".repeat(30), when: "😀".repeat(200), how: "😀".repeat(2000) }),
+  draft({ kind: "checker", origin: "checker", name: "Verificador", icon: "shield", how: "c".repeat(2001), model: openai, modelChanged: true }),
+  draft({ kind: "helper", origin: "helper", name: "Subagente", icon: "bot", how: "c".repeat(2001), model: openai }),
+  draft({ kind: "receiver", origin: "reviewer", name: "Revisor", icon: "glasses", when: "Conferir", modelChanged: true }),
+];
+
+const TEMPLATES = [...PERSON_AGENT_EXAMPLES, ...DEFAULT_PERSON_AGENTS];
+
+const CODES = [...PERSON_AGENT_ERROR_CODES, ...Object.keys(MODEL_REFUSALS), "sensitive_data", "desconhecido", "toString", ""];
+
+const KINDS: PickerTargetKind[] = ["conversation", "default", "router", "checker", "helper", "agent"];
+
+/** Os campos ausentes do resultado viram `null`, para o Kotlin ler sempre as mesmas chaves. */
+const summaryOf = ({ name, via, logo }: ReturnType<typeof modelSummary>) => ({
+  name,
+  via: via ?? null,
+  company: logo?.company ?? null,
+  provider: logo?.provider ?? null,
+});
+
+function texts(): Record<string, unknown> {
+  const samples: Record<string, readonly (readonly string[])[]> = {
+    editAgent: [["Nutrição"]],
+    rowLabel: [["Revisor", "Conferir um trabalho pronto", "Igual à conversa", "Editar"]],
+    changeIcon: [["Lâmpada"]],
+    changeModel: [["Opus 5.5"]],
+    removeTitle: [["Nutrição"]],
+    created: [["Finanças"]],
+    saved: [["Crítico"]],
+    removed: [["Nutrição"]],
+  };
+  return Object.fromEntries(
+    Object.entries(AGENT_TEXTS).map(([key, value]) => {
+      if (typeof value !== "function") return [key, value];
+      const run = value as (...args: string[]) => string;
+      return [key, samples[key]?.map((args) => ({ args, result: run(...args) }))];
+    }),
+  );
+}
+
+export function personAgentFixtures(): Record<string, unknown> {
+  const { companies } = modelOptionsSchema.parse(PICKER_OPTIONS);
+  const models = [null, opus, haiku, openai, { provider: "openrouter", model: "sumiu/modelo", effort: "medium" as const }];
+
+  return {
+    "person-agents": PERSON,
+    "person-agents-removed": WITHOUT,
+    "person-agent-saved": SAVED,
+    "person-agent-refusals": {
+      taken: { error: PERSON_AGENT_ERROR_MESSAGES.agent_name_taken, code: "agent_name_taken" },
+      modelKey: { error: "Falta a chave.", code: "model_key_missing" },
+    },
+    "person-agent-rules": {
+      texts: texts(),
+      accessOptions: ACCESS_OPTIONS,
+      icons: PERSON_AGENT_ICONS.map((icon) => ({ icon, label: ICON_LABELS[icon] })),
+      behindNotes: BEHIND_NOTES,
+      removeNotes: REMOVE_NOTES,
+      modelRefusals: MODEL_REFUSALS,
+      errorMessages: PERSON_AGENT_ERROR_MESSAGES,
+      reservedNames: RESERVED_PERSON_AGENT_NAMES,
+      limits: { name: MAX_PERSON_AGENT_NAME, when: MAX_PERSON_AGENT_WHEN, how: MAX_PERSON_AGENT_HOW },
+      names: NAMES.map((raw) => ({ raw, name: personAgentName(raw), key: personAgentNameKey(raw) })),
+      limitName: LONG.map((raw) => ({ raw, result: limitName(raw) })),
+      newDraft: NEW_DRAFT,
+      agentDraft: PERSON.agents.map((entry) => ({ agent: entry.id, result: agentDraft(entry) })),
+      withTemplate: DRAFTS.filter((item) => item.name === "").concat(
+        [haiku, openai].map((model) => draft({ name: "x", model, modelChanged: true })),
+      ).flatMap((item) =>
+        TEMPLATES.flatMap((template) =>
+          [[], PRIVATE].map((providers) => ({
+            draft: item, template, providers, result: withTemplate(item, template, providers),
+          })))),
+      draftErrors: DRAFTS.flatMap((item) =>
+        [null, "ag-nutri"].map((agentId) => ({ draft: item, agentId, result: draftErrors(item, agentId, PERSON.agents) }))),
+      createInput: DRAFTS.map((item) => ({ draft: item, result: createInput(item) })),
+      updateInput: DRAFTS.map((item) => ({ draft: item, result: updateInput(item) })),
+      refusal: CODES.map((code) => ({ code, result: refusal(code) ?? null })),
+      modelSummary: KINDS.flatMap((kind) =>
+        models.map((model) => ({ kind, model, result: summaryOf(modelSummary(kind, model, companies)) }))),
+    },
+  };
+}

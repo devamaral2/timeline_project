@@ -1,0 +1,4928 @@
+{
+  "texts": {
+    "section": "Modelos e agentes",
+    "back": "Voltar para Modelos e agentes",
+    "title": "Agentes",
+    "intro": "O roteador lê quando usar cada um e passa o pedido adiante. Na dúvida, ele pergunta.",
+    "receiving": "Agentes que recebem pedidos",
+    "behind": "Trabalham por trás",
+    "noReceivers": "Sem agentes, a conversa responde a tudo.",
+    "create": "Criar agente",
+    "editAgent": [
+      {
+        "args": [
+          "Nutrição"
+        ],
+        "result": "Editar Nutrição"
+      }
+    ],
+    "rowLabel": [
+      {
+        "args": [
+          "Revisor",
+          "Conferir um trabalho pronto",
+          "Igual à conversa",
+          "Editar"
+        ],
+        "result": "Revisor. Conferir um trabalho pronto. Modelo: Igual à conversa. Editar"
+      }
+    ],
+    "changeRowModel": "Trocar o modelo",
+    "edit": "Editar",
+    "loading": "Carregando...",
+    "loadFailed": "Não deu para carregar os agentes.",
+    "retry": "Tentar de novo",
+    "visitor": "Os agentes são de quem é dono da conta. Esta é uma visão só de leitura.",
+    "newTitle": "Novo agente",
+    "editTitle": "Editar agente",
+    "submitNew": "Criar agente",
+    "submitEdit": "Salvar",
+    "creating": "Criando...",
+    "saving": "Salvando...",
+    "close": "Fechar a ficha",
+    "examples": "Comece de um exemplo",
+    "name": "Nome",
+    "namePlaceholder": "Ex.: Nutrição",
+    "changeIcon": [
+      {
+        "args": [
+          "Lâmpada"
+        ],
+        "result": "Trocar o ícone, agora: Lâmpada"
+      }
+    ],
+    "iconGroup": "Ícone do agente",
+    "when": "Quando usar",
+    "whenHelp": "O roteador lê isto para saber que pedidos são deste agente.",
+    "whenPlaceholder": "Ex.: refeições, receitas e lista de mercado",
+    "notChosen": "Não recebe pedidos, então o roteador não o escolhe.",
+    "how": "Como trabalhar",
+    "optional": "(opcional)",
+    "howPlaceholder": "Ex.: responda curto e use o que tenho em casa",
+    "access": "O que pode usar",
+    "model": "Modelo",
+    "changeModel": [
+      {
+        "args": [
+          "Opus 5.5"
+        ],
+        "result": "Trocar o modelo, agora: Opus 5.5"
+      }
+    ],
+    "modelsUnavailable": "Não deu para abrir os modelos. Confira se há um provedor ligado e tente de novo.",
+    "remove": "Remover agente",
+    "removeTitle": [
+      {
+        "args": [
+          "Nutrição"
+        ],
+        "result": "Remover Nutrição?"
+      }
+    ],
+    "confirmRemove": "Remover",
+    "removing": "Removendo...",
+    "cancel": "Cancelar",
+    "created": [
+      {
+        "args": [
+          "Finanças"
+        ],
+        "result": "Finanças criado."
+      }
+    ],
+    "saved": [
+      {
+        "args": [
+          "Crítico"
+        ],
+        "result": "Crítico salvo."
+      }
+    ],
+    "removed": [
+      {
+        "args": [
+          "Nutrição"
+        ],
+        "result": "Agente removido: Nutrição."
+      }
+    ],
+    "saveFailed": "Não deu para salvar. Tente de novo.",
+    "removeFailed": "Não deu para remover. Tente de novo."
+  },
+  "accessOptions": [
+    {
+      "access": "organizador",
+      "label": "Só o app",
+      "hint": "Suas tarefas e artefatos"
+    },
+    {
+      "access": "researcher",
+      "label": "App e internet",
+      "hint": "Também pesquisa e lê páginas"
+    },
+    {
+      "access": "coder",
+      "label": "App, internet e código",
+      "hint": "Também mexe em arquivos e roda comandos"
+    }
+  ],
+  "icons": [
+    {
+      "icon": "code",
+      "label": "Código"
+    },
+    {
+      "icon": "search",
+      "label": "Lupa"
+    },
+    {
+      "icon": "glasses",
+      "label": "Óculos"
+    },
+    {
+      "icon": "shield",
+      "label": "Escudo"
+    },
+    {
+      "icon": "bot",
+      "label": "Robô"
+    },
+    {
+      "icon": "lightbulb",
+      "label": "Lâmpada"
+    },
+    {
+      "icon": "apple",
+      "label": "Maçã"
+    },
+    {
+      "icon": "wallet",
+      "label": "Carteira"
+    },
+    {
+      "icon": "house",
+      "label": "Casa"
+    },
+    {
+      "icon": "heart-pulse",
+      "label": "Coração"
+    },
+    {
+      "icon": "dumbbell",
+      "label": "Halter"
+    },
+    {
+      "icon": "book-open",
+      "label": "Livro"
+    },
+    {
+      "icon": "graduation-cap",
+      "label": "Formatura"
+    },
+    {
+      "icon": "plane",
+      "label": "Avião"
+    },
+    {
+      "icon": "car",
+      "label": "Carro"
+    },
+    {
+      "icon": "shopping-cart",
+      "label": "Carrinho"
+    },
+    {
+      "icon": "calendar-days",
+      "label": "Calendário"
+    },
+    {
+      "icon": "mail",
+      "label": "Carta"
+    },
+    {
+      "icon": "pen-line",
+      "label": "Caneta"
+    },
+    {
+      "icon": "chart-line",
+      "label": "Gráfico"
+    },
+    {
+      "icon": "scale",
+      "label": "Balança"
+    },
+    {
+      "icon": "wrench",
+      "label": "Ferramenta"
+    },
+    {
+      "icon": "music",
+      "label": "Música"
+    },
+    {
+      "icon": "paw-print",
+      "label": "Pata"
+    }
+  ],
+  "behindNotes": {
+    "checker": "Confere sozinho tudo que vem da internet, antes de os outros agentes lerem.",
+    "helper": "Os outros agentes chamam este quando precisam de ajuda."
+  },
+  "removeNotes": {
+    "receiver": "O roteador deixa de escolher este agente. As conversas antigas continuam.",
+    "checker": "A conferência do que vem da internet continua, com o modelo do app.",
+    "helper": "Os outros agentes continuam pedindo ajuda, com o modelo da conversa."
+  },
+  "modelRefusals": {
+    "model_key_missing": "Falta a chave deste modelo. Ligue o provedor em Modelos e agentes ou escolha outro.",
+    "model_key_refused": "O provedor recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo.",
+    "model_retired": "Este modelo não está disponível. Escolha outro.",
+    "model_privacy_unsupported": "Por privacidade, o Verificador só aceita modelos pelo OpenRouter. Escolha outro.",
+    "invalid_input": "Este modelo não aceita essa escolha. Escolha outro."
+  },
+  "errorMessages": {
+    "agent_name_required": "Dê um nome ao agente.",
+    "agent_name_too_long": "O nome tem no máximo 30 caracteres.",
+    "agent_name_taken": "Já existe um agente com esse nome.",
+    "agent_when_required": "Diga quando usar, para o roteador saber escolher.",
+    "agent_when_too_long": "\"Quando usar\" tem no máximo 200 caracteres.",
+    "agent_how_too_long": "\"Como trabalhar\" tem no máximo 2.000 caracteres.",
+    "agent_limit_reached": "Você já tem 30 agentes que recebem pedidos, o máximo permitido.",
+    "agent_origin_in_use": "Este agente já está na sua lista."
+  },
+  "reservedNames": [
+    "Conversa",
+    "Roteador"
+  ],
+  "limits": {
+    "name": 30,
+    "when": 200,
+    "how": 2000
+  },
+  "names": [
+    {
+      "raw": "",
+      "name": "",
+      "key": ""
+    },
+    {
+      "raw": "   ",
+      "name": "",
+      "key": ""
+    },
+    {
+      "raw": "Nutrição",
+      "name": "Nutrição",
+      "key": "nutricao"
+    },
+    {
+      "raw": "  nutricao  ",
+      "name": "nutricao",
+      "key": "nutricao"
+    },
+    {
+      "raw": "NUTRIÇÃO",
+      "name": "NUTRIÇÃO",
+      "key": "nutricao"
+    },
+    {
+      "raw": "Nutrição",
+      "name": "Nutrição",
+      "key": "nutricao"
+    },
+    {
+      "raw": "Meu  agente",
+      "name": "Meu agente",
+      "key": "meu agente"
+    },
+    {
+      "raw": "﻿Planos﻿",
+      "name": "Planos",
+      "key": "planos"
+    },
+    {
+      "raw": "a​b",
+      "name": "a​b",
+      "key": "ab"
+    },
+    {
+      "raw": "a­b",
+      "name": "a­b",
+      "key": "ab"
+    },
+    {
+      "raw": "x\t\ny\u000bz",
+      "name": "x y z",
+      "key": "x y z"
+    },
+    {
+      "raw": "a\u0007b",
+      "name": "ab",
+      "key": "ab"
+    },
+    {
+      "raw": "ab",
+      "name": "ab",
+      "key": "ab"
+    },
+    {
+      "raw": "a b　c",
+      "name": "a b c",
+      "key": "a b c"
+    },
+    {
+      "raw": "İstanbul",
+      "name": "İstanbul",
+      "key": "istanbul"
+    },
+    {
+      "raw": "Straße",
+      "name": "Straße",
+      "key": "straße"
+    },
+    {
+      "raw": "ΟΔΟΣ",
+      "name": "ΟΔΟΣ",
+      "key": "οδος"
+    },
+    {
+      "raw": "😀 Emoji",
+      "name": "😀 Emoji",
+      "key": "😀 emoji"
+    },
+    {
+      "raw": "  CONVERSA ",
+      "name": "CONVERSA",
+      "key": "conversa"
+    },
+    {
+      "raw": "Rotéador",
+      "name": "Rotéador",
+      "key": "roteador"
+    },
+    {
+      "raw": "​",
+      "name": "​",
+      "key": ""
+    },
+    {
+      "raw": "́",
+      "name": "́",
+      "key": ""
+    }
+  ],
+  "limitName": [
+    {
+      "raw": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "raw": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "raw": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "result": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "raw": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "result": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    {
+      "raw": "ééééééééééééééééééééééééééééé😀x",
+      "result": "ééééééééééééééééééééééééééééé😀"
+    },
+    {
+      "raw": "curto",
+      "result": "curto"
+    }
+  ],
+  "newDraft": {
+    "kind": "receiver",
+    "origin": null,
+    "name": "",
+    "icon": "lightbulb",
+    "when": "",
+    "how": "",
+    "access": "organizador",
+    "model": null,
+    "modelChanged": false
+  },
+  "agentDraft": [
+    {
+      "agent": "ag-programmer",
+      "result": {
+        "kind": "receiver",
+        "origin": "programmer",
+        "name": "Programador",
+        "icon": "code",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar.",
+        "access": "coder",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high"
+        },
+        "modelChanged": false
+      }
+    },
+    {
+      "agent": "ag-researcher",
+      "result": {
+        "kind": "receiver",
+        "origin": "researcher",
+        "name": "Pesquisador",
+        "icon": "search",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação.",
+        "access": "researcher",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "agent": "ag-reviewer",
+      "result": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve.",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "agent": "ag-nutri",
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Nutrição",
+        "icon": "apple",
+        "when": "Refeições, receitas e mercado",
+        "how": "Use primeiro o que já tenho em casa. Receitas de até 40 minutos.",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "agent": "ag-checker",
+      "result": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "Confere o que vem da internet",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "agent": "ag-helper",
+      "result": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "Ajuda os outros agentes",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    }
+  ],
+  "withTemplate": [
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "origin": "programmer",
+        "kind": "receiver",
+        "name": "Programador",
+        "icon": "code",
+        "access": "coder",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar."
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": "programmer",
+        "name": "Programador",
+        "icon": "code",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar.",
+        "access": "coder",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "origin": "programmer",
+        "kind": "receiver",
+        "name": "Programador",
+        "icon": "code",
+        "access": "coder",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar."
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": "programmer",
+        "name": "Programador",
+        "icon": "code",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar.",
+        "access": "coder",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "origin": "researcher",
+        "kind": "receiver",
+        "name": "Pesquisador",
+        "icon": "search",
+        "access": "researcher",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação."
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": "researcher",
+        "name": "Pesquisador",
+        "icon": "search",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação.",
+        "access": "researcher",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "origin": "researcher",
+        "kind": "receiver",
+        "name": "Pesquisador",
+        "icon": "search",
+        "access": "researcher",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação."
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": "researcher",
+        "name": "Pesquisador",
+        "icon": "search",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação.",
+        "access": "researcher",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "origin": "reviewer",
+        "kind": "receiver",
+        "name": "Revisor",
+        "icon": "glasses",
+        "access": "organizador",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve."
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve.",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "origin": "reviewer",
+        "kind": "receiver",
+        "name": "Revisor",
+        "icon": "glasses",
+        "access": "organizador",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve."
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve.",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "origin": "checker",
+        "kind": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "access": null,
+        "when": "Confere o que vem da internet",
+        "how": ""
+      },
+      "providers": [],
+      "result": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "Confere o que vem da internet",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "origin": "checker",
+        "kind": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "access": null,
+        "when": "Confere o que vem da internet",
+        "how": ""
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "Confere o que vem da internet",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "origin": "helper",
+        "kind": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "access": null,
+        "when": "Ajuda os outros agentes",
+        "how": ""
+      },
+      "providers": [],
+      "result": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "Ajuda os outros agentes",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "template": {
+        "origin": "helper",
+        "kind": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "access": null,
+        "when": "Ajuda os outros agentes",
+        "how": ""
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "Ajuda os outros agentes",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "programmer",
+        "kind": "receiver",
+        "name": "Programador",
+        "icon": "code",
+        "access": "coder",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar."
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": "programmer",
+        "name": "Programador",
+        "icon": "code",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar.",
+        "access": "coder",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "programmer",
+        "kind": "receiver",
+        "name": "Programador",
+        "icon": "code",
+        "access": "coder",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar."
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": "programmer",
+        "name": "Programador",
+        "icon": "code",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar.",
+        "access": "coder",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "researcher",
+        "kind": "receiver",
+        "name": "Pesquisador",
+        "icon": "search",
+        "access": "researcher",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação."
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": "researcher",
+        "name": "Pesquisador",
+        "icon": "search",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação.",
+        "access": "researcher",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "researcher",
+        "kind": "receiver",
+        "name": "Pesquisador",
+        "icon": "search",
+        "access": "researcher",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação."
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": "researcher",
+        "name": "Pesquisador",
+        "icon": "search",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação.",
+        "access": "researcher",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "reviewer",
+        "kind": "receiver",
+        "name": "Revisor",
+        "icon": "glasses",
+        "access": "organizador",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve."
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve.",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "reviewer",
+        "kind": "receiver",
+        "name": "Revisor",
+        "icon": "glasses",
+        "access": "organizador",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve."
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve.",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "checker",
+        "kind": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "access": null,
+        "when": "Confere o que vem da internet",
+        "how": ""
+      },
+      "providers": [],
+      "result": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "Confere o que vem da internet",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "checker",
+        "kind": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "access": null,
+        "when": "Confere o que vem da internet",
+        "how": ""
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "Confere o que vem da internet",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "helper",
+        "kind": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "access": null,
+        "when": "Ajuda os outros agentes",
+        "how": ""
+      },
+      "providers": [],
+      "result": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "Ajuda os outros agentes",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "helper",
+        "kind": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "access": null,
+        "when": "Ajuda os outros agentes",
+        "how": ""
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "Ajuda os outros agentes",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "programmer",
+        "kind": "receiver",
+        "name": "Programador",
+        "icon": "code",
+        "access": "coder",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar."
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": "programmer",
+        "name": "Programador",
+        "icon": "code",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar.",
+        "access": "coder",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "programmer",
+        "kind": "receiver",
+        "name": "Programador",
+        "icon": "code",
+        "access": "coder",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar."
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": "programmer",
+        "name": "Programador",
+        "icon": "code",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar.",
+        "access": "coder",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "researcher",
+        "kind": "receiver",
+        "name": "Pesquisador",
+        "icon": "search",
+        "access": "researcher",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação."
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": "researcher",
+        "name": "Pesquisador",
+        "icon": "search",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação.",
+        "access": "researcher",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "researcher",
+        "kind": "receiver",
+        "name": "Pesquisador",
+        "icon": "search",
+        "access": "researcher",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação."
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": "researcher",
+        "name": "Pesquisador",
+        "icon": "search",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação.",
+        "access": "researcher",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "reviewer",
+        "kind": "receiver",
+        "name": "Revisor",
+        "icon": "glasses",
+        "access": "organizador",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve."
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve.",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "reviewer",
+        "kind": "receiver",
+        "name": "Revisor",
+        "icon": "glasses",
+        "access": "organizador",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve."
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve.",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "checker",
+        "kind": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "access": null,
+        "when": "Confere o que vem da internet",
+        "how": ""
+      },
+      "providers": [],
+      "result": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "Confere o que vem da internet",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "checker",
+        "kind": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "access": null,
+        "when": "Confere o que vem da internet",
+        "how": ""
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "Confere o que vem da internet",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "helper",
+        "kind": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "access": null,
+        "when": "Ajuda os outros agentes",
+        "how": ""
+      },
+      "providers": [],
+      "result": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "Ajuda os outros agentes",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "helper",
+        "kind": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "access": null,
+        "when": "Ajuda os outros agentes",
+        "how": ""
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "Ajuda os outros agentes",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Finanças",
+        "icon": "wallet",
+        "when": "Contas, gastos e orçamento do mês",
+        "how": "Mostre os valores em reais e avise o que vence primeiro.",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Estudos",
+        "icon": "graduation-cap",
+        "when": "Resumir, explicar e montar plano de estudo",
+        "how": "Explique com exemplos simples.",
+        "access": "researcher",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Viagens",
+        "icon": "plane",
+        "when": "Roteiros, passagens e hospedagem",
+        "how": "Compare pelo menos três opções.",
+        "access": "researcher",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador"
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador"
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "Treino",
+        "icon": "dumbbell",
+        "when": "Exercícios, séries e descanso",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "programmer",
+        "kind": "receiver",
+        "name": "Programador",
+        "icon": "code",
+        "access": "coder",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar."
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": "programmer",
+        "name": "Programador",
+        "icon": "code",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar.",
+        "access": "coder",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "programmer",
+        "kind": "receiver",
+        "name": "Programador",
+        "icon": "code",
+        "access": "coder",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar."
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": "programmer",
+        "name": "Programador",
+        "icon": "code",
+        "when": "Escrever, corrigir e explicar código",
+        "how": "Mostre a mudança antes de gravar.",
+        "access": "coder",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "researcher",
+        "kind": "receiver",
+        "name": "Pesquisador",
+        "icon": "search",
+        "access": "researcher",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação."
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": "researcher",
+        "name": "Pesquisador",
+        "icon": "search",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação.",
+        "access": "researcher",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "researcher",
+        "kind": "receiver",
+        "name": "Pesquisador",
+        "icon": "search",
+        "access": "researcher",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação."
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": "researcher",
+        "name": "Pesquisador",
+        "icon": "search",
+        "when": "Buscar e comparar na internet",
+        "how": "Diga de onde veio cada informação.",
+        "access": "researcher",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "reviewer",
+        "kind": "receiver",
+        "name": "Revisor",
+        "icon": "glasses",
+        "access": "organizador",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve."
+      },
+      "providers": [],
+      "result": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve.",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "reviewer",
+        "kind": "receiver",
+        "name": "Revisor",
+        "icon": "glasses",
+        "access": "organizador",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve."
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir um trabalho pronto",
+        "how": "Aponte os erros, do mais grave ao mais leve.",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "checker",
+        "kind": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "access": null,
+        "when": "Confere o que vem da internet",
+        "how": ""
+      },
+      "providers": [],
+      "result": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "Confere o que vem da internet",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "checker",
+        "kind": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "access": null,
+        "when": "Confere o que vem da internet",
+        "how": ""
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "Confere o que vem da internet",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "helper",
+        "kind": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "access": null,
+        "when": "Ajuda os outros agentes",
+        "how": ""
+      },
+      "providers": [],
+      "result": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "Ajuda os outros agentes",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "x",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "template": {
+        "origin": "helper",
+        "kind": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "access": null,
+        "when": "Ajuda os outros agentes",
+        "how": ""
+      },
+      "providers": [
+        "anthropic",
+        "openrouter"
+      ],
+      "result": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "Ajuda os outros agentes",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      }
+    }
+  ],
+  "draftErrors": [
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": null,
+      "result": {
+        "name": "Dê um nome ao agente.",
+        "when": "Diga quando usar, para o roteador saber escolher."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": "ag-nutri",
+      "result": {
+        "name": "Dê um nome ao agente.",
+        "when": "Diga quando usar, para o roteador saber escolher."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "agentId": null,
+      "result": {
+        "name": "Dê um nome ao agente.",
+        "when": "Diga quando usar, para o roteador saber escolher."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "agentId": "ag-nutri",
+      "result": {
+        "name": "Dê um nome ao agente.",
+        "when": "Diga quando usar, para o roteador saber escolher."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "  Jardim  ",
+        "icon": "house",
+        "when": "  Plantas ",
+        "how": " Regue pouco. ",
+        "access": "coder",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": false
+      },
+      "agentId": null,
+      "result": {}
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "  Jardim  ",
+        "icon": "house",
+        "when": "  Plantas ",
+        "how": " Regue pouco. ",
+        "access": "coder",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": false
+      },
+      "agentId": "ag-nutri",
+      "result": {}
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "nutricao",
+        "icon": "lightbulb",
+        "when": "x",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": null,
+      "result": {
+        "name": "Já existe um agente com esse nome."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "nutricao",
+        "icon": "lightbulb",
+        "when": "x",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": "ag-nutri",
+      "result": {}
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": " Conversa ",
+        "icon": "lightbulb",
+        "when": "x",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": null,
+      "result": {
+        "name": "Já existe um agente com esse nome."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": " Conversa ",
+        "icon": "lightbulb",
+        "when": "x",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": "ag-nutri",
+      "result": {
+        "name": "Já existe um agente com esse nome."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "roteador",
+        "icon": "lightbulb",
+        "when": "x",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": null,
+      "result": {
+        "name": "Já existe um agente com esse nome."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "roteador",
+        "icon": "lightbulb",
+        "when": "x",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": "ag-nutri",
+      "result": {
+        "name": "Já existe um agente com esse nome."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "icon": "lightbulb",
+        "when": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": null,
+      "result": {
+        "name": "O nome tem no máximo 30 caracteres.",
+        "when": "\"Quando usar\" tem no máximo 200 caracteres.",
+        "how": "\"Como trabalhar\" tem no máximo 2.000 caracteres."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "icon": "lightbulb",
+        "when": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": "ag-nutri",
+      "result": {
+        "name": "O nome tem no máximo 30 caracteres.",
+        "when": "\"Quando usar\" tem no máximo 200 caracteres.",
+        "how": "\"Como trabalhar\" tem no máximo 2.000 caracteres."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "icon": "lightbulb",
+        "when": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "how": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": null,
+      "result": {}
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "icon": "lightbulb",
+        "when": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "how": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": "ag-nutri",
+      "result": {}
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "icon": "lightbulb",
+        "when": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "how": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": null,
+      "result": {}
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "icon": "lightbulb",
+        "when": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "how": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "agentId": "ag-nutri",
+      "result": {}
+    },
+    {
+      "draft": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "agentId": null,
+      "result": {
+        "name": "Já existe um agente com esse nome."
+      }
+    },
+    {
+      "draft": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "agentId": "ag-nutri",
+      "result": {
+        "name": "Já existe um agente com esse nome."
+      }
+    },
+    {
+      "draft": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": false
+      },
+      "agentId": null,
+      "result": {
+        "name": "Já existe um agente com esse nome.",
+        "how": "\"Como trabalhar\" tem no máximo 2.000 caracteres."
+      }
+    },
+    {
+      "draft": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": false
+      },
+      "agentId": "ag-nutri",
+      "result": {
+        "name": "Já existe um agente com esse nome.",
+        "how": "\"Como trabalhar\" tem no máximo 2.000 caracteres."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": true
+      },
+      "agentId": null,
+      "result": {
+        "name": "Já existe um agente com esse nome."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": true
+      },
+      "agentId": "ag-nutri",
+      "result": {
+        "name": "Já existe um agente com esse nome."
+      }
+    }
+  ],
+  "createInput": [
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "access": "organizador",
+        "how": ""
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "result": {
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "access": "organizador",
+        "how": "",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        }
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "  Jardim  ",
+        "icon": "house",
+        "when": "  Plantas ",
+        "how": " Regue pouco. ",
+        "access": "coder",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": false
+      },
+      "result": {
+        "name": "Jardim",
+        "icon": "house",
+        "when": "Plantas",
+        "access": "coder",
+        "how": "Regue pouco.",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        }
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "nutricao",
+        "icon": "lightbulb",
+        "when": "x",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "nutricao",
+        "icon": "lightbulb",
+        "when": "x",
+        "access": "organizador",
+        "how": ""
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": " Conversa ",
+        "icon": "lightbulb",
+        "when": "x",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "Conversa",
+        "icon": "lightbulb",
+        "when": "x",
+        "access": "organizador",
+        "how": ""
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "roteador",
+        "icon": "lightbulb",
+        "when": "x",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "roteador",
+        "icon": "lightbulb",
+        "when": "x",
+        "access": "organizador",
+        "how": ""
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "icon": "lightbulb",
+        "when": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "icon": "lightbulb",
+        "when": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "access": "organizador",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "icon": "lightbulb",
+        "when": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "how": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "icon": "lightbulb",
+        "when": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "access": "organizador",
+        "how": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "icon": "lightbulb",
+        "when": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "how": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "icon": "lightbulb",
+        "when": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "access": "organizador",
+        "how": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      }
+    },
+    {
+      "draft": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "result": {
+        "name": "Verificador",
+        "icon": "shield",
+        "origin": "checker",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        }
+      }
+    },
+    {
+      "draft": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": false
+      },
+      "result": {
+        "name": "Subagente",
+        "icon": "bot",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "origin": "helper",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        }
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": true
+      },
+      "result": {
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir",
+        "access": "organizador",
+        "how": "",
+        "origin": "reviewer"
+      }
+    }
+  ],
+  "updateInput": [
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "access": "organizador",
+        "how": ""
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "how": "",
+        "access": "organizador",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        },
+        "modelChanged": true
+      },
+      "result": {
+        "name": "",
+        "icon": "lightbulb",
+        "when": "",
+        "access": "organizador",
+        "how": "",
+        "model": {
+          "provider": "claude_code",
+          "model": "opus",
+          "effort": "high",
+          "ultracode": true
+        }
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "  Jardim  ",
+        "icon": "house",
+        "when": "  Plantas ",
+        "how": " Regue pouco. ",
+        "access": "coder",
+        "model": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "none"
+        },
+        "modelChanged": false
+      },
+      "result": {
+        "name": "Jardim",
+        "icon": "house",
+        "when": "Plantas",
+        "access": "coder",
+        "how": "Regue pouco."
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "nutricao",
+        "icon": "lightbulb",
+        "when": "x",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "nutricao",
+        "icon": "lightbulb",
+        "when": "x",
+        "access": "organizador",
+        "how": ""
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": " Conversa ",
+        "icon": "lightbulb",
+        "when": "x",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "Conversa",
+        "icon": "lightbulb",
+        "when": "x",
+        "access": "organizador",
+        "how": ""
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "roteador",
+        "icon": "lightbulb",
+        "when": "x",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "roteador",
+        "icon": "lightbulb",
+        "when": "x",
+        "access": "organizador",
+        "how": ""
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "icon": "lightbulb",
+        "when": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "icon": "lightbulb",
+        "when": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "access": "organizador",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "icon": "lightbulb",
+        "when": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "how": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "icon": "lightbulb",
+        "when": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "access": "organizador",
+        "how": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": null,
+        "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "icon": "lightbulb",
+        "when": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "how": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": false
+      },
+      "result": {
+        "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "icon": "lightbulb",
+        "when": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "access": "organizador",
+        "how": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      }
+    },
+    {
+      "draft": {
+        "kind": "checker",
+        "origin": "checker",
+        "name": "Verificador",
+        "icon": "shield",
+        "when": "",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": true
+      },
+      "result": {
+        "name": "Verificador",
+        "icon": "shield",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        }
+      }
+    },
+    {
+      "draft": {
+        "kind": "helper",
+        "origin": "helper",
+        "name": "Subagente",
+        "icon": "bot",
+        "when": "",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "access": "organizador",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "effort": "low"
+        },
+        "modelChanged": false
+      },
+      "result": {
+        "name": "Subagente",
+        "icon": "bot",
+        "how": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    {
+      "draft": {
+        "kind": "receiver",
+        "origin": "reviewer",
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir",
+        "how": "",
+        "access": "organizador",
+        "model": null,
+        "modelChanged": true
+      },
+      "result": {
+        "name": "Revisor",
+        "icon": "glasses",
+        "when": "Conferir",
+        "access": "organizador",
+        "how": "",
+        "model": null
+      }
+    }
+  ],
+  "refusal": [
+    {
+      "code": "agent_name_required",
+      "result": {
+        "field": "name",
+        "text": "Dê um nome ao agente."
+      }
+    },
+    {
+      "code": "agent_name_too_long",
+      "result": {
+        "field": "name",
+        "text": "O nome tem no máximo 30 caracteres."
+      }
+    },
+    {
+      "code": "agent_name_taken",
+      "result": {
+        "field": "name",
+        "text": "Já existe um agente com esse nome."
+      }
+    },
+    {
+      "code": "agent_when_required",
+      "result": {
+        "field": "when",
+        "text": "Diga quando usar, para o roteador saber escolher."
+      }
+    },
+    {
+      "code": "agent_when_too_long",
+      "result": {
+        "field": "when",
+        "text": "\"Quando usar\" tem no máximo 200 caracteres."
+      }
+    },
+    {
+      "code": "agent_how_too_long",
+      "result": {
+        "field": "how",
+        "text": "\"Como trabalhar\" tem no máximo 2.000 caracteres."
+      }
+    },
+    {
+      "code": "agent_limit_reached",
+      "result": {
+        "field": "form",
+        "text": "Você já tem 30 agentes que recebem pedidos, o máximo permitido."
+      }
+    },
+    {
+      "code": "agent_origin_in_use",
+      "result": {
+        "field": "form",
+        "text": "Este agente já está na sua lista."
+      }
+    },
+    {
+      "code": "model_key_missing",
+      "result": {
+        "field": "model",
+        "text": "Falta a chave deste modelo. Ligue o provedor em Modelos e agentes ou escolha outro."
+      }
+    },
+    {
+      "code": "model_key_refused",
+      "result": {
+        "field": "model",
+        "text": "O provedor recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo."
+      }
+    },
+    {
+      "code": "model_retired",
+      "result": {
+        "field": "model",
+        "text": "Este modelo não está disponível. Escolha outro."
+      }
+    },
+    {
+      "code": "model_privacy_unsupported",
+      "result": {
+        "field": "model",
+        "text": "Por privacidade, o Verificador só aceita modelos pelo OpenRouter. Escolha outro."
+      }
+    },
+    {
+      "code": "invalid_input",
+      "result": {
+        "field": "model",
+        "text": "Este modelo não aceita essa escolha. Escolha outro."
+      }
+    },
+    {
+      "code": "sensitive_data",
+      "result": null
+    },
+    {
+      "code": "desconhecido",
+      "result": null
+    },
+    {
+      "code": "toString",
+      "result": null
+    },
+    {
+      "code": "",
+      "result": null
+    }
+  ],
+  "modelSummary": [
+    {
+      "kind": "conversation",
+      "model": null,
+      "result": {
+        "name": "Igual à conversa",
+        "via": null,
+        "company": null,
+        "provider": null
+      }
+    },
+    {
+      "kind": "conversation",
+      "model": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "high",
+        "ultracode": true
+      },
+      "result": {
+        "name": "Claude Opus 5.6",
+        "via": "Claude (local)",
+        "company": "anthropic",
+        "provider": "claude_code"
+      }
+    },
+    {
+      "kind": "conversation",
+      "model": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "result": {
+        "name": "Claude Haiku 5.5",
+        "via": "Anthropic",
+        "company": "anthropic",
+        "provider": "anthropic"
+      }
+    },
+    {
+      "kind": "conversation",
+      "model": {
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "result": {
+        "name": "GPT-6.2 Sol",
+        "via": "OpenAI",
+        "company": "openai",
+        "provider": "openai"
+      }
+    },
+    {
+      "kind": "conversation",
+      "model": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "medium"
+      },
+      "result": {
+        "name": "sumiu/modelo",
+        "via": null,
+        "company": null,
+        "provider": "openrouter"
+      }
+    },
+    {
+      "kind": "default",
+      "model": null,
+      "result": {
+        "name": "Igual à conversa",
+        "via": null,
+        "company": null,
+        "provider": null
+      }
+    },
+    {
+      "kind": "default",
+      "model": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "high",
+        "ultracode": true
+      },
+      "result": {
+        "name": "Claude Opus 5.6",
+        "via": "Claude (local)",
+        "company": "anthropic",
+        "provider": "claude_code"
+      }
+    },
+    {
+      "kind": "default",
+      "model": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "result": {
+        "name": "Claude Haiku 5.5",
+        "via": "Anthropic",
+        "company": "anthropic",
+        "provider": "anthropic"
+      }
+    },
+    {
+      "kind": "default",
+      "model": {
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "result": {
+        "name": "GPT-6.2 Sol",
+        "via": "OpenAI",
+        "company": "openai",
+        "provider": "openai"
+      }
+    },
+    {
+      "kind": "default",
+      "model": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "medium"
+      },
+      "result": {
+        "name": "sumiu/modelo",
+        "via": null,
+        "company": null,
+        "provider": "openrouter"
+      }
+    },
+    {
+      "kind": "router",
+      "model": null,
+      "result": {
+        "name": "Modelo do app",
+        "via": null,
+        "company": null,
+        "provider": null
+      }
+    },
+    {
+      "kind": "router",
+      "model": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "high",
+        "ultracode": true
+      },
+      "result": {
+        "name": "Claude Opus 5.6",
+        "via": "Claude (local)",
+        "company": "anthropic",
+        "provider": "claude_code"
+      }
+    },
+    {
+      "kind": "router",
+      "model": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "result": {
+        "name": "Claude Haiku 5.5",
+        "via": "Anthropic",
+        "company": "anthropic",
+        "provider": "anthropic"
+      }
+    },
+    {
+      "kind": "router",
+      "model": {
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "result": {
+        "name": "GPT-6.2 Sol",
+        "via": "OpenAI",
+        "company": "openai",
+        "provider": "openai"
+      }
+    },
+    {
+      "kind": "router",
+      "model": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "medium"
+      },
+      "result": {
+        "name": "sumiu/modelo",
+        "via": null,
+        "company": null,
+        "provider": "openrouter"
+      }
+    },
+    {
+      "kind": "checker",
+      "model": null,
+      "result": {
+        "name": "Modelo do app",
+        "via": null,
+        "company": null,
+        "provider": null
+      }
+    },
+    {
+      "kind": "checker",
+      "model": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "high",
+        "ultracode": true
+      },
+      "result": {
+        "name": "Claude Opus 5.6",
+        "via": "Claude (local)",
+        "company": "anthropic",
+        "provider": "claude_code"
+      }
+    },
+    {
+      "kind": "checker",
+      "model": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "result": {
+        "name": "Claude Haiku 5.5",
+        "via": "Anthropic",
+        "company": "anthropic",
+        "provider": "anthropic"
+      }
+    },
+    {
+      "kind": "checker",
+      "model": {
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "result": {
+        "name": "GPT-6.2 Sol",
+        "via": "OpenAI",
+        "company": "openai",
+        "provider": "openai"
+      }
+    },
+    {
+      "kind": "checker",
+      "model": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "medium"
+      },
+      "result": {
+        "name": "sumiu/modelo",
+        "via": null,
+        "company": null,
+        "provider": "openrouter"
+      }
+    },
+    {
+      "kind": "helper",
+      "model": null,
+      "result": {
+        "name": "Igual à conversa",
+        "via": null,
+        "company": null,
+        "provider": null
+      }
+    },
+    {
+      "kind": "helper",
+      "model": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "high",
+        "ultracode": true
+      },
+      "result": {
+        "name": "Claude Opus 5.6",
+        "via": "Claude (local)",
+        "company": "anthropic",
+        "provider": "claude_code"
+      }
+    },
+    {
+      "kind": "helper",
+      "model": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "result": {
+        "name": "Claude Haiku 5.5",
+        "via": "Anthropic",
+        "company": "anthropic",
+        "provider": "anthropic"
+      }
+    },
+    {
+      "kind": "helper",
+      "model": {
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "result": {
+        "name": "GPT-6.2 Sol",
+        "via": "OpenAI",
+        "company": "openai",
+        "provider": "openai"
+      }
+    },
+    {
+      "kind": "helper",
+      "model": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "medium"
+      },
+      "result": {
+        "name": "sumiu/modelo",
+        "via": null,
+        "company": null,
+        "provider": "openrouter"
+      }
+    },
+    {
+      "kind": "agent",
+      "model": null,
+      "result": {
+        "name": "Igual à conversa",
+        "via": null,
+        "company": null,
+        "provider": null
+      }
+    },
+    {
+      "kind": "agent",
+      "model": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "high",
+        "ultracode": true
+      },
+      "result": {
+        "name": "Claude Opus 5.6",
+        "via": "Claude (local)",
+        "company": "anthropic",
+        "provider": "claude_code"
+      }
+    },
+    {
+      "kind": "agent",
+      "model": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "result": {
+        "name": "Claude Haiku 5.5",
+        "via": "Anthropic",
+        "company": "anthropic",
+        "provider": "anthropic"
+      }
+    },
+    {
+      "kind": "agent",
+      "model": {
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "effort": "low"
+      },
+      "result": {
+        "name": "GPT-6.2 Sol",
+        "via": "OpenAI",
+        "company": "openai",
+        "provider": "openai"
+      }
+    },
+    {
+      "kind": "agent",
+      "model": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "medium"
+      },
+      "result": {
+        "name": "sumiu/modelo",
+        "via": null,
+        "company": null,
+        "provider": "openrouter"
+      }
+    }
+  ]
+}

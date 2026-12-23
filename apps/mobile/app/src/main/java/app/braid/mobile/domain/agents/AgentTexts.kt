@@ -1,0 +1,113 @@
+package app.braid.mobile.domain.agents
+
+/** Os textos da tela Agentes e da ficha (`AGENT_TEXTS` do web), sem o do visitante, que o app não tem. */
+object AgentTexts {
+    const val SECTION = "Modelos e agentes"
+    const val BACK = "Voltar para Modelos e agentes"
+    const val TITLE = "Agentes"
+    const val INTRO = "O roteador lê quando usar cada um e passa o pedido adiante. Na dúvida, ele pergunta."
+    const val RECEIVING = "Agentes que recebem pedidos"
+    const val BEHIND = "Trabalham por trás"
+    const val NO_RECEIVERS = "Sem agentes, a conversa responde a tudo."
+    const val CREATE = "Criar agente"
+    const val CHANGE_ROW_MODEL = "Trocar o modelo"
+    const val EDIT = "Editar"
+    const val LOADING = "Carregando..."
+    const val LOAD_FAILED = "Não deu para carregar os agentes."
+    const val RETRY = "Tentar de novo"
+
+    const val NEW_TITLE = "Novo agente"
+    const val EDIT_TITLE = "Editar agente"
+    const val SUBMIT_NEW = "Criar agente"
+    const val SUBMIT_EDIT = "Salvar"
+    const val CREATING = "Criando..."
+    const val SAVING = "Salvando..."
+    const val CLOSE = "Fechar a ficha"
+    const val EXAMPLES = "Comece de um exemplo"
+    const val NAME = "Nome"
+    const val NAME_PLACEHOLDER = "Ex.: Nutrição"
+    const val ICON_GROUP = "Ícone do agente"
+    const val WHEN = "Quando usar"
+    const val WHEN_HELP = "O roteador lê isto para saber que pedidos são deste agente."
+    const val WHEN_PLACEHOLDER = "Ex.: refeições, receitas e lista de mercado"
+    const val NOT_CHOSEN = "Não recebe pedidos, então o roteador não o escolhe."
+    const val HOW = "Como trabalhar"
+    const val OPTIONAL = "(opcional)"
+    const val HOW_PLACEHOLDER = "Ex.: responda curto e use o que tenho em casa"
+    const val ACCESS = "O que pode usar"
+    const val MODEL = "Modelo"
+    const val MODELS_UNAVAILABLE = "Não deu para abrir os modelos. Confira se há um provedor ligado e tente de novo."
+    const val REMOVE = "Remover agente"
+    const val CONFIRM_REMOVE = "Remover"
+    const val REMOVING = "Removendo..."
+    const val CANCEL = "Cancelar"
+
+    const val SAVE_FAILED = "Não deu para salvar. Tente de novo."
+    const val REMOVE_FAILED = "Não deu para remover. Tente de novo."
+
+    fun editAgent(name: String) = "Editar $name"
+
+    fun rowLabel(
+        name: String,
+        whenToUse: String,
+        model: String,
+        action: String,
+    ) = "$name. $whenToUse. Modelo: $model. $action"
+
+    fun changeIcon(label: String) = "Trocar o ícone, agora: $label"
+
+    fun changeModel(model: String) = "Trocar o modelo, agora: $model"
+
+    fun removeTitle(name: String) = "Remover $name?"
+
+    fun created(name: String) = "$name criado."
+
+    fun saved(name: String) = "$name salvo."
+
+    fun removed(name: String) = "Agente removido: $name."
+}
+
+/** Os ícones que um agente pode ter, na ordem da grade, com o nome de cada um. */
+val AGENT_ICON_LABELS: Map<String, String> =
+    linkedMapOf(
+        "code" to "Código",
+        "search" to "Lupa",
+        "glasses" to "Óculos",
+        "shield" to "Escudo",
+        "bot" to "Robô",
+        "lightbulb" to "Lâmpada",
+        "apple" to "Maçã",
+        "wallet" to "Carteira",
+        "house" to "Casa",
+        "heart-pulse" to "Coração",
+        "dumbbell" to "Halter",
+        "book-open" to "Livro",
+        "graduation-cap" to "Formatura",
+        "plane" to "Avião",
+        "car" to "Carro",
+        "shopping-cart" to "Carrinho",
+        "calendar-days" to "Calendário",
+        "mail" to "Carta",
+        "pen-line" to "Caneta",
+        "chart-line" to "Gráfico",
+        "scale" to "Balança",
+        "wrench" to "Ferramenta",
+        "music" to "Música",
+        "paw-print" to "Pata",
+    )
+
+/** O que faz quem trabalha por trás, antes de [AgentTexts.NOT_CHOSEN]; vazio em quem recebe pedidos. */
+fun behindNote(kind: PersonAgentKind): String =
+    when (kind) {
+        PersonAgentKind.Receiver -> ""
+        PersonAgentKind.Checker -> "Confere sozinho tudo que vem da internet, antes de os outros agentes lerem."
+        PersonAgentKind.Helper -> "Os outros agentes chamam este quando precisam de ajuda."
+    }
+
+/** O que acontece ao remover, por tipo. */
+fun removeNote(kind: PersonAgentKind): String =
+    when (kind) {
+        PersonAgentKind.Receiver -> "O roteador deixa de escolher este agente. As conversas antigas continuam."
+        PersonAgentKind.Checker -> "A conferência do que vem da internet continua, com o modelo do app."
+        PersonAgentKind.Helper -> "Os outros agentes continuam pedindo ajuda, com o modelo da conversa."
+    }
