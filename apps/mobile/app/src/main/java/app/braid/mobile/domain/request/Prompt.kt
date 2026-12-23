@@ -1,12 +1,15 @@
 package app.braid.mobile.domain.request
 
+import java.util.Locale
+
 /** O limite do texto da edição por IA (de um item ou de um arquivo de agente). O do chat é [CHAT_TEXT_MAX_LENGTH]. */
 const val PROMPT_MAX_LENGTH = 4000
 
 /** O limite de uma mensagem do chat, o do contrato (`CHAT_TEXT_MAX_LENGTH`): cabe uma tabela colada. */
 const val CHAT_TEXT_MAX_LENGTH = 12_000
 
-private const val CHAT_TEXT_CUT_NOTICE = "O texto foi cortado: o limite é de 12.000 caracteres."
+private val CHAT_TEXT_CUT_NOTICE =
+    String.format(Locale.forLanguageTag("pt-BR"), "O texto foi cortado: o limite é de %,d caracteres.", CHAT_TEXT_MAX_LENGTH)
 
 /**
  * O que o campo do chat guarda de um texto: até um caractere além do limite, que é o sinal do corte (e uma colagem enorme
