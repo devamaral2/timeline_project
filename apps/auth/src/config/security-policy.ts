@@ -13,6 +13,11 @@ export const SECURITY_POLICY = {
    * aposentada continua publicada. O worker o renova antes do fim.
    */
   runTokenTtlSeconds: 600,
+  /**
+   * Por quanto tempo o auth guarda a recusa do token de uma execucao (ADR 0087): muito mais que a validade do token, para o
+   * worker que ainda nao viu o cancelamento nao ganhar um token que entre.
+   */
+  runRevocationRetentionSeconds: 24 * 60 * 60,
   refreshTokenTtlSeconds: 30 * 24 * 60 * 60,
   inviteTtlSeconds: 7 * 24 * 60 * 60,
   clockToleranceSeconds: 30,

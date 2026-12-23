@@ -292,6 +292,15 @@ and `local-chat-turn` answer 409 (delete the food; only the desktop cancels a lo
 Every other kind goes to the runtime. A job with a retry pending when the cancel was requested ends `cancelled`, not `queued`
 (`jobs.fail` honours `cancel_requested` before scheduling the next attempt).
 
+### The run token stops with the run (ADR 0087)
+
+The auth refuses (401, on `/api/*` and `/mcp`) the per-run token of a run that is no longer running. It learns it two ways: the
+two cancel routes name the cancelled run in the `x-braid-run-cancelled` response header, which the auth reads and strips before
+answering; and the worker posts `/internal/run-tokens/revoke` after every stop (end, `awaiting_user`, retry, deferral,
+shutdown, recovered lease). A run that goes back to the queue gets a working token again when it resumes. If the notice does
+not arrive, the worker log says so (`Não consegui avisar o auth`) and the token expires by itself within 10 minutes. The box
+checks tokens offline and keeps that window.
+
 ## The store beyond job runs (`@repo/agents/store`, migration 0001)
 
 Flows that are not worker jobs (deploy reports, local chat, saved content, conversations, scheduled tasks) use the same

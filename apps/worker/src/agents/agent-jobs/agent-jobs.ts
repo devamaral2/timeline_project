@@ -1,5 +1,5 @@
 import { rmSync, writeFileSync } from "node:fs";
-import { AgentWorker, type JobHandler } from "@repo/agents";
+import { AgentWorker, type AgentWorkerOptions, type JobHandler } from "@repo/agents";
 import type { AgentsStore } from "@repo/agents/store";
 import type { LogSink } from "@repo/runtime";
 import type { WorkerFeature } from "../../runtime/worker-runtime";
@@ -14,6 +14,8 @@ export interface AgentJobsOptions {
   pollMs?: number;
   /** Quantos jobs rodam ao mesmo tempo neste processo. */
   concurrency?: number;
+  /** O aviso de cada execucao que parou (ADR 0087); o desligamento espera por ele. */
+  onRunStopped?: AgentWorkerOptions["onRunStopped"];
   /**
    * O sinal de vida do laco (`WORKER_ALIVE_FILE`): o arquivo que cada rodada completa renova. O worker nao escuta porta; a
    * sonda do pod olha a idade dele (`ops/production/apps.template.yaml`). Sem valor, nada e escrito.
@@ -33,6 +35,7 @@ export function createAgentJobsFeature(options: AgentJobsOptions): WorkerFeature
     store: options.store,
     handlers: options.handlers,
     concurrency: options.concurrency,
+    ...(options.onRunStopped ? { onRunStopped: options.onRunStopped } : {}),
     log: (message, error) =>
       options.logger.warn(error === undefined ? message : `${message}: ${error instanceof Error ? error.message : String(error)}`),
   });

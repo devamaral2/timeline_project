@@ -20,6 +20,11 @@ export type BadgeAudience = (typeof BADGE_AUDIENCES)[number];
  * servico e sempre o que o proprio auth assinou para aquele pedido.
  */
 export const BADGE_HEADER = "x-auth-badge";
+/**
+ * O cabecalho de **resposta** com que a API diz ao auth que o pedido da pessoa cancelou uma execucao, para ele deixar de aceitar o
+ * token dela na hora (ADR 0087). O auth o le e o tira da resposta.
+ */
+export const RUN_CANCELLED_HEADER = "x-braid-run-cancelled";
 /** Quanto um cracha vale. Ele e assinado na hora de cada pedido repassado, e uma conexao aberta nao depende dele depois. */
 export const BADGE_TTL_SECONDS = 30;
 
