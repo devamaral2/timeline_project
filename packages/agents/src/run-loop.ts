@@ -1,3 +1,5 @@
+import { SECRET_PLACEHOLDER } from "@repo/runtime";
+import { hasSecretMask } from "@repo/sanitizer";
 import { assembleAgent, type AssembleAgentOptions } from "./assemble-agent";
 import { type CompactionSettings, resolveCompactionSettings } from "./compaction";
 import { type CompactionInfo, type CompactionSeed, createContextCompactor } from "./context-compactor";
@@ -75,7 +77,8 @@ const STOPPED = { block: true, reason: "The run was stopped before this tool cou
  * - a mensagem do assistente e entregue (e, se o `sink` pede, gravada) antes de qualquer ferramenta dela rodar: o pi espera
  *   o ouvinte de `message_end` antes de preparar as ferramentas, e `beforeToolCall` barra a ferramenta se a entrega falhou;
  * - na retomada, as chamadas sem resposta rodam de novo com o mesmo `toolCallId`, para a ferramenta devolver o que ja
- *   gravou na primeira vez, e so entao o laco continua;
+ *   gravou na primeira vez, e so entao o laco continua; a que nao pode repetir (`replay: "never"`) ou cujos argumentos foram
+ *   trocados no registro (um segredo saiu deles) nao roda: o modelo recebe o aviso;
  * - uma resposta com erro ou abortada nunca entra na transcricao (`message.discarded`) e o laco falha.
  *
  * Lanca `RunFailedError` (erro do modelo), a razao do abort (cancelamento) ou o erro do `sink`.
@@ -217,10 +220,13 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
       let result: AgentToolResult<unknown>;
       let isError: boolean;
       // O aviso de chamada interrompida e texto do sistema, e nao conteudo de fora: o modelo o le sem a moldura.
-      const notice = tool?.replay === "never";
+      // O registro guarda os argumentos sem os segredos: repeti-los agiria com a marca no lugar do valor.
+      const redacted = hasSecretMask(call.arguments) || JSON.stringify(call.arguments).includes(SECRET_PLACEHOLDER);
+      const notice = tool?.replay === "never" || redacted;
       if (notice) {
+        const why = redacted ? " A secret value was redacted from its recorded arguments, so it cannot be run again as recorded." : "";
         result = {
-          content: [{ type: "text", text: `The call to ${call.name} was interrupted by a restart and is not replayed. Its outcome is unknown: it may have already taken effect (for example, the message may have been sent). Do not call it again before checking, and tell the user it may have happened.` }],
+          content: [{ type: "text", text: `The call to ${call.name} was interrupted by a restart and is not replayed.${why} Its outcome is unknown: it may have already taken effect (for example, the message may have been sent). Do not call it again before checking, and tell the user it may have happened.` }],
           details: null,
         };
         isError = true;

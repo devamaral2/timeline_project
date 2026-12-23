@@ -480,6 +480,9 @@ importers:
       '@repo/runtime':
         specifier: workspace:*
         version: link:../runtime
+      '@repo/sanitizer':
+        specifier: workspace:*
+        version: link:../sanitizer
       '@repo/sqlite':
         specifier: workspace:*
         version: link:../sqlite

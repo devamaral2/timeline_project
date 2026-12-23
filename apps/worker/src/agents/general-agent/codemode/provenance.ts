@@ -10,6 +10,8 @@
  *    o trouxe (`#n`), ou que ele e ambiguo (duas chamadas devolveram o mesmo dado) ou que o script o calculou.
  */
 
+import { maskSecrets } from "@repo/sanitizer";
+
 export const PROVENANCE_TAG = "codemode_provenance";
 
 export type NestedCallStatus = "ok" | "error" | "blocked";
@@ -71,11 +73,13 @@ export function summarizeArgs(input: unknown): string {
   } catch {
     text = "{}";
   }
+  // O segredo sai antes do corte: partido por ele, nao seria mais reconhecido na gravacao.
+  text = maskSecrets(text);
   return text.length <= ARGS_SUMMARY_CHARS ? text : `${text.slice(0, ARGS_SUMMARY_CHARS - 1)}…`;
 }
 
 export function summarizeErrorText(text: string): string {
-  const flat = text.replace(/\s+/g, " ").trim();
+  const flat = maskSecrets(text).replace(/\s+/g, " ").trim();
   return flat.length <= ERROR_PREVIEW_CHARS ? flat : `${flat.slice(0, ERROR_PREVIEW_CHARS - 1)}…`;
 }
 
@@ -153,7 +157,7 @@ function sourcesOf(leaf: OutputLeaf, index: readonly CallIndex[]): number[] {
 }
 
 function previewOf(value: string | number): string {
-  const text = typeof value === "string" ? JSON.stringify(value) : String(value);
+  const text = typeof value === "string" ? JSON.stringify(maskSecrets(value)) : String(value);
   return text.length <= VALUE_PREVIEW_CHARS ? text : `${text.slice(0, VALUE_PREVIEW_CHARS - 1)}…"`;
 }
 

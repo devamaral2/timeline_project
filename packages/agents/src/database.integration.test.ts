@@ -57,6 +57,24 @@ describe("agents.db", () => {
     );
   });
 
+  it("a excecao da retencao: so a carga de mensagem ou de compactacao de uma execucao encerrada e ainda nao marcada", async () => {
+    temp = openTempAgentsDatabase();
+    const { database } = temp;
+    await insertRawRun(database, "r1", "u1", "agent");
+    await database.execute(sql`INSERT INTO agent_run_events (run_id, seq, type, payload) VALUES ('r1', 1, 'message', '{}'), ('r1', 2, 'compaction', '{}'), ('r1', 3, 'usage', '{}')`);
+    const rewrite = (seq: number) => database.execute(sql`UPDATE agent_run_events SET payload = '{"x":1}' WHERE run_id = 'r1' AND seq = ${seq}`);
+    await expect(rewrite(1)).rejects.toThrow(/append-only/);
+
+    await database.execute(sql`UPDATE agent_runs SET status = 'succeeded', finished_at = '2026-12-01T00:00:00.000Z' WHERE id = 'r1'`);
+    await rewrite(1);
+    await rewrite(2);
+    await expect(rewrite(3)).rejects.toThrow(/append-only/);
+    await expect(database.execute(sql`UPDATE agent_run_events SET type = 'text' WHERE run_id = 'r1' AND seq = 1`)).rejects.toThrow(/append-only/);
+
+    await database.execute(sql`UPDATE agent_runs SET outside_content_removed_at = '2027-01-01T00:00:00.000Z' WHERE id = 'r1'`);
+    await expect(rewrite(1)).rejects.toThrow(/append-only/);
+  });
+
   it("recusa abrir sem migrar um arquivo que nao existe, e abre o que ja foi migrado", () => {
     const dir = mkdtempSync(join(tmpdir(), "agents-db-"));
     try {
@@ -93,6 +111,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
         "0012_registro_coberto.sql",
         "0013_transcricao_cobre_mensagem.sql",
         "0014_oferta_gratis.sql",
+        "0015_retencao_conteudo_de_fora.sql",
       ]);
 
       const old = openMigratedDatabase(path, { migrations: [initial as NonNullable<typeof initial>] });
@@ -125,6 +144,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
           "0012_registro_coberto.sql",
           "0013_transcricao_cobre_mensagem.sql",
           "0014_oferta_gratis.sql",
+          "0015_retencao_conteudo_de_fora.sql",
         ]);
         // O banco de volta aberto como "em dia": nao ha migration pendente.
         upgraded.close();
@@ -256,7 +276,7 @@ describe("a migration 0003 (Aguardando resposta) sobre um agents.db que ja tem a
         const columns = (upgraded.handle.prepare("PRAGMA table_info(agent_runs)").all() as { name: string }[]).map((row) => row.name);
         expect(columns).toEqual([
           "id", "user_id", "agent_id", "kind", "project_id", "status", "payload", "result", "error", "created_at", "updated_at",
-          "started_at", "finished_at", "phase", "conversation_id", "external_key", "meta", "thread_id",
+          "started_at", "finished_at", "phase", "conversation_id", "external_key", "meta", "thread_id", "outside_content_removed_at",
         ]);
         expect(await upgraded.get(sql`SELECT * FROM agent_runs WHERE id = 'r1'`)).toMatchObject({
           status: "succeeded", conversation_id: "c1", thread_id: "c1", external_key: "k1", meta: '{"title":"Um"}', phase: "done",

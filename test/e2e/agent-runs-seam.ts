@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "../../packages/sanitizer/dist";
 import { AgentsStore, openUpToDateAgentsDatabase, type AgentRun, type AgentsStore as AgentsStoreType } from "../../packages/agents/dist/store";
 import { sql } from "../../packages/sqlite/dist";
 
@@ -77,7 +78,7 @@ export async function seedChatConversation(
       return conversation.id;
     }
     // A resposta que o worker grava no log da execucao e de onde a leitura do pedido tira a mensagem do turno.
-    await store.log.append(run.id, [{ type: "message", payload: { message: { role: "assistant", content: [{ type: "text", text: options.answer ?? "Pronto." }] } } }]);
+    await store.log.append(run.id, sanitizeEntries([{ type: "message", payload: { message: { role: "assistant", content: [{ type: "text", text: options.answer ?? "Pronto." }] } } }]));
     // Pega o job como o worker pega (running, com lease e cerca) e o fecha com a resposta.
     await store.database.execute(sql`UPDATE agent_jobs SET status = 'running', attempts = 1, fencing_token = 1, lease_until = ${new Date(at.getTime() + 60_000)}, updated_at = ${at} WHERE id = ${job.id}`);
     await store.database.execute(sql`UPDATE agent_runs SET status = 'running', started_at = ${at}, updated_at = ${at} WHERE id = ${run.id}`);

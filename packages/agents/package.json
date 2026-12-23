@@ -49,6 +49,7 @@
     "@earendil-works/pi-agent-core": "1.9.1",
     "@earendil-works/pi-ai": "1.9.1",
     "@repo/runtime": "workspace:*",
+    "@repo/sanitizer": "workspace:*",
     "@repo/sqlite": "workspace:*",
     "ulid": "^3.0.2",
     "zod": "4.4.3"

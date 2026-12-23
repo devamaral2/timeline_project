@@ -1,3 +1,4 @@
+import { maskSecrets, sanitizeForRecord } from "@repo/sanitizer";
 import { rowDecoder, sql, type SqlExecutor } from "@repo/sqlite";
 import type { AgentRun } from "./records";
 import { ThreadNotFoundError } from "./errors";
@@ -103,8 +104,8 @@ export async function insertRun(tx: SqlExecutor, row: NewRunRow): Promise<void> 
       phase: row.phase ?? null,
       payload: row.payload ?? {},
       meta: row.meta ?? {},
-      result: row.result === undefined ? null : row.result,
-      error: row.error ?? null,
+      result: row.result === undefined ? null : sanitizeForRecord(row.result),
+      error: row.error == null ? null : maskSecrets(row.error),
       createdAt: row.at,
       updatedAt: row.at,
       startedAt: row.startedAt ?? null,

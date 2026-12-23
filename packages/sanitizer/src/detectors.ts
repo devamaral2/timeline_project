@@ -54,8 +54,8 @@ function at(pattern: RegExp, text: string, position: number): RegExpExecArray | 
 // ---------------------------------------------------------------------------------------------------------------------
 // Chave privada
 
-const KEY_HEADER = /-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY(?: BLOCK)?-----/g;
-const KEY_FOOTER = /-----END [A-Z0-9 ]{0,40}PRIVATE KEY(?: BLOCK)?-----/g;
+export const KEY_HEADER = /-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY(?: BLOCK)?-----/g;
+export const KEY_FOOTER = /-----END [A-Z0-9 ]{0,40}PRIVATE KEY(?: BLOCK)?-----/g;
 const KEY_GAP = /(?:\s|\\r|\\n)+/y;
 const KEY_ARMOR = /(?:Proc-Type|DEK-Info|Version|Comment|Hash|Charset):[^\r\n\\]{0,200}/y;
 const KEY_LINE = /[A-Za-z0-9+/=]+/y;
@@ -549,4 +549,28 @@ export const DETECTORS: readonly Detector[] = [
   bearerDetector("mask"),
   assignedAny,
   credentialPath,
+];
+
+/**
+ * Os segredos de formato conhecido, o que sai de um registro (spec #534): a chave privada, as chaves e os tokens com o formato
+ * do fabricante, o `Bearer`, a senha num endereco e o `nome=valor` cujo nome diz que ali vai um segredo. Ficam de fora o que o
+ * app precisa mostrar (cartao, CPF, caminhos) e o que so uma frase revela ("a senha e ..."). Um exemplo (`sk-xxxx`) nao e
+ * segredo. Num texto em JSON, o valor sem aspas de uma chave entre aspas e um numero, e fica.
+ */
+const JSON_KEY_BEFORE = /["'`]\\*[ \t]*:[ \t]*$/;
+const assignedInRecord: Detector = {
+  id: "assignment_record",
+  group: "refuse",
+  find(text) {
+    return assigned.find(text).filter(({ start, end }) => !(/^-?\d+$/.test(text.slice(start, end)) && JSON_KEY_BEFORE.test(text.slice(Math.max(0, start - 16), start))));
+  },
+};
+
+export const SECRET_DETECTORS: readonly Detector[] = [
+  privateKey,
+  ...TOKEN_PATTERNS.map((token) => tokenDetector(token, "refuse")),
+  bearerDetector("refuse"),
+  urlCredentials,
+  assignedInRecord,
+  privateKeyBlock,
 ];
