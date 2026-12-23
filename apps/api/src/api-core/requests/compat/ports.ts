@@ -1,4 +1,4 @@
-import type { AgentRunStatus, ArtifactType, ProjectDto, ThreadSituation } from "@repo/contracts";
+import type { AgentRunStatus, ArtifactType, ProjectDto, RequestScheduledTaskDto, ThreadSituation } from "@repo/contracts";
 
 /**
  * As portas da leitura compativel (`RequestDto` a partir de execucoes de agente). O modelo de leitura e puro: so conhece
@@ -83,6 +83,8 @@ export interface RequestSource {
   /** O log da execucao, em ordem de `seq`: inteiro, ou as primeiras `maxEntries` linhas (o custo da leitura nao cresce com o log). */
   readUpdates(userId: string, runId: string, options?: { maxEntries?: number }): Promise<CompatUpdate[]>;
   getAgent(userId: string, agentId: string): Promise<CompatAgent | undefined>;
+  /** As tarefas agendadas que a execucao criou, como estao agora (a que a pessoa apagou nao vem). */
+  scheduledTasksCreatedBy(userId: string, runId: string): Promise<RequestScheduledTaskDto[]>;
 }
 
 export interface EntityRef {

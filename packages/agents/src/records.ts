@@ -163,8 +163,10 @@ export interface ThreadSchedule {
   instruction: string;
   /** O agendamento, como o `@repo/timeline` o entende (o `Schedule` dos contratos). */
   schedule: unknown;
-  /** O proximo instante devido; nulo: nenhum (a de uma vez ja disparada e ainda rodando). */
+  /** O proximo instante devido; nulo: nenhum (a de uma vez ja disparada e ainda rodando, ou a que espera a ativacao). */
   nextRunAt: Date | null;
+  /** A que um agente criou ou editou e a pessoa ainda nao ativou (ADR 0081). */
+  awaitingActivation: boolean;
 }
 
 /** A thread com o que a lista mostra: a ultima execucao, quantas ha e o instante da ultima atividade. */

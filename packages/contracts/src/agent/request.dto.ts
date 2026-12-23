@@ -81,6 +81,13 @@ export interface RequestStepDto {
   result?: RequestQueryResult;
 }
 
+/** Uma tarefa agendada criada por um pedido (o cartao do chat); `awaitingActivation` e o estado na hora da leitura. */
+export interface RequestScheduledTaskDto {
+  id: string;
+  name: string;
+  awaitingActivation: boolean;
+}
+
 /** Uma tarefa ou artefato que o pedido criou ou alterou. */
 export interface RequestEntityDto {
   kind: "task" | "artifact";
@@ -149,6 +156,8 @@ export interface RequestTurnDto {
   finishedAt?: string;
   steps: RequestStepDto[];
   entities: RequestEntityDto[];
+  /** As tarefas agendadas que o turno criou, como estao agora; ausente quando nenhuma. */
+  scheduledTasks?: RequestScheduledTaskDto[];
   /** A resposta do agente, ou o que falhou. */
   message?: string;
   errorCode?: RequestErrorCode;
@@ -186,6 +195,8 @@ export interface RequestDto {
   text?: string;
   steps: RequestStepDto[];
   entities: RequestEntityDto[];
+  /** As tarefas agendadas que o turno criou, como estao agora; ausente quando nenhuma. */
+  scheduledTasks?: RequestScheduledTaskDto[];
   /** A resposta do agente, ou o que falhou. */
   message?: string;
   errorCode?: RequestErrorCode;

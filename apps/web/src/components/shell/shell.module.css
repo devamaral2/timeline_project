@@ -560,6 +560,13 @@ a.chatEntityRow:hover .chatEntityName { text-decoration: underline; text-underli
 .chatEntityChange { font-family: var(--font-mono); font-size: 11.5px; line-height: 16px; color: var(--muted); }
 .shell .chatEntityGo { width: 14px; height: 14px; stroke-width: 2; color: var(--faint); }
 .chatEntities li[data-change="deleted"] .chatEntityName { text-decoration: line-through; color: var(--muted); }
+/* A tarefa agendada no chat: a linha leva a thread e "Ativar" fica ao lado, fora do link. */
+.chatScheduled { display: flex; align-items: center; gap: 10px; }
+.chatScheduled > .chatEntityRow { flex: 1; min-width: 0; }
+.chatEntityChange[data-waiting="true"] { color: var(--warning); }
+.shell .chatActivate { flex: none; min-height: 36px; padding: 0 14px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.shell .chatActivate:disabled { opacity: .6; cursor: default; }
+.chatActivateFailure { margin: 0 0 6px; color: var(--destructive); font-size: 12px; line-height: 18px; }
 /* As linhas que uma consulta devolveu, junto da resposta. */
 .processRows { overflow-x: auto; max-height: 220px; font-size: 12px; }
 .processRows table { border-collapse: collapse; width: 100%; }

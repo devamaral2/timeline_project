@@ -44,7 +44,7 @@ function install(seed: Record<string, unknown[]> = {}) {
         threadFixture({ id: "t-empty", kind: "routine", title: "Backup semanal", projectId: "p-casa" }),
         threadFixture({
           id: "t-once", kind: "routine", title: "Voos de março", projectId: "p-casa",
-          schedule: { mode: "once", nextRunAt: "2026-12-20T12:00:00.000Z", rule: { ...FAKE_ROUTINE_RULE, mode: "once" }, description: "Pesquise voos", agentName: "Viagens" },
+          schedule: { mode: "once", nextRunAt: "2026-12-20T12:00:00.000Z", awaitingActivation: false, rule: { ...FAKE_ROUTINE_RULE, mode: "once" }, description: "Pesquise voos", agentName: "Viagens" },
         }),
       ],
       ...seed,

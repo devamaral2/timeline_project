@@ -31,9 +31,12 @@ export interface AgentCard extends Omit<TaskCardDto, "actor" | "kind" | "status"
 /** O que as linhas das listas desenham: a tarefa de pessoa ou a linha de agente. */
 export type ListCard = TaskCardDto | AgentCard;
 
-/** A linha ainda nao terminou: nunca rodou (`preparing`), esta na fila, executando ou esperando a pessoa. */
+/**
+ * A linha ainda nao terminou: nunca rodou (`preparing`), esta na fila, executando ou esperando a pessoa. A agendada que
+ * aguarda ativacao nao anda: nao entra.
+ */
 export function isOpenAgentStatus(status: AgentStatus): boolean {
-  return status === "preparing" || isOpenRequestStatus(status);
+  return status === "preparing" || (status !== "awaiting_activation" && isOpenRequestStatus(status));
 }
 
 export const isAgentCard = (card: ListCard): card is AgentCard => card.actor === "agent";

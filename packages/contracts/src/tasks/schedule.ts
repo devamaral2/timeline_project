@@ -36,6 +36,15 @@ export const MAX_ACTIVE_SCHEDULED_TASKS = 20;
  */
 export const SCHEDULED_LIMIT_CODE = "scheduled_limit";
 
+/**
+ * Quantas tarefas agendadas podem esperar a ativacao da pessoa ao mesmo tempo: a que um agente cria nasce assim e nao conta
+ * nas ativas (ADR 0081), entao tem teto proprio para um agente nao encher a lista.
+ */
+export const MAX_PENDING_SCHEDULED_TASKS = 20;
+
+/** O `code` do 409 da criacao por um agente com o teto de tarefas aguardando ativacao cheio. */
+export const SCHEDULED_PENDING_LIMIT_CODE = "scheduled_pending_limit";
+
 /** `POST /api/requests/scheduled` cria a tarefa agendada; `PUT /api/requests/scheduled/:taskId` a edita por inteiro. */
 export interface CreateScheduledTaskInput {
   name: string;
@@ -59,10 +68,12 @@ export type UpdateScheduledTaskInput = CreateScheduledTaskInput | { schedule: Sc
 export const SCHEDULED_RUN_MAX_ATTEMPTS = 4;
 
 /**
- * O status que a tarefa agendada mostra (ADR 0036, ponto 5): `running` com uma execucao aberta, `preparing` enquanto nunca
- * rodou, `queued` aguardando a proxima vez e, na de uma unica vez que acabou, `completed` ou `failed`.
+ * O status que a tarefa agendada mostra (ADR 0036, ponto 5): `awaiting_activation` enquanto a pessoa nao ativa a que um
+ * agente criou ou editou (ADR 0081; ganha dos demais, e `runs` diz se ha um "Executar agora" andando), `running` com uma
+ * execucao aberta, `preparing` enquanto nunca rodou, `queued` aguardando a proxima vez e, na de uma unica vez que acabou,
+ * `completed` ou `failed`.
  */
-export type ScheduledTaskStatus = "preparing" | "queued" | "running" | "completed" | "failed";
+export type ScheduledTaskStatus = "awaiting_activation" | "preparing" | "queued" | "running" | "completed" | "failed";
 
 /** O status de uma execucao da tarefa agendada: o de um pedido (`RequestStatus`), das cinco fases da execucao de agente. */
 export type ScheduledRunStatus = "queued" | "running" | "completed" | "failed" | "cancelled" | "interrupted";

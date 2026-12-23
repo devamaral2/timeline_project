@@ -123,6 +123,12 @@ export function ThreadsScreen({ userId }: { userId: string }) {
 
   const setSituation = (id: string, situation: ThreadDto["situation"]) => setThreads((current) => current?.map((item) => (item.id === id ? { ...item, situation } : item)) ?? current);
 
+  // A tarefa ativada deixa de aguardar na hora; o proximo disparo vem da releitura.
+  async function activated(thread: ThreadDto) {
+    setThreads((current) => current?.map((item) => (item.id === thread.id && item.schedule ? { ...item, schedule: { ...item.schedule, awaitingActivation: false } } : item)) ?? current);
+    await load().catch(() => {});
+  }
+
   // Ao soltar numa parada a gravacao parte, e a linha fica guardada como era, para nao mudar de aba no meio da animacao. Se o
   // servidor recusa, a linha volta ao que era e a tela avisa.
   async function swipe(thread: ThreadDto, action: SwipeAction) {
@@ -232,7 +238,7 @@ export function ThreadsScreen({ userId }: { userId: string }) {
                     {groups[key].map((placed) => {
                       // A linha fica onde a thread de antes do gesto a poe, mas mostra a thread como ela e agora.
                       const thread = latest.get(placed.id) ?? placed;
-                      return <ThreadRow key={keyOf(thread.id)} thread={thread} userId={userId} project={projectOf(thread)} now={now} onSwipe={(row, action) => void swipe(row, action)} onSwipeChange={swipeChanged} onSwipeLeave={swipeLeft} />;
+                      return <ThreadRow key={keyOf(thread.id)} thread={thread} userId={userId} project={projectOf(thread)} now={now} onSwipe={(row, action) => void swipe(row, action)} onSwipeChange={swipeChanged} onSwipeLeave={swipeLeft} onActivated={activated} />;
                     })}
                   </ul>
                 )

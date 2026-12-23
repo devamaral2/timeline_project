@@ -102,6 +102,10 @@ describe("o token por execucao nas rotas da API", () => {
     ["DELETE", "/api/artifacts/a-1"],
     ["GET", "/api/agent-runs"],
     ["POST", "/api/requests"],
+    // Ativar, rodar e editar uma tarefa agendada sao da pessoa (ADR 0081).
+    ["POST", "/api/requests/scheduled/s-1/activation"],
+    ["POST", "/api/requests/scheduled/s-1/runs"],
+    ["PUT", "/api/requests/scheduled/s-1"],
     ["GET", "/api/ai/connections"],
     ["GET", "/api/vault/secrets"],
     ["POST", "/api/transcription-worker/next"],

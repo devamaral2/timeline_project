@@ -14,6 +14,8 @@ export interface AgentStatusIconProps {
 /** O desenho de dentro de cada status, centrado em (10, 10) na grade de 20. */
 function Inside({ status }: { status: AgentStatus }) {
   switch (status) {
+    case "awaiting_activation":
+      return <path d="M7.8 6.8v6.4M12.2 6.8v6.4" />;
     case "queued":
       return <circle data-part="dot" cx="10" cy="10" r="1.75" />;
     case "preparing":
