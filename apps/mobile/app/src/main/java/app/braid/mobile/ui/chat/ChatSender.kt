@@ -379,11 +379,9 @@ internal class ChatSender(
     fun retry(errorId: String) {
         val error = mutableState.value.messages.firstOrNull { it.id == errorId } as? ChatMessage.Error ?: return
         if (mutableState.value.pending != null) return
-        val messages = mutableState.value.messages
-        val failed = messages.firstOrNull { it.id == error.messageId } as? ChatMessage.User
-        // A resposta que a API já aceitou não se repete como resposta: a execução dela falhou, e o texto vai como mensagem.
-        val accepted = messages.any { it.id == "${error.messageId}-process" }
-        val answerTo = failed?.answerTo?.takeIf { error.reuseMessageId || !accepted }
+        val failed = mutableState.value.messages.firstOrNull { it.id == error.messageId } as? ChatMessage.User
+        // A opção segue resposta à pergunta: o turno que falhou não a fecha, e a API recusa a que já foi respondida.
+        val answerTo = failed?.answerTo
         store.commit { current ->
             current.copy(
                 messages =

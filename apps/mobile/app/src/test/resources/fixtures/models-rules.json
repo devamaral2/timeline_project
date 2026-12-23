@@ -213,7 +213,7 @@
           "id": "cerebras",
           "name": "Cerebras",
           "of": "de Cerebras",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Cerebras",
           "api": "cerebras",
           "plan": null,
@@ -224,7 +224,7 @@
           "id": "mistral",
           "name": "Mistral",
           "of": "de Mistral",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Mistral",
           "api": "mistral",
           "plan": null,
@@ -512,7 +512,7 @@
           "id": "cerebras",
           "name": "Cerebras",
           "of": "de Cerebras",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Cerebras",
           "api": "cerebras",
           "plan": null,
@@ -523,7 +523,7 @@
           "id": "mistral",
           "name": "Mistral",
           "of": "de Mistral",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Mistral",
           "api": "mistral",
           "plan": null,
@@ -775,7 +775,7 @@
           "id": "cerebras",
           "name": "Cerebras",
           "of": "de Cerebras",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Cerebras",
           "api": "cerebras",
           "plan": null,
@@ -786,7 +786,7 @@
           "id": "mistral",
           "name": "Mistral",
           "of": "de Mistral",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Mistral",
           "api": "mistral",
           "plan": null,
@@ -1042,7 +1042,7 @@
           "id": "cerebras",
           "name": "Cerebras",
           "of": "de Cerebras",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Cerebras",
           "api": "cerebras",
           "plan": null,
@@ -1053,7 +1053,7 @@
           "id": "mistral",
           "name": "Mistral",
           "of": "de Mistral",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Mistral",
           "api": "mistral",
           "plan": null,
@@ -1486,7 +1486,7 @@
           "id": "cerebras",
           "name": "Cerebras",
           "of": "de Cerebras",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Cerebras",
           "api": "cerebras",
           "plan": null,
@@ -1497,7 +1497,7 @@
           "id": "mistral",
           "name": "Mistral",
           "of": "de Mistral",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Mistral",
           "api": "mistral",
           "plan": null,
@@ -1508,7 +1508,7 @@
           "id": "deepseek",
           "name": "DeepSeek",
           "of": "de DeepSeek",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por DeepSeek",
           "api": "deepseek",
           "plan": null,
@@ -1519,7 +1519,7 @@
           "id": "together",
           "name": "Together",
           "of": "de Together",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Together",
           "api": "together",
           "plan": null,
@@ -1992,7 +1992,7 @@
           "id": "cerebras",
           "name": "Cerebras",
           "of": "de Cerebras",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Cerebras",
           "api": "cerebras",
           "plan": null,
@@ -2003,7 +2003,7 @@
           "id": "mistral",
           "name": "Mistral",
           "of": "de Mistral",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Mistral",
           "api": "mistral",
           "plan": null,
@@ -2014,7 +2014,7 @@
           "id": "deepseek",
           "name": "DeepSeek",
           "of": "de DeepSeek",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por DeepSeek",
           "api": "deepseek",
           "plan": null,
@@ -2025,7 +2025,7 @@
           "id": "together",
           "name": "Together",
           "of": "de Together",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Together",
           "api": "together",
           "plan": null,
@@ -2504,7 +2504,7 @@
           "id": "cerebras",
           "name": "Cerebras",
           "of": "de Cerebras",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Cerebras",
           "api": "cerebras",
           "plan": null,
@@ -2515,7 +2515,7 @@
           "id": "mistral",
           "name": "Mistral",
           "of": "de Mistral",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Mistral",
           "api": "mistral",
           "plan": null,
@@ -2526,7 +2526,7 @@
           "id": "deepseek",
           "name": "DeepSeek",
           "of": "de DeepSeek",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por DeepSeek",
           "api": "deepseek",
           "plan": null,
@@ -2537,7 +2537,7 @@
           "id": "together",
           "name": "Together",
           "of": "de Together",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Together",
           "api": "together",
           "plan": null,
@@ -3010,7 +3010,7 @@
           "id": "cerebras",
           "name": "Cerebras",
           "of": "de Cerebras",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Cerebras",
           "api": "cerebras",
           "plan": null,
@@ -3021,7 +3021,7 @@
           "id": "mistral",
           "name": "Mistral",
           "of": "de Mistral",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Mistral",
           "api": "mistral",
           "plan": null,
@@ -3032,7 +3032,7 @@
           "id": "deepseek",
           "name": "DeepSeek",
           "of": "de DeepSeek",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por DeepSeek",
           "api": "deepseek",
           "plan": null,
@@ -3043,7 +3043,7 @@
           "id": "together",
           "name": "Together",
           "of": "de Together",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Together",
           "api": "together",
           "plan": null,
@@ -3522,7 +3522,7 @@
           "id": "cerebras",
           "name": "Cerebras",
           "of": "de Cerebras",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Cerebras",
           "api": "cerebras",
           "plan": null,
@@ -3533,7 +3533,7 @@
           "id": "mistral",
           "name": "Mistral",
           "of": "de Mistral",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Mistral",
           "api": "mistral",
           "plan": null,
@@ -3544,7 +3544,7 @@
           "id": "deepseek",
           "name": "DeepSeek",
           "of": "de DeepSeek",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por DeepSeek",
           "api": "deepseek",
           "plan": null,
@@ -3555,7 +3555,7 @@
           "id": "together",
           "name": "Together",
           "of": "de Together",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Together",
           "api": "together",
           "plan": null,
@@ -4030,7 +4030,7 @@
           "id": "cerebras",
           "name": "Cerebras",
           "of": "de Cerebras",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Cerebras",
           "api": "cerebras",
           "plan": null,
@@ -4041,7 +4041,7 @@
           "id": "mistral",
           "name": "Mistral",
           "of": "de Mistral",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Mistral",
           "api": "mistral",
           "plan": null,
@@ -4052,7 +4052,7 @@
           "id": "deepseek",
           "name": "DeepSeek",
           "of": "de DeepSeek",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por DeepSeek",
           "api": "deepseek",
           "plan": null,
@@ -4063,7 +4063,7 @@
           "id": "together",
           "name": "Together",
           "of": "de Together",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Together",
           "api": "together",
           "plan": null,
@@ -4538,7 +4538,7 @@
           "id": "cerebras",
           "name": "Cerebras",
           "of": "de Cerebras",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Cerebras",
           "api": "cerebras",
           "plan": null,
@@ -4549,7 +4549,7 @@
           "id": "mistral",
           "name": "Mistral",
           "of": "de Mistral",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Mistral",
           "api": "mistral",
           "plan": null,
@@ -4560,7 +4560,7 @@
           "id": "deepseek",
           "name": "DeepSeek",
           "of": "de DeepSeek",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por DeepSeek",
           "api": "deepseek",
           "plan": null,
@@ -4571,7 +4571,7 @@
           "id": "together",
           "name": "Together",
           "of": "de Together",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Together",
           "api": "together",
           "plan": null,
@@ -5040,7 +5040,7 @@
           "id": "cerebras",
           "name": "Cerebras",
           "of": "de Cerebras",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Cerebras",
           "api": "cerebras",
           "plan": null,
@@ -5051,7 +5051,7 @@
           "id": "mistral",
           "name": "Mistral",
           "of": "de Mistral",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Mistral",
           "api": "mistral",
           "plan": null,
@@ -5062,7 +5062,7 @@
           "id": "deepseek",
           "name": "DeepSeek",
           "of": "de DeepSeek",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por DeepSeek",
           "api": "deepseek",
           "plan": null,
@@ -5073,7 +5073,7 @@
           "id": "together",
           "name": "Together",
           "of": "de Together",
-          "who": "o provedor",
+          "who": "o serviço",
           "by": "Por Together",
           "api": "together",
           "plan": null,
@@ -13575,7 +13575,7 @@
       "result": {
         "kind": "warning",
         "title": "modelo-x está sem chave",
-        "text": "Ligue de novo a chave de sumiu ou troque o modelo."
+        "text": "Ligue de novo a chave desse serviço ou troque o modelo."
       }
     },
     {
@@ -13593,7 +13593,7 @@
       "result": {
         "kind": "warning",
         "title": "modelo-x está sem chave",
-        "text": "Ligue de novo a chave de sumiu ou troque o modelo."
+        "text": "Ligue de novo a chave desse serviço ou troque o modelo."
       }
     },
     {
@@ -13613,7 +13613,7 @@
       "result": {
         "kind": "warning",
         "title": "modelo-x está sem chave",
-        "text": "Ligue de novo a chave de sumiu ou troque o modelo."
+        "text": "Ligue de novo a chave desse serviço ou troque o modelo."
       }
     },
     {
@@ -13633,7 +13633,7 @@
       "result": {
         "kind": "warning",
         "title": "modelo-x está sem chave",
-        "text": "Ligue de novo a chave de sumiu ou troque o modelo."
+        "text": "Ligue de novo a chave desse serviço ou troque o modelo."
       }
     },
     {
@@ -13657,7 +13657,7 @@
       "result": {
         "kind": "warning",
         "title": "modelo-x está sem chave",
-        "text": "Ligue de novo a chave de sumiu ou troque o modelo."
+        "text": "Ligue de novo a chave desse serviço ou troque o modelo."
       }
     },
     {
@@ -13681,7 +13681,7 @@
       "result": {
         "kind": "warning",
         "title": "modelo-x está sem chave",
-        "text": "Ligue de novo a chave de sumiu ou troque o modelo."
+        "text": "Ligue de novo a chave desse serviço ou troque o modelo."
       }
     },
     {
@@ -13705,7 +13705,7 @@
       "result": {
         "kind": "warning",
         "title": "modelo-x está sem chave",
-        "text": "Ligue de novo a chave de sumiu ou troque o modelo."
+        "text": "Ligue de novo a chave desse serviço ou troque o modelo."
       }
     },
     {
@@ -13729,7 +13729,7 @@
       "result": {
         "kind": "warning",
         "title": "modelo-x está sem chave",
-        "text": "Ligue de novo a chave de sumiu ou troque o modelo."
+        "text": "Ligue de novo a chave desse serviço ou troque o modelo."
       }
     },
     {
@@ -13750,7 +13750,7 @@
       "result": {
         "kind": "warning",
         "title": "modelo-x está sem chave",
-        "text": "Ligue de novo a chave de sumiu ou troque o modelo."
+        "text": "Ligue de novo a chave desse serviço ou troque o modelo."
       }
     },
     {
@@ -13771,7 +13771,7 @@
       "result": {
         "kind": "warning",
         "title": "modelo-x está sem chave",
-        "text": "Ligue de novo a chave de sumiu ou troque o modelo."
+        "text": "Ligue de novo a chave desse serviço ou troque o modelo."
       }
     },
     {

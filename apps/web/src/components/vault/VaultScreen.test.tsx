@@ -159,7 +159,7 @@ test("vault não pronto avisa e não deixa salvar", async () => {
   client.listVaultKeys.mockResolvedValue({ ...emptyVault(), ready: false });
   await readyVault();
 
-  expect(screen.getByRole("alert")).toHaveTextContent("O vault não está pronto neste servidor. Não é possível salvar chaves agora; fale com quem cuida da instalação.");
+  expect(screen.getByRole("alert")).toHaveTextContent("Não dá para salvar chaves agora. Avise quem administra o app.");
   expect(screen.getByLabelText("Nova chave de OpenAI")).toBeDisabled();
   expect(screen.getByRole("button", { name: "Salvar chave de OpenAI" })).toBeDisabled();
 });
@@ -268,8 +268,8 @@ test("503 ao salvar avisa que o vault não está pronto e que nada foi gravado",
   client.saveVaultKey.mockRejectedValueOnce(new VaultNotReadyError());
   submit("OpenAI");
 
-  await waitFor(() => expect(screen.getByText("O vault não está pronto neste servidor. Nada foi gravado.")).toBeInTheDocument());
-  expect(screen.getByText(/O vault não está pronto neste servidor\. Não é possível salvar chaves agora/)).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByText("Não dá para salvar chaves agora, e nada foi gravado. Avise quem administra o app.")).toBeInTheDocument());
+  expect(screen.getByText(/^Não dá para salvar chaves agora\. Avise/)).toBeInTheDocument();
   expect(screen.getByLabelText("Nova chave de OpenAI")).toBeDisabled();
 });
 

@@ -165,7 +165,7 @@ class AgentFormViewModelTest {
 
             assertEquals(mapOf(AgentField.Name to "Já existe um agente com esse nome."), send())
             assertEquals(
-                mapOf(AgentField.Model to "Falta a chave deste modelo. Ligue o provedor em Modelos e agentes ou escolha outro."),
+                mapOf(AgentField.Model to "Falta a chave deste modelo. Ligue o serviço em Modelos e agentes ou escolha outro."),
                 send(),
             )
             assertEquals(mapOf(AgentField.Form to AgentTexts.SAVE_FAILED), send())

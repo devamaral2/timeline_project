@@ -45,8 +45,8 @@ fun replierOf(
     }
 
 /**
- * O rodapé de uma resposta: "claude haiku 5.5 · médio · anthropic", os nomes como o seletor os mostra (ou os ids, fora da
- * lista). Sem o modelo não há rodapé; sem o esforço, ele só sai.
+ * O rodapé de uma resposta: "claude haiku 5.5 · médio · anthropic", os nomes como o seletor os mostra (fora da lista, o id do
+ * modelo e sem o serviço). Sem o modelo não há rodapé; sem o esforço, ele só sai.
  */
 fun replyFooter(
     companies: List<ModelCompany>,
@@ -57,7 +57,7 @@ fun replyFooter(
     val choice = findChoice(companies, ModelSelection(responder.provider, model, ModelEffort.Medium))
     val connection =
         choice?.connection?.name
-            ?: if (responder.provider == ModelProvider.ClaudeCode) "Claude (local)" else responder.provider.code
+            ?: "Claude (local)".takeIf { responder.provider == ModelProvider.ClaudeCode }
     return listOfNotNull(choice?.model?.name ?: model, responder.effort?.label, connection)
         .filter { it.isNotEmpty() }
         .joinToString(" · ")

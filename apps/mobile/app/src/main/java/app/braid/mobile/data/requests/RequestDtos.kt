@@ -6,6 +6,7 @@ import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
+import app.braid.mobile.domain.request.AnswerTo
 import app.braid.mobile.domain.request.CacheTtlKind
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.EntityKind
@@ -169,6 +170,8 @@ data class RequestTurnDto(
     val agent: TurnAgentDto? = null,
     /** Só no turno em que o Roteador perguntou (a pergunta está em `message`). */
     val options: List<TurnOptionDto> = emptyList(),
+    /** Só no turno que nasceu de uma opção tocada: a pergunta que ele responde. */
+    val answerTo: AnswerToDto? = null,
     val cache: TurnCacheSummaryDto? = null,
     val scheduledTasks: List<RequestScheduledTaskDto> = emptyList(),
 )
@@ -512,6 +515,7 @@ private fun RequestTurnDto.toDomain() =
             },
         agent = agent?.toDomain(),
         options = options.map { it.toDomain() },
+        answerTo = answerTo?.let { AnswerTo(it.runId, it.optionId) },
         cache = cache?.toDomain(),
     )
 

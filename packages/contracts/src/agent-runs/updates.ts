@@ -22,7 +22,7 @@ import {
  * `parseAgentRunUpdateData` devolve `undefined` para ele em vez de recusar.
  */
 
-/** Quem a roteadora escolheu para tratar o pedido; `ask`: ela perguntou a pessoa o que fazer (ADR 0075). */
+/** Quem o Roteador escolheu para tratar o pedido; `ask`: ele perguntou a pessoa o que fazer (ADR 0075). */
 export const routingDestinationSchema = z.enum(["query", "write", "config", "agent", "ask"]);
 
 /**
@@ -156,8 +156,6 @@ export const agentRunUpdateDataSchemas = {
     roleSource: z.enum(["router", "bonsai", "jev", "forced", "fallback"]).optional(),
     /** O rotulo que o Roteador deu (`consulta`, `registro`, `config`, `conversa` ou `agente_1`, `agente_2`...). */
     label: z.string().optional(),
-    /** So em logs de antes dos agentes da pessoa (ADR 0075): as ferramentas de que o papel saia. Ninguem as escreve mais. */
-    tools: z.enum(["nenhuma", "internet", "codigo", "ambos"]).optional(),
     /** O agente da pessoa que atende o pedido; ausente quando quem responde e a Conversa ou um destino do app. */
     agent: routedAgentSchema.optional(),
     /** No destino `ask`: a pergunta do Roteador e as opcoes, ja mascaradas. */

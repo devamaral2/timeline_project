@@ -343,9 +343,8 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       if (error?.role !== "error" || pendingRef.current) return;
       const { messageId, reuseMessageId, retryText } = error;
       const failed = messagesRef.current.find((message) => message.id === messageId);
-      // Aceito e falhado, o turno ja fechou a pergunta: so o mesmo id a API devolve sem reclamar.
-      const accepted = messagesRef.current.some((message) => message.id === `${messageId}-process`);
-      const answerTo = failed?.role === "user" && (reuseMessageId || !accepted) ? failed.answerTo : undefined;
+      // A opcao segue resposta a pergunta: o turno que falhou nao a fecha, e a API recusa a que ja foi respondida.
+      const answerTo = failed?.role === "user" ? failed.answerTo : undefined;
       commitMessages((current) =>
         current.filter((message) =>
           message.id !== errorId && message.id !== messageId && message.id !== `${messageId}-process` && message.id !== `${messageId}-steps`));

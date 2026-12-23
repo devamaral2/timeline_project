@@ -197,6 +197,8 @@ export interface RequestTurnDto {
   agent?: TurnAgentDto;
   /** So no turno em que o Roteador perguntou (a pergunta esta em `message`): as respostas prontas. */
   options?: TurnOptionDto[];
+  /** So no turno que nasceu de uma opcao tocada: a pergunta que ele responde, para "Tentar de novo" manda-la de volta. */
+  answerTo?: AnswerToInput;
   /** Consumo, cache e economia acumulados no turno. */
   cache?: TurnCacheSummaryDto;
 }

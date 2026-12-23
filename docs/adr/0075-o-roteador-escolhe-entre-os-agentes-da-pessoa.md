@@ -45,6 +45,10 @@ morar no `app.db` (`person_agents`).
   agente dela; escrever outra coisa volta ao Roteador sem o rótulo `perguntar`, então nunca há duas perguntas seguidas. Se a
   segunda chamada falhar, responde a Conversa. A opção tocada leva a referência da pergunta, conferida na API (pergunta,
   conversa e pessoa). A resposta usa o pedido original pelo histórico da conversa e não passa pelo caminho rápido do banco.
+- **A pergunta segue em aberto enquanto não houver resposta.** Se todo turno depois dela falhou ou foi cancelado (o pedido de
+  cancelamento já conta), a API aceita de novo a mesma referência, web e Android a mantêm em "Tentar de novo" (o turno lido a
+  traz, `answerTo`) e a resposta escrita procura a pergunta por cima desses turnos, sem perguntar outra vez. Fora disso é 409.
+  A conferência é feita na transação que grava o turno, antes da vaga grátis: de duas respostas ao mesmo tempo, uma vale.
 - **ADR 0062.** O item 4 (os destinos de antes, por um rótulo) passa a ser o item 1 daqui; a falta de resposta continua indo ao
   agente geral como `researcher`. A conferência continua sempre ligada (itens 6 e 7): o Verificador da pessoa muda nome, ícone e
   modelo, nunca as instruções da conferência. Removido, ou com um modelo que não respondeu, vale o modelo do app, e sem veredito
@@ -71,6 +75,8 @@ morar no `app.db` (`person_agents`).
 - O nome e o "Quando usar" dos agentes saem da máquina para o modelo do Roteador, sem coleta e com retenção zero, como o pedido.
 - Uma descrição hostil só atrapalha a escolha da própria pessoa: os rótulos são uma lista fechada e o dado sensível de forma
   reconhecível é barrado antes, sem modelo.
-- A `routing.decision` ganha `agent`; `tools` só se lê, em logs antigos.
+- A `routing.decision` ganha `agent` e perde `tools`: o log de antes dos agentes da pessoa não tem leitura própria.
+- O Ultracode de cada modelo do Claude (local) é deduzido: o programa só responde pelo modelo da sessão, e essa resposta vale
+  nos modelos que têm o nível `xhigh`.
 - O quanto o Roteador acerta com este texto de sistema **não foi medido**: os casos da avaliação foram reescritos
   (`test/model-eval`), e a medição com o modelo de verdade é paga e fica com o dono.

@@ -1,6 +1,7 @@
 import type { RunOrigin } from "./origin";
 import { maskSecrets, sanitizeEntry } from "@repo/sanitizer";
 import { rowDecoder, sql, type Tx } from "@repo/sqlite";
+import { QuestionAnsweredError } from "./errors";
 import { appendInTransaction } from "./events-repository";
 import { assertOpenRunSlotIn } from "./open-run-limit";
 import type { AgentJob, AgentRun } from "./records";
@@ -48,6 +49,11 @@ export interface EnqueueRunInput {
    * gratis, sem vaga, `FreeLimitReachedError` e nada e criado.
    */
   usage?: UsageReservation;
+  /**
+   * A execucao cuja pergunta este turno da conversa responde (spec #509): conferida nesta transacao, depois da deduplicacao e
+   * antes da vaga, para duas respostas ao mesmo tempo nao passarem as duas. A que nao espera mais e `QuestionAnsweredError`.
+   */
+  answers?: string;
   /** A execucao cujo pedido e este mesmo (a mensagem que e so o link de um video): o registro dela deixa de contar. */
   usageCovers?: string;
 }
@@ -66,6 +72,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
   const at = context.now();
   const existing = await findExisting(tx, input);
   if (existing) return { ...existing, created: false };
+  if (input.answers !== undefined && !(await awaitsAnswerIn(tx, input, input.answers))) throw new QuestionAnsweredError(input.answers);
   if (!input.systemOwned) await assertOpenRunSlotIn(tx, input.userId, input.kind);
   const runId = context.newId();
   const jobId = context.newId();
@@ -127,6 +134,24 @@ export async function refuseInTransaction(tx: Tx, { run, job }: EnqueuedRun, rea
     job: { ...job, status: "failed", error, updatedAt: at, finishedAt: at },
     created: true,
   };
+}
+
+/**
+ * A pergunta espera uma resposta: a execucao ainda em `awaiting_user` ou, ja fechada por um turno que veio depois (ADR 0046),
+ * quando nenhum turno depois dela respondeu, ou seja, todos falharam ou foram cancelados (o pedido de cancelamento ja vale).
+ */
+async function awaitsAnswerIn(tx: Tx, input: EnqueueRunInput, runId: string): Promise<boolean> {
+  const found = await tx.get(
+    sql`SELECT q.id AS "id" FROM agent_runs q
+      WHERE q.id = ${runId} AND q.user_id = ${input.userId} AND q.conversation_id = ${input.conversationId ?? null}
+        AND (q.status = 'awaiting_user' OR (q.status = 'succeeded' AND NOT EXISTS (
+          SELECT 1 FROM agent_runs later
+          WHERE later.conversation_id = q.conversation_id AND later.user_id = q.user_id AND later.kind = q.kind AND later.id > q.id
+            AND later.status NOT IN ('failed', 'cancelled')
+            AND NOT EXISTS (SELECT 1 FROM agent_jobs j WHERE j.run_id = later.id AND j.cancel_requested = 1))))`,
+    rowDecoder({ id: jobsTable.columns.id }),
+  );
+  return found !== undefined;
 }
 
 async function findExisting(tx: Tx, input: EnqueueRunInput): Promise<{ run: AgentRun; job: AgentJob } | undefined> {

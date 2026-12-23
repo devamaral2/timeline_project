@@ -1,4 +1,4 @@
-import { CHAT_TEXT_MAX_LENGTH, connectionOf, isOpenRequestStatus } from "@repo/contracts";
+import { CHAT_TEXT_MAX_LENGTH, findChoice, isOpenRequestStatus } from "@repo/contracts";
 import type { ClaudeCommandDto, FreeUsageDto, ModelEffort, ModelOptionsDto, ModelProvider, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
 import { answerToSchema, claudeCommandsSchema, freeUsageSchema, modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
@@ -189,7 +189,7 @@ export function requestsArea(options: RequestsAreaOptions = {}): FakeArea {
   const modelOn = options.model === "on";
   const modelOptions = options.modelOptions ?? modelOptionsFixture();
   const claudeCommands = options.claudeCommands ?? claudeCommandsFixture();
-  const claudeCodeOn = modelOn && connectionOf(modelOptions.companies, { provider: "claude_code", model: "default" }) !== undefined;
+  const claudeCodeOn = modelOn && findChoice(modelOptions.companies, { provider: "claude_code", model: "default" }) !== undefined;
   // O que a escolha de um pedido pode ser: com o modo modelo desligado, nenhum provedor tem chave.
   const offered = modelOn ? modelOptions : undefined;
   return {
@@ -376,7 +376,7 @@ function accept(
 /** A escolha de um pedido vale aqui: o provedor tem chave e o modelo esta na lista dele. Sem escolha, sempre vale. */
 function offers(options: ModelOptionsDto | undefined, model: ModelSelection | undefined): boolean {
   if (!model) return true;
-  return options !== undefined && connectionOf(options.companies, model) !== undefined;
+  return options !== undefined && findChoice(options.companies, model) !== undefined;
 }
 
 /** O pedido em texto: com a escolha do campo, ela fica no pedido; provedor sem chave ou modelo fora da lista é 400. */
@@ -395,7 +395,12 @@ function startText(options: ModelOptionsDto | undefined) {
     const asked = turns.find((turn) => turn.runId === body.answerTo?.runId);
     const option = asked?.options?.find((candidate) => candidate.id === body.answerTo?.optionId);
     if (!conversation || !option) return { status: 404 };
-    if (asked !== turns.at(-1) || conversation.status !== "waiting") return { status: 409 };
+    // Como a API: a pergunta espera resposta, ou todo turno depois dela terminou sem uma.
+    const later = turns.slice(turns.indexOf(asked as RequestTurnDto) + 1);
+    const open = later.length === 0
+      ? conversation.status === "waiting"
+      : later.every((turn) => ["failed", "cancelled", "interrupted"].includes(turn.status));
+    if (!open) return { status: 409 };
     // Como a API: a mensagem do chat é um turno da conversa, uma tarefa `chat`.
     return openTurn(store, { ...body, text: option.text, route: "steps" });
   };

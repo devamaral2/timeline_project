@@ -3,7 +3,7 @@ import type { AnswerToInput, ModelSelection, RequestDto, StartModelRequestInput,
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { agentRunMetaSchema } from "@repo/contracts/schemas";
 import { ProjectNotFoundError, type ProjectQuery } from "@repo/domain";
-import { ForbiddenError, HttpError, NotFoundError } from "../../common/http-errors";
+import { ForbiddenError, NotFoundError } from "../../common/http-errors";
 import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
 import { refusedByRole } from "./free-limit";
 import type { AgentRuntimeClient, ChatTurnInput } from "../agent-runs/agent-runtime-client";
@@ -46,7 +46,7 @@ interface ChatMessage {
 export class StartChatRequests {
   constructor(
     private readonly runtime: Pick<AgentRuntimeClient, "createConversationTurn">,
-    private readonly targets: Pick<RequestTargets, "resolve" | "hasTurn">,
+    private readonly targets: Pick<RequestTargets, "resolve">,
     private readonly projects: Pick<ProjectQuery, "find">,
     private readonly view: RequestViewer,
     private readonly reserve: ReserveUsage,
@@ -72,7 +72,7 @@ export class StartChatRequests {
     const { userId } = actor;
     if (message.projectId !== undefined && !(await this.projects.find(userId, message.projectId))) throw new ProjectNotFoundError();
     const session = await this.sessionOf(message.sessionId, userId);
-    const text = message.answerTo ? await this.optionText(userId, session.conversationId, message.answerTo, message.clientMessageId) : message.text;
+    const text = message.answerTo ? await this.optionText(userId, session.conversationId, message.answerTo) : message.text;
     // Quem troca o modelo numa conversa troca dali em diante; o padrao da pessoa nao muda (spec #434).
     const model = message.model ?? session.model;
     const switched = session.conversationId !== undefined && message.model !== undefined;
@@ -93,6 +93,7 @@ export class StartChatRequests {
       ...(message.projectId ? { projectId: message.projectId } : {}),
       payload,
       usage,
+      ...(message.answerTo ? { answers: message.answerTo.runId } : {}),
     });
     // A conversa pode ter sido apagada entre a conferencia e a gravacao.
     if (!turn) throw new NotFoundError("Session not found");
@@ -101,17 +102,15 @@ export class StartChatRequests {
 
   /**
    * O texto da opcao tocada de uma pergunta do Roteador (spec #509). A referencia tem de ser daquela pergunta, daquela conversa
-   * e daquela pessoa, e a pergunta ainda tem de esperar resposta; o reenvio da mesma mensagem passa, porque o turno ja existe.
+   * e daquela pessoa. Se a pergunta ainda espera resposta se confere ao gravar o turno (`answers`), na mesma transacao.
    */
-  private async optionText(userId: string, conversationId: string | undefined, answerTo: AnswerToInput, clientMessageId: string | undefined): Promise<string> {
+  private async optionText(userId: string, conversationId: string | undefined, answerTo: AnswerToInput): Promise<string> {
     if (!conversationId) throw new InvalidInputError("answerTo needs the sessionId of the conversation that asked");
     const asked = await this.targets.resolve(userId, answerTo.runId);
     const run = asked?.kind === "conversation" && asked.conversation.id === conversationId ? asked.run : undefined;
     const question = agentRunMetaSchema.shape.askUser.safeParse(run?.meta.askUser);
     const option = question.success ? question.data?.options?.find((candidate) => candidate.id === answerTo.optionId) : undefined;
     if (!run || !option) throw new NotFoundError("Question not found");
-    const waiting = run.status === "awaiting_user" || (clientMessageId !== undefined && (await this.targets.hasTurn(userId, conversationId, clientMessageId)));
-    if (!waiting) throw new HttpError(409, "Essa pergunta já foi respondida.");
     return option.text;
   }
 

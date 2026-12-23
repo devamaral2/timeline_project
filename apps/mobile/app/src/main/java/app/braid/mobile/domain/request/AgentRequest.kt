@@ -252,6 +252,8 @@ data class RequestTurn(
     val agent: TurnAgent? = null,
     /** Só no turno em que o Roteador perguntou (a pergunta está em [message]). */
     val options: List<TurnOption> = emptyList(),
+    /** Só no turno que nasceu de uma opção tocada: a pergunta que ele responde, para "Tentar de novo" mandá-la de volta. */
+    val answerTo: AnswerTo? = null,
     /** Consumo, cache e economia acumulados no turno. */
     val cache: TurnCacheSummary? = null,
     val scheduledTasks: List<RequestScheduledTask> = emptyList(),

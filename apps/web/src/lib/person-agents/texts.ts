@@ -43,7 +43,7 @@ export const AGENT_TEXTS = {
   access: "O que pode usar",
   model: "Modelo",
   changeModel: (model: string) => `Trocar o modelo, agora: ${model}`,
-  modelsUnavailable: "Não deu para abrir os modelos. Confira se há um provedor ligado e tente de novo.",
+  modelsUnavailable: "Não deu para abrir os modelos. Confira se há um serviço ligado e tente de novo.",
   remove: "Remover agente",
   removeTitle: (name: string) => `Remover ${name}?`,
   confirmRemove: "Remover",
@@ -88,8 +88,8 @@ export const REMOVE_NOTES: Record<PersonAgentKind, string> = {
 
 /** As recusas do modelo escolhido na ficha, ditas ao lado dele. */
 export const MODEL_REFUSALS: Record<string, string> = {
-  [MODEL_KEY_MISSING_CODE]: "Falta a chave deste modelo. Ligue o provedor em Modelos e agentes ou escolha outro.",
-  [MODEL_KEY_REFUSED_CODE]: "O provedor recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo.",
+  [MODEL_KEY_MISSING_CODE]: "Falta a chave deste modelo. Ligue o serviço em Modelos e agentes ou escolha outro.",
+  [MODEL_KEY_REFUSED_CODE]: "O serviço recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo.",
   [MODEL_RETIRED_CODE]: "Este modelo não está disponível. Escolha outro.",
   model_privacy_unsupported: "Por privacidade, o Verificador só aceita modelos pelo OpenRouter. Escolha outro.",
   invalid_input: "Este modelo não aceita essa escolha. Escolha outro.",

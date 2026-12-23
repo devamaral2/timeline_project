@@ -1,4 +1,5 @@
-import { personAgentNameKey, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS, type ModelEffort } from "@repo/contracts";
+import { MODEL_EFFORTS, personAgentNameKey, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
+import { ROLES } from "@repo/contracts/agent-runs";
 import { c, type RowDecoder, rowDecoder, sql, type SqliteDatabase } from "@repo/sqlite";
 import type { PersonAgentStore, PersonAgentWrite } from "../../person-agents/ports/person-agent-store";
 import type { StoredPersonAgent } from "../../person-agents/types/person-agent";
@@ -11,10 +12,10 @@ const row = rowDecoder({
   icon: c.oneOf(PERSON_AGENT_ICONS),
   when: c.text,
   how: c.text,
-  access: c.oneOf(["organizador", "researcher", "coder"] as const).nullable(),
+  access: c.oneOf(ROLES).nullable(),
   modelProvider: c.text.nullable(),
   modelId: c.text.nullable(),
-  modelEffort: c.text.nullable(),
+  modelEffort: c.oneOf(MODEL_EFFORTS).nullable(),
   modelFast: c.boolean,
   modelUltracode: c.boolean,
   position: c.integer,
@@ -31,7 +32,7 @@ function toAgent({ modelProvider, modelId, modelEffort, modelFast, modelUltracod
   return {
     ...agent,
     model: modelProvider && modelId && modelEffort
-      ? { provider: modelProvider, model: modelId, effort: modelEffort as ModelEffort, ...(modelFast ? { fast: true } : {}), ...(modelUltracode ? { ultracode: true } : {}) }
+      ? { provider: modelProvider, model: modelId, effort: modelEffort, ...(modelFast ? { fast: true } : {}), ...(modelUltracode ? { ultracode: true } : {}) }
       : null,
     removed: removedAt !== null,
   };

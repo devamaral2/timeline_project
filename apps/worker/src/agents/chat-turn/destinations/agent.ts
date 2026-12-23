@@ -194,7 +194,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
 
 /**
  * O agente geral como destino do turno: a tarefa que nenhuma rota fixa (consulta, escrita, configuracao) pegou, o pedido
- * `fallback:` e a roteadora fora do ar. A conversa que nao usa o Gmail roda com o acesso de quem o Roteador escolheu (`recordedResponder`, ADR
+ * `fallback:` e o Roteador fora do ar. A conversa que nao usa o Gmail roda com o acesso de quem o Roteador escolheu (`recordedResponder`, ADR
  * 0075: `organizador`, `researcher` ou `coder`): `mountRole` monta as capabilities dele (as tools do app pelo MCP, MCPs externos,
  * skills, codemode e, so no `coder`, o workspace no box) e o laco e o `runAgent` do worker. A conversa com o Gmail segue o caminho
  * de antes dos papeis (capability de dominio e o Gmail, sem web, ADR 0049). Os dois leem a conversa anterior, e o texto

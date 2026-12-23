@@ -10,8 +10,8 @@
   "retry": "Tentar de novo",
   "sessionExpired": "Sua sessão venceu. Entre de novo para continuar.",
   "signInAgain": "Entrar de novo",
-  "notReady": "O vault não está pronto neste servidor. Não é possível salvar chaves agora; fale com quem cuida da instalação.",
-  "emptyCatalog": "O catálogo de serviços ainda não foi publicado neste servidor. Tente de novo em instantes.",
+  "notReady": "Não dá para salvar chaves agora. Avise quem administra o app.",
+  "emptyCatalog": "A lista de serviços ainda não está pronta. Tente de novo em instantes.",
   "inUse": "Em uso agora",
   "change": "Trocar",
   "changeModel": "Trocar o modelo em uso",
@@ -201,7 +201,7 @@
       "result": "Você salvou chaves demais em pouco tempo. Espere 30 minutos e tente de novo."
     }
   ],
-  "notReadySave": "O vault não está pronto neste servidor. Nada foi gravado.",
+  "notReadySave": "Não dá para salvar chaves agora, e nada foi gravado. Avise quem administra o app.",
   "linked": [
     {
       "args": [
