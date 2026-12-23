@@ -55,7 +55,7 @@ export const API: Matriz = {
   "GET /api/tasks/tracked": linha(um("401 200 200 200 200 401 401 401", em("/api/tasks/tracked")), um("401 200 200 200 200 401 401 401", (ids) => ({ caminho: `/api/tasks/tracked?projectId=${ids.projeto}` }))),
   "GET /api/tasks/:taskId": linha(um("401 404 404 404 404 401 401 401", (ids) => ({ caminho: `/api/tasks/${ids.tarefa}` }), { linkDaDona: { status: 200 } })),
   "POST /api/tasks": linha(
-    um("401 201 403 201 201 401 401 401", em("/api/tasks", { name: "do bruno" }), { semControle: "nao pede recurso de ninguem" }),
+    um("401 201 403 201 201 401 401 401", em("/api/tasks", { name: "do bruno" })),
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/tasks", corpo: { name: "do bruno", projectId: ids.projeto } })),
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/tasks", corpo: { name: "do bruno", parentTaskId: ids.tarefa } })),
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/tasks", corpo: { name: "do bruno", subtaskIds: [ids.tarefa] } })),

@@ -9,12 +9,15 @@ let ana: Ids;
 let meus: Meus;
 /** Os recursos proprios da dona, para os pedidos que os editam. */
 let daDona: Meus;
+/** O que a dona le antes de a outra pessoa pedir qualquer coisa. */
+let antes: Record<string, string>;
 
 beforeAll(async () => {
   mundo = await montarMundo();
   ana = await dadosDaAna(mundo);
   meus = await meusDe(mundo, mundo.bruno);
   daDona = await meusDe(mundo, mundo.ana);
+  antes = await lerTudoDaDona();
 });
 
 afterAll(async () => {
@@ -71,6 +74,22 @@ function vazamentos(resposta: Resposta, pedido: Pedido): string[] {
     .filter(([, valor]) => resposta.corpo.includes(valor as string) && !enviado.includes(valor as string))
     .map(([nome]) => `o id ${nome} dela`);
   return resposta.corpo.includes(MARCA) ? [...achados, "um texto dela"] : achados;
+}
+
+async function lerTudoDaDona(): Promise<Record<string, string>> {
+  const caminhos = [
+    `/api/tasks/${ana.tarefa}`, `/api/requests/${ana.conversaLocal}`, `/api/artifacts/${ana.artefato}`, `/api/artifacts/${ana.treino}`,
+    `/api/recurrences/${ana.recorrencia}`, `/api/projects/${ana.projeto}`, `/api/requests/${ana.pedido}`, `/api/requests/scheduled/${ana.agendada}`,
+    `/api/agent-runs/${ana.deploy}/deploy`, `/api/agent-runs/${ana.deploy}/deploy/steps/unit/log`,
+    "/api/tasks", "/api/artifacts", "/api/recurrences", "/api/projects", "/api/threads", "/api/agent-runs", "/auth/access-keys",
+  ];
+  const lidos: Record<string, string> = {};
+  for (const caminho of caminhos) {
+    const resposta = await mundo.pedir("GET", caminho, mundo.ana.sessao);
+    expect(resposta.status, caminho).toBe(200);
+    lidos[caminho] = resposta.corpo;
+  }
+  return lidos;
 }
 
 const identifica = (caso: Caso): boolean => JSON.stringify(caso.pede(ana, meus)) !== JSON.stringify(caso.pede(INEXISTENTES, meus));
@@ -148,6 +167,24 @@ for (const { nome, matriz, base } of MATRIZES) {
 describe("matriz: a dona", () => {
   const doDono = MATRIZES.flatMap(({ matriz, base }) =>
     Object.entries(matriz).flatMap(([rota, linha]) => linha.casos.map((caso, indice) => ({ rota, caso, indice, base }))));
+  it("continua com tudo como estava: nada do que a outra pessoa pediu mudou o que e dela", async () => {
+    expect(await lerTudoDaDona()).toEqual(antes);
+  });
+
+  it("tem o link da agenda lendo o que ela compartilha, e nunca o que nao e do visitante", async () => {
+    for (const { rota, caso, indice, base } of doDono.filter(({ caso }) => caso.linkDaDona)) {
+      const { status, naoRecebe = [] } = caso.linkDaDona!;
+      const pedido = caso.pede(ana, daDona);
+      const resposta = await mundo.pedir("GET", pedido.caminho, mundo.ana.link, undefined, base());
+      expect(resposta.status, titulo(rota, caso, indice)).toBe(status);
+      for (const texto of naoRecebe) {
+        expect(resposta.corpo, titulo(rota, caso, indice)).not.toContain(texto);
+        // A dona recebe o que o visitante nao recebe: sem isso a ausencia nao provaria nada.
+        expect((await mundo.pedir("GET", pedido.caminho, mundo.ana.sessao, undefined, base())).corpo).toContain(texto);
+      }
+    }
+  });
+
   it("alcanca, com o mesmo pedido, o que a outra pessoa nao alcanca: o 404 dela nao e um pedido invalido", async () => {
     const falhas: string[] = [];
     // Depois de tudo o que a outra pessoa pediu, e com os `DELETE` por ultimo.
