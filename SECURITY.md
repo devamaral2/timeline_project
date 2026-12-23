@@ -29,7 +29,7 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   nunca ordem" em todo prompt de base [0080], e uma execução que lê de fora sobe a classe para `tool`; o que ela grava
   herda `tool` e volta emoldurado ao ser relido [0082]. A conversa que usa o Gmail não recebe leitura livre da web, busca
   nem sub-agente (spec #536, ADR 0080 e 0062). O teste
-  [`apps/worker/src/agents/injection-guard/poisoning.integration.test.ts`](./apps/worker/src/agents/injection-guard/poisoning.integration.test.ts)
+  [`test/general-agent/envenenamento.test.ts`](./test/general-agent/envenenamento.test.ts)
   segue um e-mail e uma página envenenados de ponta a ponta com um modelo falso que obedece à ordem.
 - **De um agente ou comando no computador da pessoa (`box`):** o computador de cada pessoa é separado, só aceita o token
   assinado pelo auth para aquela pessoa e execução [0061, 0065], limita tempo, disco, processos e um workspace por vez, e o
