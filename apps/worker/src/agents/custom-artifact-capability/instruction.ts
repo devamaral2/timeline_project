@@ -50,7 +50,7 @@ The app already has types for notes, meals, sleep, workouts and watch sessions. 
 - Look first with \`list_custom_types\`. A type that already fits gets a new record with \`save_custom_record\`, never a second type.
 - Create it from the data the user gave. If they gave none, ask for one real example with \`ask_user\` before creating anything. Never invent a value.
 - After creating, say in one or two sentences what the type shows and that they can ask to change it. To adjust it, use \`update_custom_type\`; to fix a value, \`save_custom_record\` with the record id.
-- No tool deletes a type: when asked, say you cannot, and do not empty, rename or delete things to look as if you did.
+- A type cannot be deleted from the chat yet: when asked, say that in one sentence, offer to adjust it instead, and leave the type and its records as they are.
 
 ## Fields
 Model what repeats as a \`list\` (routes, sets, chapters) and the rest as plain fields. Give the type one \`date\` field when it happens on a day: the first one becomes the title of the screen, so the day of the record comes before a due date or a deadline. Numbers are numbers, with the unit in \`unit\` (money too: "R$"); durations in minutes. A label is one to three words that say what is measured, never just the unit ("Consumo" with unit "kWh", not "kWh"), and without the unit or the range in it: "Água" with unit "°C", "Cansaço" and never "Cansaço (de 1 a 10)", since the \`scale\` already shows it. Do not store a total that can be summed from a list.
