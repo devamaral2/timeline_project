@@ -67,9 +67,9 @@ test("o check `validate` exige as checagens de seguranca no pull request", () =>
 test("o script do `validate` so deixa passar `skipped` fora do pull request", () => {
   const validate = jobs(read(".github/workflows/ci.yml")).get("validate");
   const script = validate.slice(validate.indexOf("run: |\n") + "run: |\n".length).replace(/^ {10}/gm, "");
-  const rodar = (EVENT, resultados) =>
+  const rodar = (GATILHO, resultados) =>
     spawnSync("bash", ["-e", "-c", script], {
-      env: { PATH: process.env.PATH, EVENT, CHECKS_RESULT: "success", SECRETS_RESULT: "success", MIGRATIONS_RESULT: "success", DEPENDENCIES_RESULT: "success", ...resultados },
+      env: { PATH: process.env.PATH, GATILHO, CHECKS_RESULT: "success", SECRETS_RESULT: "success", MIGRATIONS_RESULT: "success", DEPENDENCIES_RESULT: "success", ...resultados },
     }).status;
   const puladas = { SECRETS_RESULT: "skipped", MIGRATIONS_RESULT: "skipped", DEPENDENCIES_RESULT: "skipped" };
 

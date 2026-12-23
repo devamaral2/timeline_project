@@ -280,7 +280,7 @@ describe("createFreeSchemaModel: a forma do esquema, com as mesmas regras", () =
           strict: true,
           schema: {
             type: "object",
-            properties: { dia: { anyOf: [{ type: "string" }, { type: "null" }] }, quantos: { type: "number" } },
+            properties: { dia: { type: ["string", "null"] }, quantos: { type: "number" } },
             required: ["dia", "quantos"],
             additionalProperties: false,
           },

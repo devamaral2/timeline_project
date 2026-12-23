@@ -202,7 +202,7 @@ jobs:
     steps:
       - name: Verify validation jobs
         env:
-          EVENT: ${{ github.event_name }}
+          GATILHO: ${{ github.event_name }}
           CHECKS_RESULT: ${{ needs.checks.result }}
           SECRETS_RESULT: ${{ needs.secrets.result }}
           MIGRATIONS_RESULT: ${{ needs.migrations.result }}
@@ -215,7 +215,7 @@ jobs:
             if [ "$2" != "success" ]; then failed=1; fi
           }
           require checks "$CHECKS_RESULT"
-          if [ "$EVENT" = "pull_request" ]; then
+          if [ "$GATILHO" = "pull_request" ]; then
             require secrets "$SECRETS_RESULT"
             require migrations "$MIGRATIONS_RESULT"
             require dependencies "$DEPENDENCIES_RESULT"
