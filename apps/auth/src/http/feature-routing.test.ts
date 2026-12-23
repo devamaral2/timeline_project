@@ -33,44 +33,19 @@ describe('auth feature routing', () => {
     expect(response.status).toBe(401);
   });
 
-  it('lets only the daily-reading route carry a page-sized body', async () => {
-    const body = JSON.stringify({ markdown: 'a'.repeat(200 * 1024) });
-    const post = (path: string) =>
-      fetch(`${testApp.url}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+  // Os tetos das rotas do proxy, com quem tem credencial, estao em `server/proxy.routes.test.ts`.
+  it('recusa quem não se identificou sem olhar o tamanho do corpo, e mantém o teto do login', async () => {
+    const post = (path: string, bytes: number) =>
+      fetch(`${testApp.url}${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ result: 'a'.repeat(bytes) }),
+      });
 
-    // O corpo foi lido e a rota parou onde deve: na falta do bearer.
-    expect((await post('/api/tasks/daily-reading')).status).toBe(401);
-    expect((await post('/api/requests')).status).toBe(413);
-    expect((await post('/auth/login')).status).toBe(413);
-  });
-
-  it('still caps the daily-reading body', async () => {
-    const response = await fetch(`${testApp.url}/api/tasks/daily-reading`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ markdown: 'a'.repeat(1024 * 1024) }),
-    });
-    expect(response.status).toBe(413);
-  });
-
-  it('lets only the transcription delivery route carry a transcript-sized body', async () => {
-    const body = JSON.stringify({ result: 'a'.repeat(2 * 1024 * 1024) });
-    const post = (path: string, payload = body) =>
-      fetch(`${testApp.url}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: payload });
-
-    // O corpo foi lido e a rota parou onde deve: na falta da chave de dispositivo.
-    expect((await post('/api/transcription-worker/deliver')).status).toBe(401);
-    expect((await post('/api/transcription-worker/next')).status).toBe(413);
-    expect((await post('/api/tasks/daily-reading')).status).toBe(413);
-  });
-
-  it('still caps the transcription delivery body', async () => {
-    const response = await fetch(`${testApp.url}/api/transcription-worker/deliver`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ result: 'a'.repeat(4 * 1024 * 1024) }),
-    });
-    expect(response.status).toBe(413);
+    expect((await post('/api/tasks/daily-reading', 2 * 1024 * 1024)).status).toBe(401);
+    expect((await post('/api/transcription-worker/deliver', 5 * 1024 * 1024)).status).toBe(401);
+    // O login identifica a pessoa pelo corpo: ele e lido, dentro do teto comum.
+    expect((await post('/auth/login', 200 * 1024)).status).toBe(413);
   });
 
   it('keeps the JWKS transport endpoint outside feature modules', async () => {

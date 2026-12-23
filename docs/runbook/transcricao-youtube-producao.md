@@ -341,7 +341,7 @@ curl -sS -D - -o /dev/null -X POST https://auth.SEUDOMINIO/api/transcription-wor
 | `000` ou erro de DNS/TLS | Host errado ou túnel fora do ar |
 
 Em 2026-12-21, `auth.braidapp.site` deu essa resposta nas rotas do transcritor e do relato de deploy. `api.braidapp.site`
-**não**: respondeu `401` com corpo JSON e sem `x-correlation-id`, e o `/openapi.json` dele é o da API, não o do auth.
+**não**: respondeu `401` com corpo JSON e sem `x-correlation-id`, sinal de que quem respondia era a API, não o auth.
 
 ### 2.3 Fase B: no 1Password (você)
 

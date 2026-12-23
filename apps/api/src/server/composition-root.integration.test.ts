@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { Logger } from "@repo/runtime";
 import { documentedOperations } from "../common/openapi-operations";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
-import { testAuthKeys } from "../testing/auth-badges";
+import { as, testAuthKeys } from "../testing/auth-badges";
 import { createApiRuntime, type ApiRuntime } from "./composition-root";
 import { declaredOperationKey } from "./declared-operations";
 
@@ -84,6 +84,28 @@ describe("composition root", () => {
     } finally {
       await runtime.close();
     }
+  });
+
+  test("em producao a API nao serve a propria documentacao, nem a quem traz o cracha: 404", async () => {
+    const before = process.env.NODE_ENV;
+    const answers: Record<string, number[]> = {};
+    try {
+      for (const nodeEnv of ["development", "production"]) {
+        process.env.NODE_ENV = nodeEnv;
+        const runtime = await newRuntime();
+        try {
+          answers[nodeEnv] = await Promise.all(
+            ["/docs", "/openapi.json"].map(async (url) => (await runtime.fastify.inject({ method: "GET", url, headers: as("ana") })).statusCode),
+          );
+        } finally {
+          await runtime.close();
+        }
+      }
+    } finally {
+      process.env.NODE_ENV = before;
+    }
+
+    expect(answers).toEqual({ development: [200, 200], production: [404, 404] });
   });
 
   test("a API nao tem fila: nao expoe worker de jobs nem registro de handlers", async () => {

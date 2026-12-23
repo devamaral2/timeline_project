@@ -4,6 +4,7 @@ import type { BlockList } from "node:net";
 import { ulid } from "ulid";
 import { CLIENT_ADDRESS_HEADER, clientAddressOf } from "../common/client-address";
 import { ConsoleAuthLogger, type AuthLogger } from "../common/logger";
+import { hostFilter } from "../common/public-hosts";
 import { resolveRequestContext, type RequestContext } from "../common/request-context";
 import { SECURITY_POLICY } from "../config/security-policy";
 import type { AuthenticatedActor } from "../domain/users/user";
@@ -45,6 +46,12 @@ export interface AuthHttpServerOptions {
   readonly logger?: AuthLogger;
   /** De quem o cabecalho de endereco vale (ADR 0083); sem lista, vale sempre o socket. */
   readonly trustedProxies?: BlockList;
+  /** Os nomes publicos por que o servidor responde (ADR 0083); sem lista, qualquer `Host` vale. */
+  readonly publicHosts?: readonly string[];
+  /** O prazo para receber o pedido inteiro; sem valor, o da politica. So os testes o encurtam. */
+  readonly requestTimeoutMs?: number;
+  /** `/docs` e `/openapi.json`; em producao nao existem (404). */
+  readonly documentation?: boolean;
   /** Rotas adicionais (as suítes registram sondas de contrato por aqui). */
   readonly routes?: readonly AuthRoute[];
 }
@@ -55,6 +62,9 @@ export interface AuthHttpServer {
   listen(port: number, host: string): Promise<string>;
   close(): Promise<void>;
 }
+
+/** As sondas de saude: o kubelet chama pelo IP do pod, entao elas respondem por qualquer nome. */
+const ANY_HOST_ROUTES = new Set(["/health/live", "/health/ready"]);
 
 const firstHeader = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
@@ -148,6 +158,9 @@ function addMigratedBodyParsers(fastify: FastifyInstance): void {
  * O HSTS e da Cloudflare, como no web.
  */
 const SECURITY_HEADERS = {
+  // O padrao de toda resposta, porque quase todas levam credencial ou dado de pessoa. Quem tem regra propria (o JWKS e o que a
+  // API manda pelo gateway: a leitura com ETag e o stream) a escreve por cima.
+  "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
@@ -165,10 +178,25 @@ const SECURITY_HEADERS = {
  */
 export function createAuthHttpServer(options: AuthHttpServerOptions): AuthHttpServer {
   const logger = options.logger ?? new ConsoleAuthLogger();
-  const fastify = Fastify({ logger: false, routerOptions: { ignoreTrailingSlash: true } });
+  const requestTimeout = options.requestTimeoutMs ?? SECURITY_POLICY.requestReceiveTimeoutMs;
+  const fastify = Fastify({
+    logger: false,
+    routerOptions: { ignoreTrailingSlash: true },
+    // O caminho que nao se decodifica e respondido antes dos hooks: os cabecalhos vao aqui.
+    frameworkErrors: (_error, _request, reply) => {
+      const response = reply as unknown as FastifyReply;
+      void response.headers(SECURITY_HEADERS).code(400).send({ code: "invalid_request" });
+    },
+    // Sem isto o Fastify deixa o pedido sem prazo nenhum. O Node confere os prazos de tempos em tempos (30 s por padrao).
+    requestTimeout,
+    http: { connectionsCheckingInterval: Math.min(requestTimeout, 30_000) },
+  });
+  // O Node troca os dois prazos quando o dos cabecalhos e maior que o do pedido: ele nunca passa do outro.
+  fastify.server.headersTimeout = Math.min(fastify.server.headersTimeout, requestTimeout);
   fastify.removeAllContentTypeParsers();
 
   const guards = createAuthGuards(options.dependencies);
+  const acceptsHost = hostFilter(options.publicHosts);
 
   fastify.decorateRequest("authContext", null as unknown as RequestContext);
   fastify.addHook("onRequest", async (request: FastifyRequest, reply: FastifyReply) => {
@@ -180,6 +208,12 @@ export function createAuthHttpServer(options: AuthHttpServerOptions): AuthHttpSe
     request.authContext = context;
     reply.header("X-Correlation-Id", context.correlationId);
     reply.headers(SECURITY_HEADERS);
+    if (!acceptsHost(request.headers.host) && !ANY_HOST_ROUTES.has(request.routeOptions.url ?? "")) {
+      // O nome recusado vai para o log, cortado: e o que diz qual endereco faltou na lista.
+      logger.error({ correlationId: context.correlationId, status: 421, error: "unknown_host", message: String(request.headers.host ?? "").slice(0, 100) });
+      return reply.code(421).send({ code: "misdirected_request" });
+    }
+    return undefined;
   });
 
   fastify.setErrorHandler((error, request, reply) => {
@@ -201,7 +235,7 @@ export function createAuthHttpServer(options: AuthHttpServerOptions): AuthHttpSe
     [
       ...healthRoutes(options.dependencies),
       ...jwksRoutes(options.dependencies),
-      ...documentationRoutes(),
+      ...(options.documentation === false ? [] : documentationRoutes()),
       ...(options.routes ?? []),
     ],
     guards,

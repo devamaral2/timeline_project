@@ -140,8 +140,7 @@ export function apiOpenApiDocument(operations: readonly ApiRouteOperation[]): Ap
     paths,
     components: {
       // A API nao aceita bearer: quem chama e o gateway Auth, que encaminha a pessoa ja validada com o cracha que assina em cada
-      // pedido (ADR 0070). O documento so e servido a quem traz o cracha; para `scripts/mobile/release.sh` isso e a marca da API
-      // interna: o host da API responde 401 ao `/openapi.json`, o do Auth o serve aberto.
+      // pedido (ADR 0070). Em producao este documento nao e servido (#545).
       securitySchemes: {
         badge: { type: "apiKey", in: "header", name: BADGE_HEADER, description: "O cracha curto que o auth assina em cada pedido: pessoa, credencial, papel, metodo e caminho." },
       },
