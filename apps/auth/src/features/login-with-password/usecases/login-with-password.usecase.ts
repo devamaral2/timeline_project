@@ -3,6 +3,7 @@ import type { Clock } from "../../../common/clock";
 import type { SecretGenerator } from "../../../common/secret-generator";
 import type { RequestContext } from "../../../common/request-context";
 import { SECURITY_POLICY } from "../../../config/security-policy";
+import { rateLimitAddress } from "../../../common/client-address";
 import { hashSecretToken } from "../../../auth-core/security/secret-token";
 import type { SignAccessToken } from "../../../auth-core/security/jwt";
 import type { AuthenticationRepository } from "../postgres-login.repository";
@@ -43,27 +44,37 @@ export class LoginWithPasswordUseCase {
     const now = this.clock.now();
     const email = normalizeEmail(input.email);
     const password = input.password.normalize("NFC");
-    const byEmail = await this.limiter.hit({
-      scope: "password_email",
-      subject: email,
+    const address = rateLimitAddress(input.context.ipAddress);
+    // O par e-mail e endereco conta os erros: quem entra certo e esquecido logo abaixo.
+    const pair = { scope: "password_email_address", subject: `${email}\0${address}` } as const;
+    const byPair = await this.limiter.hit({
+      ...pair,
       limit: this.limits.passwordEmail.attempts,
       windowSeconds: this.limits.passwordEmail.windowSeconds,
       now,
     });
     const byIp = await this.limiter.hit({
       scope: "password_ip",
-      subject: input.context.ipAddress ?? "unknown",
+      subject: address,
       limit: this.limits.passwordIp.attempts,
       windowSeconds: this.limits.passwordIp.windowSeconds,
       now,
     });
-    if (!byEmail.allowed || !byIp.allowed) {
-      throw new RateLimitedError(Math.max(byEmail.retryAfterSeconds, byIp.retryAfterSeconds), "password login");
+    if (!byPair.allowed || !byIp.allowed) {
+      throw new RateLimitedError(Math.max(byPair.retryAfterSeconds, byIp.retryAfterSeconds), "password login");
+    }
+    // So chega ao balde do e-mail o que passou pelos de cima: um endereco sozinho nao o enche. Cheio, ele barra quem ja
+    // tentou deste endereco, e nao quem ainda nao errou.
+    const { attempts: limit, windowSeconds } = SECURITY_POLICY.passwordEmailAnyAddressLimit;
+    const byEmail = await this.limiter.hit({ scope: "password_email", subject: email, limit, windowSeconds, now });
+    if (!byEmail.allowed && byPair.hits > 1) {
+      throw new RateLimitedError(byEmail.retryAfterSeconds, "password login from many addresses");
     }
 
     const user = await this.users.findByEmail(email);
     const valid = await this.credentials.check(user, password);
     if (!user || !valid) throw new AuthenticationFailedError(user ? `login ${user.status}` : "unknown email");
+    await this.limiter.clear(pair);
     return this.completeLogin(user, input.context, now);
   }
 

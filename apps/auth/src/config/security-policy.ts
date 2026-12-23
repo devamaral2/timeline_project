@@ -47,6 +47,18 @@ export const SECURITY_POLICY = {
    * em `maxRequestBodyBytes`.
    */
   maxLocalChatReportBodyBytes: LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
+  /**
+   * Senhas erradas de um mesmo e-mail somando todos os enderecos (ADR 0083). O limite curto e o do par e-mail e endereco
+   * (`AUTH_PASSWORD_EMAIL_LIMIT`); este pega o ataque espalhado. Passado dele, so tenta quem ainda nao errou dali.
+   */
+  passwordEmailAnyAddressLimit: { attempts: 50, windowSeconds: 15 * 60 },
+  /**
+   * Token de renovacao, de convite ou de link da agenda recusado, por endereco (ADR 0083). So a falha conta, como na chave
+   * de acesso: um token valido nunca e barrado pelas tentativas de outra pessoa.
+   */
+  refusedTokenLimit: { attempts: 30, windowSeconds: 15 * 60 },
+  /** Vezes que o mesmo convite valido tenta aceitar: cada uma confere a senha na lista de vazadas e a deriva (ADR 0083). */
+  inviteAcceptLimit: { attempts: 30, windowSeconds: 15 * 60 },
   /** Chaves de acesso (ADR 0060) que uma pessoa cria por hora. */
   accessKeyCreationLimit: { attempts: 10, windowSeconds: 60 * 60 },
   /**
