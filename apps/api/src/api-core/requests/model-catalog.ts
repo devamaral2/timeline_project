@@ -1,10 +1,14 @@
-import type { FreeUsageDto, ModelOptionDto, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
 import {
-  ADMIN_ONLY_MODEL_CODE, ADMIN_ONLY_MODEL_MESSAGE, CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_MODEL_PROVIDER, FREE_PROVIDER, type FreeUsageSettings, MODEL_EFFORTS, MODEL_RETIRED_CODE,
+  effectiveEffort, type FreeUsageDto, MODEL_EFFORTS, type ModelEffort, type ModelOptionDto, type ModelOptionsDto, type ModelProvider,
+  type ModelProviderOptionDto, type ModelSelection,
+} from "@repo/contracts";
+import {
+  ADMIN_ONLY_MODEL_CODE, ADMIN_ONLY_MODEL_MESSAGE, CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_MODEL_PROVIDER, FREE_PROVIDER, type FreeUsageSettings, MODEL_RETIRED_CODE,
   type ModelStateSources, readModelState, type CatalogHttp,
 } from "@repo/agents/catalog";
 import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeEnabled, claudeCodeOwner, claudeCodeProbe, type ClaudeCodeStatusSource } from "@repo/claude-code";
 import { getServerEnv, type ServerEnv } from "../../config/env";
+import { type ConnectionModel, modelCompanies, type ProviderConnections } from "./model-companies";
 
 /**
  * Os modelos que o chat aceita e o seletor oferece (spec #434, #479): os provedores do catalogo publicado pelo worker que a
@@ -12,15 +16,36 @@ import { getServerEnv, type ServerEnv } from "../../config/env";
  * (ADR 0037): sem ele com login, o provedor nao aparece.
  */
 const CLAUDE_CODE_NAME = "Claude (assinatura)";
+/** O nome dele nas opcoes agrupadas (spec #509), onde e uma conexao de um modelo da Anthropic. */
+const CLAUDE_CODE_CONNECTION = "Claude (local)";
 
 /** O pedaco do catalogo publicado que as rotas do chat leem. */
-export type PublishedProviders = readonly { id: string; name: string; defaultModel?: string; models: readonly { id: string; name: string }[] }[];
+export type PublishedProviders = readonly {
+  id: string;
+  name: string;
+  defaultModel?: string;
+  models: readonly { id: string; name: string; efforts?: readonly ModelEffort[] }[];
+}[];
 
-/** Os provedores que a pessoa ligou, com os modelos, e o modelo padrao dela. */
+/** Os provedores que a pessoa ligou, com os modelos, o modelo padrao dela e o catalogo publicado inteiro. */
 export interface PersonProviders {
   providers: ModelProviderOptionDto[];
   default?: ModelSelection | undefined;
+  published?: PublishedProviders | undefined;
 }
+
+/** O que se pode escolher num modelo de uma conexao. */
+interface ModelChoices {
+  efforts?: readonly ModelEffort[] | undefined;
+  fast?: boolean | undefined;
+  ultracode?: boolean | undefined;
+}
+
+/** Um modelo de uma lista, com o que se pode escolher nele quando quem o lista o diz (o Claude Code). */
+export type ListedModel = ModelOptionDto & ModelChoices & { resolved?: string | undefined };
+
+const publishedEfforts = (published: PublishedProviders | undefined, provider: string, model: string) =>
+  published?.find((item) => item.id === provider)?.models.find((item) => item.id === model)?.efforts ?? [];
 
 export async function personProviders(
   userId: string,
@@ -33,12 +58,12 @@ export async function personProviders(
     const models = provider.models.map((model) => ({ id: model.id, name: model.name }));
     return [{ id, name: provider.name, defaultModel: provider.defaultModel ?? models[0]?.id ?? "", models }];
   });
-  return { providers, default: state.default };
+  return { providers, default: state.default, published };
 }
 
 /** De onde vem a lista de modelos de cada provedor. */
 export interface ModelLists {
-  models(provider: ModelProvider): Promise<ModelOptionDto[]>;
+  models(provider: ModelProvider): Promise<ListedModel[]>;
 }
 
 /** O catalogo compartilhado, mais o Claude Code da assinatura, que e do `claude` desta maquina. */
@@ -53,7 +78,7 @@ export class CatalogModelLists implements ModelLists {
     this.shared = new SharedModelLists(request as CatalogHttp, clock);
   }
 
-  async models(provider: ModelProvider): Promise<ModelOptionDto[]> {
+  async models(provider: ModelProvider): Promise<ListedModel[]> {
     if (provider !== "claude_code") return this.shared.models(provider);
     const status = await this.claudeCode.status();
     return status.available ? status.models.map((model) => ({ ...model })) : [];
@@ -94,29 +119,64 @@ export async function modelOptions(
   free?: FreeOffer,
 ): Promise<ModelOptionsDto | undefined> {
   const providers: ModelProviderOptionDto[] = [...person.providers];
+  const connections: ProviderConnections[] = person.providers.map(({ id, name, models }) => ({
+    provider: id,
+    name,
+    models: models.map((model) => connectionModel(model, { efforts: publishedEfforts(person.published, id, model.id) })),
+  }));
   if (claudeCodeEnabled(env) && viewer === (await claudeCodeOwner(env))) {
     const models = await lists.models("claude_code");
     // Um provedor sem modelo nenhum (o Claude Code sem login) nao entra no seletor.
     if (models.length > 0) {
       const defaultModel = models.some((model) => model.id === CLAUDE_CODE_DEFAULT_MODEL) ? CLAUDE_CODE_DEFAULT_MODEL : (models[0]?.id ?? CLAUDE_CODE_DEFAULT_MODEL);
-      providers.push({ id: "claude_code", name: CLAUDE_CODE_NAME, defaultModel, models });
+      providers.push({ id: "claude_code", name: CLAUDE_CODE_NAME, defaultModel, models: models.map(({ id, name }) => ({ id, name })) });
+      connections.push({ provider: "claude_code", name: CLAUDE_CODE_CONNECTION, models: models.map(claudeCodeConnectionModel) });
     }
   }
   const freeEntry = free && freeProvider(free);
-  if (freeEntry) providers.push(freeEntry);
+  if (freeEntry) {
+    providers.push(freeEntry);
+    connections.push({
+      provider: FREE_PROVIDER,
+      name: FREE_PROVIDER_NAME,
+      models: freeEntry.models.map((model) => connectionModel(model, { efforts: publishedEfforts(person.published, FREE_MODEL_PROVIDER, model.id) })),
+    });
+  }
   const first = providers[0];
   if (!first) return undefined;
   const chosen = person.default;
   const usable = chosen && providers.find((provider) => provider.id === chosen.provider)?.models.some((model) => model.id === chosen.model);
   // Sem padrao nenhum, o gratis (se ha) e o que vale; com um padrao que nao da para usar, o primeiro provedor ligado.
   const initial = !chosen && freeEntry ? freeEntry : first;
+  const initialEfforts = connections.find((item) => item.provider === initial.id)?.models.find((model) => model.id === initial.defaultModel)?.efforts ?? [];
   return {
     providers,
+    companies: modelCompanies(connections, person.published ?? []),
     efforts: [...MODEL_EFFORTS],
-    default: usable ? chosen : { provider: initial.id, model: initial.defaultModel, effort: DEFAULT_EFFORT },
+    default: usable ? chosen : { provider: initial.id, model: initial.defaultModel, effort: effectiveEffort(DEFAULT_EFFORT, initialEfforts) },
     ...(chosen && !usable ? { unavailableDefault: chosen } : {}),
     ...(free && free.usage.status !== "off" ? { free: free.usage } : {}),
   };
+}
+
+const connectionModel = ({ id, name }: ModelOptionDto, { efforts = [], fast = false, ultracode = false }: ModelChoices): ConnectionModel => ({
+  id, name, efforts, fast, ultracode,
+});
+
+/** Um modelo do Claude local na conexao: o id completo junta o apelido ao mesmo modelo das outras conexoes. */
+function claudeCodeConnectionModel({ resolved, ...model }: ListedModel): ConnectionModel {
+  // O padrao do proprio claude e uma escolha a parte: nao se junta ao modelo que ele atende hoje.
+  if (model.id === CLAUDE_CODE_DEFAULT_MODEL) return connectionModel({ id: model.id, name: `Padrão do ${CLAUDE_CODE_CONNECTION}` }, model);
+  return { ...connectionModel(model, model), canonical: resolved };
+}
+
+/** Por que o nivel ou uma das chaves nao vale neste modelo; `undefined` quando vale. Um modelo sem niveis aceita qualquer um. */
+function choiceProblem({ model, effort, fast, ultracode }: ModelSelection, accepted: ModelChoices): SelectionProblem | undefined {
+  const problem = (message: string) => ({ code: "invalid_input", message });
+  if (accepted.efforts?.length && !accepted.efforts.includes(effort)) return problem(`O modelo ${model} não tem este nível de esforço.`);
+  if (fast && !accepted.fast) return problem(`O modelo ${model} não tem o Modo rápido nesta conexão.`);
+  if (ultracode && !accepted.ultracode) return problem(`O modelo ${model} não tem o Ultracode nesta conexão.`);
+  return undefined;
 }
 
 /** Por que uma escolha do Claude Code da assinatura nao vale; `undefined` quando vale. */
@@ -154,22 +214,26 @@ export async function chatSelectionProblem(
 ): Promise<SelectionProblem | undefined> {
   // A escolha do uso gratis (spec #436) vale quando ele esta ligado neste ambiente, e so para o modelo dele; outro modelo do
   // OpenRouter com a chave do app e so do administrador, e so um que o provedor lista (#492).
+  const freeChoices = () => choiceProblem(selection, { efforts: publishedEfforts(published, FREE_MODEL_PROVIDER, selection.model) });
   if (selection.provider === FREE_PROVIDER) {
     if (!free) return { code: MODEL_RETIRED_CODE, message: "Este modelo grátis não está disponível." };
-    if (free.model === selection.model) return undefined;
+    if (free.model === selection.model) return freeChoices();
     if (!admin) return { status: 403, code: ADMIN_ONLY_MODEL_CODE, message: ADMIN_ONLY_MODEL_MESSAGE };
     const router = published?.find((item) => item.id === FREE_MODEL_PROVIDER);
     return router?.models.some((model) => model.id === selection.model)
-      ? undefined
+      ? freeChoices()
       : { code: MODEL_RETIRED_CODE, message: `O modelo ${selection.model} não está na lista do OpenRouter.` };
   }
   if (selection.provider === "claude_code") {
     const message = await claudeCodeSelectionProblem(selection, env, lists);
-    return message ? { message } : undefined;
+    if (message) return { message };
+    const row = (await lists.models("claude_code")).find((model) => model.id === selection.model);
+    return choiceProblem(selection, row ?? {});
   }
-  if (!published) return undefined;
-  const provider = published.find((item) => item.id === selection.provider);
-  if (provider?.models.some((model) => model.id === selection.model)) return undefined;
+  const provider = published?.find((item) => item.id === selection.provider);
+  const found = provider?.models.find((model) => model.id === selection.model);
+  // Sem o catalogo publicado nao ha niveis para conferir, mas as chaves seguem sendo so do Claude local.
+  if (!published || found) return choiceProblem(selection, { efforts: found?.efforts ?? [] });
   return {
     code: MODEL_RETIRED_CODE,
     message: provider ? `O modelo ${selection.model} não está na lista de ${provider.name}.` : `O provedor ${selection.provider} não está disponível.`,

@@ -1,9 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, type ProviderSnapshot } from "@repo/agents/store";
+import type { ModelOptionsDto } from "@repo/contracts";
 import type { DefaultModelDto, ProvidersDto, RouterModelDto } from "@repo/contracts/providers";
-import { defaultModelSchema, providersSchema, routerModelSchema } from "@repo/contracts/schemas";
+import { defaultModelSchema, modelOptionsSchema, providersSchema, routerModelSchema } from "@repo/contracts/schemas";
 import { VAULT_KEY_NAMES, type VaultDto } from "@repo/contracts/vault";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
@@ -321,5 +323,64 @@ describe("o modelo do roteador da pessoa (spec #434, #481)", () => {
       const response = await call(method, PATH, { headers: as("ana", { credential: "access-key" }), ...(method === "PUT" ? { body: CHOICE } : {}) });
       expect(response.status, method).toBe(403);
     }
+  });
+});
+
+describe("as opcoes de modelo por empresa (spec #509)", () => {
+  const BOTH: ProviderSnapshot[] = [
+    { id: "openai", name: "OpenAI", defaultModel: "gpt-6.2-sol", models: [{ id: "gpt-6.2-sol", name: "GPT-6.2 Sol", efforts: ["low", "high", "xhigh"] }] },
+    { id: "openrouter", name: "OpenRouter", defaultModel: "openai/gpt-6.2-sol", models: [{ id: "openai/gpt-6.2-sol", name: "OpenAI: GPT-6.2 Sol", efforts: ["none", "low", "max"] }] },
+  ];
+  const options = async (userId = "ana") => (await call("GET", "/api/requests/model/options", { userId })).json as ModelOptionsDto;
+  const connect = async (...names: string[]) => {
+    for (const name of names) await save(name);
+    await accept("ana");
+  };
+  const start = (model: Record<string, unknown>) =>
+    call("POST", "/api/requests/model", { body: { userId: "ana", text: "oi", clientMessageId: randomUUID(), model } });
+
+  beforeEach(() => worker.providerCatalog.publish(BOTH));
+
+  it("o mesmo modelo de dois provedores ligados aparece uma vez, com duas conexoes e os niveis de cada uma", async () => {
+    await connect("openai", "openrouter");
+
+    const listed = await options();
+
+    expect(modelOptionsSchema.parse(listed)).toEqual(listed);
+    expect(listed.companies).toEqual([{
+      id: "openai",
+      name: "OpenAI",
+      models: [{
+        id: "openai/gpt-6-2-sol",
+        name: "GPT-6.2 Sol",
+        connections: [
+          { provider: "openai", name: "OpenAI", model: "gpt-6.2-sol", efforts: ["low", "high", "xhigh"], fast: false, ultracode: false },
+          { provider: "openrouter", name: "OpenRouter", model: "openai/gpt-6.2-sol", efforts: ["none", "low", "max"], fast: false, ultracode: false },
+        ],
+      }],
+    }]);
+    // O formato antigo segue ao lado, ate a #520.
+    expect(listed.providers.map((provider) => provider.id)).toEqual(["openai", "openrouter"]);
+    expect(listed.efforts).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
+  });
+
+  it("um provedor desligado nao aparece", async () => {
+    await connect("openrouter");
+
+    expect((await options()).companies[0]?.models[0]?.connections.map((connection) => connection.provider)).toEqual(["openrouter"]);
+  });
+
+  it("um nivel ou uma chave que o modelo nao aceita sao recusados, na mensagem e no padrao", async () => {
+    await connect("openai");
+    const choice = { provider: "openai", model: "gpt-6.2-sol" };
+
+    for (const refused of [{ effort: "max" }, { effort: "low", fast: true }, { effort: "low", ultracode: true }]) {
+      expect(await start({ ...choice, ...refused })).toMatchObject({ status: 400, json: { code: "invalid_input" } });
+      expect(await call("PUT", "/api/ai/default-model", { body: { ...choice, ...refused } })).toMatchObject({ status: 400, json: { code: "invalid_input" } });
+    }
+
+    expect((await start({ ...choice, effort: "xhigh" })).status).toBe(202);
+    const saved = await call("PUT", "/api/ai/default-model", { body: { ...choice, effort: "xhigh", fast: false } });
+    expect(saved.json).toMatchObject({ default: { ...choice, effort: "xhigh" }, status: "ready" });
   });
 });
