@@ -1,3 +1,4 @@
+import type { ModelSelection } from "@repo/contracts";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { stubMachineOwner } from "../../testing/machine-owner";
 import { getServerEnv } from "../../config/env";
@@ -42,7 +43,7 @@ describe("as opcoes do modo modelo", () => {
     const person: PersonProviders = { providers: connected("groq", "openai"), default: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } };
     const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists);
     expect(options?.providers.map((provider) => provider.id)).toEqual(["groq", "openai"]);
-    expect(options?.efforts).toEqual(["low", "medium", "high", "max"]);
+    expect(options?.efforts).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
     expect(options?.default).toEqual(person.default);
   });
 
@@ -127,7 +128,10 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
   const SUBSCRIBED: ClaudeCodeStatus = {
     available: true,
     subscription: "max",
-    models: [{ id: "default", name: "Padrão do Claude Code" }, { id: "opus", name: "Opus" }],
+    models: [
+      { id: "default", name: "Padrão do Claude Code", efforts: ["low", "medium", "high"], fast: false, ultracode: false },
+      { id: "opus", name: "Opus", resolved: "claude-opus-5-5-20261001", efforts: ["low", "medium", "high", "xhigh", "max"], fast: true, ultracode: true },
+    ],
     commands: [],
   };
 
@@ -138,13 +142,53 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
   test("em desenvolvimento entra por ultimo no seletor, com os modelos que o claude anuncia; sem outro provedor, e o padrao", async () => {
     const options = await modelOptions(WITH_GROQ, "dono", dev(), claudeLists(SUBSCRIBED));
     expect(options?.providers.map((provider) => provider.id)).toEqual(["groq", "claude_code"]);
-    expect(options?.providers[1]).toEqual({ id: "claude_code", name: "Claude (assinatura)", defaultModel: "default", models: SUBSCRIBED.models });
+    expect(options?.providers[1]).toEqual({
+      id: "claude_code",
+      name: "Claude (assinatura)",
+      defaultModel: "default",
+      models: [{ id: "default", name: "Padrão do Claude Code" }, { id: "opus", name: "Opus" }],
+    });
     expect(options?.default.provider).toBe("groq");
 
     const alone = await modelOptions(NOBODY, "dono", dev(), claudeLists(SUBSCRIBED));
     expect(alone?.default).toEqual({ provider: "claude_code", model: "default", effort: "medium" });
     expect(await claudeCodeSelectionProblem({ provider: "claude_code", model: "opus", effort: "high" }, dev(), claudeLists(SUBSCRIBED))).toBeUndefined();
     expect(await claudeCodeSelectionProblem({ provider: "claude_code", model: "gpt", effort: "high" }, dev(), claudeLists(SUBSCRIBED))).toContain("não está na lista");
+  });
+
+  test("nas opcoes por empresa ele e uma conexao do modelo da Anthropic, com o que o proprio claude declara", async () => {
+    const published: PublishedProviders = [{ id: "anthropic", name: "Anthropic", models: [{ id: "claude-opus-5-5", name: "Claude Opus 5.5", efforts: ["low", "max"] }] }];
+    const person: PersonProviders = { providers: [{ id: "anthropic", name: "Anthropic", defaultModel: "claude-opus-5-5", models: [{ id: "claude-opus-5-5", name: "Claude Opus 5.5" }] }], published };
+
+    const options = await modelOptions(person, "dono", dev(), claudeLists(SUBSCRIBED));
+
+    expect(options?.companies).toEqual([{
+      id: "anthropic",
+      name: "Anthropic",
+      models: [
+        {
+          id: "anthropic/claude-opus-5-5",
+          name: "Claude Opus 5.5",
+          connections: [
+            { provider: "claude_code", name: "Claude (local)", model: "opus", efforts: ["low", "medium", "high", "xhigh", "max"], fast: true, ultracode: true },
+            { provider: "anthropic", name: "Anthropic", model: "claude-opus-5-5", efforts: ["low", "max"], fast: false, ultracode: false },
+          ],
+        },
+        expect.objectContaining({ name: "Padrão do Claude (local)" }),
+      ],
+    }]);
+  });
+
+  test("no Claude local o nivel e as chaves valem so nos modelos em que o claude os declara", async () => {
+    const lists = claudeLists(SUBSCRIBED);
+    const problem = (selection: Record<string, unknown>) =>
+      chatSelectionProblem({ provider: "claude_code", model: "opus", effort: "xhigh", ...selection } as ModelSelection, undefined, dev(), lists);
+
+    expect(await problem({ fast: true, ultracode: true })).toBeUndefined();
+    expect(await problem({ effort: "none" })).toEqual({ code: "invalid_input", message: "O modelo opus não tem este nível de esforço." });
+    expect(await problem({ model: "default", effort: "high", fast: true })).toMatchObject({ code: "invalid_input" });
+    expect(await problem({ model: "default", effort: "high", ultracode: true })).toMatchObject({ code: "invalid_input" });
+    expect(await problem({ model: "default", effort: "high", fast: false, ultracode: false })).toBeUndefined();
   });
 
   test("sem login na assinatura ele sai do seletor e a escolha dele nao vale", async () => {
@@ -163,6 +207,34 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
     // Uma chave que o auth recusa (revogada) nao da dono a ninguem, nem a quem a guardou.
     expect(await idsFor(env({ BRAID_CLAUDE_CODE: "on", ...OWNER, BRAID_OWNER_ACCESS_KEY: "bak_revogada" }))).toEqual([]);
     expect(await idsFor(dev({ BRAID_CLAUDE_CODE: "off" }))).toEqual([]);
+  });
+});
+
+describe("o nivel e as chaves fora do Claude local (spec #509)", () => {
+  const lists = routerLists(ok).lists;
+  const published: PublishedProviders = [
+    { id: "openrouter", name: "OpenRouter", models: [{ id: "~deepseek/deepseek-flash-latest", name: "DeepSeek", efforts: ["low", "high"] }] },
+    { id: "openai", name: "OpenAI", models: [{ id: "gpt-6.2-sol", name: "GPT-6.2 Sol", efforts: [] }] },
+  ];
+  const free = { free: OFFER };
+
+  test("o modelo gratis aceita os niveis do mesmo modelo no OpenRouter, e nenhuma chave", async () => {
+    const choice = { provider: "free", model: OFFER.model, effort: "high" } as const;
+    expect(await chatSelectionProblem(choice, published, env({}), lists, free)).toBeUndefined();
+    expect(await chatSelectionProblem({ ...choice, effort: "max" }, published, env({}), lists, free)).toMatchObject({ code: "invalid_input" });
+    expect(await chatSelectionProblem({ ...choice, fast: true }, published, env({}), lists, free)).toMatchObject({ code: "invalid_input" });
+  });
+
+  test("um modelo sem niveis aceita qualquer um, e o Modo rapido nao existe com chave de API, nem sem o catalogo publicado", async () => {
+    const choice = { provider: "openai", model: "gpt-6.2-sol", effort: "max" } as const;
+    expect(await chatSelectionProblem(choice, published, env({}), lists)).toBeUndefined();
+    expect(await chatSelectionProblem({ ...choice, fast: true }, published, env({}), lists)).toMatchObject({ code: "invalid_input" });
+    expect(await chatSelectionProblem({ ...choice, ultracode: true }, undefined, env({}), lists)).toMatchObject({ code: "invalid_input" });
+  });
+
+  test("a escolha inicial leva o nivel que o modelo aceita", async () => {
+    const person: PersonProviders = { providers: connected("groq"), published: [{ id: "groq", name: "Groq", models: [{ id: "openai/gpt-oss-120b", name: "GPT OSS 120B", efforts: ["low", "high"] }] }] };
+    expect((await modelOptions(person, "ana", env({}), lists))?.default.effort).toBe("low");
   });
 });
 

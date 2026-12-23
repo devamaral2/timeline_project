@@ -171,8 +171,9 @@ public:
     bool modelApplies() const;
     QVariantList modelChoices() const;
     QVariantMap modelChoice() const;
-    QStringList efforts() const { return m_options.efforts; }
-    QString effort() const { return m_effort; }
+    // Those of the chosen model, and the one in effect in it; the asked one stays in `m_effort`.
+    QStringList efforts() const { return m_options.effortsOf(choiceFor(route())); }
+    QString effort() const { return m_options.effectiveEffort(choiceFor(route()), m_effort); }
     QVariantList chips() const;
     bool canSend() const;
     bool sending() const;

@@ -7,7 +7,17 @@ import type { ClaudeAgentSdk } from "./claude-code-sdk";
 
 type Message = Record<string, unknown>;
 
-const SUBSCRIBED: ClaudeCodeStatus = { available: true, subscription: "max", models: [{ id: "default", name: "Padrão" }], commands: [] };
+const SUBSCRIBED: ClaudeCodeStatus = {
+  available: true,
+  subscription: "max",
+  models: [
+    { id: "default", name: "Padrão", efforts: ["low", "medium", "high"], fast: false, ultracode: false },
+    { id: "haiku", name: "Haiku", efforts: ["low", "medium", "high"], fast: false, ultracode: false },
+    { id: "big", name: "Big", efforts: ["low", "medium", "high", "xhigh", "max"], fast: true, ultracode: true },
+    { id: "tiny", name: "Tiny", efforts: [], fast: false, ultracode: false },
+  ],
+  commands: [],
+};
 
 const success = (result: string, extra: Message = {}): Message => ({
   type: "result", subtype: "success", is_error: false, result, num_turns: 2, total_cost_usd: 0.0123,
@@ -104,6 +114,32 @@ test("com o modelo padrao o claude escolhe o dele; um comando local responde com
   const reply = await agent(sdk).chat(input({ text: "/context", selection: { provider: "claude_code", model: "default", effort: "medium" } }));
   expect(reply.text).toBe("Context Usage\n12%");
   expect((query.mock.calls[0] as unknown as [{ options: Record<string, unknown> }])[0].options).not.toHaveProperty("model");
+});
+
+async function optionsOf(selection: ClaudeCodeTurnInput["selection"]) {
+  const { sdk, query } = fakeSdk([success("ok")]);
+  const reply = await agent(sdk).chat(input({ selection }));
+  return { reply, options: (query.mock.calls[0] as unknown as [{ options: Record<string, unknown> }])[0].options };
+}
+
+test("o nivel, o Modo rapido e o Ultracode escolhidos chegam ao claude, pelas configuracoes da sessao", async () => {
+  const { options } = await optionsOf({ provider: "claude_code", model: "big", effort: "xhigh", fast: true, ultracode: true });
+  expect(options).toMatchObject({ model: "big", effort: "xhigh", settings: { fastMode: true, ultracode: true } });
+});
+
+test("sem as chaves na escolha elas vao desligadas, seja o que for que o dono tenha ligado no claude dele", async () => {
+  const { options } = await optionsOf({ provider: "claude_code", model: "big", effort: "max" });
+  expect(options).toMatchObject({ effort: "max", settings: { fastMode: false, ultracode: false } });
+});
+
+test("o que o modelo nao aceita nao vai: o nivel efetivo, nenhuma chave, e nenhum nivel num modelo sem esforco", async () => {
+  const limited = await optionsOf({ provider: "claude_code", model: "haiku", effort: "max", fast: true, ultracode: true });
+  expect(limited.options).toMatchObject({ effort: "high", settings: { fastMode: false, ultracode: false } });
+  expect(limited.reply.trace.fields).toEqual(expect.arrayContaining([{ label: "Esforço", value: "Alto" }]));
+
+  const none = await optionsOf({ provider: "claude_code", model: "tiny", effort: "medium" });
+  expect(none.options).not.toHaveProperty("effort");
+  expect(none.reply.trace.fields.map((field) => field.label)).not.toContain("Esforço");
 });
 
 test("o turno seguinte retoma a sessao; se ela sumiu, comeca outra em vez de falhar a conversa", async () => {

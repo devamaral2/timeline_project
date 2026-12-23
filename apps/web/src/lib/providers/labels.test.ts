@@ -84,8 +84,8 @@ test("o esforco so aparece quando o modelo tem, e o marcado e o conhecido ou o m
   ]);
   expect(preferredEffort([], undefined)).toBe("medium");
   expect(preferredEffort(["low", "high"], "high")).toBe("high");
-  expect(preferredEffort(["low", "high"], "max")).toBe("low");
-  expect(preferredEffort(["low", "medium", "high"], "max")).toBe("medium");
+  expect(preferredEffort(["low", "high"], "max")).toBe("high");
+  expect(preferredEffort(["low", "medium", "high"], "minimal")).toBe("low");
 });
 
 test("a chave da escolha vai e volta com id de provedor e de modelo", () => {

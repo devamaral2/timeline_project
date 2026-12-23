@@ -114,7 +114,7 @@ fun resolveSelection(
     }
     val model = if (provider.models.any { it.id == current.model }) current.model else provider.defaultModel
     val effort = if (current.effort in options.efforts) current.effort else options.default.effort
-    return StoredModelSelection(ModelSelection(current.provider, model, effort), models + (current.provider to model))
+    return StoredModelSelection(current.copy(model = model, effort = effort), models + (current.provider to model))
 }
 
 /** Troca de provedor: usa o modelo que ele tinha na última vez (se ainda existe) ou o padrão dele. */

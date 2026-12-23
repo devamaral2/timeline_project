@@ -2,14 +2,16 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, type ProviderSnapshot } from "@repo/agents/store";
+import { claudeCodeProbe } from "@repo/claude-code";
 import type { PersonAgentDto, PersonAgentsDto } from "@repo/contracts";
 import { personAgentsSchema } from "@repo/contracts/schemas";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { sql } from "@repo/sqlite";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { as } from "../testing/auth-badges";
 import { type ApiTestApp, createApiTestApp } from "../testing/create-api-test-app";
+import { ownerKeyOf, stubMachineOwner } from "../testing/machine-owner";
 
 /** Os agentes da pessoa (spec #509) pela API de verdade, sobre o `app.db` migrado. */
 
@@ -325,5 +327,49 @@ describe("o modelo do agente", () => {
 
     expect([answer.status, answer.json.code]).toEqual([400, "model_retired"]);
     expect(answer.json.error).toContain("Claude (local)");
+  });
+});
+
+describe("o Modo rapido e o Ultracode do agente, na maquina do dono", () => {
+  const LOCAL = { provider: "claude_code", model: "opus", effort: "xhigh" } as const;
+  let shared: ApiTestApp;
+
+  beforeAll(async () => {
+    shared = app;
+    stubMachineOwner("ana");
+    app = await createApiTestApp(
+      { API_DATABASE_PATH: ctx.path, VAULT_PUBLIC_KEY: PUBLIC_KEY, BRAID_CLAUDE_CODE: "on", BRAID_OWNER_ACCESS_KEY: ownerKeyOf("ana") },
+      { agentsDatabasePath: join(dir, "agents.sqlite") },
+    );
+    vi.spyOn(claudeCodeProbe, "status").mockResolvedValue({
+      available: true,
+      subscription: "max",
+      models: [
+        { id: "opus", name: "Opus", efforts: ["low", "high", "xhigh"], fast: true, ultracode: true },
+        { id: "haiku", name: "Haiku", efforts: ["low"], fast: false, ultracode: false },
+      ],
+      commands: [],
+    });
+  }, 120_000);
+
+  afterAll(async () => {
+    await app.close();
+    app = shared;
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("sao guardados com o modelo, mudar so uma chave e conferido, e o modelo sem elas as recusa", async () => {
+    const { id } = await byName("Programador");
+
+    const saved = await edit(id, { model: { ...LOCAL, fast: true, ultracode: true } });
+
+    expect(saved.json.model).toEqual({ ...LOCAL, fast: true, ultracode: true });
+    expect((await byName("Programador")).model).toEqual({ ...LOCAL, fast: true, ultracode: true });
+    expect((await edit(id, { model: LOCAL })).json.model).toEqual(LOCAL);
+    const refused = await edit(id, { model: { provider: "claude_code", model: "haiku", effort: "low", fast: true } });
+    expect([refused.status, refused.json.code]).toEqual([400, "invalid_input"]);
+    expect((await byName("Programador")).model).toEqual(LOCAL);
   });
 });

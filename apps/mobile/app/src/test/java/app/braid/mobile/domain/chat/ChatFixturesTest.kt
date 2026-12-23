@@ -1,6 +1,7 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.requests.ModelCompanyDto
 import app.braid.mobile.data.requests.ModelOptionsDto
 import app.braid.mobile.data.requests.RequestDto
 import app.braid.mobile.data.requests.toDomain
@@ -14,7 +15,10 @@ import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.TraceEntry
+import app.braid.mobile.domain.request.effectiveEffort
+import app.braid.mobile.domain.request.effectiveSelection
 import app.braid.mobile.support.fixtureCases
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -84,7 +88,24 @@ class ChatFixturesTest {
             requireNotNull(ModelProvider.fromCodeOrNull(json.getValue("provider").jsonPrimitive.content)),
             json.getValue("model").jsonPrimitive.content,
             requireNotNull(ModelEffort.fromCodeOrNull(json.getValue("effort").jsonPrimitive.content)),
+            json["fast"]?.jsonPrimitive?.boolean == true,
+            json["ultracode"]?.jsonPrimitive?.boolean == true,
         )
+    }
+
+    @Test
+    fun `the level and the toggles that go in a request are the ones the contract computes`() {
+        fun effort(element: JsonElement) = requireNotNull(ModelEffort.fromCodeOrNull(element.jsonPrimitive.content))
+
+        for (case in cases("effectiveEffort")) {
+            val accepted = case.args[1].jsonArray.map(::effort)
+            assertEquals(case.toString(), effort(case.result), effectiveEffort(effort(case.args[0]), accepted))
+        }
+        for (case in cases("effectiveSelection")) {
+            val companies =
+                BraidJson.decodeFromJsonElement(ListSerializer(ModelCompanyDto.serializer()), case.args[1]).map { it.toDomain() }
+            assertEquals(case.toString(), selection(case.result), effectiveSelection(selection(case.args[0]), companies))
+        }
     }
 
     private fun stored(element: JsonElement): StoredModelSelection? {

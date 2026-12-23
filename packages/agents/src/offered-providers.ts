@@ -3,7 +3,7 @@
  * worker carrega isto; a API le o retrato publicado (`provider-catalog-repository.ts`).
  */
 import { loadProviders } from "./builtin-model";
-import type { ModelEffort } from "./model-catalog";
+import { effortsFromThinkingLevels } from "./model-catalog";
 import { type Api, loadPi, type Model, type Pi, type Provider } from "./pi";
 import type { ProviderModelSnapshot, ProviderSnapshot } from "./provider-catalog-repository";
 
@@ -53,14 +53,6 @@ export async function offeredProviders(): Promise<OfferedProvider[]> {
   });
 }
 
-function effortsOf(pi: Pi, model: Model<Api>): ModelEffort[] {
-  const levels = new Set<string>(pi.ai.getSupportedThinkingLevels(model));
-  const efforts: ModelEffort[] = (["low", "medium", "high"] as const).filter((level) => levels.has(level));
-  // O maximo do seletor e o nivel mais alto que o modelo tiver acima de `high`; o pi ajusta `max` para `xhigh`.
-  if (levels.has("xhigh") || levels.has("max")) efforts.push("max");
-  return efforts;
-}
-
 /**
  * O modelo padrao de um provedor: o curado quando existe no catalogo; senao o primeiro em ordem de nome, que em varios
  * provedores e um modelo que ninguem escolheria (de pesquisa longa, de outra casa). Um teste confere cada id.
@@ -96,7 +88,7 @@ export async function providerSnapshot(): Promise<ProviderSnapshot[]> {
   return offered
     .map(({ provider, models }) => {
       const snapshots = models
-        .map((model): ProviderModelSnapshot => ({ id: model.id, name: model.name, efforts: effortsOf(pi, model) }))
+        .map((model): ProviderModelSnapshot => ({ id: model.id, name: model.name, efforts: effortsFromThinkingLevels(pi.ai.getSupportedThinkingLevels(model)) }))
         .sort(byName);
       return {
         id: provider.id,

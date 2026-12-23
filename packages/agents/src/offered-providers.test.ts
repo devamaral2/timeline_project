@@ -104,7 +104,7 @@ describe("providerSnapshot", () => {
     expect(byId("anthropic", "claude-opus-5-5")).toEqual({
       id: "claude-opus-5-5",
       name: expect.stringContaining("Opus"),
-      efforts: ["low", "medium", "high", "max"],
+      efforts: ["low", "medium", "high", "xhigh", "max"],
     });
     // Sem raciocinio, sem esforco para escolher.
     expect(byId("mistral", "ministral-3b-2512")?.efforts).toEqual([]);

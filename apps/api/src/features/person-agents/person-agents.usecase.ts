@@ -15,14 +15,15 @@ import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
 import { BadRequestError, HttpError, NotFoundError } from "../../common/http-errors";
 import type { RouterModelUseCase } from "../router-model/router-model.usecase";
 
-/** Por que a pessoa nao pode usar este modelo do Claude (local), que nao esta no catalogo de provedores; `undefined` quando pode. */
-export type ClaudeLocalProblem = (userId: string, choice: ModelSelection) => Promise<string | undefined>;
+/** Por que a pessoa nao pode usar esta escolha do Claude (local), que nao esta no catalogo de provedores; `undefined` quando pode. */
+export type ClaudeLocalProblem = (userId: string, choice: ModelSelection) => Promise<{ message: string; code?: string } | undefined>;
 
 /** Os codigos que dizem que o pedido bate com o que ja existe; os demais sao entrada recusada. */
 const CONFLICTS: Partial<Record<PersonAgentErrorCode, true>> = { agent_name_taken: true, agent_limit_reached: true, agent_origin_in_use: true };
 
 const sameChoice = (left: ModelSelection, right: ModelSelection | null) =>
-  left.provider === right?.provider && left.model === right.model && left.effort === right.effort;
+  left.provider === right?.provider && left.model === right.model && left.effort === right.effort &&
+  Boolean(left.fast) === Boolean(right.fast) && Boolean(left.ultracode) === Boolean(right.ultracode);
 
 /**
  * Os agentes da pessoa (spec #509). As regras de nome, texto, limite e remocao sao do dominio; aqui ficam a forma da
@@ -74,8 +75,8 @@ export class PersonAgentsUseCase {
     // O Verificador le o que vem de fora: so o que o Roteador aceita, pela privacidade.
     const checker = kind === "checker";
     if (!checker && choice.provider === "claude_code") {
-      const message = await this.claudeLocalProblem(userId, choice);
-      if (message) throw new HttpError(400, message, { code: MODEL_RETIRED_CODE });
+      const problem = await this.claudeLocalProblem(userId, choice);
+      if (problem) throw new HttpError(400, problem.message, { code: problem.code ?? MODEL_RETIRED_CODE });
       return;
     }
     const catalog = await this.sources.catalog();

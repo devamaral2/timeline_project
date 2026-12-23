@@ -8,7 +8,7 @@ import { as, registerApiRoutes } from "../../testing/auth-badges";
 const SUBSCRIBED: ClaudeCodeStatus = {
   available: true,
   subscription: "max",
-  models: [{ id: "default", name: "Padrão do Claude Code" }],
+  models: [{ id: "default", name: "Padrão do Claude Code", efforts: [], fast: false, ultracode: false }],
   commands: [{ name: "context", description: "Contexto", argumentHint: "", aliases: [], source: "builtin" }],
 };
 

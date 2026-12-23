@@ -15,6 +15,28 @@ QtObject {
         return qsTr("Assistant");
     }
 
+    // A reasoning effort level by name; one the app does not know shows as the server sends it.
+    function effortName(level) {
+        switch (level) {
+        case "none":
+            return qsTr("None");
+        case "minimal":
+            return qsTr("Minimal");
+        case "low":
+            return qsTr("Low");
+        case "medium":
+            return qsTr("Medium");
+        case "high":
+            return qsTr("High");
+        case "xhigh":
+            return qsTr("Extra high");
+        case "max":
+            return qsTr("Maximum");
+        default:
+            return level;
+        }
+    }
+
     // The word of an agent task's status on a card (ADR 0023); empty for a status it does not know.
     function statusWord(status) {
         switch (status) {

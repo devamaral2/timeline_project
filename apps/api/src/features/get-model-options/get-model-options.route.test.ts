@@ -43,7 +43,7 @@ test("GET /api/requests/model/options lista os provedores que a pessoa ligou e o
   const body = JSON.parse(response.body);
   expect(body.providers.map((provider: { id: string }) => provider.id)).toEqual(["anthropic"]);
   expect(body.default).toMatchObject({ provider: "anthropic", model: "claude-haiku-5-5", effort: "medium" });
-  expect(body.efforts).toEqual(["low", "medium", "high", "max"]);
+  expect(body.efforts).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
   await app.close();
 });
 

@@ -289,6 +289,9 @@ export function providersFixtures() {
         [["low", "medium", "high"], undefined],
         [["low", "high"], undefined],
         [["max", "high"], undefined],
+        [["none", "low"], "minimal"],
+        [["minimal", "low", "medium", "high", "xhigh", "max"], "xhigh"],
+        [["none", "minimal", "low"], "none"],
         [[], undefined],
       ] as Parameters<typeof preferredEffort>[]),
       pending: cases(providerPending, [

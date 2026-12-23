@@ -3,14 +3,14 @@
  * linhas de cada aba) com as entradas e as saídas que o Kotlin precisa reproduzir, e a leitura tolerante dos favoritos
  * guardados (`readStoredFavorites`, que o Node roda contra um `localStorage` de mentira).
  */
-import { modelOptionsSchema } from "../../../packages/contracts/src/schemas";
+import { optionsOf } from "./model-companies";
 import {
   type ModelFavorite, type ModelTab, filterModels, isFavorite, modelRows, readStoredFavorites, toggleFavorite,
 } from "../../../apps/web/src/lib/agent-chat/model-favorites";
 
 const SELECTION = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } as const;
 
-const FULL = modelOptionsSchema.parse({
+const FULL = optionsOf({
   providers: [
     {
       id: "anthropic",

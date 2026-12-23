@@ -1,6 +1,6 @@
 "use client";
 
-import type { FreeUsageDto, ModelEffort, ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
+import { effectiveSelection, type FreeUsageDto, type ModelEffort, type ModelOptionsDto, type ModelProvider, type ModelSelection } from "@repo/contracts";
 import { useCallback, useSyncExternalStore } from "react";
 import { getFreeUsage } from "@/lib/api/providers";
 import { ModelOffError, getModelOptions } from "@/lib/api/requests";
@@ -110,9 +110,13 @@ export function modelSelectionStatus(): ModelSelectionStatus {
   return snapshot.status;
 }
 
-/** A escolha de agora, sem ler nada: `undefined` enquanto as opcoes nao chegaram ou quando nao ha provedor. */
+/**
+ * A escolha de agora, sem ler nada: `undefined` enquanto as opcoes nao chegaram ou quando nao ha provedor. E a que um
+ * pedido leva: o nivel e as chaves que o modelo aceita (o que a pessoa pediu segue guardado, e volta noutro modelo).
+ */
 export function currentModelSelection(): ModelSelection | undefined {
-  return snapshot.options ? snapshot.state?.current : undefined;
+  const { options, state } = snapshot;
+  return options && state ? effectiveSelection(state.current, options.companies) : undefined;
 }
 
 export function currentModelOptions(): ModelOptionsDto | null {
@@ -154,7 +158,15 @@ export function setModelSelection(selection: ModelSelection | null | undefined):
     return;
   }
   origin = "conversation";
+  // A conversa guarda o que valeu no pedido. Se e o que o seletor ja leva, o nivel e as chaves pedidos ficam.
+  if (isCurrent(selection)) return;
   publish({ ...snapshot, state: { current: selection, models: { [selection.provider]: selection.model } } });
+}
+
+function isCurrent({ provider, model, effort, fast, ultracode }: ModelSelection): boolean {
+  const current = currentModelSelection();
+  return current?.provider === provider && current.model === model && current.effort === effort
+    && !current.fast === !fast && !current.ultracode === !ultracode;
 }
 
 /** Troca de provedor: retoma o modelo que ele tinha na ultima vez. Devolve a escolha nova, ou nada se ele nao existe aqui. */
@@ -163,7 +175,7 @@ export function chooseModelProvider(provider: ModelProvider): ModelSelection | u
   if (!options || !providerOf(options, provider)) return undefined;
   const next = withProvider(options, state ?? resolveSelection(options, null), provider);
   commit(next);
-  return next.current;
+  return currentModelSelection();
 }
 
 /**

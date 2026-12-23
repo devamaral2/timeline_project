@@ -242,6 +242,22 @@ class ModelSelectorTest {
         }
 
     @Test
+    fun `the conversation keeps what was in effect, and the level the person asked for stays`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            selector.load()
+            // O Sonnet das opções não tem o "Alto extra": o pedido leva o "Alto".
+            selector.chooseEffort(ModelEffort.XHigh)
+            val sent = sonnet.copy(effort = ModelEffort.High)
+            assertEquals(sent, selector.selectionForRequest())
+
+            selector.showConversation(sent)
+
+            assertEquals(ModelEffort.XHigh, state().selection?.effort)
+            assertEquals(SelectionOrigin.Conversation, state().origin)
+        }
+
+    @Test
     fun `with no choice from the person, reading the options again follows the new server default`() =
         runBlocking {
             backend.route("GET", optionsPath, fixture("chat-model-options"), fixture("chat-model-options-extra-provider"))

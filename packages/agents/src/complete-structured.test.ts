@@ -189,12 +189,12 @@ describe("completeStructured", () => {
     expect(result.usage.costUsd).toBeCloseTo((input * 2 + output * 10) / 1_000_000, 10);
   });
 
-  it("o esforco do seletor vira o nivel de raciocinio do pi (max e xhigh no OpenRouter), limitado ao que o modelo aceita; sem esforco o raciocinio fica desligado", async () => {
+  it("o esforco do seletor vira o nivel de raciocinio do pi, o efetivo neste modelo; sem esforco ou em none o raciocinio fica desligado", async () => {
     const { ai } = await setup();
     const levels: unknown[] = [];
     const everything = { low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" };
     // Um modelo roteirizado que se apresenta como `provider` e aceita so os niveis do mapa.
-    const ask = async (provider: string, map: Record<string, string | null>, effort?: "high" | "max") => {
+    const ask = async (provider: string, map: Record<string, string | null>, effort?: "none" | "medium" | "high" | "xhigh" | "max") => {
       const faux = ai.fauxProvider({ provider });
       const models = ai.createModels();
       models.setProvider(faux.provider);
@@ -217,10 +217,14 @@ describe("completeStructured", () => {
     await ask("anthropic", everything, "high");
     await ask("anthropic", everything, "max");
     await ask("openrouter", everything, "max");
+    await ask("openrouter", everything, "xhigh");
     await ask("openai", { ...everything, xhigh: null, max: null }, "max");
+    // Sem `medium` no modelo, desce para o `low`, nao sobe para o `high`.
+    await ask("openai", { ...everything, medium: null }, "medium");
+    await ask("anthropic", everything, "none");
     await ask("anthropic", everything);
 
-    expect(levels).toEqual(["high", "max", "xhigh", "high", undefined]);
+    expect(levels).toEqual(["high", "max", "max", "xhigh", "high", "low", undefined, undefined]);
   });
 
   it("um sinal ja abortado nem chama o modelo; abortar no meio da chamada cancela a execucao", async () => {

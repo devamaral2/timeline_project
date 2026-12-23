@@ -27,6 +27,77 @@
       "defaultModel": "~deepseek/deepseek-flash-latest"
     }
   ],
+  "companies": [
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "models": [
+        {
+          "id": "anthropic/claude-sonnet-5-5",
+          "name": "Sonnet 5.5",
+          "connections": [
+            {
+              "provider": "anthropic",
+              "name": "Anthropic",
+              "model": "claude-sonnet-5-5",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "free",
+      "name": "Grátis",
+      "models": [
+        {
+          "id": "free/~deepseek/deepseek-flash-latest",
+          "name": "Modelo grátis",
+          "connections": [
+            {
+              "provider": "free",
+              "name": "Grátis",
+              "model": "~deepseek/deepseek-flash-latest",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        },
+        {
+          "id": "free/google/gemini-4-neon",
+          "name": "Gemini 4 Neon",
+          "connections": [
+            {
+              "provider": "free",
+              "name": "Grátis",
+              "model": "google/gemini-4-neon",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "efforts": [
     "low",
     "medium",

@@ -72,6 +72,254 @@
           "defaultModel": "google/gemini-4-neon"
         }
       ],
+      "companies": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "models": [
+            {
+              "id": "anthropic/claude-fable-5-2",
+              "name": "Fable 5.2",
+              "connections": [
+                {
+                  "provider": "anthropic",
+                  "name": "Anthropic",
+                  "model": "claude-fable-5-2",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "anthropic/claude-opus-5-5",
+              "name": "Opus 5.5",
+              "connections": [
+                {
+                  "provider": "anthropic",
+                  "name": "Anthropic",
+                  "model": "claude-opus-5-5",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "anthropic/claude-sonnet-5-5",
+              "name": "Sonnet 5.5",
+              "connections": [
+                {
+                  "provider": "anthropic",
+                  "name": "Anthropic",
+                  "model": "claude-sonnet-5-5",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "anthropic/claude-haiku-5-5",
+              "name": "Haiku 5.5",
+              "connections": [
+                {
+                  "provider": "anthropic",
+                  "name": "Anthropic",
+                  "model": "claude-haiku-5-5",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "models": [
+            {
+              "id": "openai/gpt-6.2-sol",
+              "name": "GPT-6.2 Sol",
+              "connections": [
+                {
+                  "provider": "openai",
+                  "name": "OpenAI",
+                  "model": "gpt-6.2-sol",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "openai/gpt-6.2-mini",
+              "name": "GPT-6.2 Mini",
+              "connections": [
+                {
+                  "provider": "openai",
+                  "name": "OpenAI",
+                  "model": "gpt-6.2-mini",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "models": [
+            {
+              "id": "openrouter/deepseek/deepseek-v4-pro",
+              "name": "DeepSeek: DeepSeek V4 Pro",
+              "connections": [
+                {
+                  "provider": "openrouter",
+                  "name": "OpenRouter",
+                  "model": "deepseek/deepseek-v4-pro",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "openrouter/google/gemini-4-neon",
+              "name": "Google: Gemini 4 Neon",
+              "connections": [
+                {
+                  "provider": "openrouter",
+                  "name": "OpenRouter",
+                  "model": "google/gemini-4-neon",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "openrouter/baidu/ernie-5.5",
+              "name": "Baidu: ERNIÊ 5.5",
+              "connections": [
+                {
+                  "provider": "openrouter",
+                  "name": "OpenRouter",
+                  "model": "baidu/ernie-5.5",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "openrouter/x-ai/grok-4.7",
+              "name": "xAI: Grok 4.7",
+              "connections": [
+                {
+                  "provider": "openrouter",
+                  "name": "OpenRouter",
+                  "model": "x-ai/grok-4.7",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "openrouter/claude-sonnet-5-5",
+              "name": "Sonnet 5.5 (via OpenRouter)",
+              "connections": [
+                {
+                  "provider": "openrouter",
+                  "name": "OpenRouter",
+                  "model": "claude-sonnet-5-5",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "openrouter/anthropic/claude-sonnet-5.5",
+              "name": "Anthropic: Claude Sonnet 5.5",
+              "connections": [
+                {
+                  "provider": "openrouter",
+                  "name": "OpenRouter",
+                  "model": "anthropic/claude-sonnet-5.5",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
       "efforts": [
         "low",
         "medium",
@@ -139,6 +387,254 @@
             }
           ],
           "defaultModel": "google/gemini-4-neon"
+        }
+      ],
+      "companies": [
+        {
+          "id": "anthropic",
+          "name": "Anthropic",
+          "models": [
+            {
+              "id": "anthropic/claude-fable-5-2",
+              "name": "Fable 5.2",
+              "connections": [
+                {
+                  "provider": "anthropic",
+                  "name": "Anthropic",
+                  "model": "claude-fable-5-2",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "anthropic/claude-opus-5-5",
+              "name": "Opus 5.5",
+              "connections": [
+                {
+                  "provider": "anthropic",
+                  "name": "Anthropic",
+                  "model": "claude-opus-5-5",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "anthropic/claude-sonnet-5-5",
+              "name": "Sonnet 5.5",
+              "connections": [
+                {
+                  "provider": "anthropic",
+                  "name": "Anthropic",
+                  "model": "claude-sonnet-5-5",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "anthropic/claude-haiku-5-5",
+              "name": "Haiku 5.5",
+              "connections": [
+                {
+                  "provider": "anthropic",
+                  "name": "Anthropic",
+                  "model": "claude-haiku-5-5",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "openai",
+          "name": "OpenAI",
+          "models": [
+            {
+              "id": "openai/gpt-6.2-sol",
+              "name": "GPT-6.2 Sol",
+              "connections": [
+                {
+                  "provider": "openai",
+                  "name": "OpenAI",
+                  "model": "gpt-6.2-sol",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "openai/gpt-6.2-mini",
+              "name": "GPT-6.2 Mini",
+              "connections": [
+                {
+                  "provider": "openai",
+                  "name": "OpenAI",
+                  "model": "gpt-6.2-mini",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "models": [
+            {
+              "id": "openrouter/deepseek/deepseek-v4-pro",
+              "name": "DeepSeek: DeepSeek V4 Pro",
+              "connections": [
+                {
+                  "provider": "openrouter",
+                  "name": "OpenRouter",
+                  "model": "deepseek/deepseek-v4-pro",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "openrouter/google/gemini-4-neon",
+              "name": "Google: Gemini 4 Neon",
+              "connections": [
+                {
+                  "provider": "openrouter",
+                  "name": "OpenRouter",
+                  "model": "google/gemini-4-neon",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "openrouter/baidu/ernie-5.5",
+              "name": "Baidu: ERNIÊ 5.5",
+              "connections": [
+                {
+                  "provider": "openrouter",
+                  "name": "OpenRouter",
+                  "model": "baidu/ernie-5.5",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "openrouter/x-ai/grok-4.7",
+              "name": "xAI: Grok 4.7",
+              "connections": [
+                {
+                  "provider": "openrouter",
+                  "name": "OpenRouter",
+                  "model": "x-ai/grok-4.7",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "openrouter/claude-sonnet-5-5",
+              "name": "Sonnet 5.5 (via OpenRouter)",
+              "connections": [
+                {
+                  "provider": "openrouter",
+                  "name": "OpenRouter",
+                  "model": "claude-sonnet-5-5",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            },
+            {
+              "id": "openrouter/anthropic/claude-sonnet-5.5",
+              "name": "Anthropic: Claude Sonnet 5.5",
+              "connections": [
+                {
+                  "provider": "openrouter",
+                  "name": "OpenRouter",
+                  "model": "anthropic/claude-sonnet-5.5",
+                  "efforts": [
+                    "low",
+                    "medium",
+                    "high",
+                    "max"
+                  ],
+                  "fast": false,
+                  "ultracode": false
+                }
+              ]
+            }
+          ]
         }
       ],
       "efforts": [

@@ -6,6 +6,7 @@ import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.request.effectiveSelection
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +24,10 @@ data class ModelPicker(
     val options: ModelOptions,
     val selection: ModelSelection,
     val favorites: List<ModelFavorite> = emptyList(),
-)
+) {
+    /** A escolha que um pedido leva: o nível e as chaves que o modelo aceita; o que a pessoa pediu segue em [selection]. */
+    val effective: ModelSelection get() = effectiveSelection(selection, options.companies)
+}
 
 /**
  * De onde veio a escolha da memória, que diz o que uma releitura das opções faz com ela: a do padrão acompanha o padrão novo
@@ -118,12 +122,13 @@ class ModelSelector
         }
 
         /**
-         * A escolha que um pedido leva: a que o campo mostra. Lê as opções se ainda não leu (ou espera a leitura em curso);
+         * A escolha que um pedido leva: a que o campo mostra, como o modelo a aceita ([ModelPicker.effective]). Lê as opções se
+         * ainda não leu (ou espera a leitura em curso);
          * sem o modo modelo, ou sem rede, é `null` e o pedido vai sem escolha, com o modelo do servidor.
          */
         suspend fun selectionForRequest(): ModelSelection? =
             try {
-                picker().selection
+                picker().effective
             } catch (_: ModelOffException) {
                 null
             } catch (_: ChatRequestException) {
@@ -243,8 +248,11 @@ class ModelSelector
         fun showConversation(selection: ModelSelection?) {
             if (selection == null) return reset()
             mutableState.update {
+                // A conversa guarda o que valeu no pedido. Se é o que o seletor já leva, o nível e as chaves pedidos ficam.
+                val held = it.stored
+                val kept = held?.takeIf { stored -> effectiveSelection(stored.current, it.options?.companies.orEmpty()) == selection }
                 it.copy(
-                    stored = StoredModelSelection(selection, mapOf(selection.provider to selection.model)),
+                    stored = kept ?: StoredModelSelection(selection, mapOf(selection.provider to selection.model)),
                     origin = SelectionOrigin.Conversation,
                 )
             }

@@ -44,6 +44,18 @@ const char *const kOptionsJson = R"json({
   "default": {"provider": "anthropic", "model": "claude-haiku-5-5", "effort": "medium"}
 })json";
 
+// The options grouped by company, with a level this app does not know.
+const char *const kCompaniesJson = R"json({
+  "providers": [{"id": "openai", "name": "OpenAI", "models": [{"id": "gpt-x", "name": "GPT X"}, {"id": "gpt-y", "name": "GPT Y"}], "defaultModel": "gpt-x"}],
+  "companies": [{"id": "openai", "name": "OpenAI", "models": [
+    {"id": "openai/gpt-x", "name": "GPT X", "connections": [
+      {"provider": "openai", "name": "OpenAI", "model": "gpt-x", "efforts": ["none", "low", "xhigh", "ultra"], "fast": false, "ultracode": false}]},
+    {"id": "openai/gpt-y", "name": "GPT Y", "connections": [
+      {"provider": "openai", "name": "OpenAI", "model": "gpt-y", "efforts": ["low", "medium"], "fast": false, "ultracode": false}]}]}],
+  "efforts": ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
+  "default": {"provider": "openai", "model": "gpt-x", "effort": "medium"}
+})json";
+
 RequestDto requestFrom(const char *json) {
     return RequestDto::fromJson(QJsonDocument::fromJson(json).object());
 }
@@ -75,9 +87,9 @@ struct Rig {
     Workspace workspace;
     Chat chat{&api, &session, &workspace};
 
-    explicit Rig(bool withModels = true) {
+    explicit Rig(bool withModels = true, const char *options = kOptionsJson) {
         if (withModels)
-            api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(kOptionsJson).object()));
+            api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(options).object()));
         api.setAccount({"01USER00000000000000000000", "me@x.io", "Me"}, "right");
         store.put({"stored-access", "stored-refresh", "01USER00000000000000000000", "me@x.io", "Me", session.baseUrl()});
         session.restore();
@@ -334,6 +346,23 @@ private slots:
         QCOMPARE(sent.value("route").toString(), QString("model"));
         QCOMPARE(sent.value("model").toMap().value("model").toString(), QString("gpt-x"));
         QCOMPARE(sent.value("model").toMap().value("effort").toString(), QString("high"));
+    }
+
+    void theEffortIsOneTheChosenModelTakes() {
+        Rig r(true, kCompaniesJson);
+        r.chat.chooseRoute("model");
+        QCOMPARE(r.chat.efforts(), QStringList({"none", "low", "xhigh", "ultra"}));
+        QCOMPARE(r.chat.effort(), QString("low")); // "medium" asked: the highest the model takes below it
+        r.chat.cycleEffort();
+        QCOMPARE(r.chat.effort(), QString("xhigh"));
+        r.chat.chooseModel("openai", "gpt-y");
+        QCOMPARE(r.chat.effort(), QString("medium"));
+        r.type("faca");
+        r.chat.send();
+        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
+        QCOMPARE(r.lastCall("sendRequest").value("model").toMap().value("effort").toString(), QString("medium"));
+        r.chat.chooseModel("openai", "gpt-x"); // what was asked stays
+        QCOMPARE(r.chat.effort(), QString("xhigh"));
     }
 
     void chipsAreEncodedAsLeadingLinesAndTheStepsRouteAlsoSendsContext() {
