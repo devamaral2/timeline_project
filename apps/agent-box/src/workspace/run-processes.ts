@@ -2,9 +2,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 
 /**
  * O que uma execucao deixa rodando no box, e como se acha de novo. Todo comando do `bash` leva no ambiente a marca da execucao: os
- * filhos a herdam, mesmo os que mudam de grupo ou de sessao (`setsid`, `nohup`), e ela sobrevive a um reinicio do box. Um processo
- * que apague o ambiente e tambem saia do grupo do shell escapa; o box inteiro nao e confiavel (ADR 0057), e o usuario separado para
- * o terminal ficou de fora.
+ * filhos a herdam, mesmo os que mudam de grupo ou de sessao (`setsid`, `nohup`), e ela sobrevive a um reinicio do box. E higiene, nao
+ * uma fronteira: o box inteiro nao e confiavel (ADR 0057), e o usuario separado para o terminal ficou de fora.
  */
 export const RUN_MARKER = "BRAID_BOX_RUN";
 

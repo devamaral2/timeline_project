@@ -84,19 +84,24 @@ files are still on the machine, at their full path.
 ownership expires, the box kills the commands in flight, the process groups of the finished ones and every process with the run's mark
 in its environment (`BRAID_BOX_RUN`, inherited by children, even after `setsid` or `nohup`, and found again after a box restart). The
 processes of another active run are not touched. When the worker only shuts down or loses the lease it calls nothing, and the command
-goes on. A process that clears its environment **and** leaves the shell's group escapes: the mark is hygiene, not a boundary.
+goes on. The mark is hygiene, not a boundary.
 
 **Process limits.** Local mode: each command starts with `ulimit -u` = what the owner's user already runs plus 4096 (the kernel counts
 per user on the whole machine). Container: `pids_limit: 4096` in `compose.yaml` (the screen uses about 220 processes and threads in
-the smoke run). In k3s a pod has no field for this; it is a kubelet setting, a step of the owner on the VPS:
+the smoke run). In k3s a pod has no field for this; it is a kubelet setting, a step of the owner on the VPS (**not tried yet**). Add the line to the
+`kubelet-arg` list that `/etc/rancher/k3s/config.yaml` already has ([deploy runbook, step 6](deploy-k3s.md)), without replacing the
+others, and restart with `sudo systemctl restart k3s`:
 
 ```yaml
-# /etc/rancher/k3s/config.yaml, then: sudo systemctl restart k3s
 kubelet-arg:
+  - "fail-swap-on=false"
   - "pod-max-pids=4096"
 ```
 
-It applies to every pod of the node. To check: `kubectl -n braid-boxes exec deploy/box-<hash> -- cat /sys/fs/cgroup/pids.max`.
+It applies to every pod of the node. The kubelet sets the limit on the cgroup of the **pod**, so check it on the node, not from inside
+a container (which shows its own cgroup): `sudo find /sys/fs/cgroup -path '*kubepods*' -name pids.max -exec grep -H . {} +` and look
+for `4096` in the pod folders. A pod that was already running may need to be recreated.
+
 The box does not set `ulimit -u` in the container: the count is per user id on the whole node, and every computer runs as 1000.
 
 ## The browser
@@ -541,6 +546,9 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 - **`bash` is not confined to the project folder.** Only the file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are; a
   command can reach another project, `.box`, another run's home and internal addresses. The boundary is the container, plus the
   destructive-command gate. A separate user for the terminal was left out (spec #534).
+- **Expired ownership after a box restart.** The minute sweep only knows the runs this box process served: after a restart of the
+  local box, what a run left running is killed at its `release` or `cancel`, not by expiry. In the container a restart ends every
+  process.
 - **A cancel that arrives after the job's lease expired does not reach the box.** If the owner cancels a run whose job lease already
   expired, `jobs.recover` closes the job as cancelled and the worker never calls `POST /v1/runs/self/cancel`: the command keeps
   running until its own `timeout`, and the ownership expires on its own (`AGENT_BOX_IDLE_MS`, never with a command in flight).
