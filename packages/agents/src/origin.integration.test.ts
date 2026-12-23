@@ -16,8 +16,11 @@ afterEach(() => temp.cleanup());
 
 const run = async (extra: Partial<Parameters<AgentsStore["enqueueRun"]>[0]> = {}) =>
   (await store.enqueueRun({ userId: "u1", kind: "general-agent", payload: {}, ...extra })).run.id;
-const turn = async (conversationId: string, userId = "u1") =>
-  (await store.openTurn({ id: conversationId, userId, kind: "chat" }, { userId, payload: {} })).run.id;
+/** Abre uma conversa e devolve o primeiro turno dela. */
+const open = async () => {
+  const { run } = await store.openTurn({ userId: "u1", kind: "chat" }, { userId: "u1", payload: {} });
+  return { first: run.id, conversationId: run.conversationId as string };
+};
 const next = async (conversationId: string) => (await store.enqueueTurn(conversationId, { userId: "u1", payload: {} })).run.id;
 
 describe("a classe da execucao", () => {
@@ -34,21 +37,21 @@ describe("a classe da execucao", () => {
   });
 
   it("o turno que le o historico de um turno contaminado comeca contaminado, mesmo marcado depois de enfileirado", async () => {
-    const first = await turn("c1");
-    const second = await next("c1");
+    const { first, conversationId } = await open();
+    const second = await next(conversationId);
     expect(await store.runs.originOf(second)).toBe("model");
 
     await store.runs.markOutsideRead(first);
 
     expect(await store.runs.originOf(second)).toBe("tool");
-    expect(await store.runs.originOf(await next("c1"))).toBe("tool");
-    expect(await store.runs.originOf(await turn("c2"))).toBe("model");
+    expect(await store.runs.originOf(await next(conversationId))).toBe("tool");
+    expect(await store.runs.originOf((await open()).first)).toBe("model");
     expect(await store.runs.originOf(await run())).toBe("model");
   });
 
   it("o turno marcado nao contamina os de antes", async () => {
-    const first = await turn("c1");
-    await store.runs.markOutsideRead(await next("c1"));
+    const { first, conversationId } = await open();
+    await store.runs.markOutsideRead(await next(conversationId));
     expect(await store.runs.originOf(first)).toBe("model");
   });
 
