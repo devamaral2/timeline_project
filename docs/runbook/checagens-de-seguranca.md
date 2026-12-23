@@ -27,6 +27,8 @@ aviso publicado depois do merge. Fora dele, `validate` aceita que fiquem `skippe
 - **Versão nova demais** (`minimumReleaseAge`, 7 dias): espere. Uma correção grave que não possa esperar entra em
   `minimumReleaseAgeExclude`, com o motivo e a data. O pipeline local e as imagens instalam com a mesma regra.
 - **Licença**: exceção por pacote e licença em `scripts/ci/licenses.mjs`, com motivo e data.
+- **CodeQL**: corrija, ou descarte o alerta na aba Security com o motivo (falso positivo), que fica registrado. O código de
+  teste não é analisado (`.github/codeql/codeql-config.yml`).
 
 ## Versões fixadas
 
