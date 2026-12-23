@@ -1586,6 +1586,16 @@ endereço valem para todo mundo junto.
 Em cada navegador com a extensão: recompile (`pnpm --filter @repo/extension run build`), recarregue em `chrome://extensions`
 e grave de novo o endereço do app nas opções. O id dela mudou, e a versão antiga não renova mais a sessão.
 
+### O token de uma execução para com ela (#548, ADR 0087)
+
+O deploy não pede valor novo. O auth migra o banco dele para o schema 18 ao subir; a imagem anterior recusa esse banco, e a
+volta é a de "Migration que falha na subida", abaixo, com o `auth.sqlite` do backup. Se o worker não conseguir avisar o auth de
+que uma execução parou, ele diz no log, e o token dela vence sozinho em até 10 minutos:
+
+```bash
+kubectl -n braid logs deployment/worker | grep "avisar o auth"
+```
+
 ### Migration que falha na subida (API ou auth reiniciando)
 
 O `initContainer` `migrate` do pod da API e o auth ao subir migram o próprio SQLite, uma transação por arquivo, e o pod

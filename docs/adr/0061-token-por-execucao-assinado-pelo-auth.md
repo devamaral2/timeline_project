@@ -89,6 +89,8 @@ O token HMAC (`@repo/runtime/run-token`) valeu onde não havia emissor, até o #
 
 ## Consequências
 
+- Desde a [ADR 0087](./0087-token-por-execucao-so-vale-com-a-execucao-viva.md) o token só vale com a execução viva: o auth o recusa
+  no gateway e no `/mcp` quando ela para, e o token do app (itens 7 e 8) leva o papel aplicado. O box mantém a janela abaixo.
 - O auth passa a ser necessário durante a execução: com ele fora do ar por mais tempo que a validade, as chamadas esperam.
 - Suspender uma pessoa impede a renovação na hora; um token já emitido vale no máximo até o fim do prazo para quem só confere a
   assinatura. Por isso o auth confere a pessoa de novo nos pedidos que passam por ele.
