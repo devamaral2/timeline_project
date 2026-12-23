@@ -112,6 +112,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
         "0013_transcricao_cobre_mensagem.sql",
         "0014_oferta_gratis.sql",
         "0015_retencao_conteudo_de_fora.sql",
+        "0016_teto_e_vez_por_pessoa.sql",
       ]);
 
       const old = openMigratedDatabase(path, { migrations: [initial as NonNullable<typeof initial>] });
@@ -145,6 +146,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
           "0013_transcricao_cobre_mensagem.sql",
           "0014_oferta_gratis.sql",
           "0015_retencao_conteudo_de_fora.sql",
+          "0016_teto_e_vez_por_pessoa.sql",
         ]);
         // O banco de volta aberto como "em dia": nao ha migration pendente.
         upgraded.close();

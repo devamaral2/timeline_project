@@ -30,3 +30,11 @@ test("o modelo do app que só o administrador usa recusa com o próprio código,
   // Um 403 sem código segue sendo falta de permissão.
   expect(startFailureCode(new ApiRequestError("forbidden", 403, "POST", "/api/requests"))).toBe("forbidden");
 });
+
+test("o teto de pedidos em andamento tem codigo proprio, com o texto do servidor, e nao parece falha de conexao", () => {
+  const text = "Você já tem 10 pedidos em andamento. Espere um deles terminar, ou cancele algum, e tente de novo.";
+  const refusal = new ApiError(429, "POST /api/requests -> 429", "open_run_limit", text);
+  expect(startFailureCode(refusal)).toBe("open_run_limit");
+  expect(startFailureText(refusal)).toBe(text);
+  expect(isModelSettingsFailure("open_run_limit")).toBe(false);
+});

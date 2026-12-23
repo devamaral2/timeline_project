@@ -1,5 +1,5 @@
 import type { DeployLogAppendResult } from "@repo/contracts";
-import { DEPLOY_LOG_CHUNK_MAX_BYTES } from "@repo/contracts/device-key";
+import { DEPLOY_LOG_BODY_LIMIT_BYTES, DEPLOY_LOG_CHUNK_MAX_BYTES } from "@repo/contracts/device-key";
 import { deployLogChunkInputSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
@@ -13,6 +13,8 @@ export const appendDeployLogOperation = {
   path: "/api/deploy-report/runs/:runId/steps/:stepId/log",
   status: 200,
   authentication: "deploy-device-key",
+  inputLimits: { text: { text: DEPLOY_LOG_CHUNK_MAX_BYTES } },
+  bodyLimit: DEPLOY_LOG_BODY_LIMIT_BYTES,
 } as const satisfies ApiRouteOperation;
 
 /**
