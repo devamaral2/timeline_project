@@ -49,7 +49,8 @@ const signed = (typ, claims, seconds, key = privateKey) => {
 };
 const boxRequest = (userId, op) => signed("box-request+jwt", { sub: userId, op, aud: "box-controller" }, 60);
 const runToken = (userId, key) => signed("run+jwt", { sub: userId, run: "ensaio", role: "coder", prj: "ensaio", aud: "computer" }, 3600, key);
-const serveJwks = `(request, response) => { response.setHeader("content-type", "application/json"); response.end(${JSON.stringify(JWKS)}); }`;
+const JWKS_B64 = Buffer.from(JWKS).toString("base64");
+const serveJwks = `(request, response) => { response.setHeader("content-type", "application/json"); response.end(Buffer.from("${JWKS_B64}", "base64").toString()); }`;
 
 const rehearsal = createRehearsal("ensaio-box");
 const file = (name, content) => {

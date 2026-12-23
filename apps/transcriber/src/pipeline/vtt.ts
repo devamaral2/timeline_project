@@ -11,7 +11,7 @@ function toSeconds(hours: string | undefined, minutes: string, seconds: string, 
 
 function clean(raw: string): string {
   return raw
-    .replace(/<[^>]*>/g, "")
+    .replace(/<[^<>]*>?/g, "")
     .replace(/&(?:amp|lt|gt|quot|nbsp|lrm|rlm|#39);/g, (entity) => ENTITIES[entity] ?? entity)
     .replace(/\s+/g, " ")
     .trim();

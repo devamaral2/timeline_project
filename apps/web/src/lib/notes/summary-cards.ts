@@ -258,7 +258,7 @@ function cardOf(title: string, content: readonly string[]): SummaryCard {
 
 function senderOf(value: string): NonNullable<SummaryCard["from"]> {
   const cut = value.indexOf(" · ");
-  const name = plainInline((cut < 0 ? value : value.slice(0, cut)).replace(/<[^>]*>/g, ""));
+  const name = plainInline((cut < 0 ? value : value.slice(0, cut)).replace(/<[^<>]*>?/g, ""));
   const detail = cut < 0 ? "" : plainInline(value.slice(cut + 3));
   return { name, detail: detail || null, initials: initialsOf(name) };
 }

@@ -3,7 +3,8 @@ import { youtubeVideoLinkOf } from "@repo/contracts/youtube";
 /** Quanto texto, além do link, um bilhete de "guardar este vídeo" ainda tem: passou disso, é uma nota de verdade. */
 const NOTE_TEXT_MAX = 280;
 const URL = /https?:\/\/[^\s<>()[\]]+/gi;
-const ANCHOR_MARK = /^\s*\{#t-\d+\}/m;
+const ANCHOR_MARK = /^[ \t]*\{#t-\d+\}/m;
+const TRAILING_PUNCTUATION = ".,;:!?";
 
 /**
  * O vídeo que um artefato novo só guarda, ou `null` quando ele é outra coisa. Guardar um vídeo do YouTube, venha de
@@ -21,7 +22,9 @@ export function youtubeSaveOf(type: string | undefined, body: unknown): { url: s
   if (ANCHOR_MARK.test(body)) return null;
   const videos = new Map<string, string>();
   for (const [href] of body.matchAll(URL)) {
-    const video = youtubeVideoLinkOf(href.replace(/[.,;:!?]+$/, ""));
+    let end = href.length;
+    while (end > 0 && TRAILING_PUNCTUATION.includes(href[end - 1] ?? "")) end -= 1;
+    const video = youtubeVideoLinkOf(href.slice(0, end));
     if (video) videos.set(video.id, video.canonical);
   }
   if (videos.size !== 1) return null;
@@ -30,7 +33,7 @@ export function youtubeSaveOf(type: string | undefined, body: unknown): { url: s
   if (kind === "youtube_transcript") return { url };
   const rest = body
     .replace(URL, "")
-    .replace(/^\s*Fonte:\s*/im, "")
+    .replace(/^[ \t]*Fonte:[ \t]*/im, "")
     .replace(/[[\]()<>*_#>`-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();

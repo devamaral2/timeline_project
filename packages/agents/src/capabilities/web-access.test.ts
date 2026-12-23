@@ -146,4 +146,10 @@ describe("web-access", () => {
   it("htmlToText tira script, estilo e comentario", () => {
     expect(htmlToText("<!-- c --><div>a<br>b</div><svg><path/></svg><noscript>x</noscript>")).toBe("a\nb");
   });
+
+  it("htmlToText desfaz as entidades uma vez so e nao trava com 1 MB de marcas abertas", () => {
+    expect(htmlToText("<p>&amp;lt;b&amp;gt; e &lt;i&gt;</p>").trim()).toBe("&lt;b&gt; e <i>");
+    const hostile = `${"<script".repeat(120_000)}${"<".repeat(120_000)}${"<div".repeat(120_000)}${"<!--".repeat(120_000)}`;
+    expect(typeof htmlToText(hostile)).toBe("string");
+  });
 });

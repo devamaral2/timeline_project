@@ -45,20 +45,69 @@ function titleOf(html: string): string | undefined {
   return html.slice(startEnd + 1, close);
 }
 
+const RAW_TAGS = ["script", "style", "noscript", "template", "svg", "title"] as const;
+
+/** Tira comentarios e elementos crus (script, style...) numa passada linear, sem regex de custo quadratico. */
+function withoutRawHtml(html: string): string {
+  const lower = html.toLowerCase();
+  let out = "";
+  let index = 0;
+  while (index < html.length) {
+    const open = html.indexOf("<", index);
+    if (open < 0) {
+      out += html.slice(index);
+      break;
+    }
+    out += html.slice(index, open);
+    if (html.startsWith("<!--", open)) {
+      const end = html.indexOf("-->", open + 4);
+      index = end < 0 ? html.length : end + 3;
+      out += " ";
+      continue;
+    }
+    const tag = RAW_TAGS.find((name) => {
+      if (!lower.startsWith(`<${name}`, open)) return false;
+      const next = lower[open + name.length + 1];
+      return next === undefined || next === ">" || next === "/" || isSpaceChar(next);
+    });
+    if (tag) {
+      const headerEnd = html.indexOf(">", open + tag.length + 1);
+      if (headerEnd < 0) {
+        index = html.length;
+        break;
+      }
+      const close = lower.indexOf(`</${tag}`, headerEnd + 1);
+      if (close < 0) {
+        index = html.length;
+        break;
+      }
+      const closeEnd = html.indexOf(">", close + tag.length + 2);
+      index = closeEnd < 0 ? html.length : closeEnd + 1;
+      out += " ";
+      continue;
+    }
+    out += "<";
+    index = open + 1;
+  }
+  return out;
+}
+
+function isSpaceChar(char: string): boolean {
+  return char === " " || char === "\t" || char === "\n" || char === "\r" || char === "\f" || char === "\v";
+}
+
 /** O texto legivel de um HTML: sem script, estilo nem marcas, com o titulo na frente. */
 export function htmlToText(html: string): string {
   const title = titleOf(html);
-  const body = html
-    .replace(/<(script|style|noscript|template|svg|title)\b[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<\/(p|div|section|article|li|h[1-6]|tr|br)\s*>|<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
+  const body = withoutRawHtml(html)
+    .replace(/<\/(p|div|section|article|li|h[1-6]|tr|br)[ \t\r\n]*>|<br[ \t\r\n]*\/?>/gi, "\n")
+    .replace(/<[^<>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
     .replace(/[ \t\f\v]+/g, " ")
     .replace(/ *\n[ \n]*/g, "\n")
     .trim();
