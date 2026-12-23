@@ -660,6 +660,18 @@ function registerProjectTools(server: McpServer, api: ApiClient): void {
 
 const id = (what: string) => z.string().min(1).describe(`Id of the ${what}.`);
 
+/**
+ * A tela desenhada (`view`, ADR 0074) repete os dados, com o trajeto do GPS junto: para o agente fica de fora. A do registro de um
+ * tipo da pessoa fica, porque so nela estao os nomes e as unidades dos campos.
+ */
+function withoutScreen(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutScreen);
+  if (typeof value !== "object" || value === null) return value;
+  const { view, ...rest } = value as Record<string, unknown>;
+  const entries = Object.entries(rest).map(([key, item]) => [key, key === "artifact" || key === "artifacts" ? withoutScreen(item) : item]);
+  return { ...Object.fromEntries(entries), ...(view !== undefined && rest.type === "custom" ? { view } : {}) };
+}
+
 /** Ler uma entidade devolve a `revision` que a edicao exige; sem exclusao em nenhuma ferramenta. */
 function registerReadAndEditTools(server: McpServer, api: ApiClient): void {
   const getters = [
@@ -675,7 +687,7 @@ function registerReadAndEditTools(server: McpServer, api: ApiClient): void {
         inputSchema: { id: id(what) },
         annotations: READ_ONLY,
       },
-      ({ id: entityId }) => guarded(() => api.get(`/api/${collection}/${encodeURIComponent(entityId)}`)),
+      ({ id: entityId }) => guarded(async () => withoutScreen(await api.get(`/api/${collection}/${encodeURIComponent(entityId)}`))),
     );
   }
 

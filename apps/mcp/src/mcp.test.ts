@@ -849,6 +849,22 @@ describe("MCP over HTTP", () => {
     await client.close();
   });
 
+  test("reading an artifact or a task leaves out the drawn screen, which repeats the data, except for the owner's own types", async () => {
+    const workout = { id: "a1", type: "walking_running", data: { route: [[-16, -49]] }, view: { blocks: [{ type: "route" }] } };
+    const custom = { id: "a2", type: "custom", data: { values: { duracao: 90 } }, view: { blocks: [{ type: "figures" }] } };
+    fetchApi.mockResolvedValueOnce(new Response(JSON.stringify(workout), { status: 200 }));
+    fetchApi.mockResolvedValueOnce(new Response(JSON.stringify(custom), { status: 200 }));
+    fetchApi.mockResolvedValueOnce(new Response(JSON.stringify({ id: "t1", artifacts: [{ relation: "creates", artifact: workout }, { relation: "uses", artifact: custom }] }), { status: 200 }));
+    const client = await connect();
+    const read = async (name: string, id: string) => JSON.parse(((await client.callTool({ name, arguments: { id } })).content as { text: string }[])[0]?.text ?? "");
+    const { view: _view, ...bare } = workout;
+
+    expect(await read("get_artifact", "a1")).toEqual(bare);
+    expect(await read("get_artifact", "a2")).toEqual(custom);
+    expect((await read("get_task", "t1")).artifacts).toEqual([{ relation: "creates", artifact: bare }, { relation: "uses", artifact: custom }]);
+    await client.close();
+  });
+
   test("list_agenda_tasks forwards the filters as a query string", async () => {
     fetchApi.mockResolvedValue(new Response(JSON.stringify({ items: [] }), { status: 200 }));
     const client = await connect();

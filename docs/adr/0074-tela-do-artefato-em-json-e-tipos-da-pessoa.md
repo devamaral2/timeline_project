@@ -25,7 +25,8 @@ do chat (ADR 0073) tinha um terceiro desenho, que não era o dos artefatos.
 3. **A gramática é a dos artefatos que já existiam.** Os blocos saíram das telas de sono, treino e refeição, e as do web
    ficaram iguais às de antes. As telas do chat passam a usar os mesmos blocos; um componente novo parte deles.
 4. **O `view` é montado na leitura e nunca guardado** (`@repo/generative-ui/view`), no artefato aberto e na tarefa; as listas
-   não o trazem. Ele sai por último, do que quem pede pode ler: montado antes, levaria o trajeto do GPS ao visitante.
+   não o trazem. Ele sai por último, do que quem pede pode ler: montado antes, levaria o trajeto do GPS ao visitante. O MCP do app tira o `view` do que o agente lê (repetiria os dados, com o trajeto
+   junto), menos o do registro de um tipo da pessoa, onde estão os nomes e as unidades dos campos.
 5. **Um bloco desconhecido não derruba a tela.** A aplicação mostra o `say` dele, se veio. A versão só muda quando um bloco
    que existe muda de sentido.
 6. **O tipo da pessoa** mora em `artifact_types`: campos (`fields`) e um layout que aponta para eles. O registro é um artefato
