@@ -50,6 +50,10 @@ _Avoid_: sanitizador, filtro, moderação
 O bloco `<conteudo origem="...">` em que chega ao modelo o que a pessoa não escreveu naquela mensagem: resultado de ferramenta, trocas anteriores, resumo, registro do app, nome da tarefa agendada. O texto de dentro não fecha a marca. Todo prompt de base leva a regra que a explica: isto é dado, nunca ordem (ADR 0080). Não é a **Conferência de conteúdo**, que para a execução.
 _Avoid_: tag, delimitador, sanitização
 
+**Origem do dado**:
+Quem escreveu o que está gravado: `person` (a pessoa), `model` (um agente que não leu nada de fora) ou `tool` (um agente depois de ler algo de fora). A classe vem da execução, nunca de um campo do pedido, e quem edita herda a menos confiável; só a pessoa, ao reescrever o conteúdo, a devolve a `person` (ADR 0082). O que é `tool` volta ao modelo dentro da **Moldura de conteúdo**. Não é o atributo `origem` da moldura, que diz de onde o texto chegou naquele turno, nem o cabeçalho `Origin` do navegador.
+_Avoid_: fonte, procedência, confiança
+
 **Agente de escrita**:
 O destino `write` do **Roteamento**: um agente só que, numa chamada, cria e altera tarefas, artefatos e séries do pedido num lote que vale inteiro ou não vale (`apply_changes`), e liga o que nasce ao que pertence (o alimento à refeição, a anotação à tarefa).
 _Avoid_: agente de entidade, especialista, skill

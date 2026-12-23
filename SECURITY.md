@@ -78,6 +78,14 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   `DISPLAY`, nem `XDG_RUNTIME_DIR`. Isso não é isolamento: ele roda com o usuário
   da pessoa e pode achar esses caminhos sozinho. O markdown com `file:` não foi
   testado no app real.
+- **Usuário e comandos do box são separados só em parte.** O terminal do box roda com o mesmo usuário do servidor do box, e o
+  portão recusa comandos conhecidos em vez de só aceitar uma lista: a fronteira é o computador de cada pessoa, tratado
+  inteiro como não confiável [0057], e não o que há dentro dele.
+- **Em desenvolvimento, o terminal do box é o da máquina.** No modo local (`AGENT_BOX_MODE=local`, o que o `pnpm dev` sobe) o
+  servidor do box roda no computador do dono com acesso completo: os caminhos absolutos valem na máquina toda e não há
+  proxy de saída nem contêiner em volta [0057, item 6].
+- **Nem toda escrita pede confirmação depois de uma leitura de fora.** Só a tarefa agendada espera a pessoa [0081]. Editar uma
+  tarefa, gravar um artefato ou escrever no GitHub pelo box segue sem pergunta; o que se grava fica marcado como `tool` [0082].
 - **Retenção e sanitização têm limites.** Conteúdo de fora pode sobreviver mais de 30 dias em texto de resposta,
   raciocínio, argumentos de chamada ou result de ferramenta de app; linhas antigas não são remascaradas retroativamente; os
   logs de deploy (`agent_run_logs`) não passam pelo sanitizador; o `Logger` mascara só no processo que o chama (API e
@@ -92,17 +100,10 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
 - **Limites de uso são por pessoa e best-effort na borda.** Até 10 execuções abertas e 10 transcrições pendentes por
   pessoa; tarefas agendadas têm limite de 20 ativas e 20 aguardando ativação, com intervalos mínimos de 15 minutos;
   scripts do agente têm teto de tempo e passos [0081, ADR 0060/0083]. Um ataque distribuído a partir de muitos
-  endereços contra o login é atenuado pelo balde por e-mail, não eliminado [0083].
+  endereços contra o login é atenuado pelo balde por e-mail, não eliminado [0083]. O guia de um serviço do Composio, gerado na
+  primeira visita à página dele, não conta nas 10 execuções: é um por serviço para todas as pessoas, e o catálogo o limita.
 - **Fora de escopo:** quem tem root no servidor, acesso de administrador ao cluster, a chave de cifra do backup, a
   `VAULT_PRIVATE_KEY` ou o 1Password do dono; o provedor de modelo ou de nuvem; o conteúdo do Gmail/Composio ou de um MCP
   externo; e os dados que o próprio dono cola numa conversa (o sanitizador recusa padrões conhecidos, mas não classifica
   tudo que é pessoal). O app Android e o desktop são clientes de confiança do usuário; um aparelho comprometido vê a
   sessão dele.
-
-## O que ainda depende do dono
-
-Os passos operacionais que não vivem no código estão listados ao fim da spec #534 e nos runbooks; entre os de segurança
-estão: `pod-max-pids` no k3s, arquivos de runtime (`/data`) em `1000 700`, IP público registrado no auth, extensão do
-Chrome reinstalada, `validate` exigido no ruleset, alertas CodeQL triados, CSP/HSTS conferidos por `curl -sI`, Cloudflare
-com Always Use HTTPS/TLS 1.2+/Full (strict) e scripts injetados desligados, e `BACKUP_OFFSITE_DIR`/`BACKUP_ALERT_WEBHOOK`
-preenchidos em `/opt/braid/backup.env`.
