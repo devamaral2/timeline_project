@@ -298,7 +298,7 @@ class ChatRouterTest {
         }
 
     @Test
-    fun `an accepted answer whose run failed stays answered, and retry is a normal message`() =
+    fun `an accepted answer whose run failed leaves the question open, and retry sends the same answer`() =
         runTest {
             serveQuestion("chat-request-router-failed", posts = listOf(accepted()))
             val chat = newViewModel()
@@ -306,13 +306,86 @@ class ChatRouterTest {
 
             chat.answer(box, "1")
             val failed = chat.until { it.pending == null && errors(it).isNotEmpty() }
-            assertFalse(failed.questions.getValue(box).waiting)
+            assertNull(failed.questions.getValue(box).reply)
+            assertTrue(failed.questions.getValue(box).tappable)
+            assertTrue(failed.asking)
 
             chat.retry(errors(failed).single().id)
             chat.until { it.pending == null && errors(it).isNotEmpty() && posts().size == 3 }
 
             assertEquals("Pesquisar voos e hotéis", posts()[2].string("text"))
+            assertEquals("run-t1", posts()[2].getValue("answerTo").jsonObject.string("runId"))
+            assertEquals("1", posts()[2].getValue("answerTo").jsonObject.string("optionId"))
+        }
+
+    @Test
+    fun `two failures in a row keep the question open and each retry sends the reference`() =
+        runTest {
+            serveQuestion("chat-request-router-failed", posts = listOf(accepted()))
+            val chat = newViewModel()
+            val box = chat.askedByRouter()
+            chat.answer(box, "1")
+            chat.until { it.pending == null && errors(it).isNotEmpty() }
+
+            chat.retry(errors(chat.state.value).single().id)
+            chat.until { it.pending == null && errors(it).isNotEmpty() && posts().size == 3 }
+            chat.retry(errors(chat.state.value).single().id)
+            val again = chat.until { it.pending == null && errors(it).isNotEmpty() && posts().size == 4 }
+
+            assertTrue(posts()[3].containsKey("answerTo"))
+            assertTrue(again.questions.getValue(box).tappable)
+        }
+
+    @Test
+    fun `a written answer whose run failed leaves the question open, and retry stays a normal message`() =
+        runTest {
+            serveQuestion("chat-request-router-failed", posts = listOf(accepted()))
+            val chat = newViewModel()
+            val box = chat.askedByRouter()
+
+            chat.send("Quero só o hotel")
+            val failed = chat.until { it.pending == null && errors(it).isNotEmpty() }
+            assertTrue(failed.questions.getValue(box).tappable)
+
+            chat.retry(errors(failed).single().id)
+            chat.until { it.pending == null && errors(it).isNotEmpty() && posts().size == 3 }
             assertFalse(posts()[2].containsKey("answerTo"))
+
+            assertTrue(chat.answer(box, "3"))
+            chat.until { it.pending == null && posts().size == 4 }
+            assertEquals("3", posts()[3].getValue("answerTo").jsonObject.string("optionId"))
+        }
+
+    @Test
+    fun `a cancelled turn leaves the question open`() =
+        runTest {
+            serveQuestion("chat-request-router-cancelled", posts = listOf(accepted()))
+            val chat = newViewModel()
+            val box = chat.askedByRouter()
+
+            chat.answer(box, "1")
+            val cancelled = chat.until { it.pending == null && errors(it).isNotEmpty() }
+
+            assertEquals(ChatFailureCode.Cancelled, errors(cancelled).single().failureCode)
+            assertTrue(cancelled.questions.getValue(box).tappable)
+        }
+
+    @Test
+    fun `a reopened conversation after a failure keeps the question open and the retry sends the reference`() =
+        runTest {
+            backend.route("POST", requestsPath, accepted())
+            backend.route("GET", conversationPath, fixture("chat-request-router-failed"))
+            val chat = newViewModel()
+
+            chat.openConversation(conversation)
+            val opened = chat.until { errors(it).isNotEmpty() }
+            assertTrue(opened.questions.getValue("t1-process").tappable)
+
+            chat.retry(errors(opened).single().id)
+            chat.until { it.pending == null && posts().size == 1 && errors(it).isNotEmpty() }
+
+            assertEquals("run-t1", posts()[0].getValue("answerTo").jsonObject.string("runId"))
+            assertEquals("1", posts()[0].getValue("answerTo").jsonObject.string("optionId"))
         }
 
     @Test

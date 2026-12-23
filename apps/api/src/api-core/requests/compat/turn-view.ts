@@ -1,7 +1,8 @@
 import type {
-  AgentTraceDto, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestScheduledTaskDto, RequestStatus, RequestStepDto,
+  AgentTraceDto, AnswerToInput, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestScheduledTaskDto, RequestStatus, RequestStepDto,
   TurnAgentDto, TurnCacheSummaryDto, TurnOptionDto, TurnResponderDto,
 } from "@repo/contracts";
+import { answerToSchema } from "@repo/contracts/schemas";
 import { promptInjectionRunText, ROUTER_SENSITIVE_DATA_TEXT, sensitiveDataSavedText } from "@repo/contracts";
 import { parseSensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
 import { entityKey, type CompatAgent, type CompatRun, type CompatUpdate, type EntityRef, type RequestAppData } from "./ports";
@@ -50,6 +51,8 @@ export interface TurnView {
   agent?: TurnAgentDto;
   /** As respostas prontas da pergunta do Roteador; a pergunta e a `message`. */
   options?: TurnOptionDto[];
+  /** A pergunta que o turno responde, quando ele nasceu de uma opcao tocada. */
+  answerTo?: AnswerToInput;
   cache?: TurnCacheSummaryDto;
   model?: ModelSelection;
   /** O titulo que a execucao publicou (`title`), para quem nao tem conversa. */
@@ -209,6 +212,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
   const finished = !isOpenRequestStatus(status) && run.finishedAt ? run.finishedAt : undefined;
   const model = modelOf(run);
   const context = (run.payload as { context?: { screen?: string; entityId?: string } } | null)?.context;
+  const answerTo = answerToSchema.safeParse((run.payload as { answerTo?: unknown } | null)?.answerTo).data;
   const trace = input.withTrace
     ? buildTrace({
       runId: run.id, route: shape.route, status, text, ...(context ? { context } : {}), createdAt: run.createdAt, finishedAt: finished,
@@ -229,6 +233,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
     ...(answeredBy ? { answeredBy } : {}),
     ...(agent ? { agent } : {}),
     ...(options ? { options } : {}),
+    ...(answerTo ? { answerTo } : {}),
     ...(cache ? { cache } : {}),
     ...(model ? { model } : {}),
     ...(folded.title ? { title: folded.title } : {}),

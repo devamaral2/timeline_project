@@ -49,12 +49,20 @@ function sent(messages: readonly AgentChatMessage[], id: string, pendingId: stri
 }
 
 /**
+ * O turno da mensagem terminou sem resposta (falhou ou foi cancelado). Sem rede não se sabe: ele pode estar rodando, e o
+ * reenvio da mesma mensagem o retoma.
+ */
+function unanswered(messages: readonly AgentChatMessage[], id: string): boolean {
+  return messages.some((message) => message.id === `${id}-error` && message.role === "error" && !message.reuseMessageId);
+}
+
+/**
  * O texto com que a pergunta da posição `index` foi respondida, por uma opção tocada ou escrevendo; `undefined` enquanto
- * ela espera. Um envio que a API não aceitou não responde.
+ * ela espera. Um envio que a API não aceitou, ou cujo turno terminou sem resposta, não responde.
  */
 export function replyText(messages: readonly AgentChatMessage[], index: number, pendingId: string | undefined): string | undefined {
   for (const message of messages.slice(index + 1)) {
-    if (message.role === "user" && sent(messages, message.id, pendingId)) return message.text;
+    if (message.role === "user" && sent(messages, message.id, pendingId) && !unanswered(messages, message.id)) return message.text;
   }
   return undefined;
 }

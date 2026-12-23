@@ -3,6 +3,7 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.domain.request.TraceKind
 import app.braid.mobile.domain.request.TraceStatus
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.domain.task.isSuccessAgentStatus
 
 /*
  * A pergunta do Roteador na conversa (spec #509), lida das linhas dela: com o que foi respondida, o que sai quando a resposta
@@ -26,8 +27,14 @@ private fun List<ChatMessage>.sent(
 ): Boolean = id == pendingId || any { it.id == "$id-process" }
 
 /**
- * O texto com que a pergunta da posição [index] foi respondida; nulo enquanto ela espera. Um envio que a API não aceitou não
- * responde.
+ * O turno da mensagem terminou sem resposta (falhou ou foi cancelado). Sem rede não se sabe: ele pode estar rodando, e o
+ * reenvio da mesma mensagem o retoma.
+ */
+private fun List<ChatMessage>.unanswered(id: String): Boolean = any { it is ChatMessage.Error && it.id == "$id-error" && !it.reuseMessageId }
+
+/**
+ * O texto com que a pergunta da posição [index] foi respondida; nulo enquanto ela espera. Um envio que a API não aceitou, ou
+ * cujo turno terminou sem resposta, não responde.
  */
 fun replyText(
     messages: List<ChatMessage>,
@@ -37,7 +44,7 @@ fun replyText(
     messages
         .drop(index + 1)
         .filterIsInstance<ChatMessage.User>()
-        .firstOrNull { messages.sent(it.id, pendingId) }
+        .firstOrNull { messages.sent(it.id, pendingId) && !messages.unanswered(it.id) }
         ?.text
 
 /** Tira as tentativas de responder a pergunta da execução [runId] que a API não aceitou, com o aviso delas. */
@@ -78,9 +85,11 @@ internal fun questionsOf(state: ChatUiState): Map<String, QuestionState> =
             val request = (message as? ChatMessage.Process)?.request ?: return@forEachIndexed
             if (request.options.isEmpty()) return@forEachIndexed
             val reply = replyText(state.messages, index, state.pending?.id)
+            // Relida a conversa, a pergunta que um turno sem resposta fechou chega como concluída e segue aceitando resposta.
+            val open = request.status == TaskStatus.Waiting || isSuccessAgentStatus(request.status)
             val waiting =
                 reply == null &&
-                    request.status == TaskStatus.Waiting &&
+                    open &&
                     request.id == state.taskId &&
                     !state.readOnly &&
                     state.agentMode == null

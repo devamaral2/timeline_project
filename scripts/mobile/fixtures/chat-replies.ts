@@ -58,7 +58,9 @@ const researched = turn({ id: "t2", text: "Pesquisar voos e hotéis", message: "
 const process = (id: string, request: unknown): AgentChatMessage => ({ id: `${id}-process`, role: "process", request }) as AgentChatMessage;
 const user = (id: string, text: string, runId?: string): AgentChatMessage =>
   ({ id, role: "user", text, ...(runId ? { answerTo: { runId, optionId: "1" } } : {}) });
-const error = (id: string): AgentChatMessage => ({ id: `${id}-error`, role: "error", text: "Não deu", retryText: "x", messageId: id, reuseMessageId: false });
+/** `reuseMessageId`: a falha de rede, em que o turno pode estar rodando; sem ele, o turno terminou sem resposta. */
+const error = (id: string, reuseMessageId = false): AgentChatMessage =>
+  ({ id: `${id}-error`, role: "error", text: "Não deu", retryText: "x", messageId: id, reuseMessageId });
 
 /** Uma pergunta (índice 1) seguida de cada jeito de responder, ou de não responder. */
 const THREADS: AgentChatMessage[][] = [
@@ -69,6 +71,17 @@ const THREADS: AgentChatMessage[][] = [
   [
     user("m1", "Veja"), process("m1", conversation(asked)), user("m2", "Pesquisar voos e hotéis", "run-t1"), error("m2"),
     user("m3", "Pôr as datas na agenda", "run-t1"), process("m3", null),
+  ],
+  // O turno aceito que falhou não responde; o da conexão perdida ainda pode estar rodando.
+  [user("m1", "Veja"), process("m1", conversation(asked)), user("m2", "Pesquisar voos e hotéis", "run-t1"), process("m2", null), error("m2")],
+  [user("m1", "Veja"), process("m1", conversation(asked)), user("m2", "Quero só o hotel"), process("m2", null), error("m2", true)],
+  [
+    user("m1", "Veja"), process("m1", conversation(asked)), user("m2", "Quero só o hotel"), process("m2", null), error("m2"),
+    user("m3", "Só o hotel, por favor"), process("m3", null), error("m3"),
+  ],
+  [
+    user("m1", "Veja"), process("m1", conversation(asked)), user("m2", "Quero só o hotel"), process("m2", null),
+    user("m3", "E o voo?"), process("m3", null), error("m3"),
   ],
 ];
 
@@ -114,7 +127,14 @@ export function chatRepliesFixtures(): Record<string, unknown> {
     "chat-request-router-choosing": conversation(turn({ id: "t1", text: "Veja a viagem para Recife", status: "running", finishedAt: undefined, trace: routingTrace("running") })),
     "chat-request-router-answered": conversation(answeredQuestion, researched),
     "chat-request-router-answered-elsewhere": conversation(answeredQuestion, answer),
-    "chat-request-router-failed": conversation(answeredQuestion, turn({ id: "t2", text: "Pesquisar voos e hotéis", status: "failed", errorCode: "internal" })),
+    "chat-request-router-failed": conversation(
+      answeredQuestion,
+      turn({ id: "t2", text: "Pesquisar voos e hotéis", status: "failed", errorCode: "internal", answerTo: { runId: "run-t1", optionId: "1" } }),
+    ),
+    "chat-request-router-cancelled": conversation(
+      answeredQuestion,
+      turn({ id: "t2", text: "Pesquisar voos e hotéis", status: "cancelled", errorCode: "cancelled", answerTo: { runId: "run-t1", optionId: "1" } }),
+    ),
     "chat-request-router-conversation": conversation(answeredQuestion, answer, secondQuestion),
     // Uma opção com cara de comando ou de link continua sendo a resposta.
     "chat-request-router-command-options": conversation(turn({

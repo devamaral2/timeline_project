@@ -927,6 +927,7 @@ const requestTurnSchema = z.object({
   answeredBy: z.object({ provider: modelProviderSchema, model: z.string().optional(), effort: modelEffortSchema.optional() }).strict().optional(),
   agent: turnAgentSchema.optional(),
   options: z.array(turnOptionSchema).optional(),
+  answerTo: answerToSchema.optional(),
   cache: turnCacheSummarySchema.optional(),
 }).strict();
 

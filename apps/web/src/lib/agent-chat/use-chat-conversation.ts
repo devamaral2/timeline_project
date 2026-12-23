@@ -138,7 +138,9 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
         const success = turnAnswered(turn);
         const code = running || success ? undefined : endCode(turn.status) ?? turn.errorCode ?? "internal";
         const failed = code !== undefined && code !== "cancelled" && code !== "interrupted";
-        opened.push({ id: turn.id, role: "user", text: turn.text, ...(failed ? { failed: true } : {}) });
+        opened.push({
+          id: turn.id, role: "user", text: turn.text, ...(turn.answerTo ? { answerTo: turn.answerTo } : {}), ...(failed ? { failed: true } : {}),
+        });
         if (!agent) opened.push({ id: `${turn.id}-process`, role: "process", request: as });
         if (success && agent) {
           // O chat local so tem o que o desktop relatou: segue sem rodape.

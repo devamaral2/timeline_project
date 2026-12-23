@@ -213,6 +213,9 @@ describe("a pergunta do Roteador", () => {
 
     expect([sent.status, again.status]).toEqual([202, 202]);
     expect(sent.body).toEqual({ requestId: sessionId });
+    // O turno lido diz a que pergunta respondeu: a conversa reaberta a manda de novo em "Tentar de novo".
+    expect((await read(sessionId)).turns?.at(-1)?.answerTo).toEqual({ runId, optionId: "2" });
+    expect(requestSchema.safeParse(await read(sessionId)).success).toBe(true);
     const runs = await turns();
     expect(runs).toHaveLength(2);
     expect(runs.map((run) => run.payload)).toContainEqual(

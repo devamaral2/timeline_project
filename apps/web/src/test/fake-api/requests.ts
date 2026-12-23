@@ -395,7 +395,12 @@ function startText(options: ModelOptionsDto | undefined) {
     const asked = turns.find((turn) => turn.runId === body.answerTo?.runId);
     const option = asked?.options?.find((candidate) => candidate.id === body.answerTo?.optionId);
     if (!conversation || !option) return { status: 404 };
-    if (asked !== turns.at(-1) || conversation.status !== "waiting") return { status: 409 };
+    // Como a API: a pergunta espera resposta, ou todo turno depois dela terminou sem uma.
+    const later = turns.slice(turns.indexOf(asked as RequestTurnDto) + 1);
+    const open = later.length === 0
+      ? conversation.status === "waiting"
+      : later.every((turn) => ["failed", "cancelled", "interrupted"].includes(turn.status));
+    if (!open) return { status: 409 };
     // Como a API: a mensagem do chat é um turno da conversa, uma tarefa `chat`.
     return openTurn(store, { ...body, text: option.text, route: "steps" });
   };

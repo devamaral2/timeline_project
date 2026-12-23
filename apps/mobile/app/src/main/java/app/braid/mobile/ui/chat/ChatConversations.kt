@@ -191,7 +191,7 @@ internal class ChatConversations(
             val success = isTurnAnswered(turn.status, turn.message)
             val code = if (open || success) null else ChatFailureCode.fromCode(endCode(turn.status) ?: turn.errorCode)
             val stopped = code == ChatFailureCode.Cancelled || code == ChatFailureCode.Interrupted
-            opened += ChatMessage.User(turn.id, turn.text, failed = code != null && !stopped)
+            opened += ChatMessage.User(turn.id, turn.text, failed = code != null && !stopped, answerTo = turn.answerTo)
             if (agent == null) opened += ChatMessage.Process("${turn.id}-process", view.asTurn(turn))
             if (success &&
                 agent != null
