@@ -138,7 +138,7 @@ describe("a capability `app`", () => {
     const app = await createAppCapability({ url, runId: "run-1", fetch: fetchWithRunCredential(credential) });
     tools = "refused";
 
-    const failure = await app.tools.find((tool) => tool.name === "create_task")?.execute("call-1", { name: "x" }, undefined).catch((error: unknown) => error);
+    const failure = await app.tools?.find((tool) => tool.name === "create_task")?.execute("call-1", { name: "x" }, undefined).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(Error);
     expect(failure).not.toBeInstanceOf(RunFailedError);
