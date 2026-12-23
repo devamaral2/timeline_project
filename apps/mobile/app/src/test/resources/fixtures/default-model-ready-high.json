@@ -2,7 +2,7 @@
   "default": {
     "provider": "openai",
     "model": "gpt-6.2-sol",
-    "effort": "high"
+    "effort": "max"
   },
   "status": "ready"
 }

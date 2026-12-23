@@ -6,7 +6,7 @@
 import "../css-stub";
 import type { FreeUsageDto, ModelOptionsDto } from "../../../packages/contracts/src/agent/model.dto";
 import { freeUsageSchema } from "../../../packages/contracts/src/schemas";
-import { chatOffText, FREE_USAGE_TEXTS, freeRowNote, freeUsageView } from "../../../apps/web/src/lib/providers/free-usage";
+import { chatOffText, FREE_USAGE_TEXTS, freeRowNote } from "../../../apps/web/src/lib/providers/free-usage";
 import { optionsOf } from "./model-companies";
 
 const FREE_MODEL = "~deepseek/deepseek-flash-latest";
@@ -72,11 +72,8 @@ export function freeUsageFixtures() {
     "free-options-admin": OPTIONS_ADMIN,
     "free-usage-texts": {
       plain: plainTexts,
-      used: cases(FREE_USAGE_TEXTS.used, [[3, 10, 7], [9, 10, 1], [0, 10, 10]]),
-      spent: cases(FREE_USAGE_TEXTS.spent, [[10]]),
       rowRemaining: cases(FREE_USAGE_TEXTS.rowRemaining, [[1], [7], [10]]),
       chatOffSpent: cases(FREE_USAGE_TEXTS.chatOffSpent, [[10]]),
-      view: USAGES.map(([name, usage]) => ({ name, usage, result: freeUsageView(usage) })),
       // O texto ao lado do modelo na folha do seletor: só o modelo grátis, e só enquanto o servidor diz que há uso grátis.
       rowNote: [
         ["free-only", OPTIONS_FREE_ONLY, "free", FREE_MODEL],

@@ -188,7 +188,7 @@ class RunAlreadyOpenException(
 
 /**
  * "Executar agora" recusado pelo uso grátis (403 `free_limit_reached` ou `admin_only_model`, spec #436): [text] é o que o
- * servidor escreveu para a pessoa (com o total), e a tela leva a Provedores.
+ * servidor escreveu para a pessoa (com o total), e a tela leva a "Modelos e agentes".
  */
 class RunFreeRefusedException(
     val text: String,

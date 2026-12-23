@@ -72,7 +72,7 @@ sealed interface ScheduledTaskUiState {
         /** O "Executar agora" está em voo. */
         val starting: Boolean = false,
         val runError: String? = null,
-        /** O erro é o fim do uso grátis (spec #436): o texto do servidor diz o total, e a tela leva a Provedores. */
+        /** O erro é o fim do uso grátis (spec #436): o texto do servidor diz o total, e a tela leva a "Modelos e agentes". */
         val freeRefused: Boolean = false,
         val refreshing: Boolean = false,
         val pullNotice: String? = null,

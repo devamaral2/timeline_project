@@ -1,0 +1,8 @@
+{
+  "default": {
+    "provider": "opencode-go",
+    "model": "glm-6",
+    "effort": "medium"
+  },
+  "status": "ready"
+}

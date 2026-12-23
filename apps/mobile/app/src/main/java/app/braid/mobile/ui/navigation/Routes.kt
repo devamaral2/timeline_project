@@ -133,9 +133,9 @@ data class VaultRoute(
     val fromConnections: Boolean = false,
 )
 
-/** A tela "Provedores" (modelos de IA, chaves e modelo padrão), aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
+/** A página "Modelos e agentes", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
 @Serializable
-data class ProvidersRoute(
+data class ModelsRoute(
     /** Aberta pelo atalho do chat (erro do modelo, sem provedor): o voltar reabre o chat. */
     val fromChat: Boolean = false,
     /** Aberta pelo atalho de uma tela que não é o chat (execução que falhou, "Executar agora", pedido de transcrição): o voltar volta a ela. */

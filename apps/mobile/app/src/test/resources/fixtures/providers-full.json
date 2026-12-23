@@ -141,6 +141,124 @@
           "id": "deepseek/v5-flash",
           "name": "DeepSeek V5 Flash",
           "efforts": []
+        },
+        {
+          "id": "qwen/qwen-5",
+          "name": "Qwen 5",
+          "efforts": [
+            "none",
+            "high"
+          ]
+        }
+      ],
+      "connected": true,
+      "current": {
+        "lastFour": "or01",
+        "status": "valid",
+        "checkFailed": false,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": "2026-12-21T12:00:03.000Z"
+      },
+      "candidate": null
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "defaultModel": "deepseek-v5",
+      "models": [
+        {
+          "id": "deepseek-v5",
+          "name": "DeepSeek V5",
+          "efforts": []
+        }
+      ],
+      "connected": false,
+      "current": null,
+      "candidate": null
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "defaultModel": "gemini-4",
+      "models": [
+        {
+          "id": "gemini-4",
+          "name": "Gemini 4",
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ]
+        }
+      ],
+      "connected": false,
+      "current": null,
+      "candidate": null
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode Zen",
+      "defaultModel": "kimi-k3",
+      "models": [
+        {
+          "id": "kimi-k3",
+          "name": "Kimi K3",
+          "efforts": []
+        }
+      ],
+      "connected": false,
+      "current": null,
+      "candidate": null
+    },
+    {
+      "id": "opencode-go",
+      "name": "OpenCode Go",
+      "defaultModel": "glm-6",
+      "models": [
+        {
+          "id": "glm-6",
+          "name": "GLM 6",
+          "efforts": []
+        }
+      ],
+      "connected": true,
+      "current": {
+        "lastFour": "go09",
+        "status": "valid",
+        "checkFailed": false,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": "2026-12-21T12:00:03.000Z"
+      },
+      "candidate": null
+    },
+    {
+      "id": "together",
+      "name": "Together",
+      "defaultModel": "llama-5",
+      "models": [
+        {
+          "id": "llama-5",
+          "name": "Llama 5",
+          "efforts": []
+        }
+      ],
+      "connected": false,
+      "current": null,
+      "candidate": null
+    },
+    {
+      "id": "xai",
+      "name": "xAI",
+      "defaultModel": "grok-5",
+      "models": [
+        {
+          "id": "grok-5",
+          "name": "Grok 5",
+          "efforts": [
+            "low",
+            "high"
+          ]
         }
       ],
       "connected": false,

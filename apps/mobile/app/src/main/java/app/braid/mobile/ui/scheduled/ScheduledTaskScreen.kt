@@ -74,8 +74,8 @@ fun ScheduledTaskPage(
     /** Tocar numa execução abre a tela dela (`AgentRunRoute`). */
     onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
-    /** O atalho de "Executar agora" recusado pelo uso grátis: a tela de Provedores. */
-    onOpenProviders: () -> Unit,
+    /** O atalho de "Executar agora" recusado pelo uso grátis: a página "Modelos e agentes". */
+    onOpenModels: () -> Unit,
     /** "Editar" do menu: o formulário da tarefa agendada. */
     onEdit: (String) -> Unit,
     /** Excluída: para a lista de tarefas agendadas, porque voltar poderia cair numa execução que foi junto. */
@@ -98,7 +98,7 @@ fun ScheduledTaskPage(
         onRunNow = viewModel::runNow,
         onOpenRun = onOpenRun,
         onOpenProject = onOpenProject,
-        onOpenProviders = onOpenProviders,
+        onOpenModels = onOpenModels,
         actions =
             ScheduledTaskActions(
                 editSchedule = viewModel::editSchedule,
@@ -143,7 +143,7 @@ fun ScheduledTaskScreen(
     onRunNow: () -> Unit,
     onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
-    onOpenProviders: () -> Unit,
+    onOpenModels: () -> Unit,
     actions: ScheduledTaskActions,
 ) {
     val content = state as? ScheduledTaskUiState.Content
@@ -180,7 +180,7 @@ fun ScheduledTaskScreen(
                         Message("Não foi possível carregar a tarefa agendada. Tente novamente.", alert = true)
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
-                    is ScheduledTaskUiState.Content -> Body(state, onRunNow, onOpenRun, onOpenProject, onOpenProviders, actions)
+                    is ScheduledTaskUiState.Content -> Body(state, onRunNow, onOpenRun, onOpenProject, onOpenModels, actions)
                 }
             }
         }
@@ -204,14 +204,14 @@ private fun Body(
     onRunNow: () -> Unit,
     onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
-    onOpenProviders: () -> Unit,
+    onOpenModels: () -> Unit,
     actions: ScheduledTaskActions,
 ) {
     Header(content)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RunNowButton(busy = content.busy, onClick = onRunNow)
         content.runError?.let { NoticeLine(it) }
-        if (content.freeRefused) ModelSettingsLink(onOpenProviders)
+        if (content.freeRefused) ModelSettingsLink(onOpenModels)
     }
     content.pullNotice?.let { NoticeLine(it) }
     content.outdatedNotice?.let { NoticeLine(it) }

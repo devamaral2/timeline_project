@@ -1,0 +1,8 @@
+{
+  "default": {
+    "provider": "openrouter",
+    "model": "qwen/qwen-5",
+    "effort": "medium"
+  },
+  "status": "ready"
+}
