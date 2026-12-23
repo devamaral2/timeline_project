@@ -116,11 +116,23 @@ describe("as chaves de assinatura guardadas antes de serem amarradas ao identifi
     expect(await stored()).toEqual(before);
   });
 
+  it("a chave ativa no formato antigo nao e aceita quando alguma linha ja esta no formato atual", async () => {
+    await leftByThePreviousRelease();
+    await boot();
+    const [active] = await stored();
+    const pem = decryptSecret(active?.encrypted_private_key as string, env.keyEncryptionKey, active?.kid as string);
+    await rows.query("UPDATE signing_keys SET encrypted_private_key = $2 WHERE kid = $1", [active?.kid, unbound(pem, env.keyEncryptionKey)]);
+
+    await expect(boot()).rejects.toThrow(/voltou ao formato antigo/);
+  });
+
   it("uma chave em aposentadoria que nao abre fica como esta: so a publica dela e usada", async () => {
     await leftByThePreviousRelease();
     const unreadable = unbound("de outra KEK", randomBytes(32));
     await rows.query("UPDATE signing_keys SET encrypted_private_key = $1 WHERE kid = 'antiga'", [unreadable]);
 
+    await boot();
+    // A linha que ficou no formato antigo nao pode impedir a subida seguinte.
     await boot();
 
     expect((await stored())[1]?.encrypted_private_key).toBe(unreadable);

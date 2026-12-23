@@ -18,8 +18,16 @@ export async function bindStoredSigningKeys(database: AuthDatabase, kek: Buffer)
     const { rows } = await tx.query<{ kid: string; status: string; encrypted_private_key: string }>(
       "SELECT kid, status, encrypted_private_key FROM signing_keys WHERE encrypted_private_key IS NOT NULL",
     );
+    // O formato antigo so e aceito enquanto o banco inteiro ainda e antigo. Depois disso, uma ativa nesse formato foi posta
+    // ali por fora, e a subida e recusada; uma em aposentadoria e a que nao abriu na primeira vez, e segue como estava.
+    if (rows.some((row) => isBoundSecret(row.encrypted_private_key))) {
+      const outside = rows.find((row) => row.status === "active" && !isBoundSecret(row.encrypted_private_key));
+      if (outside) {
+        throw new Error(`A chave de assinatura ativa (${outside.kid}) voltou ao formato antigo num banco ja recifrado: a subida foi recusada.`);
+      }
+      return;
+    }
     for (const row of rows) {
-      if (isBoundSecret(row.encrypted_private_key)) continue;
       let privateKeyPem: string;
       try {
         privateKeyPem = openUnbound(row.encrypted_private_key, kek);
