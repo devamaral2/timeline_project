@@ -9,6 +9,7 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.support.Fixtures
+import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
@@ -205,5 +206,32 @@ class PersonAgentsStoreTest {
             store.forget()
 
             assertEquals(PersonAgentsState(), store.state.value)
+        }
+
+    @Test
+    fun `a new agent shows at once before who works behind, and a read already going does not erase it`() =
+        runTest {
+            backend.route("POST", agentsPath, fixture("person-agent-saved", 201))
+            loaded()
+            val gate = RequestGate().apply { close() }
+            backend.route("GET", agentsPath) {
+                gate.pass()
+                fixture("model-picker-agents")
+            }
+            store.load()
+            awaitRequests("GET", agentsPath, count = 2)
+
+            val created = store.create(createInput(NEW_DRAFT.copy(name = "Finanças", whenToUse = "Contas")))
+            gate.open()
+
+            assertEquals("ag-financas", created.id)
+            // A leitura velha é descartada e outra é feita; o agente novo nunca some.
+            awaitRequests("GET", agentsPath, count = 3)
+            assertEquals(
+                listOf("agent-programmer", "agent-nutri", "ag-financas", "agent-checker", "agent-helper"),
+                store.state.value.data!!
+                    .agents
+                    .map { it.id },
+            )
         }
 }

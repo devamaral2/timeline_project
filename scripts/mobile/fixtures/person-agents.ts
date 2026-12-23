@@ -61,6 +61,11 @@ const SAVED = personAgentSchema.parse(
   agent("ag-financas", "receiver", null, "Finanças", "wallet", "Contas, gastos e orçamento do mês", "", "organizador"),
 );
 
+/** O Revisor depois de salvo com outro nome, ícone e acesso. */
+const EDITED = personAgentSchema.parse(
+  agent("ag-reviewer", "receiver", "reviewer", "Crítico", "scale", "Conferir um trabalho pronto", "", "researcher"),
+);
+
 const NAMES = [
   "", "   ", "Nutrição", "  nutricao  ", "NUTRIÇÃO", "Nutric\u0327a\u0303o", "Meu\u00a0\u00a0agente", "\ufeffPlanos\ufeff",
   "a\u200bb", "a\u00adb", "x\t\ny\u000bz", "a\u0007b", "a\u0085b", "a\u2028b\u3000c", "İstanbul", "Straße", "ΟΔΟΣ", "😀 Emoji",
@@ -132,6 +137,7 @@ export function personAgentFixtures(): Record<string, unknown> {
     "person-agents": PERSON,
     "person-agents-removed": WITHOUT,
     "person-agent-saved": SAVED,
+    "person-agent-edited": EDITED,
     "person-agent-refusals": {
       taken: { error: PERSON_AGENT_ERROR_MESSAGES.agent_name_taken, code: "agent_name_taken" },
       modelKey: { error: "Falta a chave.", code: "model_key_missing" },

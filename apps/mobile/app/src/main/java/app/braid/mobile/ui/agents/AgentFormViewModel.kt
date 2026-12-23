@@ -1,0 +1,376 @@
+package app.braid.mobile.ui.agents
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.requests.ModelSelectionDto
+import app.braid.mobile.data.requests.toDomain
+import app.braid.mobile.data.requests.toDto
+import app.braid.mobile.domain.agents.AgentAccess
+import app.braid.mobile.domain.agents.AgentDraft
+import app.braid.mobile.domain.agents.AgentField
+import app.braid.mobile.domain.agents.AgentTemplate
+import app.braid.mobile.domain.agents.AgentTexts
+import app.braid.mobile.domain.agents.NEW_DRAFT
+import app.braid.mobile.domain.agents.PersonAgent
+import app.braid.mobile.domain.agents.PersonAgentKind
+import app.braid.mobile.domain.agents.PersonAgents
+import app.braid.mobile.domain.agents.PersonAgentsException
+import app.braid.mobile.domain.agents.PersonAgentsStore
+import app.braid.mobile.domain.agents.agentDraft
+import app.braid.mobile.domain.agents.createInput
+import app.braid.mobile.domain.agents.draftErrors
+import app.braid.mobile.domain.agents.limitName
+import app.braid.mobile.domain.agents.modelSummary
+import app.braid.mobile.domain.agents.pickerKind
+import app.braid.mobile.domain.agents.refusalOf
+import app.braid.mobile.domain.agents.updateInput
+import app.braid.mobile.domain.agents.withTemplate
+import app.braid.mobile.domain.chat.ModelPicker
+import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.chat.PickerMemory
+import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.session.SessionRepository
+import app.braid.mobile.domain.session.SessionState
+import app.braid.mobile.ui.picker.EmbeddedPick
+import app.braid.mobile.ui.picker.embeddedPick
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import javax.inject.Inject
+
+enum class AgentBusy { Saving, Removing }
+
+/** A ficha aberta: um rascunho, que só chega ao agente quando é salvo. */
+data class AgentForm(
+    /** O agente em edição; `null` cria um. */
+    val agentId: String?,
+    /** O nome guardado de quem está em edição, o do título de remover. */
+    val savedName: String,
+    /** A ficha aberta de dentro do seletor não tem o bloco "Modelo": o seletor já é a escolha. */
+    val withModel: Boolean,
+    val draft: AgentDraft,
+    val errors: Map<AgentField, String> = emptyMap(),
+    /** Conta os salvamentos recusados: a cada um o foco vai ao primeiro campo com erro. */
+    val refusals: Int = 0,
+    val iconsOpen: Boolean = false,
+    /** Conta as trocas de ícone, que o redesenham. */
+    val drawn: Int = 0,
+    val confirming: Boolean = false,
+    val busy: AgentBusy? = null,
+    val removeFailed: Boolean = false,
+    /** O seletor de modelo aberto por cima da ficha. */
+    val picking: EmbeddedPick? = null,
+)
+
+sealed interface AgentFormResult {
+    data class Saved(
+        val agent: PersonAgent,
+        val created: Boolean,
+    ) : AgentFormResult
+
+    data class Removed(
+        val agent: PersonAgent,
+    ) : AgentFormResult
+}
+
+data class AgentFormUiState(
+    val form: AgentForm? = null,
+    val data: PersonAgents? = null,
+    /** As opções do seletor, os favoritos e o que a conversa usa. */
+    val picker: ModelPicker? = null,
+    /** O que a ficha acabou de fazer, até quem a abriu consumir. */
+    val result: AgentFormResult? = null,
+) {
+    /** Os prontos removidos e os exemplos, só num agente novo. */
+    val templates: List<AgentTemplate>
+        get() = if (form == null || form.agentId != null || data == null) emptyList() else data.removed + data.examples
+
+    /** O modelo do rascunho como o bloco "Modelo" o diz. */
+    val model
+        get() = modelSummary((form?.draft?.kind ?: PersonAgentKind.Receiver).pickerKind, form?.draft?.model, picker?.options?.companies.orEmpty())
+}
+
+/** O que fica guardado no sistema: o rascunho sobrevive à tela girada e ao app morto em segundo plano. */
+@Serializable
+private data class SavedForm(
+    val userId: String?,
+    val agentId: String?,
+    val savedName: String,
+    val withModel: Boolean,
+    val kind: PersonAgentKind,
+    val origin: String?,
+    val name: String,
+    val icon: String,
+    val whenToUse: String,
+    val how: String,
+    val access: AgentAccess,
+    val model: ModelSelectionDto?,
+    val modelChanged: Boolean,
+)
+
+private const val SAVED_KEY = "agent-form"
+
+/**
+ * A ficha de um agente (spec #509), a mesma na tela Agentes e por cima do seletor: cria, edita e remove. O que a pessoa
+ * digita fica no [SavedStateHandle]; o que ela pede no seletor aberto pela ficha só vale ao salvar.
+ */
+@HiltViewModel
+class AgentFormViewModel
+    @Inject
+    constructor(
+        private val savedState: SavedStateHandle,
+        private val store: PersonAgentsStore,
+        private val models: ModelSelector,
+        private val session: SessionRepository,
+    ) : ViewModel() {
+        private val mutableState = MutableStateFlow(AgentFormUiState())
+        val state: StateFlow<AgentFormUiState> = mutableState.asStateFlow()
+
+        /** O que a pessoa pediu no seletor nesta abertura (nível, conexão, chaves). */
+        private var memory = PickerMemory()
+
+        /** De quem é o rascunho: outra conta não o encontra. */
+        private var owner: String? = null
+        private var pickerJob: Job? = null
+
+        init {
+            restore()
+            viewModelScope.launch { store.state.collect { agents -> mutableState.update { it.copy(data = agents.data) } } }
+            viewModelScope.launch { models.state.collect { model -> mutableState.update { it.copy(picker = model.picker) } } }
+            viewModelScope.launch {
+                session.state.collect { current ->
+                    val other =
+                        when (current) {
+                            is SessionState.SignedIn -> owner != null && current.user.userId != owner
+                            SessionState.SignedOut -> true
+                            SessionState.Unknown -> false
+                        }
+                    if (other) close()
+                }
+            }
+        }
+
+        fun openNew(withModel: Boolean) = open(AgentForm(agentId = null, savedName = "", withModel, NEW_DRAFT))
+
+        fun openEdit(
+            agent: PersonAgent,
+            withModel: Boolean,
+        ) = open(
+            AgentForm(agentId = agent.id, savedName = agent.name, withModel, agentDraft(agent)),
+            store.state.value.memory[agent.id] ?: PickerMemory(),
+        )
+
+        /** Fecha e descarta o rascunho, sem confirmar. */
+        fun close() {
+            pickerJob?.cancel()
+            savedState.remove<String>(SAVED_KEY)
+            mutableState.update { it.copy(form = null) }
+        }
+
+        /** O voltar do sistema fecha só a camada de cima: a confirmação, a grade de ícones, a ficha. */
+        fun back() {
+            val form = current() ?: return
+            when {
+                form.busy != null -> Unit
+                form.confirming -> set(form.copy(confirming = false))
+                form.iconsOpen -> set(form.copy(iconsOpen = false))
+                else -> close()
+            }
+        }
+
+        fun consumeResult() = mutableState.update { it.copy(result = null) }
+
+        fun setName(value: String) = edit(AgentField.Name) { it.copy(name = limitName(value)) }
+
+        fun setWhen(value: String) = edit(AgentField.When) { it.copy(whenToUse = value) }
+
+        fun setHow(value: String) = edit(AgentField.How) { it.copy(how = value) }
+
+        fun setAccess(access: AgentAccess) = edit { it.copy(access = access) }
+
+        fun toggleIcons() = change { it.copy(iconsOpen = !it.iconsOpen) }
+
+        fun setIcon(icon: String) = change { it.copy(draft = it.draft.copy(icon = icon), iconsOpen = false, drawn = it.drawn + 1) }
+
+        /** Um exemplo ou um pronto removido preenche a ficha e limpa os erros. */
+        fun applyTemplate(template: AgentTemplate) =
+            change {
+                val providers = mutableState.value.data?.privateProviders.orEmpty()
+                it.copy(draft = withTemplate(it.draft, template, providers), errors = emptyMap(), drawn = it.drawn + 1)
+            }
+
+        /** Abre o seletor por cima da ficha; sem opções (nenhum provedor, ou a leitura falhou), diz por quê ao lado do modelo. */
+        fun openPicker() {
+            val form = current() ?: return
+            if (form.busy != null || pickerJob?.isActive == true) return
+            set(form.copy(errors = form.errors - AgentField.Model))
+            pickerJob =
+                viewModelScope.launch {
+                    if (models.state.value.picker == null) models.load()
+                    val companies = models.state.value.picker?.options?.companies
+                    change {
+                        if (companies == null) {
+                            it.copy(errors = it.errors + (AgentField.Model to AgentTexts.MODELS_UNAVAILABLE))
+                        } else {
+                            it.copy(picking = embeddedPick(it.draft.model, companies, memory))
+                        }
+                    }
+                }
+        }
+
+        fun pickChanged(
+            asked: ModelSelection?,
+            memory: PickerMemory,
+        ) = change { it.copy(picking = it.picking?.choose(asked, memory)) }
+
+        fun closePicker() {
+            val form = current() ?: return
+            val pick = form.picking ?: return
+            if (!pick.changed) return set(form.copy(picking = null))
+            memory = pick.kept()
+            val companies = models.state.value.picker?.options?.companies.orEmpty()
+            set(
+                form.copy(
+                    picking = null,
+                    draft = form.draft.copy(model = pick.model(companies), modelChanged = true),
+                    errors = form.errors - AgentField.Model,
+                ),
+            )
+        }
+
+        fun submit() {
+            val form = current() ?: return
+            if (form.busy != null) return
+            val agents = mutableState.value.data?.agents.orEmpty()
+            val problems = draftErrors(form.draft, form.agentId, agents)
+            if (problems.isNotEmpty()) return set(form.copy(errors = problems, refusals = form.refusals + 1))
+            set(form.copy(errors = emptyMap(), busy = AgentBusy.Saving))
+            viewModelScope.launch {
+                try {
+                    val id = form.agentId
+                    val saved =
+                        if (id == null) store.create(createInput(form.draft)) else store.save(id, updateInput(form.draft))
+                    store.remember(saved.id, memory)
+                    close()
+                    mutableState.update { it.copy(result = AgentFormResult.Saved(saved, created = id == null)) }
+                } catch (failure: PersonAgentsException) {
+                    change {
+                        val refusal = refusalOf(failure.code)
+                        val errors =
+                            if (refusal != null) {
+                                mapOf(refusal.field to refusal.text)
+                            } else {
+                                mapOf(AgentField.Form to (failure.userText ?: AgentTexts.SAVE_FAILED))
+                            }
+                        it.copy(busy = null, errors = errors, refusals = it.refusals + 1)
+                    }
+                }
+            }
+        }
+
+        fun askRemove() = change { if (it.agentId == null) it else it.copy(confirming = true, removeFailed = false) }
+
+        fun cancelRemove() = change { if (it.busy != null) it else it.copy(confirming = false) }
+
+        fun remove() {
+            val form = current() ?: return
+            if (form.busy != null) return
+            val agent = mutableState.value.data?.agents?.firstOrNull { it.id == form.agentId } ?: return
+            set(form.copy(busy = AgentBusy.Removing, removeFailed = false))
+            viewModelScope.launch {
+                try {
+                    store.remove(agent.id)
+                    close()
+                    mutableState.update { it.copy(result = AgentFormResult.Removed(agent)) }
+                } catch (_: PersonAgentsException) {
+                    change { it.copy(busy = null, removeFailed = true) }
+                }
+            }
+        }
+
+        private fun current() = mutableState.value.form
+
+        private fun open(
+            form: AgentForm,
+            remembered: PickerMemory = PickerMemory(),
+        ) {
+            pickerJob?.cancel()
+            memory = remembered
+            owner = (session.state.value as? SessionState.SignedIn)?.user?.userId
+            set(form)
+            mutableState.update { it.copy(result = null) }
+            prepare(form)
+        }
+
+        /** O que a ficha precisa ler: a lista (exemplos e nomes em uso) e, com o bloco "Modelo", as opções. */
+        private fun prepare(form: AgentForm) {
+            if (store.state.value.data == null) store.load()
+            if (form.withModel) viewModelScope.launch { models.load() }
+        }
+
+        private fun change(transform: (AgentForm) -> AgentForm) {
+            val form = current() ?: return
+            set(transform(form))
+        }
+
+        /** Uma troca num campo do rascunho; o erro do campo some. */
+        private fun edit(
+            field: AgentField? = null,
+            transform: (AgentDraft) -> AgentDraft,
+        ) = change { it.copy(draft = transform(it.draft), errors = if (field == null) it.errors else it.errors - field) }
+
+        private fun set(form: AgentForm) {
+            mutableState.update { it.copy(form = form) }
+            val draft = form.draft
+            val saved =
+                SavedForm(
+                    userId = owner,
+                    agentId = form.agentId,
+                    savedName = form.savedName,
+                    withModel = form.withModel,
+                    kind = draft.kind,
+                    origin = draft.origin,
+                    name = draft.name,
+                    icon = draft.icon,
+                    whenToUse = draft.whenToUse,
+                    how = draft.how,
+                    access = draft.access,
+                    model = draft.model?.toDto(),
+                    modelChanged = draft.modelChanged,
+                )
+            savedState[SAVED_KEY] = BraidJson.encodeToString(SavedForm.serializer(), saved)
+        }
+
+        private fun restore() {
+            val text = savedState.get<String>(SAVED_KEY) ?: return
+            val saved = runCatching { BraidJson.decodeFromString(SavedForm.serializer(), text) }.getOrNull() ?: return
+            val userId = (session.state.value as? SessionState.SignedIn)?.user?.userId
+            if (userId != null && saved.userId != userId) {
+                savedState.remove<String>(SAVED_KEY)
+                return
+            }
+            owner = saved.userId
+            val draft =
+                AgentDraft(
+                    kind = saved.kind,
+                    origin = saved.origin,
+                    name = saved.name,
+                    icon = saved.icon,
+                    whenToUse = saved.whenToUse,
+                    how = saved.how,
+                    access = saved.access,
+                    model = saved.model?.toDomain(),
+                    modelChanged = saved.modelChanged,
+                )
+            val form = AgentForm(saved.agentId, saved.savedName, saved.withModel, draft)
+            mutableState.value = AgentFormUiState(form = form)
+            prepare(form)
+        }
+    }
