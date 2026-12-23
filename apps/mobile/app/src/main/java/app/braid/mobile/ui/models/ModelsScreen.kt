@@ -70,11 +70,14 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
+import app.braid.mobile.domain.chat.PickerTarget
+import app.braid.mobile.domain.chat.PickerTargetKind
 import app.braid.mobile.domain.providers.CurrentModel
 import app.braid.mobile.domain.providers.ModelsTexts
 import app.braid.mobile.domain.providers.Service
 import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.ui.picker.AgentIcon
+import app.braid.mobile.ui.picker.EmbeddedModelPicker
 import app.braid.mobile.ui.picker.rememberPickerReducedMotion
 import app.braid.mobile.ui.taskdetail.DetailTopBar
 
@@ -89,8 +92,7 @@ private val SearchCorner = RoundedCornerShape(24.dp)
 @Composable
 fun ModelsScreen(
     onBack: () -> Unit,
-    /** Abre "Agentes"; sem essa tela, a linha não aparece. */
-    onOpenAgents: (() -> Unit)?,
+    onOpenAgents: () -> Unit,
     viewModel: ModelsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -191,7 +193,24 @@ fun ModelsScreen(
     state.removal?.let { removal ->
         RemoveKeyDialog(removal, reduced, onConfirm = viewModel::remove, onCancel = viewModel::cancelRemove)
     }
-    DefaultPicker(state, viewModel)
+    // O seletor de "Trocar": o modelo padrão da pessoa, gravado só quando a folha fecha com uma escolha.
+    val pick = state.picking
+    val picker = state.selector.picker
+    if (pick != null && picker != null) {
+        EmbeddedModelPicker(
+            key = "default",
+            target = PickerTarget(PickerTargetKind.Default, ModelsTexts.IN_USE, "conversation"),
+            pick = pick,
+            picker = picker,
+            privateProviders =
+                state.agents.data
+                    ?.privateProviders
+                    .orEmpty(),
+            onChange = viewModel::pick,
+            onToggleFavorite = viewModel::toggleFavorite,
+            onClose = viewModel::closePicker,
+        )
+    }
 }
 
 /** Com texto na busca, o melhor resultado fica junto do campo. */
@@ -224,7 +243,7 @@ private fun Results(
 private fun Overview(
     state: ModelsUiState,
     viewModel: ModelsViewModel,
-    onOpenAgents: (() -> Unit)?,
+    onOpenAgents: () -> Unit,
     row: @Composable (Service) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -260,7 +279,7 @@ private fun Overview(
         )
     }
 
-    if (onOpenAgents != null) AgentsEntry(state, onOpenAgents)
+    AgentsEntry(state, onOpenAgents)
 
     if (state.catalog?.published == false) Warning(ModelsTexts.EMPTY_CATALOG)
 

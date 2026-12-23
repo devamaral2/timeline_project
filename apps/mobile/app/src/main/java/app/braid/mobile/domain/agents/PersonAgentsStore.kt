@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +30,17 @@ data class PersonAgentsState(
     /** O que a pessoa pediu em cada alvo (nível, conexão, chaves), só em memória. */
     val memory: Map<String, PickerMemory> = emptyMap(),
 )
+
+/** Quem recebe pedidos e depois quem trabalha por trás, como o servidor devolve; o novo entra no fim do grupo dele. */
+private fun List<PersonAgent>.with(agent: PersonAgent): List<PersonAgent> {
+    if (any { it.id == agent.id }) return map { if (it.id == agent.id) agent else it }
+    val behind = indexOfFirst { it.kind != PersonAgentKind.Receiver }
+    return if (agent.kind == PersonAgentKind.Receiver && behind >= 0) {
+        subList(0, behind) + agent + subList(behind, size)
+    } else {
+        this + agent
+    }
+}
 
 fun PersonAgents.targetModel(key: String): ModelSelection? =
     if (key == ROUTER_TARGET) routerModel else agents.firstOrNull { it.id == key }?.model
@@ -63,33 +75,97 @@ class PersonAgentsStore
         private val latest = mutableMapOf<String, Int>()
         private val confirmed = mutableMapOf<String, ModelSelection?>()
 
+        /** Quantas vezes a lista de agentes mudou por aqui: uma leitura que começou antes já vem velha. */
+        private var changes = 0
+
         /** Lê os agentes de novo; até a resposta vale o que já foi lido. */
         fun load() {
             mutableState.update { it.copy(failed = false) }
             scope.launch {
-                queues.values.toList().joinAll()
-                val before = latest.toMap()
-                var data =
-                    try {
-                        repository.list()
-                    } catch (_: PersonAgentsException) {
-                        mutableState.update { it.copy(failed = true) }
-                        return@launch
+                while (true) {
+                    queues.values.toList().joinAll()
+                    val before = latest.toMap()
+                    val seen = changes
+                    var data =
+                        try {
+                            repository.list()
+                        } catch (_: PersonAgentsException) {
+                            mutableState.update { it.copy(failed = true) }
+                            return@launch
+                        }
+                    // Criar, salvar ou remover um agente no meio da leitura a deixa velha: lê outra vez.
+                    if (seen != changes) continue
+                    val held = mutableState.value.data
+                    for (key in listOf(ROUTER_TARGET) + data.agents.map { it.id }) {
+                        // O que foi escolhido enquanto a leitura andava vale mais que ela.
+                        if (latest[key] != before[key] && held != null) {
+                            data = data.withModel(key, held.targetModel(key))
+                        } else {
+                            confirmed[key] = data.targetModel(key)
+                        }
                     }
-                val held = mutableState.value.data
-                for (key in listOf(ROUTER_TARGET) + data.agents.map { it.id }) {
-                    // O que foi escolhido enquanto a leitura andava vale mais que ela.
-                    if (latest[key] != before[key] && held != null) {
-                        data = data.withModel(key, held.targetModel(key))
-                    } else {
-                        confirmed[key] = data.targetModel(key)
+                    // O aviso de uma gravação que falhou sai com a leitura nova, menos o das que falharam enquanto ela andava.
+                    mutableState.update { current ->
+                        current.copy(data = data, unsaved = current.unsaved.filterTo(mutableSetOf()) { latest[it] != before[it] })
                     }
-                }
-                // O aviso de uma gravação que falhou sai com a leitura nova, menos o das que falharam enquanto ela andava.
-                mutableState.update { current ->
-                    current.copy(data = data, unsaved = current.unsaved.filterTo(mutableSetOf()) { latest[it] != before[it] })
+                    return@launch
                 }
             }
+        }
+
+        // Criar, salvar e remover correm no escopo do app: sair da tela no meio não interrompe o pedido nem perde a resposta.
+
+        suspend fun create(input: AgentInput): PersonAgent = scope.async { stored(repository.create(input)) }.await()
+
+        suspend fun save(
+            id: String,
+            input: AgentInput,
+        ): PersonAgent =
+            scope
+                .async {
+                    // Um modelo escolhido pelo seletor ainda na fila não pode chegar depois da ficha.
+                    queues[id]?.join()
+                    stored(repository.update(id, input))
+                }.await()
+
+        suspend fun remove(id: String) =
+            scope
+                .async {
+                    queues[id]?.join()
+                    repository.remove(id)
+                    confirmed.remove(id)
+                    changed(id) { agents -> agents.filter { it.id != id } }
+                }.await()
+
+        private fun stored(agent: PersonAgent): PersonAgent {
+            confirmed[agent.id] = agent.model
+            changed(agent.id) { it.with(agent) }
+            return agent
+        }
+
+        /** A mudança aparece já, e a releitura (por trás) traz os removidos e os exemplos; se ela falhar, vale o que está na tela. */
+        private fun changed(
+            key: String,
+            agents: (List<PersonAgent>) -> List<PersonAgent>,
+        ) {
+            changes += 1
+            latest[key] = (latest[key] ?: 0) + 1
+            mutableState.update {
+                it.copy(
+                    data = it.data?.let { data -> data.copy(agents = agents(data.agents)) },
+                    unsaved =
+                        it.unsaved - key,
+                )
+            }
+            load()
+        }
+
+        /** O que a pessoa pediu num alvo (nível, conexão, chaves), que volta quando o seletor dele abre de novo. */
+        fun remember(
+            key: String,
+            memory: PickerMemory,
+        ) {
+            mutableState.update { it.copy(memory = it.memory + (key to memory)) }
         }
 
         /** O que o seletor escolheu num agente ou no Roteador: guarda o pedido e grava o que vale, se mudou. */
@@ -99,8 +175,7 @@ class PersonAgentsStore
             memory: PickerMemory,
             companies: List<ModelCompany>,
         ) {
-            val kept = if (asked != null) memory.copy(effort = asked.effort) else memory
-            mutableState.update { it.copy(memory = it.memory + (key to kept)) }
+            remember(key, if (asked != null) memory.copy(effort = asked.effort) else memory)
             val data = mutableState.value.data ?: return
             val sent = asked?.let { sentSelection(it, companies, memory) }
             if (sent != data.targetModel(key)) save(key, sent)

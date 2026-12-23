@@ -163,7 +163,7 @@ class ModelsContractTest {
             val agents =
                 case.getValue("agents").jsonArray.map { it.jsonObject }.map { agent ->
                     val kind = PersonAgentKind.entries.single { it.code == agent.text("kind") }
-                    PersonAgent(agent.text("name"), kind, null, agent.text("name"), "bot", "", null)
+                    PersonAgent(agent.text("name"), kind, null, agent.text("name"), "bot", "", "", null, null)
                 }
             assertEquals(case.toString(), case.text("result"), agentsSummary(agents))
         }

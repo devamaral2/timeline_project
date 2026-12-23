@@ -142,6 +142,10 @@ data class ModelsRoute(
     val fromRun: Boolean = false,
 )
 
+/** A tela "Agentes" (spec #509), aberta pela linha dela em "Modelos e agentes"; o voltar volta para lá. */
+@Serializable
+data object AgentsRoute
+
 /** A tela "Chaves de acesso", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
 @Serializable
 data object AccessKeysRoute

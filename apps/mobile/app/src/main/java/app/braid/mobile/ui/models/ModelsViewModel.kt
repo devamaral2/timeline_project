@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.agents.PersonAgentsStore
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.PickerMemory
-import app.braid.mobile.domain.chat.sentSelection
-import app.braid.mobile.domain.chat.storedView
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.providers.DefaultChoice
 import app.braid.mobile.domain.providers.KeyWay
@@ -31,6 +29,7 @@ import app.braid.mobile.domain.vault.VaultRateLimitException
 import app.braid.mobile.domain.vault.VaultRepository
 import app.braid.mobile.domain.vault.VaultSessionExpiredException
 import app.braid.mobile.domain.vault.vaultWaitLabel
+import app.braid.mobile.ui.picker.embeddedPick
 import app.braid.mobile.ui.secret.SecretDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -243,36 +242,32 @@ class ModelsViewModel
             val choice = current.chosen?.choice
             val value =
                 choice?.let { ModelSelection(ModelProvider(it.provider), it.model, it.effort) }
-            val view =
-                storedView(
-                    value,
-                    current.selector.options
-                        ?.companies
-                        .orEmpty(),
-                    pickMemory,
-                )
-            mutableState.update { it.copy(picking = DefaultPick(view.asked, view.memory)) }
+            val companies =
+                current.selector.options
+                    ?.companies
+                    .orEmpty()
+            mutableState.update { it.copy(picking = embeddedPick(value, companies, pickMemory)) }
         }
 
         fun pick(
             asked: ModelSelection?,
             memory: PickerMemory,
         ) {
-            mutableState.update { it.copy(picking = it.picking?.let { _ -> DefaultPick(asked, memory, changed = true) }) }
+            mutableState.update { it.copy(picking = it.picking?.choose(asked, memory)) }
         }
 
         /** Fechar sem escolher não muda nada. */
         fun closePicker() {
             val picking = mutableState.value.picking ?: return
             mutableState.update { it.copy(picking = null) }
-            val asked = picking.asked
-            if (!picking.changed || asked == null) return
-            pickMemory = picking.memory.copy(effort = asked.effort)
+            if (!picking.changed) return
             val companies =
                 mutableState.value.selector.options
                     ?.companies
                     .orEmpty()
-            changeModel(sentSelection(asked, companies, picking.memory))
+            val model = picking.model(companies) ?: return
+            pickMemory = picking.kept()
+            changeModel(model)
         }
 
         fun toggleFavorite(modelId: String) {

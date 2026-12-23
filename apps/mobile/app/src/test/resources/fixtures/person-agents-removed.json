@@ -1,0 +1,110 @@
+{
+  "router": {
+    "model": null,
+    "status": "app",
+    "providers": [
+      "anthropic",
+      "openrouter"
+    ]
+  },
+  "agents": [
+    {
+      "id": "ag-programmer",
+      "kind": "receiver",
+      "origin": "programmer",
+      "name": "Programador",
+      "icon": "code",
+      "when": "Escrever, corrigir e explicar código",
+      "how": "Mostre a mudança antes de gravar.",
+      "access": "coder",
+      "model": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "high"
+      }
+    },
+    {
+      "id": "ag-researcher",
+      "kind": "receiver",
+      "origin": "researcher",
+      "name": "Pesquisador",
+      "icon": "search",
+      "when": "Buscar e comparar na internet",
+      "how": "Diga de onde veio cada informação.",
+      "access": "researcher",
+      "model": null
+    },
+    {
+      "id": "ag-nutri",
+      "kind": "receiver",
+      "origin": null,
+      "name": "Nutrição",
+      "icon": "apple",
+      "when": "Refeições, receitas e mercado",
+      "how": "Use primeiro o que já tenho em casa. Receitas de até 40 minutos.",
+      "access": "organizador",
+      "model": null
+    },
+    {
+      "id": "ag-helper",
+      "kind": "helper",
+      "origin": "helper",
+      "name": "Subagente",
+      "icon": "bot",
+      "when": "Ajuda os outros agentes",
+      "how": "",
+      "access": null,
+      "model": null
+    }
+  ],
+  "removed": [
+    {
+      "origin": "reviewer",
+      "kind": "receiver",
+      "name": "Revisor",
+      "icon": "glasses",
+      "when": "Conferir um trabalho pronto",
+      "how": "Aponte os erros, do mais grave ao mais leve.",
+      "access": "organizador"
+    },
+    {
+      "origin": "checker",
+      "kind": "checker",
+      "name": "Verificador",
+      "icon": "shield",
+      "when": "Confere o que vem da internet",
+      "how": "",
+      "access": null
+    }
+  ],
+  "examples": [
+    {
+      "name": "Finanças",
+      "icon": "wallet",
+      "when": "Contas, gastos e orçamento do mês",
+      "how": "Mostre os valores em reais e avise o que vence primeiro.",
+      "access": "organizador"
+    },
+    {
+      "name": "Estudos",
+      "icon": "graduation-cap",
+      "when": "Resumir, explicar e montar plano de estudo",
+      "how": "Explique com exemplos simples.",
+      "access": "researcher"
+    },
+    {
+      "name": "Viagens",
+      "icon": "plane",
+      "when": "Roteiros, passagens e hospedagem",
+      "how": "Compare pelo menos três opções.",
+      "access": "researcher"
+    },
+    {
+      "name": "Treino",
+      "icon": "dumbbell",
+      "when": "Exercícios, séries e descanso",
+      "how": "",
+      "access": "organizador"
+    }
+  ]
+}

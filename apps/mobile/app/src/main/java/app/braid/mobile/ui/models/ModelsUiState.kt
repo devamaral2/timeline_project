@@ -5,7 +5,6 @@ import app.braid.mobile.domain.agents.PersonAgent
 import app.braid.mobile.domain.agents.PersonAgentKind
 import app.braid.mobile.domain.agents.PersonAgentsState
 import app.braid.mobile.domain.chat.ModelSelectorState
-import app.braid.mobile.domain.chat.PickerMemory
 import app.braid.mobile.domain.chat.PickerTargetKind
 import app.braid.mobile.domain.chat.allowedCompanies
 import app.braid.mobile.domain.providers.CurrentModel
@@ -24,9 +23,9 @@ import app.braid.mobile.domain.providers.searchServices
 import app.braid.mobile.domain.providers.serviceList
 import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelProvider
-import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.vault.VAULT_KEY_MIN_LENGTH
 import app.braid.mobile.domain.vault.VaultKeyStatus
+import app.braid.mobile.ui.picker.EmbeddedPick
 import app.braid.mobile.ui.secret.SecretDraft
 
 enum class ModelsPhase { Loading, Ready, Failed, Expired }
@@ -88,13 +87,6 @@ data class KeyRemoval(
     val failed: Boolean = false,
 )
 
-/** O que o seletor de "Trocar" mostra enquanto está aberto: nada é gravado antes de ele fechar. */
-data class DefaultPick(
-    val asked: ModelSelection?,
-    val memory: PickerMemory,
-    val changed: Boolean = false,
-)
-
 @Immutable
 data class ModelsUiState(
     val phase: ModelsPhase = ModelsPhase.Loading,
@@ -112,7 +104,7 @@ data class ModelsUiState(
     val showAll: Boolean = false,
     val form: KeyForm? = null,
     val removal: KeyRemoval? = null,
-    val picking: DefaultPick? = null,
+    val picking: EmbeddedPick? = null,
     val savingModel: Boolean = false,
     val modelFailed: Boolean = false,
     /** O que o leitor de tela anuncia. */

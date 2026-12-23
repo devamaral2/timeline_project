@@ -44,6 +44,7 @@ import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.ui.accesskeys.AccessKeysScreen
 import app.braid.mobile.ui.agenda.AgendaScreen
 import app.braid.mobile.ui.agentruns.AgentRunPage
+import app.braid.mobile.ui.agents.AgentsScreen
 import app.braid.mobile.ui.auth.LoginScreen
 import app.braid.mobile.ui.chat.ChatCommandHandlers
 import app.braid.mobile.ui.chat.ChatEntityLinks
@@ -190,16 +191,13 @@ fun AppNavHost(
         }
     }
 
-    // A sessão manda: entrar abre a Agenda, e perdê-la (renovação recusada, sair) volta ao login.
+    // Quem a navegação já levou à sua tela (`sessionArrival`); sobrevive à Activity recriada.
+    var routed by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(session) {
-        val target: Any =
-            when (session) {
-                is SessionState.SignedIn -> AgendaRoute
-                SessionState.SignedOut -> LoginRoute
-                SessionState.Unknown -> return@LaunchedEffect
-            }
+        val arrival = sessionArrival(session, routed) ?: return@LaunchedEffect
+        routed = arrival.who
         if (session == SessionState.SignedOut) chat.close()
-        navController.navigate(target) {
+        navController.navigate(arrival.target) {
             popUpTo(navController.graph.id) { inclusive = true }
             launchSingleTop = true
         }
@@ -532,11 +530,11 @@ fun AppNavHost(
                         },
                     )
                 }
+                composable<AgentsRoute> { AgentsScreen(onBack = { navController.popBackStack() }) }
                 composable<ModelsRoute> { entry ->
                     val route = entry.toRoute<ModelsRoute>()
                     ModelsScreen(
-                        // A tela "Agentes" ainda não está no app: sem ela, a página não mostra a linha.
-                        onOpenAgents = null,
+                        onOpenAgents = { navController.navigate(AgentsRoute) },
                         onBack = {
                             when {
                                 route.fromRun -> navController.popBackStack()

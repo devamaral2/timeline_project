@@ -2,7 +2,7 @@ package app.braid.mobile.domain.chat
 
 import java.util.Locale
 
-/** Os textos do seletor de modelo (`PICKER_TEXTS` do web), sem os de criar e editar um agente. */
+/** Os textos do seletor de modelo (`PICKER_TEXTS` do web). */
 object PickerTexts {
     const val DIALOG = "Escolha do modelo"
     const val CLOSE = "Fechar"
@@ -18,6 +18,7 @@ object PickerTexts {
     const val AGENTS_LOADING = "Carregando..."
     const val AGENTS_FAILED = "Não deu para carregar os agentes."
     const val RETRY = "Tentar de novo"
+    const val CREATE_AGENT = "Criar agente"
     const val SAVE_FAILED = "Não deu para guardar o modelo. Tente de novo."
     const val FOLLOW_CONVERSATION = "Igual à conversa"
     const val APP_MODEL = "Modelo do app"
@@ -44,6 +45,8 @@ object PickerTexts {
     const val FAST_HINT = "Gasta créditos à parte"
 
     fun switchAgent(name: String) = "Trocar o agente, agora: $name"
+
+    fun editAgent(name: String) = "Editar $name"
 
     fun modelCount(count: Int) = if (count == 1) "1 modelo" else "$count modelos"
 
