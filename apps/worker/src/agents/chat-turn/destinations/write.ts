@@ -8,6 +8,7 @@ import { fastWrite } from "../fast-db/fast-write";
 import { mayBeOwnRecord, speaksOfOwnType } from "../fast-db/own-types";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
+import { answeredRequest } from "../route";
 import { APPLY_CHANGES_TOOL, appliedCalls, createWriteCapability, SAVING_TOOLS, WRITE_CAPABILITY } from "../write/write-capability";
 import { loadWriteContext, type WriteContext } from "../write/write-context";
 import { writeInstructions, writePrompt } from "../write/write-prompt";
@@ -38,8 +39,10 @@ async function run(ctx: TurnContext) {
   // Sem os tipos, um registro viraria nota ou tarefa: o pedido que pode ser um para aqui. Com a transcricao ja comecada (uma
   // retomada) o laco segue, porque a gravacao pode ter acontecido na tentativa anterior.
   const started = (await ctx.store.log.transcript(ctx.run.id)).length > 0;
-  const request = promptOf(ctx.turn.text);
-  if (withheld !== undefined && !started && mayBeOwnRecord(request, loaded.types) && speaksOfOwnType(request, loaded.types)) return { text: TYPES_UNREAD };
+  // Na resposta a uma pergunta do Roteador, o que se pediu guardar esta no pedido original.
+  const requests = [promptOf(ctx.turn.text), (await answeredRequest(ctx)) ?? ""];
+  const ownRecord = requests.some((request) => mayBeOwnRecord(request, loaded.types) && speaksOfOwnType(request, loaded.types));
+  if (withheld !== undefined && !started && ownRecord) return { text: TYPES_UNREAD };
   const history = await ctx.history();
   // Marca os artefatos com o modelo que de fato escreve (nao com a escolha crua da conversa, que pode ser `claude_code`).
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;
