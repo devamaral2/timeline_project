@@ -5,10 +5,7 @@ name: Deploy production
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
-  # O ci.yml reutilizado declara pull-requests: read no job `changes`; o chamador precisa conceder.
-  pull-requests: read
+permissions: {}
 
 concurrency:
   group: production-deploy
@@ -16,12 +13,17 @@ concurrency:
 
 jobs:
   quality:
+    # O ci.yml reutilizado declara pull-requests: read no job `changes`; o chamador precisa conceder.
+    permissions:
+      contents: read
+      pull-requests: read
     uses: ./.github/workflows/ci.yml
 
   deploy:
     needs: quality
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions: {}
     environment:
       name: production
     timeout-minutes: 60

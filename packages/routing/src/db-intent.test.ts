@@ -64,7 +64,7 @@ describe("writeIntentSchema", () => {
     expect(wire.additionalProperties).toBe(false);
     expect(wire.required).toEqual(["op", "nome", "texto", "dia", "hora", "dias", "projeto", "tarefa"]);
     expect(Object.keys(wire.properties)).toEqual(wire.required);
-    expect(wire.properties.nome).toEqual({ anyOf: [{ type: "string" }, { type: "null" }] });
+    expect(wire.properties.nome).toEqual({ type: ["string", "null"] });
   });
 });
 
