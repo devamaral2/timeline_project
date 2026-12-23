@@ -343,7 +343,8 @@ describe("a pergunta do Roteador", () => {
     let open = () => {};
     const both = new Promise<void>((resolve) => { open = resolve; });
     holdCreation(() => {
-      if ((arrived += 1) === 2) open();
+      arrived += 1;
+      if (arrived === 2) open();
       return both;
     });
 

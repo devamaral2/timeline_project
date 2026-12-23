@@ -30,7 +30,8 @@ private fun List<ChatMessage>.sent(
  * O turno da mensagem terminou sem resposta (falhou ou foi cancelado). Sem rede não se sabe: ele pode estar rodando, e o
  * reenvio da mesma mensagem o retoma.
  */
-private fun List<ChatMessage>.unanswered(id: String): Boolean = any { it is ChatMessage.Error && it.id == "$id-error" && !it.reuseMessageId }
+private fun List<ChatMessage>.unanswered(id: String): Boolean =
+    any { it is ChatMessage.Error && it.id == "$id-error" && !it.reuseMessageId }
 
 /**
  * O texto com que a pergunta da posição [index] foi respondida; nulo enquanto ela espera. Um envio que a API não aceitou, ou
