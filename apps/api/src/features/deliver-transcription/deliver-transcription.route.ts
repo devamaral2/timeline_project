@@ -4,12 +4,14 @@ import { z } from "zod";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import type { TranscriptionWorkerUseCase } from "../../api-core/transcription/transcription-worker.usecase";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
+import { TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES } from "@repo/contracts/device-key";
 
 export const deliverTranscriptionOperation = {
   method: "POST",
   path: "/api/transcription-worker/deliver",
   status: 200,
   authentication: "transcription-device-key",
+  bodyLimit: TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES,
 } as const satisfies ApiRouteOperation;
 
 /**

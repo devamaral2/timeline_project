@@ -5,6 +5,7 @@ import type { IdempotencyStore } from "@repo/domain";
 import type { ApiRoute } from "../http/api-route";
 import { InMemoryIdempotencyStore } from "../http/idempotency/testing/in-memory-idempotency-store";
 import { idempotencyRequestHash } from "../http/idempotency/idempotency-key";
+import { DECLARED_API_OPERATIONS } from "./declared-operations";
 import { createFastifyInstance } from "./route-registrar";
 import { as, asAdmin, registerApiRoutes } from "../testing/auth-badges";
 
@@ -263,6 +264,55 @@ describe("erros e compatibilidade HTTP", () => {
     expect(tooLarge.statusCode).toBe(500);
     expect(await json(tooLarge)).toEqual({ error: "request entity too large" });
 
+    await app.close();
+  });
+});
+
+describe("o teto do corpo por rota", () => {
+  const echo = ({ body }: { body: unknown }) => ({ size: (body as { text: string }).text.length });
+  const post = (app: FastifyInstance, url: string, size: number) =>
+    app.inject({ method: "POST", url, headers: session, payload: { text: "a".repeat(size) } });
+
+  test("o corpo grande so entra na rota que declara um teto maior", async () => {
+    const app = appWith([
+      route({ method: "POST", path: "/api/small", handler: echo }),
+      route({ method: "POST", path: "/api/large", bodyLimit: 1024 * 1024, handler: echo }),
+    ]);
+
+    const fits = await post(app, "/api/small", 200 * 1024);
+    expect(await json(fits)).toEqual({ size: 200 * 1024 });
+
+    const refused = await post(app, "/api/small", 300 * 1024);
+    expect(refused.statusCode).toBe(500);
+    expect(await json(refused)).toEqual({ error: "request entity too large" });
+
+    const accepted = await post(app, "/api/large", 900 * 1024);
+    expect(await json(accepted)).toEqual({ size: 900 * 1024 });
+
+    const beyond = await post(app, "/api/large", 1100 * 1024);
+    expect(await json(beyond)).toEqual({ error: "request entity too large" });
+    await app.close();
+  });
+
+  test("so as rotas que precisam declaram um teto proprio, e nenhuma passa do da entrega da transcricao", () => {
+    const declared = DECLARED_API_OPERATIONS.flatMap((operation) =>
+      operation.bodyLimit === undefined ? [] : [[`${operation.method} ${operation.path}`, operation.bodyLimit]],
+    );
+
+    expect(Object.fromEntries(declared)).toEqual({
+      "POST /api/tasks/daily-reading": 1024 * 1024,
+      "POST /api/tasks/daily-reading/whatsapp-summary": 1024 * 1024,
+      "POST /api/transcription-worker/deliver": 4 * 1024 * 1024,
+      "PUT /api/deploy-report/runs/:runId/steps/:stepId/log": 512 * 1024,
+      "PUT /api/requests/local/:sessionId": 512 * 1024,
+    });
+  });
+
+  test("o pedido que nao chega inteiro a tempo e cortado", async () => {
+    const app = createFastifyInstance();
+    await app.ready();
+
+    expect(app.server.requestTimeout).toBe(60_000);
     await app.close();
   });
 });

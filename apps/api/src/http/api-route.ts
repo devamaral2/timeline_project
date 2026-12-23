@@ -51,6 +51,8 @@ export interface ApiRouteOperation {
   sessionOnly?: boolean;
   /** O corpo traz um segredo: um JSON invalido responde sem repetir nada do que veio. */
   secretBody?: boolean;
+  /** O teto do corpo desta rota, em bytes; sem ele, o padrao da API. So quem precisa de mais declara. */
+  bodyLimit?: number;
 }
 
 /** Uma operacao declarada mais o handler que a executa. `Result` e o que o handler devolve. */

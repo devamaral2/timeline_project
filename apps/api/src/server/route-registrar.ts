@@ -1,7 +1,7 @@
 import type { OutgoingHttpHeaders } from "node:http";
 import { ACCESS_KEY_ROUTES } from "@repo/contracts/access-key";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
-import { API_BODY_LIMIT_BYTES } from "../config/body-limits";
+import { API_REQUEST_TIMEOUT_MS, DEFAULT_BODY_LIMIT_BYTES } from "../config/body-limits";
 import { BadRequestError, ConflictError, HttpError } from "../common/http-errors";
 import { httpStatusFor } from "../common/http-status";
 import { Logger, type LogSink } from "@repo/runtime";
@@ -58,7 +58,8 @@ const BODY_TOO_LARGE = "FST_ERR_CTP_BODY_TOO_LARGE";
  */
 export function createFastifyInstance(options: { bodyLimit?: number } = {}): FastifyInstance {
   const app = Fastify({
-    bodyLimit: options.bodyLimit ?? API_BODY_LIMIT_BYTES,
+    bodyLimit: options.bodyLimit ?? DEFAULT_BODY_LIMIT_BYTES,
+    requestTimeout: API_REQUEST_TIMEOUT_MS,
     // O Express tratava `/api/tasks/` como `/api/tasks`.
     routerOptions: { ignoreTrailingSlash: true },
     logger: false,
@@ -161,6 +162,7 @@ export function registerApiRoutes(
     app.route({
       method: route.method,
       url: route.path,
+      ...(route.bodyLimit === undefined ? undefined : { bodyLimit: route.bodyLimit }),
       config: { secretBody: route.secretBody === true },
       handler: isStreamRoute(route)
         ? (request, reply) => handleStream(route, request, reply, options, streams, logger)

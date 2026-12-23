@@ -4,12 +4,14 @@ import { z } from "zod";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import type { SaveDailyReadingUseCase } from "./save-daily-reading.usecase";
+import { DAILY_READING_BODY_LIMIT_BYTES } from "../../config/body-limits";
 
 export const saveDailyReadingOperation = {
   method: "POST",
   path: "/api/tasks/daily-reading",
   status: 200,
   authentication: "gateway-session",
+  bodyLimit: DAILY_READING_BODY_LIMIT_BYTES,
 } as const satisfies ApiRouteOperation;
 
 /**
