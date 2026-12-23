@@ -145,7 +145,6 @@ function addMigratedBodyParsers(fastify: FastifyInstance): void {
 /**
  * Em toda resposta, inclusive as que o gateway repassa da API: o navegador nao adivinha o tipo do conteudo e nenhum site abre
  * uma pagina daqui (`/docs`) dentro da sua. Nao ha CORS de proposito: o navegador usa o web, que repassa na mesma origem.
- * O HSTS e da Cloudflare, como no web.
  */
 const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
@@ -153,6 +152,12 @@ const SECURITY_HEADERS = {
   "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
   "Referrer-Policy": "strict-origin-when-cross-origin",
 } as const;
+
+/**
+ * HSTS so quando o pedido publico foi https, o que quem diz e o `cf-visitor` da Cloudflare (o HTTPS termina nela). Sem
+ * `includeSubDomains` e sem `preload`, como no web.
+ */
+const publicHttps = (cfVisitor: string | string[] | undefined): boolean => /"scheme":\s*"https"/.test(firstHeader(cfVisitor) ?? "");
 
 /**
  * O servidor Fastify do Auth. Ele serve sozinho todas as rotas declaradas:
@@ -180,6 +185,7 @@ export function createAuthHttpServer(options: AuthHttpServerOptions): AuthHttpSe
     request.authContext = context;
     reply.header("X-Correlation-Id", context.correlationId);
     reply.headers(SECURITY_HEADERS);
+    if (publicHttps(request.headers["cf-visitor"])) reply.header("Strict-Transport-Security", "max-age=31536000");
   });
 
   fastify.setErrorHandler((error, request, reply) => {

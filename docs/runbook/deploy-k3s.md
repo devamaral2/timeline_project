@@ -1574,6 +1574,30 @@ endereço valem para todo mundo junto.
 Em cada navegador com a extensão: recompile (`pnpm --filter @repo/extension run build`), recarregue em `chrome://extensions`
 e grave de novo o endereço do app nas opções. O id dela mudou, e a versão antiga não renova mais a sessão.
 
+### Regra de scripts, avisos e HTTPS obrigatório (#549)
+
+O deploy não pede valor novo. O web só roda script com o código do pedido, e por isso toda página passa a ser renderizada a
+cada pedido (antes `/`, `/compartilhado`, `/convites/aceitar` e a 404 saíam prontas do build). O HTTPS obrigatório
+(`Strict-Transport-Security`, um ano, sem subdomínios e sem `preload`) sai quando a Cloudflare diz, no `cf-visitor`, que o
+pedido público foi https. Depois de publicar, confira nos dois hosts:
+
+```bash
+curl -sI https://web.SEU_DOMINIO/ | grep -i -E 'strict-transport|content-security-policy:'
+curl -sI https://auth.SEU_DOMINIO/health/live | grep -i strict-transport
+```
+
+Sem a linha do `strict-transport-security`, o `cf-visitor` não está chegando. Uma função do painel da Cloudflare que enfie
+script no HTML (Rocket Loader, Web Analytics automático, ofuscação de e-mail) pode ser bloqueada pela regra: se o log abaixo
+mostrar isso depois do deploy, desligue a função.
+
+O que o navegador bloqueou (`enforce`) ou bloquearia (`report`) fica no log do web, sem dado pessoal:
+
+```bash
+kubectl -n braid logs deployment/web | grep '\[csp\]'
+```
+
+Extensões do navegador também geram avisos.
+
 ### Migration que falha na subida (API ou auth reiniciando)
 
 O `initContainer` `migrate` do pod da API e o auth ao subir migram o próprio SQLite, uma transação por arquivo, e o pod
