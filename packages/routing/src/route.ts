@@ -1,7 +1,10 @@
 import { type AgentRole, FALLBACK_ROLE, type RoutedAgent } from "@repo/contracts/agent-runs";
-import type { ChoiceCompletion } from "./choice";
+import { askPerson, type RouterQuestion } from "./ask";
+import type { ChoiceCompletion, SchemaCompletion } from "./choice";
 import {
   agentLabel,
+  type AnsweredQuestion,
+  ASK_LABEL,
   type PreviousExchange,
   routableAgents,
   ROUTER_LABEL_NAMES,
@@ -15,9 +18,9 @@ import {
 import type { Clock } from "./ports";
 import { SensitiveDataError } from "./sensitive";
 
-export type { PreviousExchange, RoutingAgent };
+export type { AnsweredQuestion, PreviousExchange, RouterQuestion, RoutingAgent };
 
-export type RoutingDestination = "query" | "write" | "config" | "agent";
+export type RoutingDestination = "query" | "write" | "config" | "agent" | "ask";
 
 /** Quem decidiu: o Roteador, o proprio usuario (`fallback:`, decidido por quem despacha) ou o caminho de seguranca. */
 export type RoutingSource = "router" | "forced" | "fallback";
@@ -35,6 +38,8 @@ export interface RoutingInput {
   agents?: readonly RoutingAgent[];
   /** O pedido anterior da conversa, como contexto. */
   previous?: PreviousExchange;
+  /** A pergunta do Roteador que este pedido responde por escrito; com ela nao se pergunta de novo. */
+  answering?: AnsweredQuestion;
   /** Outro modelo para a roteadora (a escolha da pessoa, #434); sem valor, o da porta. */
   model?: string;
   /** A chave que vai com `model`; sem valor, a da porta. */
@@ -59,10 +64,18 @@ export interface RoutingDecision {
   roleSource?: RoutingSource;
   /** O agente da pessoa que atende o pedido; ausente quando e a Conversa ou um destino do app. */
   agent?: RoutedAgent;
+  /** Com o destino `ask`: a pergunta a pessoa e as respostas prontas. */
+  question?: RouterQuestion;
+  /** O pedido responde a pergunta do Roteador da execucao `runId`; com `optionId`, por uma opcao tocada. */
+  replyTo?: { runId: string; optionId?: string };
 }
 
 export interface RoutingDeps {
   complete: ChoiceCompletion;
+  /** Quem escreve a pergunta; sem ele, o Roteador nao oferece `perguntar`. */
+  ask?: SchemaCompletion;
+  /** O que sai do texto que o modelo escreveu na pergunta (dado sensivel, chaves); sem ele, nada. */
+  clean?: (text: string) => string;
   clock: Clock;
   signal?: AbortSignal;
 }
@@ -86,7 +99,9 @@ export function portraitOf({ id, name, icon, role, how, model }: RoutingAgent): 
  * 1. o rotulo `SENSIVEL` lanca `SensitiveDataError`; quem chama transforma em erro da execucao;
  * 2. `consulta`, `registro` e `config` escolhem o destino do banco ou da configuracao;
  * 3. o rotulo de um agente vai ao agente geral com o acesso (`role`) e o retrato dele (`agent`);
- * 4. `conversa` vai ao agente geral com acesso ao app e a internet, sem agente.
+ * 4. `conversa` vai ao agente geral com acesso ao app e a internet, sem agente;
+ * 5. `perguntar`, oferecido so com agentes, com quem escreva a pergunta (`deps.ask`) e fora da resposta de uma pergunta, chama o
+ *    modelo de novo e devolve o destino `ask` com a pergunta; se ela nao vier, responde a Conversa (`question_<motivo>`).
  * Sem resposta do modelo (ou com um rotulo que nao existe), responde a Conversa, nunca com codigo, com o motivo
  * (`router_<motivo>`). O sanitizador ja rodou em quem chama (#446), mas o que so o rotulo pega passa nesse caso. Cancelado
  * por quem pediu, lanca o motivo do cancelamento. Nao escreve nada: o worker grava `toRunUpdate(decision)` na execucao.
@@ -94,10 +109,11 @@ export function portraitOf({ id, name, icon, role, how, model }: RoutingAgent): 
 export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promise<RoutingDecision> {
   const startedAt = deps.clock();
   const agents = routableAgents(input.agents ?? []);
+  const ask = agents.length > 0 && !input.answering ? deps.ask : undefined;
   const result = await deps.complete({
     system: ROUTER_SYSTEM_PROMPT,
-    user: routerUserText(input.message, agents, input.previous),
-    choices: [...ROUTER_LABEL_NAMES, ...agents.map((_, index) => agentLabel(index))],
+    user: routerUserText(input.message, agents, input.previous, input.answering),
+    choices: [...ROUTER_LABEL_NAMES, ...agents.map((_, index) => agentLabel(index)), ...(ask ? [ASK_LABEL] : [])],
     timeoutMs: ROUTING_CONFIG.timeoutMs,
     ...(deps.signal ? { signal: deps.signal } : {}),
     ...(input.model ? { model: input.model } : {}),
@@ -111,6 +127,16 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
   if (result.answer === null) return conversationFallback(unanswered, `router_${result.reason}`);
   const label: string = result.answer;
   const answered: Omit<RoutingDecision, "destination"> = { confidence: 1, answers: {}, latencyMs, model: result.model, source: "router", label };
+  if (ask && label === ASK_LABEL) {
+    const asked = await askPerson(
+      { message: input.message, agents, ...(input.previous ? { previous: input.previous } : {}), ...(deps.signal ? { signal: deps.signal } : {}) },
+      { complete: ask, clean: deps.clean ?? ((text) => text) },
+    );
+    deps.signal?.throwIfAborted();
+    const timed = { ...answered, latencyMs: elapsed(deps.clock, startedAt) };
+    if (!asked.question) return conversationFallback({ ...timed, destination: "agent" }, `question_${asked.reason}`);
+    return { ...timed, destination: "ask", question: asked.question };
+  }
   const agent = agents.find((_, index) => agentLabel(index) === label);
   if (agent) return { ...answered, destination: "agent", role: agent.role, roleSource: "router", agent: portraitOf(agent) };
   if (!isFixedLabel(label)) return conversationFallback(unanswered, "router_out_of_list");

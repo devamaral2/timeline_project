@@ -57,6 +57,7 @@ function turnDto(view: TurnView): RequestTurnDto {
     ...(view.trace ? { trace: view.trace } : {}),
     ...(view.answeredBy ? { answeredBy: view.answeredBy } : {}),
     ...(view.agent ? { agent: view.agent } : {}),
+    ...(view.options ? { options: view.options } : {}),
     ...(view.cache ? { cache: view.cache } : {}),
   };
 }
@@ -73,6 +74,7 @@ function mirrorOf(view: TurnView) {
     ...(view.errorCode ? { errorCode: view.errorCode } : {}),
     ...(view.progress ? { progress: view.progress } : {}),
     ...(view.trace ? { trace: view.trace } : {}),
+    ...(view.options ? { options: view.options } : {}),
     ...(view.cache ? { cache: view.cache } : {}),
   };
 }

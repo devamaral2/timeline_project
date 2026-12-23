@@ -32,6 +32,8 @@ export function toRunUpdate(decision: RoutingDecision): RoutingRunUpdate {
       ...(decision.roleSource === undefined ? {} : { roleSource: decision.roleSource }),
       ...(decision.label === undefined ? {} : { label: decision.label }),
       ...(decision.agent === undefined ? {} : { agent: decision.agent }),
+      ...(decision.question === undefined ? {} : { question: decision.question }),
+      ...(decision.replyTo === undefined ? {} : { replyTo: decision.replyTo }),
     },
   };
 }

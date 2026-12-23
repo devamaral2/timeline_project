@@ -221,6 +221,11 @@ export interface TurnContext {
   /** O estado fino da execucao (`routing`, `waiting`...): o `phase` que a leitura compat mapeia. */
   setPhase(phase: string | null): Promise<void>;
   /**
+   * Para o turno numa pergunta do Roteador: guarda a pergunta e as opcoes nos metadados da execucao (`ask_user`, ADR 0046) e
+   * a grava como a fala do turno. Uma vez so: repetir nao grava outra fala.
+   */
+  ask(question: NonNullable<AgentRunUpdateData<"routing.decision">["question"]>): Promise<void>;
+  /**
    * Renova o lease e confirma que o job ainda e deste turno, antes de uma escrita fora do banco (enviar um email): lanca
    * `LeaseLostError` se outra tentativa o assumiu e `RunCancelledError` se pediram o cancelamento.
    */

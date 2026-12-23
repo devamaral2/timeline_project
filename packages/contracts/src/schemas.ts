@@ -887,6 +887,13 @@ const requestErrorCodeSchema = z.enum([
   "model_key_missing", "model_key_refused", "model_retired", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal",
 ]);
 
+/** O agente da pessoa como um turno o mostra (`TurnAgentDto`). */
+const turnAgentSchema = z.object({ id: z.string(), name: z.string(), icon: z.enum(PERSON_AGENT_ICONS) }).strict();
+/** Uma opcao da pergunta do Roteador (`TurnOptionDto`); sem `agent`, quem atende e a Conversa. */
+export const turnOptionSchema = z.object({ id: z.string().min(1), text: z.string().min(1), agent: turnAgentSchema.optional() }).strict();
+/** A opcao tocada (`AnswerToInput`): a execucao que perguntou e o id da opcao. */
+export const answerToSchema = z.object({ runId: z.string().min(1).max(128), optionId: z.string().min(1).max(8) }).strict();
+
 /** Um turno da conversa (`RequestTurnDto`). */
 const requestTurnSchema = z.object({
   id: z.string(),
@@ -903,7 +910,8 @@ const requestTurnSchema = z.object({
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
   answeredBy: z.object({ provider: modelProviderSchema, model: z.string().optional() }).strict().optional(),
-  agent: z.object({ id: z.string(), name: z.string(), icon: z.enum(PERSON_AGENT_ICONS) }).strict().optional(),
+  agent: turnAgentSchema.optional(),
+  options: z.array(turnOptionSchema).optional(),
   cache: turnCacheSummarySchema.optional(),
 }).strict();
 
@@ -925,6 +933,7 @@ export const requestSchema = z.object({
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
+  options: z.array(turnOptionSchema).optional(),
   cache: turnCacheSummarySchema.optional(),
   model: modelSelectionSchema.optional(),
   turnId: z.string().optional(),
@@ -947,8 +956,8 @@ export const agentRunMetaSchema = z.object({
   url: z.string().optional(),
   scheduledTaskId: z.string().optional(),
   attempt: z.number().int().min(0).optional(),
-  /** A pergunta em que o agente parou (ADR 0046): so o texto sai; o id da chamada fica no banco. */
-  askUser: z.object({ question: z.string() }).optional(),
+  /** A pergunta em que a execucao parou (ADR 0046), com as opcoes da do Roteador; o id da chamada do agente fica no banco. */
+  askUser: z.object({ question: z.string(), options: z.array(turnOptionSchema).optional() }).optional(),
 });
 
 /** `AgentRunDto`. */

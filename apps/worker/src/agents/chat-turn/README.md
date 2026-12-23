@@ -81,7 +81,7 @@ esta em `DEFAULT_DESTINATIONS`; os testes o registram por `createAgentsContext({
 sanitizador, Roteador, agente. O que o handler chama para escolher o destino (ADR 0075):
 
 - rota `model` do payload: destino `model`, sem Roteador e **sem** `routing.decision` (o contrato da decisao so tem
-  `query|write|config|agent`);
+  `query|write|config|agent|ask`);
 - texto com o prefixo `fallback:`: decisao forcada (`forcedDecision("agent")`, `source: "forced"`), o Roteador nao e chamado (o mesmo com o `/email`);
 - antes de tudo, no handler, o sanitizador (`@repo/sanitizer`) falha com `sensitive_data` o texto com dado sensivel, em
   qualquer rota (`../sensitive-data`);
@@ -93,6 +93,14 @@ sanitizador, Roteador, agente. O que o handler chama para escolher o destino (AD
   (`role`); `conversa` vai ao `agent` como `researcher`, sem agente. Sem resposta (`reason: "router_no_key"`,
   `router_no_provider`, `router_unavailable`, `router_timeout`, `router_out_of_list`) ou com o agente removido enquanto o
   Roteador escolhia (`agent_removed`), responde a Conversa: `agent` como `researcher`, nunca codigo;
+- **pergunta** (#514): com agentes, numa conversa e sem pergunta no turno anterior, o rotulo `perguntar` leva ao destino `ask`
+  (`destinations/ask.ts`). A decisao guarda a pergunta e as opcoes ja mascaradas; `ctx.ask` as poe em `run.meta.askUser` e
+  grava a fala, e a execucao acaba `awaiting_user`, como a do `ask_user`. Se a segunda chamada falhar, responde a Conversa
+  (`question_<motivo>`);
+- **resposta a pergunta**: a opcao tocada (`payload.answerTo`) vai direto a quem a atende, sem o Roteador (`source: "forced"`;
+  agente removido vira a Conversa com `agent_removed`); a resposta escrita volta ao Roteador com o pedido original, a pergunta
+  e as opcoes, sem o rotulo `perguntar`. Nos dois casos a decisao guarda `replyTo`, o pedido original chega a quem responde pelo
+  historico da conversa e o caminho rapido do banco fica de fora (ele leria so a resposta);
 - a conversa com o Gmail ligado nao leva agentes ao Roteador: ela roda sem papel e sem agente;
 - numa nova tentativa vale a decisao gravada, com o retrato: o agente mudado ou removido depois nao muda o turno;
 - o titulo da conversa so e pedido ao modelo depois que o Roteador aceitou o texto;
@@ -100,7 +108,7 @@ sanitizador, Roteador, agente. O que o handler chama para escolher o destino (AD
   unica decisao `source: "fallback"`, `reason: "model_unavailable"`, que guarda o rotulo e o modelo do Roteador;
 - grava **uma** `routing.decision` por turno (`toRunUpdate`), com a fase `routing` enquanto decide e `null` depois.
 
-O nome devolvido e o do destino registrado: `agent`, `query`, `write`, `config` (S10, S11, S12). **Quem le o texto do usuario usa
+O nome devolvido e o do destino registrado: `agent`, `query`, `write`, `config` (S10, S11, S12) e `ask`. **Quem le o texto do usuario usa
 `promptOf(ctx.turn.text)` (`commands.ts`)**, nunca `ctx.turn.text` cru: ele tira o prefixo `fallback:` e um `/app` que o cliente
 deixou no comeco. (Os comandos de modo, `/modelo`, `/claude`..., o cliente resolve antes de enviar e escolhe a `route`.)
 

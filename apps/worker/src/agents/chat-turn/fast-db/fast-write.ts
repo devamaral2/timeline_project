@@ -1,6 +1,7 @@
 import { intentUserText, localDay, localInstant, type NoAnswerReason, resolveDay, WRITE_INTENT, type WriteIntent, writeIntentSchema } from "@repo/routing";
 import { promptOf } from "../commands";
 import type { StepInit, TurnContext, TurnOutcome } from "../destination";
+import { answersRouterQuestion } from "../route";
 import { loadWriteContext, type TaskCandidate } from "../write/write-context";
 
 /** Quantas tarefas vao numeradas com o pedido. */
@@ -237,6 +238,7 @@ async function decide(ctx: TurnContext): Promise<Decided> {
  * segue com o agente de escrita de antes, sem nada gravado aqui.
  */
 export async function fastWrite(ctx: TurnContext, step: StepInit): Promise<TurnOutcome | undefined> {
+  if (await answersRouterQuestion(ctx)) return undefined;
   const stored = (await ctx.store.runs.get(ctx.run.id))?.meta[DECIDED_KEY] as Decided | undefined;
   const decided = stored ?? (await decide(ctx));
   if (!stored) {

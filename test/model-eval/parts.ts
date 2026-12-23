@@ -70,17 +70,21 @@ export function agentsOf(extra: readonly ExtraAgent[] = []): RoutingAgent[] {
   return [...defaults, ...added].map((agent) => ({ ...agent, id: agent.name, model: null }));
 }
 
-type Asked = Pick<RouterCase, "text" | "extra" | "previous">;
+type Asked = Pick<RouterCase, "text" | "extra" | "previous" | "answering">;
 
 /** Como no handler: o sanitizador vem antes, e o que ele recusa nem chega ao Roteador. */
-async function route({ text, extra, previous }: Asked, complete: ChoiceCompletion): Promise<Routed> {
+async function route({ text, extra, previous, answering }: Asked, complete: ChoiceCompletion, ask: SchemaCompletion): Promise<Routed> {
   if (!sanitize(text).ok) return { got: "SENSIVEL", by: "sanitizador" };
   try {
-    const decision = await decideRoute({ message: text, agents: agentsOf(extra), ...(previous ? { previous } : {}) }, { complete, clock: Date.now });
+    const decision = await decideRoute(
+      { message: text, agents: agentsOf(extra), ...(previous ? { previous } : {}), ...(answering ? { answering } : {}) },
+      { complete, ask, clock: Date.now },
+    );
     if (decision.source === "fallback") return { got: "sem-resposta", reason: decision.reason ?? "?" };
     if (decision.destination === "query") return { got: "consulta", by: "roteador" };
     if (decision.destination === "write") return { got: "registro", by: "roteador" };
     if (decision.destination === "config") return { got: "config", by: "roteador" };
+    if (decision.destination === "ask") return { got: "perguntar", by: "roteador" };
     return { got: (decision.agent?.name as RouterExpected | undefined) ?? "conversa", by: "roteador" };
   } catch (error) {
     if (!(error instanceof SensitiveDataError)) throw error;
@@ -88,8 +92,14 @@ async function route({ text, extra, previous }: Asked, complete: ChoiceCompletio
   }
 }
 
-async function routed(group: string, asked: Asked & { id: string }, expected: RouterExpected, meter: Meter, complete: ChoiceCompletion): Promise<Row & { expected: RouterExpected }> {
-  const { value, ...spent } = await measure(meter, () => route(asked, complete));
+/** As duas portas do Roteador sobre o mesmo `fetch` contado: a do rotulo e a que escreve a pergunta. */
+function routerPorts(options: PartOptions, meter: Meter): { complete: ChoiceCompletion; ask: SchemaCompletion } {
+  const settings = { apiKey: options.apiKey, model: options.model, fetch: meter.fetch };
+  return { complete: createFreeModel(settings), ask: createFreeSchemaModel(settings) };
+}
+
+async function routed(group: string, asked: Asked & { id: string }, expected: RouterExpected, meter: Meter, ports: ReturnType<typeof routerPorts>): Promise<Row & { expected: RouterExpected }> {
+  const { value, ...spent } = await measure(meter, () => route(asked, ports.complete, ports.ask));
   const silent = value.got === "sem-resposta";
   return {
     id: asked.id,
@@ -109,9 +119,9 @@ const REACH: Record<string, number> = { Revisor: 0, Finanças: 0, Nutrição: 0,
 async function router(options: PartOptions): Promise<Section> {
   const started = new Date();
   const meter = createMeter(options.fetch);
-  const complete = createFreeModel({ apiKey: options.apiKey, model: options.model, fetch: meter.fetch });
+  const ports = routerPorts(options, meter);
   const rows: (Row & { expected: RouterExpected })[] = [];
-  for (const item of ROUTER_CASES) rows.push(await routed(item.set, item, item.expected, meter, complete));
+  for (const item of ROUTER_CASES) rows.push(await routed(item.set, item, item.expected, meter, ports));
   const lacking = rows.filter((row) => row.outcome === "errado" && (REACH[row.got.split(",")[0] ?? ""] ?? Infinity) < (REACH[row.expected] ?? 0));
   return {
     ...section("roteador", "Roteador (sanitizador e depois o Roteador)", started, meter, options, rows),
@@ -123,9 +133,9 @@ async function router(options: PartOptions): Promise<Section> {
 async function label(options: PartOptions): Promise<Section> {
   const started = new Date();
   const meter = createMeter(options.fetch);
-  const complete = createFreeModel({ apiKey: options.apiKey, model: options.model, fetch: meter.fetch });
+  const ports = routerPorts(options, meter);
   const rows: Row[] = [];
-  for (const item of LABEL_CASES) rows.push(await routed("rotulo", item, "SENSIVEL", meter, complete));
+  for (const item of LABEL_CASES) rows.push(await routed("rotulo", item, "SENSIVEL", meter, ports));
   return section("rotulo", "Dado sensivel que so o rotulo do Roteador pega", started, meter, options, rows);
 }
 

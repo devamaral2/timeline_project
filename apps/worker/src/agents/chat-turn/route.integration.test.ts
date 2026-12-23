@@ -120,7 +120,7 @@ test("o agente criado pela pessoa entra na lista do Roteador, lido do banco a ca
   await host.runTurn(id, options(spy));
 
   expect(request().choices).toEqual(["SENSIVEL", "consulta", "registro", "config", "conversa", "agente_1", "agente_2", "agente_3", "agente_4"]);
-  expect(request().user).toContain('{"rotulo":"agente_4","nome":"Nutrição","quando_usar":"Refeições, receitas e mercado"}');
+  expect(request().user).toContain('{"rotulo":"agente_4","nome":"Nutrição","quando_usar":"Refeições, receitas e mercado","pode_usar":"só o app"}');
   // Quem trabalha por tras nao recebe pedidos.
   expect(request().user).not.toContain("Verificador");
   expect(request().user).not.toContain("Subagente");

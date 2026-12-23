@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  answerToSchema,
   deployRunSnapshotSchema,
   localChatTurnReportSchema,
   modelSelectionSchema,
@@ -32,6 +33,8 @@ const chatTurnPayload = z.object({
   route: z.enum(["steps", "model"]),
   context: requestScreenContextSchema.optional(),
   model: modelSelectionSchema.optional(),
+  /** A opcao tocada de uma pergunta do Roteador (a API ja a conferiu). */
+  answerTo: answerToSchema.optional(),
 }).strict();
 
 /** A edicao por IA da entidade aberta na tela (`POST /api/requests/edit`). */

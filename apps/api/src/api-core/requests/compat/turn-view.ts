@@ -1,6 +1,6 @@
 import type {
   AgentTraceDto, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestStatus, RequestStepDto,
-  TurnAgentDto, TurnCacheSummaryDto, TurnResponderDto,
+  TurnAgentDto, TurnCacheSummaryDto, TurnOptionDto, TurnResponderDto,
 } from "@repo/contracts";
 import { promptInjectionRunText, ROUTER_SENSITIVE_DATA_TEXT, sensitiveDataSavedText } from "@repo/contracts";
 import { parseSensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
@@ -47,6 +47,8 @@ export interface TurnView {
   answeredBy?: TurnResponderDto;
   /** O agente da pessoa que o Roteador escolheu para o turno. */
   agent?: TurnAgentDto;
+  /** As respostas prontas da pergunta do Roteador; a pergunta e a `message`. */
+  options?: TurnOptionDto[];
   cache?: TurnCacheSummaryDto;
   model?: ModelSelection;
   /** O titulo que a execucao publicou (`title`), para quem nao tem conversa. */
@@ -199,6 +201,8 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
   const progress = progressOf(run, folded, status, steps);
   const answeredBy = responderOf(run, folded, status, shape.route);
   const agent = agentOf(folded);
+  // Sem a pergunta na tela (ou com a execucao falhada) as opcoes nao tem a que responder.
+  const options = message && !errorCode ? folded.routing?.data.question?.options : undefined;
   const cache = run.kind === "local-chat-turn" ? undefined : cacheSummaryOf(folded.usage);
   const finished = !isOpenRequestStatus(status) && run.finishedAt ? run.finishedAt : undefined;
   const model = modelOf(run);
@@ -221,6 +225,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
     ...(trace ? { trace } : {}),
     ...(answeredBy ? { answeredBy } : {}),
     ...(agent ? { agent } : {}),
+    ...(options ? { options } : {}),
     ...(cache ? { cache } : {}),
     ...(model ? { model } : {}),
     ...(folded.title ? { title: folded.title } : {}),
