@@ -43,7 +43,8 @@ morar no `app.db` (`person_agents`).
 - **ADR 0046, item 8 (só o agente do chat pergunta).** O Roteador também pergunta (#514): com o rótulo `perguntar`, uma segunda
   chamada devolve a pergunta e de duas a três opções, e a execução acaba em `awaiting_user`. Tocar numa opção vai direto ao
   agente dela; escrever outra coisa volta ao Roteador sem o rótulo `perguntar`, então nunca há duas perguntas seguidas. Se a
-  segunda chamada falhar, responde a Conversa.
+  segunda chamada falhar, responde a Conversa. A opção tocada leva a referência da pergunta, conferida na API (pergunta,
+  conversa e pessoa). A resposta usa o pedido original pelo histórico da conversa e não passa pelo caminho rápido do banco.
 - **ADR 0062.** O item 4 (os destinos de antes, por um rótulo) passa a ser o item 1 daqui; a falta de resposta continua indo ao
   agente geral como `researcher`. A conferência continua sempre ligada (itens 6 e 7): o Verificador da pessoa muda nome, ícone e
   modelo, nunca as instruções da conferência. Removido, ou com um modelo que não respondeu, vale o modelo do app, e sem veredito

@@ -9,6 +9,9 @@ export const ROUTING_PACKAGE = "@repo/routing";
 export type { ChoiceCompletion, ChoiceImage, ChoiceRequest, ChoiceResult, NoAnswerReason, SchemaCompletion, SchemaRequest, SchemaResult } from "./choice";
 export {
   agentLabel,
+  type AnsweredQuestion,
+  ASK_LABEL,
+  ASK_SYSTEM_PROMPT,
   PREVIOUS_REQUEST_MAX,
   ROUTER_LABEL_NAMES,
   ROUTER_LABELS,
@@ -45,6 +48,7 @@ export {
   type RoutingDecision,
   type RoutingDeps,
   type RoutingDestination,
+  type RouterQuestion,
   type RoutingInput,
   type RoutingSource,
 } from "./route";

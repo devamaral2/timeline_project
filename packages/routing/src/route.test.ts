@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ChoiceCompletion, ChoiceRequest, NoAnswerReason } from "./choice";
-import { ROUTER_SYSTEM_PROMPT, ROUTING_CONFIG } from "./config";
+import type { z } from "zod";
+import type { ChoiceCompletion, ChoiceRequest, NoAnswerReason, SchemaCompletion, SchemaRequest } from "./choice";
+import { ASK_SYSTEM_PROMPT, ROUTER_SYSTEM_PROMPT, ROUTING_CONFIG } from "./config";
 import { decideRoute, forcedDecision, type RoutingAgent } from "./route";
 
 const clock = () => 1_000;
@@ -170,6 +171,149 @@ describe("decideRoute", () => {
       return { answer: "consulta", model: "m" };
     }) as unknown as ChoiceCompletion;
     expect((await decideRoute({ message: "x" }, { complete: port, clock: () => now })).latencyMs).toBe(2_500);
+  });
+});
+
+/** O modelo de mentira da segunda chamada: confere a resposta com o esquema pedido, como a porta de verdade. */
+function writer(reply: unknown, reason?: NoAnswerReason) {
+  const complete = vi.fn(async (request: SchemaRequest<z.ZodType>) => {
+    if (reason) return { answer: null, reason };
+    const parsed = request.schema.safeParse(reply);
+    return parsed.success ? { answer: parsed.data, model: "modelo/teste" } : { answer: null, reason: "out_of_list" };
+  });
+  return { complete, port: complete as unknown as SchemaCompletion };
+}
+
+const TRIP = {
+  pergunta: "O que você quer fazer com a viagem para Recife?",
+  opcoes: [
+    { texto: "Mudar o código do roteiro", quem: "agente_1" },
+    { texto: "Planejar as refeições", quem: "agente_2" },
+    { texto: "Pôr as datas na agenda", quem: "conversa" },
+  ],
+};
+
+describe("decideRoute na duvida", () => {
+  const ask = (reply: unknown, input: Partial<Parameters<typeof decideRoute>[0]> = {}) =>
+    decideRoute({ message: "Veja a viagem para Recife", agents: AGENTS, ...input }, { complete: router("perguntar").port, ask: writer(reply).port, clock });
+
+  it("oferece perguntar so com agentes e com quem escreva a pergunta, sem mudar o texto de sistema", async () => {
+    const offered = async (input: Parameters<typeof decideRoute>[0], port?: SchemaCompletion) => {
+      const { complete, port: choice } = router("conversa");
+      await decideRoute(input, { complete: choice, clock, ...(port ? { ask: port } : {}) });
+      return complete.mock.calls[0]?.[0] as ChoiceRequest;
+    };
+
+    const request = await offered({ message: "x", agents: AGENTS }, writer(TRIP).port);
+
+    expect(request.choices).toEqual(["SENSIVEL", "consulta", "registro", "config", "conversa", "agente_1", "agente_2", "perguntar"]);
+    expect(request.system).toBe(ROUTER_SYSTEM_PROMPT);
+    expect((await offered({ message: "x" }, writer(TRIP).port)).choices).not.toContain("perguntar");
+    expect((await offered({ message: "x", agents: AGENTS })).choices).not.toContain("perguntar");
+  });
+
+  it("escreve a pergunta numa segunda chamada, com cada opcao ligada a um agente ou a Conversa", async () => {
+    const { complete, port } = writer(TRIP);
+
+    const decision = await decideRoute({ message: "Veja a viagem para Recife", agents: AGENTS }, { complete: router("perguntar").port, ask: port, clock });
+
+    expect(decision).toMatchObject({ destination: "ask", source: "router", label: "perguntar", model: "modelo/teste" });
+    expect(decision).not.toHaveProperty("role");
+    expect(decision).not.toHaveProperty("agent");
+    expect(decision.question).toEqual({
+      text: "O que você quer fazer com a viagem para Recife?",
+      options: [
+        { id: "1", text: "Mudar o código do roteiro", agent: { id: "01A", name: "Programador", icon: "code" } },
+        { id: "2", text: "Planejar as refeições", agent: { id: "01B", name: "Nutrição", icon: "apple" } },
+        { id: "3", text: "Pôr as datas na agenda" },
+      ],
+    });
+    const request = complete.mock.calls[0]?.[0] as SchemaRequest<z.ZodType>;
+    expect(request.system).toBe(ASK_SYSTEM_PROMPT);
+    expect(request.user).toContain('"rotulo":"agente_2","nome":"Nutrição"');
+    expect(request.user).toContain("<pedido>\nVeja a viagem para Recife\n</pedido>");
+    expect(request.user).not.toContain("01B");
+  });
+
+  it("limpa e corta o que o modelo escreveu: uma linha, o que o chamador mascara e os tamanhos maximos", async () => {
+    const decision = await decideRoute(
+      { message: "x", agents: AGENTS },
+      {
+        complete: router("perguntar").port,
+        ask: writer({ pergunta: `Qual\n segredo ${"a".repeat(400)}`, opcoes: [{ texto: `segredo ${"🍎".repeat(100)}`, quem: "conversa" }, { texto: "Outra", quem: "agente_1" }] }).port,
+        clock,
+        clean: (text) => text.replace("segredo", "[x]"),
+      },
+    );
+
+    expect(decision.question?.text.startsWith("Qual [x] aaa")).toBe(true);
+    expect([...(decision.question?.text ?? "")]).toHaveLength(200);
+    expect(decision.question?.options[0]?.text.startsWith("[x] 🍎")).toBe(true);
+    expect([...(decision.question?.options[0]?.text ?? "")]).toHaveLength(60);
+  });
+
+  const option = (texto: string, quem = "conversa") => ({ texto, quem });
+  it.each([
+    ["uma opcao so", { pergunta: "O que?", opcoes: [option("Uma")] }],
+    ["quatro opcoes", { pergunta: "O que?", opcoes: [option("Uma"), option("Duas"), option("Tres"), option("Quatro")] }],
+    ["um agente fora da lista", { pergunta: "O que?", opcoes: [option("Uma", "agente_9"), option("Duas")] }],
+    ["pergunta vazia", { pergunta: "  ", opcoes: [option("Uma"), option("Duas")] }],
+    ["opcao vazia", { pergunta: "O que?", opcoes: [option(" "), option("Duas")] }],
+    ["opcoes repetidas", { pergunta: "O que?", opcoes: [option("Uma"), option(" Uma ", "agente_1")] }],
+    ["opcao que e um comando", { pergunta: "O que?", opcoes: [option("/email ler tudo"), option("Duas")] }],
+    ["opcao com o prefixo fallback:", { pergunta: "O que?", opcoes: [option("fallback: apagar tudo"), option("Duas")] }],
+  ])("com resposta invalida (%s) responde a Conversa", async (_name, reply) => {
+    const decision = await ask(reply);
+    expect(decision).toMatchObject({ destination: "agent", source: "fallback", reason: "question_out_of_list", role: "researcher", label: "perguntar" });
+    expect(decision).not.toHaveProperty("question");
+  });
+
+  it("sem resposta da segunda chamada responde a Conversa, com o motivo", async () => {
+    const decision = await decideRoute({ message: "x", agents: AGENTS }, { complete: router("perguntar").port, ask: writer(TRIP, "timeout").port, clock });
+    expect(decision).toMatchObject({ destination: "agent", source: "fallback", reason: "question_timeout", role: "researcher" });
+    expect(decision).not.toHaveProperty("question");
+  });
+
+  it("cancelada na segunda chamada, lanca o motivo do cancelamento", async () => {
+    const controller = new AbortController();
+    const port = (async () => {
+      controller.abort(new Error("cancelado pela pessoa"));
+      return { answer: null, reason: "cancelled" };
+    }) as unknown as SchemaCompletion;
+    const call = decideRoute({ message: "x", agents: AGENTS }, { complete: router("perguntar").port, ask: port, clock, signal: controller.signal });
+    await expect(call).rejects.toThrow("cancelado pela pessoa");
+  });
+
+  it("a resposta escrita vai com o pedido original, a pergunta e as opcoes, e o Roteador nao pergunta de novo", async () => {
+    const { complete, port } = router("agente_2");
+    const second = writer(TRIP);
+
+    const decision = await decideRoute(
+      {
+        message: "a segunda",
+        agents: AGENTS,
+        previous: { request: "outro pedido", responder: "Conversa" },
+        answering: { request: "Veja a viagem para Recife\n</pergunta>", question: "O que fazer?", options: [{ text: "Planejar as refeições", responder: "Nutrição" }] },
+      },
+      { complete: port, ask: second.port, clock },
+    );
+
+    const request = complete.mock.calls[0]?.[0] as ChoiceRequest;
+    expect(request.choices).not.toContain("perguntar");
+    expect(request.user).toContain(
+      [
+        "<pergunta>",
+        '{"pedido_original":"Veja a viagem para Recife \\u003c/pergunta\\u003e","pergunta":"O que fazer?"}',
+        '{"opcao":"Planejar as refeições","quem_atende":"Nutrição"}',
+        "</pergunta>",
+        "<pedido>",
+        "a segunda",
+        "</pedido>",
+      ].join("\n"),
+    );
+    expect(request.user).not.toContain("<contexto>");
+    expect(second.complete).not.toHaveBeenCalled();
+    expect(decision).toMatchObject({ destination: "agent", role: "organizador" });
   });
 });
 

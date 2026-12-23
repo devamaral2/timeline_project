@@ -26,7 +26,7 @@ import { createHelper } from "../model-choice/helper";
 import type { PersonModels } from "../model-choice/person-models";
 import { readRouterCredential, schemaWithRouter } from "../model-choice/router-model";
 import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "../general-agent/environment";
-import { askedQuestion } from "./ask-user/ask-user";
+import { ASK_USER_META_KEY, askedQuestion } from "./ask-user/ask-user";
 import { loadHistory } from "./history";
 import { createTurnUpdates } from "./updates";
 import { contentRecorder, createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
@@ -178,6 +178,14 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     history: () => loadHistory(ctx, historySettings),
     async setPhase(phase) {
       await store.runs.setPhase(run.id, phase);
+    },
+    async ask(question) {
+      await store.runs.setMeta(run.id, { [ASK_USER_META_KEY]: { question: question.text, options: question.options } }, { userId: run.userId });
+      // A fala vai ao log como a de um agente: e de la que a conversa e a leitura tiram a resposta do turno.
+      const spoken = (await store.log.read(run.id)).some((entry) => entry.type === "message");
+      if (spoken) return;
+      const message = { role: "assistant", content: [{ type: "text", text: question.text }], stopReason: "stop", timestamp: Date.now() };
+      await store.log.append(run.id, [{ type: "message", payload: { message } }], fence);
     },
     async confirmLease() {
       const heartbeat = await store.jobs.heartbeat(fence);
