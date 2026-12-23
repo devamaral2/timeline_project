@@ -1,4 +1,4 @@
-import { resolveFreeModel } from "@repo/agents";
+import type { resolveFreeModel } from "@repo/agents";
 import { type ClaudeCodeChat, type ClaudeCodeTurnInput, emptyUsage } from "@repo/claude-code";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel } from "@repo/agents/testing";
