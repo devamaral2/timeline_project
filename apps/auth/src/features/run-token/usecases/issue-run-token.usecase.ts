@@ -5,6 +5,7 @@ import type { SigningKeyService } from "../../../auth-core/security/signing-key.
 import type { Clock } from "../../../common/clock";
 import type { AuthDatabase } from "../../../db/client";
 import { canSignIn, type UserStatus } from "../../../domain/users/user";
+import type { RunRevocations } from "../run-revocations";
 
 export interface IssueRunTokenInput {
   userId: string;
@@ -24,7 +25,8 @@ export interface IssuedRunToken {
 export class RunTokenRefusedError extends Error {}
 
 /**
- * Emite o token por execucao (ADR 0061), so para pessoa ativa. Renovar e pedir de novo, com a mesma conferencia.
+ * Emite o token por execucao (ADR 0061), so para pessoa ativa. Renovar e pedir de novo, com a mesma conferencia. O da execucao
+ * que acabou ainda sai (o gateway e que o recusa, ADR 0087).
  */
 export class IssueRunTokenUseCase {
   constructor(
@@ -32,11 +34,11 @@ export class IssueRunTokenUseCase {
     private readonly keys: Pick<SigningKeyService, "signRunToken" | "publicKeyFor">,
     private readonly clock: Clock,
     private readonly ttlSeconds: number,
+    private readonly revocations: Pick<RunRevocations, "issuedAt">,
   ) {}
 
   async execute(input: IssueRunTokenInput): Promise<IssuedRunToken> {
     const now = this.clock.now();
-    const iat = Math.floor(now.getTime() / 1000);
     // Uma transacao so: a pessoa e a chave ativa lidas juntas, e o `last_used_at` da chave marcado, como no login. E dele que a
     // rotacao conta o prazo em que a chave aposentada continua publicada.
     const { key, token } = await this.database.transaction(async (tx) => {
@@ -44,6 +46,7 @@ export class IssueRunTokenUseCase {
       const user = found.rows[0];
       if (!user || !canSignIn(user)) throw new RunTokenRefusedError("user not active");
       const key = await lockActiveSigningKey(tx, now);
+      const iat = await this.revocations.issuedAt(tx, input.userId, input.runId, Math.floor(now.getTime() / 1000));
       const token = this.keys.signRunToken(key, {
         sub: input.userId,
         run: input.runId,

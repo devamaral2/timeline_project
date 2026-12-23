@@ -188,6 +188,33 @@ describe("token por execucao no auth", () => {
     }
   });
 
+  it("a recusa do token de uma execucao que acabou sobrevive a um reinicio do auth", async () => {
+    const user = await createUser();
+    const token = await issue(user.id, { runId: "run-acabada" });
+    const write = (base: string) =>
+      fetch(`${base}/api/tasks`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": "run-acabada:call-1" },
+        body: "{}",
+      });
+    await db.query("INSERT INTO user_roles (user_id, role_key) VALUES ($1, 'member')", [user.id]);
+    expect((await write(app.url)).status).toBe(200);
+    const stopped = await fetch(`${app.internalUrl}/internal/run-tokens/revoke`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ userId: user.id, runId: "run-acabada", resumable: false }),
+    });
+    expect(stopped.status).toBe(204);
+
+    await app.close();
+    app = await createTestApp(
+      { AUTH_DATABASE_PATH: database.path, AUTH_KEY_ENCRYPTION_KEY: kek, API_SERVICE_URL: api.url },
+      { ensureSigningKey: true, internalPort: 0 },
+    );
+
+    expect((await write(app.url)).status).toBe(401);
+  });
+
   it("o token de sessao nao vale como token de execucao", async () => {
     const user = await createUser();
     const bearer = await login(user.email);

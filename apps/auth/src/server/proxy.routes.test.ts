@@ -132,6 +132,13 @@ async function startProxyServer(input: {
           async requireActiveUser() {},
         },
         badges: testBadgeSigner(badgeKey),
+        runRevocations: {
+          async revoke() {},
+          async revokes() {
+            return false;
+          },
+        },
+        logger: new RecordingAuthLogger(),
         async screenCredential() {
           return "credencial-da-tela";
         },

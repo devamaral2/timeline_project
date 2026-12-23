@@ -378,6 +378,7 @@ describe("o cache e o tipo das respostas do auth", () => {
   it("a porta interna segue a mesma regra, no token e na recusa", async () => {
     const internal = createAuthInternalServer({
       issueRunToken: { execute: async () => ({ token: "t", expiresAt: new Date().toISOString() }) } as never,
+      runRevocations: { revoke: async () => {} },
       logger: new RecordingAuthLogger(),
     });
     try {
