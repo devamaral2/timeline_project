@@ -133,6 +133,24 @@ describe("quem respondeu", () => {
     expect(within(log()).getByText("haiku · claude (local)")).toBeInTheDocument();
   });
 
+  test("no modo modelo, sem agente, quem responde e a Conversa, na resposta que chega e na conversa recarregada", async () => {
+    const headers = () => [...log().querySelectorAll("[data-reply-by]")].map((header) => [header.textContent, header.querySelector("[data-icon]")?.getAttribute("data-icon")]);
+    const first = render(<Harness />);
+    ask("/openai oi");
+    await waitFor(() => expect(requests().size).toBe(1));
+    const conversation = [...requests().keys()][0] as string;
+    advanceTurn(api, conversation, { status: "completed", message: "Olá.", answeredBy: { provider: "openai", model: "gpt-6.2-sol", effort: "low" } });
+
+    await within(log()).findByText("Olá.");
+    expect(headers()).toEqual([["Conversa", "conversation"]]);
+
+    first.unmount();
+    render(<Harness pollMs={60_000} />);
+    await act(async () => { await open(conversation); });
+    expect(headers()).toEqual([["Conversa", "conversation"]]);
+    expect(within(log()).getByText("gpt 6.2 sol · baixo · openai")).toBeInTheDocument();
+  });
+
   test("a conversa carregada mostra o agente de cada turno como era na epoca, mesmo removido, e a antiga sem modelo segue legivel", async () => {
     setup({
       turns: [

@@ -27,7 +27,7 @@ import { HermesMark, type HermesState } from "@/components/ui/hermes-mark";
 import { isModelCommand } from "@/lib/entity-edit/entity-edit-target";
 import { briefDate } from "@/lib/dates/day-labels";
 import { modelName } from "@/lib/agent-chat/model-selection";
-import { choosingAgent, REPLY_TEXTS, replyFooter, replyText } from "@/lib/agent-chat/chat-replies";
+import { choosingAgent, REPLY_TEXTS, replierOf, replyFooter, replyText } from "@/lib/agent-chat/chat-replies";
 import { nextTurnIsClaudeCode, useClaudeCommands } from "@/lib/agent-chat/claude-commands";
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
 import { isModelSettingsFailure } from "@/lib/agent-chat/chat-failures";
@@ -45,7 +45,7 @@ import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import { type FreeWindow, requestHubOpen } from "./hub-open";
 import { AgentTrace } from "./agent-trace";
 import { ChatAnswer } from "./chat-answer";
-import { ChoosingAgent } from "./chat-reply";
+import { ChoosingAgent, ReplyHeader } from "./chat-reply";
 import { ModelFooter, useModelPicker } from "./model-picker";
 import { OtherConversations } from "./other-conversations";
 import { EntityRows, entityChangeLabel } from "./entity-rows";
@@ -758,6 +758,8 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, comp
     const footer = message.model ? replyFooter(companies, message.model) : undefined;
     return (
       <li className={styles.chatBubble} data-role="assistant">
+        {/* A resposta de um modelo nao tem agente: quem respondeu e a Conversa. Os avisos do app nao dizem quem. */}
+        {message.model ? <ReplyHeader {...replierOf({})} /> : null}
         <ChatAnswer text={message.text} onChoose={onChoose} />
         <EntityRows entities={message.entities} entityHref={entityHref} onOpenEntity={onOpenEntity} />
         {footer ? <ModelFooter text={footer} /> : null}
