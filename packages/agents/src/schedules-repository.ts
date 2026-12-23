@@ -518,7 +518,14 @@ export class SchedulesRepository {
         const [state] = await this.statesIn(tx, userId, agentId);
         if (state?.finished && (await activeCountIn(tx, userId)) >= options.maxActive) meta = { noRetry: true, overLimit: true };
       }
-      const enqueued = await this.enqueue(tx, schedule, { trigger: "manual", scheduledFor: null, attempt: 1 }, now, { ...options, meta });
+      // A instrucao vai no pedido: um agente que editar a tarefa depois do clique nao troca o que esta execucao vai rodar.
+      const agent = await tx.get(
+        sql`SELECT ${agentsTable.select()} FROM agents WHERE id = ${agentId} AND user_id = ${userId}`,
+        rowDecoder({ config: agentsTable.columns.config }),
+      );
+      const instruction = (agent?.config as { instruction?: unknown } | null)?.instruction;
+      const payload = { ...options.payload, ...(typeof instruction === "string" && instruction.trim() !== "" ? { instruction } : {}) };
+      const enqueued = await this.enqueue(tx, schedule, { trigger: "manual", scheduledFor: null, attempt: 1 }, now, { ...options, meta, payload });
       await tx.execute(
         sql`UPDATE agent_schedules SET retry_at = NULL, attempt = 0, last_run_id = ${enqueued.run.id}, last_run_at = ${now},
             updated_at = ${now} WHERE agent_id = ${agentId}`,

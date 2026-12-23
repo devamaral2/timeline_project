@@ -242,6 +242,25 @@ test("a execucao do horario de uma tarefa que passou a aguardar ativacao nao rod
   });
 });
 
+test("o Executar agora roda a instrucao que a pessoa clicou, mesmo que um agente edite a tarefa antes de a execucao comecar", async () => {
+  const { faux, model, streamFn, ai } = await createFauxModel();
+  let prompt: string[] = [];
+  faux.setResponses([
+    ((context: { messages: { role: string; content: unknown }[] }) => {
+      prompt = ((context.messages.find((message) => message.role === "user")?.content ?? []) as { text: string }[]).map((block) => block.text);
+      return ai.fauxAssistantMessage("Feito.");
+    }) as never,
+  ]);
+  const created = await scheduledTask({ instruction: "Instrucao clicada pela pessoa." });
+  const run = await execute(created.agentId);
+  await store.schedules.edit(created.agentId, "u1", { instruction: "Instrucao escrita pelo agente." }, { maxActive: 20, author: "agent", origin: "tool" });
+
+  await host({ provider: "teste", model: "faux", resolveModel: async () => ({ model, streamFn }) }, async () => {
+    expect((await finished(run.id)).status).toBe("succeeded");
+  });
+  expect(prompt).toEqual([frameContent("nome da tarefa agendada", "resumo"), "Instrucao clicada pela pessoa."]);
+});
+
 /** O agente agendado que le uma pagina (um IP publico literal, sem DNS) e responde; `seen` e o que a tool devolveu a ele. */
 async function readingAgent() {
   const { faux, model, streamFn, ai } = await createFauxModel();
