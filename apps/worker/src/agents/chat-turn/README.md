@@ -109,6 +109,13 @@ O nome devolvido e o do destino registrado: `agent`, `query`, `write`, `config` 
 `promptOf(ctx.turn.text)` (`commands.ts`)**, nunca `ctx.turn.text` cru: ele tira o prefixo `fallback:` e um `/app` que o cliente
 deixou no comeco. (Os comandos de modo, `/modelo`, `/claude`..., o cliente resolve antes de enviar e escolhe a `route`.)
 
+**Registro num tipo da pessoa (`fast-db/own-types.ts`).** O caminho rapido da escrita nao grava registro: quem tem tipos proprios
+(ADR 0074) e pede algo que pode ser um registro vai direto ao agente de escrita, sem perguntar ao modelo barato, para a resposta
+dele nao virar uma tarefa ou uma nota. Decide o codigo, sobre o texto do pedido: dois ou mais dados que cabem nos campos de um
+mesmo tipo (dinheiro, unidade, data, duracao, nome do campo com numero); um verbo de guardar com uma medida do tipo ou com o
+objeto na conversa ("guarda a de dezembro"); ou o nome do tipo, fora de um pedido de agenda ("marca escalada sabado as 9h"
+continua virando tarefa). Sem tipos proprios nada muda, e os nomes dos tipos nao entram em prompt nenhum do caminho rapido.
+
 **Caminho rapido do banco (`fast-db/fast-query.ts`, `fast-db/fast-write.ts`).** Os destinos `query` e `write` pedem antes ao
 modelo barato na nuvem (porta `SchemaCompletion`, `ctx.freeSchema`, o mesmo modelo e a mesma chave da roteadora: os do app
 ou os que a pessoa escolheu, `ctx.routerCredential`, #481) um comando de
