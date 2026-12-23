@@ -15,7 +15,7 @@ import { AGENT_TEXTS as TEXTS } from "@/lib/person-agents/texts";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import type { PersonAgentDto } from "@repo/contracts";
 import { Lock, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AgentForm } from "./agent-form";
 import styles from "./agents-screen.module.css";
 
@@ -56,6 +56,10 @@ export function AgentsScreen({ userId }: { userId: string }) {
     // O pé da tela é do botão "Criar agente".
     if (top < 0 || bottom > window.innerHeight - 96) row.scrollIntoView?.({ block: "center" });
   }, [focusRow]);
+
+  // Quem chega pela linha "Agentes" continua pelo teclado a partir do voltar.
+  const page = useRef<HTMLElement>(null);
+  useEffect(() => page.current?.querySelector<HTMLElement>("nav a")?.focus({ preventScroll: true }), []);
 
   const companies = options?.companies ?? [];
 
@@ -110,7 +114,7 @@ export function AgentsScreen({ userId }: { userId: string }) {
   }
 
   return (
-    <main id="conteudo" className={styles.page} data-detail>
+    <main ref={page} id="conteudo" className={styles.page} data-detail>
       <div className={styles.content}>
         <DetailNav label="Navegação dos agentes" back={<BackLink href={modelSettingsHref(userId)} label={TEXTS.back} />} title={TEXTS.section} />
         <header className={styles.header}>

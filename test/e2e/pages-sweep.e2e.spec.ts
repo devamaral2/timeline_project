@@ -206,11 +206,11 @@ const CASES: PageCase[] = [
     ready: (page) => expect(page.getByText("Você ainda não salvou nenhuma chave.", { exact: false })).toBeVisible(),
   },
   {
-    route: "/[userId]/provedores",
+    route: "/[userId]/modelos-e-agentes",
     as: "owner",
-    open: ({ userId }) => `/${userId}/provedores`,
-    // O dono da varredura não tem provedor ligado: a tela abre com a lista de provedores do catálogo (o padrão pode estar sem chave).
-    ready: (page) => expect(page.getByRole("region", { name: "Provedores" }).getByRole("listitem").first()).toBeVisible(),
+    open: ({ userId }) => `/${userId}/modelos-e-agentes`,
+    // O dono da varredura não tem serviço ligado: a página abre com os serviços do catálogo (o padrão pode estar sem chave).
+    ready: (page) => expect(page.getByRole("list", { name: "Para ligar" }).getByRole("listitem").first()).toBeVisible(),
   },
   {
     route: "/[userId]/conexoes",

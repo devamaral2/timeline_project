@@ -71,7 +71,7 @@ test("mostra o Roteador no topo, quem recebe pedidos, quem trabalha por trás e 
   });
 
   expect(screen.getByRole("heading", { level: 1, name: "Agentes" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Voltar para Modelos e agentes" })).toHaveAttribute("href", "/user-1/provedores");
+  expect(screen.getByRole("link", { name: "Voltar para Modelos e agentes" })).toHaveAttribute("href", "/user-1/modelos-e-agentes");
   expect(agentRow("Roteador")).toHaveAccessibleName("Roteador. Escolhe quem faz cada pedido. Modelo: Modelo do app. Trocar o modelo");
   await waitFor(() => expect(receivers()).toEqual([
     "Programador. Escrever, corrigir e explicar código. Modelo: Opus 5.5. Editar",
@@ -81,6 +81,12 @@ test("mostra o Roteador no topo, quem recebe pedidos, quem trabalha por trás e 
   const behind = screen.getByRole("region", { name: "Trabalham por trás" });
   expect(within(behind).getByRole("button", { name: /^Verificador\./ })).toHaveAccessibleName("Verificador. Confere o que vem da internet. Modelo: Modelo do app. Editar");
   expect(within(behind).getByRole("button", { name: /^Subagente\./ })).toBeInTheDocument();
+});
+
+test("a tela começa com o foco no voltar", async () => {
+  await open();
+
+  expect(screen.getByRole("link", { name: "Voltar para Modelos e agentes" })).toHaveFocus();
 });
 
 test("um exemplo preenche a ficha, e o agente criado aparece sem recarregar, com o foco nele", async () => {
