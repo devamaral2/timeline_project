@@ -40,6 +40,8 @@ export interface PickerSheetProps {
   error?: string | undefined;
   /** O menu dos agentes; sem ele o botão do alvo não abre nada. */
   menu?: (AgentMenuProps & { onSelect: (key: string) => void }) | undefined;
+  /** Há uma ficha por cima: a folha não responde a teclado nem toque, e o foco volta ao botão do agente quando ela sai. */
+  covered?: boolean;
   /** Quem recebe o foco quando a folha sai; sem ele, quem o tinha quando ela abriu. */
   returnFocus?: RefObject<HTMLElement | null> | undefined;
   onChange: (asked: ModelSelection | null, memory: PickerMemory) => void;
@@ -48,7 +50,7 @@ export interface PickerSheetProps {
 }
 
 export function ModelPickerSheet({
-  id, target, options, privateProviders, asked, memory, conversation, favorites, error, menu, returnFocus, onChange, onToggleFavorite, onClose,
+  id, target, options, privateProviders, asked, memory, conversation, favorites, error, menu, covered, returnFocus, onChange, onToggleFavorite, onClose,
 }: PickerSheetProps) {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -96,6 +98,24 @@ export function ModelPickerSheet({
     };
   }, [returnFocus]);
 
+  const wasCovered = useRef(false);
+  useEffect(() => {
+    if (!covered && wasCovered.current) roleRef.current?.focus({ preventScroll: true });
+    wasCovered.current = Boolean(covered);
+  }, [covered]);
+
+  // Outro alvo (pelo menu, ou um agente criado ou removido): busca limpa, lista no topo e o ícone se redesenha.
+  const shownTarget = useRef(target.key);
+  useLayoutEffect(() => {
+    if (shownTarget.current === target.key) return;
+    shownTarget.current = target.key;
+    setQuery("");
+    wasSearching.current = false;
+    setAtBlock(FAVORITES_BLOCK);
+    setSwitched(true);
+    if (listRef.current) listRef.current.scrollTop = 0;
+  }, [target.key]);
+
   // Sobra embaixo para a última empresa também chegar ao alto, e a linha tocada fica onde estava.
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -104,7 +124,7 @@ export function ModelPickerSheet({
     const last = spacer?.previousElementSibling as HTMLElement | null | undefined;
     if (spacer && last) spacer.style.height = `${Math.max(0, list.clientHeight - last.offsetHeight)}px`;
     // A linha que tinha o foco saiu da lista (um favorito tirado): o foco segue dentro da folha.
-    if (document.activeElement === document.body) sheetRef.current?.focus({ preventScroll: true });
+    if (!covered && document.activeElement === document.body) sheetRef.current?.focus({ preventScroll: true });
     if (anchor.current) {
       const row = list.querySelector<HTMLElement>(`[data-row="${CSS.escape(anchor.current.row)}"]`);
       if (row) list.scrollTop = row.offsetTop - anchor.current.top;
@@ -143,6 +163,7 @@ export function ModelPickerSheet({
 
   // Com o foco perdido no corpo (um toque num texto solto), o Escape ainda chega.
   useEffect(() => {
+    if (covered) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape" || event.target !== document.body) return;
       event.preventDefault();
@@ -150,7 +171,7 @@ export function ModelPickerSheet({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [closeTopLayer]);
+  }, [covered, closeTopLayer]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     // A folha é modal: o que se tecla nela não chega a quem está atrás.
@@ -227,13 +248,13 @@ export function ModelPickerSheet({
 
   function selectTarget(key: string) {
     closeMenu();
-    if (key === target.key) return;
-    setQuery("");
-    wasSearching.current = false;
-    setAtBlock(FAVORITES_BLOCK);
-    setSwitched(true);
-    if (listRef.current) listRef.current.scrollTop = 0;
-    menu?.onSelect(key);
+    if (key !== target.key) menu?.onSelect(key);
+  }
+
+  /** Fecha o menu antes, para a ficha devolver o foco ao botão do agente. */
+  function fromMenu(run: () => void) {
+    closeMenu();
+    run();
   }
 
   const roleName = target.name || TEXTS.newAgent;
@@ -245,6 +266,7 @@ export function ModelPickerSheet({
       ref={overlayRef}
       className={styles.overlay}
       data-model-sheet
+      inert={covered || undefined}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {
         holdUntil.current = 0;
@@ -362,7 +384,16 @@ export function ModelPickerSheet({
         </div>
 
         {menu && menuOpen ? (
-          <AgentMenu groups={menu.groups} status={menu.status} onRetry={menu.onRetry} current={target.key} onPick={selectTarget} onClose={closeMenu} />
+          <AgentMenu
+            groups={menu.groups}
+            status={menu.status}
+            onRetry={menu.onRetry}
+            onCreate={() => fromMenu(menu.onCreate)}
+            edit={menu.edit && { name: menu.edit.name, onEdit: () => fromMenu(menu.edit?.onEdit ?? (() => undefined)) }}
+            current={target.key}
+            onPick={selectTarget}
+            onClose={closeMenu}
+          />
         ) : null}
       </div>
     </div>,

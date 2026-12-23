@@ -1,10 +1,10 @@
 "use client";
 
-import { useModelSelection, type ModelSelectionControls } from "@/lib/agent-chat/model-selection-store";
+import { currentModelOptions, useModelSelection, type ModelSelectionControls } from "@/lib/agent-chat/model-selection-store";
 import { rememberTarget, targetMemory } from "@/lib/model-picker/person-agents-store";
 import { type PickerTarget, sentSelection, storedView } from "@/lib/model-picker/rules";
 import type { ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ModelPickerSheet } from "./model-picker-sheet";
 
 export interface EmbeddedModelPickerProps {
@@ -18,14 +18,23 @@ export interface EmbeddedModelPickerProps {
 }
 
 /**
- * O seletor preso a um alvo, para a ficha de um agente e o modelo padrão: não grava nada, devolve a escolha a quem o abriu.
- * Sem opções lidas (nenhum provedor ligado) não desenha nada.
+ * O seletor preso a um alvo, para a ficha de um agente, o Roteador e o modelo padrão: não grava nada, devolve a escolha a quem
+ * o abriu. Sem opções para mostrar (nenhum provedor ligado, ou a leitura falhou) ele se fecha sozinho, sem escolha, e quem o
+ * abriu diz por quê (`currentModelOptions()` é `null`).
  */
 export function EmbeddedModelPicker(props: EmbeddedModelPickerProps) {
   const controls = useModelSelection();
   const { load, options } = controls;
+  const close = useRef(props.onClose);
+  close.current = props.onClose;
   useEffect(() => {
-    void load();
+    let mounted = true;
+    void load().then(() => {
+      if (mounted && !currentModelOptions()) close.current();
+    });
+    return () => {
+      mounted = false;
+    };
   }, [load]);
   return options ? <Embedded {...props} controls={controls} options={options} /> : null;
 }

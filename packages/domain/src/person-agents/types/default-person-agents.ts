@@ -34,6 +34,3 @@ export const PERSON_AGENT_EXAMPLES: readonly PersonAgentTemplateDto[] = [
   { name: "Viagens", icon: "plane", when: "Roteiros, passagens e hospedagem", how: "Compare pelo menos três opções.", access: "researcher" },
   { name: "Treino", icon: "dumbbell", when: "Exercícios, séries e descanso", how: "", access: "organizador" },
 ];
-
-/** Os nomes que sao do app: a propria conversa e o Roteador. */
-export const RESERVED_PERSON_AGENT_NAMES = ["Conversa", "Roteador"] as const;

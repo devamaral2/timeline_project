@@ -1,0 +1,96 @@
+import {
+  type AgentRole, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, type PersonAgentIcon, type PersonAgentKind,
+} from "@repo/contracts";
+
+/** Os textos da tela Agentes e da ficha (spec #509). Sem React nem CSS, para o gerador de fixtures do mobile os importar. */
+export const AGENT_TEXTS = {
+  section: "Modelos e agentes",
+  back: "Voltar para Modelos e agentes",
+  title: "Agentes",
+  intro: "O roteador lê quando usar cada um e passa o pedido adiante. Na dúvida, ele pergunta.",
+  receiving: "Agentes que recebem pedidos",
+  behind: "Trabalham por trás",
+  noReceivers: "Sem agentes, a conversa responde a tudo.",
+  create: "Criar agente",
+  editAgent: (name: string) => `Editar ${name}`,
+  rowLabel: (name: string, when: string, model: string, action: string) => `${name}. ${when}. Modelo: ${model}. ${action}`,
+  changeRowModel: "Trocar o modelo",
+  edit: "Editar",
+  loading: "Carregando...",
+  loadFailed: "Não deu para carregar os agentes.",
+  retry: "Tentar de novo",
+  visitor: "Os agentes são de quem é dono da conta. Esta é uma visão só de leitura.",
+
+  newTitle: "Novo agente",
+  editTitle: "Editar agente",
+  submitNew: "Criar agente",
+  submitEdit: "Salvar",
+  creating: "Criando...",
+  saving: "Salvando...",
+  close: "Fechar a ficha",
+  examples: "Comece de um exemplo",
+  name: "Nome",
+  namePlaceholder: "Ex.: Nutrição",
+  changeIcon: (label: string) => `Trocar o ícone, agora: ${label}`,
+  iconGroup: "Ícone do agente",
+  when: "Quando usar",
+  whenHelp: "O roteador lê isto para saber que pedidos são deste agente.",
+  whenPlaceholder: "Ex.: refeições, receitas e lista de mercado",
+  notChosen: "Não recebe pedidos, então o roteador não o escolhe.",
+  how: "Como trabalhar",
+  optional: "(opcional)",
+  howPlaceholder: "Ex.: responda curto e use o que tenho em casa",
+  access: "O que pode usar",
+  model: "Modelo",
+  changeModel: (model: string) => `Trocar o modelo, agora: ${model}`,
+  modelsUnavailable: "Não deu para abrir os modelos. Confira se há um provedor ligado e tente de novo.",
+  remove: "Remover agente",
+  removeTitle: (name: string) => `Remover ${name}?`,
+  confirmRemove: "Remover",
+  removing: "Removendo...",
+  cancel: "Cancelar",
+
+  created: (name: string) => `${name} criado.`,
+  saved: (name: string) => `${name} salvo.`,
+  removed: (name: string) => `Agente removido: ${name}.`,
+
+  saveFailed: "Não deu para salvar. Tente de novo.",
+  removeFailed: "Não deu para remover. Tente de novo.",
+} as const;
+
+/** Os níveis de acesso, na ordem da ficha. */
+export const ACCESS_OPTIONS: readonly { access: AgentRole; label: string; hint: string }[] = [
+  { access: "organizador", label: "Só o app", hint: "Suas tarefas e artefatos" },
+  { access: "researcher", label: "App e internet", hint: "Também pesquisa e lê páginas" },
+  { access: "coder", label: "App, internet e código", hint: "Também mexe em arquivos e roda comandos" },
+];
+
+export const ICON_LABELS: Record<PersonAgentIcon, string> = {
+  code: "Código", search: "Lupa", glasses: "Óculos", shield: "Escudo", bot: "Robô", lightbulb: "Lâmpada", apple: "Maçã",
+  wallet: "Carteira", house: "Casa", "heart-pulse": "Coração", dumbbell: "Halter", "book-open": "Livro",
+  "graduation-cap": "Formatura", plane: "Avião", car: "Carro", "shopping-cart": "Carrinho", "calendar-days": "Calendário",
+  mail: "Carta", "pen-line": "Caneta", "chart-line": "Gráfico", scale: "Balança", wrench: "Ferramenta", music: "Música",
+  "paw-print": "Pata",
+};
+
+/** O que faz quem trabalha por trás, antes de "Não recebe pedidos...". */
+export const BEHIND_NOTES: Record<Exclude<PersonAgentKind, "receiver">, string> = {
+  checker: "Confere sozinho tudo que vem da internet, antes de os outros agentes lerem.",
+  helper: "Os outros agentes chamam este quando precisam de ajuda.",
+};
+
+/** O que acontece ao remover, por tipo. */
+export const REMOVE_NOTES: Record<PersonAgentKind, string> = {
+  receiver: "O roteador deixa de escolher este agente. As conversas antigas continuam.",
+  checker: "A conferência do que vem da internet continua, com o modelo do app.",
+  helper: "Os outros agentes continuam pedindo ajuda, com o modelo da conversa.",
+};
+
+/** As recusas do modelo escolhido na ficha, ditas ao lado dele. */
+export const MODEL_REFUSALS: Record<string, string> = {
+  [MODEL_KEY_MISSING_CODE]: "Falta a chave deste modelo. Ligue o provedor em Modelos e agentes ou escolha outro.",
+  [MODEL_KEY_REFUSED_CODE]: "O provedor recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo.",
+  [MODEL_RETIRED_CODE]: "Este modelo não está disponível. Escolha outro.",
+  model_privacy_unsupported: "Por privacidade, o Verificador só aceita modelos pelo OpenRouter. Escolha outro.",
+  invalid_input: "Este modelo não aceita essa escolha. Escolha outro.",
+};

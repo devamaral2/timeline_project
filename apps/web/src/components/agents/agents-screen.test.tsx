@@ -1,0 +1,364 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ModelOptionsDto, PersonAgentsDto } from "@repo/contracts";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setReadOnly } from "@/lib/session/read-only-store";
+import { type FakeApi, createFakeApi } from "@/test/fake-api";
+import { personAgentsArea, personAgentsFixture, storedPersonAgents } from "@/test/fake-api/person-agents";
+import { requestsArea } from "@/test/fake-api/requests";
+import { AgentsScreen } from "./agents-screen";
+
+const { net } = vi.hoisted(() => ({ net: { authedFetch: vi.fn() } }));
+vi.mock("@/lib/api/authed-fetch", async (original) => ({
+  ...(await original<typeof import("@/lib/api/authed-fetch")>()),
+  authedFetch: net.authedFetch,
+}));
+
+let api: FakeApi;
+
+const examples: PersonAgentsDto["examples"] = [
+  { name: "Finanças", icon: "wallet", when: "Contas, gastos e orçamento do mês", how: "Mostre os valores em reais e avise o que vence primeiro.", access: "organizador" },
+  { name: "Viagens", icon: "plane", when: "Roteiros, passagens e hospedagem", how: "Compare pelo menos três opções.", access: "researcher" },
+];
+
+async function open({ agents, modelOptions, model = "on" }: { agents?: Partial<PersonAgentsDto>; modelOptions?: ModelOptionsDto; model?: "on" | "off" } = {}) {
+  api = createFakeApi({
+    areas: [
+      requestsArea({ model, ...(modelOptions ? { modelOptions } : {}) }),
+      personAgentsArea(personAgentsFixture({ examples, ...agents })),
+    ],
+  });
+  net.authedFetch.mockImplementation(api.authedFetch);
+  render(<AgentsScreen userId="user-1" />);
+  await screen.findByRole("button", { name: /^Roteador\./ });
+}
+
+afterEach(() => setReadOnly(false));
+beforeEach(() => {
+  net.authedFetch.mockReset();
+});
+
+const stored = () => storedPersonAgents(api.store, personAgentsFixture({ examples }));
+const writes = () => api.calls.filter((call) => call.method !== "GET");
+const agentRow = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}\\. `) });
+const receivers = () => within(screen.getByRole("list", { name: "Agentes que recebem pedidos" })).getAllByRole("button").map((item) => item.getAttribute("aria-label"));
+const sheet = () => screen.queryByRole("dialog", { name: /^(Novo|Editar) agente$/ });
+const form = () => screen.getByRole("dialog", { name: /^(Novo|Editar) agente$/ });
+const nameField = () => within(form()).getByRole("textbox", { name: "Nome" });
+const whenField = () => within(form()).getByRole("textbox", { name: "Quando usar" });
+const howField = () => within(form()).getByRole("textbox", { name: "Como trabalhar (opcional)" });
+const write = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+const press = (name: string | RegExp) => fireEvent.click(within(form()).getByRole("button", { name }));
+const key = (name: string, options: { shiftKey?: boolean } = {}) => fireEvent.keyDown(document.activeElement ?? document.body, { key: name, ...options });
+const notice = () => screen.getByRole("status").textContent;
+const alertdialog = () => screen.queryByRole("alertdialog");
+/** Como o navegador: o botão tocado fica com o foco. */
+function tap(button: HTMLElement) {
+  button.focus();
+  fireEvent.click(button);
+}
+
+function newAgent() {
+  fireEvent.click(screen.getByRole("button", { name: "Criar agente" }));
+}
+
+test("mostra o Roteador no topo, quem recebe pedidos, quem trabalha por trás e o modelo de cada um", async () => {
+  const fixture = personAgentsFixture();
+  await open({
+    agents: {
+      router: { model: null, status: "app", providers: ["openrouter"] },
+      agents: fixture.agents.map((agent) => (agent.id === "ag-programmer" ? { ...agent, model: { provider: "anthropic", model: "claude-opus-5-5", effort: "high" } } : agent)),
+    },
+  });
+
+  expect(screen.getByRole("heading", { level: 1, name: "Agentes" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Voltar para Modelos e agentes" })).toHaveAttribute("href", "/user-1/provedores");
+  expect(agentRow("Roteador")).toHaveAccessibleName("Roteador. Escolhe quem faz cada pedido. Modelo: Modelo do app. Trocar o modelo");
+  await waitFor(() => expect(receivers()).toEqual([
+    "Programador. Escrever, corrigir e explicar código. Modelo: Opus 5.5. Editar",
+    "Pesquisador. Buscar e comparar na internet. Modelo: Igual à conversa. Editar",
+    "Revisor. Conferir um trabalho pronto. Modelo: Igual à conversa. Editar",
+  ]));
+  const behind = screen.getByRole("region", { name: "Trabalham por trás" });
+  expect(within(behind).getByRole("button", { name: /^Verificador\./ })).toHaveAccessibleName("Verificador. Confere o que vem da internet. Modelo: Modelo do app. Editar");
+  expect(within(behind).getByRole("button", { name: /^Subagente\./ })).toBeInTheDocument();
+});
+
+test("um exemplo preenche a ficha, e o agente criado aparece sem recarregar, com o foco nele", async () => {
+  await open();
+  newAgent();
+
+  expect(within(form()).getByRole("heading", { level: 2 })).toHaveTextContent("Novo agente");
+  press("Finanças");
+  expect(nameField()).toHaveValue("Finanças");
+  expect(whenField()).toHaveValue("Contas, gastos e orçamento do mês");
+  expect(howField()).toHaveValue("Mostre os valores em reais e avise o que vence primeiro.");
+  expect(within(form()).getByRole("button", { name: "Finanças" })).toHaveAttribute("aria-pressed", "true");
+  expect(within(form()).getByRole("radio", { name: "Só o app" })).toBeChecked();
+  expect(within(form()).getByRole("button", { name: "Trocar o ícone, agora: Carteira" })).toBeInTheDocument();
+  press("Criar agente");
+
+  await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+  expect(writes().map((call) => [call.method, call.pathname, call.body])).toEqual([["POST", "/api/ai/agents", {
+    name: "Finanças", icon: "wallet", when: "Contas, gastos e orçamento do mês",
+    how: "Mostre os valores em reais e avise o que vence primeiro.", access: "organizador",
+  }]]);
+  await waitFor(() => expect(agentRow("Finanças")).toHaveFocus());
+  expect(receivers()).toHaveLength(4);
+  expect(notice()).toBe("Finanças criado.");
+});
+
+test("os erros de nome e de \"Quando usar\" aparecem no campo, o foco vai ao primeiro e digitar os apaga", async () => {
+  await open();
+  newAgent();
+  press("Criar agente");
+
+  expect(nameField()).toHaveAccessibleDescription("Dê um nome ao agente.");
+  expect(nameField()).toHaveAttribute("aria-invalid", "true");
+  expect(whenField()).toHaveAccessibleDescription("O roteador lê isto para saber que pedidos são deste agente. Diga quando usar, para o roteador saber escolher.");
+  expect(nameField()).toHaveFocus();
+
+  write(nameField(), "  programádor ");
+  expect(nameField()).not.toHaveAttribute("aria-invalid");
+  expect(screen.queryByText("Dê um nome ao agente.")).not.toBeInTheDocument();
+  press("Criar agente");
+  expect(nameField()).toHaveAccessibleDescription("Já existe um agente com esse nome.");
+
+  write(nameField(), "Jardim");
+  press("Criar agente");
+  expect(whenField()).toHaveFocus();
+  write(whenField(), "Plantas");
+  expect(screen.queryByText("Diga quando usar, para o roteador saber escolher.")).not.toBeInTheDocument();
+  expect(writes()).toEqual([]);
+});
+
+test("a recusa do servidor aparece no campo, e o que foi escrito fica", async () => {
+  await open();
+  newAgent();
+  write(nameField(), "Jardim");
+  write(whenField(), "Plantas");
+  write(howField(), "Regue pouco.");
+
+  api.failNext("POST", "/api/ai/agents", 409, "agent_name_taken");
+  press("Criar agente");
+  await waitFor(() => expect(nameField()).toHaveAccessibleDescription("Já existe um agente com esse nome."));
+  expect(nameField()).toHaveFocus();
+
+  write(nameField(), "Horta");
+  api.failNext("POST", "/api/ai/agents", 500);
+  press("Criar agente");
+  expect(await within(form()).findByRole("alert")).toHaveTextContent("Não deu para salvar. Tente de novo.");
+  expect(nameField()).toHaveValue("Horta");
+  expect(whenField()).toHaveValue("Plantas");
+  expect(howField()).toHaveValue("Regue pouco.");
+
+  api.failNext("POST", "/api/ai/agents", 400, "sensitive_data", "Não envie senhas nem chaves.");
+  press("Criar agente");
+  await waitFor(() => expect(within(form()).getByRole("alert")).toHaveTextContent("Não envie senhas nem chaves."));
+});
+
+test("editar grava só o que a ficha tem, sem mexer no modelo, e a linha muda na hora", async () => {
+  await open();
+  tap(agentRow("Revisor"));
+
+  expect(within(form()).getByRole("heading", { level: 2 })).toHaveTextContent("Editar agente");
+  expect(within(form()).queryByText("Comece de um exemplo")).not.toBeInTheDocument();
+  write(nameField(), "Crítico");
+  fireEvent.click(within(form()).getByRole("radio", { name: "App e internet" }));
+  press("Trocar o ícone, agora: Óculos");
+  const grid = within(form()).getByRole("group", { name: "Ícone do agente" });
+  expect(within(grid).getAllByRole("button")).toHaveLength(24);
+  fireEvent.click(within(grid).getByRole("button", { name: "Balança" }));
+  expect(within(form()).queryByRole("group", { name: "Ícone do agente" })).not.toBeInTheDocument();
+  expect(within(form()).getByRole("button", { name: "Trocar o ícone, agora: Balança" })).toHaveFocus();
+  press("Salvar");
+
+  await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+  expect(writes().map((call) => [call.method, call.pathname, call.body])).toEqual([["PATCH", "/api/ai/agents/ag-reviewer", {
+    name: "Crítico", icon: "scale", when: "Conferir um trabalho pronto", how: "", access: "researcher",
+  }]]);
+  expect(agentRow("Crítico")).toHaveFocus();
+  expect(notice()).toBe("Crítico salvo.");
+});
+
+test("o modelo escolhido pela ficha só vale ao salvar, e fechar descarta tudo", async () => {
+  await open();
+  tap(agentRow("Revisor"));
+  const trigger = () => within(form()).getByRole("button", { name: /^Trocar o modelo, agora:/ });
+  expect(trigger()).toHaveAccessibleName("Trocar o modelo, agora: Igual à conversa");
+
+  fireEvent.click(trigger());
+  const picker = await screen.findByRole("dialog", { name: "Escolha do modelo" });
+  fireEvent.click(within(within(picker).getByRole("group", { name: "Anthropic" })).getByRole("button", { name: "Opus 5.5" }));
+  fireEvent.click(within(picker).getByRole("button", { name: "Fechar" }));
+
+  expect(trigger()).toHaveAccessibleName("Trocar o modelo, agora: Opus 5.5");
+  expect(trigger()).toHaveTextContent("· Anthropic");
+  expect(writes()).toEqual([]);
+  press("Fechar a ficha");
+  expect(sheet()).not.toBeInTheDocument();
+  expect(agentRow("Revisor")).toHaveFocus();
+  expect(agentRow("Revisor")).toHaveAccessibleName(/Modelo: Igual à conversa/);
+  expect(writes()).toEqual([]);
+
+  tap(agentRow("Revisor"));
+  expect(trigger()).toHaveAccessibleName("Trocar o modelo, agora: Igual à conversa");
+  fireEvent.click(trigger());
+  const again = await screen.findByRole("dialog", { name: "Escolha do modelo" });
+  fireEvent.click(within(within(again).getByRole("group", { name: "Anthropic" })).getByRole("button", { name: "Opus 5.5" }));
+  fireEvent.click(within(again).getByRole("button", { name: "Fechar" }));
+  press("Salvar");
+
+  await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+  expect(stored().agents.find((agent) => agent.id === "ag-reviewer")?.model).toMatchObject({ provider: "anthropic", model: "claude-opus-5-5" });
+  expect(agentRow("Revisor")).toHaveAccessibleName(/Modelo: Opus 5\.5/);
+});
+
+test("sem modelos para oferecer, o seletor não trava a ficha, que diz por quê e segue salvando", async () => {
+  await open({ model: "off" });
+  tap(agentRow("Revisor"));
+  fireEvent.click(within(form()).getByRole("button", { name: /^Trocar o modelo/ }));
+
+  expect(await within(form()).findByText("Não deu para abrir os modelos. Confira se há um provedor ligado e tente de novo.")).toBeInTheDocument();
+  expect(screen.queryByRole("dialog", { name: "Escolha do modelo" })).not.toBeInTheDocument();
+  press("Salvar");
+  await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+});
+
+test("o Verificador mostra só nome, ícone e modelo, e o Subagente não tem quando usar nem acesso", async () => {
+  await open();
+  tap(agentRow("Verificador"));
+  expect(within(form()).getByText("Confere sozinho tudo que vem da internet, antes de os outros agentes lerem. Não recebe pedidos, então o roteador não o escolhe.")).toBeInTheDocument();
+  expect(within(form()).getAllByRole("textbox")).toHaveLength(1);
+  expect(within(form()).queryAllByRole("radio")).toEqual([]);
+  expect(within(form()).getByRole("button", { name: "Trocar o modelo, agora: Modelo do app" })).toBeInTheDocument();
+  press("Fechar a ficha");
+
+  tap(agentRow("Subagente"));
+  expect(within(form()).getByText("Os outros agentes chamam este quando precisam de ajuda. Não recebe pedidos, então o roteador não o escolhe.")).toBeInTheDocument();
+  expect(within(form()).queryByRole("textbox", { name: "Quando usar" })).not.toBeInTheDocument();
+  expect(howField()).toBeInTheDocument();
+  expect(within(form()).queryAllByRole("radio")).toEqual([]);
+});
+
+test("cada remoção diz o que acontece, começa em Cancelar e tira o agente sem recarregar", async () => {
+  await open();
+  const askRemoval = (name: string) => {
+    tap(agentRow(name));
+    press("Remover agente");
+  };
+  const note = () => alertdialog()?.querySelector("p")?.textContent;
+
+  askRemoval("Verificador");
+  expect(alertdialog()).toHaveAccessibleName("Remover Verificador?");
+  expect(note()).toBe("A conferência do que vem da internet continua, com o modelo do app.");
+  fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(within(form()).getByRole("button", { name: "Remover agente" })).toHaveFocus();
+  press("Fechar a ficha");
+
+  askRemoval("Subagente");
+  expect(note()).toBe("Os outros agentes continuam pedindo ajuda, com o modelo da conversa.");
+  key("Escape");
+  expect(alertdialog()).not.toBeInTheDocument();
+  press("Fechar a ficha");
+
+  tap(agentRow("Revisor"));
+  write(nameField(), "Outro nome");
+  press("Remover agente");
+  expect(alertdialog()).toHaveAccessibleName("Remover Revisor?");
+  expect(note()).toBe("O roteador deixa de escolher este agente. As conversas antigas continuam.");
+  expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
+
+  api.failNext("DELETE", "/api/ai/agents/ag-reviewer", 500);
+  fireEvent.click(screen.getByRole("button", { name: "Remover" }));
+  expect(await within(alertdialog() as HTMLElement).findByRole("alert")).toHaveTextContent("Não deu para remover. Tente de novo.");
+
+  fireEvent.click(screen.getByRole("button", { name: "Remover" }));
+  await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+  expect(screen.queryByRole("button", { name: /^Revisor\./ })).not.toBeInTheDocument();
+  expect(agentRow("Roteador")).toHaveFocus();
+  expect(notice()).toBe("Agente removido: Revisor.");
+});
+
+test("um pronto removido volta como exemplo, e recriá-lo o traz de volta", async () => {
+  await open();
+  tap(agentRow("Revisor"));
+  press("Remover agente");
+  fireEvent.click(screen.getByRole("button", { name: "Remover" }));
+  await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+
+  newAgent();
+  const pills = () => within(form()).getAllByRole("button", { pressed: false }).map((item) => item.textContent);
+  expect(pills().slice(0, 3)).toEqual(["Revisor", "Finanças", "Viagens"]);
+  press("Revisor");
+  press("Criar agente");
+
+  await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+  expect(writes().at(-1)?.body).toMatchObject({ origin: "reviewer", name: "Revisor" });
+  expect(agentRow("Revisor")).toBeInTheDocument();
+});
+
+test("sem agentes que recebem pedidos, a tela diz que a conversa responde a tudo", async () => {
+  await open({ agents: { agents: personAgentsFixture().agents.filter((agent) => agent.kind !== "receiver") } });
+  expect(screen.getByText("Sem agentes, a conversa responde a tudo.")).toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "Agentes que recebem pedidos" })).not.toBeInTheDocument();
+});
+
+test("o modelo do Roteador se escolhe no seletor e vale na hora", async () => {
+  await open();
+  tap(agentRow("Roteador"));
+  const picker = await screen.findByRole("dialog", { name: "Escolha do modelo" });
+  expect(within(picker).getByRole("heading", { level: 2 })).toHaveTextContent("Modelo do roteador");
+  fireEvent.click(within(within(picker).getByRole("group", { name: "OpenRouter" })).getByRole("button", { name: "Gemini 4 Neon" }));
+  fireEvent.click(within(picker).getByRole("button", { name: "Fechar" }));
+
+  await waitFor(() => expect(writes().map((call) => [call.method, call.pathname])).toEqual([["PUT", "/api/ai/router-model"]]));
+  expect(agentRow("Roteador")).toHaveAccessibleName(/Modelo: Gemini 4 Neon/);
+  expect(agentRow("Roteador")).toHaveFocus();
+});
+
+test("o Escape fecha uma camada por vez e o foco fica preso na ficha", async () => {
+  await open();
+  tap(agentRow("Revisor"));
+  expect(form()).toHaveFocus();
+
+  key("Tab", { shiftKey: true });
+  expect(within(form()).getByRole("button", { name: "Salvar" })).toHaveFocus();
+  key("Tab");
+  expect(within(form()).getByRole("button", { name: "Fechar a ficha" })).toHaveFocus();
+
+  press(/^Trocar o ícone/);
+  press(/^Trocar o modelo/);
+  const picker = await screen.findByRole("dialog", { name: "Escolha do modelo" });
+  expect(picker).toHaveFocus();
+  key("Escape");
+  expect(screen.queryByRole("dialog", { name: "Escolha do modelo" })).not.toBeInTheDocument();
+  expect(within(form()).getByRole("group", { name: "Ícone do agente" })).toBeInTheDocument();
+  key("Escape");
+  expect(within(form()).queryByRole("group", { name: "Ícone do agente" })).not.toBeInTheDocument();
+  expect(sheet()).toBeInTheDocument();
+  key("Escape");
+  expect(sheet()).not.toBeInTheDocument();
+  expect(agentRow("Revisor")).toHaveFocus();
+});
+
+test("a falha de leitura oferece tentar de novo", async () => {
+  api = createFakeApi({ areas: [requestsArea({ model: "on" }), personAgentsArea()] });
+  net.authedFetch.mockImplementation(api.authedFetch);
+  api.failNext("GET", "/api/ai/agents", 500);
+  render(<AgentsScreen userId="user-1" />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não deu para carregar os agentes.");
+  fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+  expect(await screen.findByRole("button", { name: /^Roteador\./ })).toBeInTheDocument();
+});
+
+test("a visão só de leitura não lê nem muda os agentes", () => {
+  setReadOnly(true);
+  api = createFakeApi({ areas: [personAgentsArea()] });
+  net.authedFetch.mockImplementation(api.authedFetch);
+  render(<AgentsScreen userId="user-1" />);
+
+  expect(screen.getByText("Os agentes são de quem é dono da conta. Esta é uma visão só de leitura.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Criar agente" })).not.toBeInTheDocument();
+  expect(api.calls).toEqual([]);
+});

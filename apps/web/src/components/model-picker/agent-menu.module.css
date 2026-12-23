@@ -1,6 +1,11 @@
 .veil { position: absolute; inset: 74px 0 0; z-index: 1; padding: 0; border: 0; background: color-mix(in oklab, var(--card) 55%, transparent); cursor: default; }
-.menu { position: absolute; top: 74px; left: 12px; z-index: 2; box-sizing: border-box; width: min(334px, calc(100% - 24px)); max-height: calc(100% - 90px); overflow: hidden auto; overscroll-behavior: contain; padding: 6px; border: 1px solid var(--border); border-radius: 18px; background: var(--card); box-shadow: var(--shadow-float); scrollbar-width: none; transform-origin: 32px 0; animation: menuIn var(--motion-agent-menu) var(--ease-out) both; }
-.menu::-webkit-scrollbar { display: none; }
+.menu { position: absolute; top: 74px; left: 12px; z-index: 2; box-sizing: border-box; width: min(334px, calc(100% - 24px)); max-height: calc(100% - 90px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 18px; background: var(--card); box-shadow: var(--shadow-float); transform-origin: 32px 0; animation: menuIn var(--motion-agent-menu) var(--ease-out) both; }
+.items { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 6px; scrollbar-width: none; }
+.items::-webkit-scrollbar { display: none; }
+.footer { flex: none; padding: 6px; border-top: 1px solid var(--hairline); }
+.action { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 14px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
+.action svg { flex: none; width: 20px; height: 20px; margin: 0 2px; }
+.action span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group + .group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--hairline); }
 .item { display: flex; width: 100%; min-height: 58px; align-items: center; gap: 14px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
 .item > svg { flex: none; }
@@ -12,8 +17,8 @@
 .check { width: 20px; height: 20px; }
 .link { width: 20px; height: 20px; color: var(--muted-foreground); }
 .status { margin: 0; padding: 12px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
-.item:active { transform: scale(.97); }
-.item:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.item:active, .action:active { transform: scale(.97); }
+.item:focus-visible, .action:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
 @keyframes menuIn { from { opacity: 0; transform: translateY(-6px) scale(.94); } }
 

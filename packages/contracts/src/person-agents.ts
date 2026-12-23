@@ -42,6 +42,31 @@ export const PERSON_AGENT_ERROR_CODES = [
 ] as const;
 export type PersonAgentErrorCode = (typeof PERSON_AGENT_ERROR_CODES)[number];
 
+/** O texto de cada recusa, para a API responder e a tela mostrar o mesmo. */
+export const PERSON_AGENT_ERROR_MESSAGES: Record<PersonAgentErrorCode, string> = {
+  agent_name_required: "Dê um nome ao agente.",
+  agent_name_too_long: `O nome tem no máximo ${MAX_PERSON_AGENT_NAME} caracteres.`,
+  agent_name_taken: "Já existe um agente com esse nome.",
+  agent_when_required: "Diga quando usar, para o roteador saber escolher.",
+  agent_when_too_long: `"Quando usar" tem no máximo ${MAX_PERSON_AGENT_WHEN} caracteres.`,
+  agent_how_too_long: `"Como trabalhar" tem no máximo ${MAX_PERSON_AGENT_HOW.toLocaleString("pt-BR")} caracteres.`,
+  agent_limit_reached: `Você já tem ${MAX_RECEIVING_AGENTS} agentes que recebem pedidos, o máximo permitido.`,
+  agent_origin_in_use: "Este agente já está na sua lista.",
+};
+
+/** Os nomes que são do app: a própria conversa e o Roteador. */
+export const RESERVED_PERSON_AGENT_NAMES = ["Conversa", "Roteador"] as const;
+
+/** O nome como fica guardado: sem espacos nas pontas nem repetidos, e cada letra acentuada num ponto de codigo so. */
+export function personAgentName(raw: string): string {
+  return raw.normalize("NFC").replace(/\s+/g, " ").replace(/\p{Cc}/gu, "").trim();
+}
+
+/** Dois nomes com a mesma chave sao o mesmo: caixa, acento, espacos das pontas e caracteres invisiveis nao contam. */
+export function personAgentNameKey(name: string): string {
+  return personAgentName(name).normalize("NFD").replace(/[\p{M}\p{Cf}]/gu, "").trim().toLowerCase();
+}
+
 export interface PersonAgentDto {
   id: string;
   kind: PersonAgentKind;

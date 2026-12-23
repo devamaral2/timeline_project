@@ -1,8 +1,8 @@
 "use client";
 
-import type { ModelSelection, PersonAgentsDto } from "@repo/contracts";
+import type { CreatePersonAgentInput, ModelSelection, PersonAgentDto, PersonAgentsDto, UpdatePersonAgentInput } from "@repo/contracts";
 import { useSyncExternalStore } from "react";
-import { listPersonAgents, updatePersonAgent } from "@/lib/api/person-agents";
+import { createPersonAgent, listPersonAgents, removePersonAgent, updatePersonAgent } from "@/lib/api/person-agents";
 import { clearRouterModel, setRouterModel } from "@/lib/api/providers";
 import { EMPTY_MEMORY, type PickerMemory } from "./rules";
 
@@ -26,6 +26,8 @@ interface State {
 const EMPTY: State = { data: null, failed: false, unsaved: new Set(), memory: {} };
 let state = EMPTY;
 const listeners = new Set<() => void>();
+/** Quantas vezes a lista de agentes mudou por aqui: uma leitura que começou antes já vem velha. */
+let changes = 0;
 /** A fila de gravações de cada alvo, o número da última e o que o servidor confirmou. */
 const queues = new Map<string, Promise<void>>();
 const latest = new Map<string, number>();
@@ -58,7 +60,9 @@ export async function loadPersonAgents(): Promise<void> {
   try {
     await Promise.all(queues.values());
     const before = new Map(latest);
+    const seen = changes;
     let data = await listPersonAgents();
+    if (seen !== changes) return loadPersonAgents();
     for (const key of [ROUTER_TARGET, ...data.agents.map((agent) => agent.id)]) {
       // O que foi escolhido enquanto a leitura andava vale mais que ela.
       if (latest.get(key) !== before.get(key) && state.data) data = withModel(data, key, targetModel(state.data, key));
@@ -103,6 +107,46 @@ export function saveTargetModel(key: string, model: ModelSelection | null): void
       publish({ data: withModel(state.data, key, confirmed.get(key) ?? null), unsaved: new Set([...state.unsaved, key]) });
     }
   }));
+}
+
+/** Quem recebe pedidos e depois quem trabalha por trás, como o servidor devolve; o novo entra no fim do grupo dele. */
+function withAgent(agents: readonly PersonAgentDto[], agent: PersonAgentDto): PersonAgentDto[] {
+  if (agents.some((entry) => entry.id === agent.id)) return agents.map((entry) => (entry.id === agent.id ? agent : entry));
+  const behind = agents.findIndex((entry) => entry.kind !== "receiver");
+  return agent.kind === "receiver" && behind >= 0 ? [...agents.slice(0, behind), agent, ...agents.slice(behind)] : [...agents, agent];
+}
+
+/** A mudança aparece já, e a releitura (por trás) traz os removidos e os exemplos; se ela falhar, vale o que está na tela. */
+function changed(key: string, agents: (current: readonly PersonAgentDto[]) => PersonAgentDto[]): void {
+  changes += 1;
+  latest.set(key, (latest.get(key) ?? 0) + 1);
+  const unsaved = new Set(state.unsaved);
+  unsaved.delete(key);
+  publish({ data: state.data && { ...state.data, agents: agents(state.data.agents) }, unsaved });
+  void loadPersonAgents();
+}
+
+function store(agent: PersonAgentDto): PersonAgentDto {
+  confirmed.set(agent.id, agent.model);
+  changed(agent.id, (agents) => withAgent(agents, agent));
+  return agent;
+}
+
+export async function createAgent(input: CreatePersonAgentInput): Promise<PersonAgentDto> {
+  return store(await createPersonAgent(input));
+}
+
+export async function saveAgent(id: string, input: UpdatePersonAgentInput): Promise<PersonAgentDto> {
+  // Um modelo escolhido pelo seletor ainda na fila não pode chegar depois da ficha.
+  await queues.get(id);
+  return store(await updatePersonAgent(id, input));
+}
+
+export async function deleteAgent(id: string): Promise<void> {
+  await queues.get(id);
+  await removePersonAgent(id);
+  confirmed.delete(id);
+  changed(id, (agents) => agents.filter((entry) => entry.id !== id));
 }
 
 /** Só para os testes. */

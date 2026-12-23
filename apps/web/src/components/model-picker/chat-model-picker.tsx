@@ -1,9 +1,11 @@
 "use client";
 
+import { AgentForm } from "@/components/agents/agent-form";
 import type { ModelPickerState } from "@/components/hub/model-picker";
 import { ROUTER_TARGET, loadPersonAgents, rememberTarget, saveTargetModel, targetMemory, targetModel, usePersonAgentsState } from "@/lib/model-picker/person-agents-store";
 import { findChoice, isRestricted, type PickerMemory, type PickerTarget, sentSelection, storedView } from "@/lib/model-picker/rules";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
+import { agentPickerKind } from "@/lib/person-agents/form";
 import type { ModelOptionsDto, ModelSelection, PersonAgentDto } from "@repo/contracts";
 import { useCallback, useEffect, useState } from "react";
 import type { AgentMenuItem } from "./agent-menu";
@@ -13,7 +15,7 @@ const CONVERSATION: PickerTarget & { key: string } = { key: "conversation", kind
 const ROUTER: PickerTarget & { key: string } = { key: ROUTER_TARGET, kind: "router", name: TEXTS.router, icon: "router" };
 
 function agentTarget({ id, kind, name, icon, origin }: PersonAgentDto): PickerTarget & { key: string } {
-  return { key: id, kind: kind === "checker" ? "checker" : "agent", name, icon, origin };
+  return { key: id, kind: agentPickerKind(kind), name, icon, origin };
 }
 
 /** O seletor por cima do chat: o menu troca entre a Conversa, o Roteador e os agentes. */
@@ -21,6 +23,8 @@ export function ChatModelPicker({ picker, options, selection }: { picker: ModelP
   const { controls, agents: withAgents } = picker;
   const { data, failed, unsaved } = usePersonAgentsState();
   const [role, setRole] = useState(CONVERSATION.key);
+  /** A ficha aberta pelo menu, por cima do seletor; `agent` nulo cria um. */
+  const [form, setForm] = useState<{ agent: PersonAgentDto | null } | null>(null);
   const load = useCallback(() => void loadPersonAgents(), []);
   useEffect(() => {
     if (withAgents) load();
@@ -66,12 +70,15 @@ export function ChatModelPicker({ picker, options, selection }: { picker: ModelP
         status: data ? ("ready" as const) : failed ? ("failed" as const) : ("loading" as const),
         onRetry: load,
         onSelect: setRole,
+        onCreate: () => setForm({ agent: null }),
+        edit: agent && { name: agent.name, onEdit: () => setForm({ agent }) },
       }
     : undefined;
 
-  return (
+  const sheet = (
     <ModelPickerSheet
       id={picker.panelId}
+      covered={form !== null}
       target={target}
       options={options}
       privateProviders={data?.router.providers ?? []}
@@ -86,5 +93,28 @@ export function ChatModelPicker({ picker, options, selection }: { picker: ModelP
       onToggleFavorite={controls.toggleFavorite}
       onClose={picker.close}
     />
+  );
+
+  return (
+    <>
+      {sheet}
+      {form && data ? (
+        <AgentForm
+          agent={form.agent}
+          data={data}
+          // O seletor já é a escolha do modelo.
+          withModel={false}
+          onClose={() => setForm(null)}
+          onSaved={(saved, created) => {
+            setForm(null);
+            if (created) setRole(saved.id);
+          }}
+          onRemoved={() => {
+            setForm(null);
+            setRole(CONVERSATION.key);
+          }}
+        />
+      ) : null}
+    </>
   );
 }
