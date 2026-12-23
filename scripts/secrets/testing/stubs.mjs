@@ -19,6 +19,12 @@ function op() {
   const vault = read("vault.json");
   if (args[0] === "--version") return console.log(vault.version);
   if (args[0] === "signout") return;
+  if (args[0] === "item" && args[1] === "get") {
+    // item get TITULO --vault braid --format=json
+    const item = args[3] === "--vault" && args[4] === "braid" ? vault.items?.[args[2]] : undefined;
+    if (!item) fail(`[ERROR] "${args[2]}" isn't an item`);
+    return console.log(JSON.stringify({ fields: Object.entries(item).map(([id, value]) => ({ id, value })) }));
+  }
   const command = args.slice(0, 3).join(" ");
   if (command === "environment secret create" || command === "environment secret edit") {
     // <verbo> NOME - --environment ALVO, com o valor na entrada padrao.

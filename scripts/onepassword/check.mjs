@@ -1,10 +1,11 @@
 // `pnpm secrets:check`: por Environment, so os NOMES que resolveram e os que faltam. Nunca um valor nem um id.
+import { withFileAccess } from "./access-file.mjs";
 import { inspectOnePasswordEnvironment, requireComplete } from "./loader.mjs";
 
 const list = (names) => (names.length > 0 ? names.join(", ") : "nenhuma");
 
 try {
-  const inspected = await inspectOnePasswordEnvironment();
+  const inspected = await inspectOnePasswordEnvironment(withFileAccess(process.env));
   const { report, warnings, keys } = inspected;
   for (const { name, configured, resolved, missing } of report) {
     if (!configured) continue;

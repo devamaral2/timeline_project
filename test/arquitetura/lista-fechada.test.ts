@@ -46,6 +46,7 @@ const REMOVIDOS: Removido[] = [
     permitidos: {
       "scripts/onepassword/access.mjs": "monta o nome de cada par com o prefixo do servico",
       "apps/agent-box/scripts/smoke-image.mjs": "prova que o ambiente dos processos do box nao tem o token",
+      "scripts/secrets/env-setup.mjs": "entrega o token do braid_all ao `op`, que so o le com este nome",
     },
   },
   { nome: "o carregador dentro das imagens", regra: /onepassword-loader/ },

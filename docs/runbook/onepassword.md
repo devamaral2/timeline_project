@@ -46,11 +46,33 @@ A API, o web e o MCP não recebem segredo nenhum, e nenhum app recebe um par de 
 3. Copie o id de cada um: **View environment > Manage environment > Copy environment ID**.
 4. Crie **uma Service Account por Environment**, com acesso só de leitura a ele e a nada mais
    ([Developer Tools > Service Accounts](https://www.1password.dev/service-accounts/get-started)). O token aparece uma vez.
-5. Guarde os seis valores no arquivo que a sessão gráfica carrega (por padrão
-   `~/.config/uwsm/env.d/90-secrets`, com `chmod 600`; `BRAID_OP_ENV_FILE` troca o arquivo), uma variável por linha:
-   `export AUTH_OP_SERVICE_ACCOUNT_TOKEN=...`. Os hooks de worktree leem de lá todo par, com qualquer prefixo.
-6. Abra um terminal novo e rode `pnpm secrets:check`: ele mostra, por Environment, só os nomes resolvidos e os que faltam.
-   Sem o aviso de "par não está definido", o desenvolvimento usa os três.
+5. Guarde cada par no cofre `braid`, num item **Credencial de API** chamado `Service Account Auth Token: <environment>` (por
+   exemplo `Service Account Auth Token: worker_dev`): o token em **credencial** e o id do Environment em **nome de usuário**.
+   O item `Service Account Auth Token: braid_all` guarda o token de uma Service Account que só lê esse cofre.
+6. Rode `pnpm secrets:env` e depois `pnpm secrets:check`: o segundo mostra, por Environment, só os nomes resolvidos e os que
+   faltam.
+
+### Escrever os pares: `pnpm secrets:env`
+
+```bash
+pnpm secrets:env         # os pares de auth_dev, api_dev e worker_dev
+pnpm secrets:env prod    # os de produção, num arquivo próprio
+```
+
+O comando lê os itens do cofre `braid` e escreve os pares, sem mostrar valor nenhum. Sem mais nada, o aplicativo do 1Password
+pede a sua aprovação. Numa máquina sem o aplicativo, passe o token do `braid_all` só para o comando, sem deixá-lo no histórico:
+
+```bash
+read -rs BRAID_OP_SERVICE_ACCOUNT_TOKEN && BRAID_OP_SERVICE_ACCOUNT_TOKEN="$BRAID_OP_SERVICE_ACCOUNT_TOKEN" pnpm secrets:env
+unset BRAID_OP_SERVICE_ACCOUNT_TOKEN
+```
+
+O token do `braid_all` lê os pares de produção: ele fica só no 1Password e o comando nunca o grava.
+
+O de desenvolvimento vai para `~/.config/uwsm/env.d/90-secrets` (`BRAID_OP_ENV_FILE` troca o arquivo; `--arquivo` também),
+legível só por você. As outras linhas do arquivo ficam. O `pnpm dev`, o `pnpm secrets:check` e a criação de worktree o leem
+direto, sem precisar carregá-lo no terminal. Os de produção vão para `~/.config/braid/1password.prod.env`, que o `pnpm dev`
+não lê; o envio de produção continua sendo o `pnpm secrets:push`.
 
 Sem o par do `auth_dev`, o `pnpm dev` e a criação de worktree param e dizem qual par falta (o auth precisa da chave de cifra).
 Sem o do `api_dev` ou o do `worker_dev`, o app sobe sem vault nem modelo grátis, e o carregador avisa o que falta.

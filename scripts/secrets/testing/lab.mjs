@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUSH = join(HERE, "..", "push.mjs");
 const VAULT_SETUP = join(HERE, "..", "vault-setup.mjs");
+const ENV_SETUP = join(HERE, "..", "env-setup.mjs");
 const ROOT = join(HERE, "..", "..", "..");
 const STUBS = join(HERE, "stubs.mjs");
 // Onde um valor pode existir: o cofre e o cluster de mentira.
@@ -85,9 +86,21 @@ export function createLab(environments) {
     return { status: run.status, stdout: run.stdout, stderr: run.stderr, all: run.stdout + run.stderr, writes };
   };
 
+  const envSetup = (args = [], env = {}) => {
+    rmSync(join(dir, "calls.log"), { force: true });
+    const run = spawnSync(process.execPath, [ENV_SETUP, ...args], {
+      encoding: "utf8",
+      env: { PATH: `${bin}:/usr/bin:/bin`, HOME: join(dir, "home"), TMPDIR: join(dir, "tmp"), LAB_DIR: dir, ...env },
+    });
+    const op = lines("calls.log").map((line) => JSON.parse(line));
+    return { status: run.status, stdout: run.stdout, stderr: run.stderr, all: run.stdout + run.stderr, op, home: join(dir, "home") };
+  };
+
   return {
     push,
     vaultSetup,
+    envSetup,
+    setItems: (items) => edit("vault.json", (vault) => (vault.items = items)),
     environment: (name) => json("vault.json").environments[name],
     failWrite: (name) => edit("vault.json", (vault) => (vault.failWrite = name)),
     setEnvironment: (name, variables) => edit("vault.json", (vault) => (vault.environments[name] = variables)),

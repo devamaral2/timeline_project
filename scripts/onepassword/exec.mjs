@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { withFileAccess } from "./access-file.mjs";
 import { childEnv, exitLike } from "./child-env.mjs";
 import { loadOnePasswordEnvironment } from "./loader.mjs";
 
@@ -13,7 +14,7 @@ if (!command) {
 try {
   // O scope e lido antes: o carregador o tira do ambiente que devolve.
   const scope = process.env.ONEPASSWORD_SCOPE;
-  const { env, warnings } = await loadOnePasswordEnvironment();
+  const { env, warnings } = await loadOnePasswordEnvironment(withFileAccess(process.env));
   for (const warning of warnings) console.error(warning);
   const child = spawn(command, args, { env: childEnv(env, scope), stdio: "inherit" });
 
