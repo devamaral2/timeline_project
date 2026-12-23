@@ -7,7 +7,7 @@ import { http, HttpResponse } from "msw";
 // `agents.db` e o WORKER o roda. Quem chama os servicos de IA e ele:
 //   1. A roteadora (o modelo barato na nuvem, no mesmo endpoint de chat completions, com a resposta presa a uma lista):
 //      responde `conversa`, e o turno cai no agente geral. As palavras `rota-consulta`, `rota-registro`, `rota-config`,
-//      `rota-sensivel` e `rota-fora` escolhem outra resposta (ver `ROUTE_WORDS`). O caminho rapido do banco pede o mesmo
+//      `rota-pergunta`, `rota-sensivel` e `rota-fora` escolhem outra resposta (ver `ROUTE_WORDS`). O caminho rapido do banco pede o mesmo
 //      modelo com um esquema (`json_schema.name` = `campos`), e aqui a resposta e sempre `outro`: segue o agente do destino.
 //   2. O agente: o provedor `openrouter` do pi-ai chama o endpoint de chat completions abaixo, com `stream: true` e `tools`. O
 //      modelo pode ser o do ambiente (`AGENT_MODEL`) ou o que o chat do web escolhe (o padrao das opcoes, outro modelo do
@@ -37,6 +37,13 @@ export const AGENT_MODEL = "openai/gpt-4o-mini";
 /** O modelo e o total do uso gratis do e2e (spec #436): `global-setup.ts` os poe em `FREE_MODEL` e `FREE_REQUEST_LIMIT`. */
 export const FREE_MODEL = "~deepseek/deepseek-flash-latest";
 export const FREE_REQUEST_LIMIT = 2;
+
+/** A pergunta que a roteadora faz para um pedido com `rota-pergunta` (spec #509): a primeira opcao vai ao primeiro agente. */
+export const ROUTER_QUESTION = "O que você quer fazer com a viagem?";
+export const ROUTER_OPTIONS = [
+  { texto: "Pesquisar voos e hotéis", quem: "agente_1" },
+  { texto: "Pensar no roteiro comigo", quem: "conversa" },
+];
 
 /** A resposta do agente quando nenhum roteiro casa com o pedido. */
 export const AGENT_DEFAULT_ANSWER = "Resposta simulada do agente.";
@@ -316,6 +323,7 @@ const ROUTE_WORDS = [
   { word: /rota-registro/i, label: "registro" },
   { word: /rota-config/i, label: "config" },
   { word: /rota-sensivel/i, label: "SENSIVEL" },
+  { word: /rota-pergunta/i, label: "perguntar" },
 ];
 const ROUTER_DOWN_WORD = /rota-fora/i;
 let counter = 0;
@@ -338,9 +346,10 @@ function choiceResponse(body) {
   return HttpResponse.json(agentCompletion({ text: JSON.stringify({ answer: label }) }));
 }
 
-/** O caminho rapido do banco: o comando `outro`, com os demais campos do esquema em `null`. */
+/** O caminho rapido do banco: o comando `outro`, com os demais campos do esquema em `null`. No mesmo formato preso, a pergunta da roteadora. */
 function commandResponse(body) {
   const { required } = body.response_format.json_schema.schema;
+  if (required.includes("pergunta")) return HttpResponse.json(agentCompletion({ text: JSON.stringify({ pergunta: ROUTER_QUESTION, opcoes: ROUTER_OPTIONS }) }));
   const fields = Object.fromEntries(required.map((key) => [key, key === "op" || key === "consulta" ? "outro" : null]));
   return HttpResponse.json(agentCompletion({ text: JSON.stringify(fields) }));
 }
