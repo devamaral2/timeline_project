@@ -24,6 +24,12 @@ export function abortOpenGatewayStreams(): void {
  */
 const DROPPED_HEADERS = ["host", "content-length", "authorization", "transfer-encoding", "connection", SHARE_TOKEN_HEADER];
 
+/** O modelo que o agente declara, e que a API grava como autoria do que ele escreve. */
+const MODEL_HEADERS = ["x-braid-model-provider", "x-braid-model"];
+
+/** So um agente declara modelo, e um agente entra com a chave de acesso ou com o token da execucao: das demais credenciais ele sai. */
+const declaresModel = (identity: BadgeIdentity): boolean => identity.credential === "access-key" || identity.credential === "run-token";
+
 /** O que o MCP recebe: o protocolo, o modelo que o agente declarou e a chave. Todo outro cabecalho do cliente fica no auth. */
 const MCP_HEADERS = [
   "authorization",
@@ -34,8 +40,7 @@ const MCP_HEADERS = [
   "mcp-session-id",
   "last-event-id",
   "idempotency-key",
-  "x-braid-model-provider",
-  "x-braid-model",
+  ...MODEL_HEADERS,
 ];
 
 const headerValue = (value: string | string[] | undefined): string | undefined => (Array.isArray(value) ? value.join(", ") : value);
@@ -63,6 +68,7 @@ export async function forwardToApi(
   const headers = new Headers();
   for (const [name, value] of Object.entries(request.headers)) {
     if (DROPPED_HEADERS.includes(name) || name.startsWith("x-auth-")) continue;
+    if (MODEL_HEADERS.includes(name) && !declaresModel(identity)) continue;
     const text = headerValue(value);
     if (text !== undefined) headers.set(name, text);
   }

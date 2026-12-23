@@ -150,6 +150,7 @@ const FAILURE_CODES = [
   "free_step_limit",
   "free_unavailable",
   "admin_only_model",
+  "open_run_limit",
   "conflict",
   "unavailable",
   "cancelled",

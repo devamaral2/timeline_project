@@ -236,7 +236,7 @@ ColumnLayout {
                     wrapMode: section.modelData.code ? Text.WrapAnywhere : Text.Wrap
                     textFormat: section.modelData.title === "report" || section.modelData.title === "say" ? Text.MarkdownText : Text.PlainText
                     linkColor: theme.brand
-                    onLinkActivated: link => Qt.openUrlExternally(link)
+                    onLinkActivated: link => links.open(link)
                 }
             }
         }

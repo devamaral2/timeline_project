@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { freeRefusalText } from "@/lib/providers/free-refusal";
+import { refusalText } from "@/lib/agent-chat/chat-failures";
 import { requestTranscription } from "@/lib/api/transcription";
 import { youtubeVideoOf } from "@/lib/notes/youtube";
 import { TRANSCRIPTION_TEXTS as TEXTS } from "@/lib/transcription/texts";
@@ -73,7 +74,8 @@ export function TaskAddVideo({ userId, onRequested }: TaskAddVideoProps) {
     } catch (cause) {
       const refusal = freeRefusalText(cause);
       setFreeRefused(refusal !== undefined);
-      setError(refusal ?? (cause instanceof ApiRequestError && cause.kind === "invalid_input" ? TEXTS.invalidLink : TEXTS.formFailed));
+      // As outras recusas que o servidor explica (os pedidos demais em andamento) dizem o motivo, sem atalho.
+      setError(refusal ?? refusalText(cause) ?? (cause instanceof ApiRequestError && cause.kind === "invalid_input" ? TEXTS.invalidLink : TEXTS.formFailed));
     } finally {
       setBusy(false);
     }

@@ -1,7 +1,8 @@
 import type { OutgoingHttpHeaders } from "node:http";
 import { ACCESS_KEY_ROUTES } from "@repo/contracts/access-key";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
-import { API_BODY_LIMIT_BYTES } from "../config/body-limits";
+import { API_REQUEST_TIMEOUT_MS, DEFAULT_BODY_LIMIT_BYTES } from "../config/body-limits";
+import { assertWithinLimits } from "../http/input-limits";
 import { BadRequestError, ConflictError, HttpError } from "../common/http-errors";
 import { httpStatusFor } from "../common/http-status";
 import { Logger, type LogSink } from "@repo/runtime";
@@ -11,6 +12,7 @@ import { isStreamRoute, type ApiDeclaredRoute, type ApiRoute, type ApiRouteOpera
 import { IDEMPOTENCY_KEY_FORMAT, idempotencyRequestHash } from "../http/idempotency/idempotency-key";
 import { authenticateRequest, verifyBadge } from "../http/request-identity/gateway-identity";
 import { documentationFor } from "./api-documentation";
+import { refusedByOpenRunLimit } from "../api-core/requests/free-limit";
 import { SensitiveDataRefusedError } from "../api-core/requests/sensitive-data";
 import { maskSensitiveData } from "@repo/sanitizer";
 
@@ -49,6 +51,8 @@ const opensToAccessKey = (route: ApiRouteOperation): boolean => ACCESS_KEY_OPERA
 
 const BODY_TOO_LARGE = "FST_ERR_CTP_BODY_TOO_LARGE";
 
+/** O que o cliente le de um erro nao previsto: a mensagem dele pode citar SQL, caminho ou configuracao, e fica so no log. */
+const UNEXPECTED_ERROR_MESSAGE = "Algo deu errado no servidor. Tente de novo.";
 /** Nada se guarda (quase tudo aqui e dado de pessoa) e o tipo nao se adivinha. */
 const DEFAULT_HEADERS = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
 
@@ -60,7 +64,8 @@ const DEFAULT_HEADERS = { "cache-control": "no-store", "x-content-type-options":
  */
 export function createFastifyInstance(options: { bodyLimit?: number } = {}): FastifyInstance {
   const app = Fastify({
-    bodyLimit: options.bodyLimit ?? API_BODY_LIMIT_BYTES,
+    bodyLimit: options.bodyLimit ?? DEFAULT_BODY_LIMIT_BYTES,
+    requestTimeout: API_REQUEST_TIMEOUT_MS,
     // O Express tratava `/api/tasks/` como `/api/tasks`.
     routerOptions: { ignoreTrailingSlash: true },
     logger: false,
@@ -143,7 +148,8 @@ export function registerApiRoutes(
   });
 
   configureBodyParsers(app);
-  app.setErrorHandler((error, request, reply) => {
+  app.setErrorHandler((thrown, request, reply) => {
+    const error = refusedByOpenRunLimit(thrown);
     if (isBodyTooLarge(error)) {
       // A linha de base da API, herdada do body-parser do Express: o excesso e
       // 500 com esta mensagem, nao 413.
@@ -162,13 +168,16 @@ export function registerApiRoutes(
     } else {
       logger.warn(maskSensitiveData(`${status} — ${message}`));
     }
-    reply.code(status).send({ error: message, ...(error instanceof HttpError ? error.details : undefined) });
+    // O 500 sem `HttpError` e a reserva de `httpStatusFor`: ninguem escreveu aquela mensagem para quem pediu.
+    const answer = status === 500 && !(error instanceof HttpError) ? UNEXPECTED_ERROR_MESSAGE : message;
+    reply.code(status).send({ error: answer, ...(error instanceof HttpError ? error.details : undefined) });
   });
 
   for (const route of routes) {
     app.route({
       method: route.method,
       url: route.path,
+      ...(route.bodyLimit === undefined ? undefined : { bodyLimit: route.bodyLimit }),
       config: { secretBody: route.secretBody === true },
       handler: isStreamRoute(route)
         ? (request, reply) => handleStream(route, request, reply, options, streams, logger)
@@ -217,6 +226,7 @@ async function handleRoute(
     sessionOnly: route.sessionOnly,
   });
   await notifyAdmin(actor, options);
+  assertWithinLimits(request, route.inputLimits);
   const execute = () =>
     route.handler({
       params: request.params as Record<string, string | undefined>,
@@ -319,6 +329,7 @@ async function handleStream(
   for (const stream of streams) if (stream.userId === actor.userId) openByUser += 1;
   // A conta e a reserva acontecem sem `await` entre elas: duas aberturas ao mesmo tempo nao passam as duas pelo ultimo lugar.
   if (openByUser >= limit) throw new HttpError(429, "Too many open streams", { limit });
+  assertWithinLimits(request, route.inputLimits);
   const controller = new AbortController();
   let finish!: () => void;
   const open: OpenStream = { userId: actor.userId, controller, finished: new Promise<void>((resolve) => (finish = resolve)) };

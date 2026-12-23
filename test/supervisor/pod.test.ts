@@ -326,7 +326,8 @@ describe("os dois processos nos dois bancos ao mesmo tempo", () => {
       const writes = Array.from({ length: 40 }, async (_unused, index) => {
         await queue.recordRun({ userId: "u1", kind: "deploy", externalKey: `live-${index}`, phase: "running", payload: structuredClone(snapshot) });
         await tasks.save(Task.create({ userId: "u1", name: `Tarefa ${index}`, status: "todo" }));
-        await queue.enqueueRun({ userId: "u1", kind: "demo", dedupeKey: `k-${index}` });
+        // Cada pessoa tem um teto de execucoes abertas: a fila recebe de varias.
+        await queue.enqueueRun({ userId: `w${Math.floor(index / 10)}`, kind: "demo", dedupeKey: `k-${index}` });
       });
       await Promise.all(writes);
 

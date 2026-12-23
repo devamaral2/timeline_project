@@ -4,6 +4,8 @@
 #include <QDesktopServices>
 #include <QGuiApplication>
 
+#include "links.h"
+
 Preview::Preview(Worktree *worktree, QObject *parent)
     : QObject(parent), m_worktree(worktree), m_probe(Worktree::networkProbe(this)),
       m_opener([](const QUrl &url) { return QDesktopServices::openUrl(url); }),
@@ -69,5 +71,6 @@ bool Preview::copyAddress() {
 }
 
 bool Preview::openExternal() {
-    return !m_url.isEmpty() && m_opener(QUrl(m_url));
+    // The same filter as the links of the texts: the address is made from the worktree's .env.local.
+    return Links::allowed(QUrl(m_url)) && m_opener(QUrl(m_url));
 }

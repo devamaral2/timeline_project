@@ -76,6 +76,13 @@ describe("o token por execucao nas rotas da API", () => {
     expect(headers?.authorization).toBeUndefined();
   });
 
+  it("leva a API o modelo que o agente da execucao declarou", async () => {
+    await call("POST", "/api/tasks", await runToken(), { ...own, "x-braid-model": "claude-opus-5-5", "x-braid-model-provider": "anthropic" });
+
+    expect(upstream.requests[0]?.headers["x-braid-model"]).toBe("claude-opus-5-5");
+    expect(upstream.requests[0]?.headers["x-braid-model-provider"]).toBe("anthropic");
+  });
+
   it("le sem chave de idempotencia", async () => {
     expect((await call("GET", "/api/tasks/tracked", await runToken())).status).toBe(200);
   });

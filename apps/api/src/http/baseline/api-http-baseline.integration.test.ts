@@ -282,10 +282,11 @@ describe("compatibilidade HTTP", () => {
     expect(emptyObject.json).toEqual({ error: "Task requires a name" });
 
     // Sem `content-type: application/json` o Express não popula o corpo e o
-    // caso de uso recebe `undefined`; a linha de base registra o 500 acidental.
+    // caso de uso recebe `undefined`; a linha de base registra o 500 acidental,
+    // com o texto genérico de todo erro não previsto (#546).
     const withoutContentType = await call("POST", "/api/tasks", { headers: sessionHeaders(newUser()) });
     expect(withoutContentType.status).toBe(500);
-    expect(withoutContentType.json).toEqual({ error: "Cannot read properties of undefined (reading 'kind')" });
+    expect(withoutContentType.json).toEqual({ error: "Algo deu errado no servidor. Tente de novo." });
   });
 
   test("rota desconhecida e método não registrado respondem 404 no mesmo corpo de erro", async () => {
@@ -332,7 +333,7 @@ describe("compatibilidade HTTP", () => {
       raw: '{"name":"tarefa"}',
     });
     expect(incompatible.status).toBe(500);
-    expect(incompatible.json).toEqual({ error: "Cannot read properties of undefined (reading 'kind')" });
+    expect(incompatible.json).toEqual({ error: "Algo deu errado no servidor. Tente de novo." });
   });
 });
 

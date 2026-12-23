@@ -26,6 +26,8 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -633,6 +635,26 @@ class ConnectionDetailViewModelTest {
             assertEquals(4, guide.toolCount)
             assertTrue(requireNotNull(guide.content).overview.isNotBlank())
             assertNull(failed.notice)
+        }
+
+    @Test
+    fun `the 429 of too many requests under way is not the weekly limit and shows the text of the server`() =
+        runTest {
+            backend.route("GET", DETAIL_GMAIL_PATH) { fixture("connections-detail-gmail-ready") }
+            backend.route("POST", REFRESH_GMAIL_PATH) { fixture("open-run-limit-refusal", code = 429) }
+            val viewModel = newViewModel("gmail")
+            viewModel.settled()
+
+            viewModel.refreshGuide()
+            val refused = viewModel.state.first { it.notice != null && !it.refreshingGuide }
+
+            val text =
+                Fixtures
+                    .json("open-run-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content
+            assertEquals(ConnectionsNotice(text, ok = false), refused.notice)
         }
 
     @Test

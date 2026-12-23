@@ -19,6 +19,7 @@ import { ApiRequestError, newIdempotencyKey } from "@/lib/api/client-request";
 import { deleteScheduledTask, getScheduledTask, runScheduledTask, updateScheduledTask } from "@/lib/api/scheduled-tasks";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { freeRefusalText } from "@/lib/providers/free-refusal";
+import { refusalText } from "@/lib/agent-chat/chat-failures";
 import { AGENT_REQUEST_POLL_MS } from "@/lib/tasks/agent-request-model";
 import { isAwaitingSchedule, SCHEDULED_IDLE_POLL_MS, scheduledTaskStatusName } from "@/lib/tasks/scheduled-task";
 import { useNow } from "@/lib/tasks/use-now";
@@ -252,7 +253,7 @@ function useRunNow(taskId: string, reloadAfterWrite: () => Promise<void>) {
         return;
       }
       if (!(cause instanceof ApiRequestError && cause.kind === "conflict")) {
-        setError("Não foi possível executar agora. Tente de novo.");
+        setError(refusalText(cause) ?? "Não foi possível executar agora. Tente de novo.");
         setStarting(false);
         return;
       }

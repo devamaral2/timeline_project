@@ -150,6 +150,12 @@ class ToolkitNotFoundException(
     cause: Throwable? = null,
 ) : Exception("Serviço não encontrado.", cause)
 
+/** A API recusou a atualização do guia porque há pedidos demais em andamento (429 `open_run_limit`): [text] é o do servidor. */
+class GuideRefreshRefusedException(
+    val text: String,
+    cause: Throwable? = null,
+) : Exception(text, cause)
+
 /** A API recusou a atualização do guia (429): o serviço já teve 3 na semana. */
 class GuideRefreshLimitException(
     cause: Throwable? = null,

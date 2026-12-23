@@ -171,6 +171,29 @@ The detail is two independent reads joined in `GetAgentRunUseCase`: the project,
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
 `app.db`.
 
+## Open run cap and queue turn (#546)
+
+A person has at most `MAX_OPEN_RUNS_PER_USER` (10, `packages/agents/src/open-run-limit.ts`) jobs `queued` or `running`. It is
+checked inside `enqueueInTransaction`, so every way of creating a run goes through it; past it the API answers `429` with
+`code: "open_run_limit"` and a text for the person. Runs the system opens by itself (`systemOwned: true`: a schedule firing and its
+retries, the transcription format follow-up, food generation, the first-visit toolkit guide) are neither counted nor refused.
+Runs without a job (reported runs) and runs `awaiting_user` hold no slot. A transcription waiting for the home computer does.
+
+The queue picks one job at a time: the person with the fewest jobs running (of the kinds being claimed), then the one served
+longest ago, then the oldest job. The order inside a conversation (`concurrency_key`) is unchanged.
+
+## Request limits (#546)
+
+- Body: `MCP_BODY_LIMIT_BYTES` (256 KiB) unless the operation declares `bodyLimit`; the request must arrive within 60 s
+  (`apps/api/src/config/body-limits.ts`).
+- Fields: every string has at most 20 000 characters and every list at most 1 000 items, checked by the route registrar
+  (`apps/api/src/http/input-limits.ts`); `name`, `title` and `tags` are narrower, and an operation that needs more declares
+  `inputLimits`. A new long field must be declared there, or it is refused with `400`.
+- An error nobody mapped answers `500` with a generic text; the detail is only in the log.
+- Codemode (worker): a script's `timeout_ms` is capped at 5 minutes and at most 2 scripts run at a time in the process. A
+  script waiting for the person to give the screen back hands its turn over and does not take it again, so then more than 2
+  may be alive (still bounded by the runs the worker runs at once).
+
 ## Free use: refused at creation, stopped by the step ceiling, given back on our failures
 
 See [ADR 0068](../adr/0068-uso-gratis.md) and the [worker runbook](./worker.md#free-use-free_model_api_key-free_model-free_request_limit).

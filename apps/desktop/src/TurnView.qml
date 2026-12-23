@@ -339,7 +339,7 @@ Item {
                 // plain text, so that address never becomes a link to click.
                 textFormat: root.turn.errorCode === "prompt_injection" ? Text.PlainText : Text.MarkdownText
                 linkColor: theme.brand
-                onLinkActivated: link => Qt.openUrlExternally(link)
+                onLinkActivated: link => links.open(link)
             }
 
             Text {

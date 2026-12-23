@@ -2,9 +2,12 @@ import { describe, expect, test } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { TaskNotFoundError, TaskValidationError } from "@repo/domain";
 import type { IdempotencyStore } from "@repo/domain";
+import { LlmUnavailableError } from "../api-core/agent/errors/agent.errors";
+import { HttpError } from "../common/http-errors";
 import type { ApiRoute } from "../http/api-route";
 import { InMemoryIdempotencyStore } from "../http/idempotency/testing/in-memory-idempotency-store";
 import { idempotencyRequestHash } from "../http/idempotency/idempotency-key";
+import { DECLARED_API_OPERATIONS } from "./declared-operations";
 import { createFastifyInstance } from "./route-registrar";
 import { as, asAdmin, registerApiRoutes } from "../testing/auth-badges";
 
@@ -200,7 +203,7 @@ describe("erros e compatibilidade HTTP", () => {
 
     const boom = await app.inject({ method: "GET", url: "/api/boom", headers: session });
     expect(boom.statusCode).toBe(500);
-    expect(await json(boom)).toEqual({ error: "boom" });
+    expect(await json(boom)).toEqual({ error: "Algo deu errado no servidor. Tente de novo." });
 
     await app.close();
   });
@@ -263,6 +266,83 @@ describe("erros e compatibilidade HTTP", () => {
     expect(tooLarge.statusCode).toBe(500);
     expect(await json(tooLarge)).toEqual({ error: "request entity too large" });
 
+    await app.close();
+  });
+});
+
+describe("erro nao previsto", () => {
+  test("responde um texto generico e guarda o detalhe so no log; o erro intencional mantem a mensagem", async () => {
+    const logged: string[] = [];
+    const app = createFastifyInstance();
+    const fail = (path: string, error: Error) =>
+      route({ method: "GET", path, handler: () => Promise.reject(error) });
+    registerApiRoutes(
+      app,
+      [
+        fail("/api/unexpected", new Error("SQLITE_ERROR: no such column: secret_column")),
+        fail("/api/intended", new HttpError(500, "O arquivo nao pode ser gravado")),
+        fail("/api/unavailable", new LlmUnavailableError("O modelo nao respondeu")),
+      ],
+      { idempotencyStore: new InMemoryIdempotencyStore(), logger: { warn() {}, error: (message: string) => void logged.push(message) } },
+    );
+
+    const get = async (url: string) => json(await app.inject({ method: "GET", url, headers: session }));
+
+    expect(await get("/api/unexpected")).toEqual({ error: "Algo deu errado no servidor. Tente de novo." });
+    expect(logged).toEqual(["SQLITE_ERROR: no such column: secret_column"]);
+    expect(await get("/api/intended")).toEqual({ error: "O arquivo nao pode ser gravado" });
+    expect(await get("/api/unavailable")).toEqual({ error: "O modelo nao respondeu" });
+    await app.close();
+  });
+});
+
+describe("o teto do corpo por rota", () => {
+  const echo = ({ body }: { body: unknown }) => ({ size: (body as { text: string }).text.length });
+  const post = (app: FastifyInstance, url: string, size: number) =>
+    app.inject({ method: "POST", url, headers: session, payload: { text: "a".repeat(size) } });
+
+  test("o corpo grande so entra na rota que declara um teto maior", async () => {
+    // O teto do campo e outro (`input-limits.test.ts`): aqui ele fica largo, para medir o do corpo.
+    const inputLimits = { text: { text: 2 * 1024 * 1024 } };
+    const app = appWith([
+      route({ method: "POST", path: "/api/small", inputLimits, handler: echo }),
+      route({ method: "POST", path: "/api/large", bodyLimit: 1024 * 1024, inputLimits, handler: echo }),
+    ]);
+
+    const fits = await post(app, "/api/small", 200 * 1024);
+    expect(await json(fits)).toEqual({ size: 200 * 1024 });
+
+    const refused = await post(app, "/api/small", 300 * 1024);
+    expect(refused.statusCode).toBe(500);
+    expect(await json(refused)).toEqual({ error: "request entity too large" });
+
+    const accepted = await post(app, "/api/large", 900 * 1024);
+    expect(await json(accepted)).toEqual({ size: 900 * 1024 });
+
+    const beyond = await post(app, "/api/large", 1100 * 1024);
+    expect(await json(beyond)).toEqual({ error: "request entity too large" });
+    await app.close();
+  });
+
+  test("so as rotas que precisam declaram um teto proprio, e nenhuma passa do da entrega da transcricao", () => {
+    const declared = DECLARED_API_OPERATIONS.flatMap((operation) =>
+      operation.bodyLimit === undefined ? [] : [[`${operation.method} ${operation.path}`, operation.bodyLimit]],
+    );
+
+    expect(Object.fromEntries(declared)).toEqual({
+      "POST /api/tasks/daily-reading": 1024 * 1024,
+      "POST /api/tasks/daily-reading/whatsapp-summary": 1024 * 1024,
+      "POST /api/transcription-worker/deliver": 4 * 1024 * 1024,
+      "PUT /api/deploy-report/runs/:runId/steps/:stepId/log": 512 * 1024,
+      "PUT /api/requests/local/:sessionId": 512 * 1024,
+    });
+  });
+
+  test("o pedido que nao chega inteiro a tempo e cortado", async () => {
+    const app = createFastifyInstance();
+    await app.ready();
+
+    expect(app.server.requestTimeout).toBe(60_000);
     await app.close();
   });
 });

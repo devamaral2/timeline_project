@@ -33,6 +33,9 @@ Item {
         anchors.right: parent.right
         anchors.bottom: notice.visible ? notice.top : parent.bottom
         url: preview.url
+        // A click on the page never starts another program (Chromium's default would hand an
+        // unknown scheme to the desktop).
+        settings.unknownUrlSchemePolicy: WebEngineSettings.DisallowUnknownUrlSchemes
 
         onCertificateError: function (error) {
             root.certificateProblem = true;

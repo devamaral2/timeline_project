@@ -59,11 +59,11 @@ struct ClaudeStartOptions {
 // without it a tool that needs permission is denied silently), summarized thinking.
 QStringList claudeArguments(const ClaudeStartOptions &options);
 
-// The environment of the process: `inherited` without every CLAUDE_* and
-// ANTHROPIC_* variable (the app may itself run inside a Claude Code session, whose
-// variables change how a child behaves) except CLAUDE_CONFIG_DIR (where the user's
-// data lives), plus CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1 (the idle / running /
-// requires_action events) and `options.extraEnv`.
+// The environment of the process: of `inherited`, only the variables on the list of
+// claudecode.cpp (the server's list; so no secret of the app's shell, and none of the
+// CLAUDE_* of a Claude Code session the app may be running in, except CLAUDE_CONFIG_DIR),
+// plus CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1 (the idle / running / requires_action
+// events) and `options.extraEnv`.
 QProcessEnvironment claudeEnvironment(const QProcessEnvironment &inherited, const ClaudeStartOptions &options);
 
 // What a control request got back: `response` of a success, or the CLI's error.

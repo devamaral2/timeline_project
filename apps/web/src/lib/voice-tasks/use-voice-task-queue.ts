@@ -1,15 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isSuccessRequestStatus } from "@repo/contracts";
+import { isSuccessRequestStatus, OPEN_RUN_LIMIT_CODE } from "@repo/contracts";
 import type { RequestDto, RequestEntityDto } from "@repo/contracts";
 import { agentEndText, failedRequestText } from "@/lib/agent-chat/use-agent-chat";
 import { refusalText } from "@/lib/agent-chat/chat-failures";
+import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { operationId } from "@/lib/api/operation-id";
 import { cancelRequest, getRequest, listRequests, startVoiceRequest } from "@/lib/api/requests";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { useSessionState } from "@/lib/session/use-session";
+
+/** De quanto em quanto tempo a frase que esbarrou no teto de pedidos em andamento e reenviada. */
+const LIMIT_RETRY_MS = 10_000;
 
 export interface VoiceJob {
   /** Id de mensagem estável (`clientMessageId`), guardado antes do envio: reenviar com ele não abre outro pedido. */
@@ -72,6 +76,7 @@ export function useVoiceTaskQueue({ onCreated }: { onCreated: (task: RequestEnti
     if (!job) return;
     runningRef.current = true;
     let terminal = false;
+    let waiting = false;
     try {
       if (!job.requestId) {
         const requestId = await startVoiceRequest({ transcript: job.transcript, clientMessageId: job.id });
@@ -101,7 +106,11 @@ export function useVoiceTaskQueue({ onCreated }: { onCreated: (task: RequestEnti
       terminal = !job.requestId && error instanceof ApiRequestError
         && ["invalid_input", "forbidden", "not_found"].includes(error.kind);
       const refused = refusalText(error);
-      commit(jobsRef.current.map((item) => item.id !== job.id ? item : {
+      // Pedidos demais em andamento: nada foi criado, e a frase espera na fila ate abrir lugar, dizendo por que.
+      waiting = error instanceof ApiError && error.code === OPEN_RUN_LIMIT_CODE;
+      if (waiting) {
+        commit(jobsRef.current.map((item) => item.id !== job.id ? item : { ...item, progress: refused }));
+      } else commit(jobsRef.current.map((item) => item.id !== job.id ? item : {
         ...item, status: terminal ? "error" : "pending",
         error: terminal ? refused ?? "Não entendi o que você falou." : undefined,
         progress: "Reconectando — seu pedido continua salvo.",
@@ -111,7 +120,7 @@ export function useVoiceTaskQueue({ onCreated }: { onCreated: (task: RequestEnti
       if (generationRef.current === generation) runningRef.current = false;
     }
     if (activeRef.current && jobsRef.current.some((item) => item.status === "pending")) {
-      timerRef.current = setTimeout(() => void drainQueue(), terminal ? 0 : 1500);
+      timerRef.current = setTimeout(() => void drainQueue(), terminal ? 0 : waiting ? LIMIT_RETRY_MS : 1500);
     }
   }, [commit]);
 
