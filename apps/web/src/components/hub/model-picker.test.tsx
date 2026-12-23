@@ -595,6 +595,12 @@ test("embedded, the picker stays on one target and hands the choice back to who 
   // Não grava nada sozinho.
   expect(api.calls.some((call) => call.method !== "GET")).toBe(false);
   unmount();
+  // O padrão da pessoa não tem como ficar sem modelo: a folha dele não oferece tirar.
+  const { unmount: closeDefault } = render(<EmbeddedModelPicker target={{ key: "default", kind: "default", name: "", icon: "conversation" }} value={null} onClose={onClose} />);
+  await waitFor(() => expect(sheet()).toBeInTheDocument());
+  expect(title()).toBe("Modelo padrão");
+  expect(within(dialog()).queryByRole("button", { name: /^(Modelo do app|Igual à conversa)$/ })).toBeNull();
+  closeDefault();
   expect(opener).toHaveFocus();
   opener.remove();
 });

@@ -1,4 +1,5 @@
 .panel { flex: none; padding: 0 20px; border-top: 1px solid var(--hairline); }
+.panel:empty { display: none; }
 .text { display: flex; align-items: center; min-height: 60px; margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
 
 .effort { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; }
@@ -7,7 +8,7 @@
 .step { display: flex; flex: 1; min-width: 0; min-height: 64px; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 0 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--foreground); font: inherit; cursor: pointer; }
 .bar { display: block; height: var(--height); border-radius: 4px; background: var(--border); transition: height var(--duration-slow) var(--ease-out), background-color var(--duration-fast); }
 .step[data-filled="true"] .bar { background: var(--foreground); }
-.stepLabel { font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--muted-foreground); }
+.stepLabel { align-self: center; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--muted-foreground); }
 .step[aria-pressed="true"] .stepLabel { color: var(--foreground); font-weight: 600; }
 /* Com os sete níveis o rótulo comprido avança sobre o vizinho em vez de quebrar. */
 .steps[data-many="true"] .step[data-level="xhigh"] .stepLabel { position: relative; left: -4px; }

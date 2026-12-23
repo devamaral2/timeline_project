@@ -15,7 +15,7 @@ export function EffortPanel({ control, switches, onLevel, onThink, onSwitch }: {
 }) {
   return (
     <div className={styles.panel}>
-      {control.kind === "text" ? <p className={styles.text}>{control.text}</p> : null}
+      {control.kind === "text" && control.text ? <p className={styles.text}>{control.text}</p> : null}
       {control.kind === "steps" ? (
         // biome-ignore lint/a11y/useSemanticElements: o fieldset não deixa o rótulo na linha dos degraus.
         <div role="group" className={styles.effort} aria-label={TEXTS.effort}>

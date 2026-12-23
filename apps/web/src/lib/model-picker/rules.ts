@@ -230,7 +230,7 @@ export interface EffortInput {
 export function effortControl({ kind, asked, companies, memory, conversation }: EffortInput): EffortControl {
   const text = (value: string): EffortControl => ({ kind: "text", text: value });
   if (isRestricted(kind)) return text(TEXTS.privacy);
-  if (!asked) return text(TEXTS.follows(conversation ? levelText(conversation.sent, conversation.companies) : ""));
+  if (!asked) return text(kind === "default" ? "" : TEXTS.follows(conversation ? levelText(conversation.sent, conversation.companies) : ""));
   const choice = findChoice(companies, asked);
   if (!choice) return text(TEXTS.unavailable);
   const efforts = MODEL_EFFORTS.filter((effort) => choice.connection.efforts.includes(effort));

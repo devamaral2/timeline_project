@@ -297,8 +297,9 @@ export function ModelPickerSheet({
           asked={asked}
           chosen={chosen}
           favorites={favorites}
-          follow={target.kind === "conversation" ? undefined : {
-            label: isRestricted(target.kind) || target.kind === "default" ? TEXTS.appModel : TEXTS.followConversation,
+          // A conversa e o padrão da pessoa não têm o que seguir: não há como ficar sem modelo neles.
+          follow={target.kind === "conversation" || target.kind === "default" ? undefined : {
+            label: isRestricted(target.kind) ? TEXTS.appModel : TEXTS.followConversation,
             chosen: asked === null,
             onPick: () => onChange(null, memory),
           }}
