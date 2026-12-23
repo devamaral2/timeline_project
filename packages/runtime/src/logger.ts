@@ -1,3 +1,5 @@
+import { inspect } from "node:util";
+
 export interface LogSink {
   warn(message: string): void;
   error(message: string, trace?: string): void;
@@ -11,6 +13,29 @@ export interface LogMask {
 }
 
 const logMasks = new Set<LogMask>();
+
+/** Uma mascara por padroes (a de `@repo/sanitizer`, que este pacote nao importa): troca o que tem formato de segredo num texto. */
+export type LogPattern = (text: string) => string;
+
+const logPatterns = new Set<LogPattern>();
+
+/** Como `maskLogs`, para os padroes: passa depois das mascaras por valor exato. A mesma funcao ligada duas vezes vale uma. */
+export function maskLogPatterns(pattern: LogPattern): () => void {
+  logPatterns.add(pattern);
+  return () => {
+    logPatterns.delete(pattern);
+  };
+}
+
+/** Um argumento de log com o padrao: o que nao e texto e conferido como o console o imprimiria, e o objeto de quem chamou nao muda. */
+function patterned(pattern: LogPattern, item: unknown): unknown {
+  if (typeof item === "string") return pattern(item);
+  if (typeof item !== "object" || item === null) return item;
+  // Sem quebrar linha: um texto longo partido em pedacos esconderia do padrao o que atravessa dois deles.
+  const printed = inspect(item, { breakLength: Number.POSITIVE_INFINITY });
+  const masked = pattern(printed);
+  return masked === printed ? item : masked;
+}
 
 /**
  * Enquanto ligada, a mascara passa em toda linha que um `Logger` escreve, de qualquer parte do processo (uma chave carregada nao
@@ -66,6 +91,10 @@ export class Logger implements LogSink {
     for (const mask of logMasks) {
       line = mask.text(line);
       extra = extra.map((item) => (item instanceof Error ? mask.error(item) : mask.deep(item)));
+    }
+    for (const pattern of logPatterns) {
+      line = pattern(line);
+      extra = extra.map((item) => patterned(pattern, item));
     }
     channel(line, ...extra);
   }

@@ -207,6 +207,35 @@ again for it. The content reaches neither the agent nor the transcript.
 `source` is `web`, `mcp`, `browser`, `gmail`, `terminal` or `app` (content the app stored: the app's MCP, the domain capabilities, the lists and rows the agent reads, the target of an edit). Neither record carries the content; `address` is the URL, path or
 message id the tool was asked for, masked by `@repo/sanitizer`.
 
+## Secrets in the records, and how long outside content stays (#540)
+
+**What is masked.** `@repo/sanitizer` (`maskSecrets`, `sanitizeEntry`) runs before anything is written to the update log, to
+`agent_runs.result`/`error` and `agent_jobs.error`, before the compaction request and on its summary, and on every `Logger` line
+(`maskLogPatterns`, registered by the API and the worker). It takes out only secrets with a known format: private keys, provider
+keys and tokens, `Bearer`, a password inside a URL and `name=value` whose name says secret (`DB_PASSWORD=...`). Cards, CPF, phone
+numbers, paths and phrases ("a senha é ...") stay: the app shows them. The exact-value mask of the loaded keys runs first.
+
+- The log only accepts `Sanitized` entries: appending a raw payload does not compile (the payload type is `Sanitized`).
+- Live text is masked across chunks (`createSecretStream`): the last word, and an open private key block, wait for the next
+  chunk, at most `STREAM_HOLD_MAX_CHARS`; the end of the text releases everything.
+- The model of the running attempt still sees the raw tool result. A resumed run reads the masked transcript. An unanswered
+  tool call whose recorded arguments were masked is **not** run again: the model gets the "outcome unknown" notice.
+- A provider binds each thinking block to what came before it, so a resumed run drops the thinking blocks after the first
+  masked place (`withoutStaleThinking`). The `responses` APIs of OpenAI keep them: the reasoning item is the pair of the tool
+  call, and only its readable summary is masked.
+- Rows written before this existed are not rewritten.
+
+**Retention.** The worker's reported-runs sweep also takes, 50 runs at a time, the agent runs finished more than 30 days ago
+(`OUTSIDE_CONTENT_RETENTION_MS`, `apps/worker/src/agents/reported-runs/remove-outside-content.ts`) and replaces the result of
+every tool that is not in `APP_OWN_TOOLS` (e-mail, web, external MCP, the box, codemode, sub-agent, map, and any new tool) with
+`[conteúdo removido pelo prazo de 30 dias]`, dropping its `details` and the compaction summary of that run. Rows, tool calls,
+conversation messages and usage stay. Open runs, including `awaiting_user`, are never touched. A new tool that returns only the
+app's own data goes into `APP_OWN_TOOLS`. Migration `0015` adds `agent_runs.outside_content_removed_at` and narrows the
+append-only trigger to allow exactly this rewrite.
+
+Not covered: the records are not encrypted, and the deploy logs (`agent_run_logs`) keep their own 30-day rule and are not masked
+here.
+
 ## The SSE stream
 
 - Each frame carries `id: <seq>` and `data: <AgentRunUpdate JSON>`. There is no field line for the type: it is

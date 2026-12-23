@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -66,7 +67,7 @@ describe("AgentsStoreRuntimeClient", () => {
     const store = open();
     const client = new AgentsStoreRuntimeClient(store);
     const run = await client.createRun({ userId: "u1", prompt: "oi" });
-    await store.log.append(run.id, [
+    await store.log.append(run.id, sanitizeEntries([
       { type: "message", payload: { message: { role: "system", content: "segredo do prompt" } } },
       { type: "message", payload: { message: { role: "user", content: [{ type: "text", text: "oi" }] } } },
       { type: "text", payload: { delta: "ola" } },
@@ -83,7 +84,7 @@ describe("AgentsStoreRuntimeClient", () => {
         },
       },
       { type: "tool.started", payload: { toolCallId: "c1", name: "create_task" } },
-    ]);
+    ]));
 
     const all = await client.readUpdates("u1", run.id, 0, 100);
 
@@ -119,9 +120,9 @@ describe("AgentsStoreRuntimeClient", () => {
     const store = open();
     const client = new AgentsStoreRuntimeClient(store);
     const run = await client.createRun({ userId: "u1", prompt: "oi" });
-    await store.log.append(run.id, [
+    await store.log.append(run.id, sanitizeEntries([
       { type: "compaction", payload: { seq: 6, summary: "SEGREDO DO RESUMO", firstKeptSeq: 4, tokensBefore: 120000, tokensAfter: 24000, trigger: "auto" } },
-    ]);
+    ]));
 
     const { updates } = await client.readUpdates("u1", run.id, 0, 100);
 

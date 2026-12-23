@@ -1,3 +1,4 @@
+import { type SanitizedEntry, sanitizeEntry } from "@repo/sanitizer";
 import { z } from "zod";
 import { buildUsageUpdatePayload } from "./cache-metrics";
 import { CONTENT_RULE } from "./content-frame";
@@ -57,7 +58,7 @@ export interface RetryPolicy {
 
 /** O log da execucao que recebe a atualizacao `usage` de cada chamada: `store.log` do `AgentsStore`. */
 export interface UsageLog {
-  append(runId: string, entries: { type: string; payload?: unknown }[], fence?: JobFence): Promise<unknown>;
+  append(runId: string, entries: SanitizedEntry[], fence?: JobFence): Promise<unknown>;
 }
 
 export interface CompleteStructuredInput<S extends z.ZodType> {
@@ -305,5 +306,5 @@ async function recordUsage(
     round,
     at: new Date(message.timestamp || Date.now()),
   });
-  await run.store.log.append(run.runId, [{ type: "usage", payload }], run.fence);
+  await run.store.log.append(run.runId, [sanitizeEntry({ type: "usage", payload })], run.fence);
 }

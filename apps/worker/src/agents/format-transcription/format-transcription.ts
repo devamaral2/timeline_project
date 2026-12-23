@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import {
   completeStructured,
   type JobContext,
@@ -68,7 +69,7 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
     if (!payload.success) throw new RunFailedError("The run payload needs a transcriptionRunId and an artifactId", false);
     const { transcriptionRunId, artifactId } = payload.data;
 
-    const update = (type: string, data: unknown) => store.log.append(run.id, [{ type, payload: data }], fence);
+    const update = (type: string, data: unknown) => store.log.append(run.id, sanitizeEntries([{ type, payload: data }]), fence);
 
     const source = await store.runs.get(transcriptionRunId);
     const skipped = (reason: "not_found" | "not_delivered" | "cancelled"): FormatTranscriptionResult => ({ outcome: "skipped", reason });

@@ -1,3 +1,5 @@
+import { SECRET_PLACEHOLDER } from "@repo/runtime";
+import { hasSecretMask } from "@repo/sanitizer";
 import { RunCancelledError } from "./errors";
 import type { AgentMessage, AssistantMessage, ToolCall } from "./pi";
 
@@ -38,6 +40,32 @@ export function findUnansweredToolCalls(messages: readonly AgentMessage[]): {
     (block): block is ToolCall => block.type === "toolCall" && !answered.has(block.id),
   );
   return { assistant, calls };
+}
+
+/** O registro trocou um segredo aqui: o guardado ja nao e o que o modelo produziu nem o que ele leu. */
+export function isMasked(value: unknown): boolean {
+  return hasSecretMask(value) || (JSON.stringify(value)?.includes(SECRET_PLACEHOLDER) ?? false);
+}
+
+/**
+ * A transcricao que a retomada manda ao modelo. O provedor prende cada bloco de raciocinio ao que veio antes dele: depois do
+ * primeiro trecho trocado no registro, ele recusaria a conversa, entao os blocos dai em diante saem. Nas APIs "responses" o
+ * bloco fica: e o item que a chamada de ferramenta exige como par.
+ */
+export function withoutStaleThinking(messages: readonly AgentMessage[]): AgentMessage[] {
+  let altered = false;
+  return messages.map((message) => {
+    if (message.role !== "assistant" || (message as AssistantMessage).api.endsWith("responses")) {
+      altered ||= isMasked(message);
+      return message;
+    }
+    const assistant = message as AssistantMessage;
+    const content = assistant.content.filter((block) => {
+      altered ||= isMasked(block);
+      return !(altered && block.type === "thinking");
+    });
+    return content.length === assistant.content.length ? message : ({ ...assistant, content } as AgentMessage);
+  });
 }
 
 export function textOf(message: AssistantMessage | undefined): string {
