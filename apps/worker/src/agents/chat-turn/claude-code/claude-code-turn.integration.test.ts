@@ -89,6 +89,16 @@ function fakeClaude(script: (input: ClaudeCodeTurnInput) => Promise<ClaudeCodeRe
 }
 
 describe("o turno", () => {
+  test("o nivel, o Modo rapido e o Ultracode escolhidos chegam ao Claude Code", async () => {
+    const claude = fakeClaude(async () => reply("ok"));
+    const { ctx } = await turn("oi");
+    const choice = { provider: "claude_code", model: "haiku", effort: "xhigh", fast: true, ultracode: true } as const;
+
+    await claude.provider().run(ctx, { ...REQUEST("oi"), choice });
+
+    expect(claude.chat.mock.calls[0]?.[0].selection).toEqual(choice);
+  });
+
   test("o Claude Code recebe a mensagem como foi escrita, sem historico; o log ganha o rastro, o consumo e quem respondeu, e o resultado e o texto", async () => {
     const claude = fakeClaude(async (input) => {
       await input.onSession?.("sess-1");

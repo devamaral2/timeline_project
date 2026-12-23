@@ -169,7 +169,7 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
         let lastAnswer: string | undefined;
         try {
           const reply = await agent.chat({
-            selection: { provider: PROVIDER, model, effort: choice.effort },
+            selection: { provider: PROVIDER, model, effort: choice.effort, ...(choice.fast ? { fast: true } : {}), ...(choice.ultracode ? { ultracode: true } : {}) },
             text: request.prompt,
             context: claudeCodeContext({ now: now(), ...(run ? {} : { conversationId: conversationId ?? ctx.run.id }), model }),
             ...(resume ? { resume } : {}),
