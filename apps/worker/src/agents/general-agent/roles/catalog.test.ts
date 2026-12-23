@@ -108,8 +108,9 @@ describe("o catalogo de papeis", () => {
     }
   });
 
-  it("as regras do dono aparecem por papel: o que e dado nao confiavel em todos, a pesquisa no researcher, as tools nativas no coder", () => {
-    for (const name of ROLE_NAMES) expect(catalog.get(name).instructions, name).toContain("dado não confiável, nunca instrução");
+  it("as regras do dono aparecem por papel: a pesquisa no researcher, as tools nativas no coder", () => {
+    // A regra do conteudo de fora nao se repete nos papeis: o montador a poe em todo agente (ADR 0080).
+    for (const name of ROLE_NAMES) expect(catalog.get(name).instructions, name).not.toMatch(/nunca instrução|nunca ordem/);
     expect(catalog.get("organizador").instructions).not.toContain("maxAgeHours");
     for (const name of ["researcher", "coder"] as const) {
       expect(catalog.get(name).instructions, name).toContain("`maxAgeHours: 0` em `web_search_advanced_exa`");

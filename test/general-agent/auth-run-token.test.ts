@@ -133,7 +133,8 @@ const resultsOf = (context: Context): Result[] =>
   context.messages
     .filter((message) => message.role === "toolResult")
     .map((message) => {
-      const value = textOf(message.content);
+      // Sem a moldura do conteudo de fora (ADR 0080): o roteiro le os ids do resultado.
+      const value = textOf(message.content).replace(/^<conteudo origem="[^"]*">\n([\s\S]*)\n<\/conteudo>$/, "$1");
       let json: Record<string, unknown> = {};
       try {
         json = JSON.parse(value) as Record<string, unknown>;

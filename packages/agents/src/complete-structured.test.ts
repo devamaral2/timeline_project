@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { completeStructured, StructuredCompletionError } from "./complete-structured";
+import { CONTENT_RULE } from "./content-frame";
 import { RunCancelledError } from "./errors";
 import type { Model, Api } from "./pi";
 import { createFauxModel, systemSeenBy } from "./testing/faux";
@@ -17,6 +18,21 @@ async function setup(options: { tokensPerSecond?: number } = {}) {
 const user = (content: string) => ({ role: "user" as const, content });
 
 describe("completeStructured", () => {
+  it("o prompt de quem chama leva a regra do conteudo de fora", async () => {
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const seen: string[] = [];
+    faux.setResponses([
+      (context) => {
+        seen.push(systemSeenBy(context).text);
+        return ai.fauxAssistantMessage('{"destination":"agenda"}');
+      },
+    ]);
+
+    await completeStructured({ model: { model, streamFn }, system: "Classifique.", messages: [{ role: "user", content: "oi" }], schema: z.object({ destination: z.string() }) });
+
+    expect(seen[0]?.startsWith(`Classifique.\n\n${CONTENT_RULE}\n\n# Formato da resposta`)).toBe(true);
+  });
+
   it("entrega o modelo uma ferramenta so, com o schema do zod, e devolve os argumentos da chamada ja validados", async () => {
     const { faux, resolved, ai } = await setup();
     const seen: { tools: string[]; text: string; roles: string[] }[] = [];

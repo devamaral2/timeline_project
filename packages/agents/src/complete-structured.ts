@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { buildUsageUpdatePayload } from "./cache-metrics";
+import { CONTENT_RULE } from "./content-frame";
 import { RunCancelledError } from "./errors";
 import { thinkingLevelFor, type ModelEffort } from "./model-catalog";
 import type { ResolvedModel } from "./builtin-model";
@@ -184,6 +185,8 @@ export async function completeStructured<S extends z.ZodType>(
   };
   const instruction = [
     input.system,
+    "",
+    CONTENT_RULE,
     "",
     "# Formato da resposta",
     `Responda chamando a ferramenta "${toolName}" exatamente uma vez, com os argumentos no formato dela, e sem texto fora da chamada.`,

@@ -10,6 +10,11 @@ export interface AgentCapability {
   readonly tools?: readonly AnyAgentTool[];
   /** Acrescentada ao prompt do sistema so quando a capability esta ativa. */
   readonly instruction?: string;
+  /**
+   * O que as ferramentas dela devolvem e instrucao do produto (as skills do repo), e nao conteudo de fora: vai ao modelo sem a
+   * moldura. Nunca numa capability que le algo que a pessoa, o modelo ou um terceiro escreveu.
+   */
+  readonly returnsInstructions?: boolean;
   /** Libera o que a capability abriu (conexoes, timers). Chamada uma vez, ao fim da execucao. */
   dispose?(): void | Promise<void>;
 }

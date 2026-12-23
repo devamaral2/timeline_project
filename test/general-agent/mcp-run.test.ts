@@ -1,3 +1,4 @@
+import { frameContent } from "@repo/agents";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { afterEach, describe, expect, it } from "vitest";
 import { parseMcpConfig } from "../../apps/worker/src/agents/general-agent/mcp/config";
@@ -90,7 +91,7 @@ describe("a retomada depois de uma queda, com as tools do MCP externo (P8)", () 
 
     expect(done).toMatchObject({ status: "succeeded", result: { text: "pronto" } });
     expect(executed).toEqual(["lookup", "lookup"]);
-    expect(seenAfterResume()).toBe("false:achou");
+    expect(seenAfterResume()).toBe(`false:${frameContent("ferramenta mcp__ext__lookup", "achou")}`);
   });
 });
 
