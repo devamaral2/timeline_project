@@ -35,7 +35,7 @@ const parametersOf = (schema: z.ZodType) => {
 const DEFINITION_PARAMETERS = parametersOf(customArtifactDefinitionSchema).properties ?? {};
 const VALUES_PARAMETER = {
   type: "object",
-  description: "The values by field key; a list is an array of objects. Only what the user gave: leave out what is unknown, never invent.",
+  description: "The values by field key; a list is an array of objects, every row of a pasted table or CSV. Numbers are JSON numbers (\"1.287,40\" is 1287.4). Only what the user gave: leave out what is unknown, never invent.",
   additionalProperties: true,
 };
 

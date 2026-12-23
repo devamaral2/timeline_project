@@ -157,10 +157,18 @@ function validDate(value: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
 }
 
+/** "1.287,40" ou "R$ 92,10", como vem de uma planilha. Sem a virgula o ponto e ambiguo, e a recusa nao adivinha. */
+const WRITTEN_NUMBER = /^(?:R\$\s*)?(-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d+)$/;
+function notNumber(value: unknown): string {
+  const written = typeof value === "string" ? WRITTEN_NUMBER.exec(value.trim())?.[1] : undefined;
+  if (written === undefined) return "precisa ser um número";
+  return `precisa ser um número, sem aspas: "${value}" vai como ${Number(written.replaceAll(".", "").replace(",", "."))}`;
+}
+
 function scalarError(field: CustomScalarField, value: unknown): string | null {
   switch (field.type) {
     case "number":
-      return typeof value === "number" && Number.isFinite(value) ? null : "precisa ser um número";
+      return typeof value === "number" && Number.isFinite(value) ? null : notNumber(value);
     case "duration":
       return typeof value === "number" && Number.isFinite(value) && value >= 0 ? null : "precisa ser a duração em minutos";
     case "boolean":
@@ -174,6 +182,9 @@ function scalarError(field: CustomScalarField, value: unknown): string | null {
   }
 }
 
+const tooManyRows = (found: number) =>
+  `no máximo ${CUSTOM_LIMITS.rows} linhas e vieram ${found}: grave as primeiras ${CUSTOM_LIMITS.rows} e diga à pessoa quantas ficaram de fora (${found - CUSTOM_LIMITS.rows})`;
+
 function recordErrors(fields: readonly CustomField[], values: Record<string, unknown>, path: string): string[] {
   const errors = Object.keys(values).filter((key) => !fieldOf(fields, key)).map((key) => `${path}${key}: o tipo não tem este campo`);
   for (const field of fields) {
@@ -183,7 +194,7 @@ function recordErrors(fields: readonly CustomField[], values: Record<string, unk
       if (field.required) errors.push(`${where}: falta (${field.label})`);
     } else if (field.type === "list") {
       if (!Array.isArray(value)) errors.push(`${where}: precisa ser uma lista`);
-      else if (value.length > CUSTOM_LIMITS.rows) errors.push(`${where}: no máximo ${CUSTOM_LIMITS.rows} linhas`);
+      else if (value.length > CUSTOM_LIMITS.rows) errors.push(`${where}: ${tooManyRows(value.length)}`);
       else {
         value.forEach((row: unknown, index) => {
           if (typeof row !== "object" || row === null || Array.isArray(row)) errors.push(`${where}[${index}]: precisa ser um objeto`);
@@ -198,8 +209,12 @@ function recordErrors(fields: readonly CustomField[], values: Record<string, unk
   return errors;
 }
 
+/** Uma tabela inteira com o mesmo engano daria uma frase por linha: estas bastam para corrigir todas. */
+const ERRORS_SHOWN = 20;
+
 /** O que ha de errado nos valores de um registro, contra os campos do tipo. */
 export function customValuesErrors(fields: readonly CustomField[], values: CustomValues): string[] {
   const errors = recordErrors(fields, values, "");
+  if (errors.length > ERRORS_SHOWN) return [...errors.slice(0, ERRORS_SHOWN), `há mais erros como estes (${errors.length - ERRORS_SHOWN}): corrija todos`];
   return errors.length === 0 && Object.keys(values).length === 0 ? ["values: o registro está vazio"] : errors;
 }

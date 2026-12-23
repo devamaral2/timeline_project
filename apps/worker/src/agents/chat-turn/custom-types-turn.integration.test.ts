@@ -1,4 +1,6 @@
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
+import { customValuesOf } from "@repo/domain";
+import { customArtifactView } from "@repo/generative-ui/view";
 import type { ChoiceCompletion } from "@repo/routing";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { CUSTOM_TYPE_EXAMPLE } from "../custom-artifact-capability/instruction";
@@ -50,7 +52,8 @@ describe("quem tem as ferramentas dos tipos", () => {
   ] as const)("o agente com papel %s tem as quatro, depois das instrucoes das telas", async (_role, yes) => {
     const seen = await seenBy({ yes });
 
-    expect(seen.tools).toEqual(expect.arrayContaining(CUSTOM_TOOLS));
+    // `ask_user` e por onde o agente pede um exemplo quando o pedido nao traz dado.
+    expect(seen.tools).toEqual(expect.arrayContaining([...CUSTOM_TOOLS, "ask_user"]));
     expect(seen.text).toContain(SCREENS);
     expect(seen.text.indexOf(SCREENS)).toBeLessThan(seen.text.indexOf(TYPES));
   });
@@ -216,5 +219,101 @@ describe("a conferencia de conteudo nos tipos da pessoa", () => {
     expect(turn.run.result).toMatchObject({ text: "Pronto." });
     expect(turn.results).toMatchObject([{ toolName: "save_custom_record", isError: false }]);
     expect((await host.app.query("SELECT 1 FROM artifacts WHERE type = 'custom'")).rowCount).toBe(2);
+  });
+});
+
+/**
+ * Os pedidos que fogem do caso feliz (#507), no que nao depende do modelo: o que a ferramenta aceita, recusa e grava. O que ele
+ * responde a pessoa e roteirizado aqui e nao se afirma.
+ */
+describe("pedidos fora do caso feliz", () => {
+  /** As linhas de um extrato colado, ja como numeros: a linha 1 vale 1.287,40 e cada uma soma um centavo a anterior. */
+  const items = (count: number) => Array.from({ length: count }, (_, index) => ({ item: `Item ${index + 1}`, valor: (128_740 + index) / 100 }));
+  const statement = (count: number) => ({
+    name: "Extrato",
+    icon: "wallet",
+    hue: 30,
+    fields: [
+      { key: "mes", label: "Mês", type: "date" },
+      {
+        key: "linhas", label: "Lançamentos", type: "list",
+        fields: [{ key: "item", label: "Item", type: "text" }, { key: "valor", label: "Valor", type: "number", unit: "R$" }],
+      },
+    ],
+    layout: [{ type: "table", title: "Lançamentos", list: "linhas", columns: ["item", "valor"] }],
+    recordName: "Extrato de dezembro",
+    values: { mes: "2026-12-01", linhas: items(count) },
+  });
+
+  async function statements() {
+    const custom = host.workspace.custom;
+    if (!custom) throw new Error("sem tipos");
+    const [type] = await custom.list(USER);
+    if (!type) return { type, records: [] };
+    const { records } = await custom.read(USER, type.id, 10);
+    return { type, records: records.map((record) => ({ name: record.name, values: customValuesOf(record) })) };
+  }
+  const rowsStored = async (name: string) => (await statements()).records.find((record) => record.name === name)?.values.linhas as ReturnType<typeof items> | undefined;
+
+  test("sem dado nenhum o agente pergunta por um exemplo: a execucao espera a resposta e nada e criado", async () => {
+    const turn = await turnCalling([["ask_user", { question: "Me manda um exemplo real?" }]], { text: "cria um modelo para meu extrato" });
+
+    expect(turn.run.status).toBe("awaiting_user");
+    expect((await statements()).type).toBeUndefined();
+  });
+
+  test("criar sem valores e recusado, e nem o tipo fica", async () => {
+    const turn = await turnCalling([["create_custom_type", { ...statement(1), values: {} }]]);
+
+    expect(turn.results).toMatchObject([{ isError: true }]);
+    expect(turn.results[0]?.content[0]?.text).toContain("o registro está vazio");
+    expect((await statements()).type).toBeUndefined();
+  });
+
+  test("um desenho que nao existe e recusado com os blocos que existem, e o mais proximo entra", async () => {
+    const pie = { ...statement(2), layout: [{ type: "pie", list: "linhas", label: "item", value: "valor" }] };
+    const parts = { ...statement(2), layout: [{ type: "parts", list: "linhas", label: "item", value: "valor" }] };
+
+    const turn = await turnCalling([["create_custom_type", pie], ["create_custom_type", parts]]);
+
+    expect(turn.results.map((result) => result.isError)).toEqual([true, false]);
+    expect(turn.results[0]?.content[0]?.text).toContain('"parts"');
+    expect((await statements()).type?.layout).toEqual(parts.layout);
+  });
+
+  test("uma tabela de 200 linhas entra inteira, com os numeros que foram mandados, e a tela mostra todas", async () => {
+    const turn = await turnCalling([["create_custom_type", statement(200)]]);
+
+    expect(turn.results).toMatchObject([{ isError: false }]);
+    const rows = await rowsStored("Extrato de dezembro");
+    expect(rows).toHaveLength(200);
+    expect(rows?.[0]).toEqual({ item: "Item 1", valor: 1287.4 });
+    expect(rows?.[199]).toEqual({ item: "Item 200", valor: 1289.39 });
+    const { type, records } = await statements();
+    const view = customArtifactView(type as NonNullable<typeof type>, records[0]?.values as never);
+    const table = view.blocks.flatMap((block) => ("children" in block ? block.children : [block])).find((block) => block.type === "table");
+    expect(table?.type === "table" ? table.rows : []).toHaveLength(200);
+    // Na tabela a unidade vai no cabecalho e a celula leva so o numero.
+    expect(JSON.stringify(table)).toContain('["Item 200","1.289,39"]');
+  });
+
+  test.each([
+    ["agente com papel", {}],
+    ["escrita", { text: "guarda o extrato de janeiro", write: true }],
+  ] as const)("%s: acima de 200 linhas a recusa diz o limite e quantas vieram, e nada e gravado ate caber", async (_path, options) => {
+    await turnCalling([["create_custom_type", statement(1)]]);
+    const typeId = (await statements()).type?.id;
+    const save = (count: number): Call => ["save_custom_record", { typeId, name: "Janeiro", values: { linhas: items(count) } }];
+
+    const refused = await turnCalling([save(230)], options);
+
+    expect(refused.results[0]).toMatchObject({ isError: true });
+    expect(refused.results[0]?.content[0]?.text).toContain("no máximo 200 linhas e vieram 230");
+    expect(await rowsStored("Janeiro")).toBeUndefined();
+
+    const saved = await turnCalling([save(200)], options);
+
+    expect(saved.run.status).toBe("succeeded");
+    expect(await rowsStored("Janeiro")).toHaveLength(200);
   });
 });
