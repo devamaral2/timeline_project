@@ -2,6 +2,7 @@ import type { OutgoingHttpHeaders } from "node:http";
 import { ACCESS_KEY_ROUTES } from "@repo/contracts/access-key";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { API_REQUEST_TIMEOUT_MS, DEFAULT_BODY_LIMIT_BYTES } from "../config/body-limits";
+import { assertWithinLimits } from "../http/input-limits";
 import { BadRequestError, ConflictError, HttpError } from "../common/http-errors";
 import { httpStatusFor } from "../common/http-status";
 import { Logger, type LogSink } from "@repo/runtime";
@@ -216,6 +217,7 @@ async function handleRoute(
     sessionOnly: route.sessionOnly,
   });
   await notifyAdmin(actor, options);
+  assertWithinLimits(request, route.inputLimits);
   const execute = () =>
     route.handler({
       params: request.params as Record<string, string | undefined>,
@@ -317,6 +319,7 @@ async function handleStream(
   for (const stream of streams) if (stream.userId === actor.userId) openByUser += 1;
   // A conta e a reserva acontecem sem `await` entre elas: duas aberturas ao mesmo tempo nao passam as duas pelo ultimo lugar.
   if (openByUser >= limit) throw new HttpError(429, "Too many open streams", { limit });
+  assertWithinLimits(request, route.inputLimits);
   const controller = new AbortController();
   let finish!: () => void;
   const open: OpenStream = { userId: actor.userId, controller, finished: new Promise<void>((resolve) => (finish = resolve)) };

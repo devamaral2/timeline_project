@@ -302,9 +302,11 @@ describe("o teto do corpo por rota", () => {
     app.inject({ method: "POST", url, headers: session, payload: { text: "a".repeat(size) } });
 
   test("o corpo grande so entra na rota que declara um teto maior", async () => {
+    // O teto do campo e outro (`input-limits.test.ts`): aqui ele fica largo, para medir o do corpo.
+    const inputLimits = { text: { text: 2 * 1024 * 1024 } };
     const app = appWith([
-      route({ method: "POST", path: "/api/small", handler: echo }),
-      route({ method: "POST", path: "/api/large", bodyLimit: 1024 * 1024, handler: echo }),
+      route({ method: "POST", path: "/api/small", inputLimits, handler: echo }),
+      route({ method: "POST", path: "/api/large", bodyLimit: 1024 * 1024, inputLimits, handler: echo }),
     ]);
 
     const fits = await post(app, "/api/small", 200 * 1024);

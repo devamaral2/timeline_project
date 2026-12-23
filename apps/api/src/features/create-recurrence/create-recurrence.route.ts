@@ -2,12 +2,14 @@ import type { CreateRecurrenceInput } from "@repo/contracts";
 import { assertRecurrenceTemplate } from "../../api-core/http-input-validation";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { CreateRecurrenceUseCase } from "./create-recurrence.usecase";
+import { LONG_TEXT_CHARS } from "../../http/input-limits";
 
 export const createRecurrenceOperation = {
   method: "POST",
   path: "/api/recurrences",
   status: 201,
   authentication: "gateway-session",
+  inputLimits: { text: { description: LONG_TEXT_CHARS } },
   idempotent: true,
 } as const satisfies ApiRouteOperation;
 

@@ -13,6 +13,7 @@ export const appendDeployLogOperation = {
   path: "/api/deploy-report/runs/:runId/steps/:stepId/log",
   status: 200,
   authentication: "deploy-device-key",
+  inputLimits: { text: { text: DEPLOY_LOG_CHUNK_MAX_BYTES } },
   bodyLimit: DEPLOY_LOG_BODY_LIMIT_BYTES,
 } as const satisfies ApiRouteOperation;
 

@@ -11,6 +11,8 @@ export const deliverTranscriptionOperation = {
   path: "/api/transcription-worker/deliver",
   status: 200,
   authentication: "transcription-device-key",
+  // Um video de horas tem dezenas de milhares de trechos; quem limita a entrega e o tamanho dela (`too_large`).
+  inputLimits: { list: { segments: 100_000 } },
   bodyLimit: TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES,
 } as const satisfies ApiRouteOperation;
 

@@ -2,12 +2,14 @@ import type { UpdateArtifactRequest } from "@repo/contracts";
 import { assertArtifactRequest, assertExpectedRevision } from "../../api-core/http-input-validation";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { UpdateArtifactUseCase } from "./update-artifact.usecase";
+import { DOCUMENT_CHARS } from "../../http/input-limits";
 
 export const updateArtifactOperation = {
   method: "PATCH",
   path: "/api/artifacts/:artifactId",
   status: 204,
   authentication: "gateway-session",
+  inputLimits: { text: { body: DOCUMENT_CHARS } },
   // A retomada de uma execucao do agente repete a chamada com a mesma revisao: a chave devolve o primeiro resultado (ADR 0053).
   idempotent: true,
 } as const satisfies ApiRouteOperation;

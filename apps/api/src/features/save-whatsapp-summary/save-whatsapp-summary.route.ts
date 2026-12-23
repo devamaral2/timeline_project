@@ -6,12 +6,14 @@ import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import type { SaveWhatsAppSummaryUseCase } from "./save-whatsapp-summary.usecase";
 import { DAILY_READING_BODY_LIMIT_BYTES } from "../../config/body-limits";
+import { DOCUMENT_CHARS } from "../../http/input-limits";
 
 export const saveWhatsAppSummaryOperation = {
   method: "POST",
   path: "/api/tasks/daily-reading/whatsapp-summary",
   status: 200,
   authentication: "gateway-session",
+  inputLimits: { text: { markdown: DOCUMENT_CHARS } },
   bodyLimit: DAILY_READING_BODY_LIMIT_BYTES,
   // A retomada de uma execucao do agente repete a chamada (ADR 0053): a mesma chave devolve o mesmo resultado.
   idempotent: true,

@@ -5,12 +5,14 @@ import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import type { SaveDailyReadingUseCase } from "./save-daily-reading.usecase";
 import { DAILY_READING_BODY_LIMIT_BYTES } from "../../config/body-limits";
+import { DOCUMENT_CHARS } from "../../http/input-limits";
 
 export const saveDailyReadingOperation = {
   method: "POST",
   path: "/api/tasks/daily-reading",
   status: 200,
   authentication: "gateway-session",
+  inputLimits: { text: { markdown: DOCUMENT_CHARS } },
   bodyLimit: DAILY_READING_BODY_LIMIT_BYTES,
 } as const satisfies ApiRouteOperation;
 

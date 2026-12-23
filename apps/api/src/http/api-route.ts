@@ -1,3 +1,4 @@
+import type { InputLimits } from "./input-limits";
 import type { AuthenticatedUser } from "./request-identity/authenticated-user";
 
 /** O metodo HTTP de uma rota declarada. */
@@ -51,6 +52,8 @@ export interface ApiRouteOperation {
   sessionOnly?: boolean;
   /** O corpo traz um segredo: um JSON invalido responde sem repetir nada do que veio. */
   secretBody?: boolean;
+  /** Os campos do corpo que aceitam mais (ou menos) que o teto geral de texto e de lista. */
+  inputLimits?: InputLimits;
   /** O teto do corpo desta rota, em bytes; sem ele, o padrao da API. So quem precisa de mais declara. */
   bodyLimit?: number;
 }

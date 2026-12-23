@@ -3,12 +3,14 @@ import { artifactModelOf } from "@repo/domain";
 import { assertArtifactRequest } from "../../api-core/http-input-validation";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import { CreateArtifactUseCase } from "./create-artifact.usecase";
+import { DOCUMENT_CHARS } from "../../http/input-limits";
 
 export const createArtifactOperation = {
   method: "POST",
   path: "/api/artifacts",
   status: 201,
   authentication: "gateway-session",
+  inputLimits: { text: { body: DOCUMENT_CHARS } },
   idempotent: true,
 } as const satisfies ApiRouteOperation;
 

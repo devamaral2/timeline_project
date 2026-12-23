@@ -2,12 +2,14 @@ import type { CreateTaskInput } from "@repo/contracts";
 import { assertTaskFields } from "../../api-core/http-input-validation";
 import { CreateTaskUseCase } from "../../api-core/tasks/create-task.usecase";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
+import { DOCUMENT_CHARS, LONG_TEXT_CHARS } from "../../http/input-limits";
 
 export const createTaskOperation = {
   method: "POST",
   path: "/api/tasks",
   status: 201,
   authentication: "gateway-session",
+  inputLimits: { text: { description: LONG_TEXT_CHARS, body: DOCUMENT_CHARS } },
   idempotent: true,
 } as const satisfies ApiRouteOperation;
 
