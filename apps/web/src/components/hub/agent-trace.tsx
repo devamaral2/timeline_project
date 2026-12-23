@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { type Ref, useEffect, useRef, useState } from "react";
 import type { CacheMetricRow } from "@/lib/agent-chat/cache-format";
-import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
+import { localName } from "@/lib/tasks/local-chat";
 import type { AgentChatTrace, AgentTraceView } from "@/lib/agent-chat/use-agent-chat";
 import type { AgentTraceEntryDto, AgentTraceKind, AgentTraceStatus } from "@repo/contracts";
 import { CacheDetails, MetricCard } from "./cache-summary";
@@ -64,7 +64,7 @@ const STATUS_TEXT: Record<AgentTraceStatus, string> = {
   failed: "falhou",
 };
 
-const ROUTE_NAMES: Record<AgentChatTrace["route"], string> = { steps: "Assistente", model: "Modelo", local: LOCAL_ROUTE_NAME };
+const ROUTE_NAMES: Record<Exclude<AgentChatTrace["route"], "local">, string> = { steps: "Assistente", model: "Modelo" };
 
 /** As raias da linha do tempo: a conversa (o que entrou e o que saiu), o modelo e as ferramentas. */
 const LANES = ["talk", "model", "tool"] as const;
@@ -208,7 +208,7 @@ function TraceTurn({ ref, turn, isLast, openEntry, onToggle }: TraceTurnProps) {
     <article ref={ref} className={styles.turn} data-status={status} aria-label={`Pedido: ${turn.request}`}>
       <header className={styles.turnHeader}>
         <p className={styles.eyebrow}>
-          {ROUTE_NAMES[turn.route]} · {stateText}
+          {turn.route === "local" ? localName(trace?.local) : ROUTE_NAMES[turn.route]} · {stateText}
         </p>
         <h3 className={styles.request}>{turn.request}</h3>
         {trace ? <MetricCard title="Dados gerais" ariaLabel="Dados gerais do pedido" rows={generalRows} /> : null}

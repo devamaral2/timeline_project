@@ -6,7 +6,6 @@ import { ProjectMark } from "@/components/projects/project-line";
 import { SwipeRow } from "@/components/threads/SwipeRow";
 import { type AgentCard, isAgentCard, type ListCard } from "@/lib/tasks/agent-card";
 import { type CardWhen, cardWhenLabel, cardWhenParts } from "@/lib/tasks/card-text";
-import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import { isScheduledTask, scheduledTaskStatusName } from "@/lib/tasks/scheduled-task";
 import { taskKindName } from "@/lib/tasks/task-facets";
 import type { TaskSwipe, TaskSwipeAction } from "@/lib/tasks/task-swipe";
@@ -119,7 +118,6 @@ export function TaskRow({ card, userId, now, ruleInPlaceOfTime, swipe, onSwipe, 
               )}
               {scheduledStatus ? <span className={styles.route}>{scheduledStatus}</span> : null}
               {schedule ? <span>{scheduleLabel(schedule)}</span> : null}
-              {agent?.local ? <span className={styles.route}>{LOCAL_ROUTE_NAME}</span> : null}
               {card.tags.map((tag) => (
                 <span key={tag} className={styles.tag}>
                   #{tag}

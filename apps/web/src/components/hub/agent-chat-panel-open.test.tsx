@@ -266,7 +266,7 @@ test("o link das Execucoes esta la mesmo na conversa nova, antes de a primeira m
 const LOCAL_TURNS = TURNS.map((item) => ({ ...item, route: "local" as const, answeredBy: { provider: "anthropic" as const, model: "claude-opus-5" } }));
 
 async function openLocal(overrides: Partial<RequestDto> = {}) {
-  seed({ route: "local", skipReview: true, bookmarked: false, situation: "reviewed", turns: LOCAL_TURNS, ...overrides });
+  seed({ route: "local", local: { program: "claude" }, skipReview: true, bookmarked: false, situation: "reviewed", turns: LOCAL_TURNS, ...overrides });
   render(<Harness />);
   await act(async () => { await open(CHAT); });
 }
@@ -284,6 +284,12 @@ test("o chat local abre em leitura: as mensagens e respostas em ordem, a rota no
   expect(screen.getByRole("button", { name: "Enviar mensagem" })).toBeDisabled();
   expect(screen.getByText(/Só o computador de origem continua esta conversa/)).toBeInTheDocument();
   expect(api.calls.some((call) => call.method === "POST")).toBe(false);
+});
+
+test("o chat local de outro programa leva o nome dele no topo", async () => {
+  await openLocal({ local: { program: "codex" } });
+
+  expect(screen.getByRole("heading", { name: "Codex (local)" })).toBeInTheDocument();
 });
 
 // So o computador de origem cancela (Esc): a API responde 409, entao aqui nao ha o que oferecer.

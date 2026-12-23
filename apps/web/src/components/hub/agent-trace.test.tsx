@@ -101,6 +101,15 @@ test("a request shows who answered, its totals and every step with its state", (
   expect(steps.getByRole("button", { name: /Leu um arquivo/ })).toHaveTextContent("falhou");
 });
 
+test("a local request is named by the program of the computer that answered, or by the local model", () => {
+  const local = (program: "claude" | "local-model", model?: string) =>
+    turn({ route: "local", trace: { ...modelTrace, local: { program, ...(model ? { model } : {}) } } });
+  const { rerender } = render(<AgentTrace traces={[local("claude")]} />);
+  expect(screen.getByText(/^Claude \(local\) ·/)).toBeInTheDocument();
+  rerender(<AgentTrace traces={[local("local-model", "qwen3-8b")]} />);
+  expect(screen.getByText(/^qwen3-8b ·/)).toBeInTheDocument();
+});
+
 test("opening a step shows its summary; the raw view shows the record the server kept", () => {
   render(<AgentTrace traces={[turn()]} />);
   const tool = row(/Executou um comando/);

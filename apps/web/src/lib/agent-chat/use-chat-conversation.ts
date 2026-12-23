@@ -124,7 +124,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       const local = answerer === "local";
       const mode = answerer === "local" ? null : answerer;
       commitAgentMode(mode);
-      commitConversation({ id, title: view.title, ...(view.model ? { model: view.model } : {}), ...(local ? { local: true as const } : {}) });
+      commitConversation({ id, title: view.title, ...(view.model ? { model: view.model } : {}), ...(local ? { local: true as const } : {}), ...(view.local ? { responder: view.local } : {}) });
       commitReview(reviewChoiceOf(view) ?? null);
       rememberConversation(id, agentModeRef.current, view.model);
 
@@ -175,7 +175,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
         const tailView = turnView(view, tail);
         const agent = agentOf(tail.route);
         followingRef.current.add(tail.id);
-        const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions()) : "Realizando processos";
+        const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions(), view.local) : "Realizando processos";
         commitPending({ id: tail.id, label, requestId: id });
         applyView(tail.id, tailView);
         void followRequest(tail.id, id);

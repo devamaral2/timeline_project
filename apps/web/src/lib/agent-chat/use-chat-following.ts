@@ -143,7 +143,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
           entry.id === id
             ? { ...entry, route, running: turnRunning(view), trace: view.trace ?? null, ...(view.cache ? { cache: view.cache } : {}) }
             : entry));
-      const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions()) : undefined;
+      const label = agent ? pendingLabelOf(agent, view.model ?? currentModelSelection(), currentModelOptions(), view.local) : undefined;
       if (label && turnRunning(view) && pendingRef.current?.id === id && pendingRef.current.label !== label) {
         commitPending({ ...pendingRef.current, label });
       }
