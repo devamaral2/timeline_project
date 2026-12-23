@@ -100,7 +100,8 @@ prune_backups() {
     | sed 's|.*/||' | grep -E '^[0-9]{8}T[0-9]{6}Z$' | LC_ALL=C sort || true)
   [[ ${#dirs[@]} -gt 0 ]] || return 0
   newest=${dirs[-1]}
-  now=$(date -u +%s)
+  # O relogio so se troca nos testes (BACKUP_NOW_EPOCH): a retencao depende do dia da semana e do mes.
+  now=${BACKUP_NOW_EPOCH:-$(date -u +%s)}
   keep["$newest"]=1
   for ((i = ${#dirs[@]} - 1; i >= 0; i--)); do
     dir=${dirs[$i]}
