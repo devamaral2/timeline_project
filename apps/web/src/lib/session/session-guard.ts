@@ -31,7 +31,7 @@ export function sessionChange<Response extends NextResponse>(
  * A origem do app e o nome pelo qual o navegador o chamou (`Host`): vale em `localhost`, atras do Caddy e em producao,
  * sem configurar endereco nenhum. O esquema nao entra: atras do proxy o web so ve HTTP.
  */
-function fromKnownOrigin(request: NextRequest, { extension }: Accepts): boolean {
+export function fromKnownOrigin(request: Pick<NextRequest, "headers">, { extension }: Accepts = {}): boolean {
   const origin = request.headers.get("origin");
   if (extension && origin === EXTENSION_ORIGIN) return true;
   const host = request.headers.get("host");

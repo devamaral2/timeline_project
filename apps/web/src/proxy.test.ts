@@ -65,6 +65,30 @@ test("keeps API answers without a page policy", () => {
   expect(response.headers.get("content-security-policy")).toBeNull();
 });
 
+const cookie = { cookie: "braid_access=access-1" };
+const write = (headers: Record<string, string>, method = "POST", path = "/api/tasks") =>
+  proxy(new NextRequest(`http://web.test${path}`, { method, headers: { host: "web.test", ...headers }, ...(method === "GET" ? {} : { body: "{}" }) }));
+
+test("a escrita com cookie so muda estado pela origem do app ou da extensao", () => {
+  expect(forwardedAuthorization(write({ ...cookie, origin: "http://web.test" }))).toBe("Bearer access-1");
+  // Atras do proxy HTTPS o Host e o nome publico; o esquema nao entra, o nome tem de bater.
+  expect(forwardedAuthorization(write({ host: "web.example.test", ...cookie, origin: "https://web.example.test" }))).toBe("Bearer access-1");
+  expect(forwardedAuthorization(write({ ...cookie, origin: "chrome-extension://mbcgppapihocldielonkhgocecldgaig" }))).toBe("Bearer access-1");
+
+  for (const headers of [
+    cookie,
+    { ...cookie, origin: "https://evil.example" },
+    { ...cookie, origin: "https://web.test.evil.example" },
+    { ...cookie, origin: "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+  ]) {
+    expect(write(headers).status, JSON.stringify(headers)).toBe(403);
+  }
+  // Leitura (o SSE inclusive) e pedido sem cookie nao precisam de Origin.
+  expect(forwardedAuthorization(write(cookie, "GET"))).toBe("Bearer access-1");
+  expect(forwardedAuthorization(write(cookie, "GET", "/api/agent-runs/a/stream"))).toBe("Bearer access-1");
+  expect(write({}).status).toBe(200);
+});
+
 // So a rota dos avisos fica fora: um vizinho dela ainda vai para a API, e sem o proxy levaria o Authorization do navegador.
 test.each(["/", "/compartilhado", "/convites/aceitar", "/u1/notas/abc", "/nao/existe", "/api/tasks", "/api/csp-reports", "/api/csp-report/x"])("runs on %s", (url) => {
   expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);
