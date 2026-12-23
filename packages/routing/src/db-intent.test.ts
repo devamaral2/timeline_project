@@ -117,9 +117,10 @@ describe("resolveDay e localInstant", () => {
 
 describe("intentUserText", () => {
   it("leva o agora, a lista numerada e o pedido entre marcas", () => {
-    const text = intentUserText("cancela o treino", now, [{ label: "Treino (dom 20/12 18:00)" }]);
+    const text = intentUserText("cancela o treino", now, { candidates: [{ label: "Treino (dom 20/12 18:00)" }], frame: (list) => `[${list}]` });
     expect(text).toContain("Agora: domingo, 20/12/2026");
-    expect(text).toContain("Tarefas da lista:\n#1 Treino (dom 20/12 18:00)");
+    // A lista e conteudo guardado no app: quem chama a marca, e a marca vai em volta dela, nunca do pedido.
+    expect(text).toContain("Tarefas da lista:\n[#1 Treino (dom 20/12 18:00)]");
     expect(text.endsWith("<pedido>\ncancela o treino\n</pedido>")).toBe(true);
   });
 });

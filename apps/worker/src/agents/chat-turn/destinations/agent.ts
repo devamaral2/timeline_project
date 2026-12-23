@@ -1,12 +1,12 @@
 import { lookup } from "node:dns/promises";
-import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, type ModelChoice } from "@repo/agents";
+import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, type HistoryEntry, historyBlock, type ModelChoice } from "@repo/agents";
 import type { AgentRole } from "@repo/contracts/agent-runs";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
 import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
 import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
-import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
+import type { Destination, TurnContext, TurnOutcome } from "../destination";
 import { gmailCapabilities, usesGmail } from "../gmail";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
@@ -16,22 +16,13 @@ import { formatNow, isoNow, TIME_ZONE } from "../time";
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
 export const AGENT_PROGRESS = "Analisando o pedido";
 
-/** As trocas anteriores da conversa como texto da mensagem: so o texto, da mais antiga a mais nova (para preservar cache do sistema). */
-export function historyBlock(history: readonly HistoryEntry[]): string | undefined {
-  if (history.length === 0) return undefined;
-  const lines = history.map((entry) => `${entry.role === "user" ? "User" : "Assistant"}: ${entry.text}`);
-  return ["# Conversa anterior", "Estas sao as trocas anteriores desta conversa (so o texto). A mensagem do usuario agora e a ultima, a que voce deve responder.", "", ...lines].join("\n");
-}
-
-function agentMessage(input: { text: string; history: readonly HistoryEntry[]; now: Date }): string {
-  return [
-    historyBlock(input.history),
-    `Now: ${formatNow(input.now)} (${isoNow(input.now)}), time zone ${TIME_ZONE}.`,
-    "",
-    input.text,
-  ]
-    .filter((part): part is string => part !== undefined)
-    .join("\n\n");
+/** A mensagem deste turno: a conversa anterior num bloco proprio (`context`) e, no outro, o agora e o pedido. */
+function agentMessage(input: { text: string; history: readonly HistoryEntry[]; now: Date }): { context?: string; prompt: string } {
+  const context = historyBlock(input.history);
+  return {
+    ...(context ? { context } : {}),
+    prompt: `Now: ${formatNow(input.now)} (${isoNow(input.now)}), time zone ${TIME_ZONE}.\n\n${input.text}`,
+  };
 }
 
 /** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
@@ -116,7 +107,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
     const result = await ctx.runAgent(
       {
         ...mounted.setup,
-        prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
+        ...agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
         sessionId: ctx.run.conversationId ?? ctx.run.id,
         ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
       },
@@ -165,7 +156,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
       instructions: GENERAL_AGENT_INSTRUCTIONS,
       capabilities: [domain, web, subAgent, ...extras],
       active: [domain.name, web.name, subAgent.name, ...extras.map((capability) => capability.name)],
-      prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
+      ...agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
       sessionId: ctx.run.conversationId ?? ctx.run.id,
       ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
     });

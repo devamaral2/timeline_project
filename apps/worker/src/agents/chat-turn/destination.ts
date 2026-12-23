@@ -4,6 +4,7 @@ import type {
   AnyAgentTool,
   CompleteStructuredInput,
   CompleteStructuredResult,
+  HistoryEntry,
   ModelChoice,
   ResolvedChoice,
   RunAgentResult,
@@ -39,14 +40,6 @@ export type ModelProvider = AgentRunUpdateData<"answered.by">["provider"];
  */
 export interface TurnOutcome {
   text: string;
-}
-
-/** Uma troca anterior da conversa: so o texto (ADR 0019, item 8). */
-export interface HistoryEntry {
-  role: "user" | "assistant";
-  text: string;
-  /** O resumo da conversa (`agent_conversations.meta.summary`), que vem como a primeira entrada quando as trocas antigas foram resumidas. */
-  summary?: true;
 }
 
 /**

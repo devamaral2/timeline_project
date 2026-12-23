@@ -1,5 +1,6 @@
+import { CONTENT_RULE } from "@repo/agents";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
-import type { ChoiceCompletion, ChoiceRequest, NoAnswerReason } from "@repo/routing";
+import { type ChoiceCompletion, type ChoiceRequest, type NoAnswerReason, ROUTER_SYSTEM_PROMPT } from "@repo/routing";
 import { parseSensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
 import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
@@ -106,6 +107,8 @@ test("a roteadora recebe o pedido sem prefixo, entre marcas, numa chamada so com
   const request = (complete.mock.calls as unknown as ChoiceRequest[][])[0]?.[0] as ChoiceRequest;
   expect(request.user).toBe("<pedido>\no que tenho amanha?\n</pedido>");
   expect(request.choices).toContain("SENSIVEL");
+  // A regra do conteudo de fora vai no sistema da roteadora, que continua fixo.
+  expect(request.system).toBe(`${ROUTER_SYSTEM_PROMPT}\n\n${CONTENT_RULE}`);
 });
 
 test("o rotulo de dado sensivel falha a execucao com sensitive_data: sem destino, sem ferramenta e sem nova tentativa", async () => {

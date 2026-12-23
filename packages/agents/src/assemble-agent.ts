@@ -1,11 +1,12 @@
 import type { AgentCapability } from "./capability";
+import { CONTENT_RULE, frameContent } from "./content-frame";
 import { loadPi, type Agent, type AgentMessage, type AgentOptions, type Api, type Model, type StreamFn } from "./pi";
 
 export interface AssembleAgentOptions {
   model: Model<Api>;
   /** Como o modelo e chamado: `models.streamSimple.bind(models)` do pi-ai, ou o provedor roteirizado dos testes. */
   streamFn: StreamFn;
-  /** O prompt base do agente; as instrucoes das capabilities ativas vem depois dele. */
+  /** O prompt base do agente; a regra do conteudo de fora (`CONTENT_RULE`) e as instrucoes das capabilities ativas vem depois dele. */
   instructions?: string;
   /** As capabilities disponiveis para esta montagem. */
   capabilities?: readonly AgentCapability[];
@@ -19,7 +20,10 @@ export interface AssembleAgentOptions {
   turnsUsed?: number;
   /** Chamada antes de cada ferramenta; `block` impede a execucao. */
   beforeToolCall?: AgentOptions["beforeToolCall"];
-  /** Chamada antes de cada chamada ao modelo: o contexto que ele ve (a compactacao). Nao pode lancar. */
+  /**
+   * Chamada antes de cada chamada ao modelo: o contexto que ele ve (a compactacao). Nao pode lancar. Os resultados de ferramenta
+   * do que ela devolve sao emoldurados depois, pelo montador.
+   */
   transformContext?: AgentOptions["transformContext"];
   getApiKey?: (provider: string) => Promise<string | undefined> | string | undefined;
   sessionId?: string;
@@ -54,8 +58,21 @@ function selectActive(
 }
 
 function systemPrompt(instructions: string | undefined, active: readonly AgentCapability[]): string {
-  const parts = [instructions, ...active.map((capability) => capability.instruction)];
+  const parts = [instructions, CONTENT_RULE, ...active.map((capability) => capability.instruction)];
   return parts.filter((part): part is string => part !== undefined && part.trim() !== "").join("\n\n");
+}
+
+/**
+ * O que o modelo ve dos resultados de ferramenta: cada texto dentro da moldura, com o nome da ferramenta como origem, tambem o
+ * erro e o que um laco repetiu. A transcricao guardada fica crua. De fora: as ferramentas que devolvem instrucao do produto e o
+ * aviso que o proprio sistema escreveu no lugar de um resultado (`productNotice`).
+ */
+function frameToolResults(messages: AgentMessage[], instructionTools: ReadonlySet<string>): AgentMessage[] {
+  return messages.map((message) => {
+    if (message.role !== "toolResult" || instructionTools.has(message.toolName) || (message as { productNotice?: true }).productNotice) return message;
+    const origin = `ferramenta ${message.toolName}`;
+    return { ...message, content: message.content.map((block) => (block.type === "text" ? { ...block, text: frameContent(origin, block.text) } : block)) };
+  });
 }
 
 /**
@@ -71,6 +88,11 @@ export async function assembleAgent(options: AssembleAgentOptions): Promise<Asse
     if (seen.has(tool.name)) throw new Error(`Two active capabilities declare the tool "${tool.name}"`);
     seen.add(tool.name);
   }
+
+  const instructionTools = new Set(
+    active.filter((capability) => capability.returnsInstructions).flatMap((capability) => (capability.tools ?? []).map((tool) => tool.name)),
+  );
+  const { transformContext } = options;
 
   const completedTurns =
     options.turnsUsed ?? (options.messages ?? []).filter((message) => message.role === "assistant").length;
@@ -90,7 +112,7 @@ export async function assembleAgent(options: AssembleAgentOptions): Promise<Asse
     sessionId: options.sessionId,
     toolExecution: options.toolExecution,
     beforeToolCall: options.beforeToolCall,
-    transformContext: options.transformContext,
+    transformContext: async (messages, signal) => frameToolResults(transformContext ? await transformContext(messages, signal) : messages, instructionTools),
     // Sem atribuicao: o pi nao se anuncia como o cliente nos cabecalhos que os provedores recebem.
     identity: { attribution: null },
     finishTurn:

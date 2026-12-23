@@ -1,3 +1,4 @@
+import { frameContent } from "@repo/agents";
 import { TIME_ZONE } from "@repo/domain";
 
 /**
@@ -263,7 +264,7 @@ export function systemPromptFor(agent: EditAgent, now: Date): string {
   return SYSTEM[agent](now);
 }
 
-/** O pedido e o retrato completo do unico alvo: nada mais entra no prompt. */
+/** O pedido e o retrato completo do unico alvo (o registro como esta guardado, marcado como conteudo): nada mais entra no prompt. */
 export function describeTargetedEdit(text: string, target: { id: string; snapshot: Record<string, unknown> }): string {
-  return ["Pedido:", text, "", "Alvo (JSON):", JSON.stringify({ id: target.id, ...target.snapshot })].join("\n");
+  return ["Pedido:", text, "", "Alvo (JSON):", frameContent("registro aberto no app", JSON.stringify({ id: target.id, ...target.snapshot }))].join("\n");
 }

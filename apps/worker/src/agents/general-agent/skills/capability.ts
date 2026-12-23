@@ -64,5 +64,6 @@ export function createSkillsCapability(options: SkillsCapabilityOptions): AgentC
       return { content: [{ type: "text" as const, text: await readSkillFile(skill, path) }], details: { name, path: path ?? null } };
     },
   };
-  return { name: SKILLS_CAPABILITY, tools: [readSkill], instruction: formatSkills(options.skills) };
+  // O que `read_skill` devolve sao as instrucoes da skill, do repo: vai ao modelo sem a moldura do conteudo de fora.
+  return { name: SKILLS_CAPABILITY, tools: [readSkill], instruction: formatSkills(options.skills), returnsInstructions: true };
 }

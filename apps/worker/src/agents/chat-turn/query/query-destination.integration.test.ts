@@ -1,3 +1,4 @@
+import { CONTENT_RULE } from "@repo/agents";
 import { AgentWorker, type ResolvedModel } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
@@ -124,6 +125,7 @@ describe("o destino query", () => {
     ]);
     expect(seen?.tools).toEqual(["query_sql"]);
     expect(seen?.text).toContain("CONSULTA");
+    expect(seen?.text).toContain(CONTENT_RULE);
     expect(seen?.text).toContain("tasks");
     expect(prompt).toContain("quais tarefas tenho em aberto?");
   });
@@ -225,14 +227,23 @@ describe("o destino query", () => {
 
   test("a segunda pergunta da conversa leva a troca anterior ao modelo", async () => {
     const { conversation } = await store.conversations.create({ userId: "user-a" });
-    faux.faux.setResponses([toolUse(queryCall("SELECT name FROM tasks", "call-1")), faux.ai.fauxAssistantMessage("Dentista e Reuniao.")]);
+    let firstSystem = "";
+    faux.faux.setResponses([
+      (context) => {
+        firstSystem = systemSeenBy(context).text;
+        return toolUse(queryCall("SELECT name FROM tasks", "call-1"));
+      },
+      faux.ai.fauxAssistantMessage("Dentista e Reuniao."),
+    ]);
     const first = await store.enqueueTurn(conversation.id, { userId: "user-a", turnId: "t1", payload: { text: "liste as tarefas", route: "steps" } });
     await (await startWorker()).idle();
     expect((await store.runs.get(first.run.id))?.status).toBe("succeeded");
 
     let prompt = "";
+    let system = "";
     faux.faux.setResponses([
       (context) => {
+        system = systemSeenBy(context).text;
         prompt = JSON.stringify(context.messages.filter((message) => message.role === "user"));
         return toolUse(queryCall("SELECT name FROM tasks WHERE name = 'Dentista'", "call-2"));
       },
@@ -245,6 +256,8 @@ describe("o destino query", () => {
     expect(prompt).toContain("liste as tarefas");
     expect(prompt).toContain("Dentista e Reuniao.");
     expect(prompt).toContain("so o dentista");
+    expect(prompt).toContain("Agora: ");
+    expect(system).toBe(firstSystem);
   });
 
   test("o cancelamento no meio da resposta do modelo fecha o passo como cancelado e a execucao como cancelada", async () => {
