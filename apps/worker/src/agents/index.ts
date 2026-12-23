@@ -1,6 +1,6 @@
 import { maskLogPatterns } from "@repo/runtime";
 import { maskSecrets } from "@repo/sanitizer";
-import type { JobHandler } from "@repo/agents";
+import type { AgentWorkerOptions, JobHandler } from "@repo/agents";
 import { createUsageReservation } from "@repo/agents/catalog";
 import { type AgentsStore, createFoodGenerationRuns } from "@repo/agents/store";
 import { AgentWorkspace } from "@repo/domain";
@@ -60,6 +60,8 @@ export interface AgentsContextOptions {
   concurrency?: number;
   /** O sinal de vida do laco de jobs (ver `createAgentJobsFeature`). */
   aliveFile?: string;
+  /** Quem conta ao auth que uma execucao parou (`run-token/run-stop-notice`, ADR 0087); sem a porta interna, ninguem. */
+  onRunStopped?: AgentWorkerOptions["onRunStopped"];
   /** De quanto em quanto tempo a varredura das execucoes relatadas de fora roda (padrao: um minuto). */
   reportedRunsSweepMs?: number;
   /** So dos testes: quem decide e resolve o modelo de cada pessoa. O padrao e o catalogo publicado e o vault (spec #434). */
@@ -153,6 +155,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         pollMs: options.pollMs,
         concurrency: options.concurrency,
         aliveFile: options.aliveFile,
+        onRunStopped: options.onRunStopped,
       }),
       createConnectionsFeature({ requests: options.store.composioRequests, openKeys, gateways: connections, logger: options.logger }),
       createReportedRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),
