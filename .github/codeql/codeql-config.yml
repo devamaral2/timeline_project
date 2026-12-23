@@ -1,0 +1,7 @@
+# CodeQL (#553). Codigo de teste nao vai para a producao: o servidor falso que repassa o pedido ou o comando montado com o
+# caminho temporario do proprio teste dao alerta alto sem risco, e escondem os que importam.
+paths-ignore:
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/*.test.mjs"
+  - "test/**"
