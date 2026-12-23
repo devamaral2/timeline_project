@@ -20,6 +20,9 @@ import { createSchedulingCapability } from "../scheduling-capability/scheduling-
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
 import type { FreeRun } from "../free-usage/free-run";
+import { agentModelFailure, namingAgent } from "../model-choice/agent-model";
+import { checkerModel } from "../model-choice/checker";
+import { createHelper } from "../model-choice/helper";
 import type { PersonModels } from "../model-choice/person-models";
 import { readRouterCredential, schemaWithRouter } from "../model-choice/router-model";
 import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "../general-agent/environment";
@@ -27,8 +30,8 @@ import { askedQuestion } from "./ask-user/ask-user";
 import { loadHistory } from "./history";
 import { createTurnUpdates } from "./updates";
 import { contentRecorder, createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
-import { createFreeModel, createFreeSchemaModel } from "../free-model/free-model";
-import { createRunKeys, maskCapability, type RunKeys, withRunKeys } from "../run-keys/run-keys";
+import { createFreeSchemaModel } from "../free-model/free-model";
+import { createRunKeys, maskCapability, type RunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
 
 export interface TurnContextInput {
   /** O job que o worker pegou: a execucao, a posse dele (fence) e o signal. */
@@ -63,22 +66,53 @@ export interface TurnContextInput {
   freeSchema?: SchemaCompletion;
 }
 
-function createTurnModel(input: TurnContextInput, keys: RunKeys): TurnModel {
-  const { decision, models, free } = input;
-  const choice: ModelChoice | undefined = "choice" in decision ? decision.choice : undefined;
+function createTurnModel(input: TurnContextInput, keys: RunKeys): TurnModel & { naming(error: unknown): unknown } {
+  const { models } = input;
+  const { store, run } = input.job;
+  // Os tres mudam quando o turno passa ao modelo do agente que responde (`follow`).
+  let { decision, free } = input;
+  let followed: { name: string; provider: string } | undefined;
+  const chosen = (): ModelChoice | undefined => ("choice" in decision ? decision.choice : undefined);
   return {
+    // A chave recusada no meio de uma chamada: quando e a do modelo do agente, o erro diz o nome dele.
+    naming(error) {
+      return followed && error instanceof VaultKeyRefusedError && error.service === followed.provider ? namingAgent(error, followed.name) : error;
+    },
     requested: input.turn.model,
-    choice,
-    async resolve(wanted = choice, options) {
+    get choice() {
+      return chosen();
+    },
+    async follow(agent) {
+      const wanted = agent?.model;
+      if (!wanted) return;
+      // O Claude (local) roda fora do pi: as chamadas do pi deste turno (titulo, resumo) ficam no padrao da pessoa.
+      const local = wanted.provider === "claude_code";
+      const next = local ? await models.decide(run.userId, undefined) : await models.decide(run.userId, undefined, wanted);
+      // Antes de uma falha tambem: quem escolheu um modelo para o agente nao gasta vaga com ele.
+      await store.usage.answeredWithOwnKey(run.id, wanted);
+      if (!local) {
+        const failure = agentModelFailure(agent.name, next);
+        if (failure) throw failure;
+        followed = { name: agent.name, provider: wanted.provider };
+      }
+      decision = next;
+      free = undefined;
+    },
+    async resolve(wanted = chosen(), options) {
       const failure = modelDecisionError(decision);
       if (failure || !wanted) throw new RunFailedError(failure ?? "There is no model for this turn", false);
       if (free) {
         // A chave do app so atende o modelo gratis: nunca outro, nem o da pessoa com a chave do app.
-        if (wanted.provider !== choice?.provider || wanted.model !== free.model) throw new RunFailedError("The free request has no other model", false);
+        if (wanted.provider !== chosen()?.provider || wanted.model !== free.model) throw new RunFailedError("The free request has no other model", false);
         return { ...(await free.resolve(options)), effort: wanted.effort };
       }
-      const resolved = await models.resolve({ provider: wanted.provider, model: wanted.model }, keys);
-      return { ...resolved, effort: wanted.effort };
+      try {
+        const resolved = await models.resolve({ provider: wanted.provider, model: wanted.model }, keys);
+        return { ...resolved, effort: wanted.effort };
+      } catch (error) {
+        // A chave apagada ou o modelo aposentado entre a decisao e a chamada.
+        throw followed ? namingAgent(error, followed.name) : error;
+      }
     },
   };
 }
@@ -92,13 +126,14 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
   const projects = new SqliteProjectQuery(input.appDatabase);
   const historySettings = resolveHistorySettings(input.history);
   // O primeiro sim da conferencia aborta este sinal com o motivo, e o `runAgent` sobe o motivo como o erro da execucao.
-  const tripwire = createInjectionTripwire(createContentCheck({ model: input.freeModel ?? createFreeModel() }), {
+  const tripwire = createInjectionTripwire(createContentCheck({ model: checkerModel(input, run.userId, keys) }), {
     runId: run.id,
     record: contentRecorder({ store, runId: run.id, fence, mask: keys.mask }),
   });
+  const helper = createHelper({ models: input.models, userId: run.userId, keys });
   // O sinal do laco: tambem a primeira recusa de uma chave da pessoa o aborta, com o motivo.
-  // O pedido gratis tambem para no teto de passos.
-  const agentSignal = AbortSignal.any([signal, tripwire.signal, keys.signal, ...(input.free ? [input.free.signal] : [])]);
+  // O pedido gratis tambem para no teto de passos, e o Subagente sem modelo que de para usar, ao delegar.
+  const agentSignal = AbortSignal.any([signal, tripwire.signal, keys.signal, helper.signal, ...(input.free ? [input.free.signal] : [])]);
   const routerCredential = () => readRouterCredential({ userId: run.userId, appDatabase: input.appDatabase, keys });
 
   const ctx: TurnContext = {
@@ -110,6 +145,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     generalAgent: input.generalAgent ?? defaultGeneralAgentEnvironment(),
     keys,
     model,
+    helper,
     routerCredential,
     freeSchema: schemaWithRouter(input.freeSchema ?? createFreeSchemaModel(), routerCredential),
     providers: input.providers,
@@ -157,6 +193,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
         fence,
         signal: options?.signal ? AbortSignal.any([agentSignal, options.signal]) : agentSignal,
         finalAnswer: () => askedQuestion(store, run),
+      }).catch((error: unknown) => {
+        throw model.naming(error);
       }),
     // A mascara vem por dentro da conferencia: o que vai ao modelo que confere ja nao tem a chave.
     guardInternet: (capability, source, only) => tripwire.guard(maskCapability(capability, keys.mask), source, only),

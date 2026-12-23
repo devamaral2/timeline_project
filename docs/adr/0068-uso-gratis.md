@@ -27,7 +27,7 @@ gasta sem contagem.
    com ele a vaga grátis, nasce **na mesma transação que cria a execução**, antes de qualquer modelo: dois pedidos ao mesmo
    tempo não dividem a última vaga, e o recusado não deixa execução nem conversa. O worker **só usa a chave do app quando o
    registro da execução diz `free`**; ele não decide isso de novo. Apagar a execução ou a conversa não apaga o registro; a conversa apagada com um
-   turno aberto conta como cancelamento dele.
+   turno aberto conta como cancelamento dele. *(Emendado pela [ADR 0075](./0075-o-roteador-escolhe-entre-os-agentes-da-pessoa.md): quando o agente escolhido tem modelo próprio, o worker decide de novo depois do roteamento e corrige o registro para `own`, com o provedor e o modelo dele. A correção só libera vaga, nunca toma.)*
 6. **No limite, a criação responde 403 com `code: "free_limit_reached"`, `used` e `limit`.** Não é 429: esperar não resolve,
    porque o total não renova.
 7. **Teto de 30 passos** (`FREE_REQUEST_MAX_STEPS`): as chamadas ao modelo do agente de um pedido grátis, somando os

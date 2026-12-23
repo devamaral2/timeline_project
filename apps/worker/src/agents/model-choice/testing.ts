@@ -1,3 +1,4 @@
+import type { PersonAgent } from "@repo/domain";
 import {
   DEFAULT_EFFORT,
   decideModel,
@@ -23,13 +24,17 @@ export function fixedModels(options: { provider?: string; model?: string; resolv
   const personDefault: ModelChoice | undefined =
     options.provider && options.model ? { provider: options.provider, model: options.model, effort: DEFAULT_EFFORT } : undefined;
   return {
-    async decide(_userId, conversation) {
-      const choices = [conversation, personDefault].filter((choice): choice is ModelChoice => choice !== undefined);
+    // Sem Verificador nem Subagente proprios: valem o modelo do app e o de quem delega.
+    async backstage() {
+      return undefined;
+    },
+    async decide(_userId, conversation, agent) {
+      const choices = [agent, conversation, personDefault].filter((choice): choice is ModelChoice => choice !== undefined);
       const catalog = choices.map((choice) => ({
         id: choice.provider,
         models: choices.filter((other) => other.provider === choice.provider).map((other) => ({ id: other.model })),
       }));
-      return decideModel({ conversation, default: personDefault, connected: choices.map((choice) => choice.provider), catalog });
+      return decideModel({ agent, conversation, default: personDefault, connected: choices.map((choice) => choice.provider), catalog });
     },
     async resolve(selection) {
       if (!options.resolveModel) throw new RunFailedError("The test has no model to resolve", false);
@@ -51,4 +56,15 @@ export function fixedModels(options: { provider?: string; model?: string; resolv
 export function fixedPerson(options: Parameters<typeof fixedModels>[0]): PersonRunOptions {
   const none = { findUsable: async () => undefined, list: async () => [], refuseCurrent: async () => false };
   return { models: fixedModels(options), openKeys: createRunKeys({ store: none, logger: new Logger("test") }), freeModel: fakeContentModel() };
+}
+
+/** `models` com o Verificador ou o Subagente que o teste diz que a pessoa tem. */
+export function withBackstage(models: PersonModels, agents: Partial<Record<"checker" | "helper", Partial<Pick<PersonAgent, "name" | "how" | "model">>>>): PersonModels {
+  return {
+    ...models,
+    async backstage(_userId, kind) {
+      const found = agents[kind];
+      return found ? { id: kind, kind, origin: kind, name: kind, icon: "bot", access: null, when: "", how: "", model: null, ...found } : undefined;
+    },
+  };
 }

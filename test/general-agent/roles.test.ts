@@ -15,6 +15,9 @@ import { readMcpConfigFile } from "../../apps/worker/src/agents/general-agent/mc
 import { loadPiMcp } from "../../apps/worker/src/agents/general-agent/mcp/pi-mcp";
 import { loadRoleCatalog, ROLE_NAMES } from "../../apps/worker/src/agents/general-agent/roles/catalog";
 import { createSkillsCapability } from "../../apps/worker/src/agents/general-agent/skills/capability";
+import { createHelper } from "../../apps/worker/src/agents/model-choice/helper";
+import { fixedModels } from "../../apps/worker/src/agents/model-choice/testing";
+import type { RunKeys } from "../../apps/worker/src/agents/run-keys/run-keys";
 import { loadSkillCatalog, type Skill } from "../../apps/worker/src/agents/general-agent/skills/skills";
 // O workspace do coder fica no box (apps/agent-box): as sete tools dele entram na conta de nomes do papel (o worker as chama pelo MCP do box).
 import { createWorkspaceTools } from "../../apps/agent-box/src/workspace/workspace-tools";
@@ -65,7 +68,7 @@ describe("o invariante de nomes de tool de cada papel", () => {
     const role = catalog.get(name);
     // O `ask_user` e do turno (so o nome da tool conta aqui); as outras sao as do catalogo do worker.
     const askUser = { name: ASK_USER_CAPABILITY, tools: [{ name: ASK_USER_TOOL }] } as unknown as AgentCapability;
-    const service = [...createCapabilityCatalog({ model: faux.model, streamFn: faux.streamFn }, (capability) => capability), askUser].filter((capability) => role.capabilities.includes(capability.name));
+    const service = [...createCapabilityCatalog({ model: faux.model, streamFn: faux.streamFn }, (capability) => capability, createHelper({ models: fixedModels({}), userId: "u1", keys: {} as RunKeys })), askUser].filter((capability) => role.capabilities.includes(capability.name));
     // As skills do papel entram como capability a mais, por ultimo (a lista delas fica no fim do prompt).
     const skills = role.skills.length > 0 ? [createSkillsCapability({ skills: role.skills.map((skill) => loadSkillCatalog().get(skill) as Skill) })] : [];
     // O workspace (so o coder) tem as sete tools de arquivo e shell: tambem entram na conta.

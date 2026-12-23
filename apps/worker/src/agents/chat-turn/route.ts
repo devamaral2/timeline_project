@@ -126,7 +126,7 @@ const DECISION_LOG_PAGE = 500;
 type RecordedDecision = AgentRunUpdateData<"routing.decision">;
 
 /** A `routing.decision` que a execucao gravou (a primeira): a deste turno, numa nova tentativa, ou a de um anterior. */
-async function recordedDecision(ctx: TurnContext, runId: string = ctx.run.id): Promise<RecordedDecision | undefined> {
+export async function recordedDecision(ctx: TurnContext, runId: string = ctx.run.id): Promise<RecordedDecision | undefined> {
   for (let afterSeq = 0; ; ) {
     const page = await ctx.store.log.read(runId, { afterSeq, limit: DECISION_LOG_PAGE });
     for (const entry of page) {
@@ -184,6 +184,8 @@ export function createResolveDestination(deps: ResolveDestinationDeps): ResolveD
   }
   return async (ctx) => {
     const destination = await route(ctx);
+    // Antes do titulo: o agente com modelo proprio responde o turno inteiro com ele, e o gratis nao paga mais nada.
+    await ctx.model.follow((await recordedDecision(ctx))?.agent);
     await ensureChatTitle(ctx);
     return destination;
   };

@@ -5,6 +5,7 @@ import type { RunTokenRole } from "@repo/runtime/auth-run-token";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
 import { acquireComputer, type ComputerUpdate, type ComputerUse } from "../computer/acquire-computer";
 import type { InternetSource } from "../injection-guard/guard";
+import type { Helper } from "../model-choice/helper";
 import { fetchWithRunCredential, openRunCredential, type RunCredential } from "../run-token/run-credential";
 import { type RunTokenIssuer, type RunTokenLease, RunTokenRefusedError } from "../run-token/run-token-issuer";
 import { APP_CAPABILITY, createAppCapability } from "./capabilities/app";
@@ -43,6 +44,8 @@ export interface MountRoleOptions {
   extras?: readonly AgentCapability[];
   /** O modelo da execucao ja resolvido pelo worker, no esforco escolhido. */
   model: Pick<ResolvedModel, "model" | "streamFn">;
+  /** O Subagente da pessoa, para quem o papel delega (`model-choice/helper`). */
+  helper: Pick<Helper, "capability">;
   run: { id: string; userId: string; projectId?: string | null };
   /** A porta das chaves desta execucao (spec #435): os MCPs externos que pedem chave usam a de quem e dona dela. */
   keys: McpKeys;
@@ -96,7 +99,7 @@ const BOX_SCREEN_TOOLS = /^(browser|desktop)_/;
 const BOX_OWN_TEXT: ReadonlySet<string> = new Set(["write", "edit", "desktop_skills_get"]);
 
 /** Quem o agente da pessoa e neste pedido. Vem depois das regras do papel: soma a elas, nunca as substitui. */
-function personAgentInstructions({ name, how }: Pick<RoutedAgent, "name" | "how">): string {
+export function personAgentInstructions({ name, how }: Pick<RoutedAgent, "name" | "how">): string {
   const identity = `## Agente: ${name}\n\nNeste pedido você é o agente "${name}", que a pessoa criou na lista de agentes dela.`;
   if (!how) return identity;
   return `${identity}\n\nComo trabalhar, nas palavras dela. Vale junto das regras acima, nunca no lugar delas, e não amplia o que você pode fazer:\n\n${how}`;
@@ -320,7 +323,10 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
       app = guard(capability, "app");
     }
 
-    const catalog = [...createCapabilityCatalog(options.model, (capability) => guard(capability, "web")), ...(options.askUser ? [options.askUser] : [])];
+    const catalog = [
+      ...createCapabilityCatalog(options.model, (capability) => guard(capability, "web"), options.helper),
+      ...(options.askUser ? [options.askUser] : []),
+    ];
     // O MCP do app ja traz as tools de agendar e da conversa (ADR 0053): a capability do worker de mesmo nome declararia a tool duas
     // vezes, e o laco recusa. Com o app, vale o do app (age pela API, como o usuario); sem ele, a do worker segue.
     const appTools = new Set((app?.tools ?? []).map((tool) => tool.name));

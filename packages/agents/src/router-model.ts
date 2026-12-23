@@ -1,6 +1,6 @@
 /**
  * O modelo do roteador que a pessoa pode escolher (spec #434, ticket #481), no lugar do modelo do app (`FREE_MODEL`). Vale
- * tambem para o caminho rapido do banco; a conferencia de conteudo externo continua sempre no modelo do app.
+ * tambem para o caminho rapido do banco; o modelo da conferencia de conteudo externo e outra escolha, a do Verificador.
  *
  * **So o OpenRouter.** O texto da pessoa vai a ele com as mesmas exigencias do modelo do app
  * (`provider.data_collection: "deny"`, `zdr: true`, `require_parameters: true`), que so ele deixa pedir em cada chamada; um
