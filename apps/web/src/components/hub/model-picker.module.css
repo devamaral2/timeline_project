@@ -1,2 +1,2 @@
 /* O rodape da resposta: quem respondeu, em mono. */
-.answerModel { margin: 8px 0 0; font-family: var(--font-mono); font-size: 11px; line-height: 16px; color: var(--faint); }
+.answerModel { margin: 8px 0 0; font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--muted); }

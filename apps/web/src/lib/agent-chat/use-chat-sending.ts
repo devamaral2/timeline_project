@@ -1,13 +1,15 @@
 "use client";
 
-import type { ModelOptionsDto, ModelProvider, ModelSelection, RequestDto, RequestScreenContext } from "@repo/contracts";
+import type { AnswerToInput, ModelOptionsDto, ModelProvider, ModelSelection, RequestDto, RequestScreenContext } from "@repo/contracts";
 import { useCallback } from "react";
+import { ApiRequestError } from "@/lib/api/client-request";
 import { ModelOffError, sendModelMessage, startRequest } from "@/lib/api/requests";
 import { operationId } from "@/lib/api/operation-id";
 import { requestTranscription } from "@/lib/api/transcription";
 import { soleYouTubeVideoLink } from "@/lib/notes/youtube";
 import { TRANSCRIPTION_TEXTS } from "@/lib/transcription/texts";
 import { refusalText, startFailureCode } from "./chat-failures";
+import { REPLY_TEXTS, withoutUnsentAnswers } from "./chat-replies";
 import { type ChatAgent, parseChatCommand } from "./chat-mode-command";
 import {
   LEAVE_TEXT, modelEnterText, pendingLabelOf,
@@ -17,6 +19,7 @@ import { isClaudeCode, connectionsOf, providerOffText } from "./model-selection"
 import {
   chooseModelProvider, currentFreeUsage, currentModelOptions, currentModelSelection, loadModelOptions, modelSelectionForRequest,
 } from "./model-selection-store";
+import type { ChatOpenOptions } from "./chat-types";
 import type { ChatFollowing } from "./use-chat-following";
 import type { ChatSession } from "./use-chat-session";
 
@@ -35,13 +38,14 @@ interface ChatSendingOptions {
   /** Sem usuario (sessao ainda nao respondeu, ou ninguem entrou) nada e enviado. */
   userId: string | undefined;
   context?: RequestScreenContext;
+  openConversation: (id: string, options?: ChatOpenOptions) => Promise<void>;
 }
 
 /**
  * Enviar uma mensagem: o comando (`/app`, `/modelo`...) ou o link de video que ela e, ou o pedido que ela
  * abre na API (rota por passos ou modelo), e "Tentar de novo" para a que falhou.
  */
-export function useChatSending(session: ChatSession, following: ChatFollowing, { userId, context }: ChatSendingOptions) {
+export function useChatSending(session: ChatSession, following: ChatFollowing, { userId, context, openConversation }: ChatSendingOptions) {
   const {
     disposedRef, agentModeRef, sessionRef, followingRef, recoveringRef, deferredRef, epochRef, pendingRef, messagesRef,
     onEntitiesChangedRef, commitAgentMode, commitMessages, commitPending, commitTraces, showTrace, fixedFor, rememberConversation,
@@ -49,12 +53,31 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
   const { fail, followRequest, watchInBackground } = following;
 
   /**
+   * A pergunta foi respondida em outro lugar: a conversa e relida, para mostrar o que foi escolhido, e o chat diz o que
+   * houve. A tentativa nao vira turno.
+   */
+  const reloadAnswered = useCallback(
+    async (id: string, conversation: string): Promise<void> => {
+      followingRef.current.delete(id);
+      if (pendingRef.current?.id === id) commitPending(null);
+      commitMessages((current) => current.filter((message) => message.id !== id));
+      await openConversation(conversation, { reload: true });
+      if (disposedRef.current || sessionRef.current !== conversation) return;
+      commitMessages((current) => [
+        ...current,
+        { id: `${id}-error`, role: "error", text: REPLY_TEXTS.answered, retryText: "", messageId: id, reuseMessageId: false, failureCode: "conflict" },
+      ]);
+    },
+    [commitMessages, commitPending, disposedRef, followingRef, openConversation, pendingRef, sessionRef],
+  );
+
+  /**
    * Abre o pedido na API (com o id da mensagem como `clientMessageId` e, depois da primeira, o da primeira
    * mensagem como `sessionId`) e o acompanha ate o fim. O pedido leva a escolha de modelo que o campo mostra: os
    * agentes dos passos rodam com ela. Sem o modo modelo neste ambiente, vai sem escolha.
    */
   const runRequest = useCallback(
-    async (id: string, text: string, startEpoch?: number, chosen?: ChosenSelection): Promise<void> => {
+    async (id: string, text: string, startEpoch?: number, chosen?: ChosenSelection, answerTo?: AnswerToInput): Promise<void> => {
       if (!userId) return;
       // A mensagem é da conversa em que foi escrita, mesmo que o envio comece depois de ler as opções.
       const epoch = startEpoch ?? epochRef.current;
@@ -72,9 +95,17 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
           ...(session ? { sessionId: session } : {}),
           clientMessageId: id,
           ...(selection ? { model: selection } : {}),
+          ...(answerTo ? { answerTo } : {}),
         });
       } catch (error) {
-        fail(id, startFailureCode(error), refusalText(error));
+        const refused = answerTo && error instanceof ApiRequestError ? error.kind : undefined;
+        if (refused === "conflict" && session) {
+          if (epochRef.current === epoch) await reloadAnswered(id, session);
+        } else if (refused === "not_found") {
+          fail(id, "invalid_input", REPLY_TEXTS.questionGone, true);
+        } else {
+          fail(id, startFailureCode(error), refusalText(error));
+        }
         return;
       }
       // O "+" veio no meio do envio: a conversa já não é a da tela; o chat só a acompanha por trás.
@@ -96,7 +127,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       commitPending({ id, label: "Realizando processos", requestId });
       await followRequest(id, requestId);
     },
-    [commitMessages, commitPending, context, epochRef, fail, followRequest, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
+    [commitMessages, commitPending, context, epochRef, fail, followRequest, reloadAnswered, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
   );
 
   /**
@@ -255,13 +286,16 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
     [fixedFor, runAgent, runRequest, sessionRef],
   );
 
-  /** Envia uma mensagem com o id dado (o da mensagem nova, ou o de uma mensagem que falhou ao ser reenviada). */
+  /**
+   * Envia uma mensagem com o id dado (o da mensagem nova, ou o de uma mensagem que falhou ao ser reenviada). Com `answerTo`,
+   * ela e a opcao tocada de uma pergunta do Roteador: o texto nao e lido como comando nem como link.
+   */
   const dispatch = useCallback(
-    (text: string, id: string): boolean => {
+    (text: string, id: string, answerTo?: AnswerToInput): boolean => {
       const trimmed = text.trim();
       if (!trimmed || !userId || pendingRef.current) return false;
 
-      const command = parseChatCommand(trimmed);
+      const command = answerTo ? null : parseChatCommand(trimmed);
       const notice = (text: string) => ({ id: `${id}-notice`, role: "assistant" as const, text, entities: [] });
 
       // `/app` desliga o modo e nao vai ao servidor.
@@ -271,17 +305,21 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
         return true;
       }
 
-      commitMessages((current) => [...current, { id, role: "user", text: trimmed }]);
+      commitMessages((current) => [
+        ...(answerTo ? withoutUnsentAnswers(current, answerTo.runId) : current),
+        { id, role: "user", text: trimmed, ...(answerTo ? { answerTo } : {}) },
+      ]);
       followingRef.current.add(id);
       commitPending({ id });
       const agent = agentModeRef.current;
       // Em qualquer modo: o link sozinho é um pedido de transcrição, não uma conversa com o agente.
-      const videoLink = command ? null : soleYouTubeVideoLink(trimmed);
+      const videoLink = command || answerTo ? null : soleYouTubeVideoLink(trimmed);
       const epoch = epochRef.current;
       const run = () => {
         // O "+" veio enquanto a lista de pedidos abertos era lida: a mensagem era da conversa que a tela deixou.
         if (epochRef.current !== epoch) return;
-        if (videoLink) void runTranscription(id, videoLink);
+        if (answerTo) void runRequest(id, trimmed, epoch, undefined, answerTo);
+        else if (videoLink) void runTranscription(id, videoLink);
         else if (command?.kind === "agent") void enterModelMode(id, command.provider, command.text);
         else if (agent) void runAgent(agent, id, trimmed);
         else void sendOutsideMode(id, trimmed, epoch);
@@ -290,10 +328,13 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       else run();
       return true;
     },
-    [agentModeRef, commitAgentMode, commitMessages, commitPending, deferredRef, enterModelMode, epochRef, followingRef, pendingRef, recoveringRef, runAgent, runTranscription, sendOutsideMode, userId],
+    [agentModeRef, commitAgentMode, commitMessages, commitPending, deferredRef, enterModelMode, epochRef, followingRef, pendingRef, recoveringRef, runAgent, runRequest, runTranscription, sendOutsideMode, userId],
   );
 
   const send = useCallback((text: string) => dispatch(text, operationId()), [dispatch]);
+
+  /** A opcao tocada: o texto dela e a referencia da pergunta. Com um envio em andamento nada sai (o toque duplo). */
+  const answer = useCallback((text: string, answerTo: AnswerToInput) => dispatch(text, operationId(), answerTo), [dispatch]);
 
   /** Tira o pedido que falhou e o erro dele, e manda o texto de novo (com o mesmo id, se a falha foi de rede). */
   const retry = useCallback(
@@ -301,14 +342,18 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       const error = messagesRef.current.find((message) => message.id === errorId);
       if (error?.role !== "error" || pendingRef.current) return;
       const { messageId, reuseMessageId, retryText } = error;
+      const failed = messagesRef.current.find((message) => message.id === messageId);
+      // Aceito e falhado, o turno ja fechou a pergunta: so o mesmo id a API devolve sem reclamar.
+      const accepted = messagesRef.current.some((message) => message.id === `${messageId}-process`);
+      const answerTo = failed?.role === "user" && (reuseMessageId || !accepted) ? failed.answerTo : undefined;
       commitMessages((current) =>
         current.filter((message) =>
           message.id !== errorId && message.id !== messageId && message.id !== `${messageId}-process` && message.id !== `${messageId}-steps`));
       commitTraces((current) => current.filter((entry) => entry.id !== messageId));
-      dispatch(retryText, reuseMessageId ? messageId : operationId());
+      dispatch(retryText, reuseMessageId ? messageId : operationId(), answerTo);
     },
     [commitMessages, commitTraces, dispatch, messagesRef, pendingRef],
   );
 
-  return { send, retry };
+  return { send, answer, retry };
 }

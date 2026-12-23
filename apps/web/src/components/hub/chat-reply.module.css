@@ -1,0 +1,38 @@
+/* O Roteador na conversa (spec 509, desenho do Roteador no chat): quem respondeu, a pergunta com as opcoes e os agentes
+   que olham enquanto ele escolhe. Os nomes de cor sao os do shell; os svg precisam vencer o `.shell svg`. */
+.header { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0 0 10px; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 20px; }
+.header span { min-width: 0; overflow-wrap: anywhere; }
+.header svg[data-icon] { width: 20px; height: 20px; stroke-width: 1.75; }
+
+.question { margin: 0; font-size: 16px; line-height: 24px; }
+.options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; margin: 10px 0 0; padding: 0; border: 0; }
+.option { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--duration-fast), transform var(--duration-fast); }
+.option:hover { border-color: var(--faint); }
+.option:active { transform: scale(.97); }
+.option:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.option svg[data-icon] { width: 22px; height: 22px; stroke-width: 1.75; }
+.text { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; line-height: 22px; overflow-wrap: anywhere; }
+.who { flex: none; max-width: 38%; color: var(--muted); font-size: 14px; line-height: 20px; text-align: right; overflow-wrap: anywhere; }
+.option[aria-disabled="true"] { cursor: default; }
+.option[aria-disabled="true"]:hover { border-color: var(--line); }
+.option[aria-disabled="true"]:active { transform: none; }
+.option[aria-pressed="false"] { color: var(--muted); }
+.option[aria-pressed="true"], .option[aria-pressed="true"]:hover { border-color: var(--ink); }
+
+.router[data-icon] { color: var(--ink); }
+.choosing { color: var(--ink); font-weight: 600; }
+.lookers { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-left: 8px; }
+.lookers svg[data-icon] { width: 20px; height: 20px; color: var(--muted); animation: look 1.6s ease-in-out infinite; }
+@keyframes look { 0%, 30%, 100% { transform: translateY(0); color: var(--muted); } 15% { transform: translateY(-3px); color: var(--foreground); } }
+
+/* Uma resposta que chegou agora entra ("abre") e o icone de quem respondeu se desenha ("traca"). */
+.fresh { animation: open var(--duration-slow) var(--ease-out); }
+.fresh .header svg[data-icon] * { stroke-dasharray: 1; animation: draw var(--motion-icon-draw) cubic-bezier(.4, 0, .2, 1) backwards; }
+@keyframes open { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .option { transition: none; }
+  .option:active { transform: none; }
+  .lookers svg[data-icon], .fresh, .fresh .header svg[data-icon] * { animation: none; }
+}

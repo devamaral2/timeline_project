@@ -37,7 +37,7 @@ export function providerName(options: ModelOptionsDto | null, id: ModelProvider)
   return (options && connectionsOf(options, id)[0]?.name) || id;
 }
 
-/** O rodape de uma resposta: "sonnet 5.5 · médio · anthropic"; no Claude Code da assinatura, "… · claude code". */
+/** O rodape como o app Android ainda o mostra: fica so para as fixtures dele ate a #523; o web usa `replyFooter`. */
 export function modelFooter(options: ModelOptionsDto | null, selection: ModelSelection): string {
   const provider = selection.provider === "claude_code" ? "claude code" : selection.provider;
   return `${modelName(options, selection)} · ${EFFORT_LABELS[selection.effort]} · ${provider}`.toLowerCase();

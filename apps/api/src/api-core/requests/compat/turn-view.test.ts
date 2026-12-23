@@ -32,3 +32,13 @@ describe("a mensagem do turno que falhou", () => {
       .toMatchObject({ errorCode: "sensitive_data", message: ROUTER_SENSITIVE_DATA_TEXT });
   });
 });
+
+describe("quem respondeu o turno", () => {
+  test("com o provedor, o modelo e o esforco com que respondeu, que o rodape da resposta mostra", async () => {
+    const run = { ...failed(""), status: "succeeded" as const, error: null };
+    const answered: CompatUpdate = { seq: 1, type: "answered.by", at, data: { provider: "openrouter", model: "x-ai/grok-4.7", effort: "high" } };
+
+    expect((await buildTurn({ run, updates: [answered], withTrace: false }, app))?.answeredBy)
+      .toEqual({ provider: "openrouter", model: "x-ai/grok-4.7", effort: "high" });
+  });
+});
