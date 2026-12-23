@@ -31,6 +31,11 @@ export interface LogicalTable {
   name: string;
   description: string;
   columns: LogicalColumn[];
+  /**
+   * As colunas com texto de um registro. Numa tabela que as declara, o `select` traz alem das colunas um `outside`: a linha e
+   * de um registro de origem `tool` (ADR 0082).
+   */
+  content?: readonly string[];
   /** Le do banco da API as linhas do usuario, com as colunas acima, na mesma ordem e com os mesmos nomes. */
   select(userId: string): SqlFragment;
 }
@@ -58,6 +63,11 @@ const ARTIFACT_DATA_DESCRIPTION = [
 const VISIBLE_ARTIFACT_TYPES = sql.list([...FREE_TEXT_ARTIFACT_TYPES, "food", "sleep", "training", "workout", "walking_running", "treadmill", "free_training"]);
 const visibleArtifact = (userId: string) =>
   sql`a.deleted_at IS NULL AND (a.user_id = ${userId} OR a.user_id IS NULL) AND a.type IN (${VISIBLE_ARTIFACT_TYPES})`;
+const ORIGIN_COLUMN: LogicalColumn = {
+  name: "origin",
+  type: "text",
+  description: "de onde veio o conteudo: person (a propria pessoa) | model (um agente) | tool (de fora: web, e-mail, outro servico)",
+};
 const visibleTask = (alias: string, userId: string) =>
   sql`${sql.raw(alias)}.user_id = ${userId} AND ${sql.raw(alias)}.deleted_at IS NULL`;
 
@@ -114,11 +124,14 @@ const TABLES: readonly LogicalTable[] = [
         type: "text",
         description: "a execucao de agente que criou a tarefa; nulo no que uma pessoa ou o servidor criou",
       },
+      ORIGIN_COLUMN,
     ],
+    content: ["name", "description", "location"],
     select: (userId) => sql`
       SELECT e.id, e.name, pr.name AS project, e.description, e.location, e.kind, e.status, e.priority,
              e.started_at, date(e.started_at, '-3 hours') AS started_on, e.estimated_finish_at, e.finished_at,
-             e.long_running, e.recurrence_id, e.occurrence_on, e.created_at, e.updated_at, e.created_by_run_id
+             e.long_running, e.recurrence_id, e.occurrence_on, e.created_at, e.updated_at, e.created_by_run_id,
+             e.origin, e.origin = 'tool' AS outside
       FROM tasks e JOIN projects pr ON pr.id = e.project_id
       WHERE ${visibleTask("e", userId)}`,
   },
@@ -156,8 +169,9 @@ const TABLES: readonly LogicalTable[] = [
       { name: "task_id", type: "text" },
       { name: "tag", type: "text" },
     ],
+    content: ["tag"],
     select: (userId) => sql`
-      SELECT et.task_id, t.name AS tag
+      SELECT et.task_id, t.name AS tag, e.origin = 'tool' AS outside
       FROM task_tags et JOIN tags t ON t.id = et.tag_id JOIN tasks e ON e.id = et.task_id
       WHERE ${visibleTask("e", userId)} AND t.user_id = ${userId}`,
   },
@@ -179,11 +193,14 @@ const TABLES: readonly LogicalTable[] = [
       { name: "duration_minutes", type: "integer" },
       { name: "starts_on", type: "date" },
       { name: "ends_on", type: "date", description: "nulo se nao termina" },
+      ORIGIN_COLUMN,
     ],
+    content: ["name"],
     select: (userId) => sql`
       SELECT r.id, json_extract(r.template, '$.name') AS name, json_extract(r.template, '$.kind') AS kind,
              json_extract(r.template, '$.status') AS status, r.freq, r.interval_count, r.byweekday, r.bymonthday,
-             r.bymonth, substr(r.time_of_day, 1, 5) AS time_of_day, r.duration_minutes, r.starts_on, r.ends_on
+             r.bymonth, substr(r.time_of_day, 1, 5) AS time_of_day, r.duration_minutes, r.starts_on, r.ends_on,
+             r.origin, r.origin = 'tool' AS outside
       FROM recurrences r
       WHERE r.user_id = ${userId}`,
   },
@@ -206,10 +223,12 @@ const TABLES: readonly LogicalTable[] = [
         type: "text",
         description: "a execucao de agente que criou o artefato; nulo no que uma pessoa ou o servidor criou",
       },
+      ORIGIN_COLUMN,
     ],
+    content: ["name", "data"],
     select: (userId) => sql`
       SELECT a.id, a.name, a.type, a.data, pr.name AS project, a.user_id IS NULL AS global, a.derived, a.created_at,
-             a.updated_at, a.created_by_run_id
+             a.updated_at, a.created_by_run_id, a.origin, a.origin = 'tool' AS outside
       FROM artifacts a LEFT JOIN projects pr ON pr.id = a.project_id
       WHERE ${visibleArtifact(userId)}`,
   },
@@ -220,8 +239,9 @@ const TABLES: readonly LogicalTable[] = [
       { name: "artifact_id", type: "text" },
       { name: "tag", type: "text" },
     ],
+    content: ["tag"],
     select: (userId) => sql`
-      SELECT att.artifact_id, g.name AS tag
+      SELECT att.artifact_id, g.name AS tag, a.origin = 'tool' AS outside
       FROM artifact_tags att JOIN tags g ON g.id = att.tag_id JOIN artifacts a ON a.id = att.artifact_id
       WHERE ${visibleArtifact(userId)} AND g.user_id = ${userId}`,
   },

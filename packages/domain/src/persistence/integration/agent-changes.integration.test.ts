@@ -437,6 +437,7 @@ describe("as mudancas do agente em app.db", () => {
       const changes = {
         userId: USER,
         runId: "run-1",
+        origin: "model" as const,
         writeKey: (slot: number) => `call-1:${slot}`,
         tasks: [{ name: "Nova", status: "todo" as const }],
         taskEdits: [{ id: mine.id, name: "Renomeada" }],

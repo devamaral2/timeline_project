@@ -1,4 +1,5 @@
 import type { AgentCapability, AnyAgentTool } from "@repo/agents";
+import type { RunOriginPort } from "@repo/agents/store";
 import type { ScopedSqlQuery } from "@repo/domain";
 
 /** Quantas linhas o passo de consulta guarda (e o modelo ve): o teto da caixa do pedido, o mesmo do pipeline antigo. */
@@ -19,6 +20,8 @@ export interface QuerySqlOptions {
   sql: ScopedSqlQuery;
   /** O usuario da execucao: nunca e argumento da ferramenta, o modelo nao escolhe de quem sao as linhas. */
   userId: string;
+  /** Marca a execucao quando a resposta traz texto de um registro de origem `tool` (ADR 0082). */
+  origins: Pick<RunOriginPort, "markOutsideRead">;
 }
 
 const INSTRUCTION = [
@@ -48,6 +51,7 @@ export function createQuerySqlCapability(options: QuerySqlOptions): AgentCapabil
       const text = typeof params?.sql === "string" ? params.sql.trim() : "";
       if (text === "") throw new Error(`${QUERY_SQL_TOOL}: "sql" must be a non-empty SELECT statement`);
       const outcome = await options.sql.run({ userId: options.userId, sql: text });
+      if (outcome.outside) await options.origins.markOutsideRead();
       if (!outcome.ok) throw new Error(outcome.error);
       const result: QueryResult = {
         columns: outcome.columns,
