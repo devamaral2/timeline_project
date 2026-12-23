@@ -20,7 +20,7 @@ const COLORS: Record<ViewColor, string> = {
   warning: "var(--warning)",
   danger: "var(--destructive)",
   faint: "var(--faint)",
-  ink: "var(--ink)",
+  ink: "var(--ink, var(--foreground))",
   "macro-protein": "var(--macro-protein)",
   "macro-carbs": "var(--macro-carbs)",
   "macro-fat": "var(--macro-fat)",
@@ -197,7 +197,7 @@ function Table({ block }: { block: Of<"table"> }) {
   const [first, ...rest] = block.columns;
   return (
     <div className={styles.tableBox}>
-      <table className={styles.table} data-plain={!bars || undefined}>
+      <table className={styles.table} data-plain={!bars || undefined} data-roomy={block.roomy || undefined}>
         <thead>
           <tr>
             <th scope="col">{first?.label}</th>

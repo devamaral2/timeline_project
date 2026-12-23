@@ -129,11 +129,13 @@
 .steps li::before { content: counter(step); position: absolute; left: 0; top: 9px; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--border); border-radius: 50%; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 .tableBox { min-width: 0; }
-/* So a tabela sem barra pode passar da largura; o recorte da rolagem comeria a borda da outra. */
-.tableBox:has(> [data-plain]) { overflow-x: auto; }
+/* So a tabela sem barra, ou a de colunas afastadas, pode passar da largura; o recorte da rolagem comeria a borda da outra. */
+.tableBox:has(> :is([data-plain], [data-roomy])) { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .table th, .table td { height: 36px; padding: 0 0 0 8px; border-bottom: 1px solid var(--hairline); text-align: right; font-weight: 400; color: var(--muted-foreground); }
 .table th:first-child { padding-left: 0; text-align: left; }
+/* Nos tipos da pessoa e no chat as colunas levam nomes e numeros quaisquer: com 8 px, dois numeros se leem como um. */
+.table[data-roomy] :is(th, td) + :is(th, td) { padding-left: 16px; }
 /* A celula vazia sobre as barras tambem e do cabecalho: sem a regra, ela esticaria a linha para a altura das outras. */
 .table thead th, .table thead td { height: 22px; font-family: var(--font-sans); font-size: 11px; color: var(--faint, var(--muted-foreground)); }
 .table abbr { text-decoration: none; }

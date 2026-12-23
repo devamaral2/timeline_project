@@ -22,6 +22,26 @@ const bracketed = (label: unknown): string | null => {
   return found ? `tire "${found[1]}" do nome: a unidade vai em unit e a escala em max` : null;
 };
 
+/** Simbolos de unidade: sozinhos como nome, o numero nao diz o que mede. Os que tambem sao palavra ("bar", "pa") ficam de fora. */
+const UNITS = new Set([
+  "r$", "us$", "$", "€", "£", "%", "°", "°c", "ºc", "°f", "kg", "g", "mg", "t", "lb", "km", "m", "cm", "mm", "m²", "m2", "m³", "m3", "ha",
+  "l", "ml", "h", "min", "s", "seg", "ms", "kcal", "cal", "kj", "w", "kw", "mw", "wh", "kwh", "mwh", "v", "mah", "hz", "bpm", "rpm", "hpa", "psi",
+  "kb", "mb", "gb", "tb", "mbps", "un", "und",
+]);
+/** "kWh", "R$", "km/h": o nome e so uma unidade. */
+const onlyUnit = (label: unknown): string | null => {
+  const found = typeof label === "string" ? label.trim() : "";
+  return found !== "" && found.toLowerCase().split("/").every((part) => UNITS.has(part.trim())) ? found : null;
+};
+
+/** O que ha de errado no nome de um numero. */
+function numberNameError(label: unknown, duration: boolean): string | null {
+  const unit = onlyUnit(label);
+  if (!unit) return bracketed(label);
+  const fix = duration ? 'como "Duração"; a duração já sai em horas e minutos' : 'como "Consumo" ou "Peso", e ponha a unidade em unit';
+  return `"${unit}" é só uma unidade: dê um nome ao número, ${fix}`;
+}
+
 const words = (text: unknown, max: number): text is string => typeof text === "string" && text.trim() !== "" && text.length <= max;
 
 function fieldErrors(fields: readonly CustomField[], path: string, nested: boolean): string[] {
@@ -40,7 +60,7 @@ function fieldErrors(fields: readonly CustomField[], path: string, nested: boole
       continue;
     }
     if (!SCALARS.has(field.type)) errors.push(`${where}: tipo desconhecido "${String(field.type)}"`);
-    const extra = isNumeric(field) ? bracketed(field.label) : null;
+    const extra = isNumeric(field) ? numberNameError(field.label, field.type === "duration") : null;
     if (extra) errors.push(`${where}: ${extra}`);
     if (field.type === "choice" && !(field.options && field.options.length > 0 && field.options.length <= CUSTOM_LIMITS.options)) {
       errors.push(`${where}: choice precisa de 1 a ${CUSTOM_LIMITS.options} opções`);
@@ -61,7 +81,8 @@ function valueError(fields: readonly CustomField[], value: LayoutValue, numeric:
   const list = fieldOf(fields, value.list);
   if (!isList(list)) return `a lista "${value.list}" não existe`;
   if (!words(value.label, CUSTOM_LIMITS.label)) return `a conta sobre "${value.list}" precisa de um nome`;
-  const extra = bracketed(value.label);
+  const counted = value.op === "count" ? undefined : fieldOf(list.fields, value.of);
+  const extra = numberNameError(value.label, counted?.type === "duration");
   if (extra) return `a conta sobre "${value.list}": ${extra}`;
   if (value.op === "count") return null;
   return isNumeric(fieldOf(list.fields, value.of)) ? null : `"${value.list}.${value.of}" não é um número`;

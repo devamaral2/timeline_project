@@ -59,6 +59,7 @@ describe("a tela de um tipo da pessoa", () => {
 
   test("a tabela põe a unidade no cabeçalho e a barra na proporção da maior linha", () => {
     expect(find(values, "table")).toMatchObject({
+      roomy: true,
       columns: [{ label: "Via" }, { label: "Altura (m)" }],
       rows: [{ cells: ["Heróis", "25"], bar: 100 }, { cells: ["Sinos", "20,5"], bar: 82 }],
     });
@@ -91,6 +92,16 @@ describe("a tela de um tipo da pessoa", () => {
     expect(partColorsOf(BRAND_HUE)).toEqual(["type", "routine", "warning", "sleep", "macro-fat"]);
     expect(partColorsOf(350)).not.toContain("macro-fat");
     for (let hue = 0; hue < 360; hue += 1) expect(new Set(partColorsOf(hue)).size).toBe(5);
+  });
+
+  test("um número das partes sem unidade diz o que mede; com unidade, ela basta", () => {
+    const layout: CustomArtifactDefinition["layout"] = [{ type: "parts", list: "vias", label: "nome", value: "tentativas" }, { type: "parts", list: "vias", label: "nome", value: "altura" }];
+    const many = Array.from({ length: 7 }, (_, index) => ({ nome: `Via ${index}`, tentativas: 7 - index, altura: 10 }));
+    const [unitless, measured] = all(customArtifactView({ ...definition, layout }, { vias: many }).blocks).filter((block) => block.type === "parts");
+
+    expect(unitless?.items[0]?.amount).toEqual([{ value: "Tentativas: 7" }]);
+    expect(unitless?.items.at(-1)).toMatchObject({ label: "Outros", amount: [{ value: "Tentativas: 3" }] });
+    expect(measured?.items[0]?.amount).toEqual([{ value: "10 m" }]);
   });
 
   test("um bloco sem valor some com o título dele", () => {
