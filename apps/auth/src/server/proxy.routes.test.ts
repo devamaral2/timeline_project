@@ -382,6 +382,22 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     expect(upstream.requests).toEqual([]);
   });
 
+  it("repassa a leitura condicional de um artefato com o cracha assinado e devolve o 304 sem corpo (ADR 0074)", async () => {
+    upstream = await startFakeHttpServer(() => ({ status: 304, body: "", headers: { etag: '"tela"', "cache-control": "private, no-cache" } }));
+    proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+
+    const response = await fetch(`${proxy.base}/api/artifacts/a1`, {
+      headers: { authorization: `Bearer ${accessToken()}`, "if-none-match": '"tela"' },
+    });
+
+    expect(response.status).toBe(304);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("etag")).toBe('"tela"');
+    expect(response.headers.get("cache-control")).toBe("private, no-cache");
+    expect(upstream.requests[0]?.headers["if-none-match"]).toBe('"tela"');
+    expect(await forwardedBadge(upstream.requests[0], keys)).toMatchObject({ userId: "user-1", credential: "session" });
+  });
+
   describe("visitante com o link da agenda", () => {
     const visit = (base: string, path: string, init: RequestInit = {}) =>
       fetch(`${base}${path}`, { ...init, headers: { "x-share-token": "segredo", ...(init.headers as Record<string, string>) } });

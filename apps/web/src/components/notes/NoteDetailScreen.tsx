@@ -15,7 +15,8 @@ import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { useMotionRouter } from "@/components/shell/navigation-motion";
 import { getArtifact } from "@/lib/api/artifacts";
 import { ApiRequestError } from "@/lib/api/client-request";
-import { artifactTypeLabel } from "@/lib/artifacts/artifact-model";
+import { artifactCopy, dropArtifactCopy, keepArtifactCopy } from "@/lib/artifacts/artifact-copies";
+import { artifactTypeName } from "@/lib/artifacts/artifact-model";
 import { editEntityTypeOfArtifact } from "@/lib/entity-edit/entity-edit-target";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useNow } from "@/lib/tasks/use-now";
@@ -44,52 +45,66 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
   const readOnly = useReadOnly();
   const now = useNow();
   const router = useMotionRouter();
-  const [artifact, setArtifact] = useState<ArtifactDto | null>(null);
-  const [state, setState] = useState<LoadState>("loading");
+  const [artifact, setArtifact] = useState<ArtifactDto | null>(() => artifactCopy(userId, noteId));
+  const [state, setState] = useState<LoadState>(artifact ? "ready" : "loading");
   /** O aviso de um puxão que falhou: o artefato fica na tela. */
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const listHref = `/${userId}/notas`;
   const editHref = `/${userId}/notas/${noteId}/editar`;
 
+  const read = useCallback(async () => {
+    const loaded = await getArtifact(noteId);
+    keepArtifactCopy(userId, loaded);
+    return loaded;
+  }, [userId, noteId]);
+
   useEffect(() => {
     let cancelled = false;
-    setState("loading");
+    // O que ja foi aberto nesta aba aparece na hora; a leitura confirma ou troca.
+    const copy = artifactCopy(userId, noteId);
+    setArtifact(copy);
+    setState(copy ? "ready" : "loading");
     setNotice(null);
-    getArtifact(noteId).then(
+    read().then(
       (loaded) => {
         if (cancelled) return;
         setArtifact(loaded);
         setState("ready");
       },
       (error: unknown) => {
-        if (!cancelled) setState(isMissing(error) ? "missing" : "error");
+        const missing = isMissing(error);
+        if (missing) dropArtifactCopy(noteId);
+        if (cancelled) return;
+        if (copy && !missing) setNotice(REFRESH_FAILURE_MESSAGE);
+        else setState(missing ? "missing" : "error");
       },
     );
     return () => { cancelled = true; };
-  }, [noteId]);
+  }, [userId, noteId, read]);
 
   // Puxar a tela para baixo relê o artefato sem voltar ao "Carregando"; na tela de erro, é o jeito de tentar
   // de novo. A falha não joga fora o que está na tela: fica o aviso. Só o artefato que deixou de existir troca a tela.
   usePullRefresh(useCallback(async () => {
     try {
-      setArtifact(await getArtifact(noteId));
+      setArtifact(await read());
       setState("ready");
       setNotice(null);
     } catch (error) {
       if (isMissing(error)) {
+        dropArtifactCopy(noteId);
         setState("missing");
         return;
       }
       setState((current) => (current === "ready" ? current : "error"));
       setNotice(REFRESH_FAILURE_MESSAGE);
     }
-  }, [noteId]));
+  }, [noteId, read]));
 
   // Um alimento com o cálculo pendente é relido até o servidor terminar (a falha da leitura não derruba a tela).
   const pendingMeal = artifact?.type === "food" && artifact.data.generation?.status === "pending";
   usePendingMealRefresh(Boolean(pendingMeal), async () => {
-    setArtifact(await getArtifact(noteId));
+    setArtifact(await read());
   });
 
   const frame = { leadLabel: "Resumo do artefato", bodyLabel: "Conteúdo do artefato" };
@@ -141,7 +156,7 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
         <>
           <DetailNav label="Navegação do registro" back={<BackLink href={listHref} label="Voltar para Artefatos" />} title="Artefato">{menu}</DetailNav>
 
-          <DetailHeading sans eyebrow={<span className={styles.kind}><ArtifactTypeCapsule type={artifact.type} />{artifactTypeLabel(artifact.type)}</span>}>{artifact.name}</DetailHeading>
+          <DetailHeading sans eyebrow={<span className={styles.kind}><ArtifactTypeCapsule artifact={artifact} />{artifactTypeName(artifact)}</span>}>{artifact.name}</DetailHeading>
 
           {artifact.project || artifact.tags.length || artifact.global || artifact.model ? (
             <DetailFacts label="Informações">
@@ -173,7 +188,7 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
           entityType={editType}
           entityId={artifact.id}
           disabledReason={pendingMeal ? pendingMealEditMessage : undefined}
-          onEdited={() => { void getArtifact(noteId).then(setArtifact, () => undefined); }}
+          onEdited={() => { void read().then(setArtifact, () => undefined); }}
         />
       ) : null}
 

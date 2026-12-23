@@ -1,5 +1,5 @@
 import { TypeCapsule } from "@/components/ui/type-capsule";
-import { artifactTypeHue, artifactTypeName, artifactVisualType } from "@/lib/artifacts/artifact-model";
+import { type ArtifactKind, artifactTypeHue, artifactTypeName, artifactVisualType } from "@/lib/artifacts/artifact-model";
 import { TypeGlyph } from "./NoteSheet";
 
 /**
@@ -7,10 +7,10 @@ import { TypeGlyph } from "./NoteSheet";
  * cor do tipo. É a mesma cápsula das tarefas de agente; o que muda é o mapa de
  * cor e o desenho.
  */
-export function ArtifactTypeCapsule({ type }: { type: string }) {
+export function ArtifactTypeCapsule({ artifact }: { artifact: ArtifactKind }) {
   return (
-    <TypeCapsule hue={artifactTypeHue(type)} label={artifactTypeName(type)}>
-      <TypeGlyph type={artifactVisualType(type)} />
+    <TypeCapsule hue={artifactTypeHue(artifact)} label={artifactTypeName(artifact)}>
+      <TypeGlyph type={artifactVisualType(artifact)} />
     </TypeCapsule>
   );
 }

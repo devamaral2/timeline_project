@@ -14,6 +14,15 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
 3. `resolveDestination(ctx)` (`route.ts`) devolve o nome do destino; o registro (`registry.ts`) o acha ou falha sem nova tentativa;
 4. `destination.run(ctx)` devolve o `TurnOutcome`; sem `text`, a execucao falha.
 
+O `text` pode trazer uma tela gerada (bloco `openui-lang`, ADR 0073): a secao do prompt vem de `@repo/generative-ui`, e quem
+monta o prompt de um destino decide se a inclui (agente geral, consulta e modo modelo incluem; a execucao agendada nao).
+No agente geral ela vem logo depois das instrucoes do agente ou do papel.
+
+Os **tipos da pessoa** (ADR 0074, `../custom-artifact-capability/`) sao um extra do turno de conversa: o agente geral recebe as
+quatro ferramentas em todo papel e no caminho do Gmail; o `write` recebe so `list_custom_types` e `save_custom_record`. Eles
+nao estao em `chatCapabilities` de proposito: o modo modelo usa aquela lista. O que e lido passa pela conferencia de conteudo
+(`screenedCustomArtifacts`, origem `app`); o recibo de uma gravacao nao.
+
 ## O contrato (`destination.ts`)
 
 - `Destination { name; run(ctx): Promise<TurnOutcome> }`.
@@ -66,7 +75,7 @@ Os destinos e provedores ja estao ligados em `wiring.ts` por arquivos que hoje f
 | --- | --- | --- |
 | S09 | `route.ts`, `destinations/agent.ts` (e `commands.ts`, `fast-db/`, `title/`, `prompts/`) | roteadora (`decideRoute`, `routing.decision`), prefixos, titulo; destino do agente geral |
 | S10 | `destinations/query.ts` | consulta (`query_sql`, `step.finished` com `result`) |
-| S11 | `destinations/write.ts` | escrita de entidades (`apply_changes`, `entity.touched`) |
+| S11 | `destinations/write.ts` | escrita de entidades (`apply_changes`, `entity.touched`) e registro num tipo da pessoa (`save_custom_record`); criar e mudar o tipo e do `agent` (`custom-artifact-capability`, ADR 0074) |
 | S12 | `destinations/config.ts`, `destinations/model.ts`, `providers/pi.ts` | configuracao, modo modelo e provedores do pi |
 | S13 | `providers/claude-code.ts` | provedor `claude_code` |
 

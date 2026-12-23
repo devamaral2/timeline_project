@@ -38,28 +38,31 @@ import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.documentTokens
+import app.braid.mobile.domain.artifact.ArtifactView
 import app.braid.mobile.domain.artifact.FoodData
 import app.braid.mobile.domain.artifact.FoodGeneration
 import app.braid.mobile.domain.artifact.formatDecimal
 import app.braid.mobile.domain.artifact.macroShares
-import app.braid.mobile.ui.documents.MealContent
-import app.braid.mobile.ui.documents.RecipeView
+import app.braid.mobile.domain.artifact.recipeSections
+import app.braid.mobile.ui.artifactview.ArtifactViewContent
+import app.braid.mobile.ui.artifactview.ViewBlocks
 
 const val TASK_MEAL_FOOTNOTE = "Estimativa nutricional da IA"
 
 /**
  * O alimento (ou a refeição) dentro do cartão do artefato, no detalhe da tarefa (`TaskMealContent` do web): em cima, as
  * calorias à esquerda e os macros em lista à direita, com a barra de proporção embaixo; depois os alimentos, que recolhem
- * pela linha "Alimentos"; a receita, quando há; e o aviso de que os números são estimativa da IA. Enquanto o agente calcula,
- * ou se falhou, só o texto digitado e o aviso do artefato.
+ * pela linha "Alimentos"; a receita, quando há, nos blocos de [view]; e o aviso de que os números são estimativa da IA.
+ * Enquanto o agente calcula, ou se falhou, a tela do artefato: o texto digitado e o aviso.
  */
 @Composable
 fun TaskMealContent(
     data: FoodData,
+    view: ArtifactView?,
     modifier: Modifier = Modifier,
 ) {
     if (data.generation == FoodGeneration.Pending || data.generation == FoodGeneration.Failed) {
-        MealContent(data, modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp))
+        view?.let { ArtifactViewContent(it, modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) }
         return
     }
     val tokens = documentTokens()
@@ -192,7 +195,8 @@ fun TaskMealContent(
                 }
             }
         }
-        data.recipe?.let { Box(Modifier.padding(horizontal = 14.dp)) { RecipeView(it) } }
+        val recipe = recipeSections(view)
+        if (recipe.isNotEmpty()) Column(Modifier.padding(horizontal = 14.dp)) { ViewBlocks(recipe) }
         if (data.modelEstimate) {
             Text(
                 TASK_MEAL_FOOTNOTE,

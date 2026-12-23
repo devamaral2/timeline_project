@@ -40,6 +40,8 @@ export const RAIZES = [
   "packages/agent-files",
   // O Claude Code da assinatura (#352): usa "update", nunca "event".
   "packages/claude-code",
+  // As telas que o agente desenha (ADR 0073).
+  "packages/generative-ui",
   "packages/contracts",
   "packages/timeline",
   "packages/theme",

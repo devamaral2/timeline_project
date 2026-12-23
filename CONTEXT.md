@@ -39,7 +39,7 @@ A checagem por padrões, sem modelo, do texto que uma pessoa manda ao agente, na
 _Avoid_: filtro de padrões, moderação
 
 **Conferência de conteúdo**:
-A checagem de prompt injection de tudo que entra de fora antes de o modelo do **Agente geral** ler: web, MCPs externos, navegador, terminal e arquivos do box, Gmail, o `AGENTS.md` do repositório e as mensagens de erro das ferramentas. O conteúdo vai em partes ao modelo barato na nuvem (OpenRouter, sem coleta e com retenção zero), que responde só `sim` ou `não` e não tem ferramenta nenhuma. No `sim` a execução para (`PromptInjectionError`, sem nova tentativa); sem resposta, o conteúdo é retido. Sempre ligada. Não é o **Sanitizador**, que não usa modelo.
+A checagem de prompt injection de tudo que entra de fora antes de o modelo do **Agente geral** ler: web, MCPs externos, navegador, terminal e arquivos do box, Gmail, o `AGENTS.md` do repositório, o que as ferramentas leem do que está guardado no app (tarefas, artefatos e os **Tipos da pessoa**, também no destino `write`, menos o recibo de uma gravação) e as mensagens de erro das ferramentas. O conteúdo vai em partes ao modelo barato na nuvem (OpenRouter, sem coleta e com retenção zero), que responde só `sim` ou `não` e não tem ferramenta nenhuma. No `sim` a execução para (`PromptInjectionError`, sem nova tentativa); sem resposta, o conteúdo é retido. Sempre ligada. Não é o **Sanitizador**, que não usa modelo.
 _Avoid_: sanitizador, filtro, moderação
 
 **Agente de escrita**:
@@ -55,7 +55,7 @@ O agente do worker que atende o destino `agent` do **Roteamento** e todo pedido 
 _Avoid_: Hermes, fallback, agente padrão
 
 **Capability**:
-Um conjunto de ferramentas que o worker acrescenta a um agente conforme o destino e o perfil: ler e escrever tarefas e artefatos (`domain-capability`), ler páginas (`web-access`), delegar uma pesquisa (`sub-agent`), pôr a conversa num projeto ou mandá-la à revisão (`conversation-actions`), criar tarefa agendada (`scheduling`), ler e editar **Arquivos do agente** (`agent-files`). No agente geral com papel as capabilities são `app` (as tarefas e os artefatos do app, pelo MCP do `apps/mcp`), `mcp` (servidores MCP externos), `skills` (as **Skills do papel**), `codemode` (um script que chama as outras ferramentas) e `workspace` (arquivos e shell, só no container do coder). Toda ferramenta que escreve é idempotente por execução e chamada de ferramenta.
+Um conjunto de ferramentas que o worker acrescenta a um agente conforme o destino e o perfil: ler e escrever tarefas e artefatos (`domain-capability`), ler páginas (`web-access`), delegar uma pesquisa (`sub-agent`), pôr a conversa num projeto ou mandá-la à revisão (`conversation-actions`), criar tarefa agendada (`scheduling`), ler e editar **Arquivos do agente** (`agent-files`), criar, mudar, listar e registrar num **Tipo da pessoa** (`custom-artifact-capability`, só no chat). No agente geral com papel as capabilities são `app` (as tarefas e os artefatos do app, pelo MCP do `apps/mcp`), `mcp` (servidores MCP externos), `skills` (as **Skills do papel**), `codemode` (um script que chama as outras ferramentas) e `workspace` (arquivos e shell, só no container do coder). Toda ferramenta que escreve é idempotente por execução e chamada de ferramenta.
 _Avoid_: plugin, skill (que é um arquivo do agente), ferramenta (uma capability tem várias)
 
 **Computador**:
@@ -151,6 +151,18 @@ _Avoid_: nota de notícias, nota de e-mail (são tipos próprios, não notas com
 **Fichas**:
 O jeito como o detalhe mostra Notícias, Resumo de e-mail e Transcrição, quando o texto tem títulos: os números no topo e um cartão por item (o remetente, o prazo, as fontes e as ações de cada um), em vez do texto corrido. São uma leitura do markdown, que continua sendo o único dado; o formato está em `docs/summary-cards.md`.
 _Avoid_: cards, resumo estruturado (nada novo é guardado)
+
+**Tipo da pessoa**:
+Um tipo de artefato que a pessoa pediu no chat (ADR 0074): nome, ícone, cor, os campos e o layout que os desenha. Mora em `artifact_types` e nasce com o primeiro **Registro**. Mudar o tipo muda a tela de todos os registros dele, e só vale se todos continuarem válidos.
+_Avoid_: modelo, template, tipo customizado, categoria
+
+**Registro** (de um tipo da pessoa):
+O artefato `custom`: aponta para o **Tipo da pessoa** e guarda os valores dos campos. Leva o nome, o ícone e a cor do tipo nas listas e só se cria e corrige pelo chat.
+_Avoid_: entrada, ficha (é o jeito de mostrar Notícias e Resumo de e-mail)
+
+**Tela do artefato**:
+O corpo de um artefato em blocos (`view`), montado pelo servidor na leitura e nunca guardado; o web, o Android e o Linux têm cada um o seu tradutor (ADR 0074). Os blocos são os mesmos da **Tela gerada**.
+_Avoid_: template, página, widget
 
 **Treino do relógio**:
 Três tipos de artefato, um por sessão que o relógio registrou: Caminhada ou corrida (`walking_running`, na rua), Esteira (`treadmill`) e Treino livre (`free_training`, só frequência cardíaca). Quem grava é o MCP, pelo `save_workout`, junto de uma tarefa de treino no projeto Saúde; no app são só leitura. Não é o **Treino** (`training`), que é o treino montado na tarefa com os exercícios do catálogo (`workout`).
@@ -255,6 +267,10 @@ _Avoid_: passo, step, job
 **Conversa**:
 A troca de mensagens da pessoa com o assistente (a rota por passos, com o **Roteamento**), com um modelo que ela escolheu (o modo modelo: `/modelo`, `/claude`, `/openai`, `/openrouter`) ou, só no desktop, com o Claude Code da máquina (**Chat local**). Mora em `agent_conversations` (`agents.db`) e o id dela é o que os clientes chamam de `requestId` e `sessionId`. Nasce com a primeira mensagem, sem título (o worker dá um curto e descritivo depois do primeiro turno, se a pessoa não deu outro) e cada mensagem seguinte é um **Turno** dela. O status é o do último turno. A rota (por passos ou modelo) é a do primeiro turno e vale para a conversa inteira; uma mensagem de outra rota abre outra conversa. O modelo, o provedor e o esforço são os do último turno que os trouxe: trocar o modelo vale para a conversa e não muda o **Modelo padrão**. Nasce no projeto `diario` e só passa a outro quando a pessoa pede ("coloque esta conversa no projeto Casa"): o agente usa a capability `conversation-actions`. **Pular revisão** não é uma preferência da conversa: é a tradução de leitura da **Situação** da thread para as rotas antigas (`skipReview`, `PUT /api/requests/:id/skip-review`). Fica ligada só quando a thread está em Finalizadas ou Rotinas, e desligada em Aguardando revisão e Reservadas; ligá-la grava Finalizadas e desligá-la grava Aguardando revisão. Uma conversa nova nasce em Aguardando revisão (`skipReview: false`) e **fica lá** a cada turno que termina, até a pessoa mudar a situação de forma explícita (o seletor do detalhe, o deslizar na lista, a rota antiga, ou a ferramenta `send_conversation_to_review`); uma mensagem nova devolve a Reservadas e Finalizadas a Aguardando revisão. A edição por IA do detalhe, a voz e o pedido de uma execução avulsa não são conversa.
 _Avoid_: tarefa de chat, sessão, chat (como entidade). A **Thread** é o fio de que a conversa é um dos tipos
+
+**Tela gerada**:
+O que o agente desenha dentro de uma resposta da **Conversa** (ADR 0073): um bloco cercado `openui-lang` no texto, com componentes do vocabulário de `packages/generative-ui`, que o web e o Android desenham com os próprios componentes. Um botão ou formulário dela só manda uma mensagem na conversa, e nada é gravado por ela. Onde não se desenha fica o texto da resposta: a linha da thread a omite, e o desktop põe no lugar um aviso.
+_Avoid_: widget, artefato (que é o registro guardado), página, formulário (que é um dos componentes)
 
 **Turno**:
 Uma mensagem da pessoa numa **Conversa** e tudo o que o agente fez com ela até o fim, uma **Execução de agente** de `kind` `chat-turn` (`local-chat-turn` no chat local). O id dele é o `clientMessageId` da mensagem (ou, sem ele, um id gerado), que é a chave de deduplicação da execução. Numa conversa só um turno anda por vez e os que chegam enquanto ele anda esperam, em ordem; conversas diferentes andam juntas. O texto final dos turnos anteriores volta ao modelo como contexto, e cada turno diz quem o respondeu (`answered.by`: o provedor, o modelo e o esforço).
