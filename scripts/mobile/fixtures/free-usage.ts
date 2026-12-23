@@ -5,8 +5,9 @@
  */
 import "../css-stub";
 import type { FreeUsageDto, ModelOptionsDto } from "../../../packages/contracts/src/agent/model.dto";
-import { freeUsageSchema, modelOptionsSchema } from "../../../packages/contracts/src/schemas";
+import { freeUsageSchema } from "../../../packages/contracts/src/schemas";
 import { chatOffText, FREE_USAGE_TEXTS, freeRowNote, freeUsageView } from "../../../apps/web/src/lib/providers/free-usage";
+import { optionsOf } from "./model-companies";
 
 const FREE_MODEL = "~deepseek/deepseek-flash-latest";
 
@@ -45,7 +46,7 @@ const FREE_SELECTION = { provider: "free", model: FREE_MODEL, effort: "medium" }
 
 /** O seletor de quem tem o modelo grátis: sem chave nenhuma, ele é o padrão; com a chave da Anthropic, o padrão dela vale. */
 const options = (providers: unknown[], free: FreeUsageDto, selection: Record<string, string>): ModelOptionsDto =>
-  modelOptionsSchema.parse({ providers, efforts: EFFORTS, default: selection, free });
+  optionsOf({ providers: providers as Parameters<typeof optionsOf>[0]["providers"], efforts: EFFORTS, default: selection, free });
 
 const ANTHROPIC_SELECTION = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" };
 

@@ -76,6 +76,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -104,6 +105,8 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.request.connectionOf
+import app.braid.mobile.domain.request.effectiveEffort
 import kotlin.math.max
 
 // A escolha do modelo (canvas "Modal de provedor, modelo e esforço", opção A · Folha): uma folha que sobe de baixo, por cima
@@ -724,7 +727,10 @@ private fun SearchField(
     }
 }
 
-/** Bloco 3: o esforço, quatro paradas numa trilha; o verde vai da primeira até a escolhida, que é a maior. */
+/**
+ * Bloco 3: o esforço, uma parada por nível do modelo escolhido numa trilha; o verde vai da primeira até a que vale nele, que é
+ * a maior. Um modelo sem níveis não tem o bloco.
+ */
 @Composable
 private fun EffortBlock(
     picker: ModelPicker,
@@ -733,8 +739,16 @@ private fun EffortBlock(
 ) {
     val scheme = MaterialTheme.colorScheme
     val brand = braidBrand()
-    val efforts = picker.options.efforts
-    val level = max(0, efforts.indexOf(picker.selection.effort))
+    val efforts =
+        picker.options.companies
+            .connectionOf(picker.selection)
+            ?.efforts
+            .orEmpty()
+    if (efforts.isEmpty()) return
+    val current = effectiveEffort(picker.selection.effort, efforts)
+    val level = max(0, efforts.indexOf(current))
+    // Com seis ou sete níveis os rótulos encolhem para caber lado a lado.
+    val labelSize = if (efforts.size > 5) 11.sp else 13.sp
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SheetLabel("Esforço")
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -761,7 +775,7 @@ private fun EffortBlock(
             )
             Row(Modifier.fillMaxWidth()) {
                 for ((index, effort) in efforts.withIndex()) {
-                    val selected = effort == picker.selection.effort
+                    val selected = effort == current
                     Column(
                         Modifier
                             .weight(1f)
@@ -773,9 +787,10 @@ private fun EffortBlock(
                         Text(
                             text = effort.label,
                             color = if (selected) scheme.onBackground else scheme.onSurfaceVariant,
-                            fontSize = 13.sp,
+                            fontSize = labelSize,
                             lineHeight = 18.sp,
                             fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }

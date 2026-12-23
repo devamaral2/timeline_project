@@ -1,6 +1,7 @@
 package app.braid.mobile.domain.providers
 
 import app.braid.mobile.domain.request.ModelEffort
+import app.braid.mobile.domain.request.effectiveEffort
 import app.braid.mobile.domain.vault.VAULT_KEY_MAX_LENGTH
 import app.braid.mobile.domain.vault.VAULT_KEY_MIN_LENGTH
 import app.braid.mobile.domain.vault.VaultEntry
@@ -75,16 +76,11 @@ fun modelDisplayNames(
     return (found?.name ?: provider) to (found?.models?.firstOrNull { it.id == model }?.name ?: model)
 }
 
-/** O esforço que a tela marca: o que vinha na escolha, se o modelo o tem; senão "Médio", se o modelo o tem; senão o primeiro. */
+/** O esforço que a tela marca: o efetivo do que vinha na escolha, ou o de "Médio" numa escolha nova. */
 fun preferredEffort(
     efforts: List<ModelEffort>,
     wanted: ModelEffort? = null,
-): ModelEffort =
-    when {
-        wanted != null && wanted in efforts -> wanted
-        ModelEffort.Medium in efforts -> ModelEffort.Medium
-        else -> efforts.firstOrNull() ?: ModelEffort.Medium
-    }
+): ModelEffort = effectiveEffort(wanted ?: ModelEffort.Medium, efforts)
 
 /** Ainda pode mudar sozinha: alguma chave do provedor está "conferindo" e o worker ainda não desistiu. */
 fun providerPending(provider: Provider): Boolean =

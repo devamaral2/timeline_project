@@ -9,6 +9,9 @@ import app.braid.mobile.domain.request.AgentTrace
 import app.braid.mobile.domain.request.CacheTtlKind
 import app.braid.mobile.domain.request.EntityKind
 import app.braid.mobile.domain.request.FreeUsage
+import app.braid.mobile.domain.request.CompanyModel
+import app.braid.mobile.domain.request.ModelCompany
+import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelOption
 import app.braid.mobile.domain.request.ModelOptions
@@ -247,6 +250,9 @@ data class ModelSelectionDto(
     val provider: String,
     val model: String,
     val effort: String,
+    /** O Modo rápido e o Ultracode; ausentes no fio quando desligados. */
+    val fast: Boolean? = null,
+    val ultracode: Boolean? = null,
 )
 
 /** `modelOptionsSchema` (`GET /api/requests/model/options`). */
@@ -259,6 +265,32 @@ data class ModelOptionsDto(
     val unavailableDefault: ModelSelectionDto? = null,
     /** O uso grátis da pessoa (spec #436), quando o ambiente o tem. */
     val free: FreeUsageDto? = null,
+    /** Os mesmos modelos agrupados por empresa, com as conexões (spec #509). */
+    val companies: List<ModelCompanyDto> = emptyList(),
+)
+
+@Serializable
+data class ModelCompanyDto(
+    val id: String,
+    val name: String,
+    val models: List<CompanyModelDto> = emptyList(),
+)
+
+@Serializable
+data class CompanyModelDto(
+    val id: String,
+    val name: String,
+    val connections: List<ModelConnectionDto> = emptyList(),
+)
+
+@Serializable
+data class ModelConnectionDto(
+    val provider: String,
+    val name: String,
+    val model: String,
+    val efforts: List<String> = emptyList(),
+    val fast: Boolean = false,
+    val ultracode: Boolean = false,
 )
 
 /**
@@ -350,13 +382,13 @@ fun RequestDto.toDomain(): AgentRequest =
         bookmarked = bookmarked == true,
     )
 
-fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code)
+fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code, fast.takeIf { it }, ultracode.takeIf { it })
 
 /** Um esforço que este app não conhece some (a seleção inteira, `null`) em vez de derrubar o pedido; o provedor é texto livre. */
 fun ModelSelectionDto.toDomain(): ModelSelection? {
     val provider = ModelProvider.fromCodeOrNull(provider) ?: return null
     val effort = ModelEffort.fromCodeOrNull(effort) ?: return null
-    return ModelSelection(provider, model, effort)
+    return ModelSelection(provider, model, effort, fast == true, ultracode == true)
 }
 
 /**
@@ -370,7 +402,21 @@ fun ModelOptionsDto.toDomain(): ModelOptions? {
             ModelProviderOption(id, option.name, option.models.map { ModelOption(it.id, it.name) }, option.defaultModel)
         }
     val default = (unavailableDefault ?: default).toDomain() ?: return null
-    return ModelOptions(providers, efforts.mapNotNull(ModelEffort::fromCodeOrNull), default, free?.toDomain())
+    return ModelOptions(
+        providers,
+        efforts.mapNotNull(ModelEffort::fromCodeOrNull),
+        default,
+        free?.toDomain(),
+        companies.map { it.toDomain() },
+    )
+}
+
+fun ModelCompanyDto.toDomain() =
+    ModelCompany(id, name, models.map { model -> CompanyModel(model.id, model.name, model.connections.mapNotNull { it.toDomain() }) })
+
+private fun ModelConnectionDto.toDomain(): ModelConnection? {
+    val provider = ModelProvider.fromCodeOrNull(provider) ?: return null
+    return ModelConnection(provider, name, model, efforts.mapNotNull(ModelEffort::fromCodeOrNull), fast, ultracode)
 }
 
 /** O uso grátis lido do corpo; `limited` sem os números, ou um status desconhecido, valem como sem uso grátis. */

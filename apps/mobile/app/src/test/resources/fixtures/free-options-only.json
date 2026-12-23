@@ -12,6 +12,33 @@
       "defaultModel": "~deepseek/deepseek-flash-latest"
     }
   ],
+  "companies": [
+    {
+      "id": "free",
+      "name": "Grátis",
+      "models": [
+        {
+          "id": "free/~deepseek/deepseek-flash-latest",
+          "name": "Modelo grátis",
+          "connections": [
+            {
+              "provider": "free",
+              "name": "Grátis",
+              "model": "~deepseek/deepseek-flash-latest",
+              "efforts": [
+                "low",
+                "medium",
+                "high",
+                "max"
+              ],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "efforts": [
     "low",
     "medium",
