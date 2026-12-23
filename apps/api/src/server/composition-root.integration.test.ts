@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { Logger } from "@repo/runtime";
 import { documentedOperations } from "../common/openapi-operations";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
-import { as, testAuthKeys } from "../testing/auth-badges";
+import { as, testAuthKeys, withBadges } from "../testing/auth-badges";
 import { createApiRuntime, type ApiRuntime } from "./composition-root";
 import { declaredOperationKey } from "./declared-operations";
 
@@ -13,12 +13,15 @@ import { declaredOperationKey } from "./declared-operations";
 
 let ctx: SqliteTestContext;
 
-function newRuntime(): Promise<ApiRuntime> {
-  return createApiRuntime({
+async function newRuntime(): Promise<ApiRuntime> {
+  const runtime = await createApiRuntime({
     authKeys: testAuthKeys,
     databasePath: ctx.path,
     logger: { warn() {}, error() {} },
   });
+  // A API de verdade registra as rotas; o `as(...)` do teste vira cracha assinado no `inject` da instancia.
+  withBadges(runtime.fastify);
+  return runtime;
 }
 
 beforeAll(async () => {
@@ -70,8 +73,8 @@ describe("composition root", () => {
         expect(keys, key).toContain(key);
       }
       // A leitura condicional e declarada na rota (`entityTag`) e no documento (`conditional`): as mesmas operacoes.
-      expect(runtime.routes.filter((route) => "entityTag" in route && route.entityTag).map(declaredOperationKey)).toEqual(
-        Object.entries(documentedOperations).filter(([, doc]) => doc.conditional).map(([key]) => key),
+      expect(runtime.routes.filter((route) => "entityTag" in route && route.entityTag).map(declaredOperationKey).sort()).toEqual(
+        Object.entries(documentedOperations).filter(([, doc]) => doc.conditional).map(([key]) => key).sort(),
       );
       expect(keys.indexOf("GET /api/projects/mark-catalog")).toBeLessThan(keys.indexOf("GET /api/projects/{projectId}"));
       expect(keys.indexOf("GET /api/requests/model/options")).toBeLessThan(keys.indexOf("GET /api/requests/{requestId}"));

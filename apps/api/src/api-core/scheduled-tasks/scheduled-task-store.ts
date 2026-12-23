@@ -1,4 +1,4 @@
-import type { ActivateScheduleResult, ScheduleAuthor } from "@repo/agents/store";
+import type { ActivateScheduleResult, ScheduleAuthor, ScheduleOrigin } from "@repo/agents/store";
 import type { Schedule, ScheduledRunStatus, ScheduledTaskStatus } from "@repo/contracts";
 
 /**
@@ -29,6 +29,8 @@ export interface ScheduledTaskRecord {
   projectId: string | null;
   schedule: Schedule;
   nextRunAt: Date | null;
+  /** De onde veio a instrucao (ADR 0082). */
+  origin: ScheduleOrigin;
   /** O status derivado do agendamento e da execucao (ver `scheduledTaskStatus`). */
   status: ScheduledTaskStatus;
   /** Quando a de uma unica vez acabou; ausente nas demais. */
@@ -41,6 +43,8 @@ export interface NewScheduledTask {
   userId: string;
   /** Quem pede, pela credencial do cracha; a de `agent` nasce aguardando a ativacao (ADR 0081). */
   author: ScheduleAuthor;
+  /** A classe de quem escreve a instrucao (ADR 0082). */
+  origin: ScheduleOrigin;
   name: string;
   instruction: string;
   projectId?: string;
@@ -55,6 +59,8 @@ export type CreateScheduledResult = { outcome: "created"; taskId: string } | { o
 export interface ScheduledTaskEdit {
   /** Quem edita: a edicao de um agente devolve a tarefa a espera da ativacao. */
   author: ScheduleAuthor;
+  /** A classe de quem edita: so vale para o texto que a edicao trouxer (ADR 0082). */
+  origin: ScheduleOrigin;
   /** Nome, instrucao e projeto vem juntos (a tarefa por inteiro) ou nenhum (so o agendamento). */
   fields?: { name: string; instruction: string; projectId: string | null };
   /** O agendamento novo e o proximo instante dele; ausente quando o gravado nao muda. */

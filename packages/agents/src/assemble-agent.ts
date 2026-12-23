@@ -1,5 +1,6 @@
+import { APP_OWN_TOOLS } from "./app-own-tools";
 import type { AgentCapability } from "./capability";
-import { CONTENT_RULE, frameContent } from "./content-frame";
+import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 import { loadPi, type Agent, type AgentMessage, type AgentOptions, type Api, type Model, type StreamFn } from "./pi";
 
 export interface AssembleAgentOptions {
@@ -18,6 +19,12 @@ export interface AssembleAgentOptions {
   maxTurns?: number;
   /** Os turnos que as tentativas anteriores ja gastaram. Sem valor, as chamadas ao modelo que a transcricao tem. */
   turnsUsed?: number;
+  /**
+   * Chamada, e esperada, antes de rodar uma ferramenta que traz conteudo de fora: a que nao esta em `APP_OWN_TOOLS` e qualquer
+   * uma de uma capability `external`. Quem grava a classe da execucao a grava aqui (ADR 0082), antes de o conteudo existir: uma
+   * queda no meio nao a esquece.
+   */
+  onOutsideRead?: () => Promise<void>;
   /** Chamada antes de cada ferramenta; `block` impede a execucao. */
   beforeToolCall?: AgentOptions["beforeToolCall"];
   /**
@@ -82,7 +89,18 @@ function frameToolResults(messages: AgentMessage[], instructionTools: ReadonlySe
 export async function assembleAgent(options: AssembleAgentOptions): Promise<AssembledAgent> {
   const { core } = await loadPi();
   const active = selectActive(options.capabilities ?? [], options.active);
-  const tools = active.flatMap((capability) => [...(capability.tools ?? [])]);
+  const { onOutsideRead } = options;
+  // Na propria ferramenta, e nao em `beforeToolCall`: a retomada a roda com o dela.
+  const tools = active.flatMap((capability) =>
+    (capability.tools ?? []).map((tool) => {
+      if (!onOutsideRead || (!capability.external && APP_OWN_TOOLS.has(tool.name))) return tool;
+      const execute: typeof tool.execute = async (...args) => {
+        await onOutsideRead();
+        return tool.execute(...args);
+      };
+      return { ...tool, execute };
+    }),
+  );
   const seen = new Set<string>();
   for (const tool of tools) {
     if (seen.has(tool.name)) throw new Error(`Two active capabilities declare the tool "${tool.name}"`);

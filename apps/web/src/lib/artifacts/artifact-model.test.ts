@@ -20,18 +20,18 @@ test("todo tipo de artefato conhecido tem um matiz válido", () => {
     "skill",
     "agent",
     "router",
-  ].map(artifactTypeHue);
+  ].map((type) => artifactTypeHue({ type }));
 
   expect(hues.every((hue) => hue !== null)).toBe(true);
   expect(hues.every((hue) => (hue as number) >= 0 && (hue as number) < 360)).toBe(true);
 });
 
 test("o tipo desconhecido cai na cápsula neutra e no nome Artefato", () => {
-  expect(artifactTypeHue("hologram")).toBeNull();
-  expect(artifactTypeName("hologram")).toBe("Artefato");
+  expect(artifactTypeHue({ type: "hologram" })).toBeNull();
+  expect(artifactTypeName({ type: "hologram" })).toBe("Artefato");
 });
 
 test("o nome conhecido continua o rótulo em português", () => {
-  expect(artifactTypeName("youtube_transcript")).toBe("Transcrição");
+  expect(artifactTypeName({ type: "youtube_transcript" })).toBe("Transcrição");
   expect(artifactTypeLabel("food")).toBe("Refeição");
 });

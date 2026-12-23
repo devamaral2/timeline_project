@@ -182,5 +182,3 @@ ordem, rode com a semente do log (`BRAID_E2E_SHUFFLE=<semente>`).
 - O e2e só roda no pipeline local e na máquina de quem o roda: nenhum pull request o executa. Falha de e2e só
   aparece depois do merge, no pipeline da `main` (o commit fica marcado como falho e nada é implantado).
   O pipeline roda na ordem do config; a ordem aleatória é manual.
-- O 403 que a API devolve para artefato de outro usuário (a documentação OpenAPI diz 404) está fixado pelo cenário de
-  `artifacts` até a issue #246 decidir o contrato; quando ela fechar, o teste muda junto.

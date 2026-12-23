@@ -48,6 +48,7 @@ describe("a edicao de treino pelo agente", () => {
     });
 
     const { changed } = await workspace.updateArtifact({
+      origin: "model",
       userId: USER,
       id: training.id,
       workouts: [
@@ -71,7 +72,7 @@ describe("a edicao de treino pelo agente", () => {
       workouts: [{ id: "w1", workoutCode: "free", workoutName: "Livre", calories: 50, duration: 10 }], caloriesBurned: 50,
     });
 
-    await workspace.updateArtifact({ userId: USER, id: training.id, name: "Treino leve" });
+    await workspace.updateArtifact({ origin: "model", userId: USER, id: training.id, name: "Treino leve" });
 
     expect((await artifacts.findById(training.id))?.name).toBe("Treino leve");
     expect(await dataOf(training.id)).toMatchObject({ workouts: [{ id: "w1" }], caloriesBurned: 50 });
@@ -80,6 +81,7 @@ describe("a edicao de treino pelo agente", () => {
   test("repetir a mesma edicao nao muda nada: as series da musculacao guardam os ids", async () => {
     const training = await seed({ workouts: [], caloriesBurned: 0 });
     const edit = {
+      origin: "model" as const,
       userId: USER,
       id: training.id,
       workouts: [
@@ -97,20 +99,20 @@ describe("a edicao de treino pelo agente", () => {
 
   test("a lista vazia limpa os treinos", async () => {
     const training = await seed({ workouts: [{ id: "w1", workoutCode: "free", workoutName: "Livre", calories: 50, duration: 10 }], caloriesBurned: 50 });
-    await workspace.updateArtifact({ userId: USER, id: training.id, workouts: [] });
+    await workspace.updateArtifact({ origin: "model", userId: USER, id: training.id, workouts: [] });
     expect(await dataOf(training.id)).toEqual({ workouts: [], caloriesBurned: 0 });
   });
 
   test("um codigo que o catalogo nao conhece, valores negativos e o campo num artefato de outro tipo sao recusados", async () => {
     const training = await seed({ workouts: [], caloriesBurned: 0 });
     await expect(
-      workspace.updateArtifact({ userId: USER, id: training.id, workouts: [{ workoutCode: "surf" as never, duration: 10 }] }),
+      workspace.updateArtifact({ origin: "model", userId: USER, id: training.id, workouts: [{ workoutCode: "surf" as never, duration: 10 }] }),
     ).rejects.toBeInstanceOf(ArtifactValidationError);
     await expect(
-      workspace.updateArtifact({ userId: USER, id: training.id, workouts: [{ ...running, duration: -1 }] }),
+      workspace.updateArtifact({ origin: "model", userId: USER, id: training.id, workouts: [{ ...running, duration: -1 }] }),
     ).rejects.toBeInstanceOf(ArtifactValidationError);
     const note = await artifacts.save(textArtifact(USER, "nota"));
-    await expect(workspace.updateArtifact({ userId: USER, id: note.id, workouts: [running] })).rejects.toThrow(/training/i);
+    await expect(workspace.updateArtifact({ origin: "model", userId: USER, id: note.id, workouts: [running] })).rejects.toThrow(/training/i);
     expect(await dataOf(training.id)).toEqual({ workouts: [], caloriesBurned: 0 });
   });
 
@@ -118,7 +120,7 @@ describe("a edicao de treino pelo agente", () => {
     const training = await seed({ workouts: [], caloriesBurned: 0 });
     const apply = () =>
       workspace.applyChanges({
-        userId: USER, runId: "run-1", writeKey: (slot) => `call-1:${slot}`,
+        userId: USER, runId: "run-1", origin: "model", writeKey: (slot) => `call-1:${slot}`,
         artifactEdits: [{ id: training.id, name: "Corrida de terca", workouts: [running] }],
       });
 

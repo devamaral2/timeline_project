@@ -13,6 +13,7 @@
     "treadmill",
     "free_training",
     "workout",
+    "custom",
     "skill",
     "agent",
     "router"
@@ -77,6 +78,11 @@
       "type": "workout",
       "label": "Exercício",
       "visual": "workout"
+    },
+    {
+      "type": "custom",
+      "label": "Registro",
+      "visual": "custom"
     },
     {
       "type": "skill",
@@ -235,130 +241,6 @@
       "result": "Roteia pedidos"
     }
   ],
-  "sleepAgenda": [
-    {
-      "tasks": [],
-      "result": null
-    },
-    {
-      "tasks": [
-        {
-          "taskId": "t",
-          "relation": "creates",
-          "name": "n",
-          "actor": "human",
-          "kind": "sleep"
-        }
-      ],
-      "result": null
-    },
-    {
-      "tasks": [
-        {
-          "taskId": "t",
-          "relation": "creates",
-          "name": "n",
-          "actor": "human",
-          "kind": "sleep",
-          "startedAt": "2026-09-15T01:00:00.000Z",
-          "estimatedFinishAt": "2026-09-15T09:00:00.000Z"
-        }
-      ],
-      "result": {
-        "title": "Segunda, 14 → terça, 15 de setembro",
-        "agendaMinutes": 480
-      }
-    },
-    {
-      "tasks": [
-        {
-          "taskId": "t",
-          "relation": "creates",
-          "name": "n",
-          "actor": "human",
-          "kind": "sleep",
-          "startedAt": "2026-09-14T14:00:00.000Z"
-        }
-      ],
-      "result": {
-        "title": "Segunda-feira, 14 de setembro",
-        "agendaMinutes": null
-      }
-    },
-    {
-      "tasks": [
-        {
-          "taskId": "t",
-          "relation": "creates",
-          "name": "n",
-          "actor": "human",
-          "kind": "sleep",
-          "startedAt": "2026-09-30T23:00:00.000Z",
-          "estimatedFinishAt": "2026-10-01T07:00:00.000Z"
-        }
-      ],
-      "result": {
-        "title": "30 de setembro → 1 de outubro",
-        "agendaMinutes": 480
-      }
-    },
-    {
-      "tasks": [
-        {
-          "taskId": "t",
-          "relation": "creates",
-          "name": "n",
-          "actor": "human",
-          "kind": "sleep",
-          "startedAt": "2026-09-30T20:00:00.000Z",
-          "estimatedFinishAt": "2026-10-01T20:00:00.000Z"
-        }
-      ],
-      "result": {
-        "title": "30 de setembro → 1 de outubro",
-        "agendaMinutes": 1440
-      }
-    }
-  ],
-  "dateLines": [
-    {
-      "startedAt": "2026-09-14T12:00:00.000Z",
-      "finishedAt": null,
-      "result": "Segunda-feira, 14 de setembro"
-    },
-    {
-      "startedAt": "2026-09-15T01:00:00.000Z",
-      "finishedAt": "2026-09-15T09:00:00.000Z",
-      "result": "Segunda, 14 → terça, 15 de setembro"
-    },
-    {
-      "startedAt": "2026-09-14T22:00:00.000Z",
-      "finishedAt": "2026-09-15T09:00:00.000Z",
-      "result": "Segunda, 14 → terça, 15 de setembro"
-    },
-    {
-      "startedAt": "2026-09-30T23:00:00.000Z",
-      "finishedAt": "2026-10-01T07:00:00.000Z",
-      "result": "30 de setembro → 1 de outubro"
-    },
-    {
-      "startedAt": "2026-09-14T12:00:00.000Z",
-      "finishedAt": "2026-09-14T13:00:00.000Z",
-      "result": "Segunda-feira, 14 de setembro"
-    }
-  ],
-  "minutesBetween": [
-    {
-      "from": "2026-09-15T01:00:00.000Z",
-      "to": "2026-09-15T09:00:00.000Z",
-      "result": 480
-    },
-    {
-      "from": "2026-09-15T09:00:00.000Z",
-      "to": "2026-09-15T01:00:00.000Z",
-      "result": 0
-    }
-  ],
   "decimals": [
     {
       "value": 0,
@@ -503,58 +385,6 @@
       "result": "0 min"
     }
   ],
-  "paces": [
-    {
-      "value": 6.25,
-      "result": "6′15″/km"
-    },
-    {
-      "value": 6,
-      "result": "6′00″/km"
-    },
-    {
-      "value": 5.999,
-      "result": "6′00″/km"
-    },
-    {
-      "value": 5.5,
-      "result": "5′30″/km"
-    },
-    {
-      "value": 7.1666,
-      "result": "7′10″/km"
-    },
-    {
-      "value": 4.99,
-      "result": "4′59″/km"
-    },
-    {
-      "value": 8.9999,
-      "result": "9′00″/km"
-    },
-    {
-      "value": 0,
-      "result": "0′00″/km"
-    },
-    {
-      "value": 10.5,
-      "result": "10′30″/km"
-    }
-  ],
-  "plurals": [
-    {
-      "count": 0,
-      "result": "0 séries"
-    },
-    {
-      "count": 1,
-      "result": "1 série"
-    },
-    {
-      "count": 2,
-      "result": "2 séries"
-    }
-  ],
   "macros": [
     {
       "totalProteinGrams": 38.2,
@@ -596,48 +426,5 @@
         31
       ]
     }
-  ],
-  "setGroups": [
-    {
-      "sets": [
-        {
-          "id": "s1",
-          "exercise": "Supino",
-          "repetitions": 10,
-          "weight": 60
-        },
-        {
-          "id": "s2",
-          "exercise": "Supino",
-          "repetitions": 8,
-          "weight": 62.5
-        },
-        {
-          "id": "s3",
-          "exercise": "Crucifixo",
-          "repetitions": 12,
-          "weight": 14
-        }
-      ],
-      "result": [
-        {
-          "exercise": "Supino",
-          "setIds": [
-            "s1",
-            "s2"
-          ]
-        },
-        {
-          "exercise": "Crucifixo",
-          "setIds": [
-            "s3"
-          ]
-        }
-      ]
-    }
-  ],
-  "messages": {
-    "pending": "Preparando informações nutricionais e receita…",
-    "failed": "Não foi possível gerar as informações da refeição. Seu registro foi preservado."
-  }
+  ]
 }

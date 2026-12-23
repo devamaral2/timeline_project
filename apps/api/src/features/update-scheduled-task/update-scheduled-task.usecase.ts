@@ -4,7 +4,7 @@ import { assertOwnProject, authorOf, nextRunAfter, parseScheduledTaskUpdate, sch
 import type { ScheduledTaskStore } from "../../api-core/scheduled-tasks/scheduled-task-store";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 import { sameSchedule, scheduleProblem } from "@repo/timeline";
 
 export class UpdateScheduledTaskUseCase {
@@ -38,7 +38,7 @@ export class UpdateScheduledTaskUseCase {
       fields = { name: update.name, instruction: update.description, projectId: update.projectId ?? null };
     }
 
-    const result = await this.scheduled.edit(actor.userId, taskId, { author: authorOf(actor), fields, reschedule }, MAX_ACTIVE_SCHEDULED_TASKS);
+    const result = await this.scheduled.edit(actor.userId, taskId, { author: authorOf(actor), origin: writerOrigin(actor), fields, reschedule }, MAX_ACTIVE_SCHEDULED_TASKS);
     if (result === "not_found") throw new TaskNotFoundError(`Task not found: ${taskId}`);
     if (result === "limit") throw scheduledLimitError();
   }

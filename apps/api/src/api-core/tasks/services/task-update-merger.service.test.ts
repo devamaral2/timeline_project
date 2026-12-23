@@ -166,7 +166,7 @@ describe("project", () => {
 
     const merged = await merge("task-1", { projectId: null });
 
-    expect(toUpdateBatch(merged, 1).tasks).toMatchObject([{ op: "update", expectedRevision: 1, entity: { projectId: null } }]);
+    expect(toUpdateBatch(merged, 1, "person").tasks).toMatchObject([{ op: "update", expectedRevision: 1, entity: { projectId: null } }]);
   });
 });
 
@@ -201,7 +201,7 @@ describe("list of artifacts", () => {
     const kit = setup([twoNotes()]);
 
     const merged = await kit.merge("task-1", { artifacts: [{ id: "note-2" }] });
-    await kit.batchWriter.commit(toUpdateBatch(merged, 1));
+    await kit.batchWriter.commit(toUpdateBatch(merged, 1, "person"));
 
     expect(merged.task.artifactLinks.map((link) => link.artifactId)).toEqual(["note-2"]);
     expect(kit.database.artifacts.map((artifact) => artifact.id)).toEqual(["note-1", "note-2"]);
@@ -554,7 +554,7 @@ describe("hierarchy (the main task and the subtasks)", () => {
     const kit = tree();
 
     const merged = await kit.merge("child", { parentTaskId: "p2", subtaskIds: [] });
-    await kit.batchWriter.commit(toUpdateBatch(merged, 1));
+    await kit.batchWriter.commit(toUpdateBatch(merged, 1, "person"));
 
     const child = await kit.taskRepository.findById("child");
     expect(child?.parentId).toBe("p2");
@@ -600,7 +600,7 @@ describe("toUpdateBatch", () => {
       parentTaskId: "parent",
     });
 
-    const batch = toUpdateBatch(merged, 1);
+    const batch = toUpdateBatch(merged, 1, "person");
 
     expect(batch.userId).toBe(userId);
     expect(batch.artifacts).toEqual([

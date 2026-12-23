@@ -2,6 +2,7 @@ import { parseFreeTrainingData, parseTreadmillData, parseWalkingRunningData } fr
 import { ARTIFACT_TYPES, GLOBAL_ARTIFACT_TYPES, type ArtifactType } from "../../sets";
 import { ArtifactValidationError } from "../errors/artifact.errors";
 import { parseAgentFileData } from "./agent-file-data";
+import { parseCustomData } from "./custom-data";
 import { parseFoodData } from "./food-data";
 import { parseSleepData } from "./sleep-data";
 import { parseTextData } from "./text-data";
@@ -71,6 +72,7 @@ export const defaultArtifactTypeRegistry = new ArtifactTypeRegistry([
   { type: "walking_running", currentSchemaVersion: 1, parse: parseWalkingRunningData },
   { type: "treadmill", currentSchemaVersion: 1, parse: parseTreadmillData },
   { type: "free_training", currentSchemaVersion: 1, parse: parseFreeTrainingData },
+  { type: "custom", currentSchemaVersion: 1, parse: parseCustomData },
   { type: "router", currentSchemaVersion: 1, parse: parseTextData },
   { type: "skill", currentSchemaVersion: 1, parse: parseAgentFileData },
   { type: "agent", currentSchemaVersion: 1, parse: parseAgentFileData },

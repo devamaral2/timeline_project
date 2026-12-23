@@ -74,7 +74,7 @@ test("GET /api/artifacts/:artifactId de artefato global traz o artefato sem tare
   await app.close();
 });
 
-test("GET /api/artifacts/:artifactId responde 404 quando nao existe e 403 quando e de outro usuario", async () => {
+test("GET /api/artifacts/:artifactId responde 404 quando nao existe e quando e de outro usuario", async () => {
   const app = setup([note("theirs", "someone-else")]);
 
   const missing = await app.inject({ method: "GET", url: "/api/artifacts/missing", headers: session });
@@ -82,7 +82,7 @@ test("GET /api/artifacts/:artifactId responde 404 quando nao existe e 403 quando
   expect(JSON.parse(missing.body)).toEqual({ error: "Artifact not found" });
 
   const theirs = await app.inject({ method: "GET", url: "/api/artifacts/theirs", headers: session });
-  expect(theirs.statusCode).toBe(403);
+  expect(theirs.statusCode).toBe(404);
   await app.close();
 });
 
@@ -92,5 +92,19 @@ test("GET /api/artifacts/:artifactId exige a identidade do gateway", async () =>
   const response = await app.inject({ method: "GET", url: "/api/artifacts/note-1" });
 
   expect(response.statusCode).toBe(401);
+  await app.close();
+});
+
+test("a leitura repetida sem mudança recebe 304 sem corpo, e o corpo nunca vai para o cache em disco", async () => {
+  const app = setup([note()]);
+  const read = (etag?: string) => app.inject({ method: "GET", url: "/api/artifacts/note-1", headers: { ...session, ...(etag ? { "if-none-match": etag } : {}) } });
+  const first = await read();
+  const etag = first.headers.etag as string;
+  expect(first.headers["cache-control"]).toBe("private, no-store");
+
+  const again = await read(etag);
+  expect(again.statusCode).toBe(304);
+  expect(again.body).toBe("");
+  expect(again.headers["cache-control"]).toBe("private, no-store");
   await app.close();
 });

@@ -13,7 +13,8 @@
 - `packages/sanitizer` (#446): the sensitive-data check by patterns, no model (`sanitize` refuses, `maskSensitiveData` hides for logs; `maskSecrets`/`sanitizeEntry` take only known-format secrets out of the run records, the logs and the compaction request, and the update log accepts only what they produce, #540, `docs/runbook/agent-runs.md`). No dependency, no Node, no network; `apps/api` runs it in every route that creates an agent request, before anything is written (`apps/api/src/api-core/requests/sensitive-data`), and the worker runs it again before any external call, in every handler that takes a person's text to a model. A new route or handler of that kind calls it first (`apps/worker/src/agents/sensitive-data`). Enforced by `test/arquitetura`.
 - `packages/vault`: the cipher of the vault (ADR 0066): HPKE (RFC 9180) over `node:crypto`, with `@repo/vault/seal` (the only entry `apps/api` imports) and `@repo/vault/open` (`apps/worker` only; `VAULT_PRIVATE_KEY` reaches only the worker). `pnpm vault:keygen` writes a new pair. No DB, no network, no other package; enforced by `test/arquitetura`.
 - `packages/claude-code`: the Claude Code of the subscription (ADR 0037): `ClaudeCodeAgent`, the `initialize` probe and the child-process env over the Agent SDK (ESM only, loaded by `await import`); used by `apps/api` (model options, `/model/claude-code/commands`) and `apps/worker` (the `claude_code` provider turn). No `@repo/domain`, `@repo/agents`, DB or pi; enforced by `test/arquitetura`.
-- `packages/domain`: entities, business rules, migrations and SQLite persistence of `app.db` (projects, tasks of people, artifacts). It never imports `apps/api` or an agents package.
+- `packages/generative-ui`: `./view` builds the screen of an artifact in JSON blocks (`ArtifactView`, ADR 0074), called by `apps/api` on read and drawn by a translator in each app (`apps/web/src/components/artifact-view`, Compose, `ViewBlock.qml`): a new block needs all three, and new UI starts from these blocks. The root is the screens the agent draws inside a chat answer (ADR 0073, OpenUI Lang): the component vocabulary, the prompt section and `splitAnswer`. Pure, no DB, Node, React or pi (enforced by `test/arquitetura`); `apps/worker` takes the prompt, `apps/web` binds each component to its own drawing and `apps/mobile` ports the reader (fixture `generative-ui`). A new component needs all three.
+- `packages/domain`: entities, business rules, migrations and SQLite persistence of `app.db` (projects, tasks of people, artifacts and the artifact types a person creates). It never imports `apps/api` or an agents package.
 - `apps/auth`: identity gateway handling sign-in, sessions, access, and roles.
 - `apps/transcriber`: local transcription service (systemd user service on the home computer); fetches YouTube transcription requests from production and from every local checkout that has its own key (ADR 0029), runs `yt-dlp`, whisper.cpp and pyannote, and delivers the result. Not part of `pnpm dev`.
 - `apps/extension`: Chrome extension that saves the open page, as markdown, into the day's "Leitura diária" task.
@@ -127,9 +128,9 @@ roda testes e o pipeline local só testa a `main` depois dele.
 
 O CI roda o job `mobile` (lint e APK de debug como artifact `braid-mobile-debug`; **sem testes**: nenhum teste roda no
 GitHub, ver `docs/runbook/pipeline-local.md`) nos pull requests que mudam `apps/mobile`,
-`packages/contracts`, `packages/timeline`, `packages/theme`, `scripts/mobile` ou o que o
+`packages/contracts`, `packages/timeline`, `packages/theme`, `packages/generative-ui`, `scripts/mobile` ou o que o
 gerador de fixtures importa do web (`apps/web/src/lib/**`, as pastas de
-componentes `agenda`, `detail`, `hub`, `notes`, `shell`, `task-detail`, `tasks` e `ui`, e
+componentes `agenda`, `detail`, `generative-ui`, `hub`, `notes`, `shell`, `task-detail`, `tasks` e `ui`, e
 `styles/globals.css`). Acrescentar um import de outra pasta do web em
 `scripts/mobile` pede acrescentá-la ao filtro `changes` de `.github/workflows/ci.yml`.
 Os demais jobs do monorepo excluem `@repo/mobile`.

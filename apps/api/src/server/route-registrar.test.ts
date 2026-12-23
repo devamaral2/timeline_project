@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { TaskNotFoundError, TaskValidationError } from "@repo/domain";
+import { TaskNotFoundError, TaskOwnershipError, TaskValidationError } from "@repo/domain";
 import type { IdempotencyStore } from "@repo/domain";
 import { LlmUnavailableError } from "../api-core/agent/errors/agent.errors";
 import { HttpError } from "../common/http-errors";
@@ -195,7 +195,7 @@ describe("erros e compatibilidade HTTP", () => {
 
     const missing = await app.inject({ method: "GET", url: "/api/missing", headers: session });
     expect(missing.statusCode).toBe(404);
-    expect(await json(missing)).toEqual({ error: "Task not found: missing" });
+    expect(await json(missing)).toEqual({ error: "Task not found" });
 
     const invalid = await app.inject({ method: "GET", url: "/api/invalid", headers: session });
     expect(invalid.statusCode).toBe(400);
@@ -205,6 +205,25 @@ describe("erros e compatibilidade HTTP", () => {
     expect(boom.statusCode).toBe(500);
     expect(await json(boom)).toEqual({ error: "Algo deu errado no servidor. Tente de novo." });
 
+    await app.close();
+  });
+
+  test("o recurso de outra pessoa responde como o que nao existe, e o log diz qual dos dois aconteceu", async () => {
+    const avisos: string[] = [];
+    const app = createFastifyInstance({});
+    const falha = (error: Error) => () => {
+      throw error;
+    };
+    registerApiRoutes(app, [
+      route({ method: "GET", path: "/api/alheia", handler: falha(new TaskOwnershipError()) }),
+      route({ method: "GET", path: "/api/inexistente", handler: falha(new TaskNotFoundError("Task not found: a1")) }),
+    ], { idempotencyStore: new InMemoryIdempotencyStore(), logger: { warn: (message) => avisos.push(message), error() {} } });
+
+    const alheia = await app.inject({ method: "GET", url: "/api/alheia", headers: session });
+    const inexistente = await app.inject({ method: "GET", url: "/api/inexistente", headers: session });
+
+    expect([alheia.statusCode, alheia.body]).toEqual([404, inexistente.body]);
+    expect(avisos).toEqual(["404 — Only the task owner can modify it", "404 — Task not found: a1"]);
     await app.close();
   });
 

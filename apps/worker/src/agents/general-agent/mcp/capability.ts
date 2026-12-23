@@ -204,7 +204,7 @@ export async function createMcpCapability(options: McpCapabilityOptions): Promis
             ...connected.map(({ spec }) => `- ${spec.name}${spec.description ? `: ${spec.description}` : ""}`),
             "A result longer than 20 KB comes back cut in the middle: ask for less (a narrower query, fewer results, a smaller page) instead of repeating the same call.",
           ].join("\n");
-    return { name: MCP_CAPABILITY, tools, ...(instruction ? { instruction } : {}), dispose, writeTools, writesTo: WRITES_TO };
+    return { name: MCP_CAPABILITY, external: true, tools, ...(instruction ? { instruction } : {}), dispose, writeTools, writesTo: WRITES_TO };
   } catch (error) {
     await dispose();
     throw error;

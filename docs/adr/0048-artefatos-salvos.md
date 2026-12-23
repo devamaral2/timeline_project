@@ -25,7 +25,7 @@ apagar um artefato é decisão do detalhe.
 2. **Uma rota própria: `PUT /api/artifacts/{artifactId}/bookmark`, corpo `{ "bookmarked": boolean }`, resposta 204.** O estado é
    o pedido (idempotente), não um "alternar": repetir o pedido não muda nada, e duas telas abertas chegam ao mesmo lugar. Fica
    fora do `PATCH /api/artifacts/{id}` porque este pede `expectedRevision` e troca o conteúdo; a marca não pode dar 409 por outra
-   pessoa ter editado o texto. 404 para o artefato que não existe e 403 para o de outro usuário, como no resto da API.
+   pessoa ter editado o texto. 404 para o artefato que não existe e para o de outro usuário, como no resto da API (ADR 0083).
 3. **Salvos é a primeira coluna do seletor, sempre presente, e o artefato salvo aparece nela e no painel do tipo.** Os painéis
    são Salvos e depois um por tipo presente. Salvos lista do salvo mais recentemente para o mais antigo (`bookmarkedAt`
    decrescente; empate fica na ordem recebida). Sem nada salvo a coluna continua lá, com a contagem 0 e o texto "Nada salvo

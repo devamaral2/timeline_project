@@ -6,6 +6,7 @@ import { type AgentsStore, createFoodGenerationRuns } from "@repo/agents/store";
 import { AgentWorkspace } from "@repo/domain";
 import {
   SqliteArtifactRepository,
+  SqliteCustomTypeRepository,
   SqliteEntityBatchWriter,
   SqliteProjectQuery,
   SqliteRecurrenceRepository,
@@ -108,6 +109,7 @@ export function createAgentHandlers(options: AgentsContextOptions): Readonly<Rec
     taskCards,
     projects: new SqliteProjectQuery(options.appDatabase),
     recurrences,
+    customTypes: new SqliteCustomTypeRepository(options.appDatabase),
     workouts: new SqliteWorkoutCatalog(options.appDatabase),
     transcriptions: new SqliteTranscriptionRequestPlanner({ runs: createTranscriptionRunsPort(options.store, reserve), taskCards, artifacts, recurrences }),
     batchWriter: new SqliteEntityBatchWriter(options.appDatabase),

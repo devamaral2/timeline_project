@@ -210,8 +210,7 @@ import { unavailableFoodGenerationRuns } from "../api-core/requests/unavailable-
 import { AgentsStoreTranscriptionRuns, createTranscriptionRunsPort, unavailableTranscriptionRuns } from "../api-core/transcription/agents-store-transcription-runs";
 import { createAgentFiles, createDailyReading } from "./shared-services";
 import { assertDeclaredOperations } from "./declared-operations";
-import { createFastifyInstance, registerDocumentation } from "./route-registrar";
-import { registerApiRoutes } from "../testing/auth-badges";
+import { createFastifyInstance, registerApiRoutes, registerDocumentation } from "./route-registrar";
 import { createRuntimeLifecycle } from "./runtime-lifecycle";
 
 export interface ApiRuntime {
@@ -585,6 +584,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       idempotencyStore,
       logger: options.logger,
       onAdmin: (userId) => agentFilesBootstrap.adopt(userId),
+      runOrigins: agents?.runs,
     });
     // Em producao a API nao se descreve (#545): o caminho passa a ser 404, como qualquer outro que nao existe.
     if (serverEnv.NODE_ENV !== "production") await registerDocumentation(fastify, routes);

@@ -1,13 +1,12 @@
 /**
- * Fixtures do treino do relógio (ADR 0035): as saídas de `workoutViewOf`, `workoutRouteOf`, `workoutClock`,
- * `workoutKilometres` e `workoutPaceSeconds` do web, e as linhas de lista dos três tipos. A porta Kotlin
- * (`domain/artifact/WorkoutSession.kt`) é conferida contra elas, campo a campo.
+ * Fixtures do treino do relógio (ADR 0035): os três tipos, as linhas de lista deles e as saídas de `workoutClock`,
+ * `workoutKilometres` e `workoutPaceSeconds`, que a lista do Kotlin repete. A tela do treino vem pronta em `view`.
  *
  * Todos os valores são inventados (as coordenadas ficam junto de 0,0): o repositório é público.
  */
+import { withArtifactView, workoutClock, workoutKilometres, workoutPaceSeconds } from "@repo/generative-ui/view";
 import { artifactSchema } from "../../../packages/contracts/src/schemas";
 import { artifactRowFacts, artifactRowLayout } from "../../../apps/web/src/lib/artifacts/artifact-row";
-import { workoutClock, workoutKilometres, workoutPaceSeconds, workoutRouteOf, workoutViewOf } from "../../../apps/web/src/lib/artifacts/workout-session";
 
 function session(id: string, name: string, type: string, data: Record<string, unknown>) {
   return artifactSchema.parse({
@@ -66,7 +65,7 @@ const WALK = {
 const { activity: _activity, route: _route, ...TREADMILL } = WALK;
 
 /** Uma sessão de cada forma: completa, mínima, sem distância, com zeros, longa e na virada do dia. */
-const SESSIONS = [
+export const SESSIONS = [
   session("doc-walk", "Caminhada", "walking_running", WALK),
   session("doc-run-long", "Corrida longa", "walking_running", {
     activity: "running",
@@ -129,18 +128,6 @@ const SESSIONS = [
   session("doc-free-brief", "Treino curtíssimo", "free_training", { startedAt: START, durationSeconds: 29, avgHeartRateBpm: 88.5 }),
 ];
 
-const ROUTES: ([number, number][] | undefined)[] = [
-  undefined,
-  [],
-  [[0.001, 0.001]],
-  [[0.001, 0.001], [0.001, 0.001]],
-  [[0, 0], [0.01, 0]],
-  [[0, 0], [0, 0.01]],
-  [[0, 0], [0.01, 0], [0.01, 0.01]],
-  [[-0.002, -0.009], [0.004, -0.001], [0.0007, 0.0093], [-0.0031, 0.0012]],
-  ROUTE,
-];
-
 const CLOCKS = [0, 0.4, 0.5, 59, 59.5, 60, 61, 600, 3599.5, 3600, 3725, 4000, 36000, -3];
 const DISTANCES = [0, 4, 5, 995, 1000, 1005, 2500, 12345.6, 1234567];
 const PACES: [number | undefined, number][] = [[undefined, 600], [0, 600], [1000, 300.5], [2500, 2400], [12345.6, 4396.6]];
@@ -153,18 +140,16 @@ export function workoutSessionFixtures() {
         const facts = artifactRowFacts(artifact as never, now);
         return {
           artifact,
-          view: workoutViewOf(artifact.type as never, artifact.data as never),
           facts,
           layout: artifactRowLayout(facts),
         };
       }),
       now: now.toISOString(),
-      workoutRouteOf: ROUTES.map((points) => ({ args: [points ?? null], result: workoutRouteOf(points) })),
       workoutClock: CLOCKS.map((seconds) => ({ args: [seconds], result: workoutClock(seconds) })),
       workoutKilometres: DISTANCES.map((meters) => ({ args: [meters], result: workoutKilometres(meters) })),
       workoutPaceSeconds: PACES.map(([meters, seconds]) => ({ args: [meters ?? null, seconds], result: workoutPaceSeconds(meters, seconds) })),
     },
-    "documents-detail-walking-running": SESSIONS[0],
-    "documents-detail-free-training": SESSIONS.find((artifact) => artifact.id === "doc-free"),
+    "documents-detail-walking-running": withArtifactView(SESSIONS[0] as never),
+    "documents-detail-free-training": withArtifactView(SESSIONS.find((artifact) => artifact.id === "doc-free") as never),
   };
 }

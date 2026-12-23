@@ -1,6 +1,7 @@
 import { FREE_TEXT_ARTIFACT_TYPES } from "@repo/contracts/artifact-types";
 import { WEEKDAYS } from "@repo/domain";
-import { artifacts, recurrences, SqliteProjectQuery, tasks } from "@repo/domain/persistence";
+import type { CustomField } from "@repo/contracts";
+import { artifacts, recurrences, SqliteCustomTypeRepository, SqliteProjectQuery, tasks } from "@repo/domain/persistence";
 import { c, type Db, rowDecoder, sql } from "@repo/sqlite";
 import { dayKeyOf } from "@repo/timeline";
 import { isoNow } from "../time";
@@ -51,11 +52,21 @@ export interface SeriesCandidate {
   endsOn?: string;
 }
 
+/** Um tipo de artefato da pessoa: o que `save_custom_record` precisa para gravar um registro nele. */
+export interface CustomTypeCandidate {
+  id: string;
+  name: string;
+  fields: CustomField[];
+}
+
 export interface WriteContext {
+  types: CustomTypeCandidate[];
   projects: string[];
   tasks: TaskCandidate[];
   artifacts: ArtifactCandidate[];
   series: SeriesCandidate[];
+  /** Algum dos registros listados e `tool`: quem puser a lista no prompt marca a execucao (ADR 0082). */
+  fromOutside: boolean;
 }
 
 const taskRow = rowDecoder({
@@ -65,6 +76,7 @@ const taskRow = rowDecoder({
   status: tasks.columns.status,
   startedAt: tasks.columns.startedAt,
   estimatedFinishAt: tasks.columns.estimatedFinishAt,
+  origin: tasks.columns.origin,
 });
 const seriesRow = rowDecoder({
   id: recurrences.columns.id,
@@ -77,23 +89,31 @@ const seriesRow = rowDecoder({
   durationMinutes: recurrences.columns.durationMinutes,
   startsOn: recurrences.columns.startsOn,
   endsOn: recurrences.columns.endsOn,
+  origin: recurrences.columns.origin,
   name: c.text.nullable(),
 });
 const artifactRow = rowDecoder({
   id: artifacts.columns.id,
   name: artifacts.columns.name,
   type: artifacts.columns.type,
+  origin: artifacts.columns.origin,
   preview: c.text,
 });
+
+/** Uma lista de candidatos e se algum dos registros dela e `tool`. */
+interface Candidates<T> {
+  items: T[];
+  fromOutside: boolean;
+}
 
 /** Na hora local do produto, como o agente devolve (em UTC ele erra a conta de "as 21h"). */
 const local = (instant: Date | null): string | undefined => (instant === null ? undefined : isoNow(instant));
 
-async function taskCandidates(database: Db, userId: string, now: Date): Promise<TaskCandidate[]> {
+async function taskCandidates(database: Db, userId: string, now: Date): Promise<Candidates<TaskCandidate>> {
   const today = dayKeyOf(now);
   const dayStart = (offsetDays: number) =>
     new Date(`${dayKeyOf(new Date(new Date(`${today}T00:00:00${LOCAL_OFFSET}`).getTime() + offsetDays * DAY_MS))}T00:00:00${LOCAL_OFFSET}`);
-  const columns = sql.raw('id, name, kind, status, started_at AS "startedAt", estimated_finish_at AS "estimatedFinishAt"');
+  const columns = sql.raw('id, name, kind, status, started_at AS "startedAt", estimated_finish_at AS "estimatedFinishAt", origin');
   // `tasks_user_live_idx`: as tarefas vivas de pessoa do usuario.
   const live = sql`user_id = ${userId} AND deleted_at IS NULL`;
   const [scheduled, tracked] = await Promise.all([
@@ -126,7 +146,7 @@ async function taskCandidates(database: Db, userId: string, now: Date): Promise<
       ...(row.estimatedFinishAt ? { estimatedFinishAt: local(row.estimatedFinishAt) } : {}),
     });
   }
-  return [...byId.values()];
+  return { items: [...byId.values()], fromOutside: [...scheduled, ...tracked].some((row) => row.origin === "tool") };
 }
 
 /** Os dias da semana de uma mascara (bit 0 = domingo), com os nomes que a ferramenta `apply_changes` aceita. */
@@ -134,16 +154,16 @@ export function weekdaysOfMask(mask: number): string[] {
   return WEEKDAYS.filter((_, index) => (mask & (1 << index)) !== 0);
 }
 
-async function seriesCandidates(database: Db, userId: string): Promise<SeriesCandidate[]> {
+async function seriesCandidates(database: Db, userId: string): Promise<Candidates<SeriesCandidate>> {
   const rows = await database.all(
     sql`
       SELECT id, freq, interval_count AS "intervalCount", byweekday AS "byWeekday", bymonthday AS "byMonthDay",
         bymonth AS "byMonth", time_of_day AS "timeOfDay", duration_minutes AS "durationMinutes",
-        starts_on AS "startsOn", ends_on AS "endsOn", template->>'name' AS name
+        starts_on AS "startsOn", ends_on AS "endsOn", origin, template->>'name' AS name
       FROM recurrences WHERE user_id = ${userId} ORDER BY updated_at DESC LIMIT ${WRITE_CONTEXT_LIMITS.series}`,
     seriesRow,
   );
-  return rows.map((row) => ({
+  const items = rows.map((row) => ({
     id: row.id.trim(),
     name: row.name ?? "",
     frequency: row.freq,
@@ -156,29 +176,39 @@ async function seriesCandidates(database: Db, userId: string): Promise<SeriesCan
     startsOn: row.startsOn,
     ...(row.endsOn ? { endsOn: row.endsOn } : {}),
   }));
+  return { items, fromOutside: rows.some((row) => row.origin === "tool") };
 }
 
 /** So o conteudo do usuario: os arquivos do agente, os exercicios globais e as copias feitas para uma tarefa ficam de fora. */
-async function artifactCandidates(database: Db, userId: string): Promise<ArtifactCandidate[]> {
+async function artifactCandidates(database: Db, userId: string): Promise<Candidates<ArtifactCandidate>> {
   const rows = await database.all(
     sql`
-      SELECT id, name, type, substr(COALESCE(data->>'body', data->>'description', ''), 1, ${TEXT_PREVIEW_CHARS}) AS preview
+      SELECT id, name, type, origin, substr(COALESCE(data->>'body', data->>'description', ''), 1, ${TEXT_PREVIEW_CHARS}) AS preview
       FROM artifacts
       WHERE user_id = ${userId} AND deleted_at IS NULL AND NOT derived AND type IN (${sql.list([...FREE_TEXT_ARTIFACT_TYPES, "food", "sleep", "training"])})
       ORDER BY updated_at DESC, id DESC LIMIT ${WRITE_CONTEXT_LIMITS.artifacts}`,
     artifactRow,
   );
-  return rows.map((row) => ({ id: row.id.trim(), name: row.name, artifactType: row.type, ...(row.preview ? { text: row.preview } : {}) }));
+  const items = rows.map((row) => ({ id: row.id.trim(), name: row.name, artifactType: row.type, ...(row.preview ? { text: row.preview } : {}) }));
+  return { items, fromOutside: rows.some((row) => row.origin === "tool") };
 }
 
 /** O contexto do pedido de escrita: os projetos da pessoa e o que ja existe (tarefas de ontem a amanha, acompanhadas, artefatos, series). */
 export async function loadWriteContext(input: { database: Db; userId: string; now: Date }): Promise<WriteContext> {
   const { database, userId, now } = input;
-  const [projects, taskList, artifactList, seriesList] = await Promise.all([
+  const [projects, taskList, artifactList, seriesList, types] = await Promise.all([
     new SqliteProjectQuery(database).list(userId),
     taskCandidates(database, userId, now),
     artifactCandidates(database, userId),
     seriesCandidates(database, userId),
+    new SqliteCustomTypeRepository(database).listByUserId(userId),
   ]);
-  return { projects: projects.map((project) => project.name), tasks: taskList, artifacts: artifactList, series: seriesList };
+  return {
+    types: types.map(({ id, name, fields }) => ({ id, name, fields })),
+    projects: projects.map((project) => project.name),
+    tasks: taskList.items,
+    artifacts: artifactList.items,
+    series: seriesList.items,
+    fromOutside: taskList.fromOutside || artifactList.fromOutside || seriesList.fromOutside,
+  };
 }

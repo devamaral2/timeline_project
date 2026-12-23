@@ -1,12 +1,14 @@
 import { RunFailedError } from "@repo/agents";
 import { artifactModelOf } from "@repo/domain";
+import { screenedCustomArtifacts } from "../../custom-artifact-capability/custom-artifact-capability";
 import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
 import type { Destination, TurnContext } from "../destination";
 import { fastWrite } from "../fast-db/fast-write";
+import { mayBeOwnRecord, speaksOfOwnType } from "../fast-db/own-types";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
-import { APPLY_CHANGES_TOOL, appliedCalls, createWriteCapability, WRITE_CAPABILITY } from "../write/write-capability";
+import { APPLY_CHANGES_TOOL, appliedCalls, createWriteCapability, SAVING_TOOLS, WRITE_CAPABILITY } from "../write/write-capability";
 import { loadWriteContext, type WriteContext } from "../write/write-context";
 import { writeInstructions, writePrompt } from "../write/write-prompt";
 
@@ -15,6 +17,9 @@ const WRITE_STEP = { id: "entity", agent: "entity", label: "Criando e atualizand
 
 /** Chamadas ao modelo no maximo: uma busca ou duas, a escrita, uma correcao e a resposta. */
 const MAX_TURNS = 8;
+
+/** A resposta quando o pedido pode ser um registro e os tipos da pessoa ficaram retidos sem conferencia. */
+const TYPES_UNREAD = "Não consegui ler os seus tipos agora, então não gravei nada. Tente de novo em instantes.";
 
 async function run(ctx: TurnContext) {
   const { choice } = ctx.model;
@@ -27,19 +32,26 @@ async function run(ctx: TurnContext) {
   // Os nomes, projetos e o comeco dos textos que ja existem vao no prompt e sao conteudo guardado no app (uma pagina salva pela
   // extensao pode trazer ordens no titulo): passam pela conferencia. Sem resposta, o agente escreve sem a lista e acha o resto
   // pelas ferramentas, que tambem passam por ela.
-  const isEmpty = loaded.projects.length + loaded.tasks.length + loaded.artifacts.length + loaded.series.length === 0;
+  const isEmpty = [loaded.types, loaded.projects, loaded.tasks, loaded.artifacts, loaded.series].every((list) => list.length === 0);
   const withheld = isEmpty ? undefined : await ctx.screenContent(JSON.stringify(loaded), { source: "app", tool: "write-context" });
-  const context: WriteContext = withheld === undefined ? loaded : { projects: [], tasks: [], artifacts: [], series: [] };
+  const context: WriteContext = withheld === undefined ? loaded : { types: [], projects: [], tasks: [], artifacts: [], series: [], fromOutside: false };
+  // A lista vai no prompt: um registro `tool` nela marca a execucao antes de o modelo a ler (ADR 0082).
+  if (context.fromOutside) await ctx.store.runs.markOutsideRead(ctx.run.id);
+  // Sem os tipos, um registro viraria nota ou tarefa: o pedido que pode ser um para aqui. Com a transcricao ja comecada (uma
+  // retomada) o laco segue, porque a gravacao pode ter acontecido na tentativa anterior.
+  const started = (await ctx.store.log.transcript(ctx.run.id)).length > 0;
+  const request = promptOf(ctx.turn.text);
+  if (withheld !== undefined && !started && mayBeOwnRecord(request, loaded.types) && speaksOfOwnType(request, loaded.types)) return { text: TYPES_UNREAD };
   const history = await ctx.history();
   // Marca os artefatos com o modelo que de fato escreve (nao com a escolha crua da conversa, que pode ser `claude_code`).
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;
   const already = appliedCalls(await ctx.store.log.transcript(ctx.run.id));
-  // O que as ferramentas de leitura devolvem (a lista do que existe) e conteudo guardado no app: passa pela conferencia. O resultado
-  // de `apply_changes` fica de fora: e o eco do que o proprio agente acabou de gravar, e um resultado retido contaria como "nada
-  // gravado" (`appliedCalls` le a transcricao) numa gravacao que de fato aconteceu.
-  const writing = createWriteCapability(ctx.domain.capability({ model: writer }), already);
-  const reading = ctx.guardInternet({ ...writing, tools: (writing.tools ?? []).filter((tool) => tool.name !== APPLY_CHANGES_TOOL) }, "app");
-  const capability = { ...writing, tools: [...(writing.tools ?? []).filter((tool) => tool.name === APPLY_CHANGES_TOOL), ...(reading.tools ?? [])] };
+  // O que as ferramentas de leitura devolvem (a lista do que existe, os tipos da pessoa) e conteudo guardado no app: passa pela
+  // conferencia. O recibo de quem grava fica de fora: e o eco do que o proprio agente acabou de gravar, e um resultado retido
+  // contaria como "nada gravado" (`appliedCalls` le a transcricao) numa gravacao que de fato aconteceu.
+  const domain = ctx.guardInternet(ctx.domain.capability({ model: writer }), "app", (tool) => tool.name !== APPLY_CHANGES_TOOL);
+  const custom = ctx.domain.customArtifacts({ model: writer });
+  const capability = createWriteCapability(domain, already, custom ? screenedCustomArtifacts(custom, ctx) : undefined);
   const extras = chatCapabilities(ctx, { scheduling: false });
 
   return ctx.updates.withStep(WRITE_STEP, async (step) => {
@@ -60,9 +72,9 @@ async function run(ctx: TurnContext) {
       });
       await usageRecorder?.flush();
       // A transcricao, nao uma variavel: numa retomada a escrita ja pode ter rodado na tentativa anterior.
-      if (appliedCalls(await ctx.store.log.transcript(ctx.run.id)).length === 0) {
+      if (appliedCalls(await ctx.store.log.transcript(ctx.run.id), SAVING_TOOLS).length === 0) {
         await step.finish("failed", { errorCode: "empty" });
-        throw new RunFailedError(`empty: the model saved nothing (no ${APPLY_CHANGES_TOOL} call succeeded)`, false);
+        throw new RunFailedError(`empty: the model saved nothing (no ${SAVING_TOOLS.join(" or ")} call succeeded)`, false);
       }
       return { text: answer.text };
     } catch (error) {
@@ -85,7 +97,7 @@ export const writeDestination: Destination = {
   name: "write",
   async run(ctx) {
     // Ja gravado pelo agente de escrita numa tentativa anterior: segue com ele, para nao gravar duas vezes.
-    if (appliedCalls(await ctx.store.log.transcript(ctx.run.id)).length === 0) {
+    if (appliedCalls(await ctx.store.log.transcript(ctx.run.id), SAVING_TOOLS).length === 0) {
       const fast = await fastWrite(ctx, WRITE_STEP);
       if (fast) return fast;
     }

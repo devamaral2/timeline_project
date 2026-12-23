@@ -77,6 +77,7 @@ describe("o projeto do artefato", () => {
     const viaBatch = note();
     await writer.commit({
       userId: USER,
+      origin: "person" as const,
       tasks: [{ op: "create", entity: taskWith(viaBatch, casa) }],
       artifacts: [{ op: "create", entity: viaBatch }],
     });
@@ -99,6 +100,7 @@ describe("o projeto do artefato", () => {
 
     await writer.commit({
       userId: USER,
+      origin: "person" as const,
       tasks: [linked(await stored(newer.id)), linked(await stored(older.id))],
       artifacts: [{ op: "create", entity: shared }],
     });
@@ -162,6 +164,7 @@ describe("o projeto do artefato", () => {
         artifact,
         batch: {
           userId: USER,
+          origin: "person" as const,
           projects: [created],
           tasks: [{ op: "create" as const, entity: task }],
           artifacts: [{ op: "create" as const, entity: artifact }],

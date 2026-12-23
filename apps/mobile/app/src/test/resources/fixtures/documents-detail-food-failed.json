@@ -24,5 +24,21 @@
     "generation": {
       "status": "failed"
     }
+  },
+  "view": {
+    "version": 1,
+    "spacing": "regular",
+    "blocks": [
+      {
+        "type": "text",
+        "style": "body",
+        "text": "Arroz, feijão e frango grelhado"
+      },
+      {
+        "type": "status",
+        "tone": "error",
+        "text": "Não foi possível gerar as informações da refeição. Seu registro foi preservado."
+      }
+    ]
   }
 }

@@ -39,6 +39,7 @@ jobs:
               - 'packages/contracts/**'
               - 'packages/timeline/**'
               - 'packages/theme/**'
+              - 'packages/generative-ui/**'
               - 'scripts/mobile/**'
               - 'scripts/theme/**'
               # O gerador de fixtures (scripts/mobile) importa funções do web como elas são; o fecho dos imports dele
@@ -48,6 +49,7 @@ jobs:
               - 'apps/web/src/lib/**'
               - 'apps/web/src/components/agenda/**'
               - 'apps/web/src/components/detail/**'
+              - 'apps/web/src/components/generative-ui/**'
               - 'apps/web/src/components/hub/**'
               - 'apps/web/src/components/notes/**'
               - 'apps/web/src/components/shell/**'

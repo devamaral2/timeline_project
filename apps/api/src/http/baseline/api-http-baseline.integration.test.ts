@@ -360,7 +360,7 @@ describe("validação e erros de domínio", () => {
     expect(badRevision.json).toEqual({ error: "Invalid expectedRevision" });
   });
 
-  test("404 é o recurso que não existe e 403 é o recurso de outro usuário", async () => {
+  test("o recurso de outro usuário responde como o que não existe: o mesmo 404", async () => {
     const owner = newUser();
     const other = newUser();
     const created = await call("POST", "/api/tasks", { headers: sessionHeaders(owner), body: { name: "minha" } });
@@ -371,8 +371,8 @@ describe("validação e erros de domínio", () => {
     expect(missing.json).toEqual({ error: "Task not found" });
 
     const foreign = await call("GET", `/api/tasks/${taskId}`, { headers: sessionHeaders(other) });
-    expect(foreign.status).toBe(403);
-    expect(foreign.json).toEqual({ error: "Only the task owner can modify it" });
+    expect(foreign.status).toBe(404);
+    expect(foreign.json).toEqual({ error: "Task not found" });
 
     const artifact = await call("POST", "/api/artifacts", {
       headers: sessionHeaders(owner),
@@ -380,8 +380,8 @@ describe("validação e erros de domínio", () => {
     });
     const artifactId = (artifact.json as { artifactId: string }).artifactId;
     const foreignArtifact = await call("GET", `/api/artifacts/${artifactId}`, { headers: sessionHeaders(other) });
-    expect(foreignArtifact.status).toBe(403);
-    expect(foreignArtifact.json).toEqual({ error: "Only the artifact owner can modify it" });
+    expect(foreignArtifact.status).toBe(404);
+    expect(foreignArtifact.json).toEqual({ error: "Artifact not found" });
   });
 
   test("409 é a revisão vencida e o nome de projeto repetido", async () => {

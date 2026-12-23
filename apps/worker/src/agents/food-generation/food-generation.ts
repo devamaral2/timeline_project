@@ -8,6 +8,7 @@ import {
   RunFailedError,
   WorkerShutdownError,
 } from "@repo/agents";
+import { runOriginPort } from "@repo/agents/store";
 import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import {
   artifactModelOf,
@@ -98,10 +99,6 @@ async function coverFreeFood(reserve: ReserveUsage | undefined, { store, run }: 
 export function createFoodGenerationHandler(options: FoodGenerationHandlerOptions): JobHandler {
   const foods = new SqliteArtifactRepository(options.appDatabase);
 
-  async function finish(payload: FoodGenerationPayload, data: FoodData | null, model?: ReturnType<typeof artifactModelOf>) {
-    return foods.finishFoodGeneration(payload, data, model);
-  }
-
   return async (context) => {
     const { store, run, fence, signal } = context;
     const parsed = parseAgentRunPayload(FOOD_GENERATION_KIND, run.payload);
@@ -111,6 +108,10 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
     const request = parsed.data as { artifactId: string; expectedRevision: number; name: string; description: string };
     const payload: FoodGenerationPayload = { ...request, userId: run.userId };
     const done = (outcome: FinalOutcome): FoodGenerationResult => ({ outcome, artifactId: payload.artifactId });
+    // Os nutrientes que o modelo calcula herdam a classe da execucao (ADR 0082).
+    const origins = runOriginPort(store.runs, run.id, run.userId);
+    const finish = async (data: FoodData | null, model?: ReturnType<typeof artifactModelOf>) =>
+      foods.finishFoodGeneration(payload, data, model, await origins.current());
     // O alimento tocado fica ligado a execucao; repetir a chamada (a retomada) nao acrescenta outra atualizacao.
     const recordTouched = () =>
       storeRunUpdates({ store, runId: run.id, fence }).recordTouched({
@@ -136,7 +137,7 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
     }
     if (artifact.revision !== payload.expectedRevision || data?.generation?.status !== "pending" || data.description !== payload.description || artifact.name !== payload.name) {
       // Ninguem espera nada deste alimento: o resultado diz que foi pulado, e nao se gasta uma chamada ao modelo.
-      await finish(payload, null);
+      await finish(null);
       return done("skipped");
     }
 
@@ -144,6 +145,8 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
       // A descricao e o que a pessoa escreveu (ou o que o agente tirou do que ela disse): confere antes de qualquer chamada, a que
       // renova credencial inclusive. A falha definitiva fecha o alimento como `failed`, que ela edita; pendente ele a travaria.
       refuseSensitiveData(payload.description, payload.name);
+      // A descricao de um alimento `tool` vai ao modelo: a execucao passa a `tool` antes.
+      if (artifact.origin === "tool") await origins.markOutsideRead();
       await coverFreeFood(options.reserve, context, artifact.createdByRunId);
       const estimate = await withPersonModel(options, context, async ({ model, signal: modelSignal }) => {
         const complete = structuredCompletionFor({
@@ -178,13 +181,13 @@ export function createFoodGenerationHandler(options: FoodGenerationHandlerOption
       );
       if (signal.aborted) throw signal.reason instanceof Error ? signal.reason : new RunCancelledError();
 
-      const applied = await finish(payload, generated, artifactModelOf(estimate.modelProvider, estimate.modelName));
+      const applied = await finish(generated, artifactModelOf(estimate.modelProvider, estimate.modelName));
       if (!applied) return done("skipped");
       await recordTouched();
       return done("completed");
     } catch (error) {
       // So na falha definitiva; o erro original sobe sempre, e a gravacao que falhar aqui nao o esconde.
-      if (isFinal(error, context)) await finish(payload, failedFoodData(payload.description)).catch(() => undefined);
+      if (isFinal(error, context)) await finish(failedFoodData(payload.description)).catch(() => undefined);
       throw error;
     }
   };

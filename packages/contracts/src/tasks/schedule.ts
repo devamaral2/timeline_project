@@ -3,6 +3,7 @@
  * preencher e `@repo/timeline`, para o servidor e os clientes chegarem aos mesmos instantes.
  */
 
+import type { DataOrigin } from "../data-origin";
 import type { ProjectDto } from "./task.dto";
 import type { ArtifactType } from "../artifacts/artifact.dto";
 
@@ -115,6 +116,8 @@ export interface ScheduledTaskDto {
   schedule: Schedule;
   /** O proximo instante devido (ISO 8601); ausente quando nao ha mais vez nenhuma. */
   nextRunAt?: string;
+  /** De onde veio a instrucao (ADR 0082). */
+  origin?: DataOrigin;
   /** As 50 execucoes mais recentes, da mais nova para a mais antiga. */
   runs: ScheduledRunDto[];
 }

@@ -1,4 +1,5 @@
 import type { SanitizedEntry } from "@repo/sanitizer";
+import type { ScheduleOrigin } from "./origin";
 import type { ConversationKind, JobStatus, RunStatus, ThreadKind, ThreadSituation } from "./tables";
 
 export type { ConversationKind, JobStatus, RunStatus, ThreadKind, ThreadSituation };
@@ -130,6 +131,8 @@ export interface AgentSchedule {
   lastRunId: string | null;
   lastRunAt: Date | null;
   meta: Record<string, unknown>;
+  /** De onde veio o nome e a instrucao (ADR 0082); a execucao de uma `tool` nasce `tool`. */
+  origin: ScheduleOrigin;
   createdAt: Date;
   updatedAt: Date;
 }

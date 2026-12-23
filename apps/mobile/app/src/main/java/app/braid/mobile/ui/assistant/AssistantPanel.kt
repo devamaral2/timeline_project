@@ -60,7 +60,10 @@ import app.braid.mobile.domain.request.EntityKind
 import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
+import app.braid.mobile.domain.request.chatTextCutNotice
+import app.braid.mobile.domain.request.keepChatText
 import app.braid.mobile.domain.request.restoreRefused
+import app.braid.mobile.domain.request.shownChatText
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.ui.chat.BotState
@@ -136,13 +139,13 @@ fun AssistantPanel(
     LaunchedEffect(chat) {
         // A voz escreve no campo (a transcrição, ou o campo limpo quando o que foi dito é enviado).
         chat.promptEdits.collect {
-            text = it
-            chat.syncDraft(it)
+            text = keepChatText(it)
+            chat.syncDraft(text)
         }
     }
     LaunchedEffect(state.refusedText) {
         val refused = state.refusedText ?: return@LaunchedEffect
-        text = restoreRefused(text, refused)
+        text = keepChatText(restoreRefused(text, refused))
         chat.syncDraft(text)
         chat.consumeRefusedText()
     }
@@ -164,10 +167,10 @@ fun AssistantPanel(
         actions =
             AssistantPanelActions(
                 onText = {
-                    text = it
-                    chat.typed(it)
+                    text = keepChatText(it)
+                    chat.typed(text)
                 },
-                onSubmit = { if (chat.submit(text)) text = "" },
+                onSubmit = { if (chat.submit(shownChatText(text))) text = "" },
                 onCancel = chat::cancel,
                 onVoice = {
                     micDenied = false
@@ -241,10 +244,11 @@ internal fun AssistantPanelContent(
                     onOpenTask = actions.onOpenTask,
                 )
             }
+            chatTextCutNotice(text)?.let { Hint(it) }
             HermesComposer(
                 draft =
                     HermesDraft(
-                        text = text,
+                        text = shownChatText(text),
                         onChange = actions.onText,
                         placeholder = if (answer != null) "Peça outra coisa" else "Diga ou escreva o que precisa",
                         label = "Mensagem para a IA",
