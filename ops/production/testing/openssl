@@ -1,0 +1,4 @@
+#!/bin/bash
+# Anota cada chamada do openssl em $STUB_ROOT/openssl.log e a passa ao de verdade: prova se alguem decifrou (`enc -d`).
+echo "$*" >> "$STUB_ROOT/openssl.log"
+exec "$REAL_OPENSSL" "$@"

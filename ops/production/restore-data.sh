@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Poe os bancos e a pasta das skills e dos agentes (agent-files.tar) de um pacote ja aberto nos volumes de um cluster novo, antes de o app subir (docs/runbook/restaurar-backup.md).
+# Poe os bancos, a pasta das skills e dos agentes (agent-files.tar) e o ai-memory (ai-memory.tar.gz e ai-memory-raw.tar) de um pacote ja
+# aberto nos volumes de um cluster novo, antes de o app subir (docs/runbook/restaurar-backup.md).
 # Se um pod do app subisse antes, as migrations criariam bancos vazios. Aplica a rede do app, cria so os volumes do manifesto, entra em cada um
 # por um pod auxiliar e grava o arquivo pela entrada padrao. Recusa um cluster em que o app ja existe e nunca substitui um
 # banco: um volume que ja tem outro arquivo para o script, e a pasta so e gravada onde nao ha nenhuma. Pode ser repetido.
@@ -27,12 +28,16 @@ EXISTING=$(kubectl -n braid get deployment api worker auth --ignore-not-found -o
 # A rede do app (ADR 0086) antes de qualquer pod: o auxiliar nasce sem rede, e o app ja sobe restrito.
 # Do clone, como o manifesto: este roteiro costuma rodar de uma copia em /opt/braid/bin.
 source "$(dirname "$TEMPLATE")/network-policies.sh"
+source "$(dirname "$TEMPLATE")/backup-lib.sh"
 NETWORK=$(render_network_policies)
 kubectl apply -f - <<<"$NETWORK"
 
-# Do manifesto, so os volumes: nenhum Deployment.
-awk 'function emit() { if (doc ~ /\nkind: PersistentVolumeClaim\n/) printf "---%s", doc; doc = "\n" }
-  BEGIN { doc = "\n" } /^---$/ { emit(); next } { doc = doc $0 "\n" } END { emit() }' "$TEMPLATE" | kubectl apply -f -
+# Do manifesto, so os volumes (e o namespace dono deles): nenhum Deployment. Uso: only_volumes <arquivo> <expressao dos kind>
+only_volumes() {
+  awk -v kinds="$2" 'function emit() { if (doc ~ ("\nkind: (" kinds ")\n")) printf "---%s", doc; doc = "\n" }
+    BEGIN { doc = "\n" } /^---$/ { emit(); next } { doc = doc $0 "\n" } END { emit() }' "$1"
+}
+only_volumes "$TEMPLATE" PersistentVolumeClaim | kubectl apply -f -
 
 HELPER=""
 HELPER_NS=braid
@@ -45,43 +50,15 @@ trap remove_helper EXIT
 
 in_volume() { kubectl -n "$HELPER_NS" exec "pod/$HELPER" -c restore -- sh -c "$1"; }
 
-# Um pod auxiliar monta o volume `<app>-data`, sem rede (nenhuma NetworkPolicy o libera) e sem privilegio, com a imagem da API
-# da release restaurada.
+# Um pod auxiliar monta o volume (ADR 0085), sem rede (nenhuma NetworkPolicy o libera) e sem privilegio. Uso:
+# start_helper <app> [<namespace> [<volume> [<imagem> [<Never|IfNotPresent>]]]]; por padrao, o volume do app em `braid`, com a
+# imagem da API da release restaurada.
 start_helper() {
-  local app=$1 namespace=${2:-braid} claim=${3:-$1-data}
+  local app=$1 namespace=${2:-braid} claim=${3:-$1-data} image=${4:-$IMAGE} pull=${5:-Never}
   HELPER="restore-$app"
   HELPER_NS=$namespace
   kubectl -n "$namespace" delete pod "$HELPER" --ignore-not-found >&2
-  kubectl -n "$namespace" apply -f - <<YAML
-apiVersion: v1
-kind: Pod
-metadata:
-  name: $HELPER
-  namespace: $namespace
-  labels: {app: braid-restore}
-spec:
-  restartPolicy: Never
-  activeDeadlineSeconds: 1800
-  automountServiceAccountToken: false
-  securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
-  volumes:
-    - name: data
-      persistentVolumeClaim: {claimName: $claim}
-    - name: tmp
-      emptyDir: {sizeLimit: 1Gi}
-  containers:
-    - name: restore
-      image: "$IMAGE"
-      imagePullPolicy: Never
-      command: ["sleep", "1800"]
-      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
-      volumeMounts:
-        - {name: data, mountPath: /data}
-        - {name: tmp, mountPath: /tmp}
-      resources:
-        requests: {cpu: 50m, memory: 128Mi, ephemeral-storage: 16Mi}
-        limits: {cpu: 500m, memory: 512Mi, ephemeral-storage: 2Gi}
-YAML
+  helper_pod_yaml "$HELPER" "$namespace" braid-restore restore "$image" "$pull" "$claim" | kubectl -n "$namespace" apply -f -
   kubectl -n "$namespace" wait --for=condition=Ready "pod/$HELPER" --timeout=300s >&2
 }
 
@@ -147,43 +124,45 @@ restore_agent_files() {
   remove_helper
 }
 
-# O volume do ai-memory (ADR 0085): o tar e do /data do pod (a memoria e a configuracao). Cria o namespace e o PVC do manifesto
-# quando ainda nao existem, e grava so num volume vazio; repetir com o mesmo pacote nao muda nada.
+# O volume do ai-memory (ADR 0085): quem o grava e o `ai-memory restore` do proprio programa, na imagem fixada em ai-memory.yaml. Ele
+# nao copia o que o git do wiki poderia executar (`config`, `hooks`) e guarda o `config.toml` do pacote ao lado, sem adota-lo:
+# um tar solto poria no volume o que o pacote trouxer. So num volume vazio; repetir com o mesmo pacote nao muda nada. O
+# `raw/` (os registros das sessoes) vem do segundo arquivo, depois, e o resumo dos dois fica gravado no volume.
 restore_ai_memory() {
-  local archive="$BANKS/ai-memory.tar" want have
-  if [[ ! -f "$archive" ]]; then
-    echo "AVISO: o pacote esta sem ai-memory.tar; a memoria de longo prazo dos agentes nao sera restaurada." >&2
+  local snapshot="$BANKS/ai-memory.tar.gz" raw="$BANKS/ai-memory-raw.tar" manifest image want have listing details
+  manifest="$(dirname "$TEMPLATE")/ai-memory.yaml"
+  if [[ ! -f "$snapshot" ]]; then
+    echo "AVISO: o pacote esta sem ai-memory.tar.gz; a memoria de longo prazo dos agentes nao sera restaurada." >&2
     return 0
   fi
-  tar -tf "$archive" >/dev/null || fail "O ai-memory.tar do pacote nao abre."
-  ! grep -qE '(^|/)\.\.(/|$)' <<<"$(tar -tf "$archive")" || fail "O ai-memory.tar tem entradas com ..: nada foi gravado."
-  kubectl apply -f - >&2 <<'EOF'
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: ai-memory
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: ai-memory-data
-  namespace: ai-memory
-spec:
-  accessModes: [ReadWriteOnce]
-  storageClassName: local-path
-  resources:
-    requests: {storage: 10Gi}
-EOF
-  start_helper aimemory ai-memory ai-memory-data
-  want=$(sha256sum < "$archive" | cut -d' ' -f1)
+  check_memory_snapshot "$snapshot" || fail "O ai-memory.tar.gz do pacote nao serve: nada foi gravado."
+  if [[ -f "$raw" ]]; then
+    listing=$(tar -tf "$raw") || fail "O ai-memory-raw.tar do pacote nao abre: nada foi gravado."
+    if grep -qvE '^raw(/|$)' <<<"$listing" || grep -qE '(^|/)\.\.(/|$)' <<<"$listing"; then
+      fail "O ai-memory-raw.tar tem entradas fora de raw/ (ou com ..): nada foi gravado."
+    fi
+    details=$(tar -tvf "$raw")
+    ! grep -qE '^[lh]' <<<"$details" || fail "O ai-memory-raw.tar tem atalhos (link): nada foi gravado."
+  fi
+  image=$(sed -n 's/^ *image: *\(.*ai-memory:[^ ]*@sha256:[0-9a-f]\{64\}\) *$/\1/p' "$manifest" | head -1)
+  [[ -n "$image" ]] || fail "Nao achei em $manifest a imagem do ai-memory presa por digest."
+  want=$(cat "$snapshot" "$raw" 2>/dev/null | sha256sum | cut -d' ' -f1)
+  only_volumes "$manifest" 'Namespace|PersistentVolumeClaim' | kubectl apply -f - >&2
+  isolate_memory_helpers || fail "Nao consegui isolar os pods auxiliares do namespace ai-memory: nada foi gravado."
+  start_helper aimemory ai-memory ai-memory-data "$image" IfNotPresent
   have=$(in_volume 'if [ -f /data/.braid-restore-sha256 ]; then cat /data/.braid-restore-sha256; elif [ -n "$(ls -A /data/ 2>/dev/null)" ]; then echo dados; else echo vazia; fi')
   if [[ "$have" == "$want" ]]; then
     echo "O volume ai-memory-data ja esta com este pacote do ai-memory."
   else
     [[ "$have" == vazia ]] || fail "O volume ai-memory-data ja tem dados diferentes: nada foi substituido."
-    if ! kubectl -n ai-memory exec -i "pod/$HELPER" -c restore -- sh -c "umask 077; tar -xf - -C /data/" < "$archive"; then
-      in_volume 'rm -rf /data/* /data/.[!.]* 2>/dev/null || true'
-      fail "O ai-memory.tar chegou cortado ao volume; nada foi gravado. Rode de novo."
+    kubectl -n ai-memory exec -i "pod/$HELPER" -c restore -- sh -c "umask 077; cat > /tmp/ai-memory.tar.gz" < "$snapshot"
+    have=$(in_volume "sha256sum < /tmp/ai-memory.tar.gz")
+    [[ "${have%% *}" == "$(sha256sum < "$snapshot" | cut -d' ' -f1)" ]] || fail "O ai-memory.tar.gz chegou diferente ao volume; nada foi gravado. Rode de novo."
+    in_volume "ai-memory restore --from /tmp/ai-memory.tar.gz --data-dir /data" >&2 \
+      || fail "O ai-memory restore falhou: confira o volume ai-memory-data antes de repetir."
+    if [[ -f "$raw" ]]; then
+      kubectl -n ai-memory exec -i "pod/$HELPER" -c restore -- sh -c "umask 077; tar -xf - -C /data" < "$raw" \
+        || fail "O ai-memory-raw.tar chegou cortado ao volume; o volume ficou com o retrato e sem o raw/. Apague o volume e rode de novo."
     fi
     in_volume "umask 077; printf '%s\n' '$want' > /data/.braid-restore-sha256"
     echo "O volume ai-memory-data foi restaurado."

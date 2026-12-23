@@ -151,38 +151,8 @@ start_helper() {
   HELPER_NS=$namespace
   HELPER_POD="backup-$app"
   kubectl -n "$namespace" delete pod "$HELPER_POD" --ignore-not-found >&2 || return 1
-  kubectl apply -f - >&2 <<YAML || return 1
-apiVersion: v1
-kind: Pod
-metadata:
-  name: $HELPER_POD
-  namespace: $namespace
-  labels: {app: braid-backup}
-spec:
-  restartPolicy: Never
-  activeDeadlineSeconds: 1800
-  automountServiceAccountToken: false
-  securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
-  volumes:
-    - name: data
-      persistentVolumeClaim: {claimName: $app-data}
-    - name: tmp
-      emptyDir: {sizeLimit: 1Gi}
-  containers:
-    - name: backup
-      image: "$image"
-      imagePullPolicy: Never
-      command: ["sleep", "1800"]
-      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
-      env:
-        - {name: $variable, value: "$value"}
-      volumeMounts:
-        - {name: data, mountPath: /data}
-        - {name: tmp, mountPath: /tmp}
-      resources:
-        requests: {cpu: 50m, memory: 128Mi, ephemeral-storage: 16Mi}
-        limits: {cpu: 500m, memory: 512Mi, ephemeral-storage: 2Gi}
-YAML
+  helper_pod_yaml "$HELPER_POD" "$namespace" braid-backup backup "$image" Never "$app-data" "$variable" "$value" \
+    | kubectl apply -f - >&2 || return 1
   kubectl -n "$namespace" wait --for=condition=Ready "pod/$HELPER_POD" --timeout=300s >&2 || return 1
 }
 
@@ -389,7 +359,7 @@ verify_own_package() {
   local -a found=()
   banks="$work/backups/$STAMP"
   mkdir "$work" || return 1
-  open_package "$DEST" "$work" nao "$DEST/.assinatura" || return 1
+  open_package "$DEST" "$work" "$DEST/.assinatura" || return 1
   for name in "${ARCHIVED[@]}"; do
     [[ -f "$banks/$name" ]] || { echo "No pacote falta $name" >&2; return 1; }
     case "$name" in

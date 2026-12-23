@@ -1,25 +1,23 @@
 #!/usr/bin/env bash
 # Ensaio de restauracao (docs/runbook/restaurar-backup.md): abre o pacote de um backup numa pasta temporaria, confere o
 # que ha dentro, a integridade de cada banco e a listagem da pasta das skills e dos agentes, e apaga tudo na saida. Nao toca no cluster nem nos bancos em uso.
-# Uso: restore-check.sh [--copia-sem-assinatura] <pasta com bundle.tar.gz.enc, .sha256 e .hmac>
+# Uso: restore-check.sh <pasta com bundle.tar.gz.enc, .sha256 e .hmac>
 set -euo pipefail
 umask 077
 
 fail() { echo "$1" >&2; exit 1; }
 source "$(dirname "${BASH_SOURCE[0]}")/backup-lib.sh"
 
-UNSIGNED=nao
-if [[ "${1:-}" == --copia-sem-assinatura ]]; then UNSIGNED=sim; shift; fi
 DIR=${1:-}
 [[ -n "$DIR" && -f "$DIR/bundle.tar.gz.enc" ]] \
-  || { echo "uso: restore-check.sh [--copia-sem-assinatura] <pasta com bundle.tar.gz.enc, .sha256 e .hmac>" >&2; exit 2; }
+  || { echo "uso: restore-check.sh <pasta com bundle.tar.gz.enc, .sha256 e .hmac>" >&2; exit 2; }
 require_passphrase || exit 1
 # A imagem da API da release no ar, que tem o `node:sqlite`. `RESTORE_CHECK_IMAGE` troca.
 IMAGE=${RESTORE_CHECK_IMAGE:-braid-api:$(grep -oE '[0-9a-f]{40}' /opt/braid/release.env | head -1)}
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-open_package "$DIR" "$WORK" "$UNSIGNED" || exit 1
+open_package "$DIR" "$WORK" || exit 1
 
 shopt -s nullglob
 BANKS=("$WORK"/backups/*)
