@@ -192,8 +192,10 @@ describe("a pergunta do Roteador", () => {
     const request = await read(sessionId);
 
     expect(requestSchema.parse(request)).toEqual(request);
-    expect(request).toMatchObject({ message: QUESTION, options: OPTIONS });
-    expect(request.turns?.at(-1)).toMatchObject({ message: QUESTION, options: OPTIONS });
+    expect(request).toMatchObject({ status: "waiting", message: QUESTION, options: OPTIONS });
+    expect(request.turns?.at(-1)).toMatchObject({ status: "waiting", message: QUESTION, options: OPTIONS });
+    const followed = await kit.runtime.readUpdates("owner-1", runId, 0, 100);
+    expect(followed).toMatchObject({ updates: expect.arrayContaining([expect.objectContaining({ type: "routing.decision", data: expect.objectContaining({ question: { text: QUESTION, options: OPTIONS } }) })]) });
     const run = await kit.runtime.getRun("owner-1", runId);
     expect(run && toAgentRunDto(run)).toMatchObject({ status: "awaiting_user", meta: { askUser: { question: QUESTION, options: OPTIONS } } });
     await app.close();

@@ -102,10 +102,13 @@ function previousExchange(earlier: EarlierTurn | undefined, agents: readonly Rou
   return { request: cleanForModel(promptOf(earlier.text)), responder };
 }
 
-/** A pergunta do Roteador que este turno responde, quando o anterior acabou nela. */
+/**
+ * A pergunta do Roteador que este turno responde, quando o anterior acabou nela. So a ja fechada: quem responde fecha a execucao
+ * ao enfileirar (ADR 0046), entao a que ainda espera resposta aqui e de uma pergunta que a mensagem, enviada antes, nao viu.
+ */
 function answeredQuestion(earlier: EarlierTurn | undefined, agents: readonly RoutingAgent[]): AnsweredQuestion | undefined {
   const question = earlier?.decision?.question;
-  if (!earlier || !question || (earlier.run.status !== "succeeded" && earlier.run.status !== "awaiting_user")) return undefined;
+  if (!question || earlier?.run.status !== "succeeded") return undefined;
   return {
     request: cleanForModel(promptOf(earlier.text)),
     question: question.text,

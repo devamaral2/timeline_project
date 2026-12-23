@@ -13,6 +13,7 @@ import type { Destination } from "./destination";
 import { agentDestination } from "./destinations/agent";
 import { askDestination } from "./destinations/ask";
 import { queryDestination } from "./destinations/query";
+import { writeDestination } from "./destinations/write";
 import { createResolveDestination } from "./route";
 import { openTurnHost, type TurnHost } from "./test-host";
 
@@ -96,7 +97,7 @@ const freeSchema = (async (request: SchemaRequest<z.ZodType>) => {
 }) as unknown as SchemaCompletion;
 
 const options = (extra: Partial<ChatTurnHandlerOptions> = {}): Partial<ChatTurnHandlerOptions> => ({
-  destinations: [agentDestination, askDestination, queryDestination],
+  destinations: [agentDestination, askDestination, queryDestination, writeDestination],
   resolveDestination: createResolveDestination({ complete }),
   freeSchema,
   models: fixedModels({
@@ -217,16 +218,35 @@ test("a resposta escrita passa pelo Roteador com o pedido original, a pergunta e
   expect(seen[0]).toContain("quero comer bem por lá");
 });
 
-test("a resposta escrita que vai ao banco nao usa o caminho rapido, e quem responde enxerga o pedido original", async () => {
+test.each(["consulta", "registro"])("a resposta escrita que vai a %s nao usa o caminho rapido, e quem responde enxerga o pedido original", async (label) => {
   await send(TRIP);
-  labels = ["consulta"];
+  labels = [label];
 
   const { run } = await send("o que já marquei");
 
-  expect(run.status).toBe("succeeded");
+  // Na escrita o modelo de mentira nao grava nada, e o turno acaba como o de qualquer escrita vazia.
+  if (label === "consulta") expect(run.status).toBe("succeeded");
+  else expect(run.error).toMatch(/^empty:/);
   // So a chamada que escreveu a pergunta: o comando rapido leria so a resposta.
   expect(written).toHaveLength(1);
   expect(seen[0]).toContain(TRIP);
+});
+
+test("a mensagem enviada antes de a pergunta existir nao e uma resposta a ela", async () => {
+  labels = ["perguntar", "perguntar"];
+  const queued = [];
+  for (const [turnId, text] of [["q1", TRIP], ["q2", "e marca o dentista"]] as const) {
+    queued.push((await host.store.enqueueTurn(conversationId, { userId: USER, turnId, payload: { text, route: "steps" } })).run.id);
+  }
+  const [first = "", second = ""] = queued;
+
+  await host.runTurn(first, options());
+  await host.runTurn(second, options());
+
+  expect(routed[1]?.user).not.toContain("<pergunta>");
+  expect(await decisionOf(second)).not.toHaveProperty("replyTo");
+  // Mas tambem nao se pergunta de novo.
+  expect(routed[1]?.choices).not.toContain("perguntar");
 });
 
 test("a referencia que nao e de uma pergunta desta conversa e ignorada: o texto passa pelo Roteador", async () => {
