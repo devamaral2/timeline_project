@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AgentsStore } from "./agents-store";
-import { FOOD_GENERATION_RUN_KIND, startFoodGenerationRun } from "./food-generation-run";
+import { createFoodGenerationRuns, FOOD_GENERATION_RUN_KIND, startFoodGenerationRun } from "./food-generation-run";
+import { OpenRunLimitError } from "./open-run-limit";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "./testing/temp-database";
 
 let temp: TempAgentsDatabase;
@@ -55,5 +56,21 @@ describe("startFoodGenerationRun", () => {
     // Sem origem (o alimento que a pessoa criou na tela), o calculo abre a propria thread.
     const alone = await startFoodGenerationRun(store, { ...food, id: "art-9" });
     expect(alone.run.threadId).toBe(alone.run.id);
+  });
+
+  it("a pessoa tem o teto proprio de 10 alimentos esperando os nutrientes; o 11o fica esperando uma vaga", async () => {
+    for (let index = 0; index < 10; index += 1) {
+      expect((await startFoodGenerationRun(store, { ...food, id: `art-${String(index)}` })).created).toBe(true);
+    }
+    await expect(startFoodGenerationRun(store, { ...food, id: "art-11" })).rejects.toThrow(OpenRunLimitError);
+    const port = createFoodGenerationRuns(store);
+    expect(await port.start({ ...food, id: "art-11" })).toEqual({ created: false, status: "waiting" });
+    // Outra pessoa nao e afetada.
+    expect((await startFoodGenerationRun(store, { ...food, userId: "u2", id: "art-11" })).created).toBe(true);
+
+    const [job] = await store.jobs.claim(["food-generation"], 1);
+    await store.jobs.complete({ jobId: job?.id ?? "", fencingToken: job?.fencingToken ?? 0 }, { status: "succeeded", result: {} });
+
+    expect(await port.start({ ...food, id: "art-11" })).toMatchObject({ created: true, status: "queued" });
   });
 });

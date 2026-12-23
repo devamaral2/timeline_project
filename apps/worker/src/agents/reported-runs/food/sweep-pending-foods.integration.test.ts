@@ -82,6 +82,20 @@ describe("a varredura dos alimentos pendentes sem execucao", () => {
     expect(await runs("u2")).toHaveLength(3);
   });
 
+  test("no teto de 10 alimentos esperando os nutrientes, o 11o fica pending e a proxima varredura o pega quando abre vaga", async () => {
+    for (let index = 0; index < 11; index += 1) await pending(`Comida ${String(index).padStart(2, "0")}`);
+    later(PENDING_FOOD_GRACE_MS + 1_000);
+
+    expect(await sweeper().execute()).toEqual({ started: 10, existing: 0, failed: 0 });
+    expect(await runs()).toHaveLength(10);
+
+    const [job] = await store.jobs.claim(["food-generation"], 1);
+    await store.jobs.complete({ jobId: job?.id ?? "", fencingToken: job?.fencingToken ?? 0 }, { status: "succeeded", result: {} });
+
+    expect(await sweeper().execute()).toEqual({ started: 1, existing: 10, failed: 0 });
+    expect(await runs()).toHaveLength(11);
+  });
+
   test("o alimento cuja execucao terminou falha ou cancelada sem fechar o alimento fica falho, e nao pendente para sempre", async () => {
     const food = await pending("Almoco");
     const other = await pending("Jantar");

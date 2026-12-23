@@ -23,6 +23,8 @@ const FIELD_LIMITS = { text: { name: 1_000, title: 1_000, tags: 200 }, list: { t
 
 /** O texto longo que o agente e a pessoa escrevem numa descricao ou numa nota (`BODY_MAX` das tools do agente). */
 export const LONG_TEXT_CHARS = 100_000;
+/** O texto de um alimento (o que a pessoa comeu): uma refeicao cabe de sobra em 4.000, e o calculo nao recebe texto gigante. */
+export const FOOD_TEXT_CHARS = 4_000;
 /** O texto de um artefato: quem o limita e o corpo da rota, do tamanho do `/mcp`, que aceita um texto quase daquele tamanho. */
 export const DOCUMENT_CHARS = MCP_BODY_LIMIT_BYTES;
 

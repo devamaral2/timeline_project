@@ -2,6 +2,7 @@ import type { RunOrigin } from "./origin";
 import { maskSecrets, sanitizeEntry } from "@repo/sanitizer";
 import { rowDecoder, sql, type Tx } from "@repo/sqlite";
 import { appendInTransaction } from "./events-repository";
+import { FOOD_GENERATION_RUN_KIND } from "./food-generation-run";
 import { assertOpenRunSlotIn } from "./open-run-limit";
 import type { AgentJob, AgentRun } from "./records";
 import { findRunByExternalKeyIn, getRunIn, insertRun } from "./run-insert";
@@ -66,7 +67,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
   const at = context.now();
   const existing = await findExisting(tx, input);
   if (existing) return { ...existing, created: false };
-  if (!input.systemOwned) await assertOpenRunSlotIn(tx, input.userId, input.kind);
+  if (!input.systemOwned || input.kind === FOOD_GENERATION_RUN_KIND) await assertOpenRunSlotIn(tx, input.userId, input.kind);
   const runId = context.newId();
   const jobId = context.newId();
   if (input.usage) {

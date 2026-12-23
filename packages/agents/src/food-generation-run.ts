@@ -1,4 +1,5 @@
 import type { AgentsStore } from "./agents-store";
+import { OpenRunLimitError } from "./open-run-limit";
 import type { AgentRun } from "./records";
 
 /**
@@ -49,8 +50,15 @@ export async function startFoodGenerationRun(store: AgentsStore, food: FoodGener
 export function createFoodGenerationRuns(store: AgentsStore): { start(food: FoodGenerationRequest): Promise<{ created: boolean; status: string }> } {
   return {
     async start(food) {
-      const { run, created } = await startFoodGenerationRun(store, food);
-      return { created, status: run.status };
+      try {
+        const { run, created } = await startFoodGenerationRun(store, food);
+        return { created, status: run.status };
+      } catch (error) {
+        // No teto de alimentos esperando os nutrientes: a pessoa nao ve erro, o alimento fica `pending` e a varredura o pega
+        // quando uma execucao terminar.
+        if (error instanceof OpenRunLimitError) return { created: false, status: "waiting" };
+        throw error;
+      }
     },
   };
 }
