@@ -59,7 +59,8 @@ A spec #431 decidiu: o auth, que já assina a sessão e sabe quem está ativo, p
    #469, que a liga em produção pela ADR 0069) ele segue assinando com o segredo do box.
 3. **Como a chave pública chega ao computador**: o box lê o JWKS pelo **endereço público do auth** (`AGENT_BOX_AUTH_JWKS_URL`, que o
    controlador põe no Deployment de cada pessoa). A regra de rede da ADR 0057 não muda: o box continua alcançando só o DNS e a
-   internet pública. Ele busca a chave na primeira conferência e de novo quando aparece um `kid` desconhecido, então uma troca da chave
+   internet pública (a [ADR 0084](./0084-box-sai-so-para-uma-lista-de-destinos.md) mudou isso depois: a leitura segue pelo endereço
+   público, através do proxy de saída). Ele busca a chave na primeira conferência e de novo quando aparece um `kid` desconhecido, então uma troca da chave
    do auth não pede passo manual nem troca de pod, num computador rodando ou pausado. A alternativa, o controlador entregar as chaves
    no Secret de cada box, faria a troca de chave depender de reaplicar e reiniciar todos os computadores. O controlador, que está
    dentro do cluster, lê o JWKS pelo endereço interno (`BOX_CONTROLLER_AUTH_JWKS_URL`).

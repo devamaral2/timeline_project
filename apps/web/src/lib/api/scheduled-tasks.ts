@@ -9,6 +9,7 @@ export const scheduledTasksRoutes = {
   runScheduledTask: "POST /api/requests/scheduled/{taskId}/runs",
   updateScheduledTask: "PUT /api/requests/scheduled/{taskId}",
   deleteScheduledTask: "DELETE /api/requests/scheduled/{taskId}",
+  activateScheduledTask: "POST /api/requests/scheduled/{taskId}/activation",
 } as const;
 
 /** Devolve o id da tarefa criada. Quem cria passa a chave de `newIdempotencyKey`, estável no formulário. */
@@ -34,6 +35,11 @@ export async function runScheduledTask(taskId: string, options: { idempotencyKey
  */
 export function updateScheduledTask(taskId: string, input: UpdateScheduledTaskInput): Promise<void> {
   return apiRequest<void>("PUT", `/api/requests/scheduled/${encodeURIComponent(taskId)}`, { body: input });
+}
+
+/** A pessoa ativa a tarefa que um agente criou ou editou (ADR 0081); a que já está ativa fica como está. */
+export function activateScheduledTask(taskId: string): Promise<void> {
+  return apiRequest<void>("POST", `/api/requests/scheduled/${encodeURIComponent(taskId)}/activation`);
 }
 
 /** Exclui a tarefa agendada com as execuções; a que está em andamento é cancelada. */

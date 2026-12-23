@@ -215,6 +215,24 @@ test("a execucao de uma tarefa que sumiu falha com a razao", async () => {
   });
 });
 
+test("a execucao do horario de uma tarefa que passou a aguardar ativacao nao roda; o Executar agora da pessoa roda", async () => {
+  const { faux, model, streamFn, ai } = await createFauxModel();
+  faux.setResponses([ai.fauxAssistantMessage("Feito.")]);
+  const waiting = await store.schedules.create({ userId: "u1", agent: { name: "resumo", config: { instruction: "faca" } }, schedule: {}, nextRunAt: new Date(Date.now() - 1_000) });
+  const [claimed] = await store.schedules.claimDue({ advance: () => null });
+  await store.schedules.update(waiting.agentId, "u1", { enabled: false });
+  const manual = await store.schedules.create({ userId: "u1", agent: { name: "relatorio", config: { instruction: "faca" } }, schedule: {}, nextRunAt: null, enabled: false });
+  const asked = await execute(manual.agentId);
+
+  await host({ provider: "teste", model: "faux", resolveModel: async () => ({ model, streamFn }) }, async () => {
+    const refused = await finished(claimed?.run.id ?? "");
+    expect(refused.status).toBe("failed");
+    expect(refused.error).toMatch(/waiting for activation/);
+    expect(refused.meta).toMatchObject({ noRetry: true });
+    expect((await finished(asked.id)).status).toBe("succeeded");
+  });
+});
+
 /** O agente agendado que le uma pagina (um IP publico literal, sem DNS) e responde; `seen` e o que a tool devolveu a ele. */
 async function readingAgent() {
   const { faux, model, streamFn, ai } = await createFauxModel();

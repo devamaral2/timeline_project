@@ -19,12 +19,12 @@ export function isScheduledTask(card: Pick<AgentCard, "kind"> | { kind: string }
  */
 export const SCHEDULED_IDLE_POLL_MS = 30_000;
 
-/** A agendada que espera o horário (nunca rodou, ou entre uma vez e outra): nada dela está em andamento. */
+/** A agendada que espera (o horário ou a ativação da pessoa): nada dela está em andamento. */
 export function isAwaitingSchedule(card: Pick<AgentCard, "kind" | "status">): boolean {
-  return isScheduledTask(card) && (card.status === "preparing" || card.status === "queued");
+  return isScheduledTask(card) && (card.status === "preparing" || card.status === "queued" || card.status === "awaiting_activation");
 }
 
-/** Os três estados da tarefa agendada, sobre os status de agente. */
+/** Os estados da tarefa agendada, sobre os status de agente. */
 export function scheduledTaskStatusName(status: AgentStatus): string {
   if (status === "preparing") return "Aguardando execução";
   if (status === "queued" || status === "waiting") return "Aguardando próxima execução";

@@ -12,8 +12,8 @@ const schema = z.object({
   /** O JWKS do auth por dentro do cluster, com o qual o controlador confere o pedido assinado. */
   BOX_CONTROLLER_AUTH_JWKS_URL: HTTP_URL.optional(),
   /**
-   * O JWKS do auth pelo endereco **publico** dele, que cada computador le para conferir o token por execucao: um box so alcanca a
-   * internet publica (ADR 0057). Sem ele o box nao tem como conferir a credencial e nao sobe.
+   * O JWKS do auth pelo endereco **publico** dele, que cada computador le para conferir o token por execucao, pelo proxy de saida
+   * (ADR 0084), que so chega a enderecos publicos. Sem ele o box nao tem como conferir a credencial e nao sobe.
    */
   AGENT_BOX_AUTH_JWKS_URL: HTTP_URL.optional(),
   /** O namespace dos boxes (o mesmo `AGENT_BOX_NAMESPACE` do worker). */
@@ -37,6 +37,10 @@ const schema = z.object({
     .default("1"),
   /** Quanto o box espera a pagina que assumiu a tela voltar antes de devolver o controle ao agente (#438). Sem ele, o do box: 60 s. */
   AGENT_BOX_CONTROL_GRACE_MS: z.coerce.number().int().positive().optional(),
+  /**
+   * O proxy de saida dos boxes (ADR 0084): `http://<ClusterIP>:<porta>`. Por endereco, e nao por nome: um box nao consulta DNS.
+   */
+  AGENT_BOX_EGRESS_PROXY: z.string().regex(/^http:\/\/(\d{1,3}\.){3}\d{1,3}:\d{1,5}$/),
   /** O Kubernetes do proprio cluster: o kubelet injeta os dois. */
   KUBERNETES_SERVICE_HOST: z.string().min(1).optional(),
   KUBERNETES_SERVICE_PORT: z.coerce.number().int().positive().default(443),
@@ -66,6 +70,8 @@ export interface BoxSpec {
   controlGraceMs?: number;
   /** De onde o box le as chaves publicas do auth (`AGENT_BOX_AUTH_JWKS_URL`). */
   authJwksUrl?: string;
+  /** `AGENT_BOX_EGRESS_PROXY`: a unica saida de rede do box. */
+  egressProxy: string;
 }
 
 /** A configuracao que impede a subida: so o nome das variaveis, porque o valor pode ser um segredo. */
@@ -89,6 +95,7 @@ export function readConfig(source: Readonly<Record<string, string | undefined>> 
     cpuLimit: env.AGENT_BOX_CPU_LIMIT,
     ...(env.AGENT_BOX_CONTROL_GRACE_MS ? { controlGraceMs: env.AGENT_BOX_CONTROL_GRACE_MS } : {}),
     ...(env.AGENT_BOX_AUTH_JWKS_URL ? { authJwksUrl: env.AGENT_BOX_AUTH_JWKS_URL } : {}),
+    egressProxy: env.AGENT_BOX_EGRESS_PROXY,
   };
   return {
     port: env.BOX_CONTROLLER_PORT,

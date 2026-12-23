@@ -152,7 +152,7 @@ function weekdayList(mask: number): string {
 
 function agentWhenLabel(card: AgentCard, now: Date): string {
   // A agendada diz em que estado do agendamento está; terminada de vez (falhou, cancelada), segue a regra comum.
-  if (isScheduledTask(card) && isOpenAgentStatus(card.status)) return scheduledTaskStatusName(card.status);
+  if (isScheduledTask(card) && (isOpenAgentStatus(card.status) || card.status === "awaiting_activation")) return scheduledTaskStatusName(card.status);
   if (card.status === "waiting") return "aguarda sua resposta";
   if (card.status === "queued") {
     return card.startedAt ? `na fila · ${elapsedLabel(card.startedAt, now)}` : "na fila";

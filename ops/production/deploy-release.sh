@@ -127,16 +127,16 @@ missing_secret_hint() {
 }
 
 rollout_diagnostics() {
-  local app=$1 pod
+  local app=$1 ns=${2:-braid} pod
   echo "::group::Diagnostico do rollout de $app" >&2
-  kubectl -n braid get pods -l "app=$app" -o wide >&2 || true
-  for pod in $(kubectl -n braid get pods -l "app=$app" -o jsonpath='{.items[*].metadata.name}' 2>/dev/null); do
+  kubectl -n "$ns" get pods -l "app=$app" -o wide >&2 || true
+  for pod in $(kubectl -n "$ns" get pods -l "app=$app" -o jsonpath='{.items[*].metadata.name}' 2>/dev/null); do
     # Uma linha por container. Com um initContainer (as migrations) que nao terminou, os outros nem subiram: ele e o nome
     # que interessa.
-    kubectl -n braid get pod "$pod" -o jsonpath='{range .status.initContainerStatuses[*]}init {.name} {.ready}{"\n"}{end}{range .status.containerStatuses[*]}app {.name} {.ready}{"\n"}{end}' \
+    kubectl -n "$ns" get pod "$pod" -o jsonpath='{range .status.initContainerStatuses[*]}init {.name} {.ready}{"\n"}{end}{range .status.containerStatuses[*]}app {.name} {.ready}{"\n"}{end}' \
       | awk '$1 == "init" && $3 != "true" { print "Nao ficou pronto: " $2; blocked = 1 } $1 == "app" && $3 != "true" && !blocked { print "Nao ficou pronto: " $2 }' >&2 || true
-    kubectl -n braid get pod "$pod" -o jsonpath='{range .status.initContainerStatuses[*]}{.name}: ready={.ready} restarts={.restartCount} waiting={.state.waiting.reason} lastExit={.lastState.terminated.exitCode} lastReason={.lastState.terminated.reason}{"\n"}{end}{range .status.containerStatuses[*]}{.name}: ready={.ready} restarts={.restartCount} waiting={.state.waiting.reason} lastExit={.lastState.terminated.exitCode} lastReason={.lastState.terminated.reason}{"\n"}{end}' >&2 || true
-    kubectl -n braid get events --field-selector "involvedObject.name=$pod" --sort-by=.lastTimestamp \
+    kubectl -n "$ns" get pod "$pod" -o jsonpath='{range .status.initContainerStatuses[*]}{.name}: ready={.ready} restarts={.restartCount} waiting={.state.waiting.reason} lastExit={.lastState.terminated.exitCode} lastReason={.lastState.terminated.reason}{"\n"}{end}{range .status.containerStatuses[*]}{.name}: ready={.ready} restarts={.restartCount} waiting={.state.waiting.reason} lastExit={.lastState.terminated.exitCode} lastReason={.lastState.terminated.reason}{"\n"}{end}' >&2 || true
+    kubectl -n "$ns" get events --field-selector "involvedObject.name=$pod" --sort-by=.lastTimestamp \
       -o custom-columns=TYPE:.type,REASON:.reason,MESSAGE:.message >&2 || true
     missing_secret_hint "$pod"
   done
@@ -281,12 +281,13 @@ expect_api_port worker FECHADA
 # estavam. Os manifestos saem deste checkout com a tag de cada imagem. O controlador novo sobe com a AGENT_BOX_IMAGE nova, anuncia
 # outra revisao e o auth reaplica todos: quem dorme continua dormindo, o volume fica. Nada aqui apaga objeto do cluster.
 #
-# O computador sai para a internet publica, menos as faixas privadas. O endereco do proprio no pode ser publico, e por ele se chega
-# a API do Kubernetes e ao kubelet: os IPv4 dos nos entram no `except` da regra de saida.
+# Um computador so sai pelo proxy (ADR 0084), e o proxy sai para a internet publica, menos as faixas privadas. O endereco do
+# proprio no pode ser publico, e por ele se chega a API do Kubernetes e ao kubelet: os IPv4 dos nos entram no `except` da regra
+# de saida do proxy.
 NODE_ADDRESSES=$(kubectl get nodes \
   -o jsonpath='{.items[*].status.addresses[?(@.type=="InternalIP")].address} {.items[*].status.addresses[?(@.type=="ExternalIP")].address}' 2>/dev/null \
   | tr ' ' '\n' | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}$' | sort -u | sed 's|$|/32, |' | tr -d '\n' || true)
-# Sem nenhum IPv4 a regra de saida liberaria o proprio no a todos os computadores: a release falha aqui, antes de o manifesto ser
+# Sem nenhum IPv4 a regra de saida liberaria o proprio no ao proxy: a release falha aqui, antes de o manifesto ser
 # escrito e aplicado, e os computadores ficam como estavam (a release nao vira a atual).
 if [[ -z "$NODE_ADDRESSES" ]]; then
   echo "::error title=Rede dos computadores::Nao deu para ler nenhum IPv4 dos nos do cluster, e sem ele a regra de saida dos computadores liberaria o proprio no. A release parou antes de aplicar a politica dos computadores; confira o kubectl get nodes e rode de novo (ops/production/check-computers.sh confere a rede)." >&2
@@ -302,10 +303,20 @@ missing_box_variables() {
     | grep -oE '\b(AGENT_BOX|BOX_CONTROLLER)_[A-Z0-9_]+\b' | sort -u | tr '\n' ' ' || true
 }
 BOX_READY=1
+PROXY_READY=1
 if ! kubectl apply -f /opt/braid/k8s/box-controller.yaml; then
   BOX_READY=0
-elif ! kubectl -n braid rollout status deployment/box-controller --timeout=300s; then
-  BOX_READY=0
+else
+  # A regra de saida para a internet mudou de nome. As politicas somam, e o `apply` nao apaga a antiga: sem esta linha os
+  # computadores continuariam alcancando a internet inteira. So depois de a nova existir.
+  kubectl -n braid-boxes delete networkpolicy boxes-egress-internet-only --ignore-not-found
+  # Sem o proxy os computadores ficam sem saida nenhuma (inclusive para as chaves do auth): avisa, e nao trava a release.
+  kubectl -n braid-boxes rollout status deployment/egress-proxy --timeout=300s || PROXY_READY=0
+  kubectl -n braid rollout status deployment/box-controller --timeout=300s || BOX_READY=0
+fi
+if [[ "$PROXY_READY" != 1 ]]; then
+  rollout_diagnostics egress-proxy braid-boxes
+  echo "::warning title=Proxy de saida dos computadores fora do ar::O egress-proxy nao assentou; o deploy segue sem ele, e os computadores ficam sem saida de rede ate ele subir. Veja 'kubectl -n braid-boxes logs deploy/egress-proxy' na VPS e docs/runbook/agent-box.md." >&2
 fi
 if [[ "$BOX_READY" != 1 ]]; then
   rollout_diagnostics box-controller
@@ -348,7 +359,7 @@ else
   # No k3s só com todos os rollouts assentados (inclui o mcp e o box-controller): imagem de pod que ainda não subiu não pode sair.
   # Remove por referência (ctr), não por imagem (crictl rmi): uma tag velha que divide o ID com a atual ou a anterior
   # levaria as tags mantidas junto, e os pods usam imagePullPolicy: Never.
-  if [[ "$MCP_READY" == 1 && "$BOX_READY" == 1 ]]; then
+  if [[ "$MCP_READY" == 1 && "$BOX_READY" == 1 && "$PROXY_READY" == 1 ]]; then
     k3s ctr -n k8s.io images list -q 2>/dev/null | grep -E '(^|/)braid-[a-z0-9-]+:[0-9a-f]{40}$' \
       | grep -vE ":(${KEEP})$" | not_of_a_computer \
       | xargs -r -n1 k3s ctr -n k8s.io images rm || true
@@ -362,4 +373,7 @@ if [[ "$MCP_READY" != 1 ]]; then
 fi
 if [[ "$BOX_READY" != 1 ]]; then
   echo "::warning title=Controlador dos computadores fora do ar::Release $SHA no ar, mas os computadores nao foram atualizados." >&2
+fi
+if [[ "$PROXY_READY" != 1 ]]; then
+  echo "::warning title=Proxy de saida dos computadores fora do ar::Release $SHA no ar, mas os computadores estao sem saida de rede." >&2
 fi

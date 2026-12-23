@@ -311,7 +311,7 @@ const derivedStatus = (item: ReturnType<typeof run>) => {
 /** O gesto de deslizar (web `swipeTarget`): para cada situacao, o que a direita e a esquerda fazem na thread comum, e na que tem agendamento. */
 const SWIPE_SITUATIONS = ["awaiting_review", "reserved", "finished", "routines"] as const;
 const swipeCases = SWIPE_SITUATIONS.flatMap((situation) =>
-  [null, { mode: "repeat" as const, nextRunAt: null }].map((schedule) => ({
+  [null, { mode: "repeat" as const, nextRunAt: null, awaitingActivation: false }].map((schedule) => ({
     situation,
     scheduled: schedule !== null,
     right: swipeTarget({ situation, schedule }, "right")?.situation ?? null,

@@ -52,7 +52,8 @@ async function mayHaveActed(store: AgentsStore, runId: string): Promise<boolean>
 async function retryFor(store: AgentsStore, schedule: AgentSchedule, run: AgentRun): Promise<{ at: Date; attempt: number } | undefined> {
   const attempt = attemptOf(run);
   if (attempt >= SCHEDULED_RUN_MAX_ATTEMPTS) return undefined;
-  if (run.meta.noRetry === true || schedule.meta.noRetryRunId === run.id) return undefined;
+  // A que aguarda ativacao nao ganha nova tentativa (ADR 0081).
+  if (!schedule.enabled || run.meta.noRetry === true || schedule.meta.noRetryRunId === run.id) return undefined;
   if (await mayHaveActed(store, run.id)) return undefined;
   const usage = await store.usage.get(run.id);
   if (usage?.credential === "free" && !usage.refundedAt) return undefined;

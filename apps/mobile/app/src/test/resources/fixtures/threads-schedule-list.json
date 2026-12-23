@@ -8,7 +8,8 @@
       "situation": "routines",
       "schedule": {
         "mode": "repeat",
-        "nextRunAt": "2026-12-05T11:00:00.000Z"
+        "nextRunAt": "2026-12-05T11:00:00.000Z",
+        "awaitingActivation": false
       },
       "status": "succeeded",
       "phase": null,
@@ -32,7 +33,8 @@
       "situation": "routines",
       "schedule": {
         "mode": "cron",
-        "nextRunAt": "2026-12-05T11:00:00.000Z"
+        "nextRunAt": "2026-12-05T11:00:00.000Z",
+        "awaitingActivation": false
       },
       "status": null,
       "phase": null,
@@ -49,7 +51,8 @@
       "situation": "reserved",
       "schedule": {
         "mode": "once",
-        "nextRunAt": "2026-12-05T11:00:00.000Z"
+        "nextRunAt": "2026-12-05T11:00:00.000Z",
+        "awaitingActivation": false
       },
       "status": null,
       "phase": null,
@@ -108,7 +111,8 @@
       "situation": "reserved",
       "schedule": {
         "mode": "once",
-        "nextRunAt": "2026-12-05T11:00:00.000Z"
+        "nextRunAt": "2026-12-05T11:00:00.000Z",
+        "awaitingActivation": false
       },
       "status": "running",
       "phase": null,

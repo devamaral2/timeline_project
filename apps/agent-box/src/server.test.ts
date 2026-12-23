@@ -24,6 +24,7 @@ interface StartOptions {
   layout?: BoxLayout;
   stateRoot?: string;
   processBudget?: number;
+  egressProxy?: string;
   idleMs?: number;
   maxRuns?: number;
   bootId?: string;
@@ -42,6 +43,7 @@ async function start(options: StartOptions = {}): Promise<{ url: string; box: Bo
     ...(options.layout ? { layout: options.layout } : {}),
     ...(options.stateRoot ? { stateRoot: options.stateRoot } : {}),
     ...(options.processBudget ? { processBudget: options.processBudget } : {}),
+    ...(options.egressProxy ? { egressProxy: options.egressProxy } : {}),
   });
   await box.init();
   const service = createAgentBox({ box: options.withBox === false ? undefined : box, authKeys: auth.keys, ownerUserId: "u-1", now: () => clock.value });
@@ -877,5 +879,32 @@ describe("a conexao fechada no meio de uma resposta nao derruba o processo", { t
     await sleep(600);
 
     expect((await call(url, "bash", { command: "sleep 0.3; echo fim" }, { key: "run-1:call-9" })).text).toContain("fim");
+  });
+});
+
+describe("a saida pelo proxy da lista (ADR 0084)", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
+  const PROXY = "http://10.43.0.200:3128";
+  const SHOW = 'echo "$HTTP_PROXY|$HTTPS_PROXY|$http_proxy|$https_proxy|$npm_config_proxy|$npm_config_https_proxy|$NODE_USE_ENV_PROXY|$NO_PROXY|$no_proxy"';
+  const env = { PATH: process.env.PATH, HOME: "/nao-existe", HTTPS_PROXY: "http://do-ambiente:1" };
+
+  it("o terminal recebe o proxy nas variaveis usuais, maiusculas e minusculas, com o loopback de fora", async () => {
+    const { url } = await start({ env, egressProxy: PROXY });
+
+    const local = "localhost,127.0.0.1,::1";
+    expect((await call(url, "bash", { command: SHOW })).text.trim()).toBe([PROXY, PROXY, PROXY, PROXY, PROXY, PROXY, "1", local, local].join("|"));
+  });
+
+  it("sem proxy configurado nada muda: as variaveis de proxy do ambiente nao chegam ao terminal", async () => {
+    const { url } = await start({ env });
+
+    expect((await call(url, "bash", { command: SHOW })).text.trim()).toBe("||||||||");
+  });
+
+  it("o modelo fica sabendo da lista, e de onde ela muda, so quando ha proxy", async () => {
+    const { box } = await start({ env, egressProxy: PROXY });
+    const { box: direct } = await start({ env });
+
+    expect(box.instructions).toContain("EGRESS_ALLOWED_HOSTS");
+    expect(direct.instructions).not.toContain("EGRESS_ALLOWED_HOSTS");
   });
 });
