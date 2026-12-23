@@ -48,6 +48,8 @@ test("cada alvo só vê o que o servidor aceita para ele", () => {
   expect(providers(allowedCompanies(COMPANIES, "conversation"))).toEqual(["openrouter", "claude_code", "anthropic", "free"]);
   expect(providers(allowedCompanies(COMPANIES, "agent"))).toEqual(["openrouter", "claude_code", "anthropic"]);
   expect(providers(allowedCompanies(COMPANIES, "default"))).toEqual(["openrouter", "anthropic"]);
+  // O Subagente não roda no Claude (local).
+  expect(providers(allowedCompanies(COMPANIES, "helper"))).toEqual(["openrouter", "anthropic"]);
   for (const kind of ["router", "checker"] as const) {
     const restricted = allowedCompanies(COMPANIES, kind, ["openrouter"]);
     expect(providers(restricted)).toEqual(["openrouter"]);

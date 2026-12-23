@@ -8,15 +8,17 @@ import {
   MAX_PERSON_AGENT_NAME,
   MAX_PERSON_AGENT_WHEN,
   MAX_RECEIVING_AGENTS,
+  personAgentName,
+  personAgentNameKey,
   type PersonAgentTemplateDto,
+  RESERVED_PERSON_AGENT_NAMES,
   type UpdatePersonAgentInput,
 } from "@repo/contracts";
 import { ulid } from "ulid";
 import { PersonAgentError, PersonAgentNotFoundError } from "../errors/person-agent.errors";
 import type { PersonAgentStore, PersonAgentWrite } from "../ports/person-agent-store";
-import { DEFAULT_PERSON_AGENTS, type DefaultPersonAgent, PERSON_AGENT_EXAMPLES, RESERVED_PERSON_AGENT_NAMES } from "../types/default-person-agents";
+import { DEFAULT_PERSON_AGENTS, type DefaultPersonAgent, PERSON_AGENT_EXAMPLES } from "../types/default-person-agents";
 import type { PersonAgent, StoredPersonAgent } from "../types/person-agent";
-import { personAgentName, personAgentNameKey } from "../types/person-agent-name";
 
 export interface PersonAgents {
   /** Os que a pessoa tem: quem recebe pedidos e depois quem trabalha por tras. */

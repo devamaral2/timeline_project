@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { personAgentName, personAgentNameKey } from "./person-agent-name";
+import { personAgentName, personAgentNameKey } from "./person-agents";
 
 describe("o nome de um agente", () => {
   it("fica guardado sem espacos sobrando e com os acentos compostos", () => {
