@@ -18,6 +18,7 @@ const APLICA = {
   resumo: "packages/agents/src/compaction.ts",
   "claude-code": "apps/worker/src/agents/chat-turn/claude-code/prompt.ts",
   roteador: "apps/worker/src/agents/chat-turn/route.ts",
+  "escrita-rapida": "apps/worker/src/agents/chat-turn/fast-db/fast-write.ts",
 } as const;
 
 type Caminho = keyof typeof APLICA | { isento: string };
@@ -34,7 +35,7 @@ const PROMPTS: Record<string, Caminho> = {
   "apps/worker/src/agents/chat-turn/destinations/query.ts": "montador",
   "apps/worker/src/agents/chat-turn/destinations/write.ts": "montador",
   "apps/worker/src/agents/chat-turn/fast-db/fast-query.ts": SO_O_PEDIDO,
-  "apps/worker/src/agents/chat-turn/fast-db/fast-write.ts": SO_O_PEDIDO,
+  "apps/worker/src/agents/chat-turn/fast-db/fast-write.ts": "escrita-rapida",
   "apps/worker/src/agents/chat-turn/history.ts": INSTRUCAO_DO_COMPACT,
   "apps/worker/src/agents/chat-turn/model/pi-turn.ts": "montador",
   "apps/worker/src/agents/chat-turn/route.ts": "roteador",
@@ -56,7 +57,7 @@ const PROMPTS: Record<string, Caminho> = {
   "packages/agents/src/compaction.ts": "resumo",
   "packages/agents/src/complete-structured.ts": "estruturado",
   "packages/claude-code/src/claude-code-agent.ts": "claude-code",
-  "packages/routing/src/db-intent.ts": SO_O_PEDIDO,
+  "packages/routing/src/db-intent.ts": { isento: "só os textos: o worker os manda, e põe a regra onde a lista leva registros do app (escrita-rapida)" },
   "packages/routing/src/route.ts": "roteador",
   "packages/voice/src/food.ts": "estruturado",
   "packages/voice/src/prompt.ts": "estruturado",
