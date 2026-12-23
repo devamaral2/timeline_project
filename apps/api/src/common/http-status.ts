@@ -49,6 +49,7 @@ export function publicMessageFor(error: unknown): string | undefined {
  */
 export function httpStatusFor(error: unknown): number {
   if (error instanceof HttpError) return error.status;
+  if (publicMessageFor(error) !== undefined) return 404;
   if (error instanceof InvalidInputError) return 400;
   if (error instanceof LlmUnavailableError) return 502;
   if (error instanceof AgentTargetForbiddenError) return 403;
@@ -59,19 +60,13 @@ export function httpStatusFor(error: unknown): number {
   if (error instanceof DeployRunInterruptedError) return 410;
   if (error instanceof DeployLogRemovedError) return 410;
   if (error instanceof ArtifactValidationError) return 400;
-  if (error instanceof ArtifactOwnershipError) return 404;
-  if (error instanceof ArtifactNotFoundError) return 404;
   if (error instanceof ArtifactRevisionConflictError) return 409;
   if (error instanceof ProjectValidationError) return 400;
   if (error instanceof ProjectNameTakenError) return 409;
   if (error instanceof ProjectNotFoundError) return 404;
   if (error instanceof TaskValidationError) return 400;
-  if (error instanceof TaskOwnershipError) return 404;
-  if (error instanceof TaskNotFoundError) return 404;
   if (error instanceof TaskRevisionConflictError) return 409;
   if (error instanceof RecurrenceValidationError) return 400;
-  if (error instanceof RecurrenceOwnershipError) return 404;
-  if (error instanceof RecurrenceNotFoundError) return 404;
   if (error instanceof RecurrenceRevisionConflictError) return 409;
   return 500;
 }
