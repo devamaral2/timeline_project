@@ -41,8 +41,8 @@ describe("decideRoute", () => {
     expect(request.user).toBe(
       [
         "<agentes>",
-        '{"rotulo":"agente_1","nome":"Programador","quando_usar":"Escrever, corrigir e explicar código"}',
-        '{"rotulo":"agente_2","nome":"Nutrição","quando_usar":"Refeições, receitas e mercado"}',
+        '{"rotulo":"agente_1","nome":"Programador","quando_usar":"Escrever, corrigir e explicar código","pode_usar":"o app, a internet, código, arquivos e o navegador"}',
+        '{"rotulo":"agente_2","nome":"Nutrição","quando_usar":"Refeições, receitas e mercado","pode_usar":"só o app"}',
         "</agentes>",
         "<pedido>",
         "o que janto hoje?",
@@ -52,6 +52,14 @@ describe("decideRoute", () => {
     // Nem o id da pessoa nem o "como trabalhar" vao ao Roteador.
     expect(request.user).not.toContain("01A");
     expect(request.user).not.toContain("Mostre a mudança");
+  });
+
+  it("diz o que cada agente pode usar pelo acesso dele, e o texto de sistema manda o que precisa do navegador a quem o tem", async () => {
+    const pesquisador: RoutingAgent = { ...NUTRICAO, role: "researcher" };
+    const request = await sent({ message: "preencha o formulário do site", agents: [PROGRAMADOR, pesquisador] });
+    const lines = request.user.split("\n").slice(1, 3).map((line) => (JSON.parse(line) as { pode_usar: string }).pode_usar);
+    expect(lines).toEqual(["o app, a internet, código, arquivos e o navegador", "o app e a internet"]);
+    expect(request.system).toContain("abrir um site, preencher um formulário");
   });
 
   it("uma descricao nao fecha o bloco, nao cria linha nova, e nao muda as regras nem tira o rotulo de dado sensivel", async () => {
