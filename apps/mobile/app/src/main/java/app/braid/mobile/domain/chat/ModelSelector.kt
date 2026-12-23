@@ -248,8 +248,11 @@ class ModelSelector
         fun showConversation(selection: ModelSelection?) {
             if (selection == null) return reset()
             mutableState.update {
+                // A conversa guarda o que valeu no pedido. Se é o que o seletor já leva, o nível e as chaves pedidos ficam.
+                val held = it.stored
+                val kept = held?.takeIf { stored -> effectiveSelection(stored.current, it.options?.companies.orEmpty()) == selection }
                 it.copy(
-                    stored = StoredModelSelection(selection, mapOf(selection.provider to selection.model)),
+                    stored = kept ?: StoredModelSelection(selection, mapOf(selection.provider to selection.model)),
                     origin = SelectionOrigin.Conversation,
                 )
             }
