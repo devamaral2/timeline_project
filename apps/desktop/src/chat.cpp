@@ -926,10 +926,11 @@ void Chat::cycleRoute() {
 }
 
 void Chat::cycleEffort() {
-    if (m_options.efforts.isEmpty())
+    const QStringList levels = efforts();
+    if (levels.isEmpty())
         return;
-    const int at = int(m_options.efforts.indexOf(m_effort));
-    m_effort = m_options.efforts[(at + 1) % m_options.efforts.size()];
+    const int at = int(levels.indexOf(effort()));
+    m_effort = levels[(at + 1) % levels.size()];
     emit composerChanged();
 }
 
@@ -1143,7 +1144,7 @@ void Chat::send() {
         request.projectId = current->request.project.id;
     if (m_options.isValid() && m_model.isValid()) {
         request.model = choiceFor(route);
-        request.model.effort = m_effort;
+        request.model.effort = m_options.effectiveEffort(request.model, m_effort);
     }
     if (route == "steps" && !current->chips.isEmpty()) {
         request.contextScreen = "artifact";

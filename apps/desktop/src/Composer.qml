@@ -859,7 +859,7 @@ Item {
                     Text {
                         id: effortLabel
                         anchors.centerIn: parent
-                        text: qsTr("Effort: %1").arg(chat.effort)
+                        text: qsTr("Effort: %1").arg(wording.effortName(chat.effort))
                         color: theme.muted
                         font.pixelSize: theme.textBody
                     }

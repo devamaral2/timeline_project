@@ -423,5 +423,12 @@
   "A folder of this computer": "Uma pasta deste computador",
   "%1 already exists: the chat will use it, linked to this folder.": "%1 já existe: o chat vai usá-lo, ligado a esta pasta.",
   "Folder on this computer": "Pasta neste computador",
-  "This folder is not there any more. Choose another one or unlink it.": "Esta pasta não existe mais. Escolha outra ou desligue."
+  "This folder is not there any more. Choose another one or unlink it.": "Esta pasta não existe mais. Escolha outra ou desligue.",
+  "None": "Nenhum",
+  "Minimal": "Mínimo",
+  "Low": "Baixo",
+  "Medium": "Médio",
+  "High": "Alto",
+  "Extra high": "Alto extra",
+  "Maximum": "Máximo"
 }
