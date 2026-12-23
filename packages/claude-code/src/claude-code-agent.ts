@@ -51,6 +51,11 @@ export interface ClaudeAssistantMessage {
  * esperado antes de o turno seguir, entao uma recusa de quem observa (o lease perdido, por exemplo) para o turno.
  */
 export interface ClaudeCodeObserver {
+  /**
+   * Antes de cada ferramenta rodar, tambem as dos subagentes (gancho `PreToolUse`). Se falhar, a ferramenta e negada e o
+   * turno termina com o erro.
+   */
+  toolStarting?(name: string): void | Promise<void>;
   assistantMessage?(message: ClaudeAssistantMessage): void | Promise<void>;
   toolStarted?(call: ClaudeToolCall): void | Promise<void>;
   toolFinished?(result: ClaudeToolResult): void | Promise<void>;
@@ -97,7 +102,8 @@ const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000;
 const PROVIDER_NAME = "Claude Code (assinatura)";
 const EFFORT_NAMES: Record<ModelEffort, string> = { low: "Baixo", medium: "Médio", high: "Alto", max: "Máximo" };
 const EFFORTS: Record<ModelEffort, "low" | "medium" | "high" | "max"> = { low: "low", medium: "medium", high: "high", max: "max" };
-const AGENDA_SERVER = "braid";
+/** O nome do servidor MCP da agenda: as ferramentas dele chegam ao `claude` como `mcp__braid__<nome>`. */
+export const AGENDA_SERVER = "braid";
 
 /** O que muda para o Claude Code dentro do chat do app: ninguem aprova ferramentas nem responde perguntas interativas. */
 const APP_NOTE = `# Claude Code no app
@@ -229,6 +235,31 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
         message: "Ninguém pode aprovar esta ferramenta pelo app agora. Diga à pessoa o que você queria fazer e por quê.",
       }),
       disallowedTools: ["AskUserQuestion"],
+      // So observa: a resposta vazia nao mexe na permissao. O gancho e a unica passagem que as chamadas de subagente tambem fazem.
+      ...(observer?.toolStarting
+        ? {
+          hooks: {
+            PreToolUse: [{
+              hooks: [async (hook) => {
+                if (hook.hook_event_name !== "PreToolUse") return {};
+                try {
+                  await observe(() => observer.toolStarting?.(hook.tool_name));
+                  return {};
+                } catch {
+                  abort.abort();
+                  return {
+                    hookSpecificOutput: {
+                      hookEventName: "PreToolUse" as const,
+                      permissionDecision: "deny" as const,
+                      permissionDecisionReason: "O turno parou antes de rodar esta ferramenta.",
+                    },
+                  };
+                }
+              }],
+            }],
+          },
+        }
+        : {}),
       systemPrompt: { type: "preset", preset: "claude_code", append: `${this.config.system}\n\n${APP_NOTE}\n\n${input.context}` },
       ...(resume ? { resume } : { sessionId: randomUUID() }),
       ...(agenda
@@ -320,7 +351,8 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
       }
     } catch (error) {
       await Promise.all(sessions);
-      if (observerFailure && observerFailure.error === error) throw error;
+      // Depois de abortar, o que o `claude` lanca e outra coisa: a causa e a de quem observa.
+      if (observerFailure) throw observerFailure.error;
       if (signal.aborted) {
         onTrace?.(trace.finish({ error: "A execução foi cancelada." }, { model, effort }));
         throw error;
@@ -332,6 +364,7 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
       signal.removeEventListener("abort", stop);
     }
     await Promise.all(sessions);
+    if (observerFailure) throw (observerFailure as { error: unknown }).error;
 
     if (!result) return fail("O Claude Code terminou sem responder.");
     const usage = emptyUsage();

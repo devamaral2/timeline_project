@@ -9,6 +9,7 @@ import {
 } from "@repo/domain";
 import type { ArtifactRepository, EntityBatch, TaskRepository, SubtaskChange } from "@repo/domain";
 import type { UpdateTaskArtifactInput, UpdateTaskInput } from "@repo/contracts";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import { isWorkoutSessionArtifact } from "@repo/contracts/artifact-types";
 import type { ArtifactBuilder, ArtifactContentInput } from "../../artifacts/services/artifact-builder.service";
 import { isHumanTaskKind, isHumanTaskStatus } from "../create-task.usecase";
@@ -35,9 +36,10 @@ function instantChange(value: string | null | undefined): Date | null | undefine
   return instant;
 }
 
-export function toUpdateBatch(merged: MergedTaskUpdate, expectedRevision: number): EntityBatch {
+export function toUpdateBatch(merged: MergedTaskUpdate, expectedRevision: number, origin: DataOrigin): EntityBatch {
   return {
     userId: merged.task.userId,
+    origin,
     artifacts: [
       ...merged.artifacts.created.map((entity) => ({ op: "create" as const, entity })),
       ...merged.artifacts.updated.map(({ artifact, expectedRevision: revision }) => ({

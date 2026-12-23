@@ -1,6 +1,6 @@
 import type { AgentMessage, Api, Model, StreamFn, Usage } from "./pi";
 import { generateSummary } from "./compaction";
-import { frameContent, PAST_PERSON_ORIGIN } from "./content-frame";
+import { frameContent, PAST_PERSON_ORIGIN } from "@repo/runtime/content-frame";
 import { estimateTextTokens, estimateTokensOfChars } from "./token-estimate";
 
 /**

@@ -34,7 +34,9 @@ async function run(ctx: TurnContext) {
   // pelas ferramentas, que tambem passam por ela.
   const isEmpty = [loaded.types, loaded.projects, loaded.tasks, loaded.artifacts, loaded.series].every((list) => list.length === 0);
   const withheld = isEmpty ? undefined : await ctx.screenContent(JSON.stringify(loaded), { source: "app", tool: "write-context" });
-  const context: WriteContext = withheld === undefined ? loaded : { types: [], projects: [], tasks: [], artifacts: [], series: [] };
+  const context: WriteContext = withheld === undefined ? loaded : { types: [], projects: [], tasks: [], artifacts: [], series: [], fromOutside: false };
+  // A lista vai no prompt: um registro `tool` nela marca a execucao antes de o modelo a ler (ADR 0082).
+  if (context.fromOutside) await ctx.store.runs.markOutsideRead(ctx.run.id);
   // Sem os tipos, um registro viraria nota ou tarefa: o pedido que pode ser um para aqui. Com a transcricao ja comecada (uma
   // retomada) o laco segue, porque a gravacao pode ter acontecido na tentativa anterior.
   const started = (await ctx.store.log.transcript(ctx.run.id)).length > 0;

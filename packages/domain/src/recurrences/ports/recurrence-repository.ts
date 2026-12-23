@@ -1,3 +1,4 @@
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import type { ArtifactWrites } from "../../artifacts/types/artifact-writes";
 import type { Task } from "../../tasks/entities/task.entity";
 import type { Recurrence } from "../entities/recurrence.entity";
@@ -15,7 +16,9 @@ export interface RecurrenceRepository {
     actorUserId: string,
     expectedRevision: number,
     fromDay: string,
-    artifacts?: ArtifactWrites,
+    artifacts: ArtifactWrites | undefined,
+    /** A classe de quem grava (ADR 0082). */
+    author: DataOrigin,
   ): Promise<void>;
   /**
    * Apaga a regra e as ocorrencias de `fromDay` em diante. As anteriores ficam:

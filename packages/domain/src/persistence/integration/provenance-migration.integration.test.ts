@@ -38,6 +38,7 @@ const PROJECT_RUN = "0024_projeto_guarda_a_execucao.sql";
 const DEFAULT_MODEL = "0025_modelo_padrao.sql";
 const ROUTER_MODEL = "0026_modelo_do_roteador.sql";
 const CUSTOM_TYPES = "0030_tipos_de_artefato_da_pessoa.sql";
+const CONTENT_ORIGIN = "0031_origem_do_conteudo.sql";
 
 describe("as migrations que ja foram aplicadas", () => {
   test("um banco que parou na 0018 so tem as que vieram depois pendentes, sem ser visto como mais novo ou editado", () => {
@@ -48,7 +49,7 @@ describe("as migrations que ja foram aplicadas", () => {
 
     const pending = pendingMigrations(db, loadMigrations(APP_MIGRATIONS_DIR));
 
-    expect(pending.map((migration) => migration.name)).toEqual([PROVENANCE, CONTRACTION, TASK_STATUS, BOOKMARK, VAULT, PROJECT_RUN, DEFAULT_MODEL, ROUTER_MODEL, CUSTOM_TYPES]);
+    expect(pending.map((migration) => migration.name)).toEqual([PROVENANCE, CONTRACTION, TASK_STATUS, BOOKMARK, VAULT, PROJECT_RUN, DEFAULT_MODEL, ROUTER_MODEL, CUSTOM_TYPES, CONTENT_ORIGIN]);
   });
 });
 

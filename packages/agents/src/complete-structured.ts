@@ -1,7 +1,7 @@
 import { type SanitizedEntry, sanitizeEntry } from "@repo/sanitizer";
 import { z } from "zod";
 import { buildUsageUpdatePayload } from "./cache-metrics";
-import { CONTENT_RULE } from "./content-frame";
+import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import { RunCancelledError } from "./errors";
 import { thinkingLevelFor, type ModelEffort } from "./model-catalog";
 import type { ResolvedModel } from "./builtin-model";

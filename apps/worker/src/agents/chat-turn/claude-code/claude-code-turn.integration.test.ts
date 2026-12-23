@@ -423,3 +423,40 @@ describe("o fim", () => {
     expect(await types(run.id)).toEqual(["answered.by"]);
   });
 });
+
+describe("a origem (ADR 0082)", () => {
+  test.each([
+    ["mcp__braid__list_agenda_tasks", "model"],
+    ["mcp__braid__create_task", "model"],
+    ["ToolSearch", "model"],
+    ["TodoWrite", "model"],
+    ["Agent", "model"],
+    ["WebFetch", "tool"],
+    ["Bash", "tool"],
+    ["Read", "tool"],
+    ["mcp__braid__search_places", "tool"],
+    ["mcp__claude_ai_Gmail__get_thread", "tool"],
+    ["mcp__outro__list_tasks", "tool"],
+    ["FerramentaNova", "tool"],
+  ])("antes de %s rodar, a execucao fica '%s'", async (name, origin) => {
+    let seen: string | undefined;
+    const { ctx, run } = await turn("oi");
+    const claude = fakeClaude(async (input) => {
+      await input.observer?.toolStarting?.(name);
+      seen = await store.runs.originOf(run.id, OWNER);
+      return reply("ok");
+    });
+    const provider = createClaudeCodeProviderTurn({
+      owner: ownedBy(OWNER),
+      env: () => ({ ...ENV, AUTH_INTERNAL_URL: "http://auth-internal:3700" }),
+      createIssuer: () => ({
+        lease: () => ({ token: async () => "token-da-execucao", refused: new AbortController().signal, close: () => undefined }),
+      }),
+      createAgent: (config) => ({ owner: config.owner, chat: claude.chat }) satisfies ClaudeCodeChat,
+    });
+
+    await provider.run(ctx, REQUEST("oi"));
+
+    expect(seen).toBe(origin);
+  });
+});

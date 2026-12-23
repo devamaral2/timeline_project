@@ -211,6 +211,7 @@ async function decide(ctx: TurnContext): Promise<Decided> {
   // Os nomes das tarefas candidatas vao ao modelo barato: sao conteudo guardado no app e passam pela conferencia. Sem resposta, o
   // caminho rapido nao roda e o agente de escrita segue.
   const labels = candidates.map((task) => candidateLabel(task));
+  if (context.fromOutside) await ctx.store.runs.markOutsideRead(ctx.run.id);
   if (labels.length > 0 && (await ctx.screenContent(JSON.stringify(labels), { source: "app", tool: "fast-write" })) !== undefined) return { skipped: true };
   const result = await ctx.freeSchema({
     system: `${WRITE_INTENT.system}\n\n${CONTENT_RULE}`,

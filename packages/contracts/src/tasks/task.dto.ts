@@ -1,3 +1,4 @@
+import type { DataOrigin } from "../data-origin";
 import type { ArtifactDto, ArtifactType } from "../artifacts/artifact.dto";
 import type { RecurrenceRule } from "../recurrences/recurrence-rule";
 import type { TaskActor, TaskArtifactRelation, TaskKind, TaskPriority, TaskStatus } from "./task-types";
@@ -97,6 +98,8 @@ export interface TaskCardDto {
   updatedAt: string;
   /** A execucao de agente que criou a tarefa. Ausente no que uma pessoa ou o servidor criou. */
   createdByRunId?: string;
+  /** De onde veio o conteudo (ADR 0082): a pessoa, o modelo ou o modelo depois de ler algo de fora (`tool`). */
+  origin?: DataOrigin;
 }
 
 export interface TaskArtifactDto {

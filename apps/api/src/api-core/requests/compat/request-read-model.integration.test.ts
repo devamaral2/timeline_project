@@ -131,7 +131,7 @@ describe("a tarefa agendada que o turno criou (o cartão do chat)", () => {
     name(conversation.id, "CONV");
     const run = await startTurn(conversation.id, "msg-1", { text: "todo dia às 7h", route: "model" }, "RUN1");
     const created = await store.schedules.createLimited({
-      userId: USER, author: "agent", maxActive: 20, maxPending: 20,
+      userId: USER, author: "agent", origin: "model", maxActive: 20, maxPending: 20,
       agent: { name: "Resumo dos e-mails", config: { instruction: "resuma" } }, schedule: {}, nextRunAt: null, meta: { createdByRunId: run.id },
     });
     if (created.outcome !== "created") throw new Error("nao criou");

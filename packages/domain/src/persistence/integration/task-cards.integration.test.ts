@@ -287,6 +287,7 @@ describe("SqliteTaskCardQuery", () => {
       ];
       await new SqliteEntityBatchWriter(ctx.db).commit({
         userId: USER,
+        origin: "person",
         tasks: [],
         artifacts: [],
         subtasks: [

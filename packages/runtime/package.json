@@ -21,6 +21,10 @@
       "types": "./dist/auth-run-token.d.ts",
       "default": "./dist/auth-run-token.js"
     },
+    "./content-frame": {
+      "types": "./dist/content-frame.d.ts",
+      "default": "./dist/content-frame.js"
+    },
     "./machine-owner": {
       "types": "./dist/machine-owner.d.ts",
       "default": "./dist/machine-owner.js"

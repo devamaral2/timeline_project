@@ -1,3 +1,4 @@
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import type { Artifact } from "../../artifacts/entities/artifact.entity";
 import type { Task } from "../../tasks/entities/task.entity";
 import type { Recurrence } from "../../recurrences/entities/recurrence.entity";
@@ -29,6 +30,11 @@ export interface SubtaskChange {
 
 export interface EntityBatch {
   userId: string;
+  /**
+   * A classe de quem grava o lote (ADR 0082): a pessoa, ou a classe da execucao. Obrigatoria: nenhum caminho de escrita a
+   * deixa por dizer.
+   */
+  origin: DataOrigin;
   /** Os projetos novos que as entidades do lote citam (ADR 0028). Entram antes de todas elas. */
   projects?: readonly { id: string; name: string; createdByRunId?: string }[];
   tasks: StagedChange<Task>[];

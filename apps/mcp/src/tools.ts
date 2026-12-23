@@ -1,5 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { carriesToolContent } from "@repo/contracts/data-origin";
+import { frameContent } from "@repo/runtime/content-frame";
 import { z } from "zod";
 import { type ApiClient, ApiError } from "./api-client";
 import { APPLY_CHANGES_DESCRIPTION, applyChangesShape, hasChanges } from "./apply-changes";
@@ -220,8 +222,11 @@ const workoutShape = {
 
 const CREATE_ONLY = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
+/** O registro de origem `tool` volta dentro da moldura (ADR 0082): sozinho ou no meio de uma lista, o resultado inteiro. */
 function ok(value: unknown): CallToolResult {
-  return { content: [{ type: "text", text: JSON.stringify(value) }] };
+  const json = JSON.stringify(value);
+  const text = carriesToolContent(value) ? frameContent("registro do app de origem externa", json) : json;
+  return { content: [{ type: "text", text }] };
 }
 
 /** O erro da API volta ao modelo como resultado da ferramenta, para ele corrigir os argumentos. */

@@ -1,9 +1,10 @@
+import type { CustomArtifactData } from "@repo/contracts";
 import { isWorkoutSessionArtifact } from "@repo/contracts/artifact-types";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import { ArtifactId } from "../value-objects/artifact-id";
 import type { ArtifactModel } from "../value-objects/artifact-model";
 import { ArtifactValidationError } from "../errors/artifact.errors";
-import { assertProvenanceText } from "../../provenance";
-import type { CustomArtifactData } from "@repo/contracts";
+import { assertProvenanceText, originAfter, sameContent } from "../../provenance";
 import type { CustomType } from "./custom-type.entity";
 import { customValuesErrors } from "../types/custom-rules";
 import { TagList } from "../../tasks/value-objects/tag-list";
@@ -45,6 +46,11 @@ export interface ArtifactCreateProps {
   idempotencyKey?: string;
   /** Quando a pessoa salvou o artefato para ver depois (ADR 0048). Ausente, ele nao esta em Salvos. */
   bookmarkedAt?: Date;
+  /**
+   * De onde veio o conteudo (ADR 0082). Ausente, `person`: quem grava declara a classe dele, e a gravacao fica com a menos
+   * confiavel das duas.
+   */
+  origin?: DataOrigin;
   /** O tipo da pessoa de um artefato `custom` (ADR 0074): os campos e o layout dele. */
   customType?: CustomType;
 }
@@ -82,6 +88,8 @@ interface ArtifactBuildProps {
   createdByRunId: string | undefined;
   idempotencyKey: string | undefined;
   bookmarkedAt: Date | undefined;
+  origin: DataOrigin;
+  contentRewritten: boolean;
   customType: CustomType | undefined;
   revision: number;
   createdAt: Date;
@@ -122,6 +130,10 @@ export class Artifact {
   readonly idempotencyKey: string | undefined;
   /** Quando a pessoa o salvou em Salvos; ausente, ele nao esta la. Nao e edicao: nao muda a revisao nem `updatedAt`. */
   readonly bookmarkedAt: Date | undefined;
+  /** De onde veio o conteudo (ADR 0082). */
+  readonly origin: DataOrigin;
+  /** Uma revisao ainda nao gravada escreveu o conteudo de novo: so assim a escrita da pessoa devolve a classe a `person`. */
+  readonly contentRewritten: boolean;
   /** O tipo da pessoa; so no artefato `custom`. */
   readonly customType: CustomType | undefined;
   readonly revision: number;
@@ -144,6 +156,8 @@ export class Artifact {
     this.createdByRunId = props.createdByRunId;
     this.idempotencyKey = props.idempotencyKey;
     this.bookmarkedAt = props.bookmarkedAt;
+    this.origin = props.origin;
+    this.contentRewritten = props.contentRewritten;
     this.customType = props.customType;
     this.revision = props.revision;
     this.createdAt = props.createdAt;
@@ -208,6 +222,8 @@ export class Artifact {
         createdByRunId: props.createdByRunId,
         idempotencyKey: props.idempotencyKey,
         bookmarkedAt: undefined,
+        origin: props.origin ?? "person",
+        contentRewritten: false,
         customType: props.customType,
         revision: 1,
         createdAt: now,
@@ -236,6 +252,8 @@ export class Artifact {
         createdByRunId: props.createdByRunId,
         idempotencyKey: props.idempotencyKey,
         bookmarkedAt: props.bookmarkedAt,
+        origin: props.origin ?? "person",
+        contentRewritten: false,
         customType: props.customType,
         revision: props.revision,
         createdAt: props.createdAt,
@@ -260,6 +278,7 @@ export class Artifact {
         schemaVersion: this.schemaVersion,
         data: quantity?.trim() ? { ...data, quantity: quantity.trim() } : data,
         derived: true,
+        origin: this.origin,
         ...(this.model ? { model: this.model } : {}),
       },
       this.registry,
@@ -311,28 +330,12 @@ export class Artifact {
   bookmarked(at: Date | null): Artifact {
     if (this.isGlobal) throw new ArtifactValidationError("A global artifact cannot be bookmarked");
     const bookmarkedAt = at === null ? undefined : (this.bookmarkedAt ?? at);
-    return new Artifact(
-      {
-        id: this.id, userId: this.userId, name: this.name, type: this.type, schemaVersion: this.schemaVersion,
-        data: this.data, tags: this.tags, derived: this.derived, model: this.model,
-        projectId: this.projectId, createdByRunId: this.createdByRunId, idempotencyKey: this.idempotencyKey, bookmarkedAt,
-        customType: this.customType, revision: this.revision, createdAt: this.createdAt, updatedAt: this.updatedAt,
-      },
-      this.registry,
-    );
+    return this.copy({ bookmarkedAt });
   }
 
   /** A execucao que criou o artefato (proveniencia): o mesmo artefato, com `createdByRunId`. So vale para o que ainda nao foi gravado. */
   createdBy(runId: string): Artifact {
-    return new Artifact(
-      {
-        id: this.id, userId: this.userId, name: this.name, type: this.type, schemaVersion: this.schemaVersion,
-        data: this.data, tags: this.tags, derived: this.derived, model: this.model,
-        projectId: this.projectId, createdByRunId: runId, idempotencyKey: this.idempotencyKey, bookmarkedAt: this.bookmarkedAt,
-        customType: this.customType, revision: this.revision, createdAt: this.createdAt, updatedAt: this.updatedAt,
-      },
-      this.registry,
-    );
+    return this.copy({ createdByRunId: runId });
   }
 
   /**
@@ -340,12 +343,28 @@ export class Artifact {
    * gravacao do conteudo.
    */
   writtenBy(model: ArtifactModel): Artifact {
+    return this.copy({ model: Object.freeze({ ...model }) });
+  }
+
+  /**
+   * O mesmo registro, na mesma revisao, com a classe que ele passa a ter quando `author` o grava (ADR 0082). O escritor faz a
+   * mesma conta sobre o que esta gravado; isto e para quem devolve o registro na resposta.
+   */
+  signedBy(author: DataOrigin): Artifact {
+    const origin = originAfter(author, this);
+    return origin === this.origin ? this : this.copy({ origin });
+  }
+
+  /** O mesmo artefato, na mesma revisao, com o que nao e conteudo trocado. */
+  private copy(changes: Partial<ArtifactBuildProps>): Artifact {
     return new Artifact(
       {
         id: this.id, userId: this.userId, name: this.name, type: this.type, schemaVersion: this.schemaVersion,
-        data: this.data, tags: this.tags, derived: this.derived, model: Object.freeze({ ...model }),
-        projectId: this.projectId, createdByRunId: this.createdByRunId, idempotencyKey: this.idempotencyKey, bookmarkedAt: this.bookmarkedAt,
+        data: this.data, tags: this.tags, derived: this.derived, model: this.model,
+        projectId: this.projectId, createdByRunId: this.createdByRunId, idempotencyKey: this.idempotencyKey,
+        bookmarkedAt: this.bookmarkedAt, origin: this.origin, contentRewritten: this.contentRewritten,
         customType: this.customType, revision: this.revision, createdAt: this.createdAt, updatedAt: this.updatedAt,
+        ...changes,
       },
       this.registry,
     );
@@ -357,7 +376,7 @@ export class Artifact {
   }
 
   private rebuild(changes: ArtifactReviseChanges & { typeChanged: boolean }): Artifact {
-    return Artifact.build(
+    const next = Artifact.build(
       {
         id: this.id,
         userId: this.userId,
@@ -372,6 +391,8 @@ export class Artifact {
         createdByRunId: this.createdByRunId,
         idempotencyKey: this.idempotencyKey,
         bookmarkedAt: this.bookmarkedAt,
+        origin: this.origin,
+        contentRewritten: this.contentRewritten,
         customType: this.customType,
         revision: this.revision + 1,
         createdAt: this.createdAt,
@@ -379,6 +400,8 @@ export class Artifact {
       },
       this.registry,
     );
+    // Compara o dado ja validado: e o que sera gravado.
+    return sameContent(this.data, next.data) ? next : next.copy({ contentRewritten: true });
   }
 }
 

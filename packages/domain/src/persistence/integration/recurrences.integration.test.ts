@@ -194,7 +194,7 @@ describe("SqliteRecurrenceRepository", () => {
 
     test("se a regra mudou no meio do caminho, nada e gerado e a marca d'agua nao avanca", async () => {
       const recurrence = await saved();
-      await recurrences.update(recurrence.revise({ rule: { timeOfDay: "19:00" } }), USER, 1, DAYS[0]);
+      await recurrences.update(recurrence.revise({ rule: { timeOfDay: "19:00" } }), USER, 1, DAYS[0], undefined, "person");
 
       await expect(materialized(recurrence, DAYS.slice(0, 3))).rejects.toThrow(RecurrenceRevisionConflictError);
 
@@ -235,7 +235,7 @@ describe("SqliteRecurrenceRepository", () => {
       );
       expect(await countRows(ctx.db, "task_task_relation", "relation = 'subtask'")).toBe(3);
 
-      await recurrences.update(recurrence.revise({ rule: { timeOfDay: "19:00" } }), USER, 1, DAYS[1]);
+      await recurrences.update(recurrence.revise({ rule: { timeOfDay: "19:00" } }), USER, 1, DAYS[1], undefined, "person");
 
       // So a primeira ocorrencia (antes de fromDay) sobrevive, com a aresta dela.
       expect(await countRows(ctx.db, "tasks", "recurrence_id IS NOT NULL")).toBe(1);
@@ -268,7 +268,7 @@ describe("SqliteRecurrenceRepository", () => {
         rule: { frequency: "weekly", byWeekday: 0b0000010, timeOfDay: "19:00", durationMinutes: 30 },
         template: { name: "Serie nova", kind: "common" },
       });
-      await recurrences.update(revised, USER, 1, "2026-11-20");
+      await recurrences.update(revised, USER, 1, "2026-11-20", undefined, "person");
 
       const read = await found(recurrence.id);
       expect(read.rule).toEqual(revised.rule);
@@ -282,7 +282,7 @@ describe("SqliteRecurrenceRepository", () => {
       await tasks.update(occurrences[3].revise({ name: "Editada a mao" }), USER, 1);
       await tasks.delete(occurrences[4].id, USER);
 
-      await recurrences.update(recurrence.revise({ rule: { timeOfDay: "19:00" } }), USER, 1, DAYS[2]);
+      await recurrences.update(recurrence.revise({ rule: { timeOfDay: "19:00" } }), USER, 1, DAYS[2], undefined, "person");
 
       expect(await occurrenceRows(recurrence.id)).toEqual([
         { day: DAYS[0], detached: false, deleted: false },
@@ -297,7 +297,7 @@ describe("SqliteRecurrenceRepository", () => {
       const recurrence = await saved();
       const occurrences = await materialized(recurrence, DAYS);
       await tasks.update(occurrences[3].revise({ name: "Editada a mao" }), USER, 1);
-      await recurrences.update(recurrence.revise({ rule: { timeOfDay: "19:00" } }), USER, 1, DAYS[2]);
+      await recurrences.update(recurrence.revise({ rule: { timeOfDay: "19:00" } }), USER, 1, DAYS[2], undefined, "person");
 
       await materialized(await found(recurrence.id), DAYS.slice(2));
 
@@ -310,9 +310,9 @@ describe("SqliteRecurrenceRepository", () => {
     test("revisao desatualizada e conflito, e as ocorrencias ficam", async () => {
       const recurrence = await saved();
       await materialized(recurrence, DAYS.slice(0, 2));
-      await recurrences.update(recurrence.revise({ rule: { timeOfDay: "19:00" } }), USER, 1, "2026-12-01");
+      await recurrences.update(recurrence.revise({ rule: { timeOfDay: "19:00" } }), USER, 1, "2026-12-01", undefined, "person");
 
-      await expect(recurrences.update(recurrence.revise({ rule: { timeOfDay: "20:00" } }), USER, 1, DAYS[0])).rejects.toThrow(
+      await expect(recurrences.update(recurrence.revise({ rule: { timeOfDay: "20:00" } }), USER, 1, DAYS[0], undefined, "person")).rejects.toThrow(
         RecurrenceRevisionConflictError,
       );
 
@@ -325,9 +325,9 @@ describe("SqliteRecurrenceRepository", () => {
       await materialized(recurrence, DAYS.slice(0, 2));
       const revised = recurrence.revise({ rule: { timeOfDay: "19:00" } });
 
-      await expect(recurrences.update(revised, OTHER_USER, 1, DAYS[0])).rejects.toThrow(RecurrenceOwnershipError);
+      await expect(recurrences.update(revised, OTHER_USER, 1, DAYS[0], undefined, "person")).rejects.toThrow(RecurrenceOwnershipError);
       await expect(
-        recurrences.update(dailyRecurrence(USER, "2026-11-10").revise({ template: { name: "Fantasma" } }), USER, 1, DAYS[0]),
+        recurrences.update(dailyRecurrence(USER, "2026-11-10").revise({ template: { name: "Fantasma" } }), USER, 1, DAYS[0], undefined, "person"),
       ).rejects.toThrow(RecurrenceNotFoundError);
 
       expect((await found(recurrence.id)).revision).toBe(1);
@@ -341,7 +341,7 @@ describe("SqliteRecurrenceRepository", () => {
       await expect(
         recurrences.update(recurrence.revise({ template: { name: "Serie", artifactIds: [note.id] } }), USER, 7, DAYS[0], {
           created: [note],
-        }),
+        }, "person"),
       ).rejects.toThrow(RecurrenceRevisionConflictError);
 
       expect(await artifacts.findById(note.id)).toBeNull();
