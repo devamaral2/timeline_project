@@ -141,8 +141,11 @@ Peças em `app/src/test/java/app/braid/mobile/support/`:
 - `TestGraph(backend)`: a mesma ligação de produção (`DefaultSessionRepository`,
   `ApiClientFactory`) com `InMemorySessionStorage`. Crie o ViewModel com o que
   ele expõe.
-- Para observar o `UiState`: Turbine (`state.test { awaitItem() }`) com
-  `Dispatchers.setMain(UnconfinedTestDispatcher())`; veja `LoginViewModelTest`.
+- O `Main` de um teste de ViewModel é o de `support/TestMain.kt`: `setTestMain()` no `@Before`, o `runTest` de lá e
+  `resetTestMain()` no fim. Ele é uma thread só, como no aparelho; com um `Unconfined` o ViewModel continua na thread da
+  rede junto com o teste, e o teste falha de vez em quando. Espere o estado com `state.first { ... }`, sem pular para outro
+  dispatcher. Um DataStore que um ViewModel observa usa `viewModelStoreScope()`.
+- Para observar o `UiState`: Turbine (`state.test { awaitItem() }`) ou `state.first`; veja `LoginViewModelTest`.
 
 O gerador de fixtures resolve `@repo/*` e `@/*` pelo `scripts/mobile/tsconfig.json`, então pode importar as funções do web
 e dos pacotes como elas são. O relógio do app é o `AppClock`.

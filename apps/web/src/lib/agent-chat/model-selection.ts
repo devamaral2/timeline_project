@@ -1,4 +1,4 @@
-import type { ModelEffort, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
+import { type ModelConnectionDto, type ModelEffort, MODEL_EFFORTS, type ModelOptionsDto, type ModelProvider, type ModelSelection } from "@repo/contracts";
 
 export const EFFORT_LABELS: Record<ModelEffort, string> = {
   none: "Nenhum", minimal: "Mínimo", low: "Baixo", medium: "Médio", high: "Alto", xhigh: "Alto extra", max: "Máximo",
@@ -18,19 +18,23 @@ export function providerOffText(provider: ModelProvider): string {
   return provider === "anthropic" ? "A Anthropic não está ligada neste ambiente." : `O provedor ${provider} não está ligado neste ambiente.`;
 }
 
-export function providerOf(options: ModelOptionsDto, id: ModelProvider): ModelProviderOptionDto | undefined {
-  return options.providers.find((provider) => provider.id === id);
+/** As conexoes de um provedor nas opcoes; vazio quando a pessoa nao o tem. */
+export function connectionsOf(options: ModelOptionsDto, provider: ModelProvider): ModelConnectionDto[] {
+  return options.companies.flatMap((company) => company.models.flatMap((model) => model.connections.filter((connection) => connection.provider === provider)));
 }
 
-/** O nome curto do modelo ("Sonnet 5.5"); sem ele na lista, o proprio id. */
+/** O nome do modelo ("Claude Sonnet 5.5"); sem ele na lista, o proprio id. */
 export function modelName(options: ModelOptionsDto | null, selection: Pick<ModelSelection, "provider" | "model">): string {
-  const found = options && providerOf(options, selection.provider)?.models.find((model) => model.id === selection.model);
-  return found?.name ?? selection.model;
+  for (const company of options?.companies ?? []) {
+    const found = company.models.find((model) => model.connections.some((item) => item.provider === selection.provider && item.model === selection.model));
+    if (found) return found.name;
+  }
+  return selection.model;
 }
 
-/** O nome do provedor ("Anthropic"); sem ele na lista, o proprio id. */
+/** O nome da conexao de um provedor ("Anthropic"); sem ele na lista, o proprio id. */
 export function providerName(options: ModelOptionsDto | null, id: ModelProvider): string {
-  return (options && providerOf(options, id)?.name) || id;
+  return (options && connectionsOf(options, id)[0]?.name) || id;
 }
 
 /** O rodape como o app Android ainda o mostra: fica so para as fixtures dele ate a #523; o web usa `replyFooter`. */
@@ -48,6 +52,11 @@ export function defaultSelectionState(options: ModelOptionsDto): StoredModelSele
   return { current: options.default, models: { [options.default.provider]: options.default.model } };
 }
 
+/** O modelo de um provedor: o lembrado, se ele ainda o oferece; senao o padrao dele, ou o primeiro. */
+function providerModel(connections: readonly ModelConnectionDto[], remembered: string | undefined): string | undefined {
+  return (connections.find((item) => item.model === remembered) ?? connections.find((item) => item.providerDefault) ?? connections[0])?.model;
+}
+
 /**
  * A escolha inicial é o padrão da pessoa (`options.default`), não uma guardada no aparelho.
  * Confere a escolha da pessoa contra o que o servidor oferece: provedor desconhecido volta ao padrão do servidor;
@@ -56,26 +65,15 @@ export function defaultSelectionState(options: ModelOptionsDto): StoredModelSele
 export function resolveSelection(options: ModelOptionsDto, stored: StoredModelSelection | null): StoredModelSelection {
   const models = stored?.models ?? {};
   const current = stored?.current;
-  const provider = current && providerOf(options, current.provider);
-  if (!current || !provider) return { current: options.default, models: { ...models, [options.default.provider]: options.default.model } };
-  const model = provider.models.some((entry) => entry.id === current.model) ? current.model : provider.defaultModel;
-  const effort = options.efforts.includes(current.effort) ? current.effort : options.default.effort;
+  const model = current && providerModel(connectionsOf(options, current.provider), current.model);
+  if (!current || !model) return { current: options.default, models: { ...models, [options.default.provider]: options.default.model } };
+  const effort = MODEL_EFFORTS.includes(current.effort) ? current.effort : options.default.effort;
   return { current: { ...current, model, effort }, models: { ...models, [current.provider]: model } };
 }
 
 /** Troca de provedor: usa o modelo que ele tinha na ultima vez (se ainda existe) ou o padrao dele. */
 export function withProvider(options: ModelOptionsDto, state: StoredModelSelection, id: ModelProvider): StoredModelSelection {
-  const provider = providerOf(options, id);
-  if (!provider) return state;
-  const remembered = state.models[id];
-  const model = remembered && provider.models.some((entry) => entry.id === remembered) ? remembered : provider.defaultModel;
+  const model = providerModel(connectionsOf(options, id), state.models[id]);
+  if (!model) return state;
   return { current: { ...state.current, provider: id, model }, models: { ...state.models, [id]: model } };
-}
-
-export function withModel(state: StoredModelSelection, model: string): StoredModelSelection {
-  return { current: { ...state.current, model }, models: { ...state.models, [state.current.provider]: model } };
-}
-
-export function withEffort(state: StoredModelSelection, effort: ModelEffort): StoredModelSelection {
-  return { ...state, current: { ...state.current, effort } };
 }

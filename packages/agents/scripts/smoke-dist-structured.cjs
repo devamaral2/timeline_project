@@ -41,13 +41,8 @@ async function catalog() {
   });
   const lists = new agents.CatalogModelLists(http);
   const keys = { anthropic: "a", openrouter: "o" };
-  const options = await agents.modelOptions(keys, lists);
-  assert.deepEqual(
-    options.providers.map((provider) => provider.id),
-    ["anthropic", "openrouter"],
-  );
-  assert.deepEqual(options.default, { provider: "anthropic", model: "claude-haiku-5-5", effort: "medium" });
-  assert.deepEqual(options.providers[1].models, [{ id: "x-ai/grok-4.7", name: "Grok 4.7" }]);
+  assert.deepEqual(agents.enabledProviders(keys), ["anthropic", "openrouter"]);
+  assert.deepEqual(await lists.models("openrouter"), [{ id: "x-ai/grok-4.7", name: "Grok 4.7" }]);
   assert.equal(await agents.selectionProblem({ provider: "openrouter", model: "x-ai/grok-4.7", effort: "max" }, keys, lists), undefined);
   assert.equal(agents.thinkingLevelFor("max", ["off", "low", "high", "xhigh", "max"]), "max");
   assert.equal(agents.thinkingLevelFor("max", ["off", "low", "high"]), "high");

@@ -48,6 +48,14 @@ describe("o agrupamento por empresa", () => {
     expect(drawn([ANTHROPIC], published(ANTHROPIC, OPENROUTER, GO))).toEqual([["Anthropic", [["Claude One 4.5", ["anthropic:acme-one-4-5"]]]]]);
   });
 
+  test("o modelo padrao de cada provedor vai marcado na conexao dele, e so nela", () => {
+    const anthropic = { ...connections("anthropic", "Anthropic", model("acme-big", "Big"), model("acme-small", "Small")), defaultModel: "acme-small" };
+    const marked = modelCompanies([anthropic, OPENROUTER], published(anthropic, OPENROUTER))
+      .flatMap((company) => company.models.flatMap((entry) => entry.connections))
+      .filter((connection) => connection.providerDefault);
+    expect(marked.map((connection) => `${connection.provider}:${connection.model}`)).toEqual(["anthropic:acme-small"]);
+  });
+
   test("o Claude local se junta pelo id completo do apelido, vem primeiro e leva o que so ele tem; o padrao dele fica a parte", () => {
     const local = connections("claude_code", "Claude (local)",
       model("default", "Padrão do Claude (local)", { fast: false }),

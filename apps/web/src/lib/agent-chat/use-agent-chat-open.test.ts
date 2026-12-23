@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { RequestDto, RequestTurnDto } from "@repo/contracts";
 import { beforeEach, expect, test, vi } from "vitest";
 import { createFakeApi, type FakeApi } from "@/test/fake-api";
-import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
+import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea, PROVIDERS_FIXTURE } from "@/test/fake-api/requests";
 import { resetModelSelectionStore } from "./model-selection-store";
 import { useAgentChat } from "./use-agent-chat";
 
@@ -280,7 +280,7 @@ test("a mensagem escrita antes de abrir outra conversa sai na conversa dela, nao
   seed([conversation()], {
     model: "on",
     modelOptions: modelOptionsFixture({
-      providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER],
+      providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER],
       default: { provider: "claude_code", model: "default", effort: "medium" },
     }),
   });

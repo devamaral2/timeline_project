@@ -4,9 +4,7 @@ import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.data.requests.FreeUsageDto
 import app.braid.mobile.data.requests.ModelOptionsDto
 import app.braid.mobile.data.requests.toDomain
-import app.braid.mobile.domain.chat.ModelTab
-import app.braid.mobile.domain.chat.modelRows
-import app.braid.mobile.domain.chat.providerOf
+import app.braid.mobile.domain.chat.connectionsOf
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -17,6 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** O uso grátis (spec #436, #494): o que o servidor diz, os textos e as funções contra o que o web devolveu. */
@@ -53,15 +52,16 @@ class FreeUsageFixturesTest {
     @Test
     fun `the options carry the free provider and what remains`() {
         val free = options("only")
-        assertEquals(FREE_PROVIDER, free.providers.single().id)
-        assertEquals("Grátis", free.providers.single().name)
+        val connection = free.connectionsOf(FREE_PROVIDER).single()
+        assertEquals("Grátis", connection.name)
+        assertEquals(listOf(FREE_PROVIDER.code), free.companies.map { it.id })
         assertEquals(FREE_PROVIDER, free.default.provider)
         assertEquals(usage("some"), free.free)
         assertEquals(ModelProvider.Anthropic, options("with-key").default.provider)
         assertEquals(usage("unlimited"), options("admin").free)
-        assertEquals(2, options("admin").providerOf(FREE_PROVIDER)?.models?.size)
-        // Sem o provedor `free` o saldo ainda vem, para o chat saber que acabou.
-        assertNull(options("spent-with-key").providerOf(FREE_PROVIDER))
+        assertEquals(2, options("admin").connectionsOf(FREE_PROVIDER).size)
+        // Sem a conexão `free` o saldo ainda vem, para o chat saber que acabou.
+        assertTrue(options("spent-with-key").connectionsOf(FREE_PROVIDER).isEmpty())
         assertEquals(usage("spent"), options("spent-with-key").free)
     }
 
@@ -169,22 +169,6 @@ class FreeUsageFixturesTest {
                 }
             assertEquals(name, case.jsonObject.getValue("result").nullable(), freeRowText(source, provider, model))
         }
-    }
-
-    @Test
-    fun `the free model row carries what remains and the others have no text`() {
-        val free = options("with-key")
-        val selection = free.default
-        val rows = modelRows(free, emptyList(), selection, ModelTab.OfProvider(FREE_PROVIDER), "")
-        assertEquals(listOf("restam 7"), rows.map { it.remainingText })
-        val anthropic = modelRows(free, emptyList(), selection, ModelTab.OfProvider(ModelProvider.Anthropic), "")
-        assertEquals(listOf<String?>(null), anthropic.map { it.remainingText })
-        // Sem o uso grátis nas opções, nenhuma linha tem nota.
-        val plain = checkNotNull(BraidJson.decodeFromString(ModelOptionsDto.serializer(), Fixtures.text("chat-model-options")).toDomain())
-        assertEquals(
-            emptyList<String?>(),
-            modelRows(plain, emptyList(), plain.default, ModelTab.Favorites, "").mapNotNull { it.remainingText },
-        )
     }
 
     @Test

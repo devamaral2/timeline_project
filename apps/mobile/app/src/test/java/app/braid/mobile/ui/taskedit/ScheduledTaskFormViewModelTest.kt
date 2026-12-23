@@ -18,14 +18,12 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -62,7 +60,7 @@ class ScheduledTaskFormViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         TimeZone.setDefault(TimeZone.getTimeZone("America/Sao_Paulo"))
         backend = TestBackend()
         graph = TestGraph(backend)
@@ -74,7 +72,7 @@ class ScheduledTaskFormViewModelTest {
         created.forEach { it.stopAndJoin() }
         backend.close()
         TimeZone.setDefault(deviceZone)
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private suspend fun newViewModel(taskId: String? = null): ScheduledTaskFormViewModel {

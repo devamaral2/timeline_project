@@ -1,6 +1,6 @@
 import {
-  effectiveEffort, type FreeUsageDto, MODEL_EFFORTS, type ModelEffort, type ModelOptionDto, type ModelOptionsDto, type ModelProvider,
-  type ModelProviderOptionDto, type ModelSelection,
+  effectiveEffort, type FreeUsageDto, type ModelEffort, type ModelOptionDto, type ModelOptionsDto, type ModelProvider,
+  type ModelSelection,
 } from "@repo/contracts";
 import {
   ADMIN_ONLY_MODEL_CODE, ADMIN_ONLY_MODEL_MESSAGE, CatalogModelLists as SharedModelLists, DEFAULT_EFFORT, FREE_MODEL_PROVIDER, FREE_PROVIDER, type FreeUsageSettings, MODEL_RETIRED_CODE,
@@ -27,9 +27,18 @@ export type PublishedProviders = readonly {
   models: readonly { id: string; name: string; efforts?: readonly ModelEffort[] }[];
 }[];
 
+/** Um provedor ligado, com os modelos dele e o que ele marca quando e escolhido. */
+export interface OfferedModels {
+  id: ModelProvider;
+  /** "Anthropic", "OpenAI", "OpenRouter". */
+  name: string;
+  models: ModelOptionDto[];
+  defaultModel: string;
+}
+
 /** Os provedores que a pessoa ligou, com os modelos, o modelo padrao dela e o catalogo publicado inteiro. */
 export interface PersonProviders {
-  providers: ModelProviderOptionDto[];
+  providers: OfferedModels[];
   default?: ModelSelection | undefined;
   published?: PublishedProviders | undefined;
 }
@@ -97,8 +106,8 @@ export interface FreeOffer {
   adminModels?: readonly ModelOptionDto[];
 }
 
-/** O provedor `free` do seletor; `undefined` sem o uso gratis ou sem saldo (o administrador nao tem limite, entao sempre ha). */
-function freeProvider({ usage, adminModels = [] }: FreeOffer): ModelProviderOptionDto | undefined {
+/** O provedor `free` das opcoes; `undefined` sem o uso gratis ou sem saldo (o administrador nao tem limite, entao sempre ha). */
+function freeProvider({ usage, adminModels = [] }: FreeOffer): OfferedModels | undefined {
   if (usage.status === "off" || (usage.status === "limited" && usage.remaining <= 0)) return undefined;
   const extra = usage.status === "unlimited" ? adminModels.filter((model) => model.id !== usage.model).map((model) => ({ id: model.id, name: model.name })) : [];
   return { id: FREE_PROVIDER, name: FREE_PROVIDER_NAME, defaultModel: usage.model, models: [{ id: usage.model, name: FREE_MODEL_NAME }, ...extra] };
@@ -118,10 +127,11 @@ export async function modelOptions(
   lists: ModelLists = sharedLists,
   free?: FreeOffer,
 ): Promise<ModelOptionsDto | undefined> {
-  const providers: ModelProviderOptionDto[] = [...person.providers];
-  const connections: ProviderConnections[] = person.providers.map(({ id, name, models }) => ({
+  const providers: OfferedModels[] = [...person.providers];
+  const connections: ProviderConnections[] = person.providers.map(({ id, name, defaultModel, models }) => ({
     provider: id,
     name,
+    defaultModel,
     models: models.map((model) => connectionModel(model, { efforts: publishedEfforts(person.published, id, model.id) })),
   }));
   if (claudeCodeEnabled(env) && viewer === (await claudeCodeOwner(env))) {
@@ -130,7 +140,7 @@ export async function modelOptions(
     if (models.length > 0) {
       const defaultModel = models.some((model) => model.id === CLAUDE_CODE_DEFAULT_MODEL) ? CLAUDE_CODE_DEFAULT_MODEL : (models[0]?.id ?? CLAUDE_CODE_DEFAULT_MODEL);
       providers.push({ id: "claude_code", name: CLAUDE_CODE_NAME, defaultModel, models: models.map(({ id, name }) => ({ id, name })) });
-      connections.push({ provider: "claude_code", name: CLAUDE_CODE_CONNECTION, models: models.map(claudeCodeConnectionModel) });
+      connections.push({ provider: "claude_code", name: CLAUDE_CODE_CONNECTION, defaultModel, models: models.map(claudeCodeConnectionModel) });
     }
   }
   const freeEntry = free && freeProvider(free);
@@ -139,6 +149,7 @@ export async function modelOptions(
     connections.push({
       provider: FREE_PROVIDER,
       name: FREE_PROVIDER_NAME,
+      defaultModel: freeEntry.defaultModel,
       models: freeEntry.models.map((model) => ({
         ...connectionModel(model, { efforts: publishedEfforts(person.published, FREE_MODEL_PROVIDER, model.id) }),
         ...(model.id === freeEntry.defaultModel ? { apart: true } : {}),
@@ -153,9 +164,7 @@ export async function modelOptions(
   const initial = !chosen && freeEntry ? freeEntry : first;
   const initialEfforts = connections.find((item) => item.provider === initial.id)?.models.find((model) => model.id === initial.defaultModel)?.efforts ?? [];
   return {
-    providers,
     companies: modelCompanies(connections, person.published ?? []),
-    efforts: [...MODEL_EFFORTS],
     default: usable ? chosen : { provider: initial.id, model: initial.defaultModel, effort: effectiveEffort(DEFAULT_EFFORT, initialEfforts) },
     ...(chosen && !usable ? { unavailableDefault: chosen } : {}),
     ...(free && free.usage.status !== "off" ? { free: free.usage } : {}),

@@ -5,7 +5,7 @@
 import { modelOptionsSchema } from "../../../packages/contracts/src/schemas";
 
 interface Raw {
-  providers: readonly { id: string; name: string; models: readonly { id: string; name: string }[] }[];
+  providers: readonly { id: string; name: string; models: readonly { id: string; name: string }[]; defaultModel?: string }[];
   efforts: readonly string[];
 }
 
@@ -16,8 +16,13 @@ export const companiesOf = ({ providers, efforts }: Raw) =>
     models: provider.models.map((model) => ({
       id: `${provider.id}/${model.id}`,
       name: model.name,
-      connections: [{ provider: provider.id, name: provider.name, model: model.id, efforts: [...efforts], fast: false, ultracode: false }],
+      connections: [{
+        provider: provider.id, name: provider.name, model: model.id, efforts: [...efforts], fast: false, ultracode: false,
+        ...(model.id === provider.defaultModel ? { providerDefault: true } : {}),
+      }],
     })),
   }));
 
-export const optionsOf = <Options extends Raw>(options: Options) => modelOptionsSchema.parse({ ...options, companies: companiesOf(options) });
+/** As opções como o servidor as manda, a partir dos provedores e dos níveis de cada um. */
+export const optionsOf = <Options extends Raw>({ providers, efforts, ...options }: Options) =>
+  modelOptionsSchema.parse({ ...options, companies: companiesOf({ providers, efforts }) });

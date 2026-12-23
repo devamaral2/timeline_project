@@ -91,6 +91,7 @@ class ComputerConversationTest {
                 ModelSelector(repository, InMemoryModelSelectionStore()),
                 DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
                 runLog = runLog(),
+                personAgents = graph.personAgents(),
             )
         try {
             await { chat.state.first { it.ready } }

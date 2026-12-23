@@ -46,9 +46,7 @@ test("o administrador vê que não tem limite", () => {
 });
 
 const options = (free: FreeUsageDto): ModelOptionsDto => ({
-  providers: [{ id: "free", name: "Grátis", defaultModel: MODEL, models: [{ id: MODEL, name: "Modelo grátis" }] }],
   companies: [],
-  efforts: ["medium"],
   default: { provider: "free", model: MODEL, effort: "medium" },
   free,
 });

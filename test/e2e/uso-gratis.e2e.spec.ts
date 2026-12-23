@@ -81,13 +81,14 @@ test("com a chave salva, ela é o padrão e o grátis segue no seletor enquanto 
   // Salva a chave: o padrão da pessoa passa a ser o provedor dela, e o grátis continua oferecido, com o que resta.
   await connectModel(page);
   const options = (await (await page.request.get(webUrl("/api/requests/model/options"))).json()) as {
-    providers: { id: string; models: { id: string }[] }[];
+    companies: { models: { connections: { provider: string; model: string }[] }[] }[];
     default: { provider: string };
     free?: { status: string; remaining?: number };
   };
   expect(options.default.provider).toBe("openrouter");
-  expect(options.providers.map((provider) => provider.id)).toEqual(["openrouter", "free"]);
-  expect(options.providers.find((provider) => provider.id === "free")?.models[0]?.id).toBe(FREE_MODEL);
+  const connections = options.companies.flatMap((company) => company.models.flatMap((model) => model.connections));
+  expect([...new Set(connections.map((connection) => connection.provider))].sort()).toEqual(["free", "openrouter"]);
+  expect(connections.find((connection) => connection.provider === "free")?.model).toBe(FREE_MODEL);
   expect(options.free).toMatchObject({ status: "limited", remaining: FREE_REQUEST_LIMIT - 1 });
 
   await page.goto(webUrl(`/${other.id}`));

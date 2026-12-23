@@ -24,6 +24,8 @@ export interface ProviderConnections {
   /** O nome da conexao na tela. */
   name: string;
   models: readonly ConnectionModel[];
+  /** O `id` do modelo padrao deste provedor. */
+  defaultModel?: string;
 }
 
 /** O retrato publicado, com os provedores que a pessoa nao ligou: ele diz de quem e um modelo que um revendedor nao diz. */
@@ -114,6 +116,7 @@ export function modelCompanies(connected: readonly ProviderConnections[], catalo
         efforts: [...model.efforts],
         fast: model.fast,
         ultracode: model.ultracode,
+        ...(model.id === provider.defaultModel ? { providerDefault: true as const } : {}),
         ownName: model.name,
       });
     }

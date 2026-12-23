@@ -8,7 +8,7 @@ import { setReadOnly } from "@/lib/session/read-only-store";
 import { type FakeApi, type FakeResult, createFakeApi } from "@/test/fake-api";
 import { personAgentsArea, personAgentsFixture } from "@/test/fake-api/person-agents";
 import { providerFixture, providerKeyFixture, providersArea, type ProvidersSeed, settleKey } from "@/test/fake-api/providers";
-import { CLAUDE_CODE_PROVIDER, companiesOf, modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
+import { CLAUDE_CODE_PROVIDER, modelOptionsFixture, requestsArea, PROVIDERS_FIXTURE } from "@/test/fake-api/requests";
 import { ModelsScreen } from "./models-screen";
 
 const { net } = vi.hoisted(() => ({ net: { authedFetch: vi.fn() } }));
@@ -31,9 +31,7 @@ const withKey = (id: string, patch = providerKeyFixture()) =>
 const limited = (remaining: number): FreeUsageDto => ({ status: "limited", model: "gratis", used: 20 - remaining, limit: 20, remaining });
 
 function claudeOptions(): ModelOptionsDto {
-  const base = modelOptionsFixture();
-  const providers = [...base.providers, CLAUDE_CODE_PROVIDER];
-  return { ...base, providers, companies: companiesOf(providers, base.efforts) };
+  return modelOptionsFixture({ providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER] });
 }
 
 interface Open {

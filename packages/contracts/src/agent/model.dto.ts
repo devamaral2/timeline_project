@@ -99,6 +99,8 @@ export interface ModelConnectionDto {
   efforts: ModelEffort[];
   fast: boolean;
   ultracode: boolean;
+  /** Este é o modelo padrão do provedor, o que um comando de provedor (`/claude`, `/openai`, `/openrouter`) escolhe. */
+  providerDefault?: true;
 }
 
 /** Um modelo de uma empresa, uma vez so, com as conexoes que a pessoa tem para ele (a primeira e a preferida). */
@@ -151,25 +153,13 @@ export interface ModelOptionDto {
   name: string;
 }
 
-export interface ModelProviderOptionDto {
-  id: ModelProvider;
-  /** "Anthropic", "OpenAI", "OpenRouter". */
-  name: string;
-  models: ModelOptionDto[];
-  /** O modelo que o seletor marca ao trocar para este provedor. */
-  defaultModel: string;
-}
-
 /**
- * `GET /api/requests/model/options`: os provedores com chave neste ambiente, os modelos de cada um e a escolha
- * padrao. Sem nenhum provedor, responde 404, como `POST /api/requests/model`.
+ * `GET /api/requests/model/options`: os modelos que os provedores ligados oferecem, por empresa, e a escolha padrao.
+ * Sem nenhum provedor, responde 404, como `POST /api/requests/model`.
  */
 export interface ModelOptionsDto {
-  providers: ModelProviderOptionDto[];
-  /** Os mesmos modelos por empresa, cada um uma vez, com as conexoes e o que cada uma aceita (spec #509). */
+  /** Cada modelo uma vez, com as conexoes e o que cada uma aceita (spec #509). */
   companies: ModelCompanyDto[];
-  /** Todos os niveis; o que um modelo aceita vem na conexao dele. */
-  efforts: ModelEffort[];
   default: ModelSelection;
   /**
    * O padrão gravado da pessoa quando ele não dá para usar agora (chave apagada ou recusada, modelo aposentado); `default` é
@@ -177,8 +167,8 @@ export interface ModelOptionsDto {
    */
   unavailableDefault?: ModelSelection;
   /**
-   * O uso gratis da pessoa (spec #436), quando o ambiente o tem. O modelo gratis entra em `providers` como o provedor
-   * `free` enquanto houver saldo (e sempre, para o administrador); aqui vem o quanto resta, para o seletor mostrar.
+   * O uso gratis da pessoa (spec #436), quando o ambiente o tem. O modelo gratis entra em `companies`, pela conexao
+   * `free`, enquanto houver saldo (e sempre, para o administrador); aqui vem o quanto resta, para o seletor mostrar.
    */
   free?: FreeUsageDto;
 }

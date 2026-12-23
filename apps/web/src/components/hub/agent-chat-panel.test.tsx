@@ -4,7 +4,7 @@ import type { RequestDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
+import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea, PROVIDERS_FIXTURE } from "@/test/fake-api/requests";
 import { transcriptionArea } from "@/test/fake-api/transcription";
 import { AgentChatPanel, agentEntityHref, requestWithWindow, useAgendaChat } from "./agent-chat-panel";
 import { type FreeWindow, hubOpenEvent } from "./hub-open";
@@ -293,7 +293,7 @@ test("an unknown slash command is just a message", async () => {
 
 test("with the Claude subscription chosen the slash list adds Claude Code commands: Enter or Tab completes, the whole name sends", async () => {
   const modelOptions = modelOptionsFixture({
-    providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER],
+    providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER],
     default: { provider: "claude_code", model: "default", effort: "medium" },
   });
   api = createFakeApi({ areas: [requestsArea({ model: "on", modelOptions }), transcriptionArea] });

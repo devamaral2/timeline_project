@@ -845,19 +845,13 @@ const modelCompanySchema = z.object({
       efforts: z.array(modelEffortSchema),
       fast: z.boolean(),
       ultracode: z.boolean(),
+      providerDefault: z.literal(true).optional(),
     }).strict()),
   }).strict()),
 }).strict();
 
 export const modelOptionsSchema = z.object({
-  providers: z.array(z.object({
-    id: modelProviderSchema,
-    name: z.string(),
-    models: z.array(z.object({ id: z.string(), name: z.string() }).strict()),
-    defaultModel: z.string(),
-  }).strict()),
   companies: z.array(modelCompanySchema),
-  efforts: z.array(modelEffortSchema),
   default: modelSelectionSchema,
   unavailableDefault: modelSelectionSchema.optional(),
   free: freeUsageSchema.optional(),

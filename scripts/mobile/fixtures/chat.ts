@@ -14,7 +14,7 @@ import { CHAT_TEXT_CUT_NOTICE } from "../../../apps/web/src/lib/agent-chat/chat-
 import { answerChoices, choiceLabel, remarkAnswer, shortUrl } from "../../../apps/web/src/lib/agent-chat/answer-format";
 import { parseChatCommand } from "../../../apps/web/src/lib/agent-chat/chat-mode-command";
 import {
-  type StoredModelSelection, defaultSelectionState, modelFooter, modelName, providerOffText, resolveSelection, withEffort, withModel, withProvider,
+  type StoredModelSelection, defaultSelectionState, modelFooter, modelName, providerOffText, resolveSelection, withProvider,
 } from "../../../apps/web/src/lib/agent-chat/model-selection";
 import { agentChatStepsOf } from "../../../apps/web/src/lib/agent-chat/agent-chat-steps";
 import { pendingStepLabel } from "../../../apps/web/src/lib/agent-chat/pending-step";
@@ -150,56 +150,55 @@ const modelTrace = (status: "running" | "done") => ({
 const modelAccepted = request({ id: FIRST, route: "model", status: "running", title: "O que tenho amanhã?", text: "O que tenho amanhã?", model: MODEL_SELECTION, trace: modelTrace("running") });
 const modelDone = request({ ...modelAccepted, status: "completed", message: "Amanhã você tem dentista às 9h.", trace: modelTrace("done") });
 // `GET /api/requests/model/options`: o que o servidor oferece (a OpenAI não tem chave neste ambiente).
-const modelOptions = optionsOf({
-  providers: [
-    {
-      id: "anthropic",
-      name: "Anthropic",
-      models: [{ id: "claude-opus-5-5", name: "Opus 5.5" }, { id: "claude-sonnet-5-5", name: "Sonnet 5.5" }],
-      defaultModel: "claude-sonnet-5-5",
-    },
-    {
-      id: "openrouter",
-      name: "OpenRouter",
-      models: [{ id: "google/gemini-4-neon", name: "Gemini 4 Neon" }, { id: "meta/llama-5", name: "Llama 5" }],
-      defaultModel: "meta/llama-5",
-    },
-  ],
-  efforts: ["low", "medium", "high", "max"],
-  default: MODEL_SELECTION,
-});
+const PROVIDERS = [
+  {
+    id: "anthropic",
+    name: "Anthropic",
+    models: [{ id: "claude-opus-5-5", name: "Opus 5.5" }, { id: "claude-sonnet-5-5", name: "Sonnet 5.5" }],
+    defaultModel: "claude-sonnet-5-5",
+  },
+  {
+    id: "openrouter",
+    name: "OpenRouter",
+    models: [{ id: "google/gemini-4-neon", name: "Gemini 4 Neon" }, { id: "meta/llama-5", name: "Llama 5" }],
+    defaultModel: "meta/llama-5",
+  },
+];
+const modelOptions = optionsOf({ providers: PROVIDERS, efforts: ["low", "medium", "high", "max"], default: MODEL_SELECTION });
 
 // O padrão gravado da pessoa não dá para usar (a chave do OpenRouter foi apagada): o servidor devolve o primeiro provedor ligado
 // como `default` e o dela em `unavailableDefault`, e o app usa o dela, sem trocar de provedor em silêncio (spec #434).
 const UNAVAILABLE_DEFAULT = { provider: "openrouter", model: "google/gemini-4-neon", effort: "high" } as const;
 const modelOptionsUnavailableDefault = optionsOf({
-  providers: [modelOptions.providers[0]],
+  providers: [PROVIDERS[0]!],
   efforts: ["low", "medium", "high", "max"],
   default: MODEL_SELECTION,
   unavailableDefault: UNAVAILABLE_DEFAULT,
 });
 // O catálogo de provedores é o do servidor: um provedor que o app não nomeia (a chave do Groq) chega como qualquer outro.
 const modelOptionsExtraProvider = optionsOf({
-  ...modelOptions,
   providers: [
-    ...modelOptions.providers,
+    ...PROVIDERS,
     { id: "groq", name: "Groq", models: [{ id: "llama-5-70b", name: "Llama 5 70B" }], defaultModel: "llama-5-70b" },
   ],
+  efforts: ["low", "medium", "high", "max"],
   default: { provider: "groq", model: "llama-5-70b", effort: "low" },
 });
 
 // O Claude Code da assinatura (ADR 0037): o provedor que so existe em desenvolvimento, com os modelos que o `claude` anuncia.
 const CLAUDE_CODE_SELECTION = { provider: "claude_code", model: "default", effort: "medium" } as const;
-const modelOptionsWithClaude = optionsOf({
-  ...modelOptions,
+const WITH_CLAUDE = {
   providers: [
-    ...modelOptions.providers,
+    ...PROVIDERS,
     { id: "claude_code", name: "Claude (assinatura)", models: [{ id: "default", name: "Padrão do Claude Code" }, { id: "haiku", name: "Haiku" }], defaultModel: "default" },
   ],
-});
+  efforts: ["low", "medium", "high", "max"],
+  default: MODEL_SELECTION,
+};
+const modelOptionsWithClaude = optionsOf(WITH_CLAUDE);
 // O padrão da pessoa é a assinatura (`default`) ou o Haiku dela: o seletor abre nela, sem nada guardado no aparelho.
-const modelOptionsClaudeDefault = optionsOf({ ...modelOptionsWithClaude, default: CLAUDE_CODE_SELECTION });
-const modelOptionsClaudeHaiku = optionsOf({ ...modelOptionsWithClaude, default: { provider: "claude_code", model: "haiku", effort: "low" } });
+const modelOptionsClaudeDefault = optionsOf({ ...WITH_CLAUDE, default: CLAUDE_CODE_SELECTION });
+const modelOptionsClaudeHaiku = optionsOf({ ...WITH_CLAUDE, default: { provider: "claude_code", model: "haiku", effort: "low" } });
 const claudeAccepted = request({ id: FIRST, route: "model", status: "running", title: "/context", text: "/context", model: CLAUDE_CODE_SELECTION, trace: modelTrace("running") });
 const claudeDone = request({ ...claudeAccepted, status: "completed", message: "Contexto: 12% usado.", trace: modelTrace("done") });
 // `GET /api/requests/model/claude-code/commands`: nativos e de plugins; `tarefa` tem o nome de um comando do app.
@@ -281,7 +280,7 @@ const STORED_CASES: (StoredModelSelection | null)[] = [
   { current: { provider: "openai", model: "gpt-6.2-sol", effort: "low" }, models: { openai: "gpt-6.2-sol" } },
   // Modelo que saiu da lista: vira o padrão do provedor.
   { current: { provider: "anthropic", model: "claude-velho", effort: "low" }, models: { anthropic: "claude-velho" } },
-  // Esforço que o servidor não oferece mais: vira o do padrão.
+  // O nível pedido segue: quem o ajusta ao modelo é `effectiveSelection`, no envio.
   { current: { provider: "anthropic", model: "claude-opus-5-5", effort: "max" }, models: {} },
   // O Modo rápido e o Ultracode pedidos seguem guardados.
   { current: { provider: "anthropic", model: "claude-opus-5-5", effort: "high", fast: true, ultracode: true }, models: {} },
@@ -318,7 +317,6 @@ const EFFECTIVE_SELECTIONS = [
   { provider: "anthropic", model: "claude-opus-5-5", effort: "max", fast: true, ultracode: true },
   { provider: "openrouter", model: "sumiu", effort: "max", fast: true },
 ] as const;
-const SERVER_OPTIONS = { ...modelOptions, efforts: ["low", "medium", "high"] as typeof modelOptions.efforts };
 
 
 const COMMAND_INPUTS = ["/", "/t", "/tar", "/tarefa", "/tarefa comprar pão", "/N", "/nota", "/notificacoes", "/notif", "/config", "/configuracoes", "/ta", "/criar", "/lista", "/pesq", "/buscar", "/x", "oi", "/Tarefa  ", "/nota    texto\ncom linha", "/ajustar", "/tema", "/avisos", "/tipo"];
@@ -493,12 +491,9 @@ export function chatFixtures(): Record<string, unknown> {
         args: [selection, EFFECTIVE_COMPANIES],
         result: effectiveSelection(selection, EFFECTIVE_COMPANIES),
       })),
-      resolveSelection: STORED_CASES.flatMap((stored) =>
-        [modelOptions, SERVER_OPTIONS].map((options) => ({ args: [options, stored], result: resolveSelection(options, stored) }))),
+      resolveSelection: STORED_CASES.map((stored) => ({ args: [modelOptions, stored], result: resolveSelection(modelOptions, stored) })),
       withProvider: (["anthropic", "openrouter", "openai"] as const).flatMap((provider) =>
         STORED_CASES.slice(1, 3).map((stored) => ({ args: [modelOptions, stored, provider], result: withProvider(modelOptions, stored as StoredModelSelection, provider) }))),
-      withModel: [{ args: [STORED_CASES[1], "claude-sonnet-5-5"], result: withModel(STORED_CASES[1] as StoredModelSelection, "claude-sonnet-5-5") }],
-      withEffort: [{ args: [STORED_CASES[1], "low"], result: withEffort(STORED_CASES[1] as StoredModelSelection, "low") }],
       modelFooter: [
         { args: [modelOptions, MODEL_SELECTION], result: modelFooter(modelOptions, MODEL_SELECTION) },
         { args: [modelOptions, ANTHROPIC_OPUS], result: modelFooter(modelOptions, ANTHROPIC_OPUS) },

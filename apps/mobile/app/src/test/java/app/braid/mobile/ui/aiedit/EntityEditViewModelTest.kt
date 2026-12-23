@@ -23,6 +23,11 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.chooseEffort
+import app.braid.mobile.support.chooseModel
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,10 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -79,7 +81,7 @@ class EntityEditViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
         graph.storage.session = StoredSession("access", "refresh", "user-1", "ana@example.com", "Ana")
@@ -90,8 +92,11 @@ class EntityEditViewModelTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
+
+    /** A escolha de modelo da barra montada, por onde o seletor escolhe. */
+    private lateinit var models: ModelSelector
 
     private suspend fun newViewModel(
         type: EditEntityType = EditEntityType.Task,
@@ -107,12 +112,11 @@ class EntityEditViewModelTest {
             clock,
             speech,
             microphone,
-            ModelSelector(DefaultChatRepository(api), modelStore),
+            ModelSelector(DefaultChatRepository(api), modelStore).also { models = it },
         ).also(created::add)
     }
 
-    private suspend fun EntityEditViewModel.until(predicate: (EntityEditUiState) -> Boolean): EntityEditUiState =
-        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first(predicate) } }
+    private suspend fun EntityEditViewModel.until(predicate: (EntityEditUiState) -> Boolean): EntityEditUiState = state.first(predicate)
 
     private fun reads(path: String = requestPath): Int = backend.requestsTo("GET", path).size
 
@@ -161,7 +165,7 @@ class EntityEditViewModelTest {
 
     private fun TestScope.collectEdits(viewModel: EntityEditViewModel): List<Unit> {
         val edits = CopyOnWriteArrayList<Unit>()
-        backgroundScope.launch { viewModel.edited.collect { edits += it } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.edited.collect { edits += it } }
         return edits
     }
 
@@ -432,7 +436,7 @@ class EntityEditViewModelTest {
             val picker = requireNotNull(viewModel.until { it.picker != null }.picker)
 
             assertEquals(sonnet, picker.selection)
-            assertEquals(listOf("Anthropic", "OpenRouter"), picker.options.providers.map { it.name })
+            assertEquals(listOf("Anthropic", "OpenRouter"), picker.options.companies.map { it.name })
             assertEquals("Bearer access", backend.requestsTo("GET", optionsPath).single().getHeader("Authorization"))
         }
 
@@ -448,10 +452,8 @@ class EntityEditViewModelTest {
             // A escolha padrão do servidor, na forma do contrato (`modelSelectionSchema`).
             assertEquals(Fixtures.json("chat-model-options").jsonObject.getValue("default"), edits().single().getValue("model"))
 
-            viewModel.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
-            viewModel.chooseEffort(ModelEffort.Max)
-            // Um modelo que o provedor não tem não vale.
-            viewModel.chooseModel("claude-opus-5-5")
+            models.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
+            models.chooseEffort(ModelEffort.Max)
             val picked = ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Max)
             // O estado da tela espelha o seletor por um coletor, que pode estar rodando em outra thread: espera-se por ele.
             viewModel.until { it.picker?.selection == picked }
@@ -475,9 +477,9 @@ class EntityEditViewModelTest {
             viewModel.submit()
             viewModel.until { it.phase == EditPhase.Running }
 
-            viewModel.chooseEffort(ModelEffort.High)
+            models.chooseEffort(ModelEffort.High)
 
-            val running = viewModel.state.value
+            val running = viewModel.until { it.picker?.selection?.effort == ModelEffort.High }
             assertTrue(running.busy)
             assertEquals(sonnet.copy(effort = ModelEffort.High), running.picker?.selection)
             // O pedido em andamento saiu com a escolha de antes.

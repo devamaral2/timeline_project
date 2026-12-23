@@ -126,7 +126,7 @@ test("o seletor oferece o modelo grátis com o que resta, ao lado das chaves da 
   const withKey = modelOptionsFixture();
   const free = freeOptionsFixture({ used: 3 });
   const companies = [...withKey.companies, ...free.companies];
-  serve({ model: "on", modelOptions: { ...withKey, providers: [...withKey.providers, ...free.providers], companies, ...(free.free ? { free: free.free } : {}) } });
+  serve({ model: "on", modelOptions: { ...withKey, companies, ...(free.free ? { free: free.free } : {}) } });
   render(<Harness />);
   await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" }).closest("form")).toHaveAttribute("data-model", "true"));
 

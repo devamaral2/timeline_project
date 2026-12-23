@@ -126,7 +126,7 @@ O CI roda o job `mobile` (lint e APK de debug como artifact `braid-mobile-debug`
 GitHub, ver `docs/runbook/pipeline-local.md`) nos pull requests que mudam `apps/mobile`,
 `packages/contracts`, `packages/timeline`, `packages/theme`, `packages/generative-ui`, `scripts/mobile` ou o que o
 gerador de fixtures importa do web (`apps/web/src/lib/**`, as pastas de
-componentes `agenda`, `detail`, `generative-ui`, `hub`, `notes`, `shell`, `task-detail`, `tasks` e `ui`, e
+componentes `agenda`, `detail`, `generative-ui`, `hub`, `marks`, `notes`, `shell`, `task-detail`, `tasks` e `ui`, e
 `styles/globals.css`). Acrescentar um import de outra pasta do web em
 `scripts/mobile` pede acrescentá-la ao filtro `changes` de `.github/workflows/ci.yml`.
 Os demais jobs do monorepo excluem `@repo/mobile`.

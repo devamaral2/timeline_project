@@ -7,9 +7,6 @@ import app.braid.mobile.data.reminder.DataStoreNotificationPermissionRepository
 import app.braid.mobile.data.reminder.DataStoreReadKeysStore
 import app.braid.mobile.data.reminder.DataStoreReminderDeliveryStore
 import app.braid.mobile.data.reminder.DataStoreReminderScheduleStore
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import java.io.File
 
 /**
@@ -19,7 +16,7 @@ import java.io.File
 class TestReminderStores(
     file: File,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = viewModelStoreScope()
     private val store = PreferenceDataStoreFactory.create(scope = scope) { file }
     val fired = DataStoreFiredKeysStore(store)
     val readKeys = DataStoreReadKeysStore(store)

@@ -354,14 +354,11 @@ describe("as opcoes de modelo por empresa (spec #509)", () => {
         id: "openai/gpt-6-2-sol",
         name: "GPT-6.2 Sol",
         connections: [
-          { provider: "openai", name: "OpenAI", model: "gpt-6.2-sol", efforts: ["low", "high", "xhigh"], fast: false, ultracode: false },
-          { provider: "openrouter", name: "OpenRouter", model: "openai/gpt-6.2-sol", efforts: ["none", "low", "max"], fast: false, ultracode: false },
+          { provider: "openai", name: "OpenAI", model: "gpt-6.2-sol", efforts: ["low", "high", "xhigh"], fast: false, ultracode: false, providerDefault: true },
+          { provider: "openrouter", name: "OpenRouter", model: "openai/gpt-6.2-sol", efforts: ["none", "low", "max"], fast: false, ultracode: false, providerDefault: true },
         ],
       }],
     }]);
-    // O formato antigo segue ao lado, ate a #520.
-    expect(listed.providers.map((provider) => provider.id)).toEqual(["openai", "openrouter"]);
-    expect(listed.efforts).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
   });
 
   it("um provedor desligado nao aparece", async () => {

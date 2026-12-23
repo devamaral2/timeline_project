@@ -52,14 +52,8 @@ export const motionDesign = {
   closeEnter: 120,
   closeEnterDelay: 70,
 
-  /** A folha de provedor, modelo e esforço: a folha, o véu, os blocos em fila, a estrela e o rádio. */
-  sheetOpen: 480,
-  sheetClose: 300,
+  /** A folha do seletor de modelo: o véu que a acompanha e a troca de um botão dentro dela. */
   scrimOpen: 380,
-  scrimClose: 220,
-  sheetBlock: 380,
-  sheetBlockDelay: 100,
-  sheetBlockStep: 60,
   sheetToggle: 200,
   /** O menu dos agentes abrindo e o ícone do agente que se redesenha ao trocar. */
   agentMenu: 180,
