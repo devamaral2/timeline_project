@@ -50,10 +50,10 @@ async function run(ctx: TurnContext) {
       const answer = await ctx.runAgent({
         model: resolved.model,
         streamFn,
-        instructions: writeInstructions(now),
+        instructions: writeInstructions(),
         capabilities: [capability, ...extras],
         active: [WRITE_CAPABILITY, ...extras.map((extra) => extra.name)],
-        prompt: writePrompt({ text: promptOf(ctx.turn.text), history, screen: ctx.turn.context, context }),
+        ...writePrompt({ text: promptOf(ctx.turn.text), history, now, screen: ctx.turn.context, context }),
         maxTurns: MAX_TURNS,
         sessionId: ctx.run.conversationId ?? ctx.run.id,
         ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage } : {}),

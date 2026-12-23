@@ -1,6 +1,7 @@
 import {
   type ConversationSummary,
   estimateTextTokens,
+  type HistoryEntry,
   type HistorySettings,
   type HistoryTurn,
   historyTurnTokens,
@@ -11,7 +12,7 @@ import {
   summarizeTurns,
 } from "@repo/agents";
 import { parseCompactCommand } from "./commands";
-import type { HistoryEntry, TurnContext } from "./destination";
+import type { TurnContext } from "./destination";
 import { createTurnUsageRecorder } from "./model/turn-log";
 
 /**
@@ -25,9 +26,6 @@ import { createTurnUsageRecorder } from "./model/turn-log";
 
 /** Quantas execucoes da conversa se olham para achar as trocas que terminaram. */
 const HISTORY_LOOKBACK = 200;
-
-/** O rotulo do resumo no texto que o modelo le (o resumo entra como a primeira "fala" do historico). */
-export const SUMMARY_LABEL = "Resumo da conversa até aqui (as trocas mais antigas, resumidas):";
 
 function textField(value: unknown): string | undefined {
   const text = (value as { text?: unknown } | null | undefined)?.text;
@@ -101,7 +99,7 @@ export async function loadHistory(ctx: TurnContext, settings: HistorySettings): 
     { role: "user" as const, text: turn.question },
     { role: "assistant" as const, text: turn.answer },
   ]);
-  return summary ? [{ role: "user", text: `${SUMMARY_LABEL}\n${summary.text}`, summary: true }, ...entries] : entries;
+  return summary ? [{ role: "summary", text: summary.text }, ...entries] : entries;
 }
 
 const tokens = (count: number): string => `~${count.toLocaleString("pt-BR")}`;

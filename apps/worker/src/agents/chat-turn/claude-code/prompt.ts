@@ -1,3 +1,4 @@
+import { CONTENT_RULE } from "@repo/agents";
 import { TIME_ZONE } from "@repo/domain";
 
 /**
@@ -40,7 +41,7 @@ Neste ambiente você não tem acesso à agenda do app: não consegue ler, criar 
 
 /** O prompt fixo do chat do modo modelo (ADR 0019); `agenda`: o MCP da agenda esta ligado neste turno (`run`, ver `agenda`). */
 export function claudeCodeSystemPrompt(options: { agenda: boolean; run?: boolean }): string {
-  return `${VOICE}\n\n${options.agenda ? agenda(options.run === true) : NO_AGENDA}`;
+  return `${VOICE}\n\n${options.agenda ? agenda(options.run === true) : NO_AGENDA}\n\n${CONTENT_RULE}`;
 }
 
 /** A ferramenta do MCP que cria a tarefa agendada (ADR 0036). */

@@ -1,3 +1,4 @@
+import { frameContent } from "@repo/agents";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startFakeHttpMcp, type FakeHttpServer } from "../../apps/worker/src/agents/general-agent/mcp/testing/fake-http-server";
 import { createFauxModel, fakeIssuer, openRoleHarness, startHoldingProxy, text, waitFor, type HoldingProxy, type RoleHarness } from "./harness";
@@ -84,10 +85,11 @@ describe("a compactacao do researcher", () => {
     const [row] = await compactionsOf(id);
     expect(row).toMatchObject({ trigger: "auto", summary: "## Goal\nRESUMO DO COMECO" });
     expect(row?.tokensBefore as number).toBeGreaterThan(row?.tokensAfter as number);
-    // A terceira chamada ao agente ve o resumo no lugar do comeco; o pedido do usuario saiu do contexto.
+    // A terceira chamada ao agente ve o resumo no lugar do comeco; o pedido da pessoa continua inteiro, antes do resumo.
     const last = seen[2] as Seen;
-    expect(last.map((message) => message.text).join("\n")).toContain("RESUMO DO COMECO");
-    expect(last.map((message) => message.text).join("\n")).not.toContain("pesquise o assunto");
+    expect(last.map((message) => message.role)).toEqual(["system", "user", "user", "assistant", "toolResult"]);
+    expect(last[1]?.text).toContain("pesquise o assunto");
+    expect(last[2]?.text).toContain('<conteudo origem="resumo da conversa">\n## Goal\nRESUMO DO COMECO\n</conteudo>');
     // A transcricao do worker nao encolhe: a compactacao nao e uma mensagem.
     const roles = ((await harness.store.log.transcript(id)) as { role: string }[]).map((message) => message.role);
     expect(roles.filter((role) => role === "toolResult")).toHaveLength(2);
@@ -137,9 +139,9 @@ describe("a compactacao do researcher", () => {
     const before = seen[2] as Seen;
     const resumed = seenAfter[0] as Seen;
     expect(resumed.slice(0, before.length)).toEqual(before);
-    expect(resumed.slice(before.length).map((message) => [message.role, message.text.slice(0, 15)])).toEqual([
+    expect(resumed.slice(before.length).map((message) => [message.role, message.text])).toEqual([
       ["assistant", "toolCall:ping"],
-      ["toolResult", "pong"],
+      ["toolResult", frameContent("ferramenta ping", "pong")],
     ]);
     expect(resumed.map((message) => message.text).join("\n")).toContain("RESUMO");
     expect(((await harness.store.log.transcript(id)) as { role: string }[]).filter((message) => message.role === "toolResult")).toHaveLength(3);
