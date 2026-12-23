@@ -27,6 +27,10 @@ export const CODEMODE_TOOL = "codemode";
 /** A VM roda na thread do worker: sem teto de memoria um script descontrolado derrubaria todas as execucoes (4 GiB de wasm32). */
 const MEMORY_LIMIT_BYTES = 256 * 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 120_000;
+/** O teto do prazo de um script: o `timeout_ms` que ele pede acima disto vale isto. */
+export const MAX_SCRIPT_TIMEOUT_MS = 5 * 60_000;
+/** Quantos scripts rodam ao mesmo tempo no processo inteiro: cada sandbox pode ocupar `MEMORY_LIMIT_BYTES`. */
+export const MAX_CONCURRENT_SCRIPTS = 2;
 /** O mesmo orcamento do pi para a saida de um script. */
 const DEFAULT_MAX_OUTPUT_TOKENS = 10_000;
 const CHARS_PER_TOKEN = 4;
@@ -50,6 +54,8 @@ export interface CodemodeCapabilityOptions {
   keepDir?(toolCallId: string): string | undefined;
   declarationsBudgetChars?: number;
   timeoutMs?: number;
+  /** O teto do prazo, so para os testes: fora deles e `MAX_SCRIPT_TIMEOUT_MS`. */
+  maxTimeoutMs?: number;
   /** Com o box: enquanto uma chamada da tela espera a pessoa (#438), o prazo do script para de correr. */
   screenWait?: { readonly waiting: boolean };
   manifest?: { maxCallLines?: number; maxValueLines?: number };
@@ -57,7 +63,7 @@ export interface CodemodeCapabilityOptions {
 
 const DOCS = `Tool ${CODEMODE_TOOL}: runs a JavaScript script that calls your other tools as async functions, so several calls, their joins and their filters happen in one step and only the script's output reaches you. Use it to batch independent calls (Promise.all / Promise.allSettled), to chain them, or to filter a large result instead of reading it all. It is not for one simple call.
 - The script is the body of an async function: top-level await and \`return <value>\` work. Call a tool as \`await tools.<name>(args)\` (or \`tools["<name>"](args)\`). A tool resolves to its text result as one string; a failed call rejects with its error text, so use try/catch or $settled.
-- Output: \`text(value)\`, \`console.log\`, and the returned value. Only that reaches you, so print what you need and nothing else. \`ALL_TOOLS\` lists the tools. An optional first line \`// @options: {"max_output_tokens": 2000, "timeout_ms": 30000}\` sets the output budget and the deadline.
+- Output: \`text(value)\`, \`console.log\`, and the returned value. Only that reaches you, so print what you need and nothing else. \`ALL_TOOLS\` lists the tools. An optional first line \`// @options: {"max_output_tokens": 2000, "timeout_ms": 30000}\` sets the output budget and the deadline; the deadline is capped at ${MAX_SCRIPT_TIMEOUT_MS} ms, whatever you ask. Only ${MAX_CONCURRENT_SCRIPTS} scripts run at a time: yours may wait for its turn.
 - \`store(key, value)\` and \`load(key)\` keep JSON values between scripts of THIS run only; they are lost if the run is resumed. Never rely on them for anything you cannot rebuild.
 - Tools that write to the app's tasks, artifacts, projects, series or schedules, and ask_user, cannot be called from a script: call them directly, one at a time (each is visible and idempotent). The script may read, never write, the domain.
 - A resumed run repeats the whole script, and each inner call carries the key <runId>:<toolCallId>:<n> (n in call order), so a repeated call returns the same result; do not put side effects in a script that you would not accept running twice.
@@ -65,6 +71,51 @@ ${CODEMODE_HELPERS_PROMPT}
 - The result ends with a <codemode_provenance> manifest: each inner call as "#n tool args status size", and for each value of the result the call it came from ("$.field = value <- #n"; "ambiguous" when two calls returned the same data; "computed by the script" when no call did). Check it before you trust a value: a label that points to the wrong call is a mixed-up script.`;
 
 type Json = Record<string, unknown>;
+type CodemodeResult = Awaited<ReturnType<InstanceType<Awaited<ReturnType<typeof loadPiCodemode>>["InlineCodemodeSandbox"]>["execute"]>>;
+
+/** A vez dos scripts: quem chega com todas ocupadas espera na fila, e o cancelamento da execucao o tira dela. */
+function createScriptSlots(size: number) {
+  let free = size;
+  const queue: (() => void)[] = [];
+  const pass = () => {
+    const next = queue.shift();
+    if (next) next();
+    else free += 1;
+  };
+  return {
+    /** Ocupa uma vez e devolve como solta-la; soltar de novo nao faz nada. */
+    async acquire(signal: AbortSignal | undefined): Promise<() => void> {
+      if (signal?.aborted) throw cancellationOf(signal);
+      if (free > 0) free -= 1;
+      else {
+        await new Promise<void>((resolve, reject) => {
+          const give = () => {
+            signal?.removeEventListener("abort", leave);
+            resolve();
+          };
+          const leave = () => {
+            queue.splice(queue.indexOf(give), 1);
+            reject(cancellationOf(signal as AbortSignal));
+          };
+          signal?.addEventListener("abort", leave, { once: true });
+          queue.push(give);
+        });
+      }
+      let held = true;
+      return () => {
+        if (!held) return;
+        held = false;
+        pass();
+      };
+    },
+  };
+}
+
+const scriptSlots = createScriptSlots(MAX_CONCURRENT_SCRIPTS);
+
+function cancellationOf(signal: AbortSignal): Error {
+  return signal.reason instanceof Error ? signal.reason : new Error("The run was cancelled");
+}
 
 function textOf(content: readonly { type: string; text?: string }[]): string {
   const text = content
@@ -265,26 +316,40 @@ export async function createCodemodeCapability(options: CodemodeCapabilityOption
       },
     }));
 
-    const limitMs = parsed.options.timeoutMs ?? options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const limitMs = Math.min(parsed.options.timeoutMs ?? options.timeoutMs ?? DEFAULT_TIMEOUT_MS, options.maxTimeoutMs ?? MAX_SCRIPT_TIMEOUT_MS);
     const { screenWait } = options;
-    // Um laco sem `await` continua parado pelo orcamento de interrupcoes da sandbox, com ou sem este prazo.
-    const deadline = screenWait ? pausableDeadline(limitMs, () => screenWait.waiting) : undefined;
-    const sandbox = new codemode.InlineCodemodeSandbox({
-      tools: sandboxTools,
-      timeoutMs: deadline ? Number.POSITIVE_INFINITY : limitMs,
-      memoryLimitBytes: MEMORY_LIMIT_BYTES,
-      wasm: codemode.loadQuickJSWasm(),
-    });
-    let result: Awaited<ReturnType<typeof sandbox.execute>>;
+    // A espera pela vez vem antes do prazo, que so conta o tempo do script rodando.
+    const release = await scriptSlots.acquire(signal);
+    let deadline: ReturnType<typeof pausableDeadline> | undefined;
+    let result: CodemodeResult;
     try {
-      const stop = deadline ? AbortSignal.any(signal ? [signal, deadline.signal] : [deadline.signal]) : signal;
-      result = await sandbox.execute(injection.code, { signal: stop, timeoutMs: deadline ? Number.POSITIVE_INFINITY : limitMs, store: {} });
+      // Um laco sem `await` continua parado pelo orcamento de interrupcoes da sandbox, com ou sem este prazo.
+      deadline = screenWait
+        ? pausableDeadline(limitMs, () => {
+            // Parado esperando a pessoa devolver a tela, sem hora para acabar: a vez passa para o proximo (quem ja esperava
+            // pela pessoa continua limitado pelas execucoes que o worker roda ao mesmo tempo).
+            if (screenWait.waiting) release();
+            return screenWait.waiting;
+          })
+        : undefined;
+      const sandbox = new codemode.InlineCodemodeSandbox({
+        tools: sandboxTools,
+        timeoutMs: deadline ? Number.POSITIVE_INFINITY : limitMs,
+        memoryLimitBytes: MEMORY_LIMIT_BYTES,
+        wasm: codemode.loadQuickJSWasm(),
+      });
+      try {
+        const stop = deadline ? AbortSignal.any(signal ? [signal, deadline.signal] : [deadline.signal]) : signal;
+        result = await sandbox.execute(injection.code, { signal: stop, timeoutMs: deadline ? Number.POSITIVE_INFINITY : limitMs, store: {} });
+      } finally {
+        await sandbox.close();
+      }
     } finally {
       deadline?.stop();
-      await sandbox.close();
+      release();
     }
     // O cancelamento da execucao nao e uma falha do script: quem cancelou diz o motivo.
-    if (signal?.aborted) throw signal.reason instanceof Error ? signal.reason : new Error("The run was cancelled");
+    if (signal?.aborted) throw cancellationOf(signal);
 
     const output: CodemodeOutputItem[] = [...result.output];
     if (result.ok) {

@@ -6,6 +6,8 @@ export const runScheduledTaskOperation = {
   path: "/api/requests/scheduled/:taskId/runs",
   status: 202,
   authentication: "gateway-session",
+  // Rodar a que aguarda ativacao e um pedido da pessoa (ADR 0081).
+  sessionOnly: true,
   idempotent: true,
 } as const satisfies ApiRouteOperation;
 

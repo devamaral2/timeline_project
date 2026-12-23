@@ -24,7 +24,7 @@ class FakeApiClient : public ApiClient {
     Q_OBJECT
 
 public:
-    explicit FakeApiClient(const QString &baseUrl = "http://fake.invalid", QObject *parent = nullptr);
+    explicit FakeApiClient(const QString &baseUrl = "https://fake.invalid", QObject *parent = nullptr);
 
     // ---- Seeding ----
 

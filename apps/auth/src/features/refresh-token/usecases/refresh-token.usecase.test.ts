@@ -4,6 +4,7 @@ import { SECURITY_POLICY } from "../../../config/security-policy";
 import { hashSecretToken } from "../../../auth-core/security/secret-token";
 import { AuthenticationFailedError } from "../../../common/errors";
 import type { RotateRefreshTokenCommand, RotateRefreshTokenResult, SessionRepository } from "../../../auth-core/persistence/postgres-session.repository";
+import { InMemoryRateLimiter } from "../../../testing/in-memory-rate-limiter";
 import { RefreshTokenUseCase } from "./refresh-token.usecase";
 
 const NOW = new Date("2026-09-04T00:00:00Z");
@@ -58,7 +59,7 @@ function repositoryReturning(
       refreshTokenExpiresAt: new Date(NOW.getTime() + SECURITY_POLICY.refreshTokenTtlSeconds * 1000),
     });
     const sign = () => "signed.access.token";
-    const useCase = new RefreshTokenUseCase(repository, sign, clock, secrets);
+    const useCase = new RefreshTokenUseCase(repository, sign, clock, secrets, new InMemoryRateLimiter());
 
     const result = await useCase.execute({ refreshToken: "presented-refresh-token", context: ANONYMOUS_CONTEXT });
 
@@ -76,7 +77,7 @@ function repositoryReturning(
 
   it("never invents a successor secret for the caller when the token was reused", async () => {
     const { repository } = repositoryReturning({ kind: "reused" });
-    const useCase = new RefreshTokenUseCase(repository, () => "unused", clock, secrets);
+    const useCase = new RefreshTokenUseCase(repository, () => "unused", clock, secrets, new InMemoryRateLimiter());
 
     await expect(useCase.execute({ refreshToken: "stale-token", context: ANONYMOUS_CONTEXT })).rejects.toBeInstanceOf(
       AuthenticationFailedError,
@@ -85,7 +86,7 @@ function repositoryReturning(
 
   it("rejects an invalid presented token without leaking why", async () => {
     const { repository } = repositoryReturning({ kind: "invalid" });
-    const useCase = new RefreshTokenUseCase(repository, () => "unused", clock, secrets);
+    const useCase = new RefreshTokenUseCase(repository, () => "unused", clock, secrets, new InMemoryRateLimiter());
 
     await expect(useCase.execute({ refreshToken: "garbage", context: ANONYMOUS_CONTEXT })).rejects.toBeInstanceOf(
       AuthenticationFailedError,

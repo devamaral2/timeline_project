@@ -906,6 +906,35 @@ test("uma chave plantada nunca chega a API, nem em nota, mensagem ou conclusao",
   }
 });
 
+test("um erro enorme nao impede o relato: o texto livre vai cortado, ja sem o segredo, e cabe no corpo da API", async () => {
+  // Os tetos da API: 20 mil caracteres por campo e 64 KiB no corpo do estado (o gateway responde 413 acima disso).
+  const api = await fakeApi((request, res) => reply(res, request.raw.length > 64 * 1024 ? 413 : 200));
+  const { dir, done } = scratch();
+  try {
+    const { reporter, warnings } = makeReporter(api);
+    const huge = `Command failed: pnpm build\n${"erro ".repeat(40_000)}`;
+    const run = newState(dir, { message: `assunto ${"m".repeat(100_000)}`, onChange: reporter.observe });
+    run.stepStarted("deploy");
+    // O corte cai no meio da chave plantada: ela e trocada antes de o texto ser cortado.
+    run.stepFinished("deploy", { ok: false, note: `${"n".repeat(1_995)}${KEY}${huge}` });
+    run.finish("failed", huge);
+    await reporter.drain();
+    const last = api.requests.at(-1).body;
+    assert.equal(last.status, "failed");
+    assert.ok(api.requests.at(-1).raw.length < 64 * 1024);
+    for (const text of [last.message, last.conclusion, last.sessions[1].steps[0].note]) {
+      assert.equal(text.length, 2_000);
+      assert.ok(text.endsWith("…"));
+    }
+    assert.ok(last.conclusion.startsWith("Command failed: pnpm build\n"));
+    assert.ok(!api.requests.some((request) => request.raw.includes("bdk_")));
+    assert.deepEqual(warnings, []);
+  } finally {
+    await api.close();
+    done();
+  }
+});
+
 test("a redacao so age nos campos de texto livre: status e identidades do protocolo ficam como estao", async () => {
   const api = await fakeApi();
   const { dir, done } = scratch();

@@ -133,6 +133,16 @@ const openSteps = [openTurn(1, "monte meus treinos da semana", "Criei os três t
 const CONVERSATION_ONLY_ID = "conv-9f3a";
 const openModel = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" };
 
+/** A tarefa agendada que o primeiro turno criou e que aguarda a ativação (ADR 0081): o cartão do chat. */
+const scheduledCard = { id: "routine-diaria", name: "Resumo dos e-mails", awaitingActivation: true };
+const scheduledModelTurns = openSteps.map((turn, index) => ({ ...turn, route: "model", ...(index === 0 ? { scheduledTasks: [scheduledCard] } : {}) }));
+/** Por passos: o primeiro turno responde e traz o cartão; o segundo só a resposta; o terceiro só o cartão, sem texto. */
+const scheduledStepsTurns = [
+  { ...openSteps[0], scheduledTasks: [scheduledCard] },
+  openSteps[1],
+  { ...openTurn(3, "e um aviso todo dia", ""), scheduledTasks: [{ id: "agendada-voos", name: "Aviso diário", awaitingActivation: true }] },
+];
+
 const statuses = ["queued", "running", "waiting", "completed", "interrupted", "failed", "cancelled"] as const;
 const stepCases = [
   [],
@@ -150,6 +160,7 @@ const FAILURE_CODES = [
   "free_step_limit",
   "free_unavailable",
   "admin_only_model",
+  "open_run_limit",
   "conflict",
   "unavailable",
   "cancelled",
@@ -202,6 +213,8 @@ export function agentRequestFixtures(): Record<string, unknown> {
      */
     "chat-open-legacy-hermes": (({ route: _route, turns, ...rest }) => ({ ...rest, route: "hermes", turns: turns.map((turn: Record<string, unknown>) => ({ ...turn, route: "hermes" })) }))(openConversation({ turns: openSteps })),
     "chat-open-model": openConversation({ model: openModel, turns: openSteps.map((turn) => ({ ...turn, route: "model" })) }),
+    "chat-open-scheduled-model": openConversation({ model: openModel, turns: scheduledModelTurns }),
+    "chat-open-scheduled-steps": openConversation({ turns: scheduledStepsTurns }),
     "chat-open-running": openConversation({
       status: "running", progress: "Editando a tarefa de quinta", message: undefined,
       turns: [openSteps[0], { id: "t2", route: "steps", status: "running", text: "passe o de quinta para sexta", createdAt: "2026-09-14T14:58:00.000Z", steps: [], entities: [], progress: "Editando a tarefa de quinta" }],

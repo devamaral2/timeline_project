@@ -24,7 +24,7 @@ na sua máquina                       memory.braidapp.site                     n
 | Servidor local | Container `ai-memory`, imagem `latest` de setembro (**versão 2.4.1**), sem token, em `127.0.0.1:49374`. Volume `ai-memory-data`: 494 páginas, 1057 sessões, cerca de 60 mil observações, ~300 MB. Sem provedor de LLM. |
 | Cliente local | `ai-memory` **3.5.1** em `/usr/bin`. Hooks do Claude Code em `~/.claude/settings.json` com `--server-url http://127.0.0.1:49374`. MCP HTTP estático em `~/.claude.json`. Só o Claude Code está ligado; Codex e OpenCode não. |
 | VPS | k3s com Traefik interno, Cloudflare Tunnel `timeline-vps`, namespaces `braid`, `edge` e `observability`. Não tem ai-memory. |
-| Manifesto | `ops/production/ai-memory.yaml`, versão fixa `3.5.1`. Só neste branch. |
+| Manifesto | `ops/production/ai-memory.yaml`, versão `3.5.1` presa pelo digest, raiz só de leitura (ADR 0086). |
 
 O servidor local e o cliente estão em versões diferentes. Por isso a Parte B
 atualiza o servidor local para 3.5.1 **antes** do backup: a VPS vai rodar
@@ -120,7 +120,7 @@ rm ~/ai-memory.yaml
 grep -n "image:\|memory.braidapp.site" /opt/braid/k8s/ai-memory.yaml
 ```
 
-Esperado: a imagem `docker.io/akitaonrails/ai-memory:3.5.1` e o hostname em
+Esperado: a imagem `docker.io/akitaonrails/ai-memory:3.5.1@sha256:…` e o hostname em
 dois lugares (`AI_MEMORY_ALLOWED_HOSTS` e o Ingress).
 
 ### A4. Criar o namespace e o Secret
@@ -343,8 +343,8 @@ kubectl -n ai-memory scale deployment/ai-memory --replicas=0
 kubectl -n ai-memory wait --for=delete pod -l app=ai-memory --timeout=120s || true   # "no matching resources" é ok
 
 kubectl -n ai-memory run ai-memory-restore --restart=Never \
-  --image=docker.io/akitaonrails/ai-memory:3.5.1 \
-  --overrides='{"spec":{"securityContext":{"runAsUser":1000,"runAsGroup":1000,"fsGroup":1000},"containers":[{"name":"ai-memory-restore","image":"docker.io/akitaonrails/ai-memory:3.5.1","command":["sleep","3600"],"volumeMounts":[{"name":"data","mountPath":"/data"},{"name":"import","mountPath":"/import"}]}],"volumes":[{"name":"data","persistentVolumeClaim":{"claimName":"ai-memory-data"}},{"name":"import","emptyDir":{}}]}}'
+  --image=docker.io/akitaonrails/ai-memory:3.5.1@sha256:4c2ab79781789347046a4cc76f930c832625c377454cbad8fd47fd20b6428893 \
+  --overrides='{"spec":{"securityContext":{"runAsUser":1000,"runAsGroup":1000,"fsGroup":1000},"containers":[{"name":"ai-memory-restore","image":"docker.io/akitaonrails/ai-memory:3.5.1@sha256:4c2ab79781789347046a4cc76f930c832625c377454cbad8fd47fd20b6428893","command":["sleep","3600"],"volumeMounts":[{"name":"data","mountPath":"/data"},{"name":"import","mountPath":"/import"}]}],"volumes":[{"name":"data","persistentVolumeClaim":{"claimName":"ai-memory-data"}},{"name":"import","emptyDir":{}}]}}'
 kubectl -n ai-memory wait --for=condition=Ready pod/ai-memory-restore --timeout=120s
 
 kubectl -n ai-memory cp ~/to-vps-3.5.1.tar.gz ai-memory-restore:/import/backup.tar.gz
@@ -450,8 +450,7 @@ semana como reversão e só então apague-o (seção "Parar e desfazer").
 
 ### D1. Backup cifrado do volume
 
-O `backup.sh` da VPS ainda não inclui o ai-memory. Até incluir, faça à mão,
-semanalmente e antes de toda atualização:
+O `backup.sh` da VPS já inclui o volume do ai-memory no pacote cifrado e autenticado (`ai-memory.tar`), e o `restore-data.sh` o devolve para `ai-memory-data`. O bloco à mão abaixo continua útil só para uma cópia pontual antes de atualizar a versão:
 
 **Servidor:**
 
@@ -472,20 +471,36 @@ demais. Para automatizar, o bloco acima entra no `backup.sh` por PR.
 
 ### D2. Atualizar a versão
 
-A tag é fixa de propósito: uma versão nova pode migrar o banco, e não há volta
-sem backup.
+A versão é fixa de propósito, pela tag e pelo digest: uma versão nova pode migrar o banco, e não há volta
+sem backup. O digest do índice da versão nova sai de `docker buildx imagetools inspect docker.io/akitaonrails/ai-memory:<nova>`.
 
 ```bash
 # 1) Backup (D1).
-# 2) Troque a tag e aplique:
-sudo sed -i 's#ai-memory:3\.5\.1#ai-memory:<nova>#' /opt/braid/k8s/ai-memory.yaml
+# 2) Troque a tag e o digest juntos e aplique:
+sudo sed -i 's#ai-memory:3\.5\.1@sha256:[0-9a-f]*#ai-memory:<nova>@sha256:<digest>#' /opt/braid/k8s/ai-memory.yaml
 kubectl apply -f /opt/braid/k8s/ai-memory.yaml
 kubectl -n ai-memory rollout status deployment/ai-memory --timeout=600s
 kubectl -n ai-memory exec deploy/ai-memory -- /usr/local/bin/ai-memory status
 ```
 
 Atualize o cliente da sua máquina para a mesma versão (`ai-memory upgrade`) e
-a tag em `ops/production/ai-memory.yaml` no repositório.
+a imagem em `ops/production/ai-memory.yaml` no repositório.
+
+### D3. Reaplicar o manifesto do repositório
+
+O deploy do Braid não aplica o ai-memory. Quando `ops/production/ai-memory.yaml` mudar, copie e aplique à mão:
+
+```bash
+# No seu computador, na raiz do repositório:
+scp -P <porta> ops/production/ai-memory.yaml <usuario>@<host>:
+# No servidor:
+sudo install -m 0644 -o root -g root ~/ai-memory.yaml /opt/braid/k8s/ai-memory.yaml && rm ~/ai-memory.yaml
+kubectl apply -f /opt/braid/k8s/ai-memory.yaml
+kubectl -n ai-memory rollout status deployment/ai-memory --timeout=600s
+kubectl -n ai-memory exec deploy/ai-memory -- /usr/local/bin/ai-memory status
+```
+
+A raiz do contêiner é só de leitura; o que ele grava fica no volume (`/data`) e em `/tmp`.
 
 ---
 

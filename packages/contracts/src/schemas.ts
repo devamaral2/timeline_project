@@ -1,3 +1,4 @@
+import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
 import { MODEL_EFFORTS } from "./agent/model.dto";
 import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
@@ -231,6 +232,7 @@ const recurrenceRuleShape = {
 export const artifactTaskLinkSchema = z.object({
   taskId: z.string(), relation: taskArtifactRelationSchema, name: z.string(), actor: taskActorSchema, kind: taskKindSchema,
   startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
+  origin: z.enum(DATA_ORIGINS).optional(),
 }).strict();
 
 /** O id de um provedor: os conhecidos mais os do catalogo publicado no vault (spec #434). */
@@ -248,6 +250,8 @@ const artifactBase = {
   createdByRunId: z.string().min(1).max(200).optional(),
   /** Quando a pessoa o salvou em Salvos; ausente, ele nao esta salvo. */
   bookmarkedAt: z.string().optional(),
+  /** De onde veio o conteudo (ADR 0082). */
+  origin: z.enum(DATA_ORIGINS).optional(),
   /** A tela em JSON (ADR 0074): so no artefato aberto e nos de uma tarefa aberta. */
   view: artifactViewSchema.optional(),
 };
@@ -387,6 +391,8 @@ const taskCardShape = {
   createdAt: z.string(), updatedAt: z.string(),
   /** A execucao de agente que criou a tarefa; ausente no que uma pessoa ou o servidor criou. */
   createdByRunId: z.string().min(1).max(200).optional(),
+  /** De onde veio o conteudo (ADR 0082). */
+  origin: z.enum(DATA_ORIGINS).optional(),
 };
 
 export const taskCardSchema = z.object(taskCardShape).strict();
@@ -431,7 +437,7 @@ export const taskSchema = z.object({
  * compatibilidade do fio: web e Android decodificam estes campos (a marca do tipo e o rotulo da linha) e a tarefa agendada
  * continua sendo uma tarefa do agente; nao dizem mais nada de `app.db`, onde `actor` deixou de existir (0020).
  */
-export const scheduledTaskStatusSchema = z.enum(["preparing", "queued", "running", "completed", "failed"]);
+export const scheduledTaskStatusSchema = z.enum(["awaiting_activation", "preparing", "queued", "running", "completed", "failed"]);
 export const scheduledRunStatusSchema = z.enum(["queued", "running", "completed", "failed", "cancelled", "interrupted"]);
 export const scheduledTaskSchema = z.object({
   id: z.string(), actor: z.literal("agent"), kind: z.literal("cron"), status: scheduledTaskStatusSchema, priority: z.literal("medium"),
@@ -440,6 +446,8 @@ export const scheduledTaskSchema = z.object({
   createdAt: z.string(), updatedAt: z.string(),
   schedule: scheduleSchema,
   nextRunAt: z.string().optional(),
+  /** De onde veio a instrucao (ADR 0082). */
+  origin: z.enum(DATA_ORIGINS).optional(),
   runs: z.array(z.object({
     id: z.string(), status: scheduledRunStatusSchema, attempt: z.number().int().min(1),
     startedAt: z.string().optional(), finishedAt: z.string().optional(),
@@ -756,6 +764,7 @@ export const composioToolkitDetailSchema = z.object({
 export const recurrenceSchema = z.object({
   ...recurrenceRuleShape, id: z.string(), template: z.record(z.string(), z.unknown()), revision: z.number().int(),
   createdAt: z.string(), updatedAt: z.string(),
+  origin: z.enum(DATA_ORIGINS).optional(),
 }).strict();
 
 /** O que cada ocorrencia copia: a tarefa sem a janela, que vem da regra. */
@@ -898,6 +907,8 @@ export const turnOptionSchema = z.object({ id: z.string().min(1), text: z.string
 export const answerToSchema = z.object({ runId: z.string().min(1).max(128), optionId: z.string().min(1).max(8) }).strict();
 
 /** Um turno da conversa (`RequestTurnDto`). */
+const requestScheduledTaskSchema = z.object({ id: z.string(), name: z.string(), awaitingActivation: z.boolean() }).strict();
+
 const requestTurnSchema = z.object({
   id: z.string(),
   runId: z.string().optional(),
@@ -908,6 +919,7 @@ const requestTurnSchema = z.object({
   finishedAt: z.string().optional(),
   steps: z.array(requestStepSchema),
   entities: z.array(requestEntitySchema),
+  scheduledTasks: z.array(requestScheduledTaskSchema).optional(),
   message: z.string().optional(),
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
@@ -932,6 +944,7 @@ export const requestSchema = z.object({
   text: z.string().optional(),
   steps: z.array(requestStepSchema),
   entities: z.array(requestEntitySchema),
+  scheduledTasks: z.array(requestScheduledTaskSchema).optional(),
   message: z.string().optional(),
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
@@ -1014,6 +1027,7 @@ export const threadLastRunSchema = z.object({
 export const threadScheduleSchema = z.object({
   mode: z.enum(["once", "repeat", "cron"]),
   nextRunAt: z.string().nullable(),
+  awaitingActivation: z.boolean(),
 }).strict();
 
 /** `ThreadScheduleDetailDto`. */

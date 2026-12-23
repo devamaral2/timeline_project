@@ -888,10 +888,10 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Cria uma tarefa agendada",
     description:
-      "Um nome, uma instrução para a IA, um projeto e um agendamento (ADR 0036). Pede a mesma permissão de um pedido ao assistente. A tarefa nasce aguardando a primeira execução. Agendamento incompleto ou inválido, execuções a menos de 15 minutos uma da outra e uma regra sem vez pela frente são recusados com a frase em português em `error`.",
+      "Um nome, uma instrução para a IA, um projeto e um agendamento (ADR 0036). Pede a mesma permissão de um pedido ao assistente. A criada pela sessão da pessoa nasce aguardando a primeira execução; a criada por agente (chave de acesso ou token de execução) nasce em `awaiting_activation`, sem próxima execução, até a pessoa ativá-la (ADR 0081). Agendamento incompleto ou inválido, execuções a menos de 15 minutos uma da outra e uma regra sem vez pela frente são recusados com a frase em português em `error`.",
     body: "CreateScheduledTaskInput",
     success: { status: 201, description: "A tarefa agendada foi criada.", schema: "CreatedTask" },
-    errors: { 400: invalid, 404: "Projeto não encontrado (não existe ou não é do usuário).", 409: "Já há 20 tarefas agendadas ativas, ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },
+    errors: { 400: invalid, 404: "Projeto não encontrado (não existe ou não é do usuário).", 409: "Já há 20 tarefas agendadas ativas (ou, na criação por agente, 20 aguardando ativação), ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },
     idempotent: true,
   },
   "GET /api/requests/scheduled/{taskId}": {
@@ -926,10 +926,18 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Executa agora uma tarefa agendada",
     description:
-      "Cria uma execução agendada (`scheduled-run` do `agents.db`, no projeto da agendada), que o worker roda como as do horário. O `runId` é lido como uma execução (`/api/agent-runs/{runId}`) e cancelado como um pedido (`/api/requests/{runId}/cancel`). A tarefa agendada fica `running` enquanto a execução está aberta; o próximo horário marcado não muda. Pede a mesma permissão de um pedido ao assistente e não tem corpo.",
+      "Cria uma execução agendada (`scheduled-run` do `agents.db`, no projeto da agendada), que o worker roda como as do horário. O `runId` é lido como uma execução (`/api/agent-runs/{runId}`) e cancelado como um pedido (`/api/requests/{runId}/cancel`). A tarefa agendada fica `running` enquanto a execução está aberta; o próximo horário marcado não muda. Pede a mesma permissão de um pedido ao assistente e não tem corpo. Só a sessão da pessoa; na que aguarda ativação, roda uma vez sem ativar.",
     success: { status: 202, description: "A execução foi aceita.", schema: "StartedScheduledRun" },
     errors: { 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada).", 409: "Já há uma execução em andamento, ou outra requisição com a mesma `Idempotency-Key` ainda está em andamento.", 422: idempotencyReuse },
     idempotent: true,
+  },
+  "POST /api/requests/scheduled/{taskId}/activation": {
+    tag: "Pedidos ao agente",
+    summary: "Ativa uma tarefa agendada que aguarda ativação",
+    description:
+      "A tarefa agendada que um agente cria (chave de acesso, token de execução ou o chat) ou edita fica com o status `awaiting_activation`: não roda, não tem próxima execução e não conta no teto de ativas. Só a sessão da pessoa a ativa: o próximo horário conta de agora e o teto de ativas vale aqui. A que já está ativa fica como está. Não tem corpo.",
+    success: { status: 204, description: "A tarefa agendada está ativa." },
+    errors: { 400: "O agendamento não tem mais vez nenhuma (por exemplo, o horário da de uma única vez já passou).", 404: "Tarefa agendada não encontrada (não existe, não é do usuário ou não é uma tarefa agendada).", 409: "Já há o máximo de tarefas agendadas ativas." },
   },
   "PUT /api/requests/local/{sessionId}": {
     tag: "Pedidos ao agente",

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAgentRunHandler } from "./agent-run-handler";
-import { AgentWorker, type JobHandler } from "./agent-worker";
+import { AgentWorker, awaitingUser, type JobHandler, type StoppedRun } from "./agent-worker";
 import { AgentsStore } from "./agents-store";
 import type { AgentCapability } from "./capability";
 import { RunDeferredError, RunFailedError } from "./errors";
@@ -480,5 +480,143 @@ describe("execucao adiada (esperando algo fora do worker)", () => {
     await worker.idle();
 
     expect((await store.runs.get(run.id))?.status).toBe("cancelled");
+  });
+});
+
+/** O worker conta a quem pediu cada parada de execucao: e o que faz o auth deixar de aceitar o token dela (ADR 0087). */
+describe("aviso de execucao parada", () => {
+  const untilAborted: JobHandler = ({ signal }) =>
+    new Promise((_resolve, reject) => {
+      if (signal.aborted) return reject(signal.reason);
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+
+  function watch(store: AgentsStore, handlers: Record<string, JobHandler>, options: { log?: (message: string) => void; fail?: boolean } = {}) {
+    const stopped: (StoppedRun & { status: string | undefined })[] = [];
+    const worker = new AgentWorker({
+      store,
+      handlers,
+      heartbeatMs: 0,
+      ...(options.log ? { log: options.log } : {}),
+      async onRunStopped(run) {
+        // O aviso sai depois de o estado estar gravado.
+        stopped.push({ ...run, status: (await store.runs.get(run.runId))?.status });
+        if (options.fail) throw new Error("auth fora do ar");
+      },
+    });
+    const run = async () => {
+      await worker.tick();
+      await worker.idle();
+    };
+    return { worker, stopped, run };
+  }
+
+  async function single(handler: JobHandler) {
+    const store = openStore({ leaseMs: 5000 });
+    const { run: queued } = await store.enqueueRun({ userId: "u1", kind: "work" });
+    return { store, runId: queued.id, ...watch(store, { work: handler }) };
+  }
+
+  it("a que acaba bem, a que falha de vez e a que para numa pergunta nao voltam", async () => {
+    for (const [handler, status] of [
+      [async () => "ok", "succeeded"],
+      [async () => awaitingUser("qual?"), "awaiting_user"],
+      [
+        async () => {
+          throw new RunFailedError("nao", false);
+        },
+        "failed",
+      ],
+    ] as const) {
+      const { runId, stopped, run } = await single(handler);
+
+      await run();
+
+      expect(stopped).toEqual([{ userId: "u1", runId, resumable: false, status }]);
+    }
+  });
+
+  it("a falha que ainda tenta de novo so devolve a vez", async () => {
+    let attempts = 0;
+    const { runId, stopped, run } = await single(async () => {
+      if (++attempts === 1) throw new RunFailedError("passageira", true);
+      return "ok";
+    });
+
+    await run();
+    await run();
+
+    expect(stopped).toEqual([
+      { userId: "u1", runId, resumable: true, status: "queued" },
+      { userId: "u1", runId, resumable: false, status: "succeeded" },
+    ]);
+  });
+
+  it("a adiada so devolve a vez; a cancelada enquanto decidia adiar acabou", async () => {
+    const deferred = await single(async () => {
+      throw new RunDeferredError(60_000);
+    });
+    await deferred.run();
+    expect(deferred.stopped).toEqual([{ userId: "u1", runId: deferred.runId, resumable: true, status: "queued" }]);
+
+    const store = openStore({ leaseMs: 5000 });
+    const { run } = await store.enqueueRun({ userId: "u2", kind: "giveUp" });
+    const cancelled = watch(store, {
+      giveUp: async () => {
+        await store.jobs.requestCancel(run.id, "u2");
+        throw new RunDeferredError(60_000);
+      },
+    });
+    await cancelled.run();
+    expect(cancelled.stopped).toEqual([{ userId: "u2", runId: run.id, resumable: false, status: "cancelled" }]);
+  });
+
+  it("a cancelada e a interrompida pelo desligamento", async () => {
+    const cancelled = await single(untilAborted);
+    await cancelled.worker.tick();
+    await cancelled.worker.cancel(cancelled.runId, "u1");
+    await cancelled.worker.idle();
+    expect(cancelled.stopped).toEqual([{ userId: "u1", runId: cancelled.runId, resumable: false, status: "cancelled" }]);
+
+    const released = await single(untilAborted);
+    await released.worker.tick();
+    await released.worker.shutdown();
+    expect(released.stopped).toEqual([{ userId: "u1", runId: released.runId, resumable: true, status: "queued" }]);
+  });
+
+  it("a que o worker caido deixou e avisada quando outro a recupera; o atrasado nao avisa nada", async () => {
+    const storeA = openStore({ leaseMs: 1000, fake: true });
+    const storeB = openStore({ leaseMs: 1000, fake: true });
+    const { run } = await storeA.enqueueRun({ userId: "u1", kind: "work" });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const late = watch(storeA, { work: async () => gate });
+    const next = watch(storeB, { work: async () => "do B" });
+    await late.worker.tick();
+
+    if (clock) clock.now += 1001;
+    await next.run();
+    release();
+    await late.worker.idle();
+
+    expect(next.stopped.map(({ runId, resumable }) => ({ runId, resumable }))).toEqual([
+      { runId: run.id, resumable: true },
+      { runId: run.id, resumable: false },
+    ]);
+    expect(late.stopped).toEqual([]);
+  });
+
+  it("o aviso que falha nao muda a execucao nem derruba o worker", async () => {
+    const store = openStore({ leaseMs: 5000 });
+    const { run } = await store.enqueueRun({ userId: "u1", kind: "work" });
+    const logged: string[] = [];
+    const failing = watch(store, { work: async () => "ok" }, { fail: true, log: (message) => logged.push(message) });
+
+    await failing.run();
+
+    expect((await store.runs.get(run.id))?.status).toBe("succeeded");
+    expect(logged.join("\n")).toContain("stop notice");
   });
 });

@@ -39,7 +39,7 @@ class DefaultAgentRequestRepository
             try {
                 api.request(id).toDomain()
             } catch (failure: HttpException) {
-                // O pedido de outro usuário responde 403 e o que não existe 404: a tela diz só que não há pedido.
+                // O pedido de outro usuário responde como o que não existe (404): a tela diz só que não há pedido.
                 if (failure.code() == HTTP_NOT_FOUND || failure.code() == HTTP_FORBIDDEN) throw RequestNotFoundException(failure)
                 throw failure
             }

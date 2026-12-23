@@ -11,11 +11,13 @@ import {
   RunFailedError,
   runAgent,
 } from "@repo/agents";
+import { runOriginPort } from "@repo/agents/store";
 import { type AgentWorkspace, type ArtifactModel, artifactModelOf } from "@repo/domain";
 import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
 import { SqliteProjectQuery, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { Logger } from "@repo/runtime";
+import { sanitizeEntries } from "@repo/sanitizer";
 import { createSchedulingCapability } from "../scheduling-capability/scheduling-capability";
 import { createCustomArtifactCapability } from "../custom-artifact-capability/custom-artifact-capability";
 import { createDomainCapability } from "../domain-capability/domain-capability";
@@ -144,6 +146,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     projectId: run.projectId ?? undefined,
     model: writer ?? (model.choice ? artifactModelOf(model.choice.provider, model.choice.model) : undefined),
     updates,
+    origins: runOriginPort(store.runs, run.id, run.userId),
   });
   const ctx: TurnContext = {
     run,
@@ -185,7 +188,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
       const spoken = (await store.log.read(run.id)).some((entry) => entry.type === "message");
       if (spoken) return;
       const message = { role: "assistant", content: [{ type: "text", text: question.text }], stopReason: "stop", timestamp: Date.now() };
-      await store.log.append(run.id, [{ type: "message", payload: { message } }], fence);
+      await store.log.append(run.id, sanitizeEntries([{ type: "message", payload: { message } }]), fence);
     },
     async confirmLease() {
       const heartbeat = await store.jobs.heartbeat(fence);

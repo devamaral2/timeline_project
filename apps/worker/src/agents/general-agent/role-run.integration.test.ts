@@ -341,6 +341,25 @@ describe("o app do papel (ADR 0053)", () => {
     expect(app.headers.some((headers) => typeof headers.authorization === "string" && headers.authorization.startsWith("Bearer "))).toBe(true);
   });
 
+  it.each([
+    ["o papel que roda como pedido", {}, "organizador"],
+    ["o coder que roda como researcher (sem box)", { code: 0.99 }, "researcher"],
+  ])("o token do app leva o papel aplicado: %s (ADR 0087)", async (_, yes, applied) => {
+    const app = await startFakeHttpMcp([{ name: "create_task", call: () => text("ok") }]);
+    fakes.push(app);
+    const asked: string[] = [];
+    const issuer: RunTokenIssuer = {
+      lease: (request) => {
+        asked.push(`${request.destination}:${request.role}`);
+        return fakeIssuer().lease(request);
+      },
+    };
+
+    await run({ yes: yes as Record<string, number>, environment: { authMcpUrl: app.url, runTokenIssuer: issuer } });
+
+    expect(asked).toEqual([`app-mcp:${applied}`]);
+  });
+
   it("sem o emissor do auth, o papel segue sem as tools do app e diz not_configured", async () => {
     const app = await startFakeHttpMcp([{ name: "create_task", call: () => text("ok") }]);
     fakes.push(app);

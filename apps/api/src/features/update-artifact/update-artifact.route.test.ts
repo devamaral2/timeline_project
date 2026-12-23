@@ -85,7 +85,7 @@ test("PATCH /api/artifacts/:artifactId troca as tarefas em que o artefato aparec
   await app.close();
 });
 
-test("PATCH /api/artifacts/:artifactId preserva 404, 403, 409 e 400", async () => {
+test("PATCH /api/artifacts/:artifactId preserva 404 (inexistente e de outro usuario), 409 e 400", async () => {
   const { app } = setup([note("theirs", "someone-else"), note("note-1")], [task("t1")]);
 
   const missing = await app.inject({
@@ -102,7 +102,7 @@ test("PATCH /api/artifacts/:artifactId preserva 404, 403, 409 e 400", async () =
     headers: session,
     payload: { expectedRevision: 1, name: "x" },
   });
-  expect(theirs.statusCode).toBe(403);
+  expect(theirs.statusCode).toBe(404);
 
   const stale = await app.inject({
     method: "PATCH",

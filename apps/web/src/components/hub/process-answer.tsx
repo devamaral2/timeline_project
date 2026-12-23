@@ -8,6 +8,7 @@ import { ReplyHeader, RouterQuestion } from "./chat-reply";
 import replyStyles from "./chat-reply.module.css";
 import { EntityRows, requestEntityRef } from "./entity-rows";
 import { ModelFooter } from "./model-picker";
+import { ScheduledTaskCards } from "./scheduled-task-cards";
 import styles from "@/components/shell/shell.module.css";
 
 interface ProcessAnswerProps {
@@ -26,6 +27,8 @@ interface ProcessAnswerProps {
   awaiting?: boolean;
   /** Na pergunta do Roteador: toca numa opção; ausente quando ela não pode ser tocada. */
   onAnswer?: (option: TurnOptionDto) => void;
+  /** Para o cartão da tarefa agendada levar à thread dela. */
+  userId?: string;
 }
 
 /**
@@ -36,7 +39,7 @@ interface ProcessAnswerProps {
  * Embaixo, o modelo, o esforço e a conexão com que o turno respondeu.
  * Um pedido que falhou ou foi cancelado deixa só o que gravou antes de parar; o aviso é a mensagem de erro da conversa.
  */
-export function ProcessAnswer({ request, entityHref, onOpenEntity, onChoose, companies = [], reply, awaiting, onAnswer }: ProcessAnswerProps) {
+export function ProcessAnswer({ request, entityHref, onOpenEntity, onChoose, companies = [], reply, awaiting, onAnswer, userId }: ProcessAnswerProps) {
   // Só a resposta que chega com a conversa à vista entra animada.
   const [fresh] = useState(() => !request || turnRunning(request));
   if (!request || turnRunning(request)) return null;
@@ -44,7 +47,8 @@ export function ProcessAnswer({ request, entityHref, onOpenEntity, onChoose, com
   const answered = turnAnswered(request);
   const text = answered ? request.message : undefined;
   const entities = request.entities.map(requestEntityRef);
-  if (!text && !result && entities.length === 0) return null;
+  const scheduled = request.scheduledTasks ?? [];
+  if (!text && !result && entities.length === 0 && scheduled.length === 0) return null;
   const options = answered ? request.options : undefined;
   const footer = answered && !options && request.answeredBy ? replyFooter(companies, request.answeredBy) : undefined;
   return (
@@ -54,6 +58,7 @@ export function ProcessAnswer({ request, entityHref, onOpenEntity, onChoose, com
       {text && !options ? <ChatAnswer text={text} onChoose={onChoose} /> : null}
       {result && <QueryResult result={result} />}
       <EntityRows entities={entities} entityHref={entityHref} onOpenEntity={onOpenEntity} />
+      <ScheduledTaskCards tasks={scheduled} userId={userId} onOpen={onOpenEntity} />
       {options && awaiting ? <ModelFooter text={REPLY_TEXTS.awaiting} /> : null}
       {footer ? <ModelFooter text={footer} /> : null}
     </li>

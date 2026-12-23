@@ -23,6 +23,7 @@ enum class ChatFailureCode(
     FreeStepLimit("free_step_limit"),
     FreeUnavailable("free_unavailable"),
     AdminOnlyModel("admin_only_model"),
+    OpenRunLimit("open_run_limit"),
     PromptInjection("prompt_injection"),
     Conflict("conflict"),
     Unavailable("unavailable"),

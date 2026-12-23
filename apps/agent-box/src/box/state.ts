@@ -12,6 +12,8 @@ export interface StatePaths {
   /** A posse da tela (ADR 0065), separada: nao conta no teto de execucoes com workspace. */
   readonly screen: string;
   readonly spill: string;
+  /** As pastas pessoais do terminal, uma por execucao. */
+  readonly home: string;
 }
 
 /** As pastas do estado dentro de `stateRoot` (no modo `container`, `WORKSPACE_ROOT/.box`; no modo `local`, fora dos arquivos do dono). */
@@ -20,6 +22,7 @@ export const statePathsAt = (stateRoot: string): StatePaths => ({
   posses: join(stateRoot, "posses"),
   screen: join(stateRoot, "screen"),
   spill: join(stateRoot, "spill"),
+  home: join(stateRoot, "home"),
 });
 
 export const statePaths = (workspaceRoot: string): StatePaths => statePathsAt(join(workspaceRoot, STATE_FOLDER));
@@ -54,13 +57,13 @@ export async function readJson<T>(path: string): Promise<T | undefined> {
 
 /** Cria as pastas do estado (e a raiz do workspace, se faltar). */
 export async function ensureState(paths: StatePaths): Promise<void> {
-  for (const folder of [paths.journal, paths.posses, paths.spill]) await mkdir(folder, { recursive: true, mode: 0o700 });
+  for (const folder of [paths.journal, paths.posses, paths.spill, paths.home]) await mkdir(folder, { recursive: true, mode: 0o700 });
 }
 
-/** Apaga as pastas do diario e das saidas longas que ninguem toca ha mais de `ttlMs`: uma execucao acabada nao pede o diario de volta. */
+/** Apaga as pastas do diario, das saidas longas e pessoais das execucoes que ninguem toca ha mais de `ttlMs`: uma execucao acabada nao pede o diario de volta. */
 export async function sweepState(paths: StatePaths, ttlMs: number, now: number): Promise<number> {
   let removed = 0;
-  for (const parent of [paths.journal, paths.spill]) {
+  for (const parent of [paths.journal, paths.spill, paths.home]) {
     for (const name of await readdir(parent).catch(() => [] as string[])) {
       const folder = join(parent, name);
       const info = await stat(folder).catch(() => undefined);

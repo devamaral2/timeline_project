@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
 
 # Imagem do frontend (Next.js).
 #
@@ -49,7 +49,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 # O gateway (o Service do auth), o mesmo AUTH_SERVICE_URL do manifesto do web (ops/production/manifests.test.mjs).
 ARG BACKEND_URL=http://auth.braid.svc.cluster.local:3002
-ARG AUTH_SERVICE_URL=http://auth.braid.svc.cluster.local:3002
 COPY --from=pruner /app/out/full/ ./
 
 # turbo prune NAO copia o que esta em globalDependencies do turbo.json, e todo
@@ -60,7 +59,7 @@ COPY --from=pruner /app/out/full/ ./
 COPY --from=pruner /app/tsconfig.base.json ./
 
 # Os caches de turbo (compartilhado pelas quatro imagens) e do Next ficam fora da camada. O hash do turbo inclui
-# BACKEND_URL, AUTH_SERVICE_URL e NODE_ENV (globalEnv do turbo.json): um valor novo e um miss aqui dentro.
+# BACKEND_URL e NODE_ENV (globalEnv do turbo.json): um valor novo e um miss aqui dentro.
 RUN --mount=type=cache,id=turbo,target=/app/.turbo/cache \
     --mount=type=cache,id=next-cache,target=/app/apps/web/.next/cache \
     pnpm turbo run build --filter=@repo/web

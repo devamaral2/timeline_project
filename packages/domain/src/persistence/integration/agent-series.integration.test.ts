@@ -51,8 +51,8 @@ describe("as series do agente em app.db", () => {
     await ctx?.stop();
   });
 
-  const apply = (key: string, changes: Partial<AgentChangesInput>, userId = USER, flow = workspace) =>
-    flow.applyChanges({ userId, runId: "run-1", writeKey: (slot) => `${key}:${slot}`, ...changes });
+  const apply = (key: string, changes: Partial<Omit<AgentChangesInput, "origin">>, userId = USER, flow = workspace) =>
+    flow.applyChanges({ userId, runId: "run-1", writeKey: (slot) => `${key}:${slot}`, origin: "model", ...changes });
 
   const corrida = { name: "Corrida", kind: "training" as const, frequency: "weekly" as const, weekdays: ["mon" as const], timeOfDay: "07:00" };
   const occurrences = (recurrenceId: string) =>
@@ -206,7 +206,7 @@ describe("as series do agente em app.db", () => {
       // primeira edicao acorda e repete a chamada: a chave da ocorrencia que ele gravou ainda esta la e o reenvio e reconhecido.
       // (Uma edicao que apaga essa ocorrencia leva a ancora junto: o reenvio seguinte vale como edicao absoluta.)
       const current = await loadSeries(id);
-      await recurrences.update(current.revise({ rule: { timeOfDay: "10:00" } }), USER, current.revision, "2026-11-10");
+      await recurrences.update(current.revise({ rule: { timeOfDay: "10:00" } }), USER, current.revision, "2026-11-10", undefined, "person");
       now = new Date("2026-11-10T15:00:00.000Z");
 
       const late = await apply("call-2", { seriesEdits: [{ id, timeOfDay: "08:00" }] });

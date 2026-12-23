@@ -60,9 +60,10 @@ fun statusPatch(
             },
     )
 
-/** A agendada que espera o horário (nunca rodou, ou entre uma vez e outra): nada dela está em andamento. */
+/** A agendada que espera (o horário ou a ativação da pessoa): nada dela está em andamento. */
 fun isAwaitingSchedule(card: TaskCard): Boolean =
-    card.kind == TaskKind.Cron && (card.status == TaskStatus.Preparing || card.status == TaskStatus.Queued)
+    card.kind == TaskKind.Cron &&
+        (card.status == TaskStatus.Preparing || card.status == TaskStatus.Queued || card.status == TaskStatus.AwaitingActivation)
 
 /**
  * Há tarefa de agente na fila, executando ou aguardando você? Só ela faz a lista se reler a cada intervalo curto; tarefa de

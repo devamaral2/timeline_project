@@ -67,6 +67,7 @@ import app.braid.mobile.domain.agentrun.runDuration
 import app.braid.mobile.domain.agentrun.runKindLabel
 import app.braid.mobile.domain.agentrun.runTitle
 import app.braid.mobile.domain.artifact.whenLabel
+import app.braid.mobile.domain.task.AWAITING_ACTIVATION_NAME
 import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.domain.thread.ThreadDetail
 import app.braid.mobile.domain.thread.ThreadScheduleMode
@@ -87,6 +88,9 @@ import app.braid.mobile.ui.taskdetail.Message
 import app.braid.mobile.ui.taskdetail.NoticeLine
 import app.braid.mobile.ui.taskdetail.Section
 import app.braid.mobile.ui.taskdetail.UnderlinedAction
+import app.braid.mobile.ui.taskedit.ACTIVATION_NOTICE_TEXT
+import app.braid.mobile.ui.taskedit.ActivateButton
+import app.braid.mobile.ui.taskedit.ActivationFailure
 import app.braid.mobile.ui.tasks.AgentStatusIcon
 import java.time.Instant
 
@@ -131,6 +135,7 @@ fun ThreadPage(
         onAskCancel = viewModel::askCancel,
         onKeep = viewModel::dismissCancel,
         onConfirmCancel = viewModel::confirmCancel,
+        onActivate = viewModel::activate,
     )
 }
 
@@ -149,6 +154,7 @@ internal fun ThreadScreen(
     onAskCancel: () -> Unit,
     onKeep: () -> Unit,
     onConfirmCancel: () -> Unit,
+    onActivate: () -> Unit,
 ) {
     val content = state as? ThreadDetailUiState.Content
     val menu: (@Composable (close: () -> Unit) -> Unit)? =
@@ -205,6 +211,7 @@ internal fun ThreadScreen(
                     is ThreadDetailUiState.Content -> {
                         Header(state, onChoose, onOpenConversation)
                         AwaitingNotice(state.detail, onOpenConversation)
+                        if (state.awaitingActivation) ActivationNotice(state, onActivate)
                         state.notice?.let { NoticeLine(it) }
                         state.info?.let { InfoLine(it) }
                         Facts(state, onOpenProject)
@@ -349,6 +356,27 @@ private fun AwaitingNotice(
     }
 }
 
+/** O aviso âmbar da tarefa agendada que só roda depois de ativada (ADR 0081), com o "Ativar". */
+@Composable
+private fun ActivationNotice(
+    state: ThreadDetailUiState.Content,
+    onActivate: () -> Unit,
+) {
+    val amber = braidTokens().warning
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .border(BorderStroke(1.dp, amber.copy(alpha = 0.5f)), RoundedCornerShape(14.dp))
+            .background(amber.copy(alpha = 0.09f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(ACTIVATION_NOTICE_TEXT, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp)
+        ActivateButton(state.activating, onActivate)
+        state.activationError?.let { ActivationFailure(it) }
+    }
+}
+
 /** O aviso que não é erro (o id copiado). */
 @Composable
 private fun InfoLine(text: String) {
@@ -374,7 +402,17 @@ private fun Facts(
             HorizontalDivider(color = hairlineColor())
             // O status é o do agente (a última execução): a situação, a decisão da pessoa, é o seletor sob o título (ADR 0046).
             val status = thread.status
-            if (status != null) {
+            if (state.awaitingActivation) {
+                FactRow("Status") {
+                    Text(
+                        AWAITING_ACTIVATION_NAME,
+                        color = braidTokens().warning,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            } else if (status != null) {
                 FactRow("Status") {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AgentStatusIcon(status = status.taskStatus(), size = 16.dp, decorative = true)
@@ -386,8 +424,11 @@ private fun Facts(
             }
             if (state.cancellable) {
                 schedule?.agenda?.takeIf { it.isNotEmpty() }?.let { FactRow("Agenda") { FactText(it) } }
-                FactRow("Próximo disparo") {
-                    FactText((schedule?.nextRunAt ?: thread.schedule?.nextRunAt)?.let { whenLabel(it, state.now) } ?: "Sem próximo disparo")
+                if (!state.awaitingActivation) {
+                    FactRow("Próximo disparo") {
+                        val next = schedule?.nextRunAt ?: thread.schedule?.nextRunAt
+                        FactText(next?.let { whenLabel(it, state.now) } ?: "Sem próximo disparo")
+                    }
                 }
                 schedule?.agentName?.takeIf { it.isNotEmpty() }?.let { FactRow("Agente") { FactText(it) } }
             }

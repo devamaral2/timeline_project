@@ -6,6 +6,7 @@ export function toRecurrenceDto(recurrence: Recurrence): RecurrenceDto {
     ...recurrence.rule,
     id: recurrence.id,
     template: structuredClone(recurrence.template) as Record<string, unknown>,
+    origin: recurrence.origin,
     revision: recurrence.revision,
     createdAt: recurrence.createdAt.toISOString(),
     updatedAt: recurrence.updatedAt.toISOString(),

@@ -255,3 +255,13 @@ describe("rota de stream (SSE)", () => {
     for (const controller of controllers) controller.abort();
   });
 });
+
+describe("os cabecalhos do stream", () => {
+  test("o stream mantem a regra de cache dele e tambem nao deixa adivinhar o tipo", async () => {
+    const base = await serve(streamRoute(async () => (async function* () { yield { data: { ok: true } }; })()));
+
+    const response = await fetch(`${base}/api/stream/1`, { headers: badge("/api/stream/1") });
+    expect([response.headers.get("cache-control"), response.headers.get("x-content-type-options")]).toEqual(["no-cache, no-transform", "nosniff"]);
+    await response.text();
+  });
+});

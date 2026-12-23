@@ -101,7 +101,8 @@ beforeAll(async () => {
     { port: 0, host: "127.0.0.1" },
   );
   internal = createAuthInternalServer({
-    issueRunToken: new IssueRunTokenUseCase(auth.core.database, auth.core.signingKeyService, auth.core.clock, TOKEN_TTL_SECONDS),
+    issueRunToken: new IssueRunTokenUseCase(auth.core.database, auth.core.signingKeyService, auth.core.clock, TOKEN_TTL_SECONDS, auth.core.runRevocations),
+    runRevocations: auth.core.runRevocations,
     logger: new RecordingAuthLogger(),
   });
   issuerUrl = await internal.listen(0);

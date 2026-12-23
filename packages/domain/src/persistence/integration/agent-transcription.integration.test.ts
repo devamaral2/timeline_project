@@ -90,7 +90,7 @@ describe("o video do YouTube guardado pelo agente", () => {
   });
 
   const apply = (key: string, changes: Partial<AgentChangesInput>, flow = workspace) =>
-    flow.applyChanges({ userId: USER, runId: "run-1", writeKey: (slot) => `${key}:${slot}`, ...changes });
+    flow.applyChanges({ origin: "model", userId: USER, runId: "run-1", writeKey: (slot) => `${key}:${slot}`, ...changes });
   const note = (content = link) => ({ name: "Guardar para ver depois", content });
   const documents = () => selectRows<{ id: string; name: string; type: string; data: string; idempotency_key: string | null; revision: number }>(
     ctx.db, "SELECT id, name, type, data, idempotency_key, revision FROM artifacts WHERE type = 'youtube_transcript'",

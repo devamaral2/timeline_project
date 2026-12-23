@@ -69,6 +69,7 @@ import app.braid.mobile.domain.request.isTurnRunning
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.isOpenAgentStatus
 import app.braid.mobile.ui.documents.DocumentIcons
+import app.braid.mobile.ui.taskedit.ScheduledActivation
 
 /** Para onde leva cada registro que a resposta tocou; `null` quando a tela de destino ainda não existe, e a linha é só texto. */
 class ChatEntityLinks(
@@ -76,6 +77,8 @@ class ChatEntityLinks(
     val openDocument: ((String) -> Unit)? = null,
     /** A lista de Execuções, que são threads (o link do topo do chat, no lugar do antigo "Ver conversa"; ADR 0045). */
     val openThreads: (() -> Unit)? = null,
+    /** A thread de uma tarefa agendada (o id é o da tarefa), pelo cartão dela. */
+    val openThread: ((String) -> Unit)? = null,
     /** A tela do computador, pelo atalho da conversa. */
     val openComputer: (() -> Unit)? = null,
     /** A tela de Provedores, pelo atalho dos erros do modelo da pessoa e da falta de provedor. */
@@ -291,7 +294,10 @@ internal fun processText(request: AgentRequest): String? =
  */
 internal fun processAnswerShows(request: AgentRequest?): Boolean {
     if (request == null || isTurnRunning(request.status, request.message)) return false
-    return processText(request) != null || request.steps.any { it.result != null } || request.entities.isNotEmpty()
+    return processText(request) != null ||
+        request.steps.any { it.result != null } ||
+        request.entities.isNotEmpty() ||
+        request.scheduledTasks.isNotEmpty()
 }
 
 /** O que entra na conversa: os passos do Hermes e do modelo e o pedido por passos sem nada para ler ficam na aba "Processo". */
@@ -342,6 +348,8 @@ internal fun ProcessAnswer(
     links: ChatEntityLinks,
     onOpenEntity: () -> Unit,
     onChoose: ((String) -> Unit)? = null,
+    activations: Map<String, ScheduledActivation> = emptyMap(),
+    onActivate: (String) -> Unit = {},
 ) {
     val query = request.steps.firstOrNull { it.result != null }?.result
     val text = processText(request)
@@ -351,6 +359,7 @@ internal fun ProcessAnswer(
             if (query != null) QueryRows(query, Modifier.padding(top = if (text != null) 8.dp else 0.dp))
         }
         EntityRows(request.entities, links, onOpenEntity)
+        ScheduledTaskCards(request.scheduledTasks, activations, links, onOpenEntity, onActivate)
     }
 }
 

@@ -40,7 +40,7 @@ servidor a subir no k3s; este roteiro publica a API que ele poderá consumir.
 > versão 6. A `0004_email_otp_mfa.sql` é histórica; a `0009` remove as tabelas
 > MFA inativas. Faça backup e valide as migrations e a readiness no ambiente
 > de destino antes de seguir. A API só é alcançada pelo auth
-> (regra de rede `api-from-auth-only`); não há chave combinada entre eles.
+> (regra de rede `rede-api`, no [mapa da rede](../rede-do-cluster.md)); não há chave combinada entre eles.
 
 ## Como executar este documento
 
@@ -602,9 +602,8 @@ docker build -f apps/web/Dockerfile -t "braid-web:$SHA" .
 
 Cada comando precisa terminar com código de sucesso. O ponto final indica
 que o contexto é a raiz do monorepo. Não execute de dentro de `apps/*`.
-O web não precisa de segredo nem de 1Password em build time: os destinos dos
-rewrites (`BACKEND_URL`, `AUTH_SERVICE_URL`) são os `ARG` versionados do
-`apps/web/Dockerfile`.
+O web não precisa de segredo nem de 1Password em build time: o destino do
+rewrite (`BACKEND_URL`) é o `ARG` versionado do `apps/web/Dockerfile`.
 
 Não há passo de migração aqui: a API e o auth guardam tudo em arquivos SQLite
 nos volumes dos próprios pods e aplicam as migrations pendentes ao subir, depois
@@ -641,6 +640,8 @@ source /opt/braid/release.env
 source /opt/braid/env.sh
 sed -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" /opt/braid/k8s/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
+# A rede do app (ADR 0086), com os endereços deste cluster: sem ela nada está restrito.
+bash /opt/braid/src/ops/production/network-policies.sh | kubectl apply -f -
 kubectl -n braid get pods
 ```
 
@@ -814,8 +815,8 @@ Depois da primeira instalação, os três Ingress são reaplicados a cada deploy
 partir de `ops/production/ingress.template.yaml` (o deploy troca o domínio), para
 que uma cópia manual em `/opt/braid/k8s` não deixe um host apontando para outro
 serviço. O host da API aponta para o **auth** de propósito, e a NetworkPolicy
-`api-from-auth-only` impede qualquer outro pod, inclusive o Traefik, de
-abrir conexão com a API. O deploy prova as duas coisas e falha se alguma não valer.
+`rede-api` impede qualquer outro pod, inclusive o Traefik, de
+abrir conexão com a API. As outras conversas permitidas estão no [mapa da rede](../rede-do-cluster.md). O deploy prova as duas coisas e falha se alguma não valer.
 
 Teste o roteamento **antes** de envolver a Cloudflare:
 
@@ -1057,10 +1058,10 @@ próprio build; a geração/instalação nativa não faz parte de subir servidor
 VPS.
 
 Se deixou OpenRouter pendente, os recursos de IA continuam pendentes.
-O auth usa o endereço do socket como IP do cliente:
-atrás do proxy isso pode agrupar clientes nos limites por IP. Por isso permanece
-atrás do Access para uso administrativo até a integração do produto e a política
-de proxies confiáveis serem tratadas no código.
+O auth toma o endereço do cliente do
+`cf-connecting-ip` quando a conexão vem da rede dos pods (`AUTH_TRUSTED_PROXIES`,
+[ADR 0083](../adr/0083-sessao-endereco-real-e-limites.md)); confira depois de publicar
+([Endereço real de quem chama](#endereço-real-de-quem-chama-544-adr-0083)).
 
 ### Bootstrap e atualização única da senha do administrador do Auth
 
@@ -1101,31 +1102,51 @@ com a nova senha e confirme que a senha anterior não funciona.
 Execute agora, **antes de armazenar dados importantes**, e repita diariamente
 enquanto estiver usando este deploy, além de antes de cada atualização.
 O deploy do GitHub Actions executa este mesmo backup antes de cada release. A
-cópia para fora da VPS e a rotina diária continuam manuais; não há alerta
-configurado.
+rotina diária (`backup-daily.sh` + `braid-backup.timer`) copia o pacote para
+fora da VPS quando `BACKUP_OFFSITE_DIR` está no `/opt/braid/backup.env`, aplica
+a retenção (7 diários, 4 semanais, 3 mensais) e avisa quando falha se
+`BACKUP_ALERT_WEBHOOK` estiver preenchido (`ops/production/backup.env.example`).
+Sem os dois valores o backup local funciona e o resultado diz que estão
+ausentes.
 
 O pacote leva os bancos, a pasta das skills e dos agentes (`agent-files.tar`), os manifests e a configuração. **Não
 leva segredo nenhum**: nem Secret do cluster, nem a pasta `/opt/braid/private`. Quem restaura os repõe
 ([restaurar um backup](./restaurar-backup.md)).
 A cópia cifrada precisa sair da VPS para sobreviver à perda do servidor.
 Os bancos são consistentes individualmente, mas não são uma transação
-conjunta entre eles.
+conjunta entre eles. O pacote é autenticado (`.hmac`); um pacote antigo, sem
+`.hmac`, só abre com o script antigo do histórico do git (ver
+[restaurar um backup](./restaurar-backup.md)).
 
 **Servidor / Bash:**
 
 ```bash
 cp /opt/braid/src/ops/production/backup.sh /opt/braid/bin/backup.sh
-chmod 700 /opt/braid/bin/backup.sh
+cp /opt/braid/src/ops/production/backup-daily.sh /opt/braid/bin/backup-daily.sh
+chmod 700 /opt/braid/bin/backup.sh /opt/braid/bin/backup-daily.sh
 /opt/braid/bin/backup.sh
+
+# Rotina diária (systemd do servidor): copie as unidades e ative o timer.
+sudo cp /opt/braid/src/ops/production/braid-backup.service /opt/braid/src/ops/production/braid-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now braid-backup.timer
+systemctl list-timers braid-backup.timer
+
+# Valores que só o dono preenche, em /opt/braid/backup.env (veja ops/production/backup.env.example):
+#   BACKUP_OFFSITE_DIR=/mnt/braid-backup    (pasta montada fora da VPS)
+#   BACKUP_ALERT_WEBHOOK=https://...         (webhook de aviso de falha)
+sudoedit /opt/braid/backup.env
+chmod 600 /opt/braid/backup.env
 ```
 
 A cópia instalada não se atualiza sozinha: repita o `cp` quando o `backup.sh` mudar no repositório.
 O script usa a passphrase root-only criada no passo 9. Guarde uma cópia dela no
 gerenciador de senhas: sem ela não há recuperação, e ela não vai dentro do pacote.
 
-As cópias em claro dos bancos só existem na pasta enquanto o script roda: no fim sobram o pacote cifrado e o `.sha256`.
-Mantenha o acesso da VPS restrito e não disponibilize esse diretório
-por Ingress. O checksum serve para comparar a transferência.
+As cópias em claro dos bancos só existem na pasta enquanto o script roda: no fim sobram o pacote cifrado, o `.hmac` (a
+autenticação) e o `.sha256` (o checksum de transporte). O próprio `backup.sh` reabre o pacote e confere integridade e
+contagem de linhas antes de dizer que deu certo. Mantenha o acesso da VPS restrito e não disponibilize esse diretório
+por Ingress. O checksum serve para comparar a transferência; o `.hmac` recusa um pacote alterado antes de decifrar.
 
 **Computador / PowerShell:** informe o mesmo usuário e a chave privada que
 você já usa no SSH. No último campo, cole o caminho que o script acabou de imprimir.
@@ -1144,8 +1165,9 @@ Get-Content (Join-Path $LocalBackup "bundle.tar.gz.enc.sha256")
 
 Os hashes devem coincidir, desconsiderando maiúsculas/minúsculas. Guarde essa
 pasta também em seu armazenamento externo habitual. Não apague a última cópia
-verificada. Confira `df -h /` e `du -sh /opt/braid/backups` diariamente:
-este roteiro não remove backups automaticamente.
+verificada. Confira `df -h /` e `du -sh /opt/braid/backups` de tempos em tempos: a rotina
+diária (`backup-daily.sh`) aplica a retenção de 7 diários, 4 semanais e 3
+mensais, guardando sempre o mais novo e o backup de deploy recente.
 
 ### Ensaio de restauração sem substituir os bancos em uso
 
@@ -1254,6 +1276,7 @@ kubectl -n braid get deployment worker --ignore-not-found -o name | xargs -r kub
 # Espera o pod do worker sair (um `kubectl wait` sem pod pode falhar, conforme a versão):
 until [ -z "$(kubectl -n braid get pods -l app=worker -o name)" ]; do sleep 2; done
 kubectl apply -f /opt/braid/k8s/apps.yaml
+bash /opt/braid/src/ops/production/network-policies.sh | kubectl apply -f -
 kubectl -n braid rollout status deployment/api --timeout=300s || exit 1
 kubectl -n braid scale deployment/worker --replicas=1
 for app in worker auth web; do
@@ -1305,9 +1328,11 @@ kubectl -n braid rollout status deployment/mcp --timeout=300s || echo "O MCP nã
 depois `kubectl -n braid delete deployment/worker`), volte o Deployment da API à revisão dela com
 `kubectl -n braid rollout undo deployment/api --to-revision=<N>` (abaixo), que traz o manifesto antigo, com o worker dentro do pod da API.
 
-**Voltar com `braid-deploy` para um commit anterior à NetworkPolicy da API:** aquele checkout aponta o host da API
-direto para ela, e a política, que o `apply` não apaga, bloqueia o Traefik; o deploy falha no teste final. Apague-a
-antes: `kubectl -n braid delete networkpolicy api-from-auth-only`. A volta só da imagem, acima, não precisa disso.
+**Voltar para uma release anterior à ADR 0086** (o mapa da rede), por `set image`, `rollout undo` ou `braid-deploy`: as
+regras de rede ficam no cluster (o `apply` não as apaga) e uma conversa daquela release pode não estar no mapa. Apague-as
+antes: `kubectl -n braid delete networkpolicy -l braid.dev/rede=mapa`. O `braid-deploy` daquele commit cria de novo as
+regras dele; depois de um `set image` ou `rollout undo`, a próxima publicação recoloca o mapa. A volta entre releases que já
+têm o mapa não precisa disso.
 
 O rollback troca só a imagem dos Deployments que já estão no cluster. Ele não renderiza
 template nenhum, nem o do checkout nem a cópia instalada em `/opt/braid/k8s/`: os dois podem
@@ -1407,7 +1432,7 @@ as imagens, normalmente usando registry.
 Troca só de credencial: atualize o Secret e execute
 `kubectl -n braid rollout restart deployment/NOME` no app afetado.
 Para os Secrets da aplicação, não edite o objeto à mão: troque o valor no 1Password e rode `pnpm secrets:push <serviço>`.
-Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
+Se alterar `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
 
 ### Primeira publicação com a identidade do worker (#469, ADR 0069)
 
@@ -1426,12 +1451,12 @@ release estar estável.
 Ordem do `deploy-release.sh` (e do deploy manual equivalente), com a conferência de cada passo:
 
 1. **Aplicar `apps.template.yaml`**: cria as ServiceAccounts `braid-worker` e `auth`, o volume projetado `auth-credential`
-   (audiência `braid-auth`, montado só no contêiner `worker`), o Service `auth-internal` na porta 3700, a NetworkPolicy
-   `auth-internal-from-worker-only` e as variáveis novas do worker e do auth. Conferir:
+   (audiência `braid-auth`, montado só no contêiner `worker`), o Service `auth-internal` na porta 3700 (a regra que só
+   deixa o worker chegar a ela está em `rede-auth`) e as variáveis novas do worker e do auth. Conferir:
    ```bash
    kubectl -n braid get service auth auth-internal
    # auth: 3002 (público); auth-internal: 3700 (só o pod app=worker)
-   kubectl -n braid get networkpolicy auth-internal-from-worker-only
+   kubectl -n braid get networkpolicy rede-auth
    kubectl -n braid get pod -l 'app in (api,worker)' -o jsonpath='{range .items[*].spec.containers[*]}{.name}{" "}{range .volumeMounts[*]}{.name}{" "}{end}{"\n"}{end}'
    # api: data; worker: data auth-credential
    ```
@@ -1489,7 +1514,7 @@ para a release anterior depende dos segredos antigos, que o dono só apaga no fi
 1. **A API e o auth reiniciam juntos.** A API nova recusa o que não traz o crachá, e o auth antigo não o assina: entre um assentar e
    o outro os pedidos levam **`401` por alguns segundos** (a tela pede de novo ao recarregar). O script não segura o auth; nenhuma
    ordem evita a janela sem manter um caminho antigo. Escolha um horário calmo.
-2. **O MCP junto com a regra de rede.** `mcp-from-auth-only` e `api-from-auth-only` entram no `apply`; o MCP antigo, que chamava a API
+2. **O MCP junto com a regra de rede.** As regras `rede-mcp` e `rede-api` entram com a publicação; o MCP antigo, que chamava a API
    direto, deixa de alcançá-la na hora. A janela é só a das ferramentas do app, até o MCP novo (que só fala com o auth e só aceita o
    crachá dele) assentar.
 3. **O controlador e os computadores.** O controlador novo só aceita o pedido assinado. O Secret de cada box perde o
@@ -1557,6 +1582,70 @@ todos terem salvo as próprias chaves): `AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`,
 Environments em que existirem (o de produção e os de desenvolvimento) e do item `env.local` do cofre `lifecomposure`. **Não apague**
 `FREE_MODEL_API_KEY`, `FREE_MODEL` nem `FREE_REQUEST_LIMIT` (o uso grátis, ADR 0068), (o dono da máquina vem da chave de acesso do `.env.local`, não do Environment).
 
+### O auth atende só pelos nomes esperados (#545, ADR 0083)
+
+O deploy não pede valor novo: `AUTH_PUBLIC_HOSTS` (`auth.SEUDOMINIO,api.SEUDOMINIO`) vem do manifesto, e a release confere o
+JWKS nos dois hosts. Um nome a mais (outro domínio) entra nessa variável. Para ver o que o auth recusou ou se ele subiu sem a
+lista:
+
+```bash
+kubectl -n braid logs deployment/auth | grep -E "unknown_host|public_hosts_not_configured"
+```
+
+Em produção `/docs` e `/openapi.json` respondem 404 no endereço público (a API chamada direto, sem crachá, segue 401).
+
+### Endereço real de quem chama (#544, ADR 0083)
+
+O deploy não pede valor novo: `AUTH_TRUSTED_PROXIES` vem do manifesto, e o auth migra o banco dele para o schema 17 ao subir (a 16 é desta seção; a 17, das chaves de assinatura amarradas).
+
+Depois de publicar, entre no app pela internet e confira o endereço que a auditoria gravou. Deve ser o seu endereço público,
+e não um `10.42.x.x`:
+
+```bash
+kubectl -n braid exec deployment/auth -- node -e 'const {DatabaseSync}=require("node:sqlite");
+console.log(new DatabaseSync("/data/auth.sqlite",{readOnly:true}).prepare("SELECT created_at, ip_address FROM audit_log WHERE action = ? ORDER BY created_at DESC LIMIT 3").all("login.succeeded"))'
+```
+
+Se vier o endereço de um pod, o `cf-connecting-ip` não está chegando: o login continua funcionando, mas os limites por
+endereço valem para todo mundo junto.
+
+Em cada navegador com a extensão: recompile (`pnpm --filter @repo/extension run build`), recarregue em `chrome://extensions`
+e grave de novo o endereço do app nas opções. O id dela mudou, e a versão antiga não renova mais a sessão.
+
+### O token de uma execução para com ela (#548, ADR 0087)
+
+O deploy não pede valor novo. O auth migra o banco dele para o schema 18 ao subir; a imagem anterior recusa esse banco, e a
+volta é a de "Migration que falha na subida", abaixo, com o `auth.sqlite` do backup. Se o worker não conseguir avisar o auth de
+que uma execução parou, ele diz no log, e o token dela vence sozinho em até 10 minutos:
+
+```bash
+kubectl -n braid logs deployment/worker | grep "avisar o auth"
+```
+
+### Regra de scripts, avisos e HTTPS obrigatório (#549)
+
+O deploy não pede valor novo. O web só roda script com o código do pedido, e por isso toda página passa a ser renderizada a
+cada pedido (antes `/`, `/compartilhado`, `/convites/aceitar` e a 404 saíam prontas do build). O HTTPS obrigatório
+(`Strict-Transport-Security`, um ano, sem subdomínios e sem `preload`) sai quando a Cloudflare diz, no `cf-visitor`, que o
+pedido público foi https. Depois de publicar, confira nos dois hosts:
+
+```bash
+curl -sI https://web.SEU_DOMINIO/ | grep -i -E 'strict-transport|content-security-policy:'
+curl -sI https://auth.SEU_DOMINIO/health/live | grep -i strict-transport
+```
+
+Sem a linha do `strict-transport-security`, o `cf-visitor` não está chegando. Uma função do painel da Cloudflare que enfie
+script no HTML (Rocket Loader, Web Analytics automático, ofuscação de e-mail) pode ser bloqueada pela regra: se o log abaixo
+mostrar isso depois do deploy, desligue a função.
+
+O que o navegador bloqueou (`enforce`) ou bloquearia (`report`) fica no log do web, sem dado pessoal:
+
+```bash
+kubectl -n braid logs deployment/web | grep '\[csp\]'
+```
+
+Extensões do navegador também geram avisos.
+
 ### Migration que falha na subida (API ou auth reiniciando)
 
 O `initContainer` `migrate` do pod da API e o auth ao subir migram o próprio SQLite, uma transação por arquivo, e o pod
@@ -1574,7 +1663,8 @@ subir, o deploy para; veja o motivo com
 `kubectl -n braid get events --field-selector involvedObject.name=backup-api`.
 
 O pod pode ficar reiniciando enquanto a correção não sai: no volume ficam, de cada migration que falha, só a cópia da
-primeira tentativa (`api.sqlite.antes-de-<migration>.sqlite`) e a da última (`…-ultima.sqlite`).
+primeira tentativa (`api.sqlite.antes-de-<migration>.sqlite`) e a da última (`…-ultima.sqlite`). Elas saem quando as
+migrations daquele banco dão certo.
 
 **Voltar à release anterior** só quando não houver correção, e **o que foi gravado depois da publicação se perde**. Não adianta
 voltar só o banco que falhou: a release migra três (`api.sqlite` e `agents.sqlite` no volume `api-data`, `auth.sqlite` no
@@ -1583,15 +1673,18 @@ juntos, com `ops/production/rollback-data.sh`, e o script faz a conferência de 
 
 **A origem dos bancos** é o pacote cifrado que o deploy fez antes de aplicar a release: o `backup.sh` roda antes do `apply` e
 leva os três bancos juntos. Use o **primeiro** backup da publicação. Uma nova tentativa de deploy depois da falha faz outro
-backup, já com o banco migrado, e esse o script recusa (tem migration que o commit de volta não conhece). As cópias
-`<banco>.antes-de-<migration>.sqlite` que cada banco com migration pendente deixa no próprio volume são outra origem possível,
-mas o pacote é o caminho mais simples: já traz os três, sem achar a pasta do volume.
+backup, já com o banco migrado, e esse o script recusa (tem migration que o commit de volta não conhece). Não conte com as
+cópias `<banco>.antes-de-<migration>.sqlite` do volume: cada uma sai assim que as migrations do banco dela dão certo.
+
+**Chaves de assinatura do auth.** A release que as amarrou ao identificador (migration `0008`) as recifra na primeira subida,
+e a imagem anterior não as abre. Ela recusa o banco migrado, então a volta é este mesmo roteiro, com o `auth.sqlite` do
+backup de antes; o login continua valendo para as sessões que já existiam no backup.
 
 **1. Pare quem grava** e espere os pods saírem. Se o auth já tinha subido, o que ele gravou depois (sessões, logins) se perde:
 
 ```bash
-kubectl -n braid scale deployment/api deployment/auth --replicas=0
-kubectl -n braid wait --for=delete pod -l 'app in (api,auth)' --timeout=120s || true   # "no matching resources" é esperado
+kubectl -n braid scale deployment/api deployment/worker deployment/auth --replicas=0
+kubectl -n braid wait --for=delete pod -l 'app in (api,worker,auth)' --timeout=120s || true   # "no matching resources" é esperado
 ```
 
 **2. Abra o pacote anterior à release** (o carimbo é o do primeiro backup da publicação: `ls -t /opt/braid/backups`) e confira
@@ -1602,8 +1695,7 @@ source /opt/braid/previous-release.env   # o SHA da release de volta
 STAMP=<carimbo do backup, ex. 20261221T180000Z>
 sudo bash /opt/braid/src/ops/production/restore-check.sh "/opt/braid/backups/$STAMP"
 OPEN=$(sudo mktemp -d /opt/braid/backups/volta.XXXXXX)
-sudo sh -c "openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/opt/braid/private/backup-passphrase \
-  -in /opt/braid/backups/$STAMP/bundle.tar.gz.enc | tar -xzf - -C $OPEN"
+sudo sh -c "test \"\$(openssl dgst -sha256 -mac HMAC -macopt key:file:/opt/braid/private/backup-passphrase /opt/braid/backups/$STAMP/bundle.tar.gz.enc | awk '{print \$NF}')\" = \"\$(awk 'NF {print \$NF}' /opt/braid/backups/$STAMP/bundle.tar.gz.enc.hmac)\" && openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/opt/braid/private/backup-passphrase -in /opt/braid/backups/$STAMP/bundle.tar.gz.enc | tar -xzf - -C $OPEN"
 ```
 
 **3. Restaure os três bancos**, com a imagem `braid-api:$SHA` ainda no k3s (a limpeza de imagens guarda a anterior):
@@ -1612,7 +1704,7 @@ sudo sh -c "openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/opt/bra
 sudo bash /opt/braid/src/ops/production/rollback-data.sh "$OPEN/backups/$STAMP" "$SHA"
 ```
 
-O script recusa se a API ou o auth tiverem pod ou se faltar um dos três bancos. Ele põe cada cópia no volume com o nome
+O script recusa se a API, o worker ou o auth tiverem pod ou se faltar um dos três bancos. Ele põe cada cópia no volume com o nome
 `<banco>.rollback`, confere o resumo, o `integrity_check` e as migrations de `schema_migrations` contra as pastas de
 migrations do commit `$SHA` (`packages/domain/migrations`, `packages/agents/migrations` e `apps/auth/migrations`), e **só com os
 três conferidos** troca: o banco atual, o `-wal` e o `-shm` vão para `guardado-<carimbo>/` do mesmo volume (nada é apagado) e
@@ -1629,7 +1721,8 @@ sudo rm -rf "$OPEN"
 ```
 
 Depois, para `api`, `auth`, `web` e `mcp`, `rollout undo --to-revision=<N>` com a revisão da release de volta (as que você
-anotou antes de publicar) e `kubectl -n braid scale deployment/api deployment/auth --replicas=1`. **Confira** o `rollout status`
+anotou antes de publicar) e `kubectl -n braid scale deployment/api deployment/auth --replicas=1`; se a release de volta tem o
+Deployment `worker` (ADR 0071), faça o mesmo com ele, depois de a API estar pronta. **Confira** o `rollout status`
 de `api` e `auth` e o log da API, que não pode dizer `migrated by a newer build`: `kubectl -n braid logs deploy/api -c api --tail=100`
 (uma release com o container `migrate`, a #453, mostra o `pronto` dele em `logs deploy/api -c migrate`; a anterior migra dentro
 do próprio container `api`).

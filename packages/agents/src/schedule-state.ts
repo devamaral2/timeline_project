@@ -21,11 +21,12 @@ export const THREAD_PROMOTED = "threadPromoted";
 /**
  * A de uma unica vez que acabou: modo `once` (a unica coisa do agendamento que este pacote le), sem proximo instante nem nova
  * tentativa, ja com uma execucao, nenhuma aberta e a ultima nao e uma falha que o varredor ainda nao assentou (ela pode
- * ganhar nova tentativa). E a mesma regra do SQL de `activeCount`.
+ * ganhar nova tentativa). A que espera a ativacao (`enabled = 0`) nunca acabou: o "Executar agora" nela deixa uma execucao
+ * sem proximo instante, e ela segue esperando a pessoa. E a mesma regra do SQL de `activeCount`.
  */
 export function isScheduleFinished(schedule: AgentSchedule, open: AgentRun | null, last: AgentRun | null): boolean {
   const mode = (schedule.schedule as { mode?: unknown } | null)?.mode;
-  if (mode !== "once" || schedule.nextRunAt !== null || schedule.retryAt !== null || schedule.lastRunId === null || open) return false;
+  if (!schedule.enabled || mode !== "once" || schedule.nextRunAt !== null || schedule.retryAt !== null || schedule.lastRunId === null || open) return false;
   return !(last?.status === "failed" && schedule.meta.settledRunId !== last.id);
 }
 
@@ -34,7 +35,7 @@ export const hasOpenExecution = sql`EXISTS (SELECT 1 FROM agent_runs r WHERE r.a
   AND r.status IN ('queued', 'running'))`;
 
 /** `isScheduleFinished` em SQL, do lado de uma linha `s` de `agent_schedules`. */
-export const FINISHED = sql`(json_extract(s.schedule, '$.mode') = 'once' AND s.next_run_at IS NULL AND s.retry_at IS NULL
+export const FINISHED = sql`(s.enabled = 1 AND json_extract(s.schedule, '$.mode') = 'once' AND s.next_run_at IS NULL AND s.retry_at IS NULL
   AND s.last_run_id IS NOT NULL AND NOT ${hasOpenExecution}
   AND NOT EXISTS (SELECT 1 FROM agent_runs l WHERE l.id = s.last_run_id AND l.status = 'failed'
     AND coalesce(json_extract(s.meta, '$.settledRunId'), '') <> l.id))`;

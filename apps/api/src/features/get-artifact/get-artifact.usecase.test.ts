@@ -56,11 +56,12 @@ test("returns the artifact of the actor with the tasks it appears in, oldest fir
       name: "first",
       actor: "human",
       kind: "common",
+      origin: "person",
       startedAt: "2026-08-17T15:00:00.000Z",
       estimatedFinishAt: "2026-08-17T16:00:00.000Z",
     },
-    { taskId: "later", relation: "uses", name: "later", actor: "human", kind: "common", startedAt: "2026-08-18T15:00:00.000Z" },
-    { taskId: "undated", relation: "uses", name: "undated", actor: "human", kind: "common" },
+    { taskId: "later", relation: "uses", name: "later", actor: "human", kind: "common", origin: "person", startedAt: "2026-08-18T15:00:00.000Z" },
+    { taskId: "undated", relation: "uses", name: "undated", actor: "human", kind: "common", origin: "person" },
   ]);
 });
 

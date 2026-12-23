@@ -407,7 +407,7 @@ describe("Auth feature routes on Fastify", () => {
         email: "p***@example.test",
         expiresAt: "2026-01-01T00:00:00.000Z",
       });
-      expect(inspectInvite).toHaveBeenCalledWith("invite-token");
+      expect(inspectInvite).toHaveBeenCalledWith("invite-token", expect.objectContaining({ ipAddress: "127.0.0.1" }));
 
       const accepted = await postJson(base, "/auth/invites/accept", {
         token: "invite-token",

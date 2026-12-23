@@ -17,6 +17,7 @@ import { WRITE_EXAMPLE_TASK_ID, WRITE_EXAMPLES, writeInstructions } from "./writ
  * O prompt e a ferramenta nao saem de sincronia: os argumentos que o prompt mostra ao modelo como exemplo passam pelo
  * `apply_changes` de verdade (validacao e gravacao) e entram. Se um campo mudar na ferramenta, este teste fica vermelho.
  */
+const origins = { current: async () => "model" as const, markOutsideRead: async () => {} };
 let app: SqliteTestContext;
 let workspace: AgentWorkspace;
 
@@ -40,14 +41,14 @@ beforeEach(async () => {
 });
 
 const apply = (args: unknown) => {
-  const tool = createDomainCapability({ workspace, userId: "user-a", runId: "run-1" }).tools?.find((candidate) => candidate.name === "apply_changes");
+  const tool = createDomainCapability({ workspace, userId: "user-a", runId: "run-1", origins }).tools?.find((candidate) => candidate.name === "apply_changes");
   if (!tool) throw new Error("sem apply_changes");
   return tool.execute("call-1", args as never, new AbortController().signal);
 };
 
 describe("os exemplos do prompt do agente de escrita", () => {
   test("estao no prompt como JSON, do jeito que a ferramenta os recebe", () => {
-    const prompt = writeInstructions(new Date("2026-10-25T15:00:00.000Z"));
+    const prompt = writeInstructions();
     expect(prompt).toContain(JSON.stringify(WRITE_EXAMPLES.create, null, 2));
     expect(prompt).toContain(JSON.stringify(WRITE_EXAMPLES.edit, null, 2));
   });

@@ -15,7 +15,9 @@ import app.braid.mobile.domain.markdown.MarkdownInline.Strike
 import app.braid.mobile.domain.markdown.MarkdownInline.Strong
 import app.braid.mobile.domain.markdown.MarkdownInline.Text
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import app.braid.mobile.domain.markdown.MarkdownInline.Code as InlineCode
 
@@ -370,5 +372,28 @@ class MarkdownTest {
 
         assertEquals("t-7", scrollTargetOf(blocks, "#t-7"))
         assertEquals("t-9", scrollTargetOf(blocks, "#t-9"))
+    }
+
+    @Test
+    fun `only https, http and mailto open outside the app`() {
+        for (href in listOf("https://exemplo.dev/a", "http://exemplo.dev", "HTTPS://EXEMPLO.DEV", "mailto:ana@example.com")) {
+            assertTrue(href, opensOutside(href))
+        }
+        val blocked =
+            listOf(
+                "intent://abrir#Intent;end",
+                "javascript:alert",
+                "file:///etc/hosts",
+                "content://contatos/1",
+                "tel:190",
+                "market://details?id=a",
+                "https:exemplo.dev",
+                " https://exemplo.dev",
+                "//exemplo.dev",
+                "/agenda",
+                "#t-1",
+                "",
+            )
+        for (href in blocked) assertFalse(href, opensOutside(href))
     }
 }

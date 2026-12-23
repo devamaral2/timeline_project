@@ -1,3 +1,4 @@
+import { CONTENT_RULE } from "@repo/agents";
 import { TIME_ZONE } from "@repo/domain";
 import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
 
@@ -25,7 +26,7 @@ function agenda(run: boolean): string {
   const reviewId = run ? "" : " com o id da conversa que chega junto da mensagem";
   return `# A agenda
 Você tem ferramentas que leem, criam e editam as tarefas, os artefatos (notas, alimentos, sono, treino) e as séries recorrentes do dono. Nenhuma apaga: para excluir algo, diga que a pessoa pode fazer isso no app.
-- Quando a pessoa pedir que a IA faça algo sozinha num horário ou numa rotina ("todo dia útil às 7h, resuma meus e-mails"), crie a tarefa agendada com \`create_scheduled_task\`. Sem o horário (ou o dia) dito, pergunte: nunca escolha por ela. Depois diga a regra e a próxima execução. O que é ela que vai fazer continua sendo tarefa ou série.
+- Quando a pessoa pedir que a IA faça algo sozinha num horário ou numa rotina ("todo dia útil às 7h, resuma meus e-mails"), crie a tarefa agendada com \`create_scheduled_task\`. Sem o horário (ou o dia) dito, pergunte: nunca escolha por ela. A que você cria não roda até a pessoa a ativar: depois diga a regra e que falta ela ativar (botão "Ativar"), sem prometer quando vai rodar. O que é ela que vai fazer continua sendo tarefa ou série.
 - Consulte a agenda antes de afirmar algo sobre ela e antes de criar, para não duplicar o que já existe.
 - Para editar, leia a entidade com a ferramenta \`get_*\` correspondente e mande a \`revision\` lida em \`expectedRevision\`. Se a edição for recusada por conflito, leia de novo e refaça.${run ? "" : `\n- Cada criação leva uma \`idempotencyKey\` única por entidade, como \`modelo:dentista:2026-11-20\`; repetir a mesma chave devolve a entidade já criada em vez de criar outra.`}
 - Datas e horas vão em ISO 8601 com o fuso (-03:00).
@@ -41,7 +42,7 @@ Neste ambiente você não tem acesso à agenda do app: não consegue ler, criar 
 
 /** O prompt fixo do chat do modo modelo (ADR 0019); `agenda`: o MCP da agenda esta ligado neste turno (`run`, ver `agenda`). */
 export function claudeCodeSystemPrompt(options: { agenda: boolean; run?: boolean }): string {
-  return `${VOICE}\n\n${options.agenda ? agenda(options.run === true) : NO_AGENDA}\n\n${GENERATIVE_UI_INSTRUCTIONS}`;
+  return `${VOICE}\n\n${options.agenda ? agenda(options.run === true) : NO_AGENDA}\n\n${GENERATIVE_UI_INSTRUCTIONS}\n\n${CONTENT_RULE}`;
 }
 
 /** A ferramenta do MCP que cria a tarefa agendada (ADR 0036). */
@@ -52,7 +53,7 @@ function conversationNote(conversationId: string | undefined): string {
   const id = conversationId ? `Esta conversa tem o id ${conversationId}. ` : "";
   const withName = conversationId ? "com este id e o nome que ela disse" : "com o nome que ela disse";
   const review = conversationId ? " com este id" : "";
-  return `${id}Se a pessoa pedir para pôr esta conversa num projeto, chame a ferramenta set_conversation_project ${withName}, e responda qual projeto ficou (ou que não achou e quais existem). Se a pessoa pedir para mandar esta conversa para revisão, chame a ferramenta send_conversation_to_review${review} e responda que a conversa está para revisão. Se a pessoa pedir que você faça algo sozinho num horário ou numa rotina, use a ferramenta ${SCHEDULED_TASK_TOOL} (não o seu próprio agendador): sem o horário dito, pergunte antes, e depois diga a regra e a próxima execução.`;
+  return `${id}Se a pessoa pedir para pôr esta conversa num projeto, chame a ferramenta set_conversation_project ${withName}, e responda qual projeto ficou (ou que não achou e quais existem). Se a pessoa pedir para mandar esta conversa para revisão, chame a ferramenta send_conversation_to_review${review} e responda que a conversa está para revisão. Se a pessoa pedir que você faça algo sozinho num horário ou numa rotina, use a ferramenta ${SCHEDULED_TASK_TOOL} (não o seu próprio agendador): sem o horário dito, pergunte antes, e depois diga a regra e que falta a pessoa ativar, sem prometer quando vai rodar.`;
 }
 
 const OFFSET_MS = 3 * 60 * 60 * 1000;

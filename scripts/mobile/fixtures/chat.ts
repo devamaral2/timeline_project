@@ -376,7 +376,7 @@ const WINDOW_CASES = [
 const DURATIONS = [0, 1, 849.6, 850, 999, 1000, 1234, 1250, 9950, 59_999, 60_000, 65_000, 125_400, 3_600_000];
 
 const FAILURE_CODES: ChatFailureCode[] = [
-  "invalid_input", "forbidden", "limit_reached", "prompt_injection", "model_key_missing", "model_key_refused", "model_retired", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "conflict", "unavailable", "cancelled", "internal", "connection_lost", "connection_failed", "session_expired",
+  "invalid_input", "forbidden", "limit_reached", "prompt_injection", "model_key_missing", "model_key_refused", "model_retired", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "open_run_limit", "conflict", "unavailable", "cancelled", "internal", "connection_lost", "connection_failed", "session_expired",
 ];
 
 function polish(text: string, nextIsList: boolean) {
@@ -451,6 +451,8 @@ export function chatFixtures(): Record<string, unknown> {
     "chat-request-asks-user": asksUser,
     "chat-model-accepted": modelAccepted,
     "chat-model-done": modelDone,
+    // A resposta que criou uma tarefa agendada, como chega pelo acompanhamento (o cartão com "Ativar").
+    "chat-model-done-scheduled": requestSchema.parse({ ...modelDone, scheduledTasks: [{ id: "routine-diaria", name: "Resumo dos e-mails", awaitingActivation: true }] }),
     "chat-model-options": modelOptions,
     "chat-model-options-claude": modelOptionsWithClaude,
     "chat-model-options-claude-default": modelOptionsClaudeDefault,

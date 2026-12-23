@@ -1,0 +1,64 @@
+# Atualizacoes (#553). Toda versao nova espera 7 dias, o mesmo prazo do `minimumReleaseAge` do pnpm-workspace.yaml; a
+# correcao de seguranca do Dependabot nao espera (e entao o pnpm pede `minimumReleaseAgeExclude`, com motivo e data).
+# Ficam de fora: a imagem do ai-memory (ops/production, #551), a `docker://` do PR Agent e o `# syntax=` dos Dockerfiles,
+# que o Dependabot nao atualiza.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories:
+      - /.agents/browser
+      - /apps/agent-box
+      - /apps/api
+      - /apps/auth
+      - /apps/box-controller
+      - /apps/mcp
+      - /apps/web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # A base do Node tem de ser a mesma nos seis Dockerfiles (ops/production/dockerfiles.test.mjs): um PR so.
+    groups:
+      node:
+        patterns: [node]
+
+  - package-ecosystem: docker-compose
+    directories:
+      - /.agents/environments/local
+      - /apps/agent-box
+      - /infra
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: gradle
+    directory: /apps/mobile
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      menores:
+        update-types: [minor, patch]

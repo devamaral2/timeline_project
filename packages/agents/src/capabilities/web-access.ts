@@ -1,7 +1,7 @@
 import type { AgentCapability } from "../capability";
 import type { AnyAgentTool } from "../pi";
 import type { HttpPort } from "./http-port";
-import { createUrlGuard, type DnsLookup } from "./ssrf-guard";
+import { createUrlGuard, type DnsLookup } from "@repo/runtime/ssrf-guard";
 
 export interface SearchResult {
   title: string;
@@ -33,9 +33,21 @@ const DEFAULT_MAX_BYTES = 1_000_000;
 const DEFAULT_MAX_CHARS = 20_000;
 const TEXT_TYPES = /^(text\/|application\/(json|xml|xhtml\+xml|[a-z.+-]*\+(json|xml)))/i;
 
+/** O titulo de um HTML, por busca linear (sem regex de custo quadratico com muitos `<title` abertos). */
+function titleOf(html: string): string | undefined {
+  const lower = html.toLowerCase();
+  const open = lower.indexOf("<title");
+  if (open < 0) return undefined;
+  const startEnd = lower.indexOf(">", open);
+  if (startEnd < 0) return undefined;
+  const close = lower.indexOf("</title", startEnd + 1);
+  if (close < 0) return undefined;
+  return html.slice(startEnd + 1, close);
+}
+
 /** O texto legivel de um HTML: sem script, estilo nem marcas, com o titulo na frente. */
 export function htmlToText(html: string): string {
-  const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1];
+  const title = titleOf(html);
   const body = html
     .replace(/<(script|style|noscript|template|svg|title)\b[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")

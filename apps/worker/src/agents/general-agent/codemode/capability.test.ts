@@ -1,11 +1,11 @@
 import type { AgentCapability, AnyAgentTool } from "@repo/agents";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CapabilityWithWrites } from "../capabilities/write-tools";
 import { createMcpCapability } from "../mcp/capability";
 import { parseMcpConfig } from "../mcp/config";
 import { loadPiMcp } from "../mcp/pi-mcp";
 import { startFakeHttpMcp } from "../mcp/testing/fake-http-server";
-import { CODEMODE_CAPABILITY, type CodemodeCapabilityOptions, createCodemodeCapability } from "./capability";
+import { CODEMODE_CAPABILITY, type CodemodeCapabilityOptions, createCodemodeCapability, MAX_CONCURRENT_SCRIPTS, MAX_SCRIPT_TIMEOUT_MS } from "./capability";
 
 const textResult = (value: string) => ({ content: [{ type: "text" as const, text: value }], details: null });
 
@@ -568,5 +568,82 @@ describe("o prazo do script enquanto a pessoa controla a tela (#438)", () => {
     setTimeout(() => (screenWait.waiting = false), 500);
 
     await expect(fails(script)).resolves.toContain("Script timed out");
+  });
+});
+
+describe("o teto de tempo e a vez dos scripts (#546)", () => {
+  /** Uma tool que so responde quando o teste solta a sua vez, e conta quantas chamadas estao no ar. */
+  function gate() {
+    const release: (() => void)[] = [];
+    const tool = fake("hold", () => new Promise<string>((resolve) => release.push(() => resolve("solto"))));
+    return { tool, started: () => release.length, releaseAll: () => {
+      for (const open of release) open();
+    }, releaseOne: (index: number) => release[index]?.() };
+  }
+  const HOLD = "return await tools.hold({});";
+
+  it("o script nao passa do teto pedindo mais tempo", async () => {
+    const slow = fake("slow", () => sleep(600).then(() => "late"));
+    const { fails } = await open([capabilityOf("web-access", [slow])], { maxTimeoutMs: 100 });
+
+    const message = await fails(`// @options: {"timeout_ms": 3600000}\nreturn await tools.slow({});`);
+
+    expect(message).toContain("Execution timed out after 100 ms");
+  });
+
+  it("o teto padrao e de cinco minutos e o prompt o diz", async () => {
+    const { capability } = await open([capabilityOf("web-access", [fake("echo", () => "x")])]);
+
+    expect(MAX_SCRIPT_TIMEOUT_MS).toBe(5 * 60_000);
+    expect(capability.instruction).toContain(`capped at ${MAX_SCRIPT_TIMEOUT_MS} ms`);
+  });
+
+  it("os scripts alem do limite esperam a vez, sem gastar o prazo deles, qualquer que seja a execucao", async () => {
+    const { tool, started, releaseAll, releaseOne } = gate();
+    const first = await open([capabilityOf("web-access", [tool])]);
+    const other = await open([capabilityOf("web-access", [tool])]);
+
+    const running = [first.run(HOLD, "a"), other.run(HOLD, "b")];
+    await vi.waitFor(() => expect(started()).toBe(MAX_CONCURRENT_SCRIPTS));
+    const third = other.run(`// @options: {"timeout_ms": 1000}\n${HOLD}`, "c");
+    await sleep(1300);
+    expect(started()).toBe(MAX_CONCURRENT_SCRIPTS);
+
+    releaseOne(0);
+    await vi.waitFor(() => expect(started()).toBe(MAX_CONCURRENT_SCRIPTS + 1));
+    releaseAll();
+
+    await expect(third).resolves.toContain("Script completed");
+    await Promise.all(running);
+  });
+
+  it("o cancelamento tira o script da fila sem gastar a vez de ninguem", async () => {
+    const { tool, started, releaseAll } = gate();
+    const { run } = await open([capabilityOf("web-access", [tool])]);
+    const running = [run(HOLD, "a"), run(HOLD, "b")];
+    await vi.waitFor(() => expect(started()).toBe(MAX_CONCURRENT_SCRIPTS));
+
+    const cancelled = new AbortController();
+    const queued = run(HOLD, "c", cancelled.signal);
+    cancelled.abort(new Error("cancelada pela pessoa"));
+    await expect(queued).rejects.toThrow("cancelada pela pessoa");
+
+    releaseAll();
+    await Promise.all(running);
+    expect(started()).toBe(2);
+    await expect(run("return 1", "d")).resolves.toContain("Script completed");
+  });
+
+  it("o script que espera a pessoa devolver a tela nao segura a vez dos outros", async () => {
+    const { tool, started, releaseAll } = gate();
+    const waiting = await open([capabilityOf("workspace", [tool])], { screenWait: { waiting: true } });
+    const other = await open([capabilityOf("web-access", [fake("echo", () => "x")])]);
+    const running = [waiting.run(HOLD, "a"), waiting.run(HOLD, "b")];
+    await vi.waitFor(() => expect(started()).toBe(2));
+
+    await expect(other.run("return 1", "c")).resolves.toContain("Script completed");
+
+    releaseAll();
+    await Promise.all(running);
   });
 });

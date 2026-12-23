@@ -164,6 +164,17 @@ describe("a credencial de servico do worker na porta interna do auth (ADR 0069)"
     expect(await response.text()).toBe("");
   });
 
+  it.each(REFUSED)("recusa o aviso de execucao parada com a credencial %s", async (_name, kind) => {
+    const credential = refusedCredential(kind);
+    const response = await fetch(`${internalUrl()}/internal/run-tokens/revoke`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(credential === undefined ? {} : { authorization: `Bearer ${credential}` }) },
+      body: JSON.stringify({ userId, runId: "run-1", resumable: false }),
+    });
+
+    expect(response.status).toBe(401);
+  });
+
   const COMPUTER_REQUESTS = [
     ["/internal/computers/uses", 200],
     ["/internal/computers/uses/release", 204],

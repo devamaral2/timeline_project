@@ -1,6 +1,7 @@
 import { agentsDatabasePath } from "@repo/agents/store";
-import { assertLocalBind, loadRootEnv, Logger } from "@repo/runtime";
+import { assertLocalBind, loadRootEnv, Logger, maskLogPatterns } from "@repo/runtime";
 import { createAuthPublicKeys, jwksFetcher } from "@repo/runtime/auth-run-token";
+import { maskSecrets } from "@repo/sanitizer";
 import { getAuthEnv, getDatabaseEnv, getServerEnv } from "./config/env";
 import { createApiRuntime } from "./server/composition-root";
 
@@ -14,6 +15,8 @@ import { createApiRuntime } from "./server/composition-root";
  * maquina (`assertLocalBind`): o celular e o navegador entram pelo auth.
  */
 async function bootstrap(): Promise<void> {
+  // Primeiro de tudo: o que a subida escreve no log tambem sai sem segredos (#540).
+  maskLogPatterns(maskSecrets);
   // Antes de qualquer coisa que leia process.env — os gateways resolvem as
   // chaves do OpenRouter no construtor, durante a criacao dos providers.
   loadRootEnv();

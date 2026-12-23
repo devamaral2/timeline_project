@@ -16,6 +16,7 @@ import app.braid.mobile.domain.thread.canChangeSituation
 import app.braid.mobile.domain.thread.isScheduled
 import app.braid.mobile.domain.thread.isThreadRunning
 import app.braid.mobile.domain.time.AppClock
+import app.braid.mobile.ui.taskedit.activation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +37,7 @@ const val ROUTINE_CANCEL_FAILED_TEXT = "Não foi possível cancelar a rotina. Te
 sealed interface ThreadDetailUiState {
     data object Loading : ThreadDetailUiState
 
-    /** 404 e 403: a thread não existe ou é de outro usuário. */
+    /** A thread não existe ou é de outro usuário (o mesmo 404). */
     data object Missing : ThreadDetailUiState
 
     data object Failed : ThreadDetailUiState
@@ -55,7 +56,13 @@ sealed interface ThreadDetailUiState {
         val confirmingCancel: Boolean = false,
         /** O cancelamento em curso: os botões da confirmação ficam desligados. */
         val cancelling: Boolean = false,
+        /** O "Ativar" está em voo, e por que a última tentativa não passou. */
+        val activating: Boolean = false,
+        val activationError: String? = null,
     ) : ThreadDetailUiState {
+        /** A tarefa agendada desta thread só roda depois de ativada. */
+        val awaitingActivation: Boolean get() = detail.thread.awaitingActivation
+
         /** A thread tem agendamento em pé: no lugar do seletor da situação vai a marca "Rotina", e há "Cancelar rotina". */
         val cancellable: Boolean get() = isScheduled(detail.thread)
     }
@@ -181,6 +188,25 @@ class ThreadDetailViewModel
         /** O que o cancelamento deixa quando a releitura falha: a thread em Finalizadas, sem agendamento. */
         private fun ThreadDetail.finishedByCancel() =
             copy(thread = thread.copy(situation = ThreadSituation.Finished, schedule = null), schedule = null)
+
+        /** "Ativar": aceito, a thread deixa de aguardar na hora e se relê, que é quem traz o próximo disparo. */
+        fun activate() {
+            val content = mutableState.value as? ThreadDetailUiState.Content ?: return
+            if (!content.awaitingActivation || content.activating) return
+            updateContent { it.copy(activating = true, activationError = null, notice = null, info = null) }
+            viewModelScope.launch {
+                val activation = scheduledTasks.activation(threadId)
+                if (activation.activated) {
+                    accepted = ++issued
+                    updateContent { it.copy(detail = it.detail.activated()) }
+                    reread()
+                    syncPolling()
+                }
+                updateContent { it.copy(activating = false, activationError = activation.failure) }
+            }
+        }
+
+        private fun ThreadDetail.activated() = copy(thread = thread.activated(), schedule = schedule?.copy(awaitingActivation = false))
 
         /**
          * Decide a thread pelo seletor da situação. Escolher a que a thread já tem não grava nada, e a thread com agendamento em pé

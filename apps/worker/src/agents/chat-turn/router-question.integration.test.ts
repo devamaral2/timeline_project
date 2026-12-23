@@ -1,3 +1,4 @@
+import { CONTENT_RULE } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel } from "@repo/agents/testing";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
@@ -154,6 +155,13 @@ test("na duvida o turno acaba na pergunta com as opcoes, a execucao fica Aguarda
   expect(resolved).toEqual([]);
 });
 
+test("as duas chamadas do Roteador, a que escolhe e a que escreve a pergunta, levam a regra do conteudo de fora", async () => {
+  await send(TRIP);
+
+  expect(routed[0]?.system).toContain(CONTENT_RULE);
+  expect(written[0]?.system).toContain(CONTENT_RULE);
+});
+
 test("a opcao tocada vai direto ao agente dela, sem o Roteador, com o modelo dele, e ele enxerga o pedido original", async () => {
   const asked = await send(TRIP);
 
@@ -184,6 +192,22 @@ test("a opcao da Conversa responde sem agente, com app e internet", async () => 
   expect(decision).toMatchObject({ destination: "agent", source: "forced", role: "researcher" });
   expect(decision).not.toHaveProperty("agent");
   expect(routed).toHaveLength(1);
+});
+
+test("na conversa que passou a usar o Gmail a opcao tocada segue sem agente: sem o modelo dele, sem web e sem sub-agente", async () => {
+  const asked = await send(TRIP);
+  await host.store.conversations.update(conversationId, { meta: { gmailEnabled: true } }, USER);
+
+  const { id, run } = await send("Planejar as refeições", { answerTo: { runId: asked.id, optionId: "2" } });
+
+  expect(run.status).toBe("succeeded");
+  const decision = await decisionOf(id);
+  expect(decision).toMatchObject({ destination: "agent", source: "forced", replyTo: { runId: asked.id, optionId: "2" } });
+  expect(decision).not.toHaveProperty("agent");
+  expect(resolved).toEqual(["da-conversa"]);
+  expect(seen[0]).not.toContain("web_read");
+  expect(seen[0]).not.toContain("run_sub_agent");
+  expect(seen[0]).toContain("apply_changes");
 });
 
 test("o agente da opcao removido nesse meio tempo vira a Conversa", async () => {

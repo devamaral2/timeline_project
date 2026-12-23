@@ -110,3 +110,14 @@ test("a transcrição sem pedidos grátis diz o motivo, com o total, e leva a Mo
   expect(within(alert).getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/modelos-e-agentes");
   expect(onRequested).not.toHaveBeenCalled();
 });
+
+test("a transcrição com pedidos demais em andamento diz o motivo, sem atalho para Provedores", async () => {
+  const text = "Você já tem 10 pedidos em andamento. Espere um deles terminar, ou cancele algum, e tente de novo.";
+  api.failNext("POST", "/api/tasks/transcription-requests", 429, "open_run_limit", text);
+  render(<TaskAddVideo userId="user-1" onRequested={vi.fn()} />);
+  submit("https://youtu.be/dQw4w9WgXcQ");
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(text);
+  expect(within(alert).queryByRole("link")).toBeNull();
+});

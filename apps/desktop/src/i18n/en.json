@@ -224,6 +224,7 @@
   "Worktree / deploy": "Worktree / deploy",
   "Worktree: %1": "Worktree: %1",
   "Write to the agent or ask for something in the agenda, work or code… (@ to attach)": "Write to the agent or ask for something in the agenda, work or code… (@ to attach)",
+  "Use an https address: plain http is accepted only on this computer (localhost, 127.0.0.1 or ::1)": "Use an https address: plain http is accepted only on this computer (localhost, 127.0.0.1 or ::1)",
   "Wrong e-mail or password": "Wrong e-mail or password",
   "Your session ended. Sign in again": "Your session ended. Sign in again",
   "about %1%": "about %1%",

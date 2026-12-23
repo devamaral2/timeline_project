@@ -51,7 +51,7 @@ test("GET /api/recurrences/:recurrenceId devolve a serie do dono, com o template
   await app.close();
 });
 
-test("GET /api/recurrences/:recurrenceId responde 404 quando nao existe e 403 quando e de outro usuario", async () => {
+test("GET /api/recurrences/:recurrenceId responde 404 quando nao existe e quando e de outro usuario", async () => {
   const theirs = recurrence("someone-else");
   const app = await setup([theirs]);
 
@@ -60,6 +60,6 @@ test("GET /api/recurrences/:recurrenceId responde 404 quando nao existe e 403 qu
   expect(JSON.parse(missing.body)).toEqual({ error: "Recurrence not found" });
 
   const other = await app.inject({ method: "GET", url: `/api/recurrences/${theirs.id}`, headers: session });
-  expect(other.statusCode).toBe(403);
+  expect(other.statusCode).toBe(404);
   await app.close();
 });

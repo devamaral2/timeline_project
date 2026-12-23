@@ -20,7 +20,7 @@ volumes (`restore-data.sh`) foi provado num k3s descartável (1.34).
 ## O que não volta
 
 - os arquivos dos computadores das pessoas (os volumes de `braid-boxes`): cada computador é recriado vazio;
-- o volume do ai-memory, que tem o [backup próprio](./ai-memory-vps.md);
+- o volume do ai-memory (`ai-memory-data`) entra no pacote como `ai-memory.tar` e volta pelo `restore-data.sh`; o Secret `ai-memory-env` continua reposto à mão ([runbook do ai-memory](./ai-memory-vps.md)).
 - os volumes do Prometheus e do Grafana.
 
 ## Os segredos, e de onde cada um volta
@@ -73,6 +73,9 @@ printf '%s' "$P" > /opt/braid/private/backup-passphrase; unset P
 
 cd /opt/braid/backups/restaurar
 test "$(sha256sum < bundle.tar.gz.enc | cut -d' ' -f1)" = "$(cut -d' ' -f1 bundle.tar.gz.enc.sha256)" && echo confere
+# O HMAC-SHA256 (ADR 0085) é conferido antes de decifrar; o pacote alterado é recusado aqui.
+test "$(openssl dgst -sha256 -mac HMAC -macopt key:file:/opt/braid/private/backup-passphrase bundle.tar.gz.enc | awk '{print $NF}')" \
+  = "$(awk 'NF {print $NF}' bundle.tar.gz.enc.hmac)" && echo autenticado
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/opt/braid/private/backup-passphrase \
   -in bundle.tar.gz.enc | tar -xzf - -C /opt/braid/restore
 
@@ -82,7 +85,7 @@ cp -r env.sh k8s k3s-version.txt monitoring-version.txt /opt/braid/
 ls backups/
 ```
 
-A pasta que o `ls` mostra é o `<CARIMBO>` do pacote. Um pacote feito antes de o backup deixar de levar segredos traz também
+A pasta que o `ls` mostra é o `<CARIMBO>` do pacote. **Cópias antigas, sem `bundle.tar.gz.enc.hmac`:** abra com o script antigo do histórico do git (o `backup.sh`/`restore-check.sh` de antes da ADR 0085), conferindo só o `.sha256`; o `restore-check.sh` novo avisa que o pacote é antigo. Um pacote feito antes de o backup deixar de levar segredos traz também
 `private/` e YAML de Secrets (depois de um `pnpm secrets:push`, com `auth-secrets` e `worker-secrets` dentro; o
 `api-config` não): não os copie; os passos abaixo repõem tudo.
 
@@ -113,6 +116,9 @@ git -C /opt/braid/src checkout --detach "$SHA"
 ```
 
 Sem `release.env` no pacote, fique na `main` e grave `export SHA=<commit>` nesse arquivo.
+
+O `restore-data.sh` aplica a rede do app (ADR 0086) com o `network-policies.sh` do clone, no commit em que ele está. Para um
+pacote de uma release anterior à ADR 0086, copie o `restore-data.sh` daquele commit (`git -C /opt/braid/src show "$SHA:ops/production/restore-data.sh"`).
 
 Um commit anterior ao #461 ainda sobe com o carregador do 1Password e com os Environments antigos, que este roteiro não
 recria (e, depois de **20/01/2027**, um anterior ao #450 nem lê mais o 1Password). Se o pacote for de um deles, não volte o
@@ -165,16 +171,17 @@ O último comando deve contar 6 (um commit antigo pode não ter todas as pastas 
 
 ## 7. Pôr os bancos nos volumes, antes de o app subir
 
-**Servidor.** Não aplique os manifests antes deste passo: os pods criariam bancos vazios.
+**Servidor.** Não aplique os manifests antes deste passo: os pods criariam bancos vazios. O `restore-data.sh`
+aplica a rede do app antes de criar os volumes: os pods auxiliares dele ficam sem rede.
 
 ```bash
 RESTORE_CHECK_IMAGE="braid-api:$SHA" bash /opt/braid/bin/restore-check.sh /opt/braid/backups/restaurar
 bash /opt/braid/bin/restore-data.sh "/opt/braid/restore/backups/<CARIMBO>"
 ```
 
-O primeiro abre o pacote numa pasta temporária, confere a integridade dos três bancos e lista a pasta das skills e dos agentes
-(`agent-files: N arquivo(s)`; um pacote de antes de ela entrar no backup só avisa). O segundo cria só os dois volumes, grava os
-arquivos e confere que chegaram idênticos, e devolve a pasta `agent-files` ao volume da API. Ele recusa um cluster onde o app já
+O primeiro abre o pacote numa pasta temporária, confere a integridade e a contagem de linhas dos três bancos, lista a pasta das skills e dos agentes
+(`agent-files.tar: N arquivo(s)`) e o volume do ai-memory (`ai-memory.tar: N arquivo(s)`; pacotes de antes de cada um só avisam). O segundo cria os
+volumes (inclusive o `ai-memory-data`, se o tar existir), grava os arquivos e confere que chegaram idênticos, e devolve a pasta `agent-files` ao volume da API. Ele recusa um cluster onde o app já
 existe, nunca substitui um banco e só grava a pasta onde não há nenhuma: um `agent-files.tar` com entrada fora da pasta ou com
 atalho (link) é recusado.
 
@@ -247,7 +254,7 @@ kubectl -n edge rollout status deployment/cloudflared --timeout=300s
 
 As rotas e o Access ficam na Cloudflare e não mudam. Para as métricas, faça o
 [passo 14](./deploy-k3s.md#14-instalar-prometheus-e-grafana) com o `monitoring-values.yaml` e o `monitoring-version.txt` que
-o pacote trouxe. O ai-memory, se você o usa, sobe pelo [runbook dele](./ai-memory-vps.md) (A4 e A5).
+o pacote trouxe. O ai-memory, se você o usa, sobe pelo [runbook dele](./ai-memory-vps.md) (A4 e A5); se o pacote trouxe `ai-memory.tar`, o `restore-data.sh` já criou o namespace, o PVC e o volume com a memória, e o A5 só sobe o Deployment com o Secret. Para um pacote antigo sem `ai-memory.tar`, siga o backup próprio do runbook dele.
 
 ## 10. Fechar com um deploy e religar o acesso de fora
 

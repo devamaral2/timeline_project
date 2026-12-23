@@ -1,3 +1,5 @@
+import type { SanitizedEntry } from "@repo/sanitizer";
+import type { ScheduleOrigin } from "./origin";
 import type { ConversationKind, JobStatus, RunStatus, ThreadKind, ThreadSituation } from "./tables";
 
 export type { ConversationKind, JobStatus, RunStatus, ThreadKind, ThreadSituation };
@@ -52,10 +54,8 @@ export interface AgentRunEvent {
 /** `AgentRunEvent` com o nome neutro de quem esta fora deste pacote (ver `AgentsStore.log`). */
 export type RunLogEntry = AgentRunEvent;
 
-export interface NewRunEvent {
-  type: string;
-  payload?: unknown;
-}
+/** A linha que o log aceita: a carga passou pelo sanitizador (`sanitizeEntry` de `@repo/sanitizer`); crua, nao compila. */
+export type NewRunEvent = SanitizedEntry;
 
 export interface AgentJob {
   id: string;
@@ -77,6 +77,10 @@ export interface AgentJob {
   leaseUntil: Date | null;
   availableAt: Date;
   cancelRequested: boolean;
+  /** Do proprio sistema: fora do teto de execucoes abertas (`MAX_OPEN_RUNS_PER_USER`). */
+  systemOwned: boolean;
+  /** Quando um worker o pegou pela ultima vez: a vez de cada pessoa na fila sai daqui. */
+  claimedAt: Date | null;
   error: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -127,6 +131,8 @@ export interface AgentSchedule {
   lastRunId: string | null;
   lastRunAt: Date | null;
   meta: Record<string, unknown>;
+  /** De onde veio o nome e a instrucao (ADR 0082); a execucao de uma `tool` nasce `tool`. */
+  origin: ScheduleOrigin;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -160,8 +166,10 @@ export interface ThreadSchedule {
   instruction: string;
   /** O agendamento, como o `@repo/timeline` o entende (o `Schedule` dos contratos). */
   schedule: unknown;
-  /** O proximo instante devido; nulo: nenhum (a de uma vez ja disparada e ainda rodando). */
+  /** O proximo instante devido; nulo: nenhum (a de uma vez ja disparada e ainda rodando, ou a que espera a ativacao). */
   nextRunAt: Date | null;
+  /** A que um agente criou ou editou e a pessoa ainda nao ativou (ADR 0081). */
+  awaitingActivation: boolean;
 }
 
 /** A thread com o que a lista mostra: a ultima execucao, quantas ha e o instante da ultima atividade. */

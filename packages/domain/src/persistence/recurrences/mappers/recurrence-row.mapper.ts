@@ -29,6 +29,7 @@ export function mapRecurrenceRow(row: RecurrenceRow): Recurrence {
     revision: row.revision,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    origin: row.origin,
   });
 }
 
@@ -53,5 +54,6 @@ export function recurrenceColumnsOf(recurrence: Recurrence): Omit<RecurrenceInse
     materializedThrough: recurrence.materializedThrough ?? null,
     createdAt: recurrence.createdAt,
     updatedAt: recurrence.updatedAt,
+    origin: recurrence.origin,
   };
 }

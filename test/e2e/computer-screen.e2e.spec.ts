@@ -12,7 +12,7 @@ import { blockExternalBrowserRequests } from "./browser-network";
 import type { E2eUser } from "./create-file-user";
 import { signInThroughScreen } from "./login-screen";
 import { signedInTest } from "./signed-in-test";
-import { webUrl } from "./web-url";
+import { sessionChange, webUrl } from "./web-url";
 
 /**
  * A tela do computador pelo caminho inteiro (app → auth → API → box, ADR 0065), com duas pessoas e dois boxes de verdade. So o
@@ -285,7 +285,7 @@ test("sair da conta fecha a tela que estava aberta", async ({ browser, owner }) 
   );
   expect(await page.evaluate(() => (window as unknown as { screenClosed: boolean }).screenClosed)).toBe(false);
 
-  expect((await page.request.post(webUrl("/api/session/logout"))).ok()).toBe(true);
+  expect((await page.request.post(webUrl("/api/session/logout"), sessionChange())).ok()).toBe(true);
 
   await expect.poll(() => page.evaluate(() => (window as unknown as { screenClosed: boolean }).screenClosed)).toBe(true);
   await context.close();

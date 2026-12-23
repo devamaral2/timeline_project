@@ -44,6 +44,98 @@ function containerOf(raw) {
 
 export const podOf = (file, name) => podFrom(documentOf(file, "Deployment", name));
 
+/**
+ * Os documentos de um manifesto como objetos, para os testes que precisam da estrutura (quem seleciona quem, o
+ * `securityContext` de cada container). So o YAML que os manifestos daqui usam: mapas e listas por recuo e os de uma linha
+ * (`{a: b}`, `[a, b]`). Sem blocos de texto (`|`), ancoras nem documentos aninhados.
+ */
+export function parseManifests(text) {
+  return text
+    .split(/^---$/m)
+    .map((doc) => doc.split("\n").filter((line) => line.trim() !== "" && !line.trim().startsWith("#")))
+    .filter((lines) => lines.length > 0)
+    .map((lines) => parseBlock(lines.map((line) => ({ indent: line.length - line.trimStart().length, text: line.trim() })), { at: 0 }));
+}
+
+function parseBlock(lines, cursor) {
+  const { indent, text } = lines[cursor.at];
+  const list = text === "-" || text.startsWith("- ");
+  const value = list ? [] : {};
+  while (cursor.at < lines.length && lines[cursor.at].indent === indent) {
+    const line = lines[cursor.at];
+    if (list !== (line.text === "-" || line.text.startsWith("- "))) break;
+    if (list) {
+      const item = line.text.slice(2).trim();
+      // `- chave: valor` abre um mapa que continua nas linhas seguintes, no recuo da chave.
+      if (/^[\w./-]+:(\s|$)/.test(item)) {
+        lines[cursor.at] = { indent: indent + 2, text: item };
+        value.push(parseBlock(lines, cursor));
+      } else {
+        cursor.at += 1;
+        value.push(parseValue(item));
+      }
+      continue;
+    }
+    const [, key, rest] = line.text.match(/^("[^"]*"|[^:]+):(?:\s+(.*))?$/) ?? [];
+    if (key === undefined) throw new Error(`linha que o leitor de manifestos nao entende: ${line.text}`);
+    cursor.at += 1;
+    const next = lines[cursor.at];
+    // Uma lista pode vir no mesmo recuo da chave dela.
+    const nested = next && (next.indent > indent || (next.indent === indent && next.text.startsWith("- ")));
+    value[key] = rest !== undefined && rest !== "" ? parseValue(rest) : nested ? parseBlock(lines, cursor) : null;
+  }
+  return value;
+}
+
+/** Um valor de uma linha: `{...}`, `[...]`, texto entre aspas ou solto. */
+function parseValue(source) {
+  let at = 0;
+  const spaces = () => {
+    while (source[at] === " ") at += 1;
+  };
+  const scalar = (stop) => {
+    const quote = source[at];
+    if (quote === '"' || quote === "'") {
+      let out = "";
+      for (at += 1; at < source.length; at += 1) {
+        if (quote === "'" && source[at] === "'" && source[at + 1] === "'") at += 1;
+        else if (quote === '"' && source[at] === "\\") at += 1;
+        else if (source[at] === quote) break;
+        out += source[at];
+      }
+      at += 1;
+      return out;
+    }
+    const start = at;
+    while (at < source.length && !stop.includes(source[at]) && !(source[at] === "#" && source[at - 1] === " ")) at += 1;
+    const plain = source.slice(start, at).trim();
+    if (plain === "true" || plain === "false") return plain === "true";
+    return /^-?\d+$/.test(plain) ? Number(plain) : plain;
+  };
+  const value = (stop) => {
+    spaces();
+    const open = source[at];
+    if (open !== "{" && open !== "[") return scalar(stop);
+    const close = open === "{" ? "}" : "]";
+    const out = open === "{" ? {} : [];
+    at += 1;
+    for (spaces(); source[at] !== close; spaces()) {
+      if (at >= source.length) throw new Error(`valor sem fechar: ${source}`);
+      if (open === "[") out.push(value(",]"));
+      else {
+        const key = scalar(":");
+        at += 1;
+        out[key] = value(",}");
+      }
+      spaces();
+      if (source[at] === ",") at += 1;
+    }
+    at += 1;
+    return out;
+  };
+  return value("");
+}
+
 /** Todos os containers (`initContainers` incluidos) de cada Deployment de um manifesto ja renderizado, por `deployment/container`. */
 export function containersOfText(text) {
   return Object.fromEntries(
@@ -74,3 +166,6 @@ export function probeCommand(container, probe) {
   const [, program, flag, script] = command.match(/^\["([^"]+)", "([^"]+)", '(.*)'\]$/);
   return [program, flag, script.replaceAll("''", "'")];
 }
+
+/** Os pods auxiliares que um script de operacao cria, do YAML que ele manda ao `kubectl apply` por heredoc. */
+export const helperPods = (script) => [...script.matchAll(/<<YAML[^\n]*\n([\s\S]*?)\nYAML\n/g)].flatMap((match) => parseManifests(match[1]));

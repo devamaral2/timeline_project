@@ -96,11 +96,11 @@ export function createSubAgentCapability(options: SubAgentOptions): AgentCapabil
       const stop = signal ? AbortSignal.any([signal, deadline]) : deadline;
       if (stop.aborted) throw new Error("The sub-agent was cancelled before it started");
 
-      const { model, streamFn, instructions } = await options.resolve();
+      const child = await options.resolve();
       const assembled = await assembleAgent({
-        model,
-        streamFn,
-        instructions,
+        model: child.model,
+        streamFn: child.streamFn,
+        instructions: child.instructions,
         capabilities: capabilitiesFor(requested),
         maxTurns,
         getApiKey: options.getApiKey,

@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import type { JobFence } from "@repo/agents";
 import type { AgentsStore } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas } from "@repo/contracts/agent-runs";
@@ -66,7 +67,7 @@ export function storeRunUpdates(options: StoreRunUpdatesOptions): RunUpdatesPort
     });
     await store.log.append(
       runId,
-      payloads.map((payload) => ({ type: "entity.touched", payload })),
+      sanitizeEntries(payloads.map((payload) => ({ type: "entity.touched", payload }))),
       fence,
     );
     for (const key of batch) keys.add(key);

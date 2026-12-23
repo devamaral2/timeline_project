@@ -165,8 +165,8 @@ describe("execucao de um agente", () => {
 
     const events = await store.log.read(run.id);
     expect(events.map((event) => event.type)).toContain("message.discarded");
-    // So a transcricao boa: sem prompt de sistema nem ferramentas nao ha mensagem de sistema, so a do usuario.
-    expect(await store.log.transcript(run.id)).toHaveLength(1);
+    // So a transcricao boa: a mensagem de sistema (a regra do conteudo de fora vai em todo agente) e a do usuario.
+    expect(await store.log.transcript(run.id)).toHaveLength(2);
   });
 
   it("o teto de turnos falha a execucao sem nova tentativa", async () => {
@@ -283,7 +283,7 @@ describe("retomada depois de uma queda", () => {
 
     expect(result).toMatchObject({ text: "oi de volta", resumed: true });
     const roles = ((await store.log.transcript(run.id)) as { role: string }[]).map((message) => message.role);
-    expect(roles).toEqual(["user", "assistant"]);
+    expect(roles).toEqual(["system", "user", "assistant"]);
   });
 
   it("uma execucao cuja resposta final ja foi gravada termina sem chamar o modelo de novo", async () => {
@@ -444,5 +444,219 @@ describe("segredos da execucao", () => {
     expect(streamed.join("")).toBe(mask.text(answer));
     expect(result.text).toBe(mask.text(answer));
     expect(JSON.stringify(log)).not.toContain(KEY);
+  });
+});
+
+describe("segredos de formato conhecido no registro", () => {
+  // Inventados; o prefixo vai montado para nao parecer uma chave de verdade a quem varre o repositorio.
+  const TOKEN = ["gh", "p_", "Q7mZ2vK9pL4xT8wR3nB6yH1cJ5dS0aG2eUfV"].join("");
+  const MARK = "[REDACTED:api_key]";
+  const PERSONAL = "CPF 529.982.247-25, cartao 4111 1111 1111 1111";
+
+  it("o token de uma saida de ferramenta nao e gravado nem na chamada seguinte dela, e o dado pessoal fica", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const lookup = tool("lookup", async () => text(`token=${TOKEN}\n${PERSONAL}`));
+    let live = "";
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("lookup", { text: "a" }, { id: "c1" })], { stopReason: "toolUse" }),
+      (context) => {
+        live = JSON.stringify(context.messages);
+        return ai.fauxAssistantMessage([ai.fauxToolCall("lookup", { text: `use ${TOKEN}` }, { id: "c2" })], { stopReason: "toolUse" });
+      },
+      ai.fauxAssistantMessage(`o token e ${TOKEN} e o ${PERSONAL}`),
+    ]);
+
+    const result = await runAgent({ store, runId: run.id, fence, prompt: "va", model, streamFn, capabilities: [capabilityOf(lookup)], deltaFlushChars: 5 });
+
+    // O modelo desta tentativa ve o que a ferramenta devolveu; o registro, nao.
+    expect(live).toContain(TOKEN);
+    const log = JSON.stringify(await store.log.read(run.id));
+    expect(log).not.toContain(TOKEN.slice(4));
+    expect(log).toContain(MARK);
+    expect(log).toContain(PERSONAL);
+    expect(result.text).toBe(`o token e ${MARK} e o ${PERSONAL}`);
+    const streamed = (await store.log.read(run.id))
+      .filter((event) => event.type === "text")
+      .map((event) => (event.payload as { delta: string }).delta)
+      .join("");
+    expect(streamed).toBe(`o token e ${MARK} e o ${PERSONAL}`);
+  });
+
+  it("o token partido entre pedacos ao vivo nao chega ao log", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    // Varias posicoes do token em relacao ao corte de `deltaFlushChars`; o provedor roteirizado parte dentro dele.
+    const answer = Array.from({ length: 12 }, (_, index) => `${"x".repeat(index + 3)} ${TOKEN}`).join(" ");
+    faux.setResponses([ai.fauxAssistantMessage(answer)]);
+
+    await runAgent({ store, runId: run.id, fence, prompt: "oi", model, streamFn, deltaFlushChars: 10 });
+
+    const deltas = (await store.log.read(run.id)).filter((event) => event.type === "text").map((event) => (event.payload as { delta: string }).delta);
+    expect(deltas.length).toBeGreaterThan(1);
+    for (const delta of deltas) expect(delta).not.toContain("Q7mZ");
+    expect(deltas.join("")).toBe(answer.replaceAll(TOKEN, MARK));
+  });
+
+  it("a retomada parte do registro sem o token e termina", async () => {
+    const { run, fence: fenceA } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const lookup = tool("lookup", async () => text(`token ${TOKEN}`));
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("lookup", { text: "a" }, { id: "c1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("", { stopReason: "error", errorMessage: "queda de rede" }),
+    ]);
+    await expect(
+      runAgent({ store, runId: run.id, fence: fenceA, prompt: "va", model, streamFn, capabilities: [capabilityOf(lookup)] }),
+    ).rejects.toBeInstanceOf(RunFailedError);
+
+    const { fence: fenceB } = await takeOver();
+    let seen = "";
+    faux.setResponses([
+      (context) => {
+        seen = JSON.stringify(context.messages);
+        return ai.fauxAssistantMessage("Tudo certo.");
+      },
+    ]);
+    const result = await runAgent({ store, runId: run.id, fence: fenceB, prompt: "va", model, streamFn, capabilities: [capabilityOf(lookup)] });
+
+    expect(result).toMatchObject({ text: "Tudo certo.", resumed: true });
+    expect(seen).toContain(MARK);
+    expect(seen).not.toContain(TOKEN);
+  });
+
+  it("na retomada, o raciocinio posterior ao primeiro trecho trocado nao volta ao provedor; o anterior fica", async () => {
+    const { run, fence: fenceA } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const lookup = tool("lookup", async () => text(`token ${TOKEN}`));
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxThinking("antes de ler"), ai.fauxToolCall("lookup", { text: "a" }, { id: "c1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage([ai.fauxThinking("li o resultado"), ai.fauxToolCall("lookup", { text: "b" }, { id: "c2" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("", { stopReason: "error", errorMessage: "queda de rede" }),
+    ]);
+    await expect(
+      runAgent({ store, runId: run.id, fence: fenceA, prompt: "va", model, streamFn, capabilities: [capabilityOf(lookup)] }),
+    ).rejects.toBeInstanceOf(RunFailedError);
+
+    const { fence: fenceB } = await takeOver();
+    let seen = "";
+    faux.setResponses([
+      (context) => {
+        seen = JSON.stringify(context.messages);
+        return ai.fauxAssistantMessage("Tudo certo.");
+      },
+    ]);
+    const result = await runAgent({ store, runId: run.id, fence: fenceB, prompt: "va", model, streamFn, capabilities: [capabilityOf(lookup)] });
+
+    expect(result).toMatchObject({ text: "Tudo certo.", resumed: true });
+    expect(seen).toContain("antes de ler");
+    // Este bloco nao tem segredo: sai porque o resultado anterior a ele foi trocado.
+    expect(seen).not.toContain("li o resultado");
+    expect(seen).toContain('"id":"c2"');
+    expect(seen).not.toContain(TOKEN);
+  });
+
+  it("a chamada sem resposta cujos argumentos foram trocados no registro nao roda de novo: o modelo recebe o aviso", async () => {
+    const { run, fence: fenceA } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const received: string[] = [];
+    const hang = deferred();
+    const write = tool("write", async (_id, params: { text: string }) => {
+      received.push(params.text);
+      await hang.promise;
+      return text("gravado");
+    });
+    const capabilities = [capabilityOf(write)];
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall("write", { text: `TOKEN=${TOKEN}` }, { id: "c1" })], { stopReason: "toolUse" }),
+    ]);
+    const workerA = runAgent({ store, runId: run.id, fence: fenceA, prompt: "grave", model, streamFn, capabilities });
+    workerA.catch(() => undefined);
+    await waitFor(() => received.length === 1);
+
+    const { fence: fenceB } = await takeOver();
+    let seen = "";
+    faux.setResponses([
+      (context) => {
+        const last = context.messages.at(-1) as { content: { text: string }[]; isError: boolean };
+        seen = `${last.isError}:${last.content[0]?.text}`;
+        return ai.fauxAssistantMessage("ok");
+      },
+    ]);
+    await runAgent({ store, runId: run.id, fence: fenceB, prompt: "grave", model, streamFn, capabilities });
+
+    expect(received).toEqual([`TOKEN=${TOKEN}`]);
+    expect(seen).toMatch(/^true:The call to write was interrupted by a restart and is not replayed/);
+    expect(seen).toContain("redacted");
+    hang.resolve();
+  });
+});
+
+describe("a origem da execucao (ADR 0082)", () => {
+  const originsSeen = (runId: string, seen: string[], name: string) =>
+    tool(name, async () => {
+      seen.push(`${name}:${await store.runs.originOf(runId)}`);
+      return text("ok");
+    });
+
+  async function callOnce(runId: string, fence: { jobId: string; fencingToken: number }, toolName: string, capability: AgentCapability) {
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall(toolName, { text: "x" }, { id: "call-1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("pronto"),
+    ]);
+    await runAgent({ store, runId, fence, prompt: "vai", model, streamFn, capabilities: [capability] });
+  }
+
+  it("as ferramentas do proprio app nao mudam a classe", async () => {
+    const { run, fence } = await startRun();
+    const seen: string[] = [];
+
+    await callOnce(run.id, fence, "create_task", capabilityOf(originsSeen(run.id, seen, "create_task")));
+
+    expect(seen).toEqual(["create_task:model"]);
+    expect(await store.runs.originOf(run.id)).toBe("model");
+  });
+
+  it("a ferramenta que le de fora grava 'tool' antes de rodar", async () => {
+    const { run, fence } = await startRun();
+    const seen: string[] = [];
+
+    await callOnce(run.id, fence, "web_search", capabilityOf(originsSeen(run.id, seen, "web_search")));
+
+    expect(seen).toEqual(["web_search:tool"]);
+    expect(await store.runs.originOf(run.id)).toBe("tool");
+  });
+
+  it("a ferramenta de um servidor de terceiro e de fora ainda que tenha o nome de uma do app", async () => {
+    const { run, fence } = await startRun();
+    const seen: string[] = [];
+
+    await callOnce(run.id, fence, "get_task", { ...capabilityOf(originsSeen(run.id, seen, "get_task")), external: true });
+
+    expect(seen).toEqual(["get_task:tool"]);
+  });
+
+  it("a queda no meio da leitura nao esquece a classe, nem quando a retomada nao a le de novo", async () => {
+    const { run, fence } = await startRun();
+    const first = await createFauxModel();
+    const reading = deferred();
+    const hung = tool("web_fetch", async () => {
+      reading.resolve();
+      return new Promise<never>(() => undefined);
+    }, { replay: "never" });
+    first.faux.setResponses([first.ai.fauxAssistantMessage([first.ai.fauxToolCall("web_fetch", { text: "x" }, { id: "call-1" })], { stopReason: "toolUse" })]);
+    void runAgent({ store, runId: run.id, fence, prompt: "leia", model: first.model, streamFn: first.streamFn, capabilities: [capabilityOf(hung)] }).catch(() => undefined);
+    await reading.promise;
+
+    const second = await takeOver();
+    const after = await createFauxModel();
+    after.faux.setResponses([after.ai.fauxAssistantMessage("terminei")]);
+    const result = await runAgent({
+      store, runId: run.id, fence: second.fence, prompt: "leia", model: after.model, streamFn: after.streamFn, capabilities: [capabilityOf(hung)],
+    });
+
+    expect(result).toMatchObject({ resumed: true });
+    expect(await store.runs.originOf(run.id)).toBe("tool");
   });
 });

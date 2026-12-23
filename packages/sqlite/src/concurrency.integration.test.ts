@@ -1,6 +1,6 @@
 import { fork, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -116,6 +116,9 @@ describe("two processes on the same SQLite file", () => {
     expect(await Promise.all([send(first, migrate), send(second, migrate)])).toEqual([done, done]);
 
     expect(applied()).toEqual(["0000_log.sql", "0001_slow.sql"]);
+    // Nem a copia de quem chegou depois, e nao aplicou nada, fica para tras; e o que resta e so do dono.
+    expect(readdirSync(dir).filter((file) => file.includes(".antes-de-"))).toEqual([]);
+    for (const file of readdirSync(dir)) expect((statSync(join(dir, file)).mode & 0o777).toString(8), file).toBe("600");
   });
 
   it("keeps waiting for a migration that takes longer than busy_timeout", async () => {

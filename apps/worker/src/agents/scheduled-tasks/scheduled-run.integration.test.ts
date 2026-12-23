@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
+import { CONTENT_RULE, frameContent } from "@repo/agents";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { sql } from "@repo/sqlite";
@@ -100,11 +101,11 @@ const execute = async (agentId: string, userId = "u1") => {
 test("a execucao roda a instrucao da tarefa com o agente geral: o que ele cria fica ligado a execucao, que registra o que tocou", async () => {
   const { faux, model, streamFn, ai } = await createFauxModel();
   let seen: ReturnType<typeof systemSeenBy> | undefined;
-  let prompt = "";
+  let prompt: string[] = [];
   faux.setResponses([
     ((context: { messages: { role: string; content: unknown }[] }) => {
       seen = systemSeenBy(context as never);
-      prompt = JSON.stringify(context.messages.find((message) => message.role === "user")?.content);
+      prompt = ((context.messages.find((message) => message.role === "user")?.content ?? []) as { text: string }[]).map((block) => block.text);
       return ai.fauxAssistantMessage([ai.fauxToolCall("create_task", { name: "Resumo do dia" }, { id: "call-1" })], { stopReason: "toolUse" });
     }) as never,
     ai.fauxAssistantMessage("Registrei o resumo."),
@@ -118,8 +119,11 @@ test("a execucao roda a instrucao da tarefa com o agente geral: o que ele cria f
     expect(done.result).toMatchObject({ text: "Registrei o resumo." });
   });
 
-  expect(prompt).toContain("Registre uma tarefa Resumo do dia.");
-  expect(seen?.text).toMatch(/scheduled task "resumo"/);
+  // O nome da tarefa vai como conteudo, num bloco antes da instrucao, e nao no prompt de sistema.
+  expect(prompt).toEqual([frameContent("nome da tarefa agendada", "resumo"), "Registre uma tarefa Resumo do dia."]);
+  expect(seen?.text).toContain("automated run of a scheduled task");
+  expect(seen?.text).not.toContain('"resumo"');
+  expect(seen?.text).toContain(CONTENT_RULE);
   // O agente geral: dominio, web e sub-agente. Nenhuma ferramenta cria ou muda tarefa agendada, e nao ha MCP.
   expect(seen?.tools).toEqual(expect.arrayContaining(["list_tasks", "create_task", "apply_changes", "web_read", "run_sub_agent"]));
   expect(seen?.tools.filter((name) => /schedul|cron|mcp/i.test(name))).toEqual([]);
@@ -217,6 +221,24 @@ test("a execucao de uma tarefa que sumiu falha com a razao", async () => {
     const failed = await finished(run.id);
     expect(failed.status).toBe("failed");
     expect(failed.error).toMatch(/no longer exists/);
+  });
+});
+
+test("a execucao do horario de uma tarefa que passou a aguardar ativacao nao roda; o Executar agora da pessoa roda", async () => {
+  const { faux, model, streamFn, ai } = await createFauxModel();
+  faux.setResponses([ai.fauxAssistantMessage("Feito.")]);
+  const waiting = await store.schedules.create({ userId: "u1", agent: { name: "resumo", config: { instruction: "faca" } }, schedule: {}, nextRunAt: new Date(Date.now() - 1_000) });
+  const [claimed] = await store.schedules.claimDue({ advance: () => null });
+  await store.schedules.update(waiting.agentId, "u1", { enabled: false });
+  const manual = await store.schedules.create({ userId: "u1", agent: { name: "relatorio", config: { instruction: "faca" } }, schedule: {}, nextRunAt: null, enabled: false });
+  const asked = await execute(manual.agentId);
+
+  await host({ provider: "teste", model: "faux", resolveModel: async () => ({ model, streamFn }) }, async () => {
+    const refused = await finished(claimed?.run.id ?? "");
+    expect(refused.status).toBe("failed");
+    expect(refused.error).toMatch(/waiting for activation/);
+    expect(refused.meta).toMatchObject({ noRetry: true });
+    expect((await finished(asked.id)).status).toBe("succeeded");
   });
 });
 

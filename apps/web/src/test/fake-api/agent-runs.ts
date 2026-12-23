@@ -100,7 +100,7 @@ export const FAKE_ROUTINE_RULE: ThreadScheduleDetailDto["rule"] = {
 export function threadScheduleOf(stored: StoredThreadSituation | undefined): ThreadScheduleDetailDto | null {
   if (stored?.schedule !== undefined) return stored.schedule;
   if (stored?.kind !== "routine") return null;
-  return { mode: "repeat", nextRunAt: null, rule: FAKE_ROUTINE_RULE, description: "", agentName: stored.title ?? "Rotina" };
+  return { mode: "repeat", nextRunAt: null, awaitingActivation: false, rule: FAKE_ROUTINE_RULE, description: "", agentName: stored.title ?? "Rotina" };
 }
 
 /** A execucao que terminou leva `meta.situation`, derivada da thread na escolha antiga, como a API faz para os clientes que a leem. */

@@ -20,7 +20,7 @@ class DefaultAgentRunRepository
     ) : AgentRunRepository {
         override suspend fun list(limit: Int): List<AgentRun> = api.list(limit).map { it.toDomain() }
 
-        // A execução de outro usuário responde 403: a tela diz só que não a encontrou.
+        // A execução de outro usuário responde 404: a tela diz só que não a encontrou.
         override suspend fun get(runId: String): AgentRunDetail =
             try {
                 api.get(runId).toDomain()
@@ -29,7 +29,7 @@ class DefaultAgentRunRepository
                 throw failure
             }
 
-        // A decisão vale para a thread da execução; a de outro usuário (403) ou inexistente (404) é "não encontrada", e o 409 (ainda anda) sobe.
+        // A decisão vale para a thread da execução; a de outro usuário ou inexistente (404) é "não encontrada", e o 409 (ainda anda) sobe.
         override suspend fun setSituation(
             runId: String,
             situation: TaskSituation,
@@ -41,7 +41,7 @@ class DefaultAgentRunRepository
                 throw failure
             }
 
-        // O log de outra execução (404) ou de outro usuário (403) é o mesmo "não encontrada" do detalhe.
+        // O log de outra execução ou de outro usuário (404) é o mesmo "não encontrada" do detalhe.
         override suspend fun updates(
             runId: String,
             after: Long,

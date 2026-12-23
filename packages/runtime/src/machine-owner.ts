@@ -53,9 +53,16 @@ interface Answer {
   until: number;
 }
 
+/** Sem as barras do fim, e sem expressao regular: uma repeticao ancorada no fim anda em tempo quadratico. */
+function withoutTrailingSlashes(url: string | undefined): string | undefined {
+  let end = url?.length ?? 0;
+  while (url?.[end - 1] === "/") end -= 1;
+  return url?.slice(0, end);
+}
+
 export function createMachineOwner(options: MachineOwnerOptions): MachineOwner {
   const key = options.key?.trim();
-  const base = options.authInternalUrl?.trim().replace(/\/+$/, "");
+  const base = withoutTrailingSlashes(options.authInternalUrl?.trim());
   // A `fetch` do momento da chamada, nao a da criacao: quem a troca (um teste) vale tambem para o dono compartilhado.
   const call: typeof fetch = options.fetch ?? ((input, init) => fetch(input, init));
   const now = options.now ?? Date.now;

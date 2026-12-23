@@ -57,15 +57,15 @@ test("the API as another user neither reads nor changes nor deletes the owner's 
   const before = await readTaskThroughApi(page, secret.taskId);
 
   const read = await otherPage.request.get(taskUrl);
-  expect(read.status()).toBe(403);
+  expect(read.status()).toBe(404);
   expect(await read.text()).not.toContain(secret.title);
   expect(await read.text()).not.toContain(secret.description);
 
   const change = await otherPage.request.patch(taskUrl, { data: { name: "Invadida", expectedRevision: before.revision } });
-  expect(change.status()).toBe(403);
+  expect(change.status()).toBe(404);
 
   const removal = await otherPage.request.delete(taskUrl);
-  expect(removal.status()).toBe(403);
+  expect(removal.status()).toBe(404);
 
   // Nada mudou para o dono: a tarefa segue la, intacta e na mesma revisao.
   const after = await readTaskThroughApi(page, secret.taskId);

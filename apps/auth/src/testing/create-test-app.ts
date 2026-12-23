@@ -65,6 +65,8 @@ export interface TestApp {
   internalUrl?: string;
   /** O socket do Fastify, usado pelos testes de upgrade e teardown. */
   server: Server;
+  /** O registro real das rotas da porta publica, para a matriz de isolamento. */
+  routes: readonly string[];
   logger: RecordingAuthLogger;
   close(): Promise<void>;
 }
@@ -128,6 +130,7 @@ export async function createTestApp(overrides: EnvSource = {}, options: TestAppO
     internalUrl: runtime.internalUrl,
     core: runtime.core,
     server: runtime.http.server,
+    routes: runtime.http.routes,
     logger,
     close: () => runtime.close(),
   };

@@ -1,5 +1,6 @@
 import type { AgentMessage, Api, Model, StreamFn, Usage } from "./pi";
 import { generateSummary } from "./compaction";
+import { frameContent, PAST_PERSON_ORIGIN } from "@repo/runtime/content-frame";
 import { estimateTextTokens, estimateTokensOfChars } from "./token-estimate";
 
 /**
@@ -37,6 +38,32 @@ export interface ConversationSummary {
 }
 
 export { estimateTextTokens };
+
+/** Uma entrada do historico que o turno recebe: a fala da pessoa, a resposta do agente ou o resumo das trocas antigas. So texto. */
+export interface HistoryEntry {
+  role: "user" | "assistant" | "summary";
+  text: string;
+}
+
+const HISTORY_ORIGINS: Record<HistoryEntry["role"], string> = {
+  user: PAST_PERSON_ORIGIN,
+  assistant: "conversa anterior, agente",
+  summary: "resumo da conversa",
+};
+
+/**
+ * A conversa anterior como um bloco proprio, separado do pedido (`context` no laco): cada entrada emoldurada com a origem, da
+ * mais antiga a mais nova (ADR 0080). `undefined` sem historico.
+ */
+export function historyBlock(history: readonly HistoryEntry[]): string | undefined {
+  if (history.length === 0) return undefined;
+  return [
+    "# Conversa anterior",
+    "As trocas anteriores desta conversa (só o texto), da mais antiga para a mais nova, cada uma com a origem. O pedido de agora vem depois deste bloco.",
+    "",
+    ...history.map((entry) => frameContent(HISTORY_ORIGINS[entry.role], entry.text)),
+  ].join("\n");
+}
 
 export function historyTurnTokens(turn: HistoryTurn): number {
   return estimateTokensOfChars(turn.question.length + turn.answer.length);

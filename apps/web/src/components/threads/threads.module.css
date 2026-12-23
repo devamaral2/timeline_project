@@ -19,6 +19,12 @@
 .threadMeta > * { flex: none; }
 /* "Agendada": a de uma vez que ainda nao disparou, com o relogio apagado. */
 .scheduledStatus { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
+/* A tarefa agendada que aguarda ativacao (ADR 0081): o aviso ambar e o botao, fora do link da linha. */
+.waiting { color: var(--warning); font-weight: 600; }
+.activate { flex: none; align-self: center; min-height: 36px; margin-left: 12px; padding: 0 14px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.activate:disabled { opacity: .6; cursor: default; }
+.activate:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.activateFailure { margin: 4px 0 0; color: var(--destructive); font-size: 12px; line-height: 18px; }
 .scheduledIcon { flex: none; fill: none; stroke: var(--faint); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .noStatus { color: var(--faint); font-size: 12px; font-weight: 500; }
 
@@ -40,7 +46,10 @@
 .factLink { color: var(--brand); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .askReply { color: var(--brand); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .factStatus { display: inline-flex; align-items: center; gap: 6px; }
-.factStatus[data-status="awaiting_user"] { color: var(--warning); }
+.factStatus[data-status="awaiting_user"],
+.factStatus[data-status="awaiting_activation"] { color: var(--warning); }
+.activateNotice { align-self: flex-start; min-height: 44px; padding: 0 20px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.activateNotice:disabled { opacity: .6; cursor: default; }
 
 /* O aviso ambar: o agente parou numa pergunta e espera a resposta da pessoa (ADR 0046). */
 .askNotice { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--warning) 45%, var(--line)); border-radius: 14px; background: color-mix(in oklab, var(--warning) 9%, var(--card)); }

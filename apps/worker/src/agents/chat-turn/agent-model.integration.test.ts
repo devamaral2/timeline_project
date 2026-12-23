@@ -277,7 +277,7 @@ test("o agente no Claude (local) roda pelo turno dele, com o nome, o 'Como traba
   expect(claude.inputs[0]?.selection).toEqual(LOCAL);
   // A sessao da conversa e da pessoa: o turno do agente nao a retoma nem a troca, e le a conversa como texto.
   expect(claude.inputs[0]?.resume).toBeUndefined();
-  expect(claude.inputs[0]?.text).toContain("User: tenho ovos");
+  expect(claude.inputs[0]?.text).toContain('<conteudo origem="conversa anterior, pessoa">\ntenho ovos\n</conteudo>');
   expect(claude.inputs[0]?.text).toContain("monte o jantar");
   expect((await host.store.conversations.get(conversation.id, USER))?.meta.claudeSessionId).toBe("sessao-da-pessoa");
   expect(claude.systems.at(-1)).toContain("## Agente: Nutrição");
@@ -461,16 +461,24 @@ test("sem chave de provedor, a nova tentativa de um agente no Claude (local) nao
   expect(claude.inputs).toHaveLength(1);
 });
 
-test("o Subagente tambem segue a pessoa na conversa com o Gmail ligado, no nivel de quem delega", async () => {
+test("na conversa com o Gmail nao ha delegacao, mesmo com o Subagente da pessoa configurado", async () => {
   await saveKey();
-  await subagent({ how: "Cite as fontes." });
+  await subagent({ how: "Cite as fontes.", model: { provider: "openai", model: "do-ajudante", effort: "low" } });
   const { faux, options } = await setup();
-  const seen = delegating(faux, faux);
+  let tools: string[] = [];
+  faux.faux.setResponses([
+    (context: Parameters<typeof systemSeenBy>[0]) => {
+      tools = systemSeenBy(context).tools;
+      return faux.ai.fauxAssistantMessage("Pronto.");
+    },
+  ] as never);
   const { conversation } = await host.store.conversations.create({ userId: USER, title: "Com Gmail" });
   const { run } = await host.store.enqueueTurn(conversation.id, { userId: USER, turnId: "a", payload: { text: "/email pesquise", route: "steps", model: CONVERSATION } });
 
   const done = await host.runTurn(run.id, options(toAgent));
 
   expect(done.status).toBe("succeeded");
-  expect(seen).toEqual([{ system: expect.stringContaining("Cite as fontes."), reasoning: "low" }]);
+  expect(tools.length).toBeGreaterThan(0);
+  expect(tools).not.toContain("run_sub_agent");
+  expect(resolved.map((entry) => entry.model)).toEqual(["da-conversa"]);
 });
