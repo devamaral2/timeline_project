@@ -2,11 +2,13 @@ package app.braid.mobile.ui.aiedit
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,19 +19,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.braid.mobile.domain.chat.ModelSelectorStatus
 import app.braid.mobile.domain.chat.modelWaiting
 import app.braid.mobile.domain.request.EditEntityType
+import app.braid.mobile.domain.request.chatOffText
 import app.braid.mobile.domain.request.editFieldLabel
 import app.braid.mobile.domain.request.editPlaceholder
 import app.braid.mobile.domain.request.editSectionLabel
 import app.braid.mobile.domain.request.isModelCommand
 import app.braid.mobile.ui.chat.HermesFieldLayout
 import app.braid.mobile.ui.chat.ModelActions
+import app.braid.mobile.ui.chat.ModelSettingsLink
 import app.braid.mobile.ui.chat.ModelSheet
 
 /**
@@ -49,6 +57,8 @@ fun EntityEditBar(
     onEdited: () -> Unit,
     modifier: Modifier = Modifier,
     disabledReason: String? = null,
+    /** O atalho para a tela de Provedores, no aviso do `/model` sem provedor; nulo onde a tela não o tem. */
+    onOpenProviders: (() -> Unit)? = null,
     viewModel: EntityEditViewModel =
         hiltViewModel<EntityEditViewModel, EntityEditViewModel.Factory>(key = "${entityType.code}:$entityId") {
             it.create(entityType, entityId)
@@ -72,7 +82,6 @@ fun EntityEditBar(
     val pickerOpen = pickerAsked && picker != null
     val modelOff = state.modelStatus == ModelSelectorStatus.Off
     val modelWaiting = modelWaiting(pickerAsked, picker != null, state.modelStatus)
-    LaunchedEffect(modelOff) { if (modelOff) pickerAsked = false }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(pickerOpen) {
@@ -91,7 +100,7 @@ fun EntityEditBar(
                 onClose = { pickerAsked = false },
             )
         }
-        Box(
+        Column(
             Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
@@ -99,6 +108,23 @@ fun EntityEditBar(
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
+            // A folha pedida pelo `/model` não abre sem provedor, também quando isso só se sabe depois.
+            if (pickerAsked && modelOff) {
+                Column(Modifier.padding(start = 6.dp, bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Assertive }) {
+                    Text(
+                        text = chatOffText(state.freeUsage),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp,
+                    )
+                    onOpenProviders?.let { open ->
+                        ModelSettingsLink({
+                            pickerAsked = false
+                            open()
+                        })
+                    }
+                }
+            }
             AiEditBar(
                 model =
                     AiEditBarModel(
@@ -122,15 +148,15 @@ fun EntityEditBar(
                     AiEditBarActions(
                         onDraftChange = {
                             // Quem voltou a escrever seguiu adiante: a folha que ainda esperava a lista não abre por cima.
-                            if (it.isNotEmpty() && modelWaiting != null) pickerAsked = false
+                            if (it.isNotEmpty() && (modelWaiting != null || modelOff)) pickerAsked = false
                             viewModel.onDraftChange(it)
                         },
                         onSend = {
-                            // `/model` abre a folha da escolha do modelo, em vez de virar pedido.
-                            if (!modelOff && isModelCommand(state.draft)) {
+                            // `/model` abre a folha da escolha do modelo, em vez de virar pedido; sem provedor, diz o que falta.
+                            if (isModelCommand(state.draft)) {
                                 viewModel.onDraftChange("")
                                 pickerAsked = true
-                                if (picker == null) viewModel.loadModels()
+                                if (picker == null && !modelOff) viewModel.loadModels()
                             } else {
                                 viewModel.submit()
                             }
