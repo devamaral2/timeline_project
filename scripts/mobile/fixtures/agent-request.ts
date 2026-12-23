@@ -111,11 +111,12 @@ const conversationRunning = request({ ...conversation, status: "running", progre
 
 /** Um turno fechado de uma conversa aberta no chat: [index] dá o id e a hora, [route] a rota em que ele rodou. */
 function openTurn(index: number, text: string, message: string, route = "steps") {
-  const minute = String(48 + index * 5).padStart(2, "0");
+  // Pelo Date: do terceiro turno em diante os minutos passam da hora.
+  const at = (second: number) => new Date(Date.UTC(2026, 8, 14, 14, 48 + index * 5, second)).toISOString();
   return {
-    id: `t${index}`, runId: `run-${index}`, route, status: "completed", text, createdAt: `2026-09-14T14:${minute}:00.000Z`, finishedAt: `2026-09-14T14:${minute}:40.000Z`,
+    id: `t${index}`, runId: `run-${index}`, route, status: "completed", text, createdAt: at(0), finishedAt: at(40),
     steps: [], entities: [], message,
-    trace: { route, status: "done", fields: [], entries: [{ id: `e${index}`, kind: "request", label: "Pedido", summary: text, status: "done", startedAt: `2026-09-14T14:${minute}:05.000Z` }] },
+    trace: { route, status: "done", fields: [], entries: [{ id: `e${index}`, kind: "request", label: "Pedido", summary: text, status: "done", startedAt: at(5) }] },
   };
 }
 
