@@ -28,6 +28,7 @@
 #include "filementions.h"
 #include "folderlinks.h"
 #include "inspector.h"
+#include "links.h"
 #include "localchatreporter.h"
 #include "markcatalog.h"
 #include "newchat.h"
@@ -94,6 +95,7 @@ public:
     Preview preview;
     QList<QUrl> openedUrls;
     QStringList copiedTexts;
+    Links links; // the links of the texts, as `links`; what it lets through goes to openedUrls
     Agenda agenda; // ticket 262, as `agenda`
     ArtifactList artifacts; // ticket 262, as `artifacts`
     Inspector inspector; // ticket 264, as `inspector`

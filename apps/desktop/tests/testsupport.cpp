@@ -124,6 +124,10 @@ Harness::Harness()
         openedUrls << url;
         return true;
     });
+    links.setOpener([this](const QUrl &url) {
+        openedUrls << url;
+        return true;
+    });
     // The style can be chosen once per process, before the first engine loads QML.
     static const bool styled = (QQuickStyle::setStyle("Material"), true);
     Q_UNUSED(styled);
@@ -137,6 +141,7 @@ Harness::Harness()
     QObject::connect(&translator, &Translator::changed, &m_engine, &QQmlEngine::retranslate);
     QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
     QObject::connect(&translator, &Translator::changed, &worktree, &Worktree::retranslate);
+    setContext("links", &links);
     setContext("translator", &translator);
     setContext("theme", &theme);
     setContext("session", &session);

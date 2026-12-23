@@ -33,6 +33,7 @@
 #include "folderlinks.h"
 #include "httpapiclient.h"
 #include "inspector.h"
+#include "links.h"
 #include "localchatreporter.h"
 #include "markcatalog.h"
 #include "preview.h"
@@ -203,7 +204,9 @@ int main(int argc, char *argv[]) {
                         QSettings::IniFormat);
     MarkCatalog markCatalog(api.get(), &session, demo ? demoLinks.get() : &markCache);
 
+    Links links; // the only way a link of a text reaches the system
     AppEngine engine;
+    engine.rootContext()->setContextProperty("links", &links);
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
