@@ -366,6 +366,10 @@ spec:
             - {name: AUTH_PASSWORD_EMAIL_LIMIT, value: "5"}
             - {name: AUTH_PASSWORD_IP_LIMIT, value: "30"}
             - {name: AUTH_PASSWORD_WINDOW_SECONDS, value: "900"}
+            # De quem o auth aceita o endereco de quem chamou (ADR 0083): a rede dos pods do k3s, de onde chegam o Traefik (que
+            # entrega o que veio pelo tunel, com o `cf-connecting-ip` da Cloudflare) e o web (que o repassa). Sem valor, os
+            # limites e a auditoria veem o endereco do proxy.
+            - {name: AUTH_TRUSTED_PROXIES, value: "10.42.0.0/16"}
             - {name: AUTH_DATABASE_PATH, value: /data/auth.sqlite}
             # O pedido do box de cada usuario novo (ADR 0057) vai ao controlador dos boxes, assinado pelo auth (ADR 0061).
             - {name: BOX_CONTROLLER_URL, value: http://box-controller.braid.svc.cluster.local:3810}

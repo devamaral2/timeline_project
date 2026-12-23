@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { proxyFlags, UDP_GUARD_FLAGS } from "../browser/guard-flags";
 import { inheritedEnv } from "../safe-env";
 import { keymapExpressions } from "./keymap";
 import { type SupervisedProcess, Supervisor, type SupervisorOptions } from "./supervisor";
@@ -31,6 +32,10 @@ export interface ComputerScreenOptions {
   /** De onde os processos da tela herdam (a lista de `safe-env.ts` vale: nunca o segredo do box). `HOME` e a pasta pessoal. */
   env: Readonly<Record<string, string | undefined>>;
   chromiumPath: string;
+  /** O proxy que filtra por onde o navegador sai (`@repo/runtime/filter-proxy`): vale para o que a pessoa e o agente abrem. */
+  proxyUrl: string;
+  /** O sandbox do proprio Chromium. Padrao: ligado; o box no conteiner o desliga (`config.ts`, `browserSandbox`). */
+  sandbox?: boolean;
   xvfbPath?: string;
   openboxPath?: string;
   x11vncPath?: string;
@@ -142,9 +147,10 @@ export class ComputerScreen implements BoxScreen {
         `--user-data-dir=${profile}`,
         "--remote-debugging-address=127.0.0.1",
         `--remote-debugging-port=${port}`,
-        // O conteiner e o isolamento do navegador (sem capabilities ele nao cria o proprio), como o navegador do coder ja roda.
-        "--no-sandbox",
-        "--test-type",
+        // No conteiner o sandbox do Chromium nao sobe (`config.ts`, `browserSandbox`); `--test-type` tira o aviso da flag na tela.
+        ...((options.sandbox ?? true) ? [] : ["--no-sandbox", "--test-type"]),
+        ...proxyFlags(options.proxyUrl),
+        ...UDP_GUARD_FLAGS,
         // As paginas entram na arvore de acessibilidade, que e o que as tools `desktop_*` leem.
         "--force-renderer-accessibility",
         "--no-first-run",

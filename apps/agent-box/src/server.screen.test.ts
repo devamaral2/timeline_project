@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { type AddressInfo, createServer as createNetServer } from "node:net";
@@ -7,7 +8,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Box } from "./box/box";
-import { findChromium } from "./browser/testing";
+import { commandLine, findChromium, processFamily, startTestGuard, type TestGuard } from "./browser/testing";
 import { ComputerScreen } from "./screen/computer";
 import { type AgentBox, createAgentBox } from "./server";
 import { testAuth } from "./testing/auth-token";
@@ -28,6 +29,8 @@ let clock: { value: number };
 const auth = testAuth({ now: () => clock.value });
 let page: Server;
 let pageUrl: string;
+/** O filtro de saida de verdade sobre a internet de mentira: a pagina do teste mora em `pagina.test`. */
+let guard: TestGuard;
 let xvfb: string;
 let openbox: string;
 let dbus: string;
@@ -51,10 +54,12 @@ async function program(name: string, script: string): Promise<string> {
   return path;
 }
 
-async function startScreen(env: Record<string, string> = {}): Promise<ComputerScreen> {
+async function startScreen(env: Record<string, string> = {}, options: { sandbox?: boolean } = {}): Promise<ComputerScreen> {
   const screen = new ComputerScreen({
     env: { PATH: process.env.PATH, HOME: home, ...env },
     chromiumPath: CHROMIUM,
+    proxyUrl: guard.url,
+    ...options,
     xvfbPath: xvfb,
     openboxPath: openbox,
     dbusPath: dbus,
@@ -98,7 +103,8 @@ beforeEach(async () => {
     response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>Pagina do teste</title><h1>Ola do computador</h1>");
   });
   await new Promise<void>((resolve) => page.listen(0, "127.0.0.1", resolve));
-  pageUrl = `http://127.0.0.1:${(page.address() as AddressInfo).port}/`;
+  pageUrl = `http://pagina.test:${(page.address() as AddressInfo).port}/`;
+  guard = await startTestGuard();
 });
 
 afterEach(async () => {
@@ -111,6 +117,7 @@ afterEach(async () => {
     page.close(() => resolve());
     page.closeAllConnections();
   });
+  await guard.close();
   await rm(base, { recursive: true, force: true });
 });
 
@@ -228,7 +235,7 @@ describe("a posse da tela", () => {
     await callTool(url, "run-1", "proj-a", "browser_navigate", { url: pageUrl });
 
     clock.value += 61_000;
-    await box.sweepBrowsers();
+    await box.sweepRuns();
 
     expect(box.browserPid("run-1")).toBeUndefined();
     expect((await callTool(url, "run-2", "proj-b", "browser_snapshot")).isError).toBe(false);
@@ -273,5 +280,98 @@ describe("a sessao grafica", () => {
 
     expect(box.instructions).toMatch(/person's computer/);
     expect(box.instructions).not.toMatch(/headless/);
+  });
+});
+
+describe("o navegador da tela nao abre o que e interno", () => {
+  /** Um servico que so o computador alcanca (no loopback): o que chega a ele, o navegador deixou passar. */
+  let secret: Server;
+  let secretPort: number;
+  const hits: string[] = [];
+
+  beforeEach(async () => {
+    hits.length = 0;
+    secret = createServer((request, response) => {
+      hits.push(request.url ?? "");
+      response.writeHead(200, { "content-type": "text/html", "access-control-allow-origin": "*" }).end("segredo interno");
+    });
+    await new Promise<void>((resolve) => secret.listen(0, "127.0.0.1", resolve));
+    secretPort = (secret.address() as AddressInfo).port;
+  });
+
+  afterEach(async () => {
+    secret.closeAllConnections();
+    await new Promise<void>((resolve) => secret.close(() => resolve()));
+  });
+
+  it("navegar, redirecionar ou carregar do loopback e do metadata e recusado", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const { url } = await startBox(await startScreen());
+    for (const target of [`http://127.0.0.1:${secretPort}/literal`, `http://localhost:${secretPort}/nome`, "http://169.254.169.254/latest/meta-data/", "http://interno.test/"]) {
+      await callTool(url, "run-1", "proj-a", "browser_navigate", { url: target });
+    }
+    page.removeAllListeners("request");
+    page.on("request", (request, response) => {
+      if (request.url === "/desvio") return response.writeHead(302, { location: `http://127.0.0.1:${secretPort}/redirecionado` }).end();
+      response.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><img src="http://127.0.0.1:${secretPort}/imagem">`);
+    });
+    await callTool(url, "run-1", "proj-a", "browser_navigate", { url: `${pageUrl}desvio` });
+    await callTool(url, "run-1", "proj-a", "browser_navigate", { url: pageUrl });
+    await callTool(url, "run-1", "proj-a", "browser_evaluate", { function: `async () => { await fetch("http://127.0.0.1:${secretPort}/fetch", { mode: "no-cors" }).catch(() => undefined); return "feito"; }` });
+
+    expect(hits).toEqual([]);
+    expect(guard.refused).toEqual(expect.arrayContaining(["127.0.0.1", "localhost", "169.254.169.254", "interno.test"]));
+  });
+
+  it("a porta de depuracao do proprio navegador, no loopback, nao e alcancada por uma pagina", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const screen = await startScreen();
+    const { url } = await startBox(screen);
+    const cdpPort = new URL(screen.cdpEndpoint).port;
+
+    const navigated = await callTool(url, "run-1", "proj-a", "browser_navigate", { url: `${screen.cdpEndpoint}/json/version` });
+    await callTool(url, "run-1", "proj-a", "browser_navigate", { url: pageUrl });
+    const fetched = await callTool(url, "run-1", "proj-a", "browser_evaluate", {
+      function: `() => fetch("http://127.0.0.1:${cdpPort}/json/version").then((r) => r.text(), (error) => "falhou: " + error.message)`,
+    });
+
+    expect(navigated.text).not.toContain("webSocketDebuggerUrl");
+    expect(fetched.text).not.toContain("webSocketDebuggerUrl");
+    expect(guard.refused).toContain("127.0.0.1");
+  });
+});
+
+describe("a protecao do proprio Chromium na tela", () => {
+  /** O Chromium da tela: o processo principal (o do perfil) e o que desce dele. */
+  async function screenChromium(sandbox: boolean | undefined) {
+    const screen = await startScreen({}, sandbox === undefined ? {} : { sandbox });
+    const { url } = await startBox(screen);
+    const opened = await callTool(url, "run-1", "proj-a", "browser_navigate", { url: pageUrl });
+    expect(opened.isError, opened.text).toBe(false);
+    const profile = join(home, ".config", "chromium-computador");
+    const main = readdirSync("/proc")
+      .filter((name) => /^\d+$/.test(name))
+      .map(Number)
+      .find((pid) => {
+        const cmdline = commandLine(pid);
+        return cmdline.includes(`--user-data-dir=${profile}`) && !cmdline.includes("--type=");
+      });
+    expect(main, "o processo do Chromium da tela").toBeDefined();
+    const family = processFamily(main as number);
+    const renderers = family.filter((entry) => entry.cmdline.includes("--type=renderer"));
+    expect(renderers.length).toBeGreaterThan(0);
+    return { family, renderers };
+  }
+
+  it("ligada por padrao: sem --no-sandbox, e o renderer fica preso", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const { family, renderers } = await screenChromium(undefined);
+
+    expect(family.filter((entry) => entry.cmdline.includes("--no-sandbox"))).toEqual([]);
+    expect(renderers.every((entry) => entry.sandboxed)).toBe(true);
+  });
+
+  it("no box do conteiner, onde ela nao sobe, o Chromium da tela leva --no-sandbox", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const { family, renderers } = await screenChromium(false);
+
+    expect(family[0]?.cmdline).toContain("--no-sandbox");
+    expect(renderers.some((entry) => entry.sandboxed)).toBe(false);
   });
 });

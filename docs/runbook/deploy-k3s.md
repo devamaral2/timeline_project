@@ -602,9 +602,8 @@ docker build -f apps/web/Dockerfile -t "braid-web:$SHA" .
 
 Cada comando precisa terminar com código de sucesso. O ponto final indica
 que o contexto é a raiz do monorepo. Não execute de dentro de `apps/*`.
-O web não precisa de segredo nem de 1Password em build time: os destinos dos
-rewrites (`BACKEND_URL`, `AUTH_SERVICE_URL`) são os `ARG` versionados do
-`apps/web/Dockerfile`.
+O web não precisa de segredo nem de 1Password em build time: o destino do
+rewrite (`BACKEND_URL`) é o `ARG` versionado do `apps/web/Dockerfile`.
 
 Não há passo de migração aqui: a API e o auth guardam tudo em arquivos SQLite
 nos volumes dos próprios pods e aplicam as migrations pendentes ao subir, depois
@@ -1057,10 +1056,10 @@ próprio build; a geração/instalação nativa não faz parte de subir servidor
 VPS.
 
 Se deixou OpenRouter pendente, os recursos de IA continuam pendentes.
-O auth usa o endereço do socket como IP do cliente:
-atrás do proxy isso pode agrupar clientes nos limites por IP. Por isso permanece
-atrás do Access para uso administrativo até a integração do produto e a política
-de proxies confiáveis serem tratadas no código.
+O auth toma o endereço do cliente do
+`cf-connecting-ip` quando a conexão vem da rede dos pods (`AUTH_TRUSTED_PROXIES`,
+[ADR 0083](../adr/0083-sessao-endereco-real-e-limites.md)); confira depois de publicar
+([Endereço real de quem chama](#endereço-real-de-quem-chama-544-adr-0083)).
 
 ### Bootstrap e atualização única da senha do administrador do Auth
 
@@ -1407,7 +1406,7 @@ as imagens, normalmente usando registry.
 Troca só de credencial: atualize o Secret e execute
 `kubectl -n braid rollout restart deployment/NOME` no app afetado.
 Para os Secrets da aplicação, não edite o objeto à mão: troque o valor no 1Password e rode `pnpm secrets:push <serviço>`.
-Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
+Se alterar `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
 
 ### Primeira publicação com a identidade do worker (#469, ADR 0069)
 
@@ -1556,6 +1555,24 @@ todos terem salvo as próprias chaves): `AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`,
 `OPENAI_API_KEY`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`, `FIRECRAWL_API_URL`, `GITHUB_MCP_TOKEN` e `AI_MEMORY_URL`, de todos os
 Environments em que existirem (o de produção e os de desenvolvimento) e do item `env.local` do cofre `lifecomposure`. **Não apague**
 `FREE_MODEL_API_KEY`, `FREE_MODEL` nem `FREE_REQUEST_LIMIT` (o uso grátis, ADR 0068), (o dono da máquina vem da chave de acesso do `.env.local`, não do Environment).
+
+### Endereço real de quem chama (#544, ADR 0083)
+
+O deploy não pede valor novo: `AUTH_TRUSTED_PROXIES` vem do manifesto, e o auth migra o banco dele para o schema 17 ao subir (a 16 é desta seção; a 17, das chaves de assinatura amarradas).
+
+Depois de publicar, entre no app pela internet e confira o endereço que a auditoria gravou. Deve ser o seu endereço público,
+e não um `10.42.x.x`:
+
+```bash
+kubectl -n braid exec deployment/auth -- node -e 'const {DatabaseSync}=require("node:sqlite");
+console.log(new DatabaseSync("/data/auth.sqlite",{readOnly:true}).prepare("SELECT created_at, ip_address FROM audit_log WHERE action = ? ORDER BY created_at DESC LIMIT 3").all("login.succeeded"))'
+```
+
+Se vier o endereço de um pod, o `cf-connecting-ip` não está chegando: o login continua funcionando, mas os limites por
+endereço valem para todo mundo junto.
+
+Em cada navegador com a extensão: recompile (`pnpm --filter @repo/extension run build`), recarregue em `chrome://extensions`
+e grave de novo o endereço do app nas opções. O id dela mudou, e a versão antiga não renova mais a sessão.
 
 ### Migration que falha na subida (API ou auth reiniciando)
 

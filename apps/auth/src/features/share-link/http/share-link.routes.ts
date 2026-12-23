@@ -43,7 +43,7 @@ export function shareLinkRoutes(dependencies: ShareLinkRouteDependencies): AuthR
       path: "/auth/share-link/resolve",
       status: 200,
       handler: async (request) =>
-        dependencies.resolveShareLink.execute(parseRequest(resolveBody, request.body).token),
+        dependencies.resolveShareLink.execute(parseRequest(resolveBody, request.body).token, request.authContext),
     },
   ];
 }
