@@ -1,6 +1,6 @@
 import type {
   AgentTraceDto, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestStatus, RequestStepDto,
-  TurnCacheSummaryDto, TurnResponderDto,
+  TurnAgentDto, TurnCacheSummaryDto, TurnResponderDto,
 } from "@repo/contracts";
 import { promptInjectionRunText, ROUTER_SENSITIVE_DATA_TEXT, sensitiveDataSavedText } from "@repo/contracts";
 import { parseSensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
@@ -45,6 +45,8 @@ export interface TurnView {
   progress?: string;
   trace?: AgentTraceDto;
   answeredBy?: TurnResponderDto;
+  /** O agente da pessoa que o Roteador escolheu para o turno. */
+  agent?: TurnAgentDto;
   cache?: TurnCacheSummaryDto;
   model?: ModelSelection;
   /** O titulo que a execucao publicou (`title`), para quem nao tem conversa. */
@@ -151,6 +153,12 @@ function responderOf(run: CompatRun, folded: FoldedUpdates, status: RequestStatu
   return undefined;
 }
 
+/** O agente da pessoa pelo retrato que a decisao do Roteador guardou: o nome e o icone da epoca. */
+function agentOf(folded: FoldedUpdates): TurnAgentDto | undefined {
+  const agent = folded.routing?.data.agent;
+  return agent ? { id: agent.id, name: agent.name, icon: agent.icon } : undefined;
+}
+
 function usageOf(run: CompatRun, folded: FoldedUpdates): { inputTokens: number; outputTokens: number; costUsd: number } {
   if (run.kind !== "local-chat-turn") {
     // O resumo de uma compactacao gasta tokens e dinheiro do turno, mesmo sem ser rodada.
@@ -190,6 +198,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
   const message = reasonOf(errorCode, run.error) ?? messageOf(run, folded, status, steps);
   const progress = progressOf(run, folded, status, steps);
   const answeredBy = responderOf(run, folded, status, shape.route);
+  const agent = agentOf(folded);
   const cache = run.kind === "local-chat-turn" ? undefined : cacheSummaryOf(folded.usage);
   const finished = !isOpenRequestStatus(status) && run.finishedAt ? run.finishedAt : undefined;
   const model = modelOf(run);
@@ -211,6 +220,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
     ...(progress ? { progress } : {}),
     ...(trace ? { trace } : {}),
     ...(answeredBy ? { answeredBy } : {}),
+    ...(agent ? { agent } : {}),
     ...(cache ? { cache } : {}),
     ...(model ? { model } : {}),
     ...(folded.title ? { title: folded.title } : {}),

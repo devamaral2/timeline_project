@@ -213,8 +213,8 @@ const fullLog = updatesPage([
       source: "router",
       role: "organizador",
       roleSource: "router",
-      label: "conversa",
-      tools: "nenhuma",
+      label: "agente_1",
+      agent: { id: "agente-1", name: "Revisor", icon: "glasses", role: "organizador", how: "Aponte o que mudar.", model: null },
     },
   },
   // A conferencia de conteudo (#449): o conteudo retido e o barrado entram no log e a conversa passa por eles sem mudar.

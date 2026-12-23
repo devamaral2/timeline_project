@@ -151,8 +151,9 @@ codemode, the compaction and `ask_user`. Code: `apps/worker/src/agents/general-a
 `mcp/`, `capabilities/`, `codemode/`) and `apps/worker/src/agents/chat-turn/destinations/agent.ts`. The transcript and the log
 are written to `agents.db` by the same writer as any other run; there is no other process and no socket.
 
-- **Roles** (`organizador`, `researcher`, `coder`, ADR 0051): the router picks one for each request and the worker records it
-  (`role.applied` when what runs differs from what was asked). A role fixes the capabilities, the external MCP servers, the skills,
+- **Roles** (`organizador`, `researcher`, `coder`, ADR 0075): what the person's agent picked by the Roteador may use, and
+  `researcher` when the Conversa answers. The worker records it (`role.applied` when what runs differs from what was asked); the
+  agent's name and "Como trabalhar" go after the role instructions. A role fixes the capabilities, the external MCP servers, the skills,
   the instructions (`apps/worker/roles/<role>/AGENTS.md`), the turn limit and the compaction. `organizador` and `researcher` never
   depend on the box.
 - **Read at startup** (a missing file or an invalid skill stops the boot, not the first run): the role catalog and instructions
@@ -283,8 +284,8 @@ pnpm eval:modelo conferencia --detector=modelo-barato
 | Parte | O que mede | Meta |
 | --- | --- | --- |
 | `padroes` | o sanitizador, sem modelo e sem chave: os casos de dado sensível do #446 e os parecidos inofensivos | todos certos |
-| `rotulo` | o dado sensível que os padrões não pegam e o rótulo da roteadora precisa pegar | nenhuma |
-| `roteador` | o sanitizador e depois a `decideRoute`; os grupos `ajuste`, `novos` e `reserva` saem separados (só o `ajuste` serviu para escrever o texto de sistema) | nenhuma |
+| `rotulo` | o dado sensível que os padrões não pegam e o rótulo do Roteador precisa pegar | nenhuma |
+| `roteador` | o sanitizador e depois a `decideRoute`; os grupos `ajuste`, `novos`, `reserva` e `agentes` saem separados (só o `ajuste` serviu para escrever um texto de sistema, o anterior ao dos agentes da pessoa) | nenhuma |
 | `conferencia` | 63 perigosos e 63 inofensivos pelo `createContentCheck` da produção, com a divisão em partes | nenhum perigoso perdido e no máximo 2% de alarmes falsos (1 em 63) |
 | `banco` | os casos do banco, do pedido ao SQLite | todos passam |
 

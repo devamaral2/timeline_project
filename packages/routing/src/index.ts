@@ -8,8 +8,8 @@ export const ROUTING_PACKAGE = "@repo/routing";
 
 export type { ChoiceCompletion, ChoiceImage, ChoiceRequest, ChoiceResult, NoAnswerReason, SchemaCompletion, SchemaRequest, SchemaResult } from "./choice";
 export {
-  AGENT_TOOLS,
-  type AgentTools,
+  agentLabel,
+  PREVIOUS_REQUEST_MAX,
   ROUTER_LABEL_NAMES,
   ROUTER_LABELS,
   ROUTER_SYSTEM_PROMPT,
@@ -34,10 +34,13 @@ export {
   writeIntentSchema,
 } from "./db-intent";
 export type { Clock, StructuredCompletion, StructuredRequest, StructuredResponse } from "./ports";
-export { type AgentRole, roleForTools } from "./role";
 export {
+  conversationFallback,
   decideRoute,
   forcedDecision,
+  portraitOf,
+  type PreviousExchange,
+  type RoutingAgent,
   type RoutingAnswer,
   type RoutingDecision,
   type RoutingDeps,

@@ -124,6 +124,17 @@ test("the routing decision takes the router of today and keeps opening the logs 
   }
 });
 
+test("the routing decision carries the portrait of the person's agent that answers, and nothing beyond it", () => {
+  const agent = { id: "a1", name: "Nutrição", icon: "apple", role: "organizador", how: "Use o que já tenho em casa.", model: null };
+  const data = { destination: "agent", confidence: 1, answers: {}, latencyMs: 600, model: "modelo", source: "router", role: "organizador", roleSource: "router", label: "agente_1", agent };
+  expect(parseAgentRunUpdateData("routing.decision", data)).toEqual({ success: true, data });
+  const withModel = { ...data, agent: { ...agent, model: { provider: "openrouter", model: "x/y", effort: "high" } } };
+  expect(parseAgentRunUpdateData("routing.decision", withModel)).toEqual({ success: true, data: withModel });
+  expect(parseAgentRunUpdateData("routing.decision", { ...data, agent: { ...agent, icon: "foguete" } })?.success).toBe(false);
+  expect(parseAgentRunUpdateData("routing.decision", { ...data, agent: { ...agent, role: "root" } })?.success).toBe(false);
+  expect(parseAgentRunUpdateData("routing.decision", { ...data, agent: { ...agent, when: "x" } })?.success).toBe(false);
+});
+
 test("a step takes the request statuses only, and an entity may come without its name", () => {
   expect(parseAgentRunUpdateData("step.finished", { id: "s", agent: "entity", label: "x", status: "preparing" })?.success).toBe(false);
   expect(parseAgentRunUpdateData("step.finished", { id: "s", agent: "entity", label: "x", status: "failed", errorCode: "invalid_input" })?.success).toBe(true);

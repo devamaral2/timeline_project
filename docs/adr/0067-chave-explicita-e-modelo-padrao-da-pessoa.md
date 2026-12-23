@@ -5,6 +5,9 @@ date: 2026-12-21
 
 # Chave sempre explícita, uma função que decide o modelo e o padrão da pessoa: nenhuma chave de provedor vem do ambiente
 
+> Emendada pela [ADR 0075](./0075-o-roteador-escolhe-entre-os-agentes-da-pessoa.md): o modelo do agente vem na frente da ordem do
+> item 2.
+
 Fecha a spec #434 (ticket 10/10, #487). Conclui o que o [Vault](./0066-vault-com-par-de-chaves.md) começou
 ([ADR 0055](./0055-vault-chaves-da-pessoa-cifradas-no-banco.md)) e fica ao lado do [uso grátis](./0068-uso-gratis.md). Substitui o
 que as ADRs [0019](./0019-modo-modelo-no-chat.md) e [0040](./0040-fluxos-de-ia-como-execucoes-de-agente.md) diziam sobre o

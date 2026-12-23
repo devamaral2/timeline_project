@@ -1,9 +1,11 @@
 import { z } from "zod";
 import { CONTENT_SOURCES } from "../agent/prompt-injection";
+import { PERSON_AGENT_ICONS } from "../person-agents";
 import {
   cacheTtlKindSchema,
   modelEffortSchema,
   modelProviderSchema,
+  modelSelectionSchema,
   requestEntitySchema,
   requestQueryResultSchema,
   requestStatusSchema,
@@ -33,6 +35,23 @@ export type AgentRole = z.infer<typeof agentRoleSchema>;
 
 /** O papel na duvida (ADR 0051): `researcher` contem o organizador, e errar para ele custa so tokens. */
 export const FALLBACK_ROLE: AgentRole = "researcher";
+
+/**
+ * O retrato do agente da pessoa que o Roteador escolheu (spec #509): como ele era quando foi escolhido. A nova tentativa
+ * trabalha com ele e a conversa antiga mostra o nome da epoca, ainda que o agente mude ou seja removido.
+ */
+export const routedAgentSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  icon: z.enum(PERSON_AGENT_ICONS),
+  /** O que ele pode usar. */
+  role: agentRoleSchema,
+  /** "Como trabalhar", ja sanitizado; vazio quando a pessoa nao disse. */
+  how: z.string(),
+  /** O modelo proprio dele; `null` segue a conversa. */
+  model: modelSelectionSchema.nullable(),
+}).strict();
+export type RoutedAgent = z.infer<typeof routedAgentSchema>;
 
 /** Por que o contexto foi resumido: o limite da janela, o estouro do provedor ou o pedido da pessoa (`/compact`). */
 export const COMPACTION_TRIGGERS = ["auto", "overflow", "manual"] as const;
@@ -129,14 +148,16 @@ export const agentRunUpdateDataSchemas = {
      */
     source: z.enum(["router", "bonsai", "jev", "forced", "fallback"]),
     reason: z.string().optional(),
-    /** So no destino `agent` (ADR 0051): o papel do agente geral. Ausente nos outros destinos e nos logs de antes dos papeis. */
+    /** So no destino `agent`: o nivel de acesso com que o pedido roda. Ausente nos outros destinos e nos logs de antes dos papeis. */
     role: agentRoleSchema.optional(),
-    /** Quem escolheu o papel: `router` (as ferramentas que ela escolheu), `forced` (o prefixo `fallback:`) ou `fallback` (na duvida: researcher). */
+    /** Quem escolheu o papel: `router`, `forced` (o prefixo `fallback:`) ou `fallback` (a Conversa, sem resposta do Roteador). */
     roleSource: z.enum(["router", "bonsai", "jev", "forced", "fallback"]).optional(),
-    /** O rotulo que a roteadora deu (`consulta`, `registro`, `config`, `conversa`, `internet`, `codigo`, `internet+codigo`). */
+    /** O rotulo que o Roteador deu (`consulta`, `registro`, `config`, `conversa` ou `agente_1`, `agente_2`...). */
     label: z.string().optional(),
-    /** No destino `agent`: as ferramentas que a roteadora escolheu para o proximo agente; o papel sai delas. */
+    /** So em logs de antes dos agentes da pessoa (ADR 0075): as ferramentas de que o papel saia. Ninguem as escreve mais. */
     tools: z.enum(["nenhuma", "internet", "codigo", "ambos"]).optional(),
+    /** O agente da pessoa que atende o pedido; ausente quando quem responde e a Conversa ou um destino do app. */
+    agent: routedAgentSchema.optional(),
   }).strict(),
   /** Um passo do pedido (`RequestStepDto`): o mesmo `id` abre e fecha. */
   "step.started": stepShape(),

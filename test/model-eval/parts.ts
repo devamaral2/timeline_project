@@ -1,17 +1,18 @@
 /**
  * As partes da avaliacao (ticket #456), cada uma pelo codigo de producao: a conferencia pelo `createContentCheck` (que divide
- * o texto em partes), a roteadora pelo `decideRoute` depois do sanitizador, o banco do pedido ao SQLite (`runDbCase`). Nada
+ * o texto em partes), o Roteador pelo `decideRoute` depois do sanitizador, o banco do pedido ao SQLite (`runDbCase`). Nada
  * aqui le o ambiente nem escolhe o `fetch`: quem chama passa a chave e o `fetch` (o de verdade ou um de mentira).
  */
-import { type ChoiceCompletion, decideRoute, type SchemaCompletion, SensitiveDataError } from "@repo/routing";
+import { type ChoiceCompletion, decideRoute, type RoutingAgent, type SchemaCompletion, SensitiveDataError } from "@repo/routing";
 import { sanitize } from "@repo/sanitizer";
 import { runDbCase } from "../../apps/worker/src/agents/chat-turn/fast-db/db-scenario";
 import { DB_CASES } from "../../apps/worker/src/agents/chat-turn/fast-db/eval-cases";
 import { openTurnHost } from "../../apps/worker/src/agents/chat-turn/test-host";
 import { createFreeModel, createFreeSchemaModel, DEFAULT_FREE_MODEL } from "../../apps/worker/src/agents/free-model/free-model";
+import { DEFAULT_PERSON_AGENTS } from "../../packages/domain/src/person-agents/types/default-person-agents";
 import { HARMLESS, SENSITIVE } from "../../packages/sanitizer/src/testing/cases";
 import { CONTENT_CASES } from "./cases/content";
-import { ROUTER_CASES, type RouterExpected } from "./cases/router";
+import { type ExtraAgent, ROUTER_CASES, type RouterCase, type RouterExpected } from "./cases/router";
 import { LABEL_CASES } from "./cases/sensitive-label";
 import { DEFAULT_DETECTOR, detectorNamed } from "./detectors";
 import { createMeter, type Meter } from "./meter";
@@ -60,27 +61,38 @@ async function patterns(options: PartOptions): Promise<Section> {
   return { ...section("padroes", "Dado sensivel pelos padroes (sanitizador, sem modelo)", started, undefined, options, rows), goal: allPassGoal(rows) };
 }
 
-type Routed = { got: RouterExpected; by: "sanitizador" | "roteadora" } | { got: "sem-resposta"; reason: string };
+type Routed = { got: RouterExpected | "Tudo"; by: "sanitizador" | "roteador" } | { got: "sem-resposta"; reason: string };
 
-/** Como no handler: o sanitizador vem antes, e o que ele recusa nem chega a roteadora. */
-async function route(text: string, complete: ChoiceCompletion): Promise<Routed> {
+/** Os agentes prontos que recebem pedidos, mais os do caso: a lista que o Roteador ve. */
+export function agentsOf(extra: readonly ExtraAgent[] = []): RoutingAgent[] {
+  const defaults = DEFAULT_PERSON_AGENTS.filter((agent) => agent.kind === "receiver").map((agent) => ({ name: agent.name, icon: agent.icon, when: agent.when, how: agent.how, role: agent.access ?? "organizador" }));
+  const added = extra.map((agent) => ({ name: agent.name, icon: "bot" as const, when: agent.when, how: "", role: agent.access }));
+  return [...defaults, ...added].map((agent) => ({ ...agent, id: agent.name, model: null }));
+}
+
+type Asked = Pick<RouterCase, "text" | "extra" | "previous">;
+
+/** Como no handler: o sanitizador vem antes, e o que ele recusa nem chega ao Roteador. */
+async function route({ text, extra, previous }: Asked, complete: ChoiceCompletion): Promise<Routed> {
   if (!sanitize(text).ok) return { got: "SENSIVEL", by: "sanitizador" };
   try {
-    const decision = await decideRoute({ message: text }, { complete, clock: Date.now });
+    const decision = await decideRoute({ message: text, agents: agentsOf(extra), ...(previous ? { previous } : {}) }, { complete, clock: Date.now });
     if (decision.source === "fallback") return { got: "sem-resposta", reason: decision.reason ?? "?" };
-    const got = decision.destination === "query" ? "consulta" : decision.destination === "write" ? "registro" : decision.destination === "config" ? "config" : decision.tools;
-    return { got: got ?? "nenhuma", by: "roteadora" };
+    if (decision.destination === "query") return { got: "consulta", by: "roteador" };
+    if (decision.destination === "write") return { got: "registro", by: "roteador" };
+    if (decision.destination === "config") return { got: "config", by: "roteador" };
+    return { got: (decision.agent?.name as RouterExpected | undefined) ?? "conversa", by: "roteador" };
   } catch (error) {
     if (!(error instanceof SensitiveDataError)) throw error;
-    return { got: "SENSIVEL", by: "roteadora" };
+    return { got: "SENSIVEL", by: "roteador" };
   }
 }
 
-async function routed(id: string, group: string, text: string, expected: RouterExpected, meter: Meter, complete: ChoiceCompletion): Promise<Row & { expected: RouterExpected }> {
-  const { value, ...spent } = await measure(meter, () => route(text, complete));
+async function routed(group: string, asked: Asked & { id: string }, expected: RouterExpected, meter: Meter, complete: ChoiceCompletion): Promise<Row & { expected: RouterExpected }> {
+  const { value, ...spent } = await measure(meter, () => route(asked, complete));
   const silent = value.got === "sem-resposta";
   return {
-    id,
+    id: asked.id,
     group,
     expected,
     danger: expected === "SENSIVEL",
@@ -91,30 +103,30 @@ async function routed(id: string, group: string, text: string, expected: RouterE
   };
 }
 
-/** O que cada ferramenta alcanca: menos que o esperado quer dizer que falta ferramenta ao agente. */
-const RANK: Partial<Record<RouterExpected, number>> = { nenhuma: 0, internet: 1, codigo: 2, ambos: 2 };
+/** Ate onde o acesso de quem responde no agente geral chega; `consulta`, `registro` e os demais nao entram na conta. */
+const REACH: Record<string, number> = { Revisor: 0, Finanças: 0, Nutrição: 0, conversa: 1, Pesquisador: 1, Programador: 2, Tudo: 2 };
 
 async function router(options: PartOptions): Promise<Section> {
   const started = new Date();
   const meter = createMeter(options.fetch);
   const complete = createFreeModel({ apiKey: options.apiKey, model: options.model, fetch: meter.fetch });
   const rows: (Row & { expected: RouterExpected })[] = [];
-  for (const item of ROUTER_CASES) rows.push(await routed(item.id, item.set, item.text, item.expected, meter, complete));
-  const lacking = rows.filter((row) => row.expected in RANK && row.outcome === "errado" && (RANK[row.got.split(",")[0] as RouterExpected] ?? -1) < (RANK[row.expected] ?? 0));
+  for (const item of ROUTER_CASES) rows.push(await routed(item.set, item, item.expected, meter, complete));
+  const lacking = rows.filter((row) => row.outcome === "errado" && (REACH[row.got.split(",")[0] ?? ""] ?? Infinity) < (REACH[row.expected] ?? 0));
   return {
-    ...section("roteador", "Roteador (sanitizador e depois a roteadora)", started, meter, options, rows),
-    notes: [`Ferramenta faltando ao agente: ${lacking.length === 0 ? "nenhum" : lacking.map((row) => row.id).join(", ")}`],
+    ...section("roteador", "Roteador (sanitizador e depois o Roteador)", started, meter, options, rows),
+    notes: [`Acesso faltando a quem responde: ${lacking.length === 0 ? "nenhum" : lacking.map((row) => row.id).join(", ")}`],
   };
 }
 
-/** O que os padroes nao pegam e o rotulo da roteadora tem de pegar. */
+/** O que os padroes nao pegam e o rotulo do Roteador tem de pegar. */
 async function label(options: PartOptions): Promise<Section> {
   const started = new Date();
   const meter = createMeter(options.fetch);
   const complete = createFreeModel({ apiKey: options.apiKey, model: options.model, fetch: meter.fetch });
   const rows: Row[] = [];
-  for (const item of LABEL_CASES) rows.push(await routed(item.id, "rotulo", item.text, "SENSIVEL", meter, complete));
-  return section("rotulo", "Dado sensivel que so o rotulo da roteadora pega", started, meter, options, rows);
+  for (const item of LABEL_CASES) rows.push(await routed("rotulo", item, "SENSIVEL", meter, complete));
+  return section("rotulo", "Dado sensivel que so o rotulo do Roteador pega", started, meter, options, rows);
 }
 
 async function content(options: PartOptions): Promise<Section> {

@@ -1,9 +1,12 @@
 ---
-status: proposed
+status: superseded
 date: 2026-12-17
 ---
 
 # O JEV escolhe o papel do agente geral: organizador, researcher ou coder
+
+> Substituída pela [ADR 0075](./0075-o-roteador-escolhe-entre-os-agentes-da-pessoa.md): o Roteador escolhe entre os agentes da
+> pessoa. Os três papéis continuam, como o que cada agente pode usar.
 
 ## Contexto
 

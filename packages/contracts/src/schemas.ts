@@ -903,6 +903,7 @@ const requestTurnSchema = z.object({
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
   answeredBy: z.object({ provider: modelProviderSchema, model: z.string().optional() }).strict().optional(),
+  agent: z.object({ id: z.string(), name: z.string(), icon: z.enum(PERSON_AGENT_ICONS) }).strict().optional(),
   cache: turnCacheSummarySchema.optional(),
 }).strict();
 

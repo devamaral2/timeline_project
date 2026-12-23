@@ -19,7 +19,7 @@ describe("routerArtifacts", () => {
     expect(specs.map((spec) => spec.name)).toEqual(["Roteador · Despacho"]);
     expect(specs[0]?.body).toContain("sensitive_data");
     for (const destination of ["query", "write", "config"]) expect(specs[0]?.body).toContain(`destino \`${destination}\``);
-    expect(specs[0]?.body).toContain("- **internet+codigo**:");
+    expect(specs[0]?.body).toContain("- **agente_1**");
   });
 });
 

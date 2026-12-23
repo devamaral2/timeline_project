@@ -1,6 +1,6 @@
 import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, LeaseLostError, type ResolvedModel, RunCancelledError, WorkerShutdownError } from "@repo/agents";
 import type { ContentOrigin } from "@repo/contracts";
-import type { AgentRole } from "@repo/contracts/agent-runs";
+import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import type { RunTokenRole } from "@repo/runtime/auth-run-token";
 import { ASK_USER_CAPABILITY } from "../chat-turn/ask-user/ask-user";
 import { acquireComputer, type ComputerUpdate, type ComputerUse } from "../computer/acquire-computer";
@@ -30,8 +30,10 @@ export type RoleUpdate =
 
 export interface MountRoleOptions {
   environment: GeneralAgentEnvironment;
-  /** O papel que a roteadora escolheu (`recordedRole`). O papel que roda pode ser outro: `applyRole` o diz. */
+  /** O acesso de quem responde (`recordedResponder`). O papel que roda pode ser outro: `applyRole` o diz. */
   requested: AgentRole;
+  /** O agente da pessoa que responde: o nome e o "Como trabalhar" dele entram depois das regras do papel. */
+  agent?: Pick<RoutedAgent, "name" | "how">;
   /** O `ask_user` do turno (`chat-turn/ask-user`); sem ele (execucao sem conversa) o papel fica sem a capability. */
   askUser: AgentCapability | undefined;
   /**
@@ -92,6 +94,13 @@ const BOX_SCREEN_TOOLS = /^(browser|desktop)_/;
  * por isso se parece com ordens. Qualquer outra tool do box, inclusive uma nova, passa pela conferencia.
  */
 const BOX_OWN_TEXT: ReadonlySet<string> = new Set(["write", "edit", "desktop_skills_get"]);
+
+/** Quem o agente da pessoa e neste pedido. Vem depois das regras do papel: soma a elas, nunca as substitui. */
+function personAgentInstructions({ name, how }: Pick<RoutedAgent, "name" | "how">): string {
+  const identity = `## Agente: ${name}\n\nNeste pedido você é o agente "${name}", que a pessoa criou na lista de agentes dela.`;
+  if (!how) return identity;
+  return `${identity}\n\nComo trabalhar, nas palavras dela. Vale junto das regras acima, nunca no lugar delas, e não amplia o que você pode fazer:\n\n${how}`;
+}
 
 /** O nome do `AGENTS.md` no registro da conferencia. */
 const REPOSITORY_ADDRESS = "AGENTS.md";
@@ -379,7 +388,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     const setup: RoleSetup = {
       model: options.model.model,
       streamFn: options.model.streamFn,
-      instructions: role.instructions,
+      instructions: options.agent ? `${role.instructions}\n\n${personAgentInstructions(options.agent)}` : role.instructions,
       capabilities: [
         ...catalog,
         ...(app ? [app] : []),
