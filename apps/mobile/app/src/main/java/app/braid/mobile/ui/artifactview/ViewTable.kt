@@ -41,6 +41,9 @@ private const val NONE = "—"
 private const val FADED_ALPHA = 0.45f
 private val COLUMN_GAP = 8.dp
 
+/** Nos tipos da pessoa e no chat (`roomy`): com 8 dp, dois números se leem como um. */
+private val ROOMY_GAP = 16.dp
+
 /** O mínimo da coluna que fica com o que sobra: a barra ou, sem barras, o nome. */
 private val BAR_MIN = 48.dp
 private val NAME_MIN = 96.dp
@@ -102,7 +105,8 @@ internal fun TableView(block: ViewBlock.Table) {
     }
 
     val widths = block.columns.indices.map { if (it == 0 && !bars) NAME_MIN else widthOf(it) }
-    val gaps = COLUMN_GAP * (block.columns.size - if (bars) 0 else 1)
+    val gap = if (block.roomy) ROOMY_GAP else COLUMN_GAP
+    val gaps = gap * (block.columns.size - if (bars) 0 else 1)
     val needed = widths.fold(gaps + if (bars) BAR_MIN else 0.dp) { sum, width -> sum + width }
     val headerHeight = max(22.dp, with(density) { 16.sp.toDp() })
     val rowHeight = max(36.dp, with(density) { 16.sp.toDp() })
@@ -135,7 +139,7 @@ internal fun TableView(block: ViewBlock.Table) {
         Column(Modifier.horizontalScroll(rememberScrollState()).width(tableWidth)) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = headerHeight).clearAndSetSemantics {},
-                horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
+                horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Cells(block.columns.map { it.label }, { header }, if (bars) ({ Box(Modifier.width(flexible)) }) else null)
@@ -148,7 +152,7 @@ internal fun TableView(block: ViewBlock.Table) {
                         .heightIn(min = rowHeight)
                         .padding(vertical = if (bars) 0.dp else 8.dp)
                         .clearAndSetSemantics { contentDescription = spokenRow(block.columns, row) },
-                    horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Cells(

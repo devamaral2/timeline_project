@@ -15,13 +15,16 @@ const isMoney = (field: CustomScalarField): boolean => field.type === "number" &
 const PART_COUNT = 5;
 /** O matiz da marca, que e o da cor `type` onde nao ha tipo (o chat). */
 export const BRAND_HUE = 185;
-/** As cores fixas das partes, com o matiz aproximado delas nos temas. */
-const PART_HUES: readonly [ViewColor, number][] = [["routine", 238], ["brand", BRAND_HUE], ["warning", 74], ["sleep", 288], ["macro-fat", 340]];
+/** As cores fixas das partes, com o matiz delas nos tres temas (`@repo/theme`; o das gorduras, no globals.css). */
+const PART_HUES: readonly [ViewColor, number[]][] = [["routine", [231.7, 249.09]], ["brand", [179.2, 187.82]], ["warning", [72, 77.27]], ["sleep", [287.5, 287.8]], ["macro-fat", [340]]];
 
-/** As cores das partes, em ordem fixa: a do tipo e as que nao se confundem com ela. */
+/**
+ * As cores das partes, em ordem fixa: a do tipo e as que nao se confundem com ela. A do texto, sem matiz, fica de reserva
+ * para quando duas fixas saem, e nenhuma parte repete a cor de outra.
+ */
 export function partColorsOf(hue: number): ViewColor[] {
   const apart = (other: number) => Math.abs(((hue - other + 540) % 360) - 180);
-  return ["type" as const, ...PART_HUES.filter(([, other]) => apart(other) >= 25).map(([color]) => color)].slice(0, PART_COUNT);
+  return ["type" as const, ...PART_HUES.filter(([, hues]) => hues.every((other) => apart(other) >= 25)).map(([color]) => color), "ink" as const].slice(0, PART_COUNT);
 }
 
 type Row = Record<string, CustomScalar>;
@@ -45,6 +48,11 @@ function resolvedOf(field: CustomScalarField, value: CustomScalar, label = field
   }
   const text = typeof value === "boolean" ? (value ? "Sim" : "Não") : field.type === "date" ? dateText(value) : value;
   return { label, amount: [{ value: text }], text, number: null };
+}
+
+/** Um numero sem unidade nao se explica sozinho: onde o nome do campo nao esta ao lado, ele vai junto ("Tentativas: 3"). */
+function selfText({ type, unit }: CustomScalarField, { label, text }: Resolved): string {
+  return type === "number" && !unit ? `${label}: ${text}` : text;
 }
 
 const present = (value: CustomScalar | undefined): value is CustomScalar => value !== undefined && value !== "";
@@ -108,7 +116,7 @@ function partsOf(reader: Reader, block: Extract<LayoutBlock, { type: "parts" }>,
     type: "parts",
     layout: "rows",
     bar: "thin",
-    items: shown.map(([label, value, color]) => ({ label, weight: value, color, amount: [{ value: resolvedOf(field, value).text }], share: `${Math.round((100 * value) / sum)}%` })),
+    items: shown.map(([label, value, color]) => ({ label, weight: value, color, amount: [{ value: selfText(field, resolvedOf(field, value)) }], share: `${Math.round((100 * value) / sum)}%` })),
   };
 }
 
@@ -158,12 +166,9 @@ function blockOf(reader: Reader, block: LayoutBlock, hue: number): ViewBlock | n
       const items = list.rows.flatMap((row) => {
         const title = reader.cell(list.field, row, block.name)?.text;
         if (!title) return [];
-        // Um numero sem unidade nao se explica sozinho: "Tentativas: 3".
         const note = (block.notes ?? []).flatMap((key) => {
           const cell = reader.cell(list.field, row, key);
-          if (!cell) return [];
-          const { type, unit } = fieldOf(list.field.fields, key) as CustomScalarField;
-          return type === "number" && !unit ? `${cell.label}: ${cell.text}` : cell.text;
+          return cell ? selfText(fieldOf(list.field.fields, key) as CustomScalarField, cell) : [];
         }).join(" · ");
         const value = block.value === undefined ? null : reader.cell(list.field, row, block.value);
         return [{ title, ...(note ? { note } : {}), ...(value ? { amount: value.amount, amountSay: `${value.label}: ${value.text}` } : {}) }];
@@ -177,6 +182,7 @@ function blockOf(reader: Reader, block: LayoutBlock, hue: number): ViewBlock | n
       const longest = block.bar === undefined ? 0 : Math.max(0, ...list.rows.map((row) => Number(row[block.bar as string] ?? 0)));
       return {
         type: "table",
+        roomy: true,
         // A unidade vai no cabecalho: nas celulas, so o numero.
         columns: columns.map((field, index) => ({ label: field.unit ? `${field.label} (${field.unit})` : field.label, ...(index === 1 ? { strong: true } : {}) })),
         rows: list.rows.map((row) => ({

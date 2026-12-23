@@ -210,6 +210,8 @@ sealed interface ViewBlock {
     data class Table(
         val columns: List<ViewColumn>,
         val rows: List<ViewTableRow>,
+        /** Colunas com mais espaço entre si: as tabelas dos tipos da pessoa e do chat. */
+        val roomy: Boolean = false,
     ) : ViewBlock
 
     data class Ranges(

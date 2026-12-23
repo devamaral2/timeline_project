@@ -321,11 +321,13 @@ private data class TableRowDto(
 private data class TableDto(
     val columns: List<ColumnDto>,
     val rows: List<TableRowDto>,
+    val roomy: Boolean = false,
 ) {
     fun toDomain() =
         ViewBlock.Table(
             columns.map { ViewColumn(it.label, it.hint, it.strong) },
             rows.map { ViewTableRow(it.cells, it.bar, it.faded) },
+            roomy,
         )
 }
 

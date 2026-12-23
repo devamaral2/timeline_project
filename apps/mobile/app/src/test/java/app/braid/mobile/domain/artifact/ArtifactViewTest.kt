@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -107,6 +108,7 @@ class ArtifactViewTest {
         assertTrue(walk.loose)
         assertTrue(splits.rows.all { it.bar != null })
         assertTrue(splits.columns.any { it.strong })
+        assertFalse(splits.roomy)
         assertTrue(
             walk
                 .every<ViewBlock.Ranges>()
@@ -147,6 +149,7 @@ class ArtifactViewTest {
                 .items.size,
         )
         assertEquals(5, drawing.every<ViewBlock.Scale>().single().max)
+        assertTrue(drawing.every<ViewBlock.Table>().single().roomy)
     }
 
     @Test
