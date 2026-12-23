@@ -5,8 +5,8 @@
 # (volta de uma release com migrations) e docs/runbook/deploy-k3s.md ("Voltar a release anterior").
 #
 # Uso: rollback-data.sh <pasta com api.sqlite, agents.sqlite e auth.sqlite> <commit da release de volta>
-#   - a pasta e `backups/<carimbo>` do pacote que o deploy fez antes de aplicar (aberto como em restaurar-backup.md), ou uma
-#     pasta sua com as copias `<banco>.antes-de-<migration>.sqlite` que o proprio volume guarda, com os nomes dos bancos;
+#   - a pasta e `backups/<carimbo>` do pacote que o deploy fez antes de aplicar (aberto como em restaurar-backup.md). As
+#     copias `<banco>.antes-de-<migration>.sqlite` do volume nao servem de caminho de volta: saem quando a migration da certo;
 #   - o commit e o da release que vai voltar (`/opt/braid/previous-release.env`): de la sai a lista de migrations que a imagem
 #     dele conhece, e a imagem `braid-api:<commit>` e a do pod auxiliar.
 #
@@ -18,7 +18,7 @@
 #   3. so com os tres conferidos, troca: o banco atual, o `-wal` e o `-shm` vao para `guardado-<carimbo>/` no mesmo volume
 #      (nada e apagado) e a copia ocupa o lugar. Um banco ja igual a copia fica como esta.
 # Nao mexe nos Deployments (a volta das revisoes e a subida das replicas ficam no runbook), nem na pasta das skills e dos agentes,
-# nem nas copias `antes-de-...` do volume. Pode ser repetido.
+# nem nas copias `antes-de-...` que uma migration que falhou tenha deixado no volume. Pode ser repetido.
 set -euo pipefail
 
 source /opt/braid/env.sh
@@ -127,7 +127,7 @@ inspect_database() {
 stage_database() {
   local file=$1 app=$2 directory=$3 want have
   want=$(sha256sum < "$BANKS/$file" | cut -d' ' -f1)
-  kubectl -n braid exec -i "pod/rollback-$app" -c rollback -- sh -c "cat > /data/$file.rollback" < "$BANKS/$file"
+  kubectl -n braid exec -i "pod/rollback-$app" -c rollback -- sh -c "umask 077; cat > /data/$file.rollback" < "$BANKS/$file"
   have=$(in_pod "rollback-$app" sh -c "sha256sum < /data/$file.rollback")
   [[ "${have%% *}" == "$want" ]] || fail "$file chegou diferente ao volume $app-data; nada foi trocado. Rode de novo."
   inspect_database "$file" "$app" "$directory" "/data/$file.rollback" "Use uma copia de antes da release; nada foi trocado."
@@ -141,8 +141,9 @@ swap_database() {
     if [ -e $file ] && [ ! -e $file-wal ] && [ ! -e $file-shm ] && [ \"\$(sha256sum < $file)\" = \"\$(sha256sum < $file.rollback)\" ]; then
       rm -f $file.rollback; echo igual
     else
+      umask 077
       mkdir -p guardado-$STAMP
-      for f in $file $file-wal $file-shm; do [ ! -e \$f ] || mv \$f guardado-$STAMP/; done
+      for f in $file $file-wal $file-shm; do [ ! -e \$f ] || { mv \$f guardado-$STAMP/; chmod 600 guardado-$STAMP/\$f; }; done
       mv $file.rollback $file; echo trocado
     fi")
   if [[ "$result" == igual ]]; then

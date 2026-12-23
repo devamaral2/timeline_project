@@ -64,8 +64,9 @@ status e gestos de deslizar para mudar de status, no lugar do botão de status n
   página no mesmo dia cria outra Leitura diária em vez de reabrir a reservada. Efeito aceito.
 - O contrato mudou de forma que quebra clientes antigos: um app Android sem atualização recebe `reserved` num campo que o
   `enum` dele não conhece. A paridade web e mobile (`docs/mobile-parity.md`) cobre isso no mesmo conjunto de mudanças.
-- Rollback da migration só pela cópia automática do runner (`<arquivo>.antes-de-0021...sqlite`): o que virou `reserved` não
-  tem como voltar a `doing` ou `inHold`.
+- Rollback da migration só pelo backup que o deploy faz antes de aplicar (a cópia `antes-de-0021...` do runner sai quando a
+  migration dá certo, [ADR 0025](./0025-auth-em-sqlite.md), emenda de 2026-12-23): o que virou `reserved` não tem como voltar a
+  `doing` ou `inHold`.
 
 ## Alternativas descartadas
 

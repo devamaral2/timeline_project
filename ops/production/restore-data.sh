@@ -81,7 +81,7 @@ restore_volume() {
     have=$(in_volume "if [ -e /data/$file ]; then sha256sum < /data/$file; else echo ausente; fi")
     if [[ "${have%% *}" == "$want" ]]; then echo "$file ja esta no volume $app-data."; continue; fi
     [[ "$have" == ausente ]] || fail "O volume $app-data ja tem um $file diferente: nada foi substituido."
-    kubectl -n braid exec -i "pod/$HELPER" -c restore -- sh -c "cat > /data/$file.part" < "$BANKS/$file"
+    kubectl -n braid exec -i "pod/$HELPER" -c restore -- sh -c "umask 077; cat > /data/$file.part" < "$BANKS/$file"
     have=$(in_volume "sha256sum < /data/$file.part")
     [[ "${have%% *}" == "$want" ]] || fail "$file chegou diferente ao volume; rode de novo."
     in_volume "rm -f /data/$file-wal /data/$file-shm && mv /data/$file.part /data/$file"
