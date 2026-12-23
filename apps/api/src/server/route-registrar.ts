@@ -50,6 +50,9 @@ const opensToAccessKey = (route: ApiRouteOperation): boolean => ACCESS_KEY_OPERA
 
 const BODY_TOO_LARGE = "FST_ERR_CTP_BODY_TOO_LARGE";
 
+/** O que o cliente le de um erro nao previsto: a mensagem dele pode citar SQL, caminho ou configuracao, e fica so no log. */
+const UNEXPECTED_ERROR_MESSAGE = "Algo deu errado no servidor. Tente de novo.";
+
 /**
  * O servidor Fastify da API, com as opcoes que preservam a linha de base HTTP.
  *
@@ -155,7 +158,9 @@ export function registerApiRoutes(
     } else {
       logger.warn(maskSensitiveData(`${status} — ${message}`));
     }
-    reply.code(status).send({ error: message, ...(error instanceof HttpError ? error.details : undefined) });
+    // O 500 sem `HttpError` e a reserva de `httpStatusFor`: ninguem escreveu aquela mensagem para quem pediu.
+    const answer = status === 500 && !(error instanceof HttpError) ? UNEXPECTED_ERROR_MESSAGE : message;
+    reply.code(status).send({ error: answer, ...(error instanceof HttpError ? error.details : undefined) });
   });
 
   for (const route of routes) {

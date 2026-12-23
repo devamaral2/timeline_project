@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { TaskNotFoundError, TaskValidationError } from "@repo/domain";
 import type { IdempotencyStore } from "@repo/domain";
+import { LlmUnavailableError } from "../api-core/agent/errors/agent.errors";
+import { HttpError } from "../common/http-errors";
 import type { ApiRoute } from "../http/api-route";
 import { InMemoryIdempotencyStore } from "../http/idempotency/testing/in-memory-idempotency-store";
 import { idempotencyRequestHash } from "../http/idempotency/idempotency-key";
@@ -201,7 +203,7 @@ describe("erros e compatibilidade HTTP", () => {
 
     const boom = await app.inject({ method: "GET", url: "/api/boom", headers: session });
     expect(boom.statusCode).toBe(500);
-    expect(await json(boom)).toEqual({ error: "boom" });
+    expect(await json(boom)).toEqual({ error: "Algo deu errado no servidor. Tente de novo." });
 
     await app.close();
   });
@@ -264,6 +266,32 @@ describe("erros e compatibilidade HTTP", () => {
     expect(tooLarge.statusCode).toBe(500);
     expect(await json(tooLarge)).toEqual({ error: "request entity too large" });
 
+    await app.close();
+  });
+});
+
+describe("erro nao previsto", () => {
+  test("responde um texto generico e guarda o detalhe so no log; o erro intencional mantem a mensagem", async () => {
+    const logged: string[] = [];
+    const app = createFastifyInstance();
+    const fail = (path: string, error: Error) =>
+      route({ method: "GET", path, handler: () => Promise.reject(error) });
+    registerApiRoutes(
+      app,
+      [
+        fail("/api/unexpected", new Error("SQLITE_ERROR: no such column: secret_column")),
+        fail("/api/intended", new HttpError(500, "O arquivo nao pode ser gravado")),
+        fail("/api/unavailable", new LlmUnavailableError("O modelo nao respondeu")),
+      ],
+      { idempotencyStore: new InMemoryIdempotencyStore(), logger: { warn() {}, error: (message: string) => void logged.push(message) } },
+    );
+
+    const get = async (url: string) => json(await app.inject({ method: "GET", url, headers: session }));
+
+    expect(await get("/api/unexpected")).toEqual({ error: "Algo deu errado no servidor. Tente de novo." });
+    expect(logged).toEqual(["SQLITE_ERROR: no such column: secret_column"]);
+    expect(await get("/api/intended")).toEqual({ error: "O arquivo nao pode ser gravado" });
+    expect(await get("/api/unavailable")).toEqual({ error: "O modelo nao respondeu" });
     await app.close();
   });
 });
