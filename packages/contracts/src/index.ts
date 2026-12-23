@@ -6,6 +6,7 @@
  * (`schedule`): valores sem dependencia, que todo cliente pergunta em vez de
  * repetir.
  */
+export type { DataOrigin } from "./data-origin";
 export type * from "./tasks/task-types";
 export * from "./tasks/task-status-groups";
 export * from "./agent/request-status-groups";

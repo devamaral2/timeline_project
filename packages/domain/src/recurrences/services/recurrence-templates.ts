@@ -131,6 +131,7 @@ export function buildOccurrence(
       .filter((artifactId) => !liveArtifactIds || liveArtifactIds.has(artifactId))
       .map((artifactId) => ({ artifactId, relation: "uses" as const, fromRecurrence: true })),
     occurrence: { recurrenceId: recurrence.id, occurrenceOn: dayKey, detached: false },
+    origin: recurrence.origin,
     ...(provenance ?? {}),
   });
 }

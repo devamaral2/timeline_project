@@ -1,3 +1,4 @@
+import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
 import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
 
@@ -223,6 +224,7 @@ const recurrenceRuleShape = {
 export const artifactTaskLinkSchema = z.object({
   taskId: z.string(), relation: taskArtifactRelationSchema, name: z.string(), actor: taskActorSchema, kind: taskKindSchema,
   startedAt: z.string().optional(), estimatedFinishAt: z.string().optional(),
+  origin: z.enum(DATA_ORIGINS).optional(),
 }).strict();
 
 /** O id de um provedor: os conhecidos mais os do catalogo publicado no vault (spec #434). */
@@ -240,6 +242,8 @@ const artifactBase = {
   createdByRunId: z.string().min(1).max(200).optional(),
   /** Quando a pessoa o salvou em Salvos; ausente, ele nao esta salvo. */
   bookmarkedAt: z.string().optional(),
+  /** De onde veio o conteudo (ADR 0082). */
+  origin: z.enum(DATA_ORIGINS).optional(),
 };
 
 /** `PUT /api/artifacts/:artifactId/bookmark` (`SetArtifactBookmarkInput`). */
@@ -374,6 +378,8 @@ const taskCardShape = {
   createdAt: z.string(), updatedAt: z.string(),
   /** A execucao de agente que criou a tarefa; ausente no que uma pessoa ou o servidor criou. */
   createdByRunId: z.string().min(1).max(200).optional(),
+  /** De onde veio o conteudo (ADR 0082). */
+  origin: z.enum(DATA_ORIGINS).optional(),
 };
 
 export const taskCardSchema = z.object(taskCardShape).strict();
@@ -427,6 +433,8 @@ export const scheduledTaskSchema = z.object({
   createdAt: z.string(), updatedAt: z.string(),
   schedule: scheduleSchema,
   nextRunAt: z.string().optional(),
+  /** De onde veio a instrucao (ADR 0082). */
+  origin: z.enum(DATA_ORIGINS).optional(),
   runs: z.array(z.object({
     id: z.string(), status: scheduledRunStatusSchema, attempt: z.number().int().min(1),
     startedAt: z.string().optional(), finishedAt: z.string().optional(),
@@ -743,6 +751,7 @@ export const composioToolkitDetailSchema = z.object({
 export const recurrenceSchema = z.object({
   ...recurrenceRuleShape, id: z.string(), template: z.record(z.string(), z.unknown()), revision: z.number().int(),
   createdAt: z.string(), updatedAt: z.string(),
+  origin: z.enum(DATA_ORIGINS).optional(),
 }).strict();
 
 /** O que cada ocorrencia copia: a tarefa sem a janela, que vem da regra. */

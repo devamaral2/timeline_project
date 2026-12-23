@@ -19,6 +19,7 @@ const packageAliases = {
   "@repo/contracts/vault": resolve("./packages/contracts/src/vault.ts"),
   "@repo/contracts/providers": resolve("./packages/contracts/src/providers.ts"),
   "@repo/contracts/artifact-types": resolve("./packages/contracts/src/artifact-types.ts"),
+  "@repo/contracts/data-origin": resolve("./packages/contracts/src/data-origin.ts"),
   "@repo/contracts/computer-screen": resolve("./packages/contracts/src/computer-screen.ts"),
   "@repo/contracts/computer-power": resolve("./packages/contracts/src/computer-power.ts"),
   "@repo/contracts": resolve("./packages/contracts/src/index.ts"),

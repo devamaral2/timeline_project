@@ -12,6 +12,7 @@
       "@repo/contracts": ["../../packages/contracts/src/index.ts"],
       "@repo/contracts/youtube": ["../../packages/contracts/src/youtube.ts"],
       "@repo/contracts/artifact-types": ["../../packages/contracts/src/artifact-types.ts"],
+      "@repo/contracts/data-origin": ["../../packages/contracts/src/data-origin.ts"],
       "@repo/theme": ["../../packages/theme/src/index.ts"],
       "@repo/sqlite": ["../../packages/sqlite/src/index.ts"],
       "@repo/domain": ["../../packages/domain/src/index.ts"],

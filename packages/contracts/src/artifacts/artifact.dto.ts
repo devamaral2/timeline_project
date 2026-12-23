@@ -1,4 +1,5 @@
 import type { ModelSelection } from "../agent/model.dto";
+import type { DataOrigin } from "../data-origin";
 import type { ProjectDto } from "../tasks/task.dto";
 import type { TaskActor, TaskArtifactRelation, TaskKind } from "../tasks/task-types";
 import type { AgentFileData } from "./types/agent-file-data";
@@ -38,6 +39,8 @@ export interface ArtifactTaskLinkDto {
   kind: TaskKind;
   startedAt?: string;
   estimatedFinishAt?: string;
+  /** De onde veio o conteudo da tarefa (ADR 0082). */
+  origin?: DataOrigin;
 }
 
 export interface ArtifactDtoOf<TType extends ArtifactType, TData> {
@@ -74,6 +77,8 @@ export interface ArtifactDtoOf<TType extends ArtifactType, TData> {
    * a lista Salvos, do mais recente para o mais antigo; nao e edicao (nao muda `revision` nem `updatedAt`).
    */
   bookmarkedAt?: string;
+  /** De onde veio o conteudo (ADR 0082): a pessoa, o modelo ou o modelo depois de ler algo de fora (`tool`). */
+  origin?: DataOrigin;
 }
 
 /** Um artefato: `type` + `schemaVersion` dizem que forma o `data` tem. */

@@ -42,7 +42,7 @@ describe("as mudancas do agente em app.db", () => {
     test("muda so os campos pedidos, sobe a revisao e guarda quem criou", async () => {
       const original = await tasks.save(trackedTask(USER, "Pagar a conta", { description: "luz", tags: ["casa"] }));
 
-      const { task, changed } = await workspace.updateTask({ userId: USER, id: original.id, status: "reserved", priority: "high" });
+      const { task, changed } = await workspace.updateTask({ origin: "model", userId: USER, id: original.id, status: "reserved", priority: "high" });
 
       expect(changed).toBe(true);
       expect(task.status).toBe("reserved");
@@ -56,9 +56,9 @@ describe("as mudancas do agente em app.db", () => {
 
     test("repetir a mesma edicao nao muda nada nem levanta conflito de revisao", async () => {
       const original = await tasks.save(trackedTask(USER, "Pagar a conta"));
-      const first = await workspace.updateTask({ userId: USER, id: original.id, status: "done", name: "Conta paga" });
+      const first = await workspace.updateTask({ origin: "model", userId: USER, id: original.id, status: "done", name: "Conta paga" });
 
-      const again = await workspace.updateTask({ userId: USER, id: original.id, status: "done", name: "Conta paga" });
+      const again = await workspace.updateTask({ origin: "model", userId: USER, id: original.id, status: "done", name: "Conta paga" });
 
       expect(again.changed).toBe(false);
       expect(again.task.id).toBe(first.task.id);
@@ -69,8 +69,8 @@ describe("as mudancas do agente em app.db", () => {
     test("recusa a tarefa de outro usuario e a que nao existe, sem gravar", async () => {
       const theirs = await tasks.save(trackedTask(OTHER_USER, "Alheia"));
 
-      await expect(workspace.updateTask({ userId: USER, id: theirs.id, name: "Minha" })).rejects.toThrow(/not found/i);
-      await expect(workspace.updateTask({ userId: USER, id: "nao-existe", name: "x" })).rejects.toThrow(/not found/i);
+      await expect(workspace.updateTask({ origin: "model", userId: USER, id: theirs.id, name: "Minha" })).rejects.toThrow(/not found/i);
+      await expect(workspace.updateTask({ origin: "model", userId: USER, id: "nao-existe", name: "x" })).rejects.toThrow(/not found/i);
       expect((await tasks.findById(theirs.id))?.name).toBe("Alheia");
     });
 
@@ -78,7 +78,7 @@ describe("as mudancas do agente em app.db", () => {
       await ctx.db.transaction((tx) => insertProject(tx, { id: "p9", userId: OTHER_USER, name: "Alheio", personal: false }));
       const original = await tasks.save(trackedTask(USER, "Pagar"));
 
-      await expect(workspace.updateTask({ userId: USER, id: original.id, projectId: "p9" })).rejects.toBeInstanceOf(
+      await expect(workspace.updateTask({ origin: "model", userId: USER, id: original.id, projectId: "p9" })).rejects.toBeInstanceOf(
         ProjectNotFoundError,
       );
     });
@@ -88,7 +88,7 @@ describe("as mudancas do agente em app.db", () => {
         trackedTask(USER, "Dentista", { startedAt: new Date("2026-12-20T15:00:00Z"), location: "Rua A, 10" }),
       );
 
-      const { task } = await workspace.updateTask({ userId: USER, id: original.id, startedAt: null, location: "" });
+      const { task } = await workspace.updateTask({ origin: "model", userId: USER, id: original.id, startedAt: null, location: "" });
 
       expect(task.startedAt).toBeUndefined();
       expect(task.location).toBeUndefined();
@@ -100,6 +100,7 @@ describe("as mudancas do agente em app.db", () => {
       const original = await artifacts.save(textArtifact(USER, "# Lista\n- pao"));
 
       const { artifact, changed } = await workspace.updateArtifact({
+        origin: "model",
         userId: USER,
         id: original.id,
         name: "Compras",
@@ -123,7 +124,7 @@ describe("as mudancas do agente em app.db", () => {
         }),
       );
 
-      const { artifact } = await workspace.updateArtifact({ userId: USER, id: original.id, content: "fala 1 e 2" });
+      const { artifact } = await workspace.updateArtifact({ origin: "model", userId: USER, id: original.id, content: "fala 1 e 2" });
 
       expect(artifact.type).toBe("youtube_transcript");
       expect(artifact.data).toEqual({ body: "fala 1 e 2" });
@@ -138,7 +139,7 @@ describe("as mudancas do agente em app.db", () => {
         }),
       );
 
-      await expect(workspace.updateArtifact({ userId: USER, id: sleep.id, content: "texto" })).rejects.toThrow(/free text/i);
+      await expect(workspace.updateArtifact({ origin: "model", userId: USER, id: sleep.id, content: "texto" })).rejects.toThrow(/free text/i);
     });
 
     test("o sono mescla so os campos ditos: zero vale e o resto fica", async () => {
@@ -150,7 +151,7 @@ describe("as mudancas do agente em app.db", () => {
         }),
       );
 
-      const { artifact } = await workspace.updateArtifact({ userId: USER, id: sleep.id, sleep: { score: 90, awakenings: 0 } });
+      const { artifact } = await workspace.updateArtifact({ origin: "model", userId: USER, id: sleep.id, sleep: { score: 90, awakenings: 0 } });
 
       expect(artifact.data).toEqual({ trackedSleepTime: 420, score: 90, date: "2026-12-10", awakenings: 0 });
     });
@@ -162,7 +163,7 @@ describe("as mudancas do agente em app.db", () => {
       );
 
       await expect(
-        workspace.updateArtifact({ userId: USER, id: other.id, sleep: { date: "2026-12-09" } }),
+        workspace.updateArtifact({ origin: "model", userId: USER, id: other.id, sleep: { date: "2026-12-09" } }),
       ).rejects.toBeInstanceOf(ArtifactValidationError);
     });
 
@@ -170,9 +171,9 @@ describe("as mudancas do agente em app.db", () => {
       const theirs = await artifacts.save(textArtifact(OTHER_USER, "alheio"));
       const mine = await artifacts.save(textArtifact(USER, "meu"));
 
-      await expect(workspace.updateArtifact({ userId: USER, id: theirs.id, name: "x" })).rejects.toThrow(/not found/i);
-      await workspace.updateArtifact({ userId: USER, id: mine.id, name: "Novo nome" });
-      const again = await workspace.updateArtifact({ userId: USER, id: mine.id, name: "Novo nome" });
+      await expect(workspace.updateArtifact({ origin: "model", userId: USER, id: theirs.id, name: "x" })).rejects.toThrow(/not found/i);
+      await workspace.updateArtifact({ origin: "model", userId: USER, id: mine.id, name: "Novo nome" });
+      const again = await workspace.updateArtifact({ origin: "model", userId: USER, id: mine.id, name: "Novo nome" });
       expect(again.changed).toBe(false);
       expect(await countRows(ctx.db, "artifacts", "id = ? AND revision = 2", [mine.id])).toBe(1);
     });
@@ -196,7 +197,7 @@ describe("as mudancas do agente em app.db", () => {
         batchWriter: new SqliteEntityBatchWriter(ctx.db),
       });
 
-      const { artifact } = await racing.updateArtifact({ userId: USER, id: mine.id, tags: ["a"] });
+      const { artifact } = await racing.updateArtifact({ origin: "model", userId: USER, id: mine.id, tags: ["a"] });
 
       expect(reads).toBe(2);
       expect(artifact.name).toBe("Outra");
@@ -207,8 +208,8 @@ describe("as mudancas do agente em app.db", () => {
   });
 
   describe("applyChanges", () => {
-    const apply = (call: string, changes: Parameters<AgentWorkspace["applyChanges"]>[0] extends infer T ? Omit<T, "userId" | "runId" | "writeKey"> : never, userId = USER) =>
-      workspace.applyChanges({ userId, runId: "run-1", writeKey: (slot) => `${call}:${slot}`, ...changes });
+    const apply = (call: string, changes: Parameters<AgentWorkspace["applyChanges"]>[0] extends infer T ? Omit<T, "userId" | "runId" | "writeKey" | "origin"> : never, userId = USER) =>
+      workspace.applyChanges({ origin: "model", userId, runId: "run-1", writeKey: (slot) => `${call}:${slot}`, ...changes });
     const humanTasks = (where = "1") => countRows(ctx.db, "tasks", where);
 
     test("a refeicao nasce com o alimento ligado, no mesmo lote, os dois com a execucao e uma chave por posicao", async () => {
@@ -227,8 +228,8 @@ describe("as mudancas do agente em app.db", () => {
         ctx.db, "SELECT task_id, artifact_id, relation FROM task_artifact_relation WHERE task_id = ?", [task?.id]);
       expect(links).toEqual([{ task_id: task?.id, artifact_id: food?.id, relation: "creates" }]);
       expect(result.touched).toEqual([
-        { kind: "task", id: task?.id, name: "Prato feito", operation: "create", linkedTo: [{ kind: "artifact", id: food?.id }] },
-        { kind: "artifact", id: food?.id, name: "Prato feito", artifactType: "food", operation: "create", linkedTo: [{ kind: "task", id: task?.id }] },
+        { kind: "task", id: task?.id, name: "Prato feito", operation: "create", origin: "model", linkedTo: [{ kind: "artifact", id: food?.id }] },
+        { kind: "artifact", id: food?.id, name: "Prato feito", artifactType: "food", operation: "create", origin: "model", linkedTo: [{ kind: "task", id: task?.id }] },
       ]);
       expect(result.replayed).toBe(false);
     });
@@ -332,6 +333,7 @@ describe("as mudancas do agente em app.db", () => {
 
       await expect(
         failing.applyChanges({
+          origin: "model",
           userId: USER,
           runId: "run-1",
           writeKey: (slot) => `call-1:${slot}`,
@@ -348,6 +350,7 @@ describe("as mudancas do agente em app.db", () => {
 
       // Sem a falha, a mesma chamada grava tudo: as chaves nao ficaram presas a uma gravacao que nao houve.
       await workspace.applyChanges({
+        origin: "model",
         userId: USER,
         runId: "run-1",
         writeKey: (slot) => `call-1:${slot}`,

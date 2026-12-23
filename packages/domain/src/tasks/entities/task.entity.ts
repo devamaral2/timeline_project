@@ -16,7 +16,8 @@ import { normalizeArtifactLinks, type ArtifactLink } from "../types/artifact-lin
 import { TagList } from "../value-objects/tag-list";
 import { TaskId } from "../value-objects/task-id";
 import { TaskValidationError } from "../errors/task.errors";
-import { assertProvenanceText } from "../../provenance";
+import type { DataOrigin } from "@repo/contracts/data-origin";
+import { assertProvenanceText, originAfter, rewroteText } from "../../provenance";
 import { detachOccurrence, type OccurrenceLink } from "../../recurrences/types/occurrence-link";
 
 export const MAX_TASK_LOCATION_LENGTH = 300;
@@ -72,6 +73,11 @@ export interface TaskCreateProps {
    * em vez de duplicar.
    */
   idempotencyKey?: string;
+  /**
+   * De onde veio o conteudo (ADR 0082). Ausente, `person`: quem grava declara a classe dele, e a gravacao fica com a menos
+   * confiavel das duas.
+   */
+  origin?: DataOrigin;
 }
 
 export interface TaskRehydrateProps extends Omit<TaskCreateProps, "now"> {
@@ -128,6 +134,8 @@ interface TaskBuildProps {
   projectId: string | null | undefined;
   createdByRunId: string | undefined;
   idempotencyKey: string | undefined;
+  origin: DataOrigin;
+  contentRewritten: boolean;
   revision: number;
   createdAt: Date;
   updatedAt: Date;
@@ -188,6 +196,10 @@ export class Task {
   readonly createdByRunId: string | undefined;
   /** A chave de idempotencia da criacao; ausente nas demais. */
   readonly idempotencyKey: string | undefined;
+  /** De onde veio o conteudo (ADR 0082). */
+  readonly origin: DataOrigin;
+  /** Uma revisao ainda nao gravada escreveu o conteudo de novo: so assim a escrita da pessoa devolve a classe a `person`. */
+  readonly contentRewritten: boolean;
   readonly revision: number;
   readonly createdAt: Date;
   /** A ultima gravacao: cada revisao a avanca. */
@@ -216,6 +228,8 @@ export class Task {
     this.projectId = props.projectId;
     this.createdByRunId = props.createdByRunId;
     this.idempotencyKey = props.idempotencyKey;
+    this.origin = props.origin;
+    this.contentRewritten = props.contentRewritten;
     this.revision = props.revision;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
@@ -335,6 +349,8 @@ export class Task {
       projectId: props.projectId,
       createdByRunId: props.createdByRunId,
       idempotencyKey: props.idempotencyKey,
+      origin: props.origin ?? "person",
+      contentRewritten: false,
       revision: 1,
       createdAt: now,
       updatedAt: now,
@@ -366,10 +382,21 @@ export class Task {
       projectId: props.projectId,
       createdByRunId: props.createdByRunId,
       idempotencyKey: props.idempotencyKey,
+      origin: props.origin ?? "person",
+      contentRewritten: false,
       revision: props.revision,
       createdAt: props.createdAt,
       updatedAt: props.updatedAt,
     });
+  }
+
+  /**
+   * O mesmo registro, na mesma revisao, com a classe que ele passa a ter quando `author` o grava (ADR 0082). O escritor faz a
+   * mesma conta sobre o que esta gravado; isto e para quem devolve o registro na resposta.
+   */
+  signedBy(author: DataOrigin): Task {
+    const origin = originAfter(author, this);
+    return origin === this.origin ? this : new Task({ ...this, origin, notifyOffsetsMinutes: [...this.notifyOffsetsMinutes], artifactLinks: [...this.artifactLinks], subtaskIds: [...this.subtaskIds] });
   }
 
   /**
@@ -412,6 +439,10 @@ export class Task {
       projectId: changes.projectId === undefined ? this.projectId : changes.projectId,
       createdByRunId: this.createdByRunId,
       idempotencyKey: this.idempotencyKey,
+      origin: this.origin,
+      contentRewritten:
+        this.contentRewritten ||
+        rewroteText(this, { name: changes.name ?? this.name, description: changes.description ?? this.description }),
       revision: this.revision + 1,
       createdAt: this.createdAt,
       // Um relogio que volta nao faz a edicao parecer anterior a criacao.

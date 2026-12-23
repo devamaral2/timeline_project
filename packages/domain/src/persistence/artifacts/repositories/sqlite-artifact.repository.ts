@@ -14,15 +14,18 @@ import type {
   PendingFoodQuery,
 } from "../../../ports";
 import { artifactArtifactRelation, artifacts, artifactTags } from "../../database/tables";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import { NOW, sql, type SqlFragment } from "@repo/sqlite";
 import { resolveProjectId } from "../../projects/resolve-project";
 import { classifyUpdateFailure } from "../../shared/classify-update-failure";
 import type { Db, Tx } from "../../shared/tx";
 import { upsertTagIds } from "../../shared/upsert-tag-ids";
+import { insertedOrigin, updatedOrigin } from "../../shared/origin";
 import { mapArtifactRow, type ArtifactRow } from "../mappers/artifact-row.mapper";
 import { scheduleFoodGeneration, selectPendingFoods } from "./food-generation";
 
-export async function insertArtifact(tx: Tx, artifact: Artifact): Promise<void> {
+/** `author`: a classe de quem grava (ADR 0082); a linha fica com a menos confiavel entre ela e a do artefato. */
+export async function insertArtifact(tx: Tx, artifact: Artifact, author: DataOrigin = artifact.origin): Promise<void> {
   // O artefato global nao e de ninguem e nao tem projeto.
   const projectId = artifact.userId
     ? await resolveProjectId(tx, { userId: artifact.userId, projectId: artifact.projectId })
@@ -43,6 +46,7 @@ export async function insertArtifact(tx: Tx, artifact: Artifact): Promise<void> 
       updatedAt: artifact.updatedAt,
       createdByRunId: artifact.createdByRunId ?? null,
       idempotencyKey: artifact.idempotencyKey ?? null,
+      origin: insertedOrigin(artifact.origin, author),
     }),
   );
   await insertArtifactTags(tx, artifact);
@@ -93,6 +97,7 @@ export async function updateArtifactAggregate(
   artifact: Artifact,
   actorUserId: string,
   expectedRevision: number,
+  author: DataOrigin = artifact.origin,
 ): Promise<void> {
   // O artefato lido sempre traz o projeto; `null` e a edicao que o devolve a `diario`. Quem nao tem projeto no
   // agregado deixa a coluna como esta.
@@ -109,6 +114,7 @@ export async function updateArtifactAggregate(
         data = ${sql.json(artifact.data)},
         model = ${artifact.model ? sql.json(artifact.model) : null},
         revision = ${artifact.revision},
+        origin = ${updatedOrigin(author, artifact)},
         updated_at = ${NOW}
     WHERE id = ${artifact.id}
       AND user_id = ${actorUserId}
@@ -140,12 +146,13 @@ export async function updateArtifactAggregate(
 export async function writeArtifacts(
   tx: Tx,
   writes: ArtifactWrites | undefined,
+  author: DataOrigin,
 ): Promise<void> {
   for (const artifact of writes?.created ?? []) {
-    await insertArtifact(tx, artifact);
+    await insertArtifact(tx, artifact, author);
   }
   for (const { artifact, expectedRevision } of writes?.updated ?? []) {
-    await updateArtifactAggregate(tx, artifact, artifact.userId ?? "", expectedRevision);
+    await updateArtifactAggregate(tx, artifact, artifact.userId ?? "", expectedRevision, author);
   }
   await insertDerivations(tx, writes?.derivations ?? []);
 }
@@ -229,6 +236,7 @@ export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerat
     payload: FoodGenerationPayload,
     data: FoodData | null,
     model?: ArtifactModel,
+    origin: DataOrigin = "model",
   ): Promise<boolean> {
     return this.db.transaction(async (tx) => {
       let applied = false;
@@ -238,6 +246,8 @@ export class SqliteArtifactRepository implements ArtifactRepository, FoodGenerat
           SET data = ${sql.json(data)},
               model = COALESCE(${model ? sql.json(model) : null}, model),
               revision = revision + 1,
+              -- Os nutrientes sao escritos pela IA: o registro deixa de ser so da pessoa.
+              origin = ${updatedOrigin(origin === "person" ? "model" : origin, { origin: "person", contentRewritten: false })},
               updated_at = ${NOW}
           WHERE id = ${payload.artifactId}
             AND user_id = ${payload.userId}
