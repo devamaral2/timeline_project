@@ -127,8 +127,8 @@ source /opt/braid/env.sh
 **Servidor.** Faça o [passo 7](./deploy-k3s.md#7-baixar-o-código-privado-da-aplicação): deploy key nova (apague a antiga no
 GitHub), clone, scripts instalados e o usuário `gha-deploy` com a mesma chave **pública** de antes.
 
-Com o clone ainda na `main`, guarde os dois scripts da restauração e só então volte o código ao commit do pacote, que é o
-que os bancos conhecem:
+Com o clone ainda na `main`, guarde os scripts da restauração (e a `backup-lib.sh`, que o `restore-data.sh` lê **da pasta onde ele
+está**, `/opt/braid/bin`, não do clone) e só então volte o código ao commit do pacote, que é o que os bancos conhecem:
 
 ```bash
 cp /opt/braid/src/ops/production/restore-check.sh /opt/braid/src/ops/production/restore-data.sh /opt/braid/src/ops/production/backup-lib.sh /opt/braid/bin/

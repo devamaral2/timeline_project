@@ -123,7 +123,7 @@ describe("restore-data.sh com kubectl de mentira", () => {
     box = join(root, "opt/braid");
     write(join(box, "env.sh"), "export DOMAIN=x.test\n");
     write(join(box, "release.env"), `export SHA=${SHA}\n`);
-    write(join(root, "restore-data.sh"), readFileSync(join(HERE, "restore-data.sh"), "utf8").replaceAll("/opt/braid", box));
+    for (const script of ["restore-data.sh", "backup-lib.sh"]) write(join(root, script), readFileSync(join(HERE, script), "utf8").replaceAll("/opt/braid", box));
     for (const stub of ["kubectl", "ai-memory"]) {
       mkdirSync(join(root, "bin"), { recursive: true });
       copyFileSync(join(HERE, "testing", stub), join(root, "bin", stub));

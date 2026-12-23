@@ -26,9 +26,10 @@ EXISTING=$(kubectl -n braid get deployment api worker auth --ignore-not-found -o
 [[ -z "$EXISTING" ]] || fail "O app ja existe neste cluster ($EXISTING): este script e so para um cluster novo."
 
 # A rede do app (ADR 0086) antes de qualquer pod: o auxiliar nasce sem rede, e o app ja sobe restrito.
-# Do clone, como o manifesto: este roteiro costuma rodar de uma copia em /opt/braid/bin.
+# Do clone, como o manifesto: este roteiro costuma rodar de uma copia em /opt/braid/bin. A biblioteca do backup e o que este
+# roteiro usa para conferir e gravar, e fica ao lado dele: o clone ja esta no commit do pacote, de antes dela.
 source "$(dirname "$TEMPLATE")/network-policies.sh"
-source "$(dirname "$TEMPLATE")/backup-lib.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/backup-lib.sh"
 NETWORK=$(render_network_policies)
 kubectl apply -f - <<<"$NETWORK"
 
