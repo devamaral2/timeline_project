@@ -114,7 +114,15 @@ fun AiEditBar(
                 lineHeight = 22.sp,
             )
         }
-        model.reason?.let { Text(it, color = scheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp) }
+        model.reason?.let {
+            Text(
+                it,
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = scheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
+            )
+        }
         HermesStatusLine(botState(model), model.statusText, plain = true) {
             if (model.canDismiss) DismissButton(actions.onDismiss)
         }

@@ -23,18 +23,16 @@ import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
 import app.braid.mobile.support.serveArtifactChoices
 import app.braid.mobile.support.serveArtifactTasks
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
 import app.braid.mobile.ui.picker.PickerSearchStatus
 import app.braid.mobile.ui.taskartifacts.ArtifactPicker
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -62,7 +60,7 @@ class TaskEditArtifactsViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
         graph.storage.session = StoredSession("access", "refresh", userId = "user-7", email = "a@b.c", name = "Ana")
@@ -76,7 +74,7 @@ class TaskEditArtifactsViewModelTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private suspend fun newViewModel(taskId: String): TaskEditViewModel {

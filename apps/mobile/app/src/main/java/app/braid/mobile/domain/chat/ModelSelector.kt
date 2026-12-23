@@ -1,12 +1,10 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.request.FreeUsage
-import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
-import app.braid.mobile.domain.request.effectiveSelection
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,10 +21,13 @@ import javax.inject.Singleton
 data class ModelPicker(
     val options: ModelOptions,
     val selection: ModelSelection,
-    val favorites: List<ModelFavorite> = emptyList(),
+    /** Os ids dos modelos favoritos, na ordem em que foram guardados. */
+    val favorites: List<String> = emptyList(),
+    /** O que a pessoa pediu na conversa além do que vai no pedido. */
+    val memory: PickerMemory = PickerMemory(),
 ) {
-    /** A escolha que um pedido leva: o nível e as chaves que o modelo aceita; o que a pessoa pediu segue em [selection]. */
-    val effective: ModelSelection get() = effectiveSelection(selection, options.companies)
+    /** A escolha que um pedido leva: o nível e as chaves que o modelo aceita; o que a pessoa pediu segue guardado. */
+    val effective: ModelSelection get() = sentSelection(selection, options.companies, memory)
 }
 
 /**
@@ -39,14 +40,34 @@ enum class SelectionOrigin { Default, Pick, Conversation }
 /** Em que pé está a leitura das opções: `Off` é o 404 de quem ainda não ligou nenhum provedor; `Error`, uma falha de rede. */
 enum class ModelSelectorStatus { Idle, Loading, Ready, Off, Error }
 
+/** O que o campo diz quando o `/model` chegou antes da lista (`MODEL_WAITING_TEXTS` do web). */
+object ModelWaitingTexts {
+    const val LOADING = "Carregando os modelos..."
+    const val FAILED = "Não foi possível carregar os modelos. Envie /model de novo."
+}
+
+/** O aviso de um seletor pedido que ainda não tem a lista; `null` sem pedido, com a lista ou sem nenhum provedor. */
+fun modelWaiting(
+    asked: Boolean,
+    hasPicker: Boolean,
+    status: ModelSelectorStatus,
+): String? =
+    when {
+        !asked || hasPicker || status == ModelSelectorStatus.Off -> null
+        status == ModelSelectorStatus.Error -> ModelWaitingTexts.FAILED
+        else -> ModelWaitingTexts.LOADING
+    }
+
 /** O que o app sabe da escolha de modelo agora. */
 data class ModelSelectorState(
     /** O que o servidor oferece; `null` antes da leitura, sem nenhum provedor ligado ou sem rede. */
     val options: ModelOptions? = null,
     /** A escolha conferida contra as opções e o último modelo de cada provedor; existe depois da primeira leitura. */
     val stored: StoredModelSelection? = null,
-    /** Os modelos favoritos da folha, lidos do aparelho junto com as opções. */
-    val favorites: List<ModelFavorite> = emptyList(),
+    /** Os ids dos modelos favoritos do seletor, lidos do aparelho junto com as opções. */
+    val favorites: List<String> = emptyList(),
+    /** O que a pessoa pediu além do que vai no pedido (conexão, "Pensar", chaves). Vale só nesta escolha. */
+    val memory: PickerMemory = PickerMemory(),
     val status: ModelSelectorStatus = ModelSelectorStatus.Idle,
     val origin: SelectionOrigin = SelectionOrigin.Default,
     /**
@@ -61,7 +82,7 @@ data class ModelSelectorState(
     val picker: ModelPicker?
         get() {
             val current = selection
-            return if (options != null && current != null) ModelPicker(options, current, favorites) else null
+            return if (options != null && current != null) ModelPicker(options, current, favorites, memory) else null
         }
 }
 
@@ -69,7 +90,7 @@ data class ModelSelectorState(
  * A escolha de provedor, modelo e esforço (ADR 0019), uma só para o app inteiro: o chat e a barra de edição dos detalhes
  * mostram a mesma, e a troca feita num vale no outro (o `model-selection-store` do web). Lê o que o servidor oferece, que é
  * por pessoa: a escolha inicial é o padrão dela (`options.default`) e trocar numa conversa não o muda. Nada da escolha fica
- * no aparelho, só os favoritos da folha.
+ * no aparelho, só os favoritos do seletor.
  */
 @Singleton
 class ModelSelector
@@ -187,10 +208,10 @@ class ModelSelector
                             held != null && it.origin == SelectionOrigin.Pick -> resolveSelection(options, held)
                             else -> resolveSelection(options, null)
                         }
-                    ModelSelectorState(options, chosen, kept, ModelSelectorStatus.Ready, it.origin, options.free)
+                    ModelSelectorState(options, chosen, kept, it.memory, ModelSelectorStatus.Ready, it.origin, options.free)
                 }
             finish(null)
-            return ModelPicker(options, checkNotNull(next.stored).current, next.favorites)
+            return checkNotNull(next.picker)
         }
 
         private fun finish(result: Exception?) {
@@ -201,35 +222,27 @@ class ModelSelector
         /** Troca o provedor: o modelo é o que ele tinha na última vez, ou o padrão dele. */
         fun chooseProvider(provider: ModelProvider) = change { options, stored -> stored.withProvider(options, provider) }
 
-        /**
-         * Troca o modelo. Com [provider], troca os dois de uma vez (a escolha feita na aba dos favoritos ou de outro
-         * provedor): o provedor novo retoma o modelo que tinha e logo o escolhido o substitui. Um modelo que o provedor não
-         * oferece não muda nada.
-         */
-        fun chooseModel(
-            model: String,
-            provider: ModelProvider? = null,
-        ) = change { options, stored ->
-            val target = provider ?: stored.current.provider
-            val offered = options.providerOf(target)?.models?.any { it.id == model } == true
-            when {
-                !offered -> stored
-                target == stored.current.provider -> stored.withModel(model)
-                else -> stored.withProvider(options, target).withModel(model)
+        /** O que o seletor escolheu para a conversa: a escolha pedida e o que mais a pessoa pediu. */
+        fun choose(picked: Picked) {
+            mutableState.update { current ->
+                val stored = current.stored
+                if (current.options == null || stored == null) return
+                val asked = picked.asked
+                current.copy(
+                    stored = StoredModelSelection(asked, stored.models + (asked.provider to asked.model)),
+                    memory = picked.memory,
+                    // Uma escolha feita agora manda sobre a leitura em curso de uma conversa nova.
+                    origin = SelectionOrigin.Pick,
+                )
             }
         }
 
-        /** Guarda ou tira um modelo dos favoritos da folha; a lista fica no aparelho, na ordem em que foi guardada. */
-        suspend fun toggleFavorite(
-            provider: ModelProvider,
-            model: String,
-        ) {
-            mutableState.update { it.copy(favorites = toggleFavorite(it.favorites, provider, model)) }
+        /** Guarda ou tira um modelo dos favoritos do seletor; a lista fica no aparelho, na ordem em que foi guardada. */
+        suspend fun toggleFavorite(modelId: String) {
+            mutableState.update { it.copy(favorites = toggleFavoriteId(it.favorites, modelId)) }
             // Sair da tela no meio da gravação não a interrompe; grava a lista de agora, não a desta chamada.
             withContext(NonCancellable) { store.writeFavorites(mutableState.value.favorites) }
         }
-
-        fun chooseEffort(effort: ModelEffort) = change { _, stored -> stored.withEffort(effort) }
 
         /**
          * Volta ao padrão da pessoa (conversa nova), sem tocar no padrão gravado no servidor. Sem as opções lidas, a escolha
@@ -237,7 +250,7 @@ class ModelSelector
          */
         fun reset() {
             mutableState.update {
-                it.copy(stored = it.options?.let(::defaultSelectionState), origin = SelectionOrigin.Default)
+                it.copy(stored = it.options?.let(::defaultSelectionState), origin = SelectionOrigin.Default, memory = PickerMemory())
             }
         }
 
@@ -249,11 +262,11 @@ class ModelSelector
             if (selection == null) return reset()
             mutableState.update {
                 // A conversa guarda o que valeu no pedido. Se é o que o seletor já leva, o nível e as chaves pedidos ficam.
-                val held = it.stored
-                val kept = held?.takeIf { stored -> effectiveSelection(stored.current, it.options?.companies.orEmpty()) == selection }
+                if (it.picker?.effective == selection) return@update it.copy(origin = SelectionOrigin.Conversation)
                 it.copy(
-                    stored = kept ?: StoredModelSelection(selection, mapOf(selection.provider to selection.model)),
+                    stored = StoredModelSelection(selection, mapOf(selection.provider to selection.model)),
                     origin = SelectionOrigin.Conversation,
+                    memory = PickerMemory(),
                 )
             }
         }

@@ -85,6 +85,8 @@ data class ModelConnection(
     val efforts: List<ModelEffort>,
     val fast: Boolean,
     val ultracode: Boolean,
+    /** Este é o modelo padrão do provedor, o que um comando de provedor (`/claude`, `/openai`, `/openrouter`) escolhe. */
+    val providerDefault: Boolean = false,
 )
 
 /** Um modelo, uma vez só, com as conexões que a pessoa tem para ele. */
@@ -124,33 +126,16 @@ fun effectiveSelection(
     )
 }
 
-data class ModelOption(
-    val id: String,
-    /** O nome curto que o seletor mostra ("Sonnet 5.5"). */
-    val name: String,
-)
-
-data class ModelProviderOption(
-    val id: ModelProvider,
-    /** "Anthropic", "OpenAI", "OpenRouter". */
-    val name: String,
-    val models: List<ModelOption>,
-    /** O modelo que o seletor marca ao trocar para este provedor. */
-    val defaultModel: String,
-)
-
 /**
- * `GET /api/requests/model/options`: os provedores que a pessoa pode usar agora, os modelos de cada um e a escolha padrão.
+ * `GET /api/requests/model/options`: os modelos que os provedores da pessoa oferecem, por empresa, e a escolha padrão.
  * O [default] pode ser de um provedor que já não está na lista (a chave do padrão foi apagada ou recusada, ou o modelo saiu):
  * o servidor o manda em `unavailableDefault` e o app o trata como o padrão, para o pedido sair com ele e o servidor responder
  * o erro próprio, em vez de trocar de provedor em silêncio.
  */
 data class ModelOptions(
-    val providers: List<ModelProviderOption>,
-    val efforts: List<ModelEffort>,
+    /** Cada modelo uma vez, com as conexões da pessoa e o que se pode escolher em cada. */
+    val companies: List<ModelCompany>,
     val default: ModelSelection,
-    /** O uso grátis da pessoa (spec #436), quando o ambiente o tem: o provedor `free` está em [providers] enquanto há saldo. */
+    /** O uso grátis da pessoa (spec #436), quando o ambiente o tem: há conexão `free` em [companies] enquanto há saldo. */
     val free: FreeUsage? = null,
-    /** Os mesmos modelos agrupados por empresa, cada um com as conexões da pessoa e o que se pode escolher em cada. */
-    val companies: List<ModelCompany> = emptyList(),
 )

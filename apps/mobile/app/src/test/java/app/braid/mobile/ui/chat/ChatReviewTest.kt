@@ -14,16 +14,12 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -55,7 +51,7 @@ class ChatReviewTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
         graph.storage.session = StoredSession("access", "refresh", "user-1", "ana@example.com", "Ana")
@@ -67,7 +63,7 @@ class ChatReviewTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private suspend fun newViewModel(polling: ChatPolling = ChatPolling(intervalMs = 20)): ChatViewModel {
@@ -81,13 +77,13 @@ class ChatReviewTest {
                 polling,
                 ModelSelector(repository, InMemoryModelSelectionStore()),
                 DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+                personAgents = graph.personAgents(),
             ).also { created += it }
         chat.state.first { it.ready }
         return chat
     }
 
-    private suspend fun ChatViewModel.until(predicate: (ChatUiState) -> Boolean): ChatUiState =
-        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first(predicate) } }
+    private suspend fun ChatViewModel.until(predicate: (ChatUiState) -> Boolean): ChatUiState = state.first(predicate)
 
     private fun bodyOf(request: RecordedRequest): JsonObject = Json.parseToJsonElement(request.body.clone().readUtf8()).jsonObject
 

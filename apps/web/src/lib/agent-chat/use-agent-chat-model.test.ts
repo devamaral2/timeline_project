@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ModelOptionsDto, RequestDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
-import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea } from "@/test/fake-api/requests";
+import { CLAUDE_CODE_PROVIDER, advanceRequest, modelOptionsFixture, requestFixture, requestsArea, PROVIDERS_FIXTURE } from "@/test/fake-api/requests";
 import { pick } from "@/test/pick-model";
 import { nextTurnIsClaudeCode } from "./claude-commands";
 import { resetModelSelectionStore } from "./model-selection-store";
@@ -171,7 +171,7 @@ test("/modelo mantem a escolha atual; /claude troca so o provedor e retoma o mod
 });
 
 test("provedor sem chave neste ambiente: o chat avisa, nao entra no modo e nao envia", async () => {
-  serve("on", modelOptionsFixture({ providers: [modelOptionsFixture().providers[0] as never] }));
+  serve("on", modelOptionsFixture({ providers: [PROVIDERS_FIXTURE[0]!] }));
   const { result } = setup();
 
   act(() => { result.current.send("/openai oi"); });
@@ -210,7 +210,7 @@ test("as opcoes mandam na escolha: o provedor que saiu das opcoes volta ao padra
 
   // Outra visita a pagina: as opcoes sao lidas de novo, agora so com a Anthropic.
   resetModelSelectionStore();
-  serve("on", modelOptionsFixture({ providers: [modelOptionsFixture().providers[0] as never] }));
+  serve("on", modelOptionsFixture({ providers: [PROVIDERS_FIXTURE[0]!] }));
   const second = setup();
   await enter(second.result, "/modelo");
   expect(second.result.current.model.selection).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" });
@@ -431,7 +431,7 @@ test("a conversa nova volta a usar o seletor, e a que trocou de rota abre com o 
 });
 
 test("com a assinatura do Claude escolhida, a mensagem fora de modo vai ao Claude Code pela rota do modelo, com o comando /", async () => {
-  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
+  serve("on", modelOptionsFixture({ providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER] }));
   const { result } = setup();
   await act(() => result.current.model.load());
   act(() => { result.current.model.chooseProvider("claude_code"); });
@@ -455,7 +455,7 @@ test("com a assinatura do Claude escolhida, a mensagem fora de modo vai ao Claud
 });
 
 test("a conversa do assistente da agenda segue nele mesmo depois de trocar para a assinatura do Claude", async () => {
-  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
+  serve("on", modelOptionsFixture({ providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER] }));
   const { result } = setup();
   await act(() => result.current.model.load());
 
@@ -470,7 +470,7 @@ test("a conversa do assistente da agenda segue nele mesmo depois de trocar para 
 });
 
 test("deixado o modo com /app, com a assinatura do Claude no seletor, a mensagem seguinte vai pelo Claude Code", async () => {
-  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
+  serve("on", modelOptionsFixture({ providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER] }));
   const { result } = setup();
   await act(() => result.current.model.load());
   act(() => { result.current.model.chooseProvider("claude_code"); });
@@ -488,7 +488,7 @@ test("deixado o modo com /app, com a assinatura do Claude no seletor, a mensagem
 
 test("a primeira mensagem vai ao Claude Code mesmo antes de o campo ter lido as opcoes", async () => {
   serve("on", modelOptionsFixture({
-    providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER],
+    providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER],
     default: { provider: "claude_code", model: "haiku", effort: "low" },
   }));
   const { result } = setup();
@@ -500,7 +500,7 @@ test("a primeira mensagem vai ao Claude Code mesmo antes de o campo ter lido as 
 });
 
 test("a conversa guarda a rota do primeiro turno, e o modo modelo com a assinatura do Claude oferece os comandos do seletor", async () => {
-  serve("on", modelOptionsFixture({ providers: [...modelOptionsFixture().providers, CLAUDE_CODE_PROVIDER] }));
+  serve("on", modelOptionsFixture({ providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER] }));
   const { result } = setup();
   await act(() => result.current.model.load());
   act(() => { result.current.model.chooseProvider("claude_code"); });

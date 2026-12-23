@@ -1,4 +1,4 @@
-import type { ModelSelection } from "@repo/contracts";
+import type { ModelOptionsDto, ModelSelection } from "@repo/contracts";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { stubMachineOwner } from "../../testing/machine-owner";
 import { getServerEnv } from "../../config/env";
@@ -38,12 +38,22 @@ const connected = (...ids: string[]): PersonProviders["providers"] =>
   });
 const NOBODY: PersonProviders = { providers: [] };
 
+const connectionsIn = (options: ModelOptionsDto | undefined) =>
+  options?.companies.flatMap((company) => company.models.flatMap((model) => model.connections.map((connection) => ({ ...connection, label: model.name })))) ?? [];
+/** Os provedores que as opcoes oferecem, em ordem de id: a ordem da tela e a das empresas. */
+const providersIn = (options: ModelOptionsDto | undefined) => [...new Set(connectionsIn(options).map((connection) => connection.provider))].sort();
+/** O que um provedor oferece: o id de cada modelo nele, o nome na tela e o nome da conexao; o marcado e o padrao dele. */
+const offeredBy = (options: ModelOptionsDto | undefined, provider: string) =>
+  connectionsIn(options)
+    .filter((connection) => connection.provider === provider)
+    .map(({ model, label, name, providerDefault }) => ({ model, label, name, ...(providerDefault ? { providerDefault } : {}) }))
+    .sort((left, right) => left.model.localeCompare(right.model));
+
 describe("as opcoes do modo modelo", () => {
   test("sao os provedores que a pessoa ligou; o padrao e o dela, e nenhuma chave do ambiente conta", async () => {
     const person: PersonProviders = { providers: connected("groq", "openai"), default: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } };
     const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists);
-    expect(options?.providers.map((provider) => provider.id)).toEqual(["groq", "openai"]);
-    expect(options?.efforts).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
+    expect(providersIn(options)).toEqual(["groq", "openai"]);
     expect(options?.default).toEqual(person.default);
   });
 
@@ -137,17 +147,15 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
 
   const WITH_GROQ: PersonProviders = { providers: connected("groq") };
   const idsFor = async (environment: ReturnType<typeof env>) =>
-    (await modelOptions(NOBODY, "dono", environment, claudeLists(SUBSCRIBED)))?.providers.map((provider) => provider.id) ?? [];
+    providersIn(await modelOptions(NOBODY, "dono", environment, claudeLists(SUBSCRIBED)));
 
-  test("em desenvolvimento entra por ultimo no seletor, com os modelos que o claude anuncia; sem outro provedor, e o padrao", async () => {
+  test("em desenvolvimento entra no seletor, com os modelos que o claude anuncia; sem outro provedor, e o padrao", async () => {
     const options = await modelOptions(WITH_GROQ, "dono", dev(), claudeLists(SUBSCRIBED));
-    expect(options?.providers.map((provider) => provider.id)).toEqual(["groq", "claude_code"]);
-    expect(options?.providers[1]).toEqual({
-      id: "claude_code",
-      name: "Claude (assinatura)",
-      defaultModel: "default",
-      models: [{ id: "default", name: "Padrão do Claude Code" }, { id: "opus", name: "Opus" }],
-    });
+    expect(providersIn(options)).toEqual(["claude_code", "groq"]);
+    expect(offeredBy(options, "claude_code")).toEqual([
+      { model: "default", label: "Padrão do Claude (local)", name: "Claude (local)", providerDefault: true },
+      { model: "opus", label: "Opus", name: "Claude (local)" },
+    ]);
     expect(options?.default.provider).toBe("groq");
 
     const alone = await modelOptions(NOBODY, "dono", dev(), claudeLists(SUBSCRIBED));
@@ -171,7 +179,7 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
           name: "Claude Opus 5.5",
           connections: [
             { provider: "claude_code", name: "Claude (local)", model: "opus", efforts: ["low", "medium", "high", "xhigh", "max"], fast: true, ultracode: true },
-            { provider: "anthropic", name: "Anthropic", model: "claude-opus-5-5", efforts: ["low", "max"], fast: false, ultracode: false },
+            { provider: "anthropic", name: "Anthropic", model: "claude-opus-5-5", efforts: ["low", "max"], fast: false, ultracode: false, providerDefault: true },
           ],
         },
         expect.objectContaining({ name: "Padrão do Claude (local)" }),
@@ -194,7 +202,7 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
   test("sem login na assinatura ele sai do seletor e a escolha dele nao vale", async () => {
     const off = claudeLists({ available: false, reason: "sem login" });
     const options = await modelOptions(WITH_GROQ, "dono", dev(), off);
-    expect(options?.providers.map((provider) => provider.id)).toEqual(["groq"]);
+    expect(providersIn(options)).toEqual(["groq"]);
     expect(await modelOptions(NOBODY, "dono", dev(), off)).toBeUndefined();
     expect(await claudeCodeSelectionProblem({ provider: "claude_code", model: "default", effort: "high" }, dev(), off)).toContain("não está ligado");
   });
@@ -280,38 +288,41 @@ describe("o modelo gratis no seletor (#493)", () => {
 
   test("quem nao tem chave nenhuma recebe o modelo gratis, que e o padrao dela, com o que resta", async () => {
     const options = await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { usage: limited(3) });
-    expect(options?.providers).toEqual([
-      { id: "free", name: "Grátis", defaultModel: FREE_MODEL, models: [{ id: FREE_MODEL, name: "Modelo grátis" }] },
-    ]);
+    expect(providersIn(options)).toEqual(["free"]);
+    expect(offeredBy(options, "free")).toEqual([{ model: FREE_MODEL, label: "Modelo grátis", name: "Grátis", providerDefault: true }]);
     expect(options?.default).toEqual({ provider: "free", model: FREE_MODEL, effort: "medium" });
     expect(options?.free).toEqual(limited(3));
   });
 
   test("com a chave salva, o padrao dela vale e o gratis segue no seletor enquanto sobrar saldo", async () => {
     const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, { usage: limited(9) });
-    expect(options?.providers.map((provider) => provider.id)).toEqual(["groq", "free"]);
+    expect(providersIn(options)).toEqual(["free", "groq"]);
     expect(options?.default).toEqual(person.default);
     expect(options?.free).toMatchObject({ remaining: 1 });
   });
 
   test("sem saldo o gratis sai do seletor mas o saldo zero continua dito; sem chave o modo nao existe", async () => {
     const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, { usage: limited(10) });
-    expect(options?.providers.map((provider) => provider.id)).toEqual(["groq"]);
+    expect(providersIn(options)).toEqual(["groq"]);
     expect(options?.free).toEqual(limited(10));
     expect(await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { usage: limited(10) })).toBeUndefined();
   });
 
   test("sem o uso gratis neste ambiente nada muda", async () => {
     const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, { usage: { status: "off" } });
-    expect(options?.providers.map((provider) => provider.id)).toEqual(["groq"]);
+    expect(providersIn(options)).toEqual(["groq"]);
     expect(options).not.toHaveProperty("free");
     expect(await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { usage: { status: "off" } })).toBeUndefined();
   });
 
-  test("o administrador nao tem limite e ve tambem os outros modelos do OpenRouter; o gratis vem primeiro", async () => {
+  test("o administrador nao tem limite e ve tambem os outros modelos do OpenRouter; o gratis segue o padrao", async () => {
     const adminModels = [{ id: "x-ai/grok-4.7", name: "Grok 4.7" }, { id: FREE_MODEL, name: "duplicado" }];
     const options = await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { usage: { status: "unlimited", model: FREE_MODEL }, adminModels });
-    expect(options?.providers[0]?.models).toEqual([{ id: FREE_MODEL, name: "Modelo grátis" }, { id: "x-ai/grok-4.7", name: "Grok 4.7" }]);
+    expect(offeredBy(options, "free").map(({ model, label }) => ({ model, label }))).toEqual([
+      { model: "x-ai/grok-4.7", label: "Grok 4.7" },
+      { model: FREE_MODEL, label: "Modelo grátis" },
+    ].sort((left, right) => left.model.localeCompare(right.model)));
+    expect(options?.default.model).toBe(FREE_MODEL);
     expect(options?.free).toEqual({ status: "unlimited", model: FREE_MODEL });
   });
 

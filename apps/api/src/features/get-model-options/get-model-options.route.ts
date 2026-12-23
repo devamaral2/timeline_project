@@ -11,8 +11,8 @@ export const getModelOptionsOperation = {
 } as const satisfies ApiRouteOperation;
 
 /**
- * `GET /api/requests/model/options`: os provedores que a pessoa ligou com a
- * propria chave (spec #434), os modelos de cada um e a escolha padrao dela. Sem
+ * `GET /api/requests/model/options`: os modelos dos provedores que a pessoa ligou
+ * com a propria chave (spec #434), por empresa, e a escolha padrao dela. Sem
  * nenhum, e sem o modelo gratis (spec #436, que entra enquanto ha saldo, e sempre para o administrador), 404: o modo nao
  * existe para ela.
  */

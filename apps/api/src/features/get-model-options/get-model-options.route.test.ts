@@ -15,6 +15,12 @@ vi.mock("@repo/claude-code", async (importOriginal) => ({ ...(await importOrigin
 
 const session = as("owner-1");
 
+interface Body { companies: { models: { connections: { provider: string; model: string }[] }[] }[] }
+const connectionsIn = (body: Body) => body.companies.flatMap((company) => company.models.flatMap((model) => model.connections));
+/** Os provedores que as opcoes oferecem, em ordem de id: a ordem da tela e a das empresas. */
+const providersIn = (body: Body) => [...new Set(connectionsIn(body).map((connection) => connection.provider))].sort();
+const freeModelsIn = (body: Body) => connectionsIn(body).filter((connection) => connection.provider === "free").map((connection) => connection.model).sort();
+
 const anthropic = { id: "anthropic", name: "Anthropic", defaultModel: "claude-haiku-5-5", models: [{ id: "claude-haiku-5-5", name: "Haiku" }] };
 let people: Record<string, PersonProviders>;
 beforeEach(() => {
@@ -41,9 +47,8 @@ test("GET /api/requests/model/options lista os provedores que a pessoa ligou e o
 
   expect(response.statusCode).toBe(200);
   const body = JSON.parse(response.body);
-  expect(body.providers.map((provider: { id: string }) => provider.id)).toEqual(["anthropic"]);
+  expect(providersIn(body)).toEqual(["anthropic"]);
   expect(body.default).toMatchObject({ provider: "anthropic", model: "claude-haiku-5-5", effort: "medium" });
-  expect(body.efforts).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
   await app.close();
 });
 
@@ -65,7 +70,7 @@ test("o Claude Code da assinatura so aparece para o dono desta maquina (ADR 0037
   probe.status.mockClear();
   const app = setup();
   const providersOf = async (userId: string) =>
-    JSON.parse((await app.inject({ method: "GET", url: "/api/requests/model/options", headers: as(userId) })).body).providers.map((provider: { id: string }) => provider.id);
+    providersIn(JSON.parse((await app.inject({ method: "GET", url: "/api/requests/model/options", headers: as(userId) })).body));
 
   expect(await providersOf("someone-else")).toEqual(["anthropic"]);
   expect(probe.status).not.toHaveBeenCalled();
@@ -108,7 +113,7 @@ test("quem nao tem provedor mas tem pedidos gratis recebe o modelo gratis, com o
 
   expect(response.statusCode).toBe(200);
   const body = JSON.parse(response.body);
-  expect(body.providers.map((provider: { id: string }) => provider.id)).toEqual(["free"]);
+  expect(providersIn(body)).toEqual(["free"]);
   expect(body.default).toMatchObject({ provider: "free", model: "~deepseek/deepseek-flash-latest" });
   expect(body.free).toEqual({ status: "limited", model: "~deepseek/deepseek-flash-latest", used: 1, limit: 3, remaining: 2 });
   await app.close();
@@ -123,7 +128,7 @@ test("esgotado o total e sem provedor, o modo some (404); com a chave salva, so 
   const keyed = setupWithFree({ used: async () => 3 });
   const response = await keyed.inject({ method: "GET", url: "/api/requests/model/options", headers: as("someone-else") });
   const body = JSON.parse(response.body);
-  expect(body.providers.map((provider: { id: string }) => provider.id)).toEqual(["anthropic"]);
+  expect(providersIn(body)).toEqual(["anthropic"]);
   expect(body.free).toMatchObject({ status: "limited", remaining: 0 });
 });
 
@@ -133,9 +138,9 @@ test("o administrador, que o auth diz em sessao, ve os outros modelos do OpenRou
   const admin = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: asAdmin("owner-1") });
   const body = JSON.parse(admin.body);
   expect(body.free).toEqual({ status: "unlimited", model: "~deepseek/deepseek-flash-latest" });
-  expect(body.providers[0].models.map((model: { id: string }) => model.id)).toEqual(["~deepseek/deepseek-flash-latest", "x-ai/grok-4.7"]);
+  expect(freeModelsIn(body)).toEqual(["x-ai/grok-4.7", "~deepseek/deepseek-flash-latest"].sort());
 
   const common = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: session });
-  expect(JSON.parse(common.body).providers[0].models).toHaveLength(1);
+  expect(freeModelsIn(JSON.parse(common.body))).toHaveLength(1);
   await app.close();
 });

@@ -9,6 +9,7 @@ import { BackLink, DetailMessage, DetailNav } from "@/components/detail/detail-p
 import { AgentIcon } from "@/components/marks/agent-icon";
 import { EmbeddedModelPicker } from "@/components/model-picker/embedded-model-picker";
 import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
+import { connectionsOf } from "@/lib/agent-chat/model-selection";
 import { currentModelOptions, loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
@@ -78,7 +79,7 @@ export function ModelsScreen({ userId }: { userId: string }) {
 
   const roundRef = useRef(0);
   const previousRef = useRef<Data | null>(null);
-  const claudeLocal = options?.providers.some((provider) => provider.id === "claude_code") ?? false;
+  const claudeLocal = options !== null && connectionsOf(options, "claude_code").length > 0;
   const dockRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const agentsRef = useRef<HTMLAnchorElement>(null);

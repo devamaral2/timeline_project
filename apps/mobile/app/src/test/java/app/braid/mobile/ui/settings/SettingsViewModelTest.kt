@@ -23,10 +23,10 @@ import app.braid.mobile.support.TestGraph
 import app.braid.mobile.support.TestReminderStores
 import app.braid.mobile.support.closeAndJoin
 import app.braid.mobile.support.stopAndJoin
+import app.braid.mobile.support.viewModelStoreScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -112,7 +112,7 @@ class SettingsViewModelTest {
     /** Um DataStore por arquivo aberto: fechar o app é soltar este e abrir outro. */
     private fun themeStore(): DataStore<Preferences> =
         openStore ?: PreferenceDataStoreFactory
-            .create(scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also(scopes::add)) {
+            .create(scope = viewModelStoreScope().also(scopes::add)) {
                 folder.root.resolve("settings.preferences_pb")
             }.also { openStore = it }
 

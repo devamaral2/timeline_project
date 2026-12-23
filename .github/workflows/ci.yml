@@ -48,6 +48,7 @@ jobs:
               - 'apps/web/src/components/detail/**'
               - 'apps/web/src/components/generative-ui/**'
               - 'apps/web/src/components/hub/**'
+              - 'apps/web/src/components/marks/**'
               - 'apps/web/src/components/notes/**'
               - 'apps/web/src/components/shell/**'
               - 'apps/web/src/components/task-detail/**'

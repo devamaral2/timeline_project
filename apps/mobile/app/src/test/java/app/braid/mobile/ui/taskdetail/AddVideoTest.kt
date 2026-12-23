@@ -14,16 +14,12 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.resetTestMain
+import app.braid.mobile.support.runTest
+import app.braid.mobile.support.setTestMain
 import app.braid.mobile.support.stopAndJoin
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -49,7 +45,7 @@ class AddVideoTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        setTestMain()
         backend = TestBackend()
         graph = TestGraph(backend)
         backend.route("GET", taskPath, fixture("task-detail-daily-reading"), fixture("task-detail-daily-reading-reloaded"))
@@ -59,7 +55,7 @@ class AddVideoTest {
     fun tearDown() {
         created.forEach { it.stopAndJoin() }
         backend.close()
-        Dispatchers.resetMain()
+        resetTestMain()
     }
 
     private suspend fun newViewModel(id: String = "task-leitura"): TaskDetailViewModel {
@@ -75,8 +71,7 @@ class AddVideoTest {
         return viewModel
     }
 
-    private suspend fun AddVideoForm.until(predicate: (AddVideoState) -> Boolean): AddVideoState =
-        withContext(Dispatchers.Default) { withTimeout(10_000) { state.first(predicate) } }
+    private suspend fun AddVideoForm.until(predicate: (AddVideoState) -> Boolean): AddVideoState = state.first(predicate)
 
     @Test
     fun `the daily reading offers to add a video and any other task does not`() =

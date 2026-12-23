@@ -1,5 +1,5 @@
 /**
- * Fixtures do uso grátis (spec #436, ticket #494): as respostas de `GET /api/ai/free-usage` e do seletor com o provedor `free`
+ * Fixtures do uso grátis (spec #436, ticket #494): as respostas de `GET /api/ai/free-usage` e do seletor com a conexão `free`
  * (validadas pelos schemas do contrato) e os textos e as funções do web (`lib/providers/free-usage.ts`), para o Android dizer o
  * mesmo. O modelo é o apelido que o servidor oferece por padrão; nenhuma chave aparece aqui.
  */

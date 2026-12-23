@@ -37,14 +37,6 @@ export interface ProviderOption {
   id: CatalogProvider;
   name: string;
   models: ModelOption[];
-  /** O modelo que o seletor marca ao trocar para este provedor. */
-  defaultModel: string;
-}
-
-export interface ModelOptions {
-  providers: ProviderOption[];
-  efforts: ModelEffort[];
-  default: ModelChoice;
 }
 
 /** Uma empresa que faz modelos, para agrupar as opcoes (spec #509). */
@@ -115,7 +107,6 @@ export type ProviderKeys = Partial<Record<CatalogProvider, string>>;
 const CATALOG: Record<CatalogProvider, Omit<ProviderOption, "id">> = {
   anthropic: {
     name: "Anthropic",
-    defaultModel: "claude-haiku-5-5",
     models: [
       { id: "claude-fable-5-2", name: "Fable 5.2" },
       { id: "claude-opus-5-5", name: "Opus 5.5" },
@@ -125,7 +116,6 @@ const CATALOG: Record<CatalogProvider, Omit<ProviderOption, "id">> = {
   },
   openai: {
     name: "OpenAI",
-    defaultModel: "gpt-6.2-sol",
     models: [
       { id: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
       { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
@@ -135,7 +125,6 @@ const CATALOG: Record<CatalogProvider, Omit<ProviderOption, "id">> = {
   },
   openrouter: {
     name: "OpenRouter",
-    defaultModel: "google/gemini-4-neon",
     models: [
       { id: "google/gemini-4-neon", name: "Gemini 4 Neon" },
       { id: "x-ai/grok-4.7", name: "Grok 4.7" },
@@ -276,23 +265,6 @@ export class CatalogModelLists implements ModelLists {
       return fallback;
     }
   }
-}
-
-/** `GET /api/requests/model/options`; `undefined` sem nenhum provedor. */
-export async function modelOptions(keys: ProviderKeys, lists: ModelLists): Promise<ModelOptions | undefined> {
-  const listed = await Promise.all(
-    enabledProviders(keys).map(async (id): Promise<ProviderOption | undefined> => {
-      const models = await lists.models(id);
-      if (models.length === 0) return undefined;
-      const preferred = CATALOG[id].defaultModel;
-      const defaultModel = models.some((model) => model.id === preferred) ? preferred : (models[0]?.id ?? preferred);
-      return { id, name: CATALOG[id].name, defaultModel, models };
-    }),
-  );
-  const providers = listed.filter((provider): provider is ProviderOption => provider !== undefined);
-  const first = providers[0];
-  if (!first) return undefined;
-  return { providers, efforts: [...MODEL_EFFORTS], default: { provider: first.id, model: first.defaultModel, effort: DEFAULT_EFFORT } };
 }
 
 /** Por que uma escolha nao vale aqui; `undefined` quando vale. */
