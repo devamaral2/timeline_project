@@ -17,9 +17,7 @@ import { deleteVaultKey, saveVaultKey, VaultNotReadyError, VaultRateLimitError }
 import { loadPersonAgents, usePersonAgentsState } from "@/lib/model-picker/person-agents-store";
 import { allowedCompanies } from "@/lib/model-picker/rules";
 import { MODELS_TEXTS as TEXTS } from "@/lib/models-and-agents/texts";
-import {
-  agentsSummary, currentModel, type KeyWay, offeredServices, pendingCheck, searchServices, type Service, serviceList, serviceNews,
-} from "@/lib/models-and-agents/services";
+import { agentsSummary, currentModel, type KeyWay, modelName, offeredServices, pendingCheck, searchServices, type Service, serviceList, serviceNews } from "@/lib/models-and-agents/services";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { vaultWaitLabel } from "@/lib/vault/labels";
@@ -267,9 +265,9 @@ export function ModelsScreen({ userId }: { userId: string }) {
       const chosen = await setDefaultModel(model);
       roundRef.current += 1;
       setData((current) => current && { ...current, chosen });
-      const provider = data?.catalog.providers.find((entry) => entry.id === model.provider);
-      const name = provider?.models.find((entry) => entry.id === model.model)?.name ?? model.model;
-      setAnnouncement(TEXTS.modelSaved(name, provider?.name ?? model.provider));
+      const published = data?.catalog.providers ?? [];
+      const provider = published.find((entry) => entry.id === model.provider)?.name ?? model.provider;
+      setAnnouncement(TEXTS.modelSaved(modelName(model, published, options?.companies ?? []), provider));
       void refresh();
     } catch (error) {
       if (sessionExpired(error)) setState("expired");
@@ -305,7 +303,7 @@ export function ModelsScreen({ userId }: { userId: string }) {
   const unset = !chosen?.default || chosen.status === "unset";
   const spent = unset && free?.status === "limited" && free.remaining <= 0;
   const pickable = options ? allowedCompanies(options.companies, "default").length > 0 : false;
-  const card = (data ? currentModel(data.chosen, providers, free) : null)
+  const card = (data ? currentModel(data.chosen, providers, free, options?.companies) : null)
     ?? (pickable ? { kind: "model" as const, name: TEXTS.noModel, note: TEXTS.noModelNote } : null);
   const offered = offeredServices(services.filter((service) => !sectionOf(service)), spent);
   const visible = showAll ? offered.all

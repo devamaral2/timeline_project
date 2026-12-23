@@ -1,8 +1,8 @@
-import { effectiveEffort, type FreeUsageDto, type PersonAgentDto } from "@repo/contracts";
+import { effectiveEffort, type FreeUsageDto, type ModelCompanyDto, type ModelSelection, type PersonAgentDto } from "@repo/contracts";
 import type { DefaultModelDto, ProviderDto } from "@repo/contracts/providers";
 import type { VaultKeyDto } from "@repo/contracts/vault";
 import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
-import { thinkLevel } from "@/lib/model-picker/rules";
+import { findChoice, thinkLevel } from "@/lib/model-picker/rules";
 import { PICKER_TEXTS } from "@/lib/model-picker/texts";
 import { MODELS_TEXTS as TEXTS } from "./texts";
 
@@ -190,9 +190,17 @@ export type CurrentModel =
   | { kind: "model"; name: string; note: string }
   | { kind: "warning"; title: string; text: string };
 
+/** O nome que o seletor dá ao modelo; fora dele (sem chave, aposentado), o que o provedor publica. */
+export function modelName(
+  selection: Pick<ModelSelection, "provider" | "model">, providers: readonly ProviderDto[], companies: readonly ModelCompanyDto[],
+): string {
+  const published = providers.find((entry) => entry.id === selection.provider)?.models.find((entry) => entry.id === selection.model);
+  return findChoice(companies, selection)?.model.name ?? published?.name ?? selection.model;
+}
+
 /** O cartão "Em uso agora", ou o aviso no lugar dele; `null` sem nada a dizer. A ordem é a de `decideModel`. */
 export function currentModel(
-  chosen: DefaultModelDto, providers: readonly ProviderDto[], free: FreeUsageDto | null,
+  chosen: DefaultModelDto, providers: readonly ProviderDto[], free: FreeUsageDto | null, companies: readonly ModelCompanyDto[] = [],
 ): CurrentModel | null {
   const selection = chosen.default;
   if (!selection || chosen.status === "unset") {
@@ -206,7 +214,7 @@ export function currentModel(
   const service = services.find((entry) => entry.api?.id === selection.provider || entry.plan?.id === selection.provider);
   const provider = providers.find((entry) => entry.id === selection.provider);
   const model = provider?.models.find((entry) => entry.id === selection.model);
-  const name = model?.name ?? selection.model;
+  const name = modelName(selection, providers, companies);
   if (chosen.status === "missing_key") {
     return { kind: "warning", title: TEXTS.noKeyTitle(name), text: TEXTS.noKeyText(service?.of ?? `de ${selection.provider}`) };
   }

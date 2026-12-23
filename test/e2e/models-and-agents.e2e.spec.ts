@@ -61,10 +61,13 @@ test("buscar, ligar um serviço, trocar o modelo padrão, mandar uma mensagem e 
   await expect(card).toContainText("Pelo OpenRouter", { timeout: 15_000 });
 
   // Trocar o modelo padrão no seletor.
-  const catalog = (await (await page.request.get(webUrl("/api/ai/providers"))).json()) as {
-    providers: { id: string; models: { id: string; name: string }[] }[];
+  // O seletor mostra o nome do catalogo por empresa, que nao e o do provedor.
+  const options = (await (await page.request.get(webUrl("/api/requests/model/options"))).json()) as {
+    companies: { models: { name: string; connections: { provider: string; model: string }[] }[] }[];
   };
-  const modelName = catalog.providers.find((provider) => provider.id === "openrouter")!.models.find((model) => model.id === AGENT_MODEL)!.name;
+  const modelName = options.companies
+    .flatMap((company) => company.models)
+    .find((model) => model.connections.some((connection) => connection.provider === "openrouter" && connection.model === AGENT_MODEL))!.name;
   await page.getByRole("button", { name: "Trocar o modelo em uso" }).focus();
   await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Escolha do modelo" });

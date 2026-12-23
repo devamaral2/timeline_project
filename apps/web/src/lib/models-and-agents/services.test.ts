@@ -160,6 +160,15 @@ describe("o modelo em uso", () => {
     expect(currentModel(unset, providers, null)).toBeNull();
   });
 
+  test("o nome do modelo é o do seletor, e não o que o provedor publica", () => {
+    const companies = [{
+      id: "anthropic", name: "Anthropic",
+      models: [{ id: "anthropic/m", name: "M", connections: [{ provider: "anthropic", name: "Anthropic", model: "m", efforts: [], fast: false, ultracode: false }] }],
+    }];
+    expect(currentModel(chosen("ready"), providers, null, companies)).toMatchObject({ kind: "model", name: "M" });
+    expect(currentModel(chosen("missing_key"), providers, null, companies)).toMatchObject({ title: "M está sem chave" });
+  });
+
   test("um padrão que não dá para usar avisa, mesmo com pedidos grátis", () => {
     expect(currentModel(chosen("missing_key"), providers, limited(3)))
       .toEqual({ kind: "warning", title: "Modelo M está sem chave", text: "Ligue de novo a chave da Anthropic ou troque o modelo." });
