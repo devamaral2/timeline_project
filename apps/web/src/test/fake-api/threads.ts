@@ -52,7 +52,7 @@ function allThreads(store: FakeStore): ThreadDetailDto[] {
 }
 
 /** A lista leva so o modo e o proximo disparo do agendamento; a regra, a instrucao e o agente so o detalhe. */
-const summary = ({ runs: _runs, schedule, ...thread }: ThreadDetailDto): ThreadDto => ({ ...thread, schedule: schedule && { mode: schedule.mode, nextRunAt: schedule.nextRunAt } });
+const summary = ({ runs: _runs, schedule, ...thread }: ThreadDetailDto): ThreadDto => ({ ...thread, schedule: schedule && { mode: schedule.mode, nextRunAt: schedule.nextRunAt, awaitingActivation: schedule.awaitingActivation } });
 
 function list(request: FakeRequest, store: FakeStore): FakeResult {
   const situation = request.query.get("situation");

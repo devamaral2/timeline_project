@@ -125,6 +125,39 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+describe("a tarefa agendada que o turno criou (o cartão do chat)", () => {
+  test("o turno diz qual foi e se ainda aguarda ativação, como está na hora da leitura; o turno sem tarefa não traz o campo", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Agenda", projectId: WORK.id });
+    name(conversation.id, "CONV");
+    const run = await startTurn(conversation.id, "msg-1", { text: "todo dia às 7h", route: "model" }, "RUN1");
+    const created = await store.schedules.createLimited({
+      userId: USER, author: "agent", maxActive: 20, maxPending: 20,
+      agent: { name: "Resumo dos e-mails", config: { instruction: "resuma" } }, schedule: {}, nextRunAt: null, meta: { createdByRunId: run.id },
+    });
+    if (created.outcome !== "created") throw new Error("nao criou");
+    await work(run.id, "chat-turn", [text("Criei a tarefa.")], { status: "succeeded", result: {} });
+
+    const read = async () => {
+      const lookup = await model.get(USER, conversation.id);
+      if (!lookup.found) throw new Error("pedido sumiu");
+      return contract(lookup.request);
+    };
+
+    const card = { id: created.schedule.agentId, name: "Resumo dos e-mails", awaitingActivation: true };
+    expect((await read()).scheduledTasks).toEqual([card]);
+    expect((await read()).turns?.[0]?.scheduledTasks).toEqual([card]);
+
+    await store.schedules.activate(created.schedule.agentId, USER, { maxActive: 20, nextRun: () => new Date(clock + 3_600_000) });
+    expect((await read()).turns?.[0]?.scheduledTasks).toEqual([{ ...card, awaitingActivation: false }]);
+
+    const other = await startTurn(conversation.id, "msg-2", { text: "obrigada", route: "model" }, "RUN2");
+    await work(other.id, "chat-turn", [text("De nada.")], { status: "succeeded", result: {} });
+    const after = await read();
+    expect(after.turns?.[1]?.scheduledTasks).toBeUndefined();
+    expect(after.scheduledTasks).toBeUndefined();
+  });
+});
+
 describe("execucao cujo conteudo de fora saiu pelo prazo (#540)", () => {
   test("a conversa abre como antes (rastro, resposta e gasto) e a lista de atualizacoes mostra a marca no lugar do resultado", async () => {
     const { conversation } = await store.conversations.create({ userId: USER, title: "Ler o e-mail", projectId: WORK.id });

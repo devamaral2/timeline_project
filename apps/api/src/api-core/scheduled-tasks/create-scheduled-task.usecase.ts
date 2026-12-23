@@ -1,6 +1,8 @@
 import {
-  MAX_ACTIVE_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE, type CreateScheduledTaskInput, type Schedule, type UpdateScheduledTaskInput,
+  MAX_ACTIVE_SCHEDULED_TASKS, MAX_PENDING_SCHEDULED_TASKS, SCHEDULED_LIMIT_CODE, SCHEDULED_PENDING_LIMIT_CODE,
+  type CreateScheduledTaskInput, type Schedule, type UpdateScheduledTaskInput,
 } from "@repo/contracts";
+import type { ScheduleAuthor } from "@repo/agents/store";
 import { createScheduledTaskInputSchema } from "@repo/contracts/schemas";
 import { nextRuns, scheduleProblem } from "@repo/timeline";
 import { ConflictError } from "../../common/http-errors";
@@ -46,6 +48,22 @@ export function scheduledLimitError(): ConflictError {
   );
 }
 
+/** A recusa do agente que passaria do teto de tarefas aguardando ativacao. */
+export function scheduledPendingLimitError(): ConflictError {
+  return new ConflictError(
+    `Já há ${MAX_PENDING_SCHEDULED_TASKS} tarefas agendadas aguardando a sua ativação. Ative ou exclua uma para criar outra.`,
+    { code: SCHEDULED_PENDING_LIMIT_CODE },
+  );
+}
+
+/**
+ * Quem pede, pela credencial do cracha e nunca pelo corpo (ADR 0081): so a sessao e a pessoa; a chave de acesso, o token
+ * por execucao e o pedido sem credencial sao agente.
+ */
+export function authorOf(actor: AuthenticatedUser): ScheduleAuthor {
+  return actor.credential === "session" ? "person" : "agent";
+}
+
 /** O proximo instante do agendamento depois de `now`, ou `null` quando nao ha mais vez nenhuma. */
 export function nextRunAfter(schedule: Schedule, now: Date): Date | null {
   return nextRuns(schedule, now, 1)[0] ?? null;
@@ -80,14 +98,16 @@ export class CreateScheduledTaskUseCase {
 
     const result = await this.scheduled.create({
       userId: actor.userId,
+      author: authorOf(actor),
       name,
       instruction: description,
       projectId,
       schedule,
       nextRunAt: nextRunAfter(schedule, now),
       ...(createdByRunId ? { createdByRunId } : {}),
-    }, MAX_ACTIVE_SCHEDULED_TASKS);
+    }, { maxActive: MAX_ACTIVE_SCHEDULED_TASKS, maxPending: MAX_PENDING_SCHEDULED_TASKS });
     if (result.outcome === "limit") throw scheduledLimitError();
+    if (result.outcome === "pending_limit") throw scheduledPendingLimitError();
     return { taskId: result.taskId };
   }
 }

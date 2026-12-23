@@ -176,7 +176,11 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
           // A resposta do agente entra na conversa; ele pode ter mexido em qualquer registro, então a agenda atualiza.
           commitMessages((current) => [
             ...current,
-            { id: `${id}-answer`, role: "assistant", text: view.message ?? "", entities: [], ...(view.model ? { model: view.model } : {}) },
+            {
+              id: `${id}-answer`, role: "assistant", text: view.message ?? "", entities: [],
+              ...(view.scheduledTasks ? { scheduledTasks: view.scheduledTasks } : {}),
+              ...(view.model ? { model: view.model } : {}),
+            },
           ]);
           onEntitiesChangedRef.current?.();
           return;

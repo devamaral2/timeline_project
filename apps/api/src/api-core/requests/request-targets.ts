@@ -38,4 +38,5 @@ export const NO_AGENTS_SOURCE: RequestSource = {
   listStandaloneRuns: async () => [],
   readUpdates: async () => [],
   getAgent: async () => undefined,
+  scheduledTasksCreatedBy: async () => [],
 };

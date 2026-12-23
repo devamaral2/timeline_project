@@ -141,7 +141,11 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
         opened.push({ id: turn.id, role: "user", text: turn.text, ...(failed ? { failed: true } : {}) });
         if (!agent) opened.push({ id: `${turn.id}-process`, role: "process", request: as });
         if (success && agent) {
-          opened.push({ id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [], ...(view.model ? { model: view.model } : {}) });
+          opened.push({
+            id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [],
+            ...(turn.scheduledTasks ? { scheduledTasks: turn.scheduledTasks } : {}),
+            ...(view.model ? { model: view.model } : {}),
+          });
         }
         if (code) {
           const notice = explainedByServer(code) || (agent && code === "unavailable") ? turn.message : undefined;

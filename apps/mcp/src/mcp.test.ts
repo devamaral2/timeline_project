@@ -368,8 +368,8 @@ describe("MCP over HTTP", () => {
     await client.close();
   });
 
-  test("create_scheduled_task sends the schedule in the app's time zone, says it comes from the MCP and returns the next run", async () => {
-    const scheduled = { schedule: { mode: "repeat" }, nextRunAt: "2099-03-02T10:00:00.000Z" };
+  test("create_scheduled_task sends the schedule in the app's time zone, says it comes from the MCP and that the owner must activate it", async () => {
+    const scheduled = { schedule: { mode: "repeat" }, status: "awaiting_activation" };
     fetchApi.mockResolvedValueOnce(reply({ taskId: "t1" }, 201)).mockResolvedValueOnce(reply(scheduled));
     const client = await connect();
 
@@ -394,8 +394,8 @@ describe("MCP over HTTP", () => {
     });
     const answer = JSON.parse((result.content as { text: string }[])[0]?.text ?? "");
     expect(answer).toEqual({
-      taskId: "t1", schedule: { mode: "repeat" }, nextRunAt: "2099-03-02T10:00:00.000Z",
-      nextRun: "segunda-feira, 2 de março de 2099 às 07:00",
+      taskId: "t1", schedule: { mode: "repeat" }, status: "awaiting_activation",
+      note: "Waiting for the owner to activate it (button 'Ativar'). It does not run and has no next run until then.",
     });
     await client.close();
   });

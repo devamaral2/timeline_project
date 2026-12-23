@@ -1,4 +1,4 @@
-import type { AgentTraceDto, ArtifactType, ModelSelection, RequestDto, RequestStatus, TurnCacheSummaryDto } from "@repo/contracts";
+import type { AgentTraceDto, ArtifactType, ModelSelection, RequestDto, RequestScheduledTaskDto, RequestStatus, TurnCacheSummaryDto } from "@repo/contracts";
 import type { ChatFailureCode } from "./chat-failures";
 import type { ChatAgent } from "./chat-mode-command";
 import type { AgentChatStep } from "./agent-chat-steps";
@@ -20,7 +20,7 @@ export type AgentChatMessage =
   /** `at` e a hora em que a mensagem foi enviada (ISO): a conversa a mostra na faixa da pessoa. */
   | { id: string; role: "user"; text: string; failed?: boolean }
   /** `model` e a escolha que atendeu a resposta (modo modelo): a conversa a mostra no rodape da resposta. */
-  | { id: string; role: "assistant"; text: string; entities: AgentChatEntityRef[]; model?: ModelSelection }
+  | { id: string; role: "assistant"; text: string; entities: AgentChatEntityRef[]; scheduledTasks?: RequestScheduledTaskDto[]; model?: ModelSelection }
   /**
    * `messageId` é o id da mensagem que falhou (o que a API guarda como `clientMessageId`). `reuseMessageId`
    * diz se "Tentar de novo" reenvia com o mesmo id (a API devolve o pedido que já aceitou) ou abre um novo.

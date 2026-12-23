@@ -42,7 +42,7 @@ function install(seed: Record<string, unknown[]> = {}) {
         threadFixture({ id: "loose-1", kind: "run", title: "Pesquisa solta", projectId: "p-casa" }),
         threadFixture({
           id: "once-1", kind: "routine", title: "Voos de março", projectId: "p-casa",
-          schedule: { mode: "once", nextRunAt: NEXT_RUN, rule: { ...FAKE_ROUTINE_RULE, mode: "once" }, description: "Pesquise voos", agentName: "Viagens" },
+          schedule: { mode: "once", nextRunAt: NEXT_RUN, awaitingActivation: false, rule: { ...FAKE_ROUTINE_RULE, mode: "once" }, description: "Pesquise voos", agentName: "Viagens" },
         }),
       ],
       scheduled: [scheduledFixture({ id: "routine-1", name: "Backup semanal", schedule: FAKE_ROUTINE_RULE })],
@@ -267,7 +267,7 @@ test("a rotina tem a marca fixa Rotina no lugar do seletor, a seta da conversa e
     "agent-threads": [
       threadFixture({
         id: "routine-1", kind: "routine", title: "Backup semanal", projectId: "p-casa",
-        schedule: { mode: "repeat", nextRunAt: NEXT_RUN, rule: FAKE_ROUTINE_RULE, description: "Faça o backup", agentName: "Arquivista" },
+        schedule: { mode: "repeat", nextRunAt: NEXT_RUN, awaitingActivation: false, rule: FAKE_ROUTINE_RULE, description: "Faça o backup", agentName: "Arquivista" },
       }),
     ],
   });

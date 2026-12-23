@@ -80,8 +80,8 @@ test("o gesto: direita finaliza (em Finalizadas volta a revisao), esquerda reser
 });
 
 test("a rotina e a agendada de uma vez nao deslizam, e a rotina cancelada (sem agendamento) desliza como as outras", () => {
-  const routine = { situation: "routines", schedule: { mode: "repeat", nextRunAt: null } } as const;
-  const once = { situation: "reserved", schedule: { mode: "once", nextRunAt: null } } as const;
+  const routine = { situation: "routines", schedule: { mode: "repeat", nextRunAt: null, awaitingActivation: false } } as const;
+  const once = { situation: "reserved", schedule: { mode: "once", nextRunAt: null, awaitingActivation: false } } as const;
   expect([swipeTarget(routine, "right"), swipeTarget(routine, "left"), swipeTarget(once, "right"), swipeTarget(once, "left")]).toEqual([null, null, null, null]);
   expect([isScheduledThread(routine), isScheduledThread(once), isScheduledThread({ schedule: null })]).toEqual([true, true, false]);
   expect(swipeTarget({ situation: "finished", schedule: null }, "left")?.situation).toBe("reserved");
