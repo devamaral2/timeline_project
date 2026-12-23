@@ -34,6 +34,10 @@ private slots:
         row("http://example.com", true);
         row("HTTPS://Example.com", true);
         row("mailto:ana@example.com?subject=oi", true);
+        row("mailto:ana@example.com?body=oi&cc=b@example.com&bcc=c@example.com", true);
+        row("mailto:ana@example.com?attach=/etc/passwd", false);
+        row("mailto:ana@example.com?subject=oi&attach=/etc/passwd", false);
+        row("mailto:?subject=oi", false);
         row("file:///etc/passwd", false);
         row("FILE:///etc/passwd", false);
         row("/etc/passwd", false);
