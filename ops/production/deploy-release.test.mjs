@@ -98,6 +98,7 @@ describe("deploy-release.sh com stubs", () => {
     write(join(root, "computers"), computers === "FALHA" ? "FALHA" : computers.join(" "));
     write(join(root, "controller-down"), controller.down ? "1" : "");
     write(join(root, "controller-apply-fails"), controller.applyFails ? "1" : "");
+    write(join(root, "proxy-down"), controller.proxyDown ? "1" : "");
     write(join(root, "controller-termination"), controller.termination ?? "");
     write(join(root, "extra-images"), extraImages.join("\n"));
     write(join(root, "node-ips"), nodeIps);
@@ -195,6 +196,7 @@ fi
 if [[ "$*" == *"get nodes"* ]]; then cat "$STUB_ROOT/node-ips"; fi
 if [[ "$*" == *"apply -f"*box-controller.yaml* && -s "$STUB_ROOT/controller-apply-fails" ]]; then echo "error: forbidden" >&2; exit 1; fi
 if [[ "$*" == *"rollout status deployment/box-controller"* && -s "$STUB_ROOT/controller-down" ]]; then exit 1; fi
+if [[ "$*" == *"rollout status deployment/egress-proxy"* && -s "$STUB_ROOT/proxy-down" ]]; then exit 1; fi
 if [[ "$*" == *"get pods -l app=box-controller"*terminated.message* ]]; then cat "$STUB_ROOT/controller-termination"; fi
 if [[ "$*" == *"rollout status deployment/"* && "$*" == *"deployment/$(cat "$STUB_ROOT/stuck") "* ]]; then exit 1; fi
 if [[ "$*" == *"exec deploy/auth"* && "$*" == *"ORDER BY created_at"* ]]; then cat "$STUB_ROOT/auth-user"; fi
@@ -255,6 +257,7 @@ exit 0
       "web/web": [],
       "auth/auth": [own("secretRef", "auth-secrets")],
       "mcp/mcp": [],
+      "egress-proxy/egress-proxy": [],
       "box-controller/box-controller": [],
     });
     assert.doesNotMatch(result.manifest + result.boxes, /secretKeyRef|configMapKeyRef/);
@@ -621,6 +624,29 @@ exit 0
 
     assert.match(result.all, /::warning title=Controlador dos computadores fora do ar::/);
     assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${docsChange}\n`);
+  });
+
+  test("o proxy de saida sobe com a imagem do controlador, e a politica que abria a internet sai depois da nova (ADR 0084)", () => {
+    const result = deploy({ target: docsChange, running: boxChange });
+    const rendered = containersOfText(result.boxes);
+
+    assert.equal(rendered["egress-proxy/egress-proxy"].image, rendered["box-controller/box-controller"].image);
+    assert.match(result.boxes, /value: "registry\.npmjs\.org [^"]* auth\.x\.test"/, "o dominio entra na lista");
+    const at = (part) => result.calls.findIndex((c) => c.includes(part));
+    const applied = at("apply -f " + join(box, "k8s/box-controller.yaml"));
+    const removed = at("-n braid-boxes delete networkpolicy boxes-egress-internet-only --ignore-not-found");
+    assert.ok(applied >= 0 && removed > applied, "apaga a antiga depois de a nova existir: as politicas somam");
+    assert.ok(at("-n braid-boxes rollout status deployment/egress-proxy") > applied, "espera o proxy");
+  });
+
+  test("o proxy que nao sobe nao trava a release: avisa, mostra o diagnostico e nao limpa o k3s", () => {
+    const result = deploy({ target: docsChange, running: webChange, controller: { proxyDown: true } });
+
+    assert.equal(readFileSync(join(box, "release.env"), "utf8"), `export SHA=${docsChange}\n`);
+    assert.match(result.all, /::warning title=Proxy de saida dos computadores fora do ar::/);
+    assert.match(result.all, /Diagnostico do rollout de egress-proxy/);
+    assert.ok(result.calls.some((c) => c.includes("-n braid-boxes get pods -l app=egress-proxy")), "o diagnostico olha o namespace dos boxes");
+    assert.ok(!result.calls.some((c) => c.includes("images rm")));
   });
 
   test("os enderecos do proprio no saem da internet que o computador alcanca (a API do Kubernetes nao e publica para ele)", () => {

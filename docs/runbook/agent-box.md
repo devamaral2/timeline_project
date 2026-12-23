@@ -149,7 +149,51 @@ the proxy), WebRTC without UDP outside the proxy and QUIC off. A refusal is a `4
 browser error for `https`, with `[agent-box] navegador: recusado <host>:<port>` in the log.
 
 So the browser does not open a development server of the box or of the owner's computer (`localhost` included). `bash` is not behind
-the proxy (ADR 0057): a `curl` reaches what the machine reaches.
+this filter (ADR 0057): in local mode and in the compose box a `curl` reaches what the machine reaches. In the cloud the filter is
+chained into the egress proxy (next section), and `bash` goes out through that proxy too.
+
+### The way out of a cloud box
+
+In the cluster a box reaches **one thing only**: the egress proxy (`egress-proxy`, its own Deployment in `braid-boxes`, ADR 0084).
+No internet, no DNS. The proxy accepts `CONNECT` on port 443, for the names of a list; it resolves the name once, refuses a private,
+loopback, link-local or metadata address and connects to the address it checked. Plain `http`, `ssh` (`git@github.com:` included;
+use the `https` URL) and other ports do not work.
+
+Nothing to configure inside the box. The controller puts `AGENT_BOX_EGRESS_PROXY=http://10.43.0.200:3128` (the fixed `ClusterIP` of
+the proxy Service) in the pod; the box hands it to the terminal as `HTTP_PROXY`, `HTTPS_PROXY` (both cases), the npm and pnpm
+variables and `NODE_USE_ENV_PROXY`, uses it itself to read the JWKS of the auth, and chains the browser filter into it. A tool that
+ignores the proxy variables does not get out. Local mode and `compose.yaml` have no proxy.
+
+**The list** is `EGRESS_ALLOWED_HOSTS` of the `egress-proxy` container in `ops/production/box-controller.yaml`: names separated by
+spaces or commas, either exact (`github.com`) or a suffix starting with a dot (`.githubusercontent.com`: the subdomains, not the name
+itself). No `*`, no IP address, no port; an invalid entry keeps the proxy from starting and the release warns. The default has the
+npm registry, PyPI, GitHub with its download, raw and page-asset (`github.githubassets.com`) domains, and `auth.<domain>`. **To change it**: edit that line, commit and
+publish as always; the proxy restarts with the new list (the computers are not touched). The screen browser of the person follows
+the same list, and searching from the address bar does not work (the search engine is not on it).
+
+A refusal is a `403` whose status line and body name the destination and this setting. What each program shows: `curl` and `git` show
+only `CONNECT tunnel failed, response 403` (`curl -v` shows the status line with the name), npm shows `E403`, Chromium shows
+`ERR_TUNNEL_CONNECTION_FAILED`. Every refusal is in the log of the proxy, with the name:
+
+```bash
+kubectl -n braid-boxes logs deploy/egress-proxy | grep recusado
+```
+
+The list does not stop data from going to the destinations on it (a push to someone else's repository, for one): see the
+consequences of ADR 0084.
+
+**Rehearsing a change** of these manifests, on any machine with Docker, without touching a real cluster:
+
+```bash
+pnpm turbo run build --filter=@repo/runtime
+node ops/rehearsal/box-egress.mjs                                   # or: --antes <box-controller.yaml that is running>
+```
+
+It starts a throwaway k3s (a privileged container, fixed version in `ops/rehearsal/k3s.mjs`), proves first that its NetworkPolicy
+controller blocks, builds and imports the box images, applies `box-controller.yaml`, runs `check-computers.sh` and uses a computer
+through its tools: npm, pnpm, git, PyPI and the browser through the proxy, everything else refused. It needs the internet for the
+real registries, takes several minutes and removes the containers, network and images it created. The auth and the other services
+are stand-ins, and the image of the box trusts a test CA for the stand-in public auth.
 
 ### The sandbox of Chromium
 
@@ -329,7 +373,8 @@ In container mode the tools exist only inside a container (`/.dockerenv`, `/run/
 
 Variables: `AGENT_BOX_OWNER_USER_ID`, `AGENT_BOX_AUTH_JWKS_URL`, `AGENT_BOX_MODE`, `AGENT_BOX_LOCAL_ROOT`, `AGENT_BOX_STATE_DIR`,
 `AGENT_BOX_PORT`, `AGENT_BOX_HOST`, `WORKSPACE_ROOT`, `AGENT_BOX_ALLOW_HOST`, `AGENT_BOX_IDLE_MS`, `AGENT_BOX_MAX_RUNS`,
-`AGENT_BOX_JOURNAL_TTL_MS`, `AGENT_BOX_CHROMIUM_PATH`, `AGENT_BOX_CONTROL_GRACE_MS` (see `.env.example`).
+`AGENT_BOX_JOURNAL_TTL_MS`, `AGENT_BOX_CHROMIUM_PATH`, `AGENT_BOX_CONTROL_GRACE_MS`, `AGENT_BOX_EGRESS_PROXY` (cloud only; see
+"The way out of a cloud box" and `.env.example`).
 
 **The box can sign nothing and holds no secret**: it verifies with the public key. It does not load 1Password: in the cloud the owner
 comes from the Kubernetes Secret the controller creates for that user, and the JWKS address from its Deployment. It has no model key, no MCP key, no 1Password token and
@@ -358,10 +403,12 @@ the computers"):
    (`POST /internal/computers/uses`, with the worker's service-account credential), for the computer of `run.userId`, and gets its
    state and, when it is running, the address the controller gave. A run never gets the address of another user's box. The API
    still computes the address from the id (`AGENT_BOX_NAMESPACE`) to open the screen, with the credential the auth signed for it.
-4. **The network.** `braid-boxes` is default-deny. Only pods `app: api` of the namespace `braid` reach a box, on 3800. A box reaches
-   only DNS and the public internet (the private ranges are excluded): not another box, not the controller, not the API, the MCP,
-   the auth or the Kubernetes API. The public key of the auth comes through its **public** address, like any other page of the
-   internet. Only the auth pod reaches the controller. The namespace enforces the `restricted` pod security profile.
+4. **The network.** `braid-boxes` is default-deny. Only pods `app: api` and `app: worker` of the namespace `braid` reach a box, on
+   3800. A box reaches **only the egress proxy** (ADR 0084, "The way out of a cloud box"): not DNS, not the internet directly, not
+   another box, not the controller, not the API, the MCP, the auth or the Kubernetes API. The proxy takes only boxes, and goes out
+   only to DNS and to public addresses on 443 (the private ranges and the addresses of the node are excluded, by the policy and by
+   the proxy itself). The public key of the auth comes through its **public** address, through the proxy. Only the auth pod reaches
+   the controller. The namespace enforces the `restricted` pod security profile.
 
 #### The life of a computer
 
@@ -418,11 +465,13 @@ of the pod, the probes and the polls, which this does not measure; the target fr
 
 Nothing is applied by hand. In every release, `ops/production/deploy-release.sh`:
 
-- builds `braid-agent-box` and `braid-box-controller` by the rule of the other images (`ops/production/service-changes.sh`: build when an
+- builds `braid-agent-box` and `braid-box-controller` (also the image of the egress proxy) by the rule of the other images (`ops/production/service-changes.sh`: build when an
   input changed, reuse when not, build when in doubt) and imports both into k3s;
 - after the app passed its own checks, renders `ops/production/box-controller.yaml` from the checkout with the tag of each image, adds
-  the IPv4 addresses of the node to the `except` of the egress rule (a node may have a public address, and it leads to the Kubernetes
-  API and the kubelet) and applies it. If no IPv4 address of a node can be read, **the release fails** before the manifest is written
+  the IPv4 addresses of the node to the `except` of the egress rule of the proxy (a node may have a public address, and it leads to
+  the Kubernetes API and the kubelet), applies it, deletes the rule of earlier releases that let a box reach the internet
+  (`boxes-egress-internet-only`; policies add up, and `apply` does not delete) and waits for the proxy. A proxy that does not come up
+  leaves every computer without network: the release warns and goes on. If no IPv4 address of a node can be read, **the release fails** before the manifest is written
   (the computers stay as they were and the release is not recorded as the current one): the egress rule never goes out without them;
 - waits for the controller. If it does not come up, the release **warns and goes on** (the computers stay as they were), shows the
   state of the pod without application logs and, when a variable is missing or invalid, **its name, never its value**;
@@ -457,8 +506,8 @@ images, and a sleeping computer then fails to wake with `ErrImageNeverPull` (reb
 5. Check: `kubectl -n braid-boxes get deploy,svc,pvc` shows one computer per user, asleep (`0/0`), and then run the check below.
 6. With the worker using the token of the auth (ADR 0069), check that a computer that is awake reaches the key:
    `kubectl -n braid-boxes exec deploy/box-<hash> -- node -e 'fetch(process.env.AGENT_BOX_AUTH_JWKS_URL).then((r) => console.log(r.status))'`
-   must print `200`. It leaves through the public address (`auth.<domain>`): a rule at the edge that blocks requests from the VPS
-   itself would stop every computer.
+   must print `200`. It leaves through the egress proxy to the public address (`auth.<domain>`): a rule at the edge that blocks
+   requests from the VPS itself would stop every computer. The check of the next section does this too.
 
 #### Checking the computers
 
@@ -472,9 +521,11 @@ needs memory on the node for two computers. It proves, and fails when it cannot 
 
 - **`restricted`**: the namespace enforces it, a privileged pod is refused (server dry run, nothing is created), and inside the computer
   there is no root, no capability, no privilege escalation, seccomp is on and the root filesystem is read-only;
-- **network**: the computer reaches the public internet, and reaches none of the API, auth, MCP, web, controller, Kubernetes API,
-  kubelet and another computer (by Service and by pod address). Each target is first reached from a pod allowed to, so a closed port
-  is not just a service that is down;
+- **network**: the computer reaches the egress proxy, and reaches none of the internet directly, the cluster DNS, API, auth, MCP,
+  web, controller, Kubernetes API, kubelet and another computer (by Service and by pod address; by address, since the computer does
+  not resolve names). Each target is first reached from a pod allowed to, so a closed port is not just a service that is down;
+- **proxy**: a listed name passes, `example.com` and two internal names are refused, and the computer reads the public keys of the
+  auth through it;
 - **disk limit**: writing beyond the volume fails inside it, and the other computer still writes; and no existing volume is of another
   class.
 

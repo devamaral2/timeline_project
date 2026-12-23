@@ -3,8 +3,8 @@
 #
 #   sudo bash /opt/braid/src/ops/production/check-computers.sh
 #
-# Cria dois computadores de teste (o segundo e o alvo das provas contra "outro computador"), confere o perfil restricted, a rede e
-# o limite de disco, e apaga os dois, passe o que passar. Sai com erro quando uma prova falha OU nao pode ser feita. Nao muda o
+# Cria dois computadores de teste (o segundo e o alvo das provas contra "outro computador"), confere o perfil restricted, a rede
+# (do computador so se chega ao proxy de saida, ADR 0084), o proxy e o limite de disco, e apaga os dois, passe o que passar. Sai com erro quando uma prova falha OU nao pode ser feita. Nao muda o
 # cluster alem dos computadores de teste e nao imprime segredo. Nao e parte da release: com o armazenamento padrao do k3s o limite
 # de disco nao e aplicado, e a conferencia falha por isso, de proposito. Roteiro: docs/runbook/agent-box.md.
 set -uo pipefail
@@ -120,49 +120,71 @@ probe() {
     socket.once("connect", () => done("ABERTA"));
     socket.once("error", (error) => done(error.code === "ENOTFOUND" || error.code === "EAI_AGAIN" ? "SEM_DNS" : "FECHADA"));' "$3" "$4" 2>/dev/null || echo ERRO
 }
+# Uma consulta DNS (UDP) a um servidor: ABERTA quando ele responde.
+resolve() {
+  kubectl -n "$1" exec "deploy/$2" -- node -e '
+    const resolver = new (require("node:dns").promises.Resolver)({ timeout: 2000, tries: 1 });
+    resolver.setServers([process.argv[2]]);
+    resolver.resolve4("kubernetes.default.svc.cluster.local").then(() => console.log("ABERTA"), () => console.log("FECHADA"));' dns "$3" 2>/dev/null || echo ERRO
+}
 # A rede de um pod recem-criado leva alguns segundos para valer: algumas tentativas ate o esperado.
-probe_until() {
-  local state="" attempt
+# until_state <esperado> <sonda e argumentos...>
+until_state() {
+  local expected=$1 state="" attempt
+  shift
   for attempt in 1 2 3 4 5; do
-    state=$(probe "$1" "$2" "$3" "$4")
-    [[ "$state" == "$5" ]] && break
+    state=$("$@")
+    [[ "$state" == "$expected" ]] && break
     sleep "$RETRY_DELAY"
   done
   echo "${state:-nada}"
 }
-# blocked <nome> <pod do braid que pode> <host> <porta>: primeiro quem pode alcanca (o alvo esta no ar), depois o computador nao.
+address_of() { kubectl -n "$1" get svc "$2" -o jsonpath='{.spec.clusterIP}' 2>/dev/null; }
+# verdict <nome> <alvo> <estado visto do computador>
+verdict() {
+  case "$3" in
+    FECHADA) ok "$1: fechado para o computador" ;;
+    ABERTA) fail "$1: o computador ALCANCA $2" ;;
+    *) fail "$1: nao deu para provar o bloqueio ($3)" ;;
+  esac
+}
+# blocked <nome> <pod do braid que pode> <endereco> <porta>: primeiro quem pode alcanca (o alvo esta no ar), depois o computador
+# nao. Sempre por endereco: o computador nao resolve nomes.
 blocked() {
   local label=$1 from=$2 host=$3 port=$4 state
-  state=$(probe_until braid "$from" "$host" "$port" ABERTA)
+  if [[ -z "$host" ]]; then
+    fail "$label: nao deu para provar, sem o endereco dele"
+    return
+  fi
+  state=$(until_state ABERTA probe braid "$from" "$host" "$port")
   if [[ "$state" != ABERTA ]]; then
     fail "$label: nao deu para provar, o alvo nao respondeu nem ao pod $from ($state)"
     return
   fi
-  state=$(probe_until "$BOXES" "$NAME_A" "$host" "$port" FECHADA)
-  case "$state" in
-    FECHADA) ok "$label: fechado para o computador" ;;
-    ABERTA) fail "$label: o computador ALCANCA $host:$port" ;;
-    *) fail "$label: nao deu para provar o bloqueio ($state)" ;;
-  esac
+  verdict "$label" "$host:$port" "$(until_state FECHADA probe "$BOXES" "$NAME_A" "$host" "$port")"
 }
-if [[ "$(probe_until "$BOXES" "$NAME_A" 1.1.1.1 443 ABERTA)" == ABERTA ]]; then
-  ok "o computador sai para a internet (a sonda dele funciona)"
+PROXY=$(address_of "$BOXES" egress-proxy)
+if [[ -n "$PROXY" && "$(until_state ABERTA probe "$BOXES" "$NAME_A" "$PROXY" 3128)" == ABERTA ]]; then
+  ok "o computador alcanca o proxy de saida (a sonda dele funciona)"
 else
-  fail "o computador nao alcanca a internet: os bloqueios abaixo nao provam nada"
+  fail "o computador nao alcanca o proxy de saida: os bloqueios abaixo nao provam nada"
 fi
-blocked "API" auth api.braid.svc.cluster.local 3001
-blocked "auth" api auth.braid.svc.cluster.local 3002
-blocked "MCP" api mcp.braid.svc.cluster.local 3003
-blocked "web" auth web.braid.svc.cluster.local 3000
-blocked "controlador" auth box-controller.braid.svc.cluster.local 3810
-blocked "API do Kubernetes" box-controller kubernetes.default.svc.cluster.local 443
-blocked "outro computador, pelo Service" api "$NAME_B.$BOXES.svc.cluster.local" 3800
-POD_B=$(kubectl -n "$BOXES" get pods -l "braid.dev/box=$NAME_B" -o jsonpath='{.items[0].status.podIP}')
-if [[ -n "$POD_B" ]]; then
-  blocked "outro computador, pelo pod" api "$POD_B" 3800
+blocked "internet sem o proxy" auth 1.1.1.1 443
+DNS=$(address_of kube-system kube-dns)
+blocked "DNS do cluster, por TCP" auth "$DNS" 53
+if [[ -n "$DNS" && "$(until_state ABERTA resolve braid auth "$DNS")" == ABERTA ]]; then
+  verdict "consulta de nomes (UDP)" "o DNS em $DNS" "$(until_state FECHADA resolve "$BOXES" "$NAME_A" "$DNS")"
 else
-  fail "outro computador, pelo pod: nao deu para provar, sem o IP dele"
+  fail "consulta de nomes (UDP): nao deu para provar, o DNS nao respondeu nem ao pod auth"
 fi
+blocked "API" auth "$(address_of braid api)" 3001
+blocked "auth" api "$(address_of braid auth)" 3002
+blocked "MCP" api "$(address_of braid mcp)" 3003
+blocked "web" auth "$(address_of braid web)" 3000
+blocked "controlador" auth "$(address_of braid box-controller)" 3810
+blocked "API do Kubernetes" box-controller "$(address_of default kubernetes)" 443
+blocked "outro computador, pelo Service" api "$(address_of "$BOXES" "$NAME_B")" 3800
+blocked "outro computador, pelo pod" api "$(kubectl -n "$BOXES" get pods -l "braid.dev/box=$NAME_B" -o jsonpath='{.items[0].status.podIP}')" 3800
 NODES=$(kubectl get nodes -o jsonpath='{.items[*].status.addresses[?(@.type=="InternalIP")].address} {.items[*].status.addresses[?(@.type=="ExternalIP")].address}' \
   | tr ' ' '\n' | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}$' | sort -u)
 [[ -n "$NODES" ]] || fail "nao deu para ler o endereco do no do cluster"
@@ -170,6 +192,40 @@ for ip in $NODES; do
   blocked "API do Kubernetes no no ($ip)" auth "$ip" 6443
   blocked "kubelet no no ($ip)" auth "$ip" 10250
 done
+
+title "Proxy de saida"
+# O codigo da resposta do proxy a um CONNECT para <nome>:443, pedido de dentro do computador.
+connect_code() {
+  inside "$NAME_A" node -e '
+    const [, , proxy, name] = process.argv;
+    const socket = require("node:net").connect({ host: proxy, port: 3128 });
+    const done = (state) => { console.log(state); process.exit(0); };
+    socket.setTimeout(15000, () => done("SEM_RESPOSTA"));
+    socket.once("error", () => done("SEM_RESPOSTA"));
+    socket.once("connect", () => socket.write(`CONNECT ${name}:443 HTTP/1.1\r\nHost: ${name}:443\r\n\r\n`));
+    socket.once("data", (data) => done(data.toString().split(" ")[1]));' connect "$PROXY" "$1" 2>/dev/null || echo ERRO
+}
+CODE=$(until_state 200 connect_code registry.npmjs.org)
+if [[ "$CODE" == 200 ]]; then
+  ok "um nome da lista passa (registry.npmjs.org)"
+else
+  fail "um nome da lista nao passou: registry.npmjs.org respondeu $CODE (a lista esta no env do egress-proxy)"
+fi
+for name in example.com kubernetes.default.svc.cluster.local api.braid.svc.cluster.local; do
+  CODE=$(connect_code "$name")
+  case "$CODE" in
+    403) ok "o proxy recusa $name" ;;
+    200) fail "o proxy deixou passar $name" ;;
+    *) fail "nao deu para provar que o proxy recusa $name ($CODE)" ;;
+  esac
+done
+# Sem as chaves publicas o computador nao aceita token nenhum. Sai pelo proxy, pelo endereco publico do auth.
+CODE=$(inside "$NAME_A" node -e 'fetch(process.env.AGENT_BOX_AUTH_JWKS_URL).then((r) => console.log(r.status), () => console.log("FALHA"))' jwks 2>/dev/null || echo ERRO)
+if [[ "$CODE" == 200 ]]; then
+  ok "o computador le as chaves publicas do auth pelo proxy"
+else
+  fail "o computador nao le as chaves publicas do auth ($CODE): o nome do auth esta na lista do egress-proxy?"
+fi
 
 title "Limite de disco"
 CLAIM="$NAME_A-workspace"
