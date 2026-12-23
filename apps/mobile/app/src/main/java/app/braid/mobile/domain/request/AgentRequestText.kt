@@ -76,6 +76,8 @@ private val FAILURE_TEXTS =
         "admin_only_model" to
             "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em " +
             "Configurações → Modelos e agentes.",
+        // O teto de pedidos em andamento: o servidor traz o texto com o número; este é o reserva.
+        "open_run_limit" to "Você já tem pedidos demais em andamento. Espere um deles terminar, ou cancele algum, e tente de novo.",
         "prompt_injection" to "Parei a execução: um conteúdo externo tentava dar ordens ao agente.",
         "conflict" to "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
         "unavailable" to "A IA está indisponível agora. Tente de novo em instantes.",

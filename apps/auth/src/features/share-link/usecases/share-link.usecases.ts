@@ -2,10 +2,11 @@ import type { ShareLinkRepository } from "../../../auth-core/persistence/share-l
 import type { AuthorizationService } from "../../../auth-core/security/authorization.service";
 import { generateSecretToken, hashSecretToken } from "../../../auth-core/security/secret-token";
 import type { Clock } from "../../../common/clock";
-import { AuthenticationFailedError } from "../../../common/errors";
 import type { RequestContext } from "../../../common/request-context";
 import type { SecretGenerator } from "../../../common/secret-generator";
 import type { AuthenticatedActor } from "../../../domain/users/user";
+import type { RateLimiter } from "../../login-with-password/services/rate-limit/rate-limiter";
+import { refuseToken } from "../../login-with-password/services/rate-limit/refuse-token";
 
 export interface ShareLinkStatus { link: { createdAt: string } | null }
 export interface CreatedShareLink { token: string; createdAt: string }
@@ -43,13 +44,17 @@ export class ManageShareLinkUseCase {
   }
 }
 
-/** De quem e o link que o visitante apresentou. */
+/** De quem e o link que o visitante apresentou, na tela do link e em cada leitura dele pelo gateway. */
 export class ResolveShareLinkUseCase {
-  constructor(private readonly links: Pick<ShareLinkRepository, "ownerOf">) {}
+  constructor(
+    private readonly links: Pick<ShareLinkRepository, "ownerOf">,
+    private readonly limiter: RateLimiter,
+    private readonly clock: Clock,
+  ) {}
 
-  async execute(token: string): Promise<ShareLinkOwner> {
+  async execute(token: string, context: RequestContext): Promise<ShareLinkOwner> {
     const owner = await this.links.ownerOf(hashSecretToken(token));
-    if (!owner) throw new AuthenticationFailedError("share link not valid");
+    if (!owner) return refuseToken(this.limiter, { scope: "share_link", context, now: this.clock.now(), reason: "share link not valid" });
     return owner;
   }
 }

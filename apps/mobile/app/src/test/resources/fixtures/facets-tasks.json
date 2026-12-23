@@ -626,6 +626,7 @@
       "cancel": "Cancelada"
     },
     "agent": {
+      "awaiting_activation": "Aguardando sua ativação",
       "preparing": "Preparando",
       "queued": "Na fila",
       "running": "Trabalhando",

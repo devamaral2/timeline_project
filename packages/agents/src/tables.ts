@@ -61,6 +61,16 @@ export const eventsTable = defineTable("agent_run_events", {
   createdAt: c.timestamp,
 });
 
+/** A linha como e inserida: a classe da execucao vai junto, e quem le o log nao a recebe (ADR 0082). */
+export const eventsInsertTable = defineTable("agent_run_events", {
+  runId: c.text,
+  seq: c.integer,
+  type: c.text,
+  payload: c.json(),
+  createdAt: c.timestamp,
+  origin: c.text,
+});
+
 export const jobsTable = defineTable("agent_jobs", {
   id: c.text,
   runId: c.text,
@@ -78,6 +88,8 @@ export const jobsTable = defineTable("agent_jobs", {
   leaseUntil: c.timestamp.nullable(),
   availableAt: c.timestamp,
   cancelRequested: c.boolean,
+  systemOwned: c.boolean,
+  claimedAt: c.timestamp.nullable(),
   error: c.text.nullable(),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
@@ -128,6 +140,8 @@ export const schedulesTable = defineTable("agent_schedules", {
   lastRunId: c.text.nullable(),
   lastRunAt: c.timestamp.nullable(),
   meta: c.json<Record<string, unknown>>(),
+  /** De onde veio o nome e a instrucao (ADR 0082). */
+  origin: c.oneOf(["person", "model", "tool"] as const),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });

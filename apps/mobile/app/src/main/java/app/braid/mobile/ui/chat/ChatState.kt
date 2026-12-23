@@ -16,9 +16,11 @@ import app.braid.mobile.domain.request.AgentTrace
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.RequestScheduledTask
 import app.braid.mobile.domain.request.TurnCacheSummary
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
+import app.braid.mobile.ui.taskedit.ScheduledActivation
 
 /** Uma linha da conversa. */
 sealed interface ChatMessage {
@@ -37,6 +39,8 @@ sealed interface ChatMessage {
         val entities: List<RequestEntity> = emptyList(),
         /** A escolha que atendeu a resposta (modo modelo): a conversa a mostra no rodapé dela. */
         val model: ModelSelection? = null,
+        /** As tarefas agendadas que a resposta criou ou alterou. */
+        val scheduledTasks: List<RequestScheduledTask> = emptyList(),
     ) : ChatMessage
 
     /**
@@ -191,6 +195,8 @@ data class ChatUiState(
     val review: TaskSituation? = null,
     /** Um toque nos ícones está sendo gravado: o ícone já mostra a escolha nova e uma vista atrasada não a desfaz. */
     val savingReview: Boolean = false,
+    /** O "Ativar" dos cartões de tarefa agendada, pelo id da tarefa: em voo, aceito ou recusado. */
+    val activations: Map<String, ScheduledActivation> = emptyMap(),
     /** Os comandos `/` do Claude Code da assinatura que a API anuncia (ADR 0037); a barra "/" só os mostra em [claudeCodeActive]. */
     val claudeCommands: List<ClaudeCommand> = emptyList(),
     /**

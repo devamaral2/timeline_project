@@ -213,3 +213,47 @@ test("a recusa de quem observa (o lease perdido) para o turno: o erro dele sobe 
   await expect(turnWith(new AbortController().signal)).rejects.toBe(lost);
   await expect(turnWith(AbortSignal.abort(lost))).rejects.toBe(lost);
 });
+
+/** Toca os ganchos `PreToolUse` que o agente entregou ao SDK, como o `claude` faz antes de rodar uma ferramenta. */
+async function preToolUse(options: unknown, call: { tool_name: string; agent_id?: string }) {
+  const matchers = (options as { hooks?: { PreToolUse?: { hooks: ((input: unknown, id: string, extra: unknown) => Promise<unknown>)[] }[] } }).hooks?.PreToolUse ?? [];
+  const answers = [];
+  for (const matcher of matchers) {
+    for (const hook of matcher.hooks) {
+      answers.push(await hook({ hook_event_name: "PreToolUse", tool_input: {}, ...call }, "toolu_1", { signal: new AbortController().signal }));
+    }
+  }
+  return answers;
+}
+
+test("antes de cada ferramenta, tambem as de subagente, quem observa e avisado e o gancho nao decide permissao", async () => {
+  const seen: string[] = [];
+  let answers: unknown[] = [];
+  const query = vi.fn(({ options }: { options: unknown }) => (async function* () {
+    answers = [...(await preToolUse(options, { tool_name: "WebFetch" })), ...(await preToolUse(options, { tool_name: "Bash", agent_id: "sub-1" }))];
+    yield success("ok");
+  })());
+
+  await agent(async () => ({ query }) as unknown as ClaudeAgentSdk).chat(input({ observer: { toolStarting: (name) => void seen.push(name) } }));
+
+  expect(seen).toEqual(["WebFetch", "Bash"]);
+  // `allow` passaria por cima do modo automatico: a resposta vazia deixa a permissao como estava.
+  expect(answers).toEqual([{}, {}]);
+});
+
+test("se quem observa falha antes da ferramenta, ela e negada e o turno falha com o erro dele", async () => {
+  const lost = new Error("lease perdido");
+  let answers: unknown[] = [];
+  const query = vi.fn(({ options }: { options: unknown }) => (async function* () {
+    answers = await preToolUse(options, { tool_name: "WebFetch" });
+    // O `claude` abortado lanca outra coisa, ou acaba sem dizer nada: o que sobe e o erro de quem observou.
+    yield success("ok");
+  })());
+
+  const run = agent(async () => ({ query }) as unknown as ClaudeAgentSdk).chat(
+    input({ observer: { toolStarting: () => Promise.reject(lost) } }),
+  );
+
+  await expect(run).rejects.toBe(lost);
+  expect(answers).toEqual([{ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: expect.any(String) } }]);
+});

@@ -1,6 +1,7 @@
 import { type JobContext, type JobHandler, RunCancelledError } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
-import { createFauxModel, openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
+import { CONTENT_RULE } from "@repo/agents";
+import { createFauxModel, openTempAgentsDatabase, type TempAgentsDatabase, systemSeenBy } from "@repo/agents/testing";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { Artifact, Task } from "@repo/domain";
 import { SqliteArtifactRepository, SqliteTaskRepository } from "@repo/domain/persistence";
@@ -173,14 +174,24 @@ describe("task-edit: o que o modelo diz so vale para o alvo", () => {
   test("o prompt leva o pedido e o retrato do alvo, e so uma chamada e feita", async () => {
     const task = await tasks.save(Task.create({ userId: USER, name: "Reunião", status: "todo" }));
     const seen: string[] = [];
+    let system = "";
+    let sent = "";
     faux.faux.setResponses([
       (ctx: unknown) => {
         seen.push(JSON.stringify(ctx));
+        system = systemSeenBy(ctx as never).text;
+        const [first] = (ctx as { messages: { role: string; content: unknown }[] }).messages.filter((message) => message.role === "user");
+        sent = String(first?.content);
         return reply({ edits: [{ ...noTask, id: task.id, priority: "high" }] });
       },
     ]);
 
     await handler()(context(await accept("task", task.id, "isso e urgente")));
+
+    // A regra no sistema; o pedido da pessoa solto e o registro aberto marcado como conteudo.
+    expect(system).toContain(CONTENT_RULE);
+    expect(sent).toContain("Pedido:\nisso e urgente\n\nAlvo (JSON):\n<conteudo origem=\"registro aberto no app\">\n{");
+    expect(sent.endsWith("}\n</conteudo>")).toBe(true);
 
     expect(seen).toHaveLength(1);
     expect(seen[0]).toContain("isso e urgente");

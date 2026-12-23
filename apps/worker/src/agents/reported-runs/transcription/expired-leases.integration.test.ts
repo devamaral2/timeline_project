@@ -55,7 +55,7 @@ async function seedRequest() {
     userId: USER, name: "Leitura diária", status: "done", startedAt: new Date("2026-12-12T21:00:00.000Z"), finishedAt: new Date(clock),
     artifactLinks: [{ artifactId: artifact.id, relation: "creates", fromRecurrence: false }],
   });
-  await new SqliteEntityBatchWriter(ctx.db).commit({ userId: USER, artifacts: [{ op: "create", entity: artifact }], tasks: [{ op: "create", entity: reading }] });
+  await new SqliteEntityBatchWriter(ctx.db).commit({ userId: USER, origin: "person", artifacts: [{ op: "create", entity: artifact }], tasks: [{ op: "create", entity: reading }] });
   const { run } = await openTranscriptionRun(store, USER, VIDEO);
   await markTranscriptionPlaced(store, USER, run.id, { readingTaskId: reading.id, artifactId: artifact.id });
   return { run, artifactId: artifact.id, readingId: reading.id };

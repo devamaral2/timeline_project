@@ -27,7 +27,13 @@ const link = (artifactId: string, relation: ArtifactLink["relation"] = "uses"): 
   fromRecurrence: false,
 });
 
-const batchOf = (overrides: Partial<EntityBatch>): EntityBatch => ({ userId: USER, tasks: [], artifacts: [], ...overrides });
+const batchOf = (overrides: Partial<EntityBatch>): EntityBatch => ({
+  userId: USER,
+  tasks: [],
+  artifacts: [],
+  ...overrides,
+  origin: overrides.origin ?? "person",
+});
 
 describe("SqliteEntityBatchWriter", () => {
   let ctx: SqliteTestContext;

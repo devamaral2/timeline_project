@@ -1,3 +1,4 @@
+import type { ScheduleOrigin } from "./origin";
 import { c, jsonMerge, rowDecoder, sql, type SqlExecutor, type SqlFragment, type Tx } from "@repo/sqlite";
 import { deleteAgentIn } from "./agents-repository";
 import { type EnqueuedRun, enqueueInTransaction, refuseInTransaction } from "./enqueue";
@@ -26,6 +27,13 @@ export interface UnsettledExecution {
 
 export type ExecutionTrigger = "schedule" | "retry" | "manual";
 
+/**
+ * Quem pede uma criacao ou uma edicao. `agent` (chave de acesso, token de execucao, a ferramenta do chat) deixa a tarefa
+ * esperando a ativacao da pessoa: `enabled = 0`, sem proximo instante nem nova tentativa (ADR 0081). Quem chama o tira da
+ * credencial do pedido, nunca de um argumento do cliente ou do modelo.
+ */
+export type ScheduleAuthor = "person" | "agent";
+
 export interface NewSchedule {
   userId: string;
   /** O agente ja existente, ou o agente a criar junto (nome e `config`, onde mora a instrucao). */
@@ -39,6 +47,8 @@ export interface NewSchedule {
   nextRunAt?: Date | null;
   enabled?: boolean;
   meta?: Record<string, unknown>;
+  /** A classe da instrucao (ADR 0082). Ausente, `person`. */
+  origin?: ScheduleOrigin;
 }
 
 export interface SchedulePatch {
@@ -100,9 +110,14 @@ export interface StartExecutionOptions {
 }
 
 /** O que `createLimited` acrescenta ao `NewSchedule`: o teto, a origem que a torna idempotente e a posse do turno. */
-export interface NewLimitedSchedule extends NewSchedule {
-  /** Quantas tarefas agendadas ativas a pessoa pode ter; a que passaria disso e recusada (`limit`). */
+export interface NewLimitedSchedule extends Omit<NewSchedule, "enabled"> {
+  author: ScheduleAuthor;
+  /** A classe de quem pede (ADR 0082): a da execucao do agente, ou `person`. A de um agente nunca fica `person`. */
+  origin: ScheduleOrigin;
+  /** Quantas tarefas agendadas ativas a pessoa pode ter; a da pessoa que passaria disso e recusada (`limit`). */
   maxActive: number;
+  /** Quantas podem esperar a ativacao; a do agente que passaria disso e recusada (`pending_limit`). */
+  maxPending: number;
   /**
    * A origem de quem pediu (a chave do turno e da chamada da ferramenta): a mesma origem devolve a tarefa que ela ja
    * criou, mesmo com o teto cheio. Unica por usuario.
@@ -114,7 +129,11 @@ export interface NewLimitedSchedule extends NewSchedule {
 
 export type CreateLimitedResult =
   | { outcome: "created" | "existing"; schedule: AgentSchedule }
-  | { outcome: "limit" };
+  | { outcome: "limit" }
+  | { outcome: "pending_limit" };
+
+/** `no_next_run`: o agendamento nao tem mais vez nenhuma, e a tarefa segue esperando. */
+export type ActivateScheduleResult = "activated" | "already_active" | "not_found" | "limit" | "no_next_run";
 
 /** O que se muda numa tarefa agendada de uma vez (`SchedulesRepository.edit`); o que falta fica como esta gravado. */
 export interface ScheduleEdit {
@@ -127,6 +146,21 @@ export interface ScheduleEdit {
 }
 
 export type EditScheduleResult = "updated" | "not_found" | "limit";
+
+/**
+ * A classe da tarefa depois de uma edicao (ADR 0082). A pessoa so a devolve a `person` escrevendo a instrucao (sem instrucao,
+ * o nome); mexer no horario ou no projeto a deixa como esta. A edicao de um agente nunca melhora a classe.
+ */
+function originAfterEdit(state: ScheduledState, edit: ScheduleEdit, options: { author: ScheduleAuthor; origin: ScheduleOrigin }): ScheduleOrigin {
+  const stored = state.schedule.origin;
+  if (options.author === "agent" || options.origin !== "person") return stored === "tool" || options.origin === "tool" ? "tool" : "model";
+  const instruction = (state.agent.config as { instruction?: unknown } | null)?.instruction;
+  const rewritten =
+    typeof instruction === "string" && instruction.trim() !== ""
+      ? edit.instruction !== undefined && edit.instruction !== instruction
+      : (edit.instruction !== undefined && edit.instruction.trim() !== "") || (edit.name !== undefined && edit.name !== state.agent.name);
+  return rewritten ? "person" : stored;
+}
 
 /** A tarefa agendada com o que o estado dela precisa: o agente, a execucao aberta e a ultima. */
 export interface ScheduledState {
@@ -146,7 +180,15 @@ export function scheduleThreadSituation(schedule: unknown): "reserved" | "routin
 async function activeCountIn(executor: SqlExecutor, userId: string, except?: string): Promise<number> {
   const row = await executor.get(
     sql`SELECT count(*) AS total FROM agent_schedules s
-      WHERE s.user_id = ${userId} AND s.agent_id <> ${except ?? ""} AND NOT ${FINISHED}`,
+      WHERE s.user_id = ${userId} AND s.enabled = 1 AND s.agent_id <> ${except ?? ""} AND NOT ${FINISHED}`,
+    rowDecoder({ total: c.integer }),
+  );
+  return row?.total ?? 0;
+}
+
+async function pendingCountIn(executor: SqlExecutor, userId: string): Promise<number> {
+  const row = await executor.get(
+    sql`SELECT count(*) AS total FROM agent_schedules WHERE user_id = ${userId} AND enabled = 0`,
     rowDecoder({ total: c.integer }),
   );
   return row?.total ?? 0;
@@ -167,8 +209,9 @@ export class SchedulesRepository {
 
   /**
    * Cria a tarefa agendada se a pessoa tem menos de `maxActive` ativas, numa transacao so: conta e grava juntos, dois
-   * pedidos ao mesmo tempo nao passam do teto. A mesma `createdFrom` devolve a que ja criou (`existing`), tambem com o
-   * teto cheio. Com `guard`, quem cria e um turno: sem a posse do job, `LeaseLostError`; com o cancelamento pedido,
+   * pedidos ao mesmo tempo nao passam do teto. A de `author: "agent"` nasce esperando a ativacao (sem proximo instante),
+   * nao conta nas ativas e tem o teto proprio `maxPending`; as duas cadeias de criacao (API e chat do worker) acabam aqui.
+   * A mesma `createdFrom` devolve a que ja criou (`existing`), tambem com o teto cheio. Com `guard`, quem cria e um turno: sem a posse do job, `LeaseLostError`; com o cancelamento pedido,
    * `RunCancelledError`, e nada e gravado.
    */
   async createLimited(rawInput: NewLimitedSchedule): Promise<CreateLimitedResult> {
@@ -188,13 +231,55 @@ export class SchedulesRepository {
         );
         if (existing) return { outcome: "existing", schedule: existing };
       }
-      if ((await activeCountIn(tx, input.userId)) >= input.maxActive) return { outcome: "limit" };
+      const pending = input.author === "agent";
+      if (pending) {
+        if ((await pendingCountIn(tx, input.userId)) >= input.maxPending) return { outcome: "pending_limit" };
+      } else if ((await activeCountIn(tx, input.userId)) >= input.maxActive) return { outcome: "limit" };
       const meta = input.createdFrom === undefined ? input.meta : { ...input.meta, createdFrom: input.createdFrom };
-      return { outcome: "created", schedule: await this.insert(tx, { ...input, meta }) };
+      const waiting = pending ? { enabled: false, nextRunAt: null } : { enabled: true };
+      const origin = pending && input.origin === "person" ? "model" : input.origin;
+      return { outcome: "created", schedule: await this.insert(tx, { ...input, ...waiting, meta, origin }) };
     });
   }
 
-  /** Quantas tarefas agendadas a pessoa tem ativas (as de uma vez que acabaram nao contam). */
+  /**
+   * A ativacao pela pessoa de uma que espera: confere o teto de ativas e grava o proximo instante, que `nextRun` calcula
+   * do agendamento gravado, na mesma transacao. A que ja esta ativa fica como esta.
+   */
+  async activate(
+    agentId: string,
+    userId: string,
+    options: { maxActive: number; nextRun: (schedule: unknown) => Date | null },
+  ): Promise<ActivateScheduleResult> {
+    const { database, now } = this.context;
+    return database.transaction(async (tx) => {
+      const [state] = await this.statesIn(tx, userId, agentId);
+      if (!state) return "not_found";
+      if (state.schedule.enabled) return "already_active";
+      if ((await activeCountIn(tx, userId)) >= options.maxActive) return "limit";
+      const nextRunAt = options.nextRun(state.schedule.schedule);
+      if (!nextRunAt) return "no_next_run";
+      await tx.execute(
+        sql`UPDATE agent_schedules SET enabled = 1, next_run_at = ${nextRunAt}, retry_at = NULL, attempt = 0, updated_at = ${now()}
+          WHERE agent_id = ${agentId}`,
+      );
+      return "activated";
+    });
+  }
+
+  /** As tarefas agendadas que uma execucao criou (`meta.createdByRunId`), na ordem em que nasceram, como estao agora. */
+  async createdByRun(userId: string, runId: string): Promise<{ agentId: string; name: string; enabled: boolean }[]> {
+    const rows = await this.context.database.all(
+      sql`SELECT s.agent_id AS "agentId", a.name AS "name", s.enabled AS "enabled"
+        FROM agent_schedules s JOIN agents a ON a.id = s.agent_id
+        WHERE s.user_id = ${userId} AND json_extract(s.meta, '$.createdByRunId') = ${runId}
+        ORDER BY s.created_at, s.agent_id`,
+      rowDecoder({ agentId: c.text, name: c.text, enabled: c.boolean }),
+    );
+    return rows;
+  }
+
+  /** Quantas tarefas agendadas a pessoa tem ativas (as de uma vez que acabaram e as que esperam a ativacao nao contam). */
   async activeCount(userId: string): Promise<number> {
     return activeCountIn(this.context.database, userId);
   }
@@ -224,15 +309,24 @@ export class SchedulesRepository {
    * Edita a tarefa numa transacao so: nome, instrucao (em `agents.config`), projeto e, se vier, o agendamento novo. Um
    * agendamento novo calcula o proximo instante de novo (quem chama o trouxe), abandona a nova tentativa pendente e tira o
    * direito a ela da execucao aberta (`meta.noRetryRunId`: a instrucao de agora rodaria fora do horario novo). A de uma vez
-   * que tinha acabado volta a esperar, e entao precisa de vaga entre as `maxActive`.
+   * que tinha acabado volta a esperar, e entao precisa de vaga entre as `maxActive`. A edicao de um agente numa que ainda
+   * vale (ou que o agendamento novo faria valer) a devolve a espera da ativacao; a da pessoa nao ativa a que espera.
    */
-  async edit(agentId: string, userId: string, edit: ScheduleEdit, options: { maxActive: number }): Promise<EditScheduleResult> {
+  async edit(
+    agentId: string,
+    userId: string,
+    edit: ScheduleEdit,
+    options: { maxActive: number; author: ScheduleAuthor; origin: ScheduleOrigin },
+  ): Promise<EditScheduleResult> {
     const { database, now } = this.context;
     return database.transaction(async (tx) => {
       const [state] = await this.statesIn(tx, userId, agentId);
       if (!state) return "not_found";
+      const pauses = options.author === "agent" && (!state.finished || edit.reschedule !== undefined);
+      // Depois desta edicao ela fica ativa? So a ativa ganha proximo instante e ocupa vaga.
+      const active = state.schedule.enabled && !pauses;
       // A de uma vez que acabou, ou a que so roda por um "Executar agora" alem do teto, ocuparia uma vaga com o horario novo.
-      const needsSlot = state.finished || state.open?.meta.overLimit === true;
+      const needsSlot = active && (state.finished || state.open?.meta.overLimit === true);
       if (edit.reschedule && needsSlot && (await activeCountIn(tx, userId, agentId)) >= options.maxActive) return "limit";
       const at = now();
       if (edit.name !== undefined || edit.instruction !== undefined) {
@@ -242,17 +336,19 @@ export class SchedulesRepository {
           sql`UPDATE agents SET name = ${edit.name ?? state.agent.name}, config = ${sql.json(config)}, updated_at = ${at} WHERE id = ${agentId}`,
         );
       }
-      const assignments = [sql`updated_at = ${at}`];
+      const assignments = [sql`updated_at = ${at}`, sql`origin = ${originAfterEdit(state, edit, options)}`];
       if (edit.projectId !== undefined) assignments.push(sql`project_id = ${edit.projectId}`);
-      if (edit.reschedule) {
+      if (edit.reschedule) assignments.push(sql`schedule = ${sql.json(edit.reschedule.schedule)}`);
+      if (pauses) assignments.push(sql`enabled = 0`);
+      if (edit.reschedule || pauses) {
         assignments.push(
-          sql`schedule = ${sql.json(edit.reschedule.schedule)}`,
-          sql`next_run_at = ${edit.reschedule.nextRunAt}`,
+          sql`next_run_at = ${active ? (edit.reschedule?.nextRunAt ?? null) : null}`,
           sql`retry_at = NULL`,
           sql`attempt = 0`,
         );
         // O agendamento novo vale de novo: quando acabar, a thread volta a ser promovida uma vez (`promoteFinishedOnceIn`).
-        assignments.push(sql`meta = ${jsonMerge(sql.raw("meta"), { [THREAD_PROMOTED]: false, ...(state.open ? { noRetryRunId: state.open.id } : {}) })}`);
+        const meta = { ...(edit.reschedule ? { [THREAD_PROMOTED]: false } : {}), ...(state.open ? { noRetryRunId: state.open.id } : {}) };
+        assignments.push(sql`meta = ${jsonMerge(sql.raw("meta"), meta)}`);
       }
       await tx.execute(sql`UPDATE agent_schedules SET ${sql.join(assignments)} WHERE agent_id = ${agentId}`);
       // Um agendamento novo ressitua a thread pelo modo dele (a de uma vez espera em Reservadas, a recorrente e Rotina), tambem a de
@@ -396,14 +492,15 @@ export class SchedulesRepository {
     options: { payload?: Record<string, unknown>; maxAttempts?: number; usage?: UsageReservation },
   ): Promise<EnqueuedRun> {
     const refusal = options.usage ? await freeRefusalIn(tx, schedule.userId, options.usage) : undefined;
-    if (!refusal) return this.enqueue(tx, schedule, entry, now, options);
-    const enqueued = await this.enqueue(tx, schedule, entry, now, { payload: options.payload, maxAttempts: options.maxAttempts, meta: { noRetry: true } });
+    // A que dispara sozinha e do sistema: recusa-la aqui desfaria o claim das outras tarefas.
+    if (!refusal) return this.enqueue(tx, schedule, entry, now, { ...options, systemOwned: true });
+    const enqueued = await this.enqueue(tx, schedule, entry, now, { payload: options.payload, maxAttempts: options.maxAttempts, meta: { noRetry: true }, systemOwned: true });
     return refuseInTransaction(tx, enqueued, `${FREE_LIMIT_CODE}: ${freeLimitMessage(refusal.limit)}`, now);
   }
 
   /**
    * "Executar agora": cria a execucao sem tocar no proximo horario. Com uma aberta, devolve `open` e nada e criado. Toma
-   * o lugar da nova tentativa pendente.
+   * o lugar da nova tentativa pendente. Na que espera a ativacao, roda uma vez, sem a ativar e sem nova tentativa.
    */
   async startExecution(agentId: string, userId: string, options: StartExecutionOptions = {}): Promise<StartExecutionResult> {
     const { database, now: clock } = this.context;
@@ -416,8 +513,8 @@ export class SchedulesRepository {
       if (!schedule) return { outcome: "not_found" };
       const open = await openExecutionIn(tx, agentId);
       if (open) return { outcome: "open", run: open };
-      let meta: Record<string, unknown> | undefined;
-      if (options.maxActive !== undefined) {
+      let meta: Record<string, unknown> | undefined = schedule.enabled ? undefined : { noRetry: true };
+      if (schedule.enabled && options.maxActive !== undefined) {
         const [state] = await this.statesIn(tx, userId, agentId);
         if (state?.finished && (await activeCountIn(tx, userId)) >= options.maxActive) meta = { noRetry: true, overLimit: true };
       }
@@ -481,10 +578,11 @@ export class SchedulesRepository {
     schedule: AgentSchedule,
     entry: { trigger: ExecutionTrigger; scheduledFor: Date | null; attempt: number },
     _now: Date,
-    options: { payload?: Record<string, unknown>; maxAttempts?: number; meta?: Record<string, unknown>; usage?: UsageReservation },
+    options: { payload?: Record<string, unknown>; maxAttempts?: number; meta?: Record<string, unknown>; usage?: UsageReservation; systemOwned?: boolean },
   ): Promise<EnqueuedRun> {
     return enqueueInTransaction(tx, this.context, {
       ...(options.usage ? { usage: options.usage } : {}),
+      systemOwned: options.systemOwned,
       userId: schedule.userId,
       agentId: schedule.agentId,
       kind: SCHEDULED_RUN_KIND,
@@ -498,6 +596,8 @@ export class SchedulesRepository {
         attempt: entry.attempt,
       },
       maxAttempts: options.maxAttempts,
+      // A instrucao escrita depois de ler algo de fora faz a execucao nascer `tool` (ADR 0082).
+      origin: schedule.origin === "tool" ? "tool" : undefined,
     });
   }
 
@@ -526,6 +626,7 @@ export class SchedulesRepository {
         nextRunAt: input.nextRunAt ?? null,
         enabled: input.enabled ?? true,
         meta: input.meta ?? {},
+        origin: input.origin ?? "person",
         createdAt: at,
         updatedAt: at,
       }),

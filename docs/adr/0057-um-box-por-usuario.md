@@ -36,6 +36,8 @@ vem da internet, sem permissão nenhuma, respondendo só sim ou não para prompt
    nada. Só o controlador tem credencial do Kubernetes, e só para esses quatro tipos no `braid-boxes`.
 4. **A rede isola.** O `braid-boxes` nega tudo por padrão. Só o pod da API entra num box, e o box só sai para o DNS e a internet
    pública: não alcança outro box, o controlador, a API, o MCP, o auth nem o Kubernetes. Os pods seguem o perfil `restricted`.
+   **Alterado pela [ADR 0084](./0084-box-sai-so-para-uma-lista-de-destinos.md)**: o box não sai mais para o DNS nem para a
+   internet; só para o proxy de saída, que aceita uma lista de nomes. (O pod do worker também entra num box, desde a ADR 0071.)
 5. **O worker não tem mãos.** O agente geral no worker não importa `child_process` nem grava em disco
    (`test/arquitetura/agente-sem-maos-no-worker.test.ts`); arquivos, shell e navegador vão ao box do usuário.
 6. **Modo local.** O mesmo servidor do box roda no computador do dono (`AGENT_BOX_MODE=local`) com acesso completo: o diretório de
@@ -53,6 +55,25 @@ vem da internet, sem permissão nenhuma, respondendo só sim ou não para prompt
    `PromptInjectionError`, que não tenta de novo; o conteúdo não chega ao modelo nem ao log. Sem resposta do Bonsai o conteúdo é
    retido e o modelo recebe só um aviso. `AGENT_INJECTION_GUARD`: vazio liga quando há `BONSAI_URL`, `required` liga sempre (o
    manifesto de produção usa este), `off` desliga.
+
+## Navegador protegido e fim da execução (spec #534, #542)
+
+1. **O navegador só alcança a internet pública.** Os dois jeitos de abrir o navegador saem por um proxy de filtragem que o box
+   sobe no loopback (`@repo/runtime/filter-proxy`, sobre a mesma conferência de endereço da leitura da web). Ele resolve o nome uma
+   vez e disca o endereço que conferiu, e vale para navegação, redirecionamento e recurso de página. Interceptar no Playwright foi
+   descartado: não cobre redirecionamento nem o DNS que muda entre a conferência e a conexão, e não vale para quem usa o Chromium
+   da tela. O mesmo proxy serve à saída do box. O `bash` não passa por ele. **Na nuvem (ADR 0084)** este filtro se encadeia no
+   proxy de saída, e o `bash` sai pelo mesmo proxy.
+2. **O sandbox do Chromium fica ligado fora do contêiner.** No contêiner o seccomp e o AppArmor padrão não deixam criar o espaço de
+   usuário e o Chromium não sobe; o pod não foi afrouxado, e a fumaça da imagem falha no dia em que passar a subir.
+3. **A execução termina de fato.** `release`, `cancel` e o vencimento da posse matam os comandos, o que ficou em segundo plano
+   (achado por uma marca no ambiente) e o navegador. O worker que só desliga ou perde a execução não chama nada.
+4. **Cada execução tem a própria pasta pessoal no terminal**; o perfil do navegador continua o da pessoa. No modo local o cache e os
+   dados dos programas continuam os do dono, e o `.gitconfig` da execução inclui o dele.
+5. **Limite de processos**: `ulimit -u` por comando no modo local, `pids_limit` no compose e, no k3s, o `pod-max-pids` do kubelet,
+   um passo do dono. Um `ulimit -u` na imagem foi descartado: a conta é por usuário no nó inteiro, e todos os boxes são o 1000.
+
+Usuário separado para o terminal ficou de fora: o box inteiro continua sendo tratado como não confiável.
 
 ## Consequências
 

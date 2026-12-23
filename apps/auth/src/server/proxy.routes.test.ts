@@ -133,6 +133,13 @@ async function startProxyServer(input: {
           async requireActiveUser() {},
         },
         badges: testBadgeSigner(badgeKey),
+        runRevocations: {
+          async revoke() {},
+          async revokes() {
+            return false;
+          },
+        },
+        logger: new RecordingAuthLogger(),
         async screenCredential() {
           return "credencial-da-tela";
         },
@@ -368,19 +375,54 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     expect(await response.json()).toEqual({ code: "internal_error", correlationId: "upstream-down" });
   });
 
-  it("recusa JSON malformado com 400 invalid_request antes da autenticação", async () => {
+  it("recusa JSON malformado com 400 invalid_request de quem se identificou, e com 401 de quem não", async () => {
     upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
     proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+    const send = (headers: Record<string, string>) =>
+      fetch(`${proxy?.base}/api/tasks`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: "{oops" });
 
-    const response = await fetch(`${proxy.base}/api/tasks`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{oops",
+    const identified = await send({ authorization: `Bearer ${accessToken()}` });
+    expect(identified.status).toBe(400);
+    expect(await identified.json()).toEqual({ code: "invalid_request" });
+    expect((await send({})).status).toBe(401);
+    expect(upstream.requests).toEqual([]);
+  });
+
+  describe("o modelo declarado pelo cliente", () => {
+    const declared = { "x-braid-model": "claude-opus-5-5", "x-braid-model-provider": "anthropic" };
+    const forwardedModel = () => [upstream?.requests[0]?.headers["x-braid-model"], upstream?.requests[0]?.headers["x-braid-model-provider"]];
+
+    it.each([
+      ["da sessao de uma pessoa", "POST", "/api/artifacts", () => ({ authorization: `Bearer ${accessToken()}`, "content-type": "application/json" })],
+      ["do visitante com o link", "GET", "/api/tasks/t1", () => ({ "x-share-token": "segredo" })],
+      ["da chave de dispositivo", "POST", "/api/transcription-worker/next", () => ({ authorization: "Bearer bdk_valid", "content-type": "application/json" })],
+    ])("e ignorado no pedido %s", async (_, method, path, credential) => {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url, shareToken: "segredo", deviceKey: owner });
+
+      const response = await fetch(`${proxy.base}${path}`, {
+        method,
+        headers: { ...credential(), ...declared },
+        ...(method === "GET" ? {} : { body: "{}" }),
+      });
+
+      expect(response.status).toBe(200);
+      expect(forwardedModel()).toEqual([undefined, undefined]);
     });
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ code: "invalid_request" });
-    expect(upstream.requests).toEqual([]);
+    it("vale com a chave de acesso: e o agente dizendo quem e", async () => {
+      const accessKey = `bak_${"m".repeat(43)}`;
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url, accessKey });
+
+      await fetch(`${proxy.base}/api/artifacts`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${accessKey}`, "content-type": "application/json", ...declared },
+        body: "{}",
+      });
+
+      expect(forwardedModel()).toEqual(["claude-opus-5-5", "anthropic"]);
+    });
   });
 
   it("repassa a leitura condicional de um artefato com o cracha assinado e devolve o 304 sem corpo (ADR 0074)", async () => {
@@ -595,96 +637,73 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     });
   });
 
+  // O corpo so e lido depois de quem chama ser conferido, entao o teto aparece para quem tem credencial: no limite o pedido
+  // chega ao destino (200), um byte acima e 413.
   describe("limites de corpo", () => {
     const writes = ACCESS_KEY_ROUTES.filter((route) => route.method !== "GET").map((route) => [route.method, route.path.replace(/:\w+/g, "id-1")] as const);
+    const accessKey = `bak_${"m".repeat(43)}`;
+    const deploy: DeviceKeyIdentity = { ...owner, permission: DEPLOY_REPORT_PERMISSION };
+
+    async function startWith(deviceKey: DeviceKeyIdentity = owner): Promise<string> {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url, mcpServiceUrl: upstream.url, accessKey, deviceKey });
+      return proxy.base;
+    }
+
+    const sender = (base: string, path: string, method: string, token: string) => (body: string) =>
+      fetch(`${base}${path}`, { method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": "k" }, body });
 
     it.each([["POST", "/mcp"] as const, ...writes])("%s %s aceita o que o MCP aceita e recusa um byte acima", async (method, path) => {
-      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
-      const send = (bytes: number) =>
-        fetch(`${proxy?.base}${path}`, { method, headers: { "content-type": "application/json" }, body: bodyOf("text", bytes) });
+      const send = sender(await startWith(), path, method, accessKey);
 
-      // 401: o corpo passou, e o que falta e a credencial.
-      expect((await send(MCP_BODY_LIMIT_BYTES)).status).toBe(401);
-      expect((await send(MCP_BODY_LIMIT_BYTES + 1)).status).toBe(413);
+      expect((await send(bodyOf("text", MCP_BODY_LIMIT_BYTES))).status).toBe(200);
+      expect((await send(bodyOf("text", MCP_BODY_LIMIT_BYTES + 1))).status).toBe(413);
     });
 
     it("aceita na Leitura diária até o teto e recusa um byte acima", async () => {
-      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
+      const send = sender(await startWith(), "/api/tasks/daily-reading", "POST", accessToken());
 
-      const atLimit = await fetch(`${proxy.base}/api/tasks/daily-reading`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: bodyOf("markdown", SECURITY_POLICY.maxLargeRequestBodyBytes),
-      });
-      expect(atLimit.status).toBe(401);
-
-      const aboveLimit = await fetch(`${proxy.base}/api/tasks/daily-reading`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: bodyOf("markdown", SECURITY_POLICY.maxLargeRequestBodyBytes + 1),
-      });
+      expect((await send(bodyOf("markdown", SECURITY_POLICY.maxLargeRequestBodyBytes))).status).toBe(200);
+      const aboveLimit = await send(bodyOf("markdown", SECURITY_POLICY.maxLargeRequestBodyBytes + 1));
       expect(aboveLimit.status).toBe(413);
       expect(await aboveLimit.json()).toEqual({ code: "payload_too_large" });
     });
 
     it("mantém o limite comum nas demais rotas do proxy", async () => {
-      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
+      const base = await startWith();
 
-      const common = await fetch(`${proxy.base}/api/requests`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: bodyOf("title", 200 * 1024),
-      });
+      const common = await sender(base, "/api/requests", "POST", accessToken())(bodyOf("title", 200 * 1024));
       expect(common.status).toBe(413);
       expect(await common.json()).toEqual({ code: "payload_too_large" });
 
-      const device = await fetch(`${proxy.base}/api/transcription-worker/next`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: bodyOf("title", 200 * 1024),
-      });
-      expect(device.status).toBe(413);
+      expect((await sender(base, "/api/transcription-worker/next", "POST", "bdk_valid")(bodyOf("title", 200 * 1024))).status).toBe(413);
     });
 
     it("aceita no relato de deploy até o teto próprio e recusa um byte acima", async () => {
-      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
+      const send = sender(await startWith(deploy), "/api/deploy-report/runs/run-1", "PUT", "bdk_valid");
 
-      const atLimit = await fetch(`${proxy.base}/api/deploy-report/runs/run-1`, {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: bodyOf("message", DEPLOY_REPORT_BODY_LIMIT_BYTES),
-      });
-      expect(atLimit.status).toBe(401);
-
-      const aboveLimit = await fetch(`${proxy.base}/api/deploy-report/runs/run-1`, {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: bodyOf("message", DEPLOY_REPORT_BODY_LIMIT_BYTES + 1),
-      });
-      expect(aboveLimit.status).toBe(413);
+      expect((await send(bodyOf("message", DEPLOY_REPORT_BODY_LIMIT_BYTES))).status).toBe(200);
+      expect((await send(bodyOf("message", DEPLOY_REPORT_BODY_LIMIT_BYTES + 1))).status).toBe(413);
     });
 
     it("aceita no pedaço de log do deploy o texto máximo de bytes ESC (seis vezes o texto em JSON) e recusa um byte acima do teto próprio", async () => {
-      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
-      const path = `${proxy.base}/api/deploy-report/runs/run-1/steps/unit/log`;
-      const headers = { "content-type": "application/json" };
+      const send = sender(await startWith(deploy), "/api/deploy-report/runs/run-1/steps/unit/log", "PUT", "bdk_valid");
 
       const worstCase = JSON.stringify({ offset: 0, bytes: DEPLOY_LOG_CHUNK_MAX_BYTES, text: "\u001b".repeat(DEPLOY_LOG_CHUNK_MAX_BYTES) });
       expect(worstCase.length).toBeGreaterThan(SECURITY_POLICY.maxDeployReportBodyBytes);
-      expect((await fetch(path, { method: "PUT", headers, body: worstCase })).status).toBe(401);
-      expect((await fetch(path, { method: "PUT", headers, body: bodyOf("text", DEPLOY_LOG_BODY_LIMIT_BYTES) })).status).toBe(401);
-      expect((await fetch(path, { method: "PUT", headers, body: bodyOf("text", DEPLOY_LOG_BODY_LIMIT_BYTES + 1) })).status).toBe(413);
+      expect((await send(worstCase)).status).toBe(200);
+      expect((await send(bodyOf("text", DEPLOY_LOG_BODY_LIMIT_BYTES))).status).toBe(200);
+      expect((await send(bodyOf("text", DEPLOY_LOG_BODY_LIMIT_BYTES + 1))).status).toBe(413);
     });
 
     it("aceita no relato do chat local até o teto próprio e recusa um byte acima, sem alargar o resto de /api/requests", async () => {
-      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
-      const headers = { "content-type": "application/json" };
-      const path = `${proxy.base}/api/requests/local/claude-session-1`;
+      const base = await startWith();
+      const token = accessToken();
+      const send = sender(base, "/api/requests/local/claude-session-1", "PUT", token);
 
-      expect((await fetch(path, { method: "PUT", headers, body: bodyOf("message", LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES) })).status).toBe(401);
-      expect((await fetch(path, { method: "PUT", headers, body: bodyOf("message", LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES + 1) })).status).toBe(413);
-      const other = await fetch(`${proxy.base}/api/requests`, { method: "POST", headers, body: bodyOf("text", SECURITY_POLICY.maxRequestBodyBytes + 1) });
-      expect(other.status).toBe(413);
+      expect((await send(bodyOf("message", LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES))).status).toBe(200);
+      expect((await send(bodyOf("message", LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES + 1))).status).toBe(413);
+      expect((await sender(base, "/api/requests", "POST", token)(bodyOf("text", SECURITY_POLICY.maxRequestBodyBytes + 1))).status).toBe(413);
     });
 
     it("deixa passar um pedido do chat no limite de caracteres, todos acentuados", async () => {
@@ -698,20 +717,10 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     });
 
     it("aceita na entrega da transcrição até o teto e recusa um byte acima", async () => {
-      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
+      const send = sender(await startWith(), "/api/transcription-worker/deliver", "POST", "bdk_valid");
 
-      const atLimit = await fetch(`${proxy.base}/api/transcription-worker/deliver`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: bodyOf("result", TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES),
-      });
-      expect(atLimit.status).toBe(401);
-
-      const aboveLimit = await fetch(`${proxy.base}/api/transcription-worker/deliver`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: bodyOf("result", TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES + 1),
-      });
+      expect((await send(bodyOf("result", TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES))).status).toBe(200);
+      const aboveLimit = await send(bodyOf("result", TRANSCRIPTION_DELIVERY_BODY_LIMIT_BYTES + 1));
       expect(aboveLimit.status).toBe(413);
       expect(await aboveLimit.json()).toEqual({ code: "payload_too_large" });
     });

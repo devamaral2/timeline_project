@@ -4,6 +4,7 @@ import type { ComposioConnectionDto, ComposioToolAccess, ComposioToolkitDetailDt
 import { ChevronDown, ExternalLink, Search, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackLink, DetailFrame, DetailMessage, DetailNav, DetailSection, detailIcon, detailStyles } from "@/components/detail/detail-parts";
+import { refusalText } from "@/lib/agent-chat/chat-failures";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
 import {
@@ -249,7 +250,11 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
       // Rele do servidor: a carga nova passa a vez a frente das leituras pendentes, que ficam velhas.
       void load();
     } catch (error) {
-      if (error instanceof ApiError && error.status === 429) {
+      const refused = refusalText(error);
+      if (refused) {
+        // Os pedidos demais em andamento tambem sao 429: quem diz o que houve e o texto do servidor.
+        setNotice({ ok: false, text: refused });
+      } else if (error instanceof ApiError && error.status === 429) {
         // Passou do limite da semana: a carga nova traz a data em que a proxima cabe.
         setNotice({ ok: false, text: GUIDE_REFRESH_LIMIT_NOTICE });
         void load();

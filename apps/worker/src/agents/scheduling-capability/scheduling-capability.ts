@@ -1,14 +1,14 @@
 import type { AgentCapability, AnyAgentTool, JobFence } from "@repo/agents";
 import type { AgentsStore } from "@repo/agents/store";
-import { MAX_ACTIVE_SCHEDULED_TASKS, type Schedule } from "@repo/contracts";
+import { MAX_ACTIVE_SCHEDULED_TASKS, MAX_PENDING_SCHEDULED_TASKS, type Schedule } from "@repo/contracts";
 import { scheduleSchema } from "@repo/contracts/schemas";
 import { TIME_ZONE } from "@repo/domain";
 import { sanitize } from "@repo/sanitizer";
-import { defaultSchedule, nextRuns, scheduleLabel, scheduleProblem } from "@repo/timeline";
+import { defaultSchedule, scheduleLabel, scheduleProblem } from "@repo/timeline";
 
 /**
  * A ferramenta `create_scheduled_task` do chat (S26, ADR 0036): o assistente cria a tarefa agendada do usuario, que e um agente
- * com agendamento no `agents.db` (`agents` + `agent_schedules`). So o turno de conversa a monta (o perfil do agente geral do
+ * com agendamento no `agents.db` (`agents` + `agent_schedules`). A que ela cria aguarda a ativacao da pessoa (ADR 0081). So o turno de conversa a monta (o perfil do agente geral do
  * chat e o modo modelo); a execucao agendada nao a recebe, e uma tarefa agendada nao cria outra por dentro.
  */
 
@@ -39,8 +39,8 @@ const INSTRUCTION = [
   "# Tarefas agendadas",
   "When the user asks you to do something on their own at a time or on a routine (\"every weekday at 7, summarize my e-mails\"), create a scheduled task with `create_scheduled_task`. A scheduled task is you running an instruction later, by yourself; plain things the user has to do stay tasks.",
   "Never choose the time, the day or the repetition for the user: if they did not say it, ask first and create only after the answer.",
-  `The user can have ${MAX_ACTIVE_SCHEDULED_TASKS} active scheduled tasks and the runs must be at least 15 minutes apart; when the tool refuses, say why.`,
-  "After it is created, tell the user the rule and the next run exactly as the tool answered.",
+  `The user can have ${MAX_PENDING_SCHEDULED_TASKS} scheduled tasks waiting for activation and the runs must be at least 15 minutes apart; when the tool refuses, say why.`,
+  "The task you create does not run until the user activates it. After it is created, tell the user the rule as the tool answered and that they need to activate it (the button \"Ativar\"). Never promise a run or say when the next one is.",
 ].join("\n");
 
 function text(value: string, details: unknown = null) {
@@ -108,12 +108,13 @@ function scheduleFrom(params: Params, now: Date): Schedule {
   };
 }
 
-/** A frase da tarefa criada, tirada do que foi gravado: a regra e a proxima execucao. */
-function confirmation(name: string, schedule: Schedule, nextRunAt: Date | null): string {
-  const next = nextRunAt
-    ? new Intl.DateTimeFormat("pt-BR", { timeZone: schedule.timeZone, dateStyle: "full", timeStyle: "short" }).format(nextRunAt)
-    : undefined;
-  return [`Scheduled task "${name}" created.`, `Rule: ${scheduleLabel(schedule)}`, ...(next ? [`Next run: ${next}`] : [])].join("\n");
+/** A frase da tarefa criada, tirada do que foi gravado: a regra e, se ainda aguarda, que so roda depois de ativada. */
+function confirmation(name: string, schedule: Schedule, awaitingActivation: boolean): string {
+  return [
+    `Scheduled task "${name}" created.`,
+    `Rule: ${scheduleLabel(schedule)}`,
+    ...(awaitingActivation ? ["It is waiting for the user to activate it: it does not run and has no next run until then."] : []),
+  ].join("\n");
 }
 
 export function createSchedulingCapability(options: SchedulingCapabilityOptions): AgentCapability {
@@ -124,7 +125,7 @@ export function createSchedulingCapability(options: SchedulingCapabilityOptions)
     name: CREATE_SCHEDULED_TASK_TOOL,
     label: "Create scheduled task",
     description:
-      "Creates a scheduled task: an instruction the assistant runs by itself later, once or on a routine. Never guess the time: ask the user first. mode `once` needs date (YYYY-MM-DD) and time (HH:mm); mode `repeat` needs frequency (hourly, daily, weekly, monthly) and time (not for hourly), plus weekdays for weekly and monthDay for monthly; mode `cron` needs a five-field expression (minute hour day month weekday). Runs must be at least 15 minutes apart and the user can have 20 active scheduled tasks. Calling it again with the same tool call never creates a second task: the task that exists is returned.",
+      "Creates a scheduled task: an instruction the assistant runs by itself later, once or on a routine. Never guess the time: ask the user first. mode `once` needs date (YYYY-MM-DD) and time (HH:mm); mode `repeat` needs frequency (hourly, daily, weekly, monthly) and time (not for hourly), plus weekdays for weekly and monthDay for monthly; mode `cron` needs a five-field expression (minute hour day month weekday). The task waits for the user to activate it before it ever runs. Runs must be at least 15 minutes apart and the user can have 20 scheduled tasks waiting for activation. Calling it again with the same tool call never creates a second task: the task that exists is returned.",
     parameters: {
       type: "object",
       properties: {
@@ -173,20 +174,26 @@ export function createSchedulingCapability(options: SchedulingCapabilityOptions)
 
       const created = await store.schedules.createLimited({
         userId,
+        // Quem chama esta ferramenta e o modelo: a tarefa aguarda a ativacao, seja qual for o argumento (ADR 0081).
+        author: "agent",
         agent: { name, config: { instruction } },
         projectId,
         schedule,
-        nextRunAt: nextRuns(schedule, now, 1)[0] ?? null,
+        nextRunAt: null,
         maxActive: MAX_ACTIVE_SCHEDULED_TASKS,
+        maxPending: MAX_PENDING_SCHEDULED_TASKS,
+        meta: { createdByRunId: runId },
+        // A instrucao herda o que a execucao leu ate aqui (ADR 0082).
+        origin: (await store.runs.originOf(runId, userId)) ?? "tool",
         // Repetir a chamada (o retry do turno, o worker que retoma) devolve a tarefa que ela ja criou, mesmo com o teto cheio.
         createdFrom: `${runId}:${toolCallId}`,
         guard: { runId, fence },
       });
-      if (created.outcome === "limit") {
-        return text(`Nothing was created: the user already has ${MAX_ACTIVE_SCHEDULED_TASKS} active scheduled tasks, the maximum. Tell them to delete one first.`);
+      if (created.outcome === "limit" || created.outcome === "pending_limit") {
+        return text(`Nothing was created: the user already has ${MAX_PENDING_SCHEDULED_TASKS} scheduled tasks waiting for activation, the maximum. Tell them to activate or delete one first.`);
       }
       const stored = scheduleSchema.safeParse(created.schedule.schedule).data ?? schedule;
-      return text(confirmation(name, stored, created.schedule.nextRunAt), { taskId: created.schedule.agentId, replayed: created.outcome === "existing" });
+      return text(confirmation(name, stored, !created.schedule.enabled), { taskId: created.schedule.agentId, replayed: created.outcome === "existing" });
     },
   };
 

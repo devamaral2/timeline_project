@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { randomUUID } from "node:crypto";
 import {
   completeStructured,
@@ -11,6 +12,8 @@ import {
   StructuredCompletionError,
   WorkerShutdownError,
 } from "@repo/agents";
+import { runOriginPort } from "@repo/agents/store";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import type { ModelEffort } from "@repo/contracts";
 import { type AgentRunUpdateData, agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import {
@@ -219,7 +222,7 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
     async function write<T extends keyof typeof agentRunUpdateDataSchemas>(type: T, data: AgentRunUpdateData<T>): Promise<void> {
       const parsed = agentRunUpdateDataSchemas[type].safeParse(data);
       if (!parsed.success) throw new Error(`Invalid "${type}" update: ${parsed.error.message}`);
-      await store.log.append(run.id, [{ type, payload: parsed.data }], fence);
+      await store.log.append(run.id, sanitizeEntries([{ type, payload: parsed.data }]), fence);
     }
 
     /** O que o log da execucao ja tem: o alvo tocado (a edicao foi gravada) e o estado do passo. */
@@ -243,7 +246,7 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       // A linha `message` do log guarda a mensagem inteira do pi (a API a reduz a papel e texto na leitura).
       await store.log.append(
         run.id,
-        [{ type: "message", payload: { message: { role: "assistant", content: [{ type: "text", text: TARGET_FAILURE_TEXT[failure] }] } } }],
+        sanitizeEntries([{ type: "message", payload: { message: { role: "assistant", content: [{ type: "text", text: TARGET_FAILURE_TEXT[failure] }] } } }]),
         fence,
       );
       throw new RunFailedError(`${TARGET_FAILURE_CODE[failure]}: ${TARGET_FAILURE_TEXT[failure]}`, false);
@@ -376,12 +379,13 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       return target.kind === "task" ? (await tasks.findById(target.id))?.revision : (await artifacts.findById(target.id))?.revision;
     }
 
-    async function apply(target: LoadedTarget, edit: EditPlan, resumed: boolean): Promise<TouchedEntity[]> {
+    async function apply(target: LoadedTarget, edit: EditPlan, resumed: boolean, origin: DataOrigin): Promise<TouchedEntity[]> {
       throwIfAborted(signal);
       try {
         const result = await workspace.applyChanges({
           userId: run.userId,
           runId: run.id,
+          origin,
           writeKey: (slot) => agentWriteKey(run.id, TOOL_CALL, slot),
           ...(edit.taskEdit ? { taskEdits: [edit.taskEdit] } : {}),
           ...(edit.artifactEdit ? { artifactEdits: [edit.artifactEdit] } : {}),
@@ -417,6 +421,9 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       );
     }
     if ("failure" in target) return failTarget(target.failure);
+    const origins = runOriginPort(store.runs, run.id, run.userId);
+    // O registro vai ao modelo: o `tool` marca a execucao antes, e o que ela gravar herda a classe (ADR 0082).
+    if (target.origin === "tool") await origins.markOutsideRead();
 
     const init = { id: STEP_ID, agent: target.agent, label: STEP_LABEL[target.agent] };
     const finishStep = (status: "completed" | "failed" | "cancelled", errorCode?: string) =>
@@ -443,7 +450,7 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       // Os metadados nao tem a posse do job: quem ja foi avisado de que a perdeu nao sobrescreve a decisao de outro worker.
       throwIfAborted(signal);
       if (!earlier) await store.runs.setMeta(run.id, { [SAVED_EDIT_KEY]: saved });
-      const entities = await apply(target, edit, earlier !== undefined);
+      const entities = await apply(target, edit, earlier !== undefined, await origins.current());
       await storeRunUpdates({ store, runId: run.id, fence }).recordTouched({ runId: run.id, toolCallId: TOOL_CALL, entities });
       await finishStep("completed");
       return done;

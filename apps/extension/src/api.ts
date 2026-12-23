@@ -43,7 +43,12 @@ function request(fetchImpl: Fetch, url: string, init: RequestInit = {}): Promise
 async function withSession(fetchImpl: Fetch, baseUrl: string, call: () => Promise<Response>): Promise<Response> {
   const first = await call();
   if (first.status !== 401) return first;
-  const refreshed = await request(fetchImpl, `${baseUrl}/api/session/refresh`, { method: "POST" });
+  // O web so mexe na sessao por pedido com corpo JSON e origem conhecida: a desta extensao esta na lista dele.
+  const refreshed = await request(fetchImpl, `${baseUrl}/api/session/refresh`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+  });
   if (!refreshed.ok) throw new SignedOutError();
   const second = await call();
   if (second.status === 401) throw new SignedOutError();

@@ -1,15 +1,17 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { lookup } from "node:dns/promises";
 import {
   type AgentCapability,
   createNodeHttpPort,
   createWebAccessCapability,
+  frameContent,
   type JobContext,
   type JobHandler,
   RunFailedError,
   runAgent,
   streamAtEffort,
 } from "@repo/agents";
-import { SCHEDULED_RUN_KIND } from "@repo/agents/store";
+import { runOriginPort, SCHEDULED_RUN_KIND } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { scheduleSchema } from "@repo/contracts/schemas";
 import { type AgentWorkspace, artifactModelOf, TIME_ZONE } from "@repo/domain";
@@ -73,12 +75,14 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
       return refuse(context, `The scheduled task "${agent.name}" has no instruction: its agent config needs a non-empty "instruction"`);
     }
 
-    // A instrucao vira o pedido e o nome entra no prompt de sistema: os dois passam pelo sanitizador (#446).
+    // A instrucao vira o pedido e o nome vai junto, como conteudo: os dois chegam ao modelo e passam pelo sanitizador (#446).
     const refusal = refusalOf(agent.name, instruction);
     if (refusal !== undefined) return refuse(context, refusal);
 
     // O fuso da tarefa diz o "agora" por extenso; sem ele legivel, o do produto.
     const stored = run.agentId ? await store.schedules.get(run.agentId, run.userId) : undefined;
+    // A execucao do horario que ficou na fila e a tarefa passou a aguardar ativacao: so o "Executar agora" da pessoa roda (ADR 0081).
+    if (stored?.enabled === false && trigger !== "manual") return refuse(context, `The scheduled task "${agent.name}" is waiting for activation`);
     const timeZone = scheduleSchema.safeParse(stored?.schedule).data?.timeZone ?? TIME_ZONE;
 
     try {
@@ -100,6 +104,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
               projectId: run.projectId ?? undefined,
               model: artifactModelOf(choice.provider, choice.model),
               updates: storeRunUpdates({ store, runId: run.id, fence }),
+              origins: runOriginPort(store.runs, run.id, run.userId),
             }),
             keys.mask,
           ),
@@ -116,7 +121,6 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
           model: model.model,
           streamFn,
           instructions: scheduledRunInstructions({
-            name: agent.name,
             now: run.createdAt,
             timeZone,
             trigger,
@@ -125,6 +129,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
           }),
           capabilities: [domain, web, subAgent, ...keyed],
           active: [domain.name, web.name, subAgent.name, ...keyed.map((capability) => capability.name)],
+          context: frameContent("nome da tarefa agendada", agent.name),
           prompt: instruction,
         };
         const result = await runAgent({
@@ -143,7 +148,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
           outputTokens: result.usage.output,
           costUsd: result.usage.cost,
         });
-        await store.log.append(run.id, [{ type: "usage", payload: usage }], fence);
+        await store.log.append(run.id, sanitizeEntries([{ type: "usage", payload: usage }]), fence);
         return { text: result.text, attempt };
       });
     } catch (error) {

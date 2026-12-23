@@ -55,11 +55,11 @@ test("salvar de novo o que ja esta salvo mantem o instante", async () => {
   await app.close();
 });
 
-test("PUT /api/artifacts/:artifactId/bookmark responde 404 quando nao existe, 403 quando e de outro usuario e 400 no corpo errado", async () => {
+test("PUT /api/artifacts/:artifactId/bookmark responde 404 quando nao existe e quando e de outro usuario, e 400 no corpo errado", async () => {
   const { app } = setup([note("theirs", "someone-else")]);
 
   expect((await put(app, "missing", { bookmarked: true })).statusCode).toBe(404);
-  expect((await put(app, "theirs", { bookmarked: true })).statusCode).toBe(403);
+  expect((await put(app, "theirs", { bookmarked: true })).statusCode).toBe(404);
   expect((await put(app, "theirs", {})).statusCode).toBe(400);
   expect((await put(app, "theirs", { bookmarked: "sim" })).statusCode).toBe(400);
   await app.close();

@@ -10,6 +10,7 @@ export function toArtifactTaskLinkDto(link: ArtifactTaskLink): ArtifactTaskLinkD
     name: link.name,
     actor: "human", // o fio guarda o campo (clientes publicados o exigem); so ha tarefa de pessoa
     kind: link.kind,
+    origin: link.origin,
     ...(link.startedAt ? { startedAt: link.startedAt.toISOString() } : {}),
     ...(link.estimatedFinishAt ? { estimatedFinishAt: link.estimatedFinishAt.toISOString() } : {}),
   };
@@ -35,6 +36,7 @@ export function toArtifactDto(artifact: Artifact, tasks?: readonly ArtifactTaskL
     ...(tasks ? { tasks: tasks.map(toArtifactTaskLinkDto) } : {}),
     ...(project ? { project: toProjectDto(project) } : {}),
     tags: artifact.tags,
+    origin: artifact.origin,
     revision: artifact.revision,
     createdAt: artifact.createdAt.toISOString(),
     updatedAt: artifact.updatedAt.toISOString(),

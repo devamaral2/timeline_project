@@ -1,5 +1,4 @@
-import { lookup } from "node:dns/promises";
-import { type AgentCapability, createNodeHttpPort, createWebAccessCapability, type ModelChoice } from "@repo/agents";
+import { type AgentCapability, type HistoryEntry, historyBlock, type ModelChoice } from "@repo/agents";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
 import { screenedCustomArtifacts } from "../../custom-artifact-capability/custom-artifact-capability";
@@ -8,7 +7,7 @@ import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../gen
 import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
 import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
-import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../destination";
+import type { Destination, TurnContext, TurnOutcome } from "../destination";
 import { gmailCapabilities, usesGmail } from "../gmail";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
@@ -27,26 +26,14 @@ function customTypeCapabilities(ctx: TurnContext): AgentCapability[] {
   return custom ? [screenedCustomArtifacts(custom, ctx)] : [];
 }
 
-/** As trocas anteriores da conversa como texto da mensagem: so o texto, da mais antiga a mais nova (para preservar cache do sistema). */
-export function historyBlock(history: readonly HistoryEntry[]): string | undefined {
-  if (history.length === 0) return undefined;
-  const lines = history.map((entry) => `${entry.role === "user" ? "User" : "Assistant"}: ${entry.text}`);
-  return ["# Conversa anterior", "Estas sao as trocas anteriores desta conversa (so o texto). A mensagem do usuario agora e a ultima, a que voce deve responder.", "", ...lines].join("\n");
+/** A mensagem deste turno: a conversa anterior num bloco proprio (`context`) e, no outro, o agora e o pedido. */
+function agentMessage(input: { text: string; history: readonly HistoryEntry[]; now: Date }): { context?: string; prompt: string } {
+  const context = historyBlock(input.history);
+  return {
+    ...(context ? { context } : {}),
+    prompt: `Now: ${formatNow(input.now)} (${isoNow(input.now)}), time zone ${TIME_ZONE}.\n\n${input.text}`,
+  };
 }
-
-function agentMessage(input: { text: string; history: readonly HistoryEntry[]; now: Date }): string {
-  return [
-    historyBlock(input.history),
-    `Now: ${formatNow(input.now)} (${isoNow(input.now)}), time zone ${TIME_ZONE}.`,
-    "",
-    input.text,
-  ]
-    .filter((part): part is string => part !== undefined)
-    .join("\n\n");
-}
-
-/** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
-const resolveAddresses = async (hostname: string): Promise<string[]> => (await lookup(hostname, { all: true })).map((entry) => entry.address);
 
 /** O que o turno com papel ja resolveu antes de montar o papel: o modelo da pessoa e o computador. */
 interface RoleTurn {
@@ -60,8 +47,8 @@ interface RoleTurn {
 
 /**
  * O agente da pessoa cujo modelo e o Claude (local): quem faz o turno e o do provedor dele, com o laco e as ferramentas do
- * proprio `claude` da maquina do dono (o papel do agente nao as limita). A conversa anterior vai no texto, como nos outros
- * agentes.
+ * proprio `claude` da maquina do dono (o papel do agente nao as limita). O `claude` recebe um texto so, entao a conversa
+ * anterior vai nele, no bloco emoldurado de sempre, antes do pedido (ADR 0080).
  */
 async function runLocalClaude(ctx: TurnContext, agent: RoutedAgent, choice: ModelChoice): Promise<TurnOutcome> {
   await ctx.updates.write("progress", { text: AGENT_PROGRESS });
@@ -146,7 +133,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
         ...mounted.setup,
         // As telas sao so do turno de conversa, logo depois do papel: posicao fixa, para o cache de prompt.
         instructions: `${mounted.setup.instructions}\n\n${GENERATIVE_UI_INSTRUCTIONS}`,
-        prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
+        ...agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
         sessionId: ctx.run.conversationId ?? ctx.run.id,
         ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
       },
@@ -167,7 +154,8 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
 }
 
 async function run(ctx: TurnContext): Promise<TurnOutcome> {
-  // A conversa com o Gmail segue o caminho de antes dos papeis: dominio e Gmail no worker, sem o MCP do app.
+  // A conversa com o Gmail segue o caminho de antes dos papeis: dominio e Gmail no worker, sem o MCP do app. Nenhum papel e montado
+  // e nao ha web, busca nem sub-agente: o conteudo de um e-mail nao pode escolher um endereco que o turno abra.
   if (!(await usesGmail(ctx))) return runRole(ctx);
   await ctx.updates.write("progress", { text: AGENT_PROGRESS });
   const { choice } = ctx.model;
@@ -177,12 +165,9 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
 
   // O que a capability de dominio devolve (notas, artefatos, paginas salvas) pode ter vindo de terceiros: tambem e conferido.
   const domain = ctx.guardInternet(ctx.domain.capability(), "app");
-  // A web e o Gmail trazem conteudo de fora: passam pela conferencia de conteudo antes do modelo, tambem o que o sub-agente le.
-  const web = ctx.guardInternet(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
-  // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente do turno escreve).
-  const subAgent = ctx.helper.capability({ model: resolved.model, streamFn }, [web]);
 
   const history = await ctx.history();
+  // O Gmail traz conteudo de fora: passa pela conferencia de conteudo antes do modelo.
   const extras = [...customTypeCapabilities(ctx), ...chatCapabilities(ctx), ...(await gmailCapabilities(ctx)).map((capability) => ctx.guardInternet(capability, "gmail"))];
   const usageRecorder = choice ? createTurnUsageRecorder(ctx, choice, resolved.model) : undefined;
   if (choice) await recordAnsweredBy(ctx, choice);
@@ -193,9 +178,9 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
       streamFn,
       // Prompt de sistema fixo para manter o cache de prompt valido entre rodadas e turnos.
       instructions: CHAT_AGENT_INSTRUCTIONS,
-      capabilities: [domain, web, subAgent, ...extras],
-      active: [domain.name, web.name, subAgent.name, ...extras.map((capability) => capability.name)],
-      prompt: agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
+      capabilities: [domain, ...extras],
+      active: [domain.name, ...extras.map((capability) => capability.name)],
+      ...agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
       sessionId: ctx.run.conversationId ?? ctx.run.id,
       ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
     });
@@ -212,7 +197,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
  * `fallback:` e a roteadora fora do ar. A conversa que nao usa o Gmail roda com o acesso de quem o Roteador escolheu (`recordedResponder`, ADR
  * 0075: `organizador`, `researcher` ou `coder`): `mountRole` monta as capabilities dele (as tools do app pelo MCP, MCPs externos,
  * skills, codemode e, so no `coder`, o workspace no box) e o laco e o `runAgent` do worker. A conversa com o Gmail segue o caminho
- * de antes dos papeis (capability de dominio, `web-access`, `sub-agent` e o Gmail). Os dois leem a conversa anterior, e o texto
+ * de antes dos papeis (capability de dominio e o Gmail, sem web, ADR 0049). Os dois leem a conversa anterior, e o texto
  * final e o resultado do turno.
  */
 export const agentDestination: Destination = { name: "agent", run };

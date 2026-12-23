@@ -66,6 +66,7 @@ describe("toTaskCardDto", () => {
       notifyOffsetsMinutes: [5],
       tags: ["trabalho"],
       artifactTypes: ["text", "food"],
+      origin: "person",
       revision: 1,
       createdAt: "2026-08-10T12:00:00.000Z",
       updatedAt: "2026-08-10T12:00:00.000Z",
@@ -197,6 +198,7 @@ describe("toTaskDto", () => {
       data: { body: "corpo" },
       global: false,
       derived: false,
+      origin: "person",
       tags: ["casa"],
       revision: 2,
       createdAt: "2026-08-01T10:00:00.000Z",
@@ -223,8 +225,8 @@ describe("toTaskDto", () => {
 describe("toArtifactDto", () => {
   test("lists the tasks the artifact appears in when they are given, even if none", () => {
     const withTasks = toArtifactDto(artifact("a"), [
-      { taskId: "e1", relation: "creates", name: "Reunião", kind: "common", startedAt, estimatedFinishAt: startedAt },
-      { taskId: "e2", relation: "uses", name: "Projeto", kind: "common" },
+      { taskId: "e1", relation: "creates", name: "Reunião", kind: "common", startedAt, estimatedFinishAt: startedAt, origin: "person" },
+      { taskId: "e2", relation: "uses", name: "Projeto", kind: "common", origin: "tool" },
     ]);
 
     expect(withTasks.tasks).toEqual([
@@ -236,8 +238,9 @@ describe("toArtifactDto", () => {
         kind: "common",
         startedAt: "2026-08-17T15:00:00.000Z",
         estimatedFinishAt: "2026-08-17T15:00:00.000Z",
+        origin: "person",
       },
-      { taskId: "e2", relation: "uses", name: "Projeto", actor: "human", kind: "common" },
+      { taskId: "e2", relation: "uses", name: "Projeto", actor: "human", kind: "common", origin: "tool" },
     ]);
     expect(toArtifactDto(artifact("a"), []).tasks).toEqual([]);
     expect(toArtifactDto(artifact("a"))).not.toHaveProperty("tasks");
@@ -253,9 +256,9 @@ describe("toArtifactDto", () => {
   });
 
   test("a link without dates has no date keys", () => {
-    const link = toArtifactTaskLinkDto({ taskId: "e1", relation: "updates", name: "Pedido", kind: "common" });
+    const link = toArtifactTaskLinkDto({ taskId: "e1", relation: "updates", name: "Pedido", kind: "common", origin: "model" });
 
-    expect(link).toEqual({ taskId: "e1", relation: "updates", name: "Pedido", actor: "human", kind: "common" });
+    expect(link).toEqual({ taskId: "e1", relation: "updates", name: "Pedido", actor: "human", kind: "common", origin: "model" });
     expect(link).not.toHaveProperty("startedAt");
   });
 });

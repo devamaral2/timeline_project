@@ -1,0 +1,137 @@
+import { MARCA, type Credenciais, type Mundo } from "./mundo";
+
+/** Os identificadores que um pedido pode levar. Cada nome existe em dois conjuntos: o da Ana e o do que nao existe. */
+export interface Ids {
+  tarefa: string;
+  artefato: string;
+  treino: string;
+  alimento: string;
+  recorrencia: string;
+  projeto: string;
+  execucao: string;
+  pedido: string;
+  thread: string;
+  agendada: string;
+  sessaoLocal: string;
+  conversaLocal: string;
+  deploy: string;
+  relatoDeDeploy: string;
+  transcricao: string;
+  arrendamento: string;
+  chaveDeAcesso: string;
+  conexao: string;
+  agente: string;
+}
+
+/** O que e do proprio Bruno: serve para pedir o que e da Ana por um campo do corpo de um recurso dele. */
+export interface Meus {
+  userId: string;
+  /** A chave de acesso inteira dele, que so a porta interna recebe no corpo. */
+  chave: string;
+  tarefa: string;
+  artefato: string;
+  recorrencia: string;
+  projeto: string;
+  pedido: string;
+}
+
+const AUSENTE = (letra: string) => `01ZZZZZZZZZZZZZZZZZZZZZZ${letra}Z`;
+
+export const INEXISTENTES: Ids = {
+  tarefa: AUSENTE("A"),
+  artefato: AUSENTE("B"),
+  treino: AUSENTE("C"),
+  recorrencia: AUSENTE("D"),
+  alimento: AUSENTE("R"),
+  projeto: AUSENTE("E"),
+  execucao: AUSENTE("F"),
+  pedido: AUSENTE("G"),
+  thread: AUSENTE("H"),
+  agendada: AUSENTE("J"),
+  sessaoLocal: "sessao-que-nao-existe",
+  conversaLocal: AUSENTE("K"),
+  deploy: AUSENTE("M"),
+  relatoDeDeploy: "deploy-que-nao-existe",
+  transcricao: AUSENTE("N"),
+  arrendamento: `${AUSENTE("P")}:1`,
+  chaveDeAcesso: AUSENTE("Q"),
+  conexao: "conexao-que-nao-existe",
+  agente: AUSENTE("S"),
+};
+
+export const AGENDAMENTO = {
+  mode: "repeat", date: "2027-06-01", time: "08:00", frequency: "daily", interval: 1, weekdays: 0, monthDay: 1, expression: "", timeZone: "America/Sao_Paulo",
+} as const;
+
+export const REGRA = { frequency: "daily", interval: 1, timeOfDay: "08:00", timeZone: "America/Sao_Paulo", startsOn: "2026-07-01" } as const;
+
+export const RELATO_DE_DEPLOY = (texto: string) => ({
+  commit: "abc123", message: texto, trigger: "manual", startedAt: "2026-07-01T10:00:00Z", finishedAt: null, status: "running", conclusion: null,
+  sessions: [{ id: "s1", title: texto, steps: [{ id: "unit", name: texto, state: "running", light: false, startedAt: null, finishedAt: null, note: null, logBytes: 0 }] }],
+});
+
+export const VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+
+async function criar<T>(mundo: Mundo, metodo: string, caminho: string, cabecalhos: Record<string, string>, corpo?: unknown): Promise<T> {
+  const resposta = await mundo.pedir(metodo, caminho, cabecalhos, corpo);
+  if (resposta.status >= 300) throw new Error(`${metodo} ${caminho} respondeu ${resposta.status}: ${resposta.corpo}`);
+  return (resposta.corpo ? JSON.parse(resposta.corpo) : undefined) as T;
+}
+
+/** Cria, pelo gateway, um de cada recurso da Ana, todos com a marca dela. */
+export async function dadosDaAna(mundo: Mundo): Promise<Ids> {
+  const { ana } = mundo;
+  const s = ana.sessao;
+  const { id: projeto } = await criar<{ id: string }>(mundo, "POST", "/api/projects", s, { name: MARCA });
+  const { taskId: tarefa } = await criar<{ taskId: string }>(mundo, "POST", "/api/tasks", s, { name: MARCA, projectId: projeto, tags: [MARCA] });
+  const { artifactId: artefato } = await criar<{ artifactId: string }>(mundo, "POST", "/api/artifacts", s, {
+    name: MARCA, data: { body: MARCA }, projectId: projeto, taskIds: [tarefa], tags: [MARCA],
+  });
+  const { artifactId: treino } = await criar<{ artifactId: string }>(mundo, "POST", "/api/tasks/workout", s, {
+    type: "walking_running", activity: "walking", startedAt: "2026-07-01T10:00:00-03:00", durationSeconds: 600, route: [[-23.5, -46.6], [-23.51, -46.61]],
+  });
+  const { artifactId: alimento } = await criar<{ artifactId: string }>(mundo, "POST", "/api/artifacts", s, { name: MARCA, type: "food", data: { inputText: MARCA } });
+  const { recurrenceId: recorrencia } = await criar<{ recurrenceId: string }>(mundo, "POST", "/api/recurrences", s, { ...REGRA, template: { name: MARCA } });
+  const { id: execucao } = await criar<{ id: string }>(mundo, "POST", "/api/agent-runs", { ...s, "idempotency-key": "dados-execucao" }, { prompt: MARCA, projectId: projeto });
+  const { requestId: pedido } = await criar<{ requestId: string }>(mundo, "POST", "/api/requests", s, { userId: ana.userId, text: MARCA });
+  const { items } = await criar<{ items: Array<{ id: string }> }>(mundo, "GET", "/api/threads", s);
+  const thread = items[0]!.id;
+  const { taskId: agendada } = await criar<{ taskId: string }>(mundo, "POST", "/api/requests/scheduled", s, { name: MARCA, description: MARCA, schedule: AGENDAMENTO });
+  const sessaoLocal = "sessao-da-ana";
+  const { taskId: conversaLocal } = await criar<{ taskId: string }>(mundo, "PUT", `/api/requests/local/${sessaoLocal}`, s, {
+    projectId: projeto, title: MARCA, turns: [{ id: "turno-1", message: MARCA, status: "completed", answer: MARCA }],
+  });
+  const relatoDeDeploy = "deploy-da-ana";
+  const { taskId: deploy } = await criar<{ taskId: string }>(mundo, "PUT", `/api/deploy-report/runs/${relatoDeDeploy}`, ana.deploy, RELATO_DE_DEPLOY(MARCA));
+  await criar(mundo, "PUT", `/api/deploy-report/runs/${relatoDeDeploy}/steps/unit/log`, ana.deploy, { offset: 0, bytes: 3, text: "ok\n" });
+  await criar(mundo, "POST", "/api/tasks/transcription-requests", s, { url: VIDEO });
+  const reserva = await criar<{ requestId: string; leaseToken: string }>(mundo, "POST", "/api/transcription-worker/next", ana.transcricao);
+  const { id: agente } = await criar<{ id: string }>(mundo, "POST", "/api/ai/agents", s, { name: MARCA, icon: "bot", when: MARCA, how: MARCA });
+  return {
+    tarefa, artefato, treino, alimento, recorrencia, projeto, execucao, pedido, thread, agendada, sessaoLocal, conversaLocal, deploy, relatoDeDeploy,
+    transcricao: reserva.requestId,
+    arrendamento: reserva.leaseToken,
+    chaveDeAcesso: ana.chaveId,
+    // Sem o Composio no teste nao ha conexao a criar.
+    conexao: "conexao-da-ana",
+    agente,
+  };
+}
+
+let proprios = 0;
+
+/** Uma tarefa, uma nota, uma serie e um projeto novos da pessoa: o que ela edita para pedir, por um campo, o que e de outra. */
+export async function recursosDe(mundo: Mundo, pessoa: Credenciais): Promise<Omit<Meus, "userId" | "chave" | "pedido">> {
+  const s = pessoa.sessao;
+  const nome = `proprio ${++proprios}`;
+  const { id: projeto } = await criar<{ id: string }>(mundo, "POST", "/api/projects", s, { name: nome });
+  const { taskId: tarefa } = await criar<{ taskId: string }>(mundo, "POST", "/api/tasks", s, { name: nome });
+  const { artifactId: artefato } = await criar<{ artifactId: string }>(mundo, "POST", "/api/artifacts", s, { name: nome, data: { body: nome } });
+  const { recurrenceId: recorrencia } = await criar<{ recurrenceId: string }>(mundo, "POST", "/api/recurrences", s, { ...REGRA, template: { name: nome } });
+  return { tarefa, artefato, recorrencia, projeto };
+}
+
+export async function meusDe(mundo: Mundo, pessoa: Credenciais): Promise<Meus> {
+  const { requestId: pedido } = await criar<{ requestId: string }>(mundo, "POST", "/api/requests", pessoa.sessao, { userId: pessoa.userId, text: "pedido proprio" });
+  return { userId: pessoa.userId, chave: pessoa.chave.authorization!.replace("Bearer ", ""), pedido, ...(await recursosDe(mundo, pessoa)) };
+}

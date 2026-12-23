@@ -71,6 +71,9 @@ enum class TaskStatus(
     Waiting("waiting"),
     AwaitingTranscription("awaiting_transcription"),
     Failed("failed"),
+
+    /** A agendada que um agente criou ou alterou e a pessoa ainda não ativou (ADR 0081). */
+    AwaitingActivation("awaiting_activation"),
     Preparing("preparing"),
     Starting("starting"),
     Completed("completed"),

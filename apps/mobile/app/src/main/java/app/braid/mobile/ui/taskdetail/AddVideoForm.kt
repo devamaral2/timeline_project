@@ -71,12 +71,13 @@ class AddVideoForm(
                 val refused = failure.failure == ChatFailureCode.InvalidInput
                 // O fim do uso grátis: o texto do servidor diz o total, e o atalho leva a Provedores; a conexão segue como falha comum.
                 val free = failure.failure == ChatFailureCode.FreeLimitReached || failure.failure == ChatFailureCode.AdminOnlyModel
+                val crowded = failure.failure == ChatFailureCode.OpenRunLimit
                 mutableState.update {
                     it.copy(
                         busy = false,
                         error =
                             when {
-                                free -> failure.text ?: chatFailureText(failure.failure)
+                                free || crowded -> failure.text ?: chatFailureText(failure.failure)
                                 refused -> TranscriptionText.INVALID_LINK
                                 else -> TranscriptionText.FORM_FAILED
                             },

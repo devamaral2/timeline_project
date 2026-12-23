@@ -215,7 +215,9 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
     for (const table of logicalTables()) {
       const found = await ctx.db.all(table.select("user-a"));
       expect(found.length, table.name).toBeGreaterThan(0);
-      expect(Object.keys(found[0]), table.name).toEqual(table.columns.map((column) => column.name));
+      // A tabela com texto de registro traz tambem `outside`, que diz quais linhas sao `tool` e nao vira coluna da consulta.
+      const columns = [...table.columns.map((column) => column.name), ...(table.content ? ["outside"] : [])];
+      expect(Object.keys(found[0]), table.name).toEqual(columns);
     }
   });
 
@@ -253,6 +255,38 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
     expect(await rows("SELECT count(*) FROM tasks a, tasks b")).toEqual([[4]]);
     expect(await rows("SELECT data->>'trackedSleepTime' FROM artifacts WHERE type = 'sleep'")).toEqual([[420]]);
     expect(await rows("SELECT count(*) FROM artifacts WHERE name LIKE '%B'")).toEqual([[0]]);
+  });
+
+  test("a origem e uma coluna, e o resultado diz quando texto de um registro 'tool' entrou nele", async () => {
+    ctx.database.handle.exec(`
+      UPDATE tasks SET origin = 'tool' WHERE id = '${A_TRACKED}';
+      UPDATE artifacts SET origin = 'tool' WHERE id = '${A_TEXT}';`);
+    const outside = async (statement: string) => {
+      const outcome = await query.run({ userId: "user-a", sql: statement });
+      expect(outcome.ok, statement).toBe(true);
+      return outcome.outside === true;
+    };
+
+    expect(await rows("SELECT name, origin FROM tasks ORDER BY name")).toEqual([["Tarefa do A", "tool"], ["Treino", "person"]]);
+    for (const statement of [
+      "SELECT name FROM tasks",
+      "SELECT upper(name) FROM tasks",
+      "SELECT id FROM tasks WHERE name LIKE 'Tarefa%'",
+      "SELECT data->>'body' FROM artifacts WHERE type = 'text'",
+      "SELECT tag FROM artifact_tags",
+    ]) {
+      expect(await outside(statement), statement).toBe(true);
+    }
+    // Sem texto do registro no resultado, a consulta nao leu nada de fora.
+    for (const statement of [
+      "SELECT count(*) FROM tasks",
+      "SELECT id, origin FROM tasks",
+      "SELECT name FROM tasks WHERE origin = 'person'",
+      "SELECT data->>'score' FROM artifacts WHERE type = 'sleep'",
+      "SELECT tag FROM task_tags",
+    ]) {
+      expect(await outside(statement), statement).toBe(false);
+    }
   });
 
   test("cada consulta ve o banco de agora: uma escrita entre duas consultas aparece na seguinte", async () => {

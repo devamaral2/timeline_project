@@ -31,7 +31,7 @@ const val RUN_PULL_FAILED_TEXT = "Não foi possível atualizar a execução. Ten
 sealed interface AgentRunDetailUiState {
     data object Loading : AgentRunDetailUiState
 
-    /** 404 e 403: a execução não existe ou é de outro usuário. */
+    /** A execução não existe ou é de outro usuário (o mesmo 404). */
     data object Missing : AgentRunDetailUiState
 
     data object Failed : AgentRunDetailUiState

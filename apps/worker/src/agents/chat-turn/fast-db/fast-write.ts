@@ -1,3 +1,4 @@
+import { CONTENT_RULE, frameContent } from "@repo/agents";
 import { intentUserText, localDay, localInstant, type NoAnswerReason, resolveDay, WRITE_INTENT, type WriteIntent, writeIntentSchema } from "@repo/routing";
 import { promptOf } from "../commands";
 import type { StepInit, TurnContext, TurnOutcome } from "../destination";
@@ -211,10 +212,11 @@ async function decide(ctx: TurnContext): Promise<Decided> {
   // Os nomes das tarefas candidatas vao ao modelo barato: sao conteudo guardado no app e passam pela conferencia. Sem resposta, o
   // caminho rapido nao roda e o agente de escrita segue.
   const labels = candidates.map((task) => candidateLabel(task));
+  if (context.fromOutside) await ctx.store.runs.markOutsideRead(ctx.run.id);
   if (labels.length > 0 && (await ctx.screenContent(JSON.stringify(labels), { source: "app", tool: "fast-write" })) !== undefined) return { skipped: true };
   const result = await ctx.freeSchema({
-    system: WRITE_INTENT.system,
-    user: intentUserText(message, now, labels.map((label) => ({ label }))),
+    system: `${WRITE_INTENT.system}\n\n${CONTENT_RULE}`,
+    user: intentUserText(message, now, { candidates: labels.map((label) => ({ label })), frame: (list) => frameContent("registros do app", list) }),
     schema: writeIntentSchema(candidates.length),
     maxTokens: WRITE_INTENT.maxTokens,
     timeoutMs: TIMEOUT_MS,

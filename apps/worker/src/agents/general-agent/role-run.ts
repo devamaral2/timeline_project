@@ -255,14 +255,18 @@ export async function mountRole(options: MountRoleOptions): Promise<MountedRole>
 }
 
 /**
- * A capability `app` com o token do auth (ADR 0061): a credencial da execucao e aberta com o papel pedido, o primeiro token e
+ * A capability `app` com o token do auth (ADR 0061): a credencial da execucao e aberta com o papel aplicado (ADR 0087), o primeiro token e
  * pedido antes de qualquer tool (a recusa encerra a execucao, o auth fora do ar a repete) e fechar a capability a fecha.
  */
-async function openIssuedApp(options: MountRoleOptions, issued: { issuer: RunTokenIssuer; url: string }): Promise<{ capability: AgentCapability; credential: RunCredential }> {
+async function openIssuedApp(
+  options: MountRoleOptions,
+  applied: AgentRole,
+  issued: { issuer: RunTokenIssuer; url: string },
+): Promise<{ capability: AgentCapability; credential: RunCredential }> {
   const { environment: env, run, signal } = options;
   const credential = openRunCredential(
     issued.issuer,
-    { userId: run.userId, runId: run.id, projectId: run.projectId ?? null, role: options.requested, destination: "app-mcp" },
+    { userId: run.userId, runId: run.id, projectId: run.projectId ?? null, role: applied, destination: "app-mcp" },
     { signal },
   );
   try {
@@ -316,7 +320,7 @@ async function assembleRole(options: MountRoleOptions, box: BoxSession | undefin
     let refused: AbortSignal | undefined;
     const guard = options.guardInternet;
     if (names.includes(APP_CAPABILITY) && issued) {
-      const { capability, credential } = await openIssuedApp(options, issued);
+      const { capability, credential } = await openIssuedApp(options, role.applied, issued);
       refused = credential.refused;
       opened.push(capability);
       // O que o app devolve (paginas salvas pela extensao, transcricoes, notas) pode ter vindo de terceiros: passa pela conferencia.

@@ -34,7 +34,8 @@ run). Tests and `--demo` never start it; `--demo --claude-scene continue|streami
 local chat with a made-up one (`commands`: the `/` list, `models`: the model list).
 
 `CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
-`http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. The login view has an editable
+`http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. An address typed without `http://` or
+`https://` is taken as https, so write the scheme for a local gateway. The login view has an editable
 *Server* field and remembers the last address. The session (both tokens) is kept in the
 system keyring through `secret-tool`; if the keyring is not available the window says so and the
 session lives only until the app is closed. Tokens are never written to a plain file.
@@ -45,6 +46,35 @@ Look at the window without a display (never run the binary directly from a shell
 omarchy agent look app --size 1440x900 -- ./build/candeia --demo
 omarchy agent look app --theme catppuccin-latte --language pt --keys "]" -- ./build/candeia --demo
 ```
+
+## Security
+
+The texts on screen come from agents, so the app treats them as not trusted.
+
+- **Server.** https. Plain http is accepted only on this computer (`localhost`, `127.0.0.1` or `::1`), because it
+  carries the password and the tokens in clear; any other http address is refused on the login view, also when it
+  comes from `CANDEIA_URL` or from the last one used, and nothing is sent to it. A redirect to another origin is
+  not followed.
+- **Links.** A link in an answer, an artifact, a plan or a trace opens only when it is `http`, `https` or
+  `mailto`. There is one filter (`src/links.cpp`) and no screen opens a link by itself.
+- **No network from a text.** The QML engine has no network (`src/appengine.h`): an image of a remote address in a
+  Markdown or HTML text is not fetched, on any screen, so notes with remote images show without them. What the app
+  fetches on purpose has its own client (the server) or its own engine (the embedded browser).
+- **Embedded browser.** Qt's default profile, which keeps nothing on disk; an unknown URL scheme is never handed to
+  the system and an untrusted certificate is refused.
+- **Files.** The settings (`~/.config/candeia/candeia.conf`: the server, the folders linked to projects, the local
+  chat text not yet accepted by the server, with known secret shapes masked) and the cached catalog
+  (`~/.cache/candeia/candeia/mark-catalog.ini`) are `0600` in `0700` folders, also when they already existed. The
+  session is in the system keyring.
+- **Claude Code.** A local chat runs the `claude` of this computer with your permissions. From the app's
+  environment it gets only `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `TERM`, `COLORTERM`, `LANG`, `LANGUAGE`,
+  `TZ`, `TMPDIR`, `TMP`, `TEMP`, `CLAUDE_CONFIG_DIR`, `SSH_AUTH_SOCK`, the proxy and certificate variables,
+  `LC_*` and `XDG_*`: the same list as the server (`packages/claude-code`). So a token exported in your shell
+  (`GH_TOKEN`, an API key) does not reach it, and without the session bus and display variables its commands may
+  not find the system keyring, open a window or use the clipboard. The terminal panel is yours and keeps the
+  whole environment.
+
+The app is not sandboxed: it reads and writes as your user.
 
 ## Shortcuts
 

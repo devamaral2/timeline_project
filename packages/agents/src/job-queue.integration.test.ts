@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AgentsStore } from "./agents-store";
 import { LeaseLostError } from "./errors";
@@ -100,14 +101,14 @@ describe("fencing e retomada", () => {
     expect(b).toMatchObject({ attempts: 1, interruptions: 1 });
 
     // O worker A acorda depois de B ja ter o job.
-    await expect(store.log.append(run.id, [{ type: "text", payload: { delta: "tarde" } }], fenceA)).rejects.toThrow(
+    await expect(store.log.append(run.id, sanitizeEntries([{ type: "text", payload: { delta: "tarde" } }]), fenceA)).rejects.toThrow(
       LeaseLostError,
     );
     expect(await store.jobs.heartbeat(fenceA)).toEqual({ held: false, cancelRequested: false });
     await expect(store.jobs.complete(fenceA, { status: "succeeded", result: "atrasado" })).rejects.toThrow(LeaseLostError);
 
     // O que B grava vale, e o que A tentou nao deixou rastro.
-    await store.log.append(run.id, [{ type: "text", payload: { delta: "no prazo" } }], fenceB);
+    await store.log.append(run.id, sanitizeEntries([{ type: "text", payload: { delta: "no prazo" } }]), fenceB);
     await store.jobs.complete(fenceB, { status: "succeeded", result: "ok" });
     const types = (await store.log.read(run.id)).map((event) => [event.type, event.payload]);
     expect(types).toContainEqual(["text", { delta: "no prazo" }]);
@@ -122,7 +123,7 @@ describe("fencing e retomada", () => {
 
     advance(LEASE_MS + 1);
 
-    await expect(store.log.append(run.id, [{ type: "x" }], fence)).rejects.toThrow(LeaseLostError);
+    await expect(store.log.append(run.id, sanitizeEntries([{ type: "x" }]), fence)).rejects.toThrow(LeaseLostError);
   });
 
   it("um lease vencido e uma interrupcao de infraestrutura: devolve a tentativa, soma a interrupcao e a execucao volta para a fila", async () => {
@@ -307,5 +308,62 @@ describe("release: o worker devolve o job a fila ao desligar", () => {
     await store.jobs.recover();
 
     expect(await store.jobs.get(job?.id ?? "")).toMatchObject({ status: "cancelled", interruptions: 0 });
+  });
+});
+
+describe("a vez e de uma pessoa de cada vez", () => {
+  /** Enfileira um por milissegundo, para a ordem de chegada ser a do teste. */
+  const arrive = async (userId: string, extra: Partial<Parameters<AgentsStore["enqueueRun"]>[0]> = {}) => {
+    advance(1);
+    return (await enqueue({ userId, ...extra })).job.id;
+  };
+  const done = (job: { id: string; fencingToken: number }) =>
+    store.jobs.complete({ jobId: job.id, fencingToken: job.fencingToken }, { status: "succeeded" });
+
+  it("com muitas de uma pessoa na fila, a de outra e a proxima, um job por vez", async () => {
+    const mine = [await arrive("u1"), await arrive("u1"), await arrive("u1")];
+    const theirs = await arrive("u2");
+
+    const [first] = await store.jobs.claim(["agent"], 1);
+    expect(first?.id).toBe(mine[0]);
+    await done(first as NonNullable<typeof first>);
+    // Empatadas em zero rodando: quem espera a vez ha mais tempo e quem ainda nao foi atendido.
+    const [second] = await store.jobs.claim(["agent"], 1);
+    expect(second?.id).toBe(theirs);
+    await done(second as NonNullable<typeof second>);
+    const [third] = await store.jobs.claim(["agent"], 1);
+    expect(third?.id).toBe(mine[1]);
+  });
+
+  it("um claim de varios divide as vagas entre as pessoas, e leva quem tem menos rodando", async () => {
+    const mine = [await arrive("u1"), await arrive("u1"), await arrive("u1"), await arrive("u1")];
+    const theirs = [await arrive("u2"), await arrive("u2")];
+
+    const batch = await store.jobs.claim(["agent"], 4);
+    expect(batch.map((job) => job.id).sort()).toEqual([mine[0], mine[1], theirs[0], theirs[1]].sort());
+
+    const third = await arrive("u3");
+    const [next] = await store.jobs.claim(["agent"], 1);
+    expect(next?.id).toBe(third);
+  });
+
+  it("o job de quem e reservado por fora nao conta como rodando na vez do worker", async () => {
+    await arrive("u1", { kind: "transcription" });
+    await store.jobs.claim(["transcription"], 1);
+    const mine = await arrive("u1");
+    await arrive("u2");
+
+    const [next] = await store.jobs.claim(["agent"], 1);
+    expect(next?.id).toBe(mine);
+  });
+
+  it("dentro da conversa a ordem continua, mesmo com a vez dividida", async () => {
+    const first = await arrive("u1", { concurrencyKey: "conversa" });
+    await arrive("u1", { concurrencyKey: "conversa" });
+    const loose = await arrive("u1");
+    const theirs = await arrive("u2");
+
+    const batch = await store.jobs.claim(["agent"], 10);
+    expect(batch.map((job) => job.id).sort()).toEqual([first, loose, theirs].sort());
   });
 });

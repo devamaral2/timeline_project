@@ -184,8 +184,7 @@ private slots:
     void theRealClientStartsANewSessionInTheFolderWithItsIdTheNameAndNoResume() {
         QTemporaryDir dir;
         const QString log = dir.filePath("log.json");
-        qputenv("CANDEIA_CLAUDE", FAKE_CLAUDE_EXECUTABLE().toUtf8());
-        qputenv("FAKE_CLAUDE_LOG", log.toUtf8());
+        qputenv("CANDEIA_CLAUDE", fakeClaudeWith(dir.path(), {{"FAKE_CLAUDE_LOG", log}}).toUtf8());
         {
             ProcessClaudeCode code;
             ClaudeStartOptions o;
@@ -209,16 +208,14 @@ private slots:
             QSignalSpy finished(process, &ClaudeProcess::finished);
             QTRY_VERIFY_WITH_TIMEOUT(finished.count() == 1 || process->hasFinished(), 10000);
         }
-        qunsetenv("FAKE_CLAUDE_LOG");
         qunsetenv("CANDEIA_CLAUDE");
     }
 
     void theRealClientAsksForAWorktreeWithItsNameAsTheLastArgumentsAndStaysSilentWhileTheHookRuns() {
         QTemporaryDir dir;
         const QString log = dir.filePath("log.json");
-        qputenv("CANDEIA_CLAUDE", FAKE_CLAUDE_EXECUTABLE().toUtf8());
-        qputenv("FAKE_CLAUDE_LOG", log.toUtf8());
-        qputenv("FAKE_CLAUDE_START_DELAY", "1.2");
+        qputenv("CANDEIA_CLAUDE",
+                fakeClaudeWith(dir.path(), {{"FAKE_CLAUDE_LOG", log}, {"FAKE_CLAUDE_START_DELAY", "1.2"}}).toUtf8());
         {
             ProcessClaudeCode code;
             ClaudeStartOptions o;
@@ -257,8 +254,6 @@ private slots:
             QSignalSpy finished(process, &ClaudeProcess::finished);
             QTRY_VERIFY_WITH_TIMEOUT(finished.count() == 1 || process->hasFinished(), 10000);
         }
-        qunsetenv("FAKE_CLAUDE_START_DELAY");
-        qunsetenv("FAKE_CLAUDE_LOG");
         qunsetenv("CANDEIA_CLAUDE");
     }
 

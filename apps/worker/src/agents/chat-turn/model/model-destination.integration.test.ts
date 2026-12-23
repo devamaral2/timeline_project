@@ -1,4 +1,4 @@
-import { AgentWorker, type JobHandler } from "@repo/agents";
+import { AgentWorker, CONTENT_RULE, frameContent, type JobHandler } from "@repo/agents";
 import { AgentsStore, type AgentRun } from "@repo/agents/store";
 import { openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace } from "@repo/domain";
@@ -12,7 +12,7 @@ import { modelDestination } from "../destinations/model";
 import { createFauxProvider } from "./faux-providers";
 import { runPiTurn } from "./pi-turn";
 import { recordAnsweredBy, recordTurnUsage } from "./turn-log";
-import { EMAIL_NOT_IN_CLAUDE_CODE } from "./model-mode";
+import { EMAIL_NOT_IN_CLAUDE_CODE, GMAIL_NOT_IN_CLAUDE_CODE } from "./model-mode";
 import { createPersonModels, modelStateSources } from "../../model-choice/person-models";
 import { fixedModels } from "../../model-choice/testing";
 
@@ -82,8 +82,10 @@ const modelTurn = (provider: ModelProvider, text = "oi", effort: "low" | "medium
   model: { provider, model: "faux-model", effort },
 });
 
-async function runTurn(faux: Faux, payload: ChatTurnPayload, options: Partial<ChatTurnHandlerOptions> = {}): Promise<AgentRun> {
-  const { run } = await store.enqueueRun({ userId: "user-a", projectId: PROJECT, kind: "chat-turn", payload });
+async function runTurn(faux: Faux, payload: ChatTurnPayload, options: Partial<ChatTurnHandlerOptions> = {}, conversationId?: string): Promise<AgentRun> {
+  const { run } = conversationId
+    ? await store.enqueueTurn(conversationId, { userId: "user-a", turnId: `t-${Math.random()}`, payload })
+    : await store.enqueueRun({ userId: "user-a", projectId: PROJECT, kind: "chat-turn", payload });
   const worker = await startWorker(handlerFor(faux, options));
   await worker.idle();
   const done = await store.runs.get(run.id);
@@ -116,6 +118,7 @@ describe("o modo modelo", () => {
     expect(usage[0]?.outputTokens).toBeGreaterThan(0);
     // O prompt fixo e as ferramentas de dominio; quem responde e a mensagem vao junto do pedido. A tarefa agendada (S26) é a ferramenta `create_scheduled_task` da capability de agendamento.
     expect(seen?.text).toContain("Braid");
+    expect(seen?.text).toContain(CONTENT_RULE);
     expect(seen?.tools).toEqual(["apply_changes", "create_artifact", "create_scheduled_task", "create_task", "list_artifacts", "list_tasks", "update_artifact", "update_task"]);
     expect(seen?.user).toContain(`Você é o modelo faux-model, servido por`);
     expect(seen?.user).toContain("esforço alto");
@@ -217,9 +220,10 @@ describe("o modo modelo", () => {
     await (await startWorker(handlerFor(faux))).idle();
 
     expect((await store.runs.get(second.run.id))?.status).toBe("succeeded");
-    expect(user).toContain("Conversa anterior:");
-    expect(user).toContain("Usuário: meu nome e Rafael");
-    expect(user).toContain("Assistente: Prazer, Rafael.");
+    const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
+    expect(user).toContain("# Conversa anterior");
+    expect(user).toContain(inJson(frameContent("conversa anterior, pessoa", "meu nome e Rafael")));
+    expect(user).toContain(inJson(frameContent("conversa anterior, agente", "Prazer, Rafael.")));
     expect(user).toContain("Mensagem:\\nqual e meu nome?");
   });
 
@@ -343,6 +347,60 @@ describe("a escolha do provedor", () => {
     expect(run.error).toBe(EMAIL_NOT_IN_CLAUDE_CODE);
     expect(called).toBe(0);
     expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
+  });
+
+  /** Um `claude_code` de mentira que conta as chamadas. */
+  const countingClaudeCode = () => {
+    const calls: string[] = [];
+    const providers = [
+      {
+        providers: ["claude_code" as const],
+        async run(_ctx: unknown, request: { prompt: string }) {
+          calls.push(request.prompt);
+          return { text: "nao devia" };
+        },
+      },
+      { providers: ["anthropic" as const], run: runPiTurn },
+    ];
+    return { calls, providers: providers as never };
+  };
+  const CLAUDE_CODE = { route: "model" as const, model: { provider: "claude_code" as const, model: "default", effort: "low" as const } };
+
+  test("na conversa com o Gmail o claude_code, que abre a web, nao roda", async () => {
+    const faux = await createFauxProvider("anthropic");
+    faux.faux.setResponses([faux.ai.fauxAssistantMessage("Nenhum email novo.")]);
+    const { calls, providers } = countingClaudeCode();
+    const { conversation } = await store.conversations.create({ userId: "user-a", title: "Com Gmail" });
+    await runTurn(faux, { ...modelTurn("anthropic"), text: "/email ha algum email novo?" }, { providers }, conversation.id);
+
+    const run = await runTurn(faux, { text: "pesquise o preco do dolar", ...CLAUDE_CODE }, { providers }, conversation.id);
+
+    expect(run.status).toBe("failed");
+    expect(run.error).toBe(GMAIL_NOT_IN_CLAUDE_CODE);
+    expect(calls).toEqual([]);
+    expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
+  });
+
+  test("o modo modelo do pi na conversa com o Gmail nao recebe web nem sub-agente", async () => {
+    const faux = await createFauxProvider("anthropic");
+    let tools: string[] = [];
+    let system = "";
+    faux.faux.setResponses([
+      faux.ai.fauxAssistantMessage("Liguei."),
+      (context: never) => {
+        ({ tools, text: system } = systemSeenBy(context));
+        return faux.ai.fauxAssistantMessage("Nao abro paginas aqui.");
+      },
+    ] as never);
+    const { conversation } = await store.conversations.create({ userId: "user-a", title: "Com Gmail" });
+    await runTurn(faux, { ...modelTurn("anthropic"), text: "/email" }, {}, conversation.id);
+
+    const run = await runTurn(faux, { ...modelTurn("anthropic"), text: "abra o site example.com" }, {}, conversation.id);
+
+    expect(run.status).toBe("succeeded");
+    expect(tools).toContain("search_emails");
+    expect(tools.filter((tool) => ["web_read", "web_search", "run_sub_agent"].includes(tool))).toEqual([]);
+    expect(system).toContain("you cannot open web pages");
   });
 
   test("um provedor que nenhum turno serve falha sem nova tentativa", async () => {

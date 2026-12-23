@@ -40,8 +40,9 @@ export function providerModelKey(provider: string, model: string): string {
 
 export function parseProviderModelKey(key: string): { provider: string; model: string } | null {
   const split = key.indexOf("::");
-  if (split <= 0 || split === key.length - 2) return null;
-  return { provider: key.slice(0, split), model: key.slice(split + 2) };
+  const model = key.slice(split + 2);
+  if (split <= 0 || !model) return null;
+  return { provider: key.slice(0, split), model };
 }
 
 /** Sem acento e sem caixa: "openai" acha "OpenAI" e "gemini" acha um modelo do OpenRouter. */

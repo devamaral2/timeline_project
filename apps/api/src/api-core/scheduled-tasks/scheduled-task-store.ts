@@ -1,3 +1,4 @@
+import type { ActivateScheduleResult, ScheduleAuthor, ScheduleOrigin } from "@repo/agents/store";
 import type { Schedule, ScheduledRunStatus, ScheduledTaskStatus } from "@repo/contracts";
 
 /**
@@ -28,6 +29,8 @@ export interface ScheduledTaskRecord {
   projectId: string | null;
   schedule: Schedule;
   nextRunAt: Date | null;
+  /** De onde veio a instrucao (ADR 0082). */
+  origin: ScheduleOrigin;
   /** O status derivado do agendamento e da execucao (ver `scheduledTaskStatus`). */
   status: ScheduledTaskStatus;
   /** Quando a de uma unica vez acabou; ausente nas demais. */
@@ -38,6 +41,10 @@ export interface ScheduledTaskRecord {
 
 export interface NewScheduledTask {
   userId: string;
+  /** Quem pede, pela credencial do cracha; a de `agent` nasce aguardando a ativacao (ADR 0081). */
+  author: ScheduleAuthor;
+  /** A classe de quem escreve a instrucao (ADR 0082). */
+  origin: ScheduleOrigin;
   name: string;
   instruction: string;
   projectId?: string;
@@ -47,9 +54,13 @@ export interface NewScheduledTask {
   createdByRunId?: string;
 }
 
-export type CreateScheduledResult = { outcome: "created"; taskId: string } | { outcome: "limit" };
+export type CreateScheduledResult = { outcome: "created"; taskId: string } | { outcome: "limit" } | { outcome: "pending_limit" };
 
 export interface ScheduledTaskEdit {
+  /** Quem edita: a edicao de um agente devolve a tarefa a espera da ativacao. */
+  author: ScheduleAuthor;
+  /** A classe de quem edita: so vale para o texto que a edicao trouxer (ADR 0082). */
+  origin: ScheduleOrigin;
   /** Nome, instrucao e projeto vem juntos (a tarefa por inteiro) ou nenhum (so o agendamento). */
   fields?: { name: string; instruction: string; projectId: string | null };
   /** O agendamento novo e o proximo instante dele; ausente quando o gravado nao muda. */
@@ -61,9 +72,20 @@ export type EditScheduledResult = "updated" | "not_found" | "limit";
 /** `open`: ja ha uma execucao aberta. `not_found`: nao e uma tarefa agendada viva deste usuario. */
 export type StartRunResult = { outcome: "started"; runId: string } | { outcome: "open" } | { outcome: "not_found" };
 
+export interface ScheduledTaskLimits {
+  maxActive: number;
+  /** Quantas podem aguardar a ativacao. */
+  maxPending: number;
+}
+
 export interface ScheduledTaskStore {
-  /** Cria se a pessoa tem menos de `maxActive` ativas (ver `AgentsStore.schedules.createLimited`). */
-  create(task: NewScheduledTask, maxActive: number): Promise<CreateScheduledResult>;
+  /** Cria dentro dos tetos da pessoa (ver `AgentsStore.schedules.createLimited`). */
+  create(task: NewScheduledTask, limits: ScheduledTaskLimits): Promise<CreateScheduledResult>;
+  /**
+   * A ativacao da que aguarda (ver `AgentsStore.schedules.activate`). `nextRun` calcula o proximo instante do agendamento
+   * gravado, ou lanca com o motivo de nao haver mais vez nenhuma.
+   */
+  activate(userId: string, taskId: string, maxActive: number, nextRun: (schedule: Schedule) => Date | null): Promise<ActivateScheduleResult>;
   get(userId: string, taskId: string): Promise<ScheduledTaskRecord | undefined>;
   /** Da mais nova para a mais antiga. */
   list(userId: string): Promise<ScheduledTaskRecord[]>;

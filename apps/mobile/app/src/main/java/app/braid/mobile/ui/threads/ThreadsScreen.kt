@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,7 @@ import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.core.designsystem.svgRect
 import app.braid.mobile.domain.artifact.whenLabel
 import app.braid.mobile.domain.project.Project
+import app.braid.mobile.domain.task.AWAITING_ACTIVATION_NAME
 import app.braid.mobile.domain.thread.SwipeDirection
 import app.braid.mobile.domain.thread.Thread
 import app.braid.mobile.domain.thread.ThreadGroup
@@ -67,6 +69,9 @@ import app.braid.mobile.ui.shell.sectionFacets
 import app.braid.mobile.ui.taskdetail.DetailTopBar
 import app.braid.mobile.ui.taskdetail.Message
 import app.braid.mobile.ui.taskdetail.NoticeLine
+import app.braid.mobile.ui.taskedit.ActivateButton
+import app.braid.mobile.ui.taskedit.ActivationFailure
+import app.braid.mobile.ui.taskedit.ScheduledActivation
 import app.braid.mobile.ui.tasks.AgentStatusIcon
 import app.braid.mobile.ui.tasks.StatusPager
 import app.braid.mobile.ui.tasks.StatusTab
@@ -106,6 +111,7 @@ fun ThreadsPage(
         onSwipeCommit = viewModel::swipeCommit,
         onSwipeChange = viewModel::swipeChange,
         onSwipeLeave = viewModel::swipeLeave,
+        onActivate = viewModel::activate,
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
         onLoadMore = viewModel::loadMore,
@@ -140,6 +146,7 @@ internal fun ThreadsScreen(
     onSwipeCommit: (String, ThreadSituation) -> Unit,
     onSwipeChange: (String, ThreadSituation) -> Unit,
     onSwipeLeave: (String) -> Unit,
+    onActivate: (String) -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
@@ -188,7 +195,7 @@ internal fun ThreadsScreen(
                     content.notice?.let {
                         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp)) { NoticeLine(it) }
                     }
-                    Groups(content, onOpen, onSwipeCommit, onSwipeChange, onSwipeLeave, onLoadMore, bottomInset)
+                    Groups(content, onOpen, onActivate, onSwipeCommit, onSwipeChange, onSwipeLeave, onLoadMore, bottomInset)
                     // A gaveta de execução, quando há, ocupa o pé da tela: a última linha continua alcançável acima dela.
                     ExecutionReserveSpacer()
                 }
@@ -271,6 +278,7 @@ private fun ThreadGroup.tabTone(): Color {
 private fun ColumnScope.Groups(
     state: ThreadsUiState.Content,
     onOpen: (String) -> Unit,
+    onActivate: (String) -> Unit,
     onSwipeCommit: (String, ThreadSituation) -> Unit,
     onSwipeChange: (String, ThreadSituation) -> Unit,
     onSwipeLeave: (String) -> Unit,
@@ -307,6 +315,8 @@ private fun ColumnScope.Groups(
                             // A primeira linha não tem fio em cima: o da faixa já faz esse papel.
                             topDivider = rowIndex > 0,
                             onOpen = { onOpen(placed.id) },
+                            activation = state.activations[placed.id],
+                            onActivate = { onActivate(placed.id) },
                             onSwipeCommit = onSwipeCommit,
                             onSwipeChange = onSwipeChange,
                             onSwipeLeave = onSwipeLeave,
@@ -332,6 +342,8 @@ private fun ThreadListRow(
     now: Instant,
     topDivider: Boolean,
     onOpen: () -> Unit,
+    activation: ScheduledActivation?,
+    onActivate: () -> Unit,
     onSwipeCommit: (String, ThreadSituation) -> Unit,
     onSwipeChange: (String, ThreadSituation) -> Unit,
     onSwipeLeave: (String) -> Unit,
@@ -339,7 +351,8 @@ private fun ThreadListRow(
     val rightTarget = swipeTarget(placed, SwipeDirection.Right)
     val leftTarget = swipeTarget(placed, SwipeDirection.Left)
     if (rightTarget == null && leftTarget == null) {
-        ThreadRow(thread, project, now, topDivider, onOpen)
+        // A tarefa agendada não desliza: só aqui a linha pode aguardar a ativação.
+        ThreadRow(thread, project, now, topDivider, onOpen, activation, onActivate)
     } else {
         SwipeableRow(
             right = listOfNotNull(rightTarget).map { SwipeStop(it, swipeVisual(it)) },
@@ -355,7 +368,8 @@ private fun ThreadListRow(
 
 /**
  * Uma thread, em duas linhas e sem ícone na frente (o grupo já diz a situação): o título com reticências e, na ponta direita, o
- * status (nome e ícone); embaixo o projeto e a data. A linha toda abre o detalhe.
+ * status (nome e ícone); embaixo o projeto e a data. A linha toda abre o detalhe. A tarefa agendada que aguarda ativação
+ * (ADR 0081) troca o status pela frase embaixo do título e ganha o "Ativar", fora do toque da linha.
  */
 @Composable
 private fun ThreadRow(
@@ -364,41 +378,64 @@ private fun ThreadRow(
     now: Instant,
     topDivider: Boolean,
     onOpen: () -> Unit,
+    activation: ScheduledActivation? = null,
+    onActivate: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
+    val waiting = thread.awaitingActivation
     Column(Modifier.fillMaxWidth()) {
         if (topDivider) HorizontalDivider(color = hairlineColor())
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClickLabel = "Abrir a thread", onClick = onOpen)
-                .padding(vertical = 11.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    threadTitle(thread),
-                    color = scheme.onBackground,
-                    fontSize = 16.sp,
-                    lineHeight = 22.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    project?.let { ProjectLine(it, Modifier.weight(1f, fill = false), markFirst = true) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .weight(1f)
+                    .clickable(role = Role.Button, onClickLabel = "Abrir a thread", onClick = onOpen)
+                    .padding(vertical = 11.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        whenLabel(thread.updatedAt, now),
-                        color = scheme.onSurfaceVariant,
-                        fontFamily = BraidMonoFont,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
+                        threadTitle(thread),
+                        color = scheme.onBackground,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    if (waiting) {
+                        Text(
+                            AWAITING_ACTIVATION_NAME,
+                            color = braidTokens().warning,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        project?.let { ProjectLine(it, Modifier.weight(1f, fill = false), markFirst = true) }
+                        Text(
+                            whenLabel(thread.updatedAt, now),
+                            color = scheme.onSurfaceVariant,
+                            fontFamily = BraidMonoFont,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            maxLines = 1,
+                        )
+                    }
                 }
+                if (!waiting) RowStatus(thread)
             }
-            RowStatus(thread)
+            if (waiting) {
+                ActivateButton(
+                    activating = activation?.activating == true,
+                    onClick = onActivate,
+                    description = "Ativar ${threadTitle(thread)}",
+                    minHeight = 40.dp,
+                )
+            }
         }
+        activation?.failure?.let { ActivationFailure(it) }
     }
 }
 

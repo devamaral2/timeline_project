@@ -111,11 +111,12 @@ const conversationRunning = request({ ...conversation, status: "running", progre
 
 /** Um turno fechado de uma conversa aberta no chat: [index] dá o id e a hora, [route] a rota em que ele rodou. */
 function openTurn(index: number, text: string, message: string, route = "steps") {
-  const minute = String(48 + index * 5).padStart(2, "0");
+  // Pelo Date: do terceiro turno em diante os minutos passam da hora.
+  const at = (second: number) => new Date(Date.UTC(2026, 8, 14, 14, 48 + index * 5, second)).toISOString();
   return {
-    id: `t${index}`, runId: `run-${index}`, route, status: "completed", text, createdAt: `2026-09-14T14:${minute}:00.000Z`, finishedAt: `2026-09-14T14:${minute}:40.000Z`,
+    id: `t${index}`, runId: `run-${index}`, route, status: "completed", text, createdAt: at(0), finishedAt: at(40),
     steps: [], entities: [], message,
-    trace: { route, status: "done", fields: [], entries: [{ id: `e${index}`, kind: "request", label: "Pedido", summary: text, status: "done", startedAt: `2026-09-14T14:${minute}:05.000Z` }] },
+    trace: { route, status: "done", fields: [], entries: [{ id: `e${index}`, kind: "request", label: "Pedido", summary: text, status: "done", startedAt: at(5) }] },
   };
 }
 
@@ -132,6 +133,16 @@ const openSteps = [openTurn(1, "monte meus treinos da semana", "Criei os três t
 /** O id de uma conversa sem tarefa: nenhuma fixture de tarefa usa este id. */
 const CONVERSATION_ONLY_ID = "conv-9f3a";
 const openModel = { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" };
+
+/** A tarefa agendada que o primeiro turno criou e que aguarda a ativação (ADR 0081): o cartão do chat. */
+const scheduledCard = { id: "routine-diaria", name: "Resumo dos e-mails", awaitingActivation: true };
+const scheduledModelTurns = openSteps.map((turn, index) => ({ ...turn, route: "model", ...(index === 0 ? { scheduledTasks: [scheduledCard] } : {}) }));
+/** Por passos: o primeiro turno responde e traz o cartão; o segundo só a resposta; o terceiro só o cartão, sem texto. */
+const scheduledStepsTurns = [
+  { ...openSteps[0], scheduledTasks: [scheduledCard] },
+  openSteps[1],
+  { ...openTurn(3, "e um aviso todo dia", ""), scheduledTasks: [{ id: "agendada-voos", name: "Aviso diário", awaitingActivation: true }] },
+];
 
 const statuses = ["queued", "running", "waiting", "completed", "interrupted", "failed", "cancelled"] as const;
 const stepCases = [
@@ -150,6 +161,7 @@ const FAILURE_CODES = [
   "free_step_limit",
   "free_unavailable",
   "admin_only_model",
+  "open_run_limit",
   "conflict",
   "unavailable",
   "cancelled",
@@ -202,6 +214,8 @@ export function agentRequestFixtures(): Record<string, unknown> {
      */
     "chat-open-legacy-hermes": (({ route: _route, turns, ...rest }) => ({ ...rest, route: "hermes", turns: turns.map((turn: Record<string, unknown>) => ({ ...turn, route: "hermes" })) }))(openConversation({ turns: openSteps })),
     "chat-open-model": openConversation({ model: openModel, turns: openSteps.map((turn) => ({ ...turn, route: "model" })) }),
+    "chat-open-scheduled-model": openConversation({ model: openModel, turns: scheduledModelTurns }),
+    "chat-open-scheduled-steps": openConversation({ turns: scheduledStepsTurns }),
     "chat-open-running": openConversation({
       status: "running", progress: "Editando a tarefa de quinta", message: undefined,
       turns: [openSteps[0], { id: "t2", route: "steps", status: "running", text: "passe o de quinta para sexta", createdAt: "2026-09-14T14:58:00.000Z", steps: [], entities: [], progress: "Editando a tarefa de quinta" }],

@@ -172,7 +172,7 @@ async function transcription(): Promise<{ transcriptionRunId: string; artifactId
     userId: USER, name: "Leitura diária", status: "todo", startedAt: zonedTimeAt("2026-08-17", "18:00"),
     artifactLinks: [{ artifactId: artifact.id, relation: "creates", fromRecurrence: false }],
   });
-  await new SqliteEntityBatchWriter(app.database).commit({ userId: USER, artifacts: [{ op: "create", entity: artifact }], tasks: [{ op: "create", entity: reading }] });
+  await new SqliteEntityBatchWriter(app.database).commit({ userId: USER, origin: "person", artifacts: [{ op: "create", entity: artifact }], tasks: [{ op: "create", entity: reading }] });
   const { run } = await store.recordRun({ userId: USER, kind: "transcription", status: "succeeded", payload: { url: VIDEO }, result });
   return { transcriptionRunId: run.id, artifactId: artifact.id };
 }

@@ -31,7 +31,7 @@ const stored = (schedule: unknown): AgentSchedule => ({
   attempt: 0,
   lastRunId: null,
   lastRunAt: null,
-  meta: {},
+  meta: {}, origin: "person",
   createdAt: new Date(0),
   updatedAt: new Date(0),
 });

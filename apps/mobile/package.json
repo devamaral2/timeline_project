@@ -11,6 +11,6 @@
     "generate:marks": "tsx --tsconfig ../../scripts/mobile/tsconfig.json ../../scripts/mobile/generate-marks.ts"
   },
   "devDependencies": {
-    "sharp": "0.35.3"
+    "sharp": "0.35.6"
   }
 }

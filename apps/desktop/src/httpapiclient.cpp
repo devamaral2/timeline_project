@@ -4,13 +4,27 @@
 #include <QJsonObject>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QTimer>
 #include <QUrl>
 
 HttpApiClient::HttpApiClient(const QString &baseUrl, QObject *parent)
-    : ApiClient(parent), m_baseUrl(normaliseBaseUrl(baseUrl)) {}
+    : ApiClient(parent), m_baseUrl(normaliseBaseUrl(baseUrl)) {
+    // A redirect elsewhere would take the password or the bearer with it, maybe in clear.
+    m_net.setRedirectPolicy(QNetworkRequest::SameOriginRedirectPolicy);
+}
 
 void HttpApiClient::send(const QByteArray &method, const QString &path, const QJsonValue &body, const QString &token,
                          std::function<void(const Raw &)> done, const QByteArray &ifNoneMatch) {
+    // Session refuses such an address before asking for anything; this is what no caller gets around.
+    if (!serverUrlAllowed(m_baseUrl)) {
+        QTimer::singleShot(0, this, [done = std::move(done)] {
+            Raw raw;
+            raw.network = true;
+            raw.message = QStringLiteral("Refused server address");
+            done(raw);
+        });
+        return;
+    }
     QNetworkRequest request(QUrl(m_baseUrl + path));
     request.setTransferTimeout(15000);
     if (!token.isEmpty())

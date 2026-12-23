@@ -85,11 +85,11 @@ RequestDto runningRequest(const QString &id, const QString &route = "steps") {
 
 // A signed-in Chat on a FakeApiClient, polling fast.
 struct Rig {
-    FakeApiClient api{"http://fake.invalid"};
+    FakeApiClient api{"https://fake.invalid"};
     MemorySessionStore store;
     QTemporaryDir dir;
     QSettings settings{dir.filePath("settings.ini"), QSettings::IniFormat};
-    Session session{&api, &store, &settings, "http://fake.invalid"};
+    Session session{&api, &store, &settings, "https://fake.invalid"};
     Workspace workspace;
     Chat chat{&api, &session, &workspace};
 

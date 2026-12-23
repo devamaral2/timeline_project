@@ -73,7 +73,7 @@ export function TaskEditRoute({ userId, taskId }: { userId: string; taskId: stri
   return <TaskEditView task={task} userId={userId} onReload={reload} onLeave={leave} />;
 }
 
-/** A tarefa de outro usuário responde 403 e o inexistente 404: a tela diz só que não há tarefa. */
+/** A tarefa de outro usuário e a inexistente respondem o mesmo 404 (o 403 é a credencial que não a alcança): a tela diz só que não há tarefa. */
 function isMissing(error: unknown): boolean {
   return error instanceof ApiRequestError && (error.kind === "not_found" || error.kind === "forbidden");
 }

@@ -18,6 +18,7 @@ export function turnsOf(view: RequestDto): RequestTurnDto[] {
     ...(isOpenRequest(view.status) ? {} : { finishedAt: view.updatedAt }),
     steps: view.steps,
     entities: view.entities,
+    ...(view.scheduledTasks ? { scheduledTasks: view.scheduledTasks } : {}),
     ...(view.message ? { message: view.message } : {}),
     ...(view.errorCode ? { errorCode: view.errorCode } : {}),
     ...(view.progress ? { progress: view.progress } : {}),
@@ -39,6 +40,7 @@ export function turnView(conversation: RequestDto, turn: RequestTurnDto): ChatTu
     trace: _trace,
     cache: _cache,
     options: _options,
+    scheduledTasks: _scheduledTasks,
     text: _text,
     ...base
   } = conversation;
@@ -50,6 +52,7 @@ export function turnView(conversation: RequestDto, turn: RequestTurnDto): ChatTu
     text: turn.text,
     steps: turn.steps,
     entities: turn.entities,
+    ...(turn.scheduledTasks ? { scheduledTasks: turn.scheduledTasks } : {}),
     ...(turn.message ? { message: turn.message } : {}),
     ...(turn.errorCode ? { errorCode: turn.errorCode } : {}),
     ...(turn.progress ? { progress: turn.progress } : {}),

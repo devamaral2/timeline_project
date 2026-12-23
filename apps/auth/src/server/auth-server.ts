@@ -1,7 +1,10 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import type { Server } from "node:http";
+import type { BlockList } from "node:net";
 import { ulid } from "ulid";
+import { CLIENT_ADDRESS_HEADER, clientAddressOf } from "../common/client-address";
 import { ConsoleAuthLogger, type AuthLogger } from "../common/logger";
+import { hostFilter } from "../common/public-hosts";
 import { resolveRequestContext, type RequestContext } from "../common/request-context";
 import { SECURITY_POLICY } from "../config/security-policy";
 import type { AuthenticatedActor } from "../domain/users/user";
@@ -41,16 +44,29 @@ export type AuthHttpServerDependencies = HealthRouteDependencies &
 export interface AuthHttpServerOptions {
   readonly dependencies: AuthHttpServerDependencies;
   readonly logger?: AuthLogger;
+  /** De quem o cabecalho de endereco vale (ADR 0083); sem lista, vale sempre o socket. */
+  readonly trustedProxies?: BlockList;
+  /** Os nomes publicos por que o servidor responde (ADR 0083); sem lista, qualquer `Host` vale. */
+  readonly publicHosts?: readonly string[];
+  /** O prazo para receber o pedido inteiro; sem valor, o da politica. So os testes o encurtam. */
+  readonly requestTimeoutMs?: number;
+  /** `/docs` e `/openapi.json`; em producao nao existem (404). */
+  readonly documentation?: boolean;
   /** Rotas adicionais (as suítes registram sondas de contrato por aqui). */
   readonly routes?: readonly AuthRoute[];
 }
 
 export interface AuthHttpServer {
   readonly fastify: FastifyInstance;
+  /** O registro real das rotas, `METODO /caminho` (`ALL` para a operacao de qualquer metodo), completo depois do `listen`. */
+  readonly routes: readonly string[];
   readonly server: Server;
   listen(port: number, host: string): Promise<string>;
   close(): Promise<void>;
 }
+
+/** As sondas de saude: o kubelet chama pelo IP do pod, entao elas respondem por qualquer nome. */
+const ANY_HOST_ROUTES = new Set(["/health/live", "/health/ready"]);
 
 const firstHeader = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
@@ -141,14 +157,34 @@ function addMigratedBodyParsers(fastify: FastifyInstance): void {
 /**
  * Em toda resposta, inclusive as que o gateway repassa da API: o navegador nao adivinha o tipo do conteudo e nenhum site abre
  * uma pagina daqui (`/docs`) dentro da sua. Nao ha CORS de proposito: o navegador usa o web, que repassa na mesma origem.
- * O HSTS e da Cloudflare, como no web.
  */
 const SECURITY_HEADERS = {
+  // O padrao de toda resposta, porque quase todas levam credencial ou dado de pessoa. Quem tem regra propria (o JWKS e o que a
+  // API manda pelo gateway: a leitura com ETag e o stream) a escreve por cima.
+  "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
   "Referrer-Policy": "strict-origin-when-cross-origin",
 } as const;
+
+/**
+ * HSTS so quando o pedido publico foi https, o que quem diz e o `cf-visitor` da Cloudflare (o HTTPS termina nela). Sem
+ * `includeSubDomains` e sem `preload`, como no web.
+ */
+const publicHttps = (cfVisitor: string | string[] | undefined): boolean => /"scheme":\s*"https"/.test(firstHeader(cfVisitor) ?? "");
+
+/**
+ * Anota cada rota que o servidor registra, inclusive as dos escopos filhos: e o registro de que a matriz de isolamento
+ * (`test/isolamento`) parte. O `HEAD` o Fastify deriva do `GET`, e a operacao de qualquer metodo vira `ALL`.
+ */
+export function collectRoutes(fastify: FastifyInstance): readonly string[] {
+  const routes: string[] = [];
+  fastify.addHook("onRoute", (route) => {
+    if (route.method !== "HEAD") routes.push(`${Array.isArray(route.method) ? "ALL" : route.method} ${route.url}`);
+  });
+  return routes;
+}
 
 /**
  * O servidor Fastify do Auth. Ele serve sozinho todas as rotas declaradas:
@@ -161,21 +197,44 @@ const SECURITY_HEADERS = {
  */
 export function createAuthHttpServer(options: AuthHttpServerOptions): AuthHttpServer {
   const logger = options.logger ?? new ConsoleAuthLogger();
-  const fastify = Fastify({ logger: false, routerOptions: { ignoreTrailingSlash: true } });
+  const requestTimeout = options.requestTimeoutMs ?? SECURITY_POLICY.requestReceiveTimeoutMs;
+  const fastify = Fastify({
+    logger: false,
+    routerOptions: { ignoreTrailingSlash: true },
+    // O caminho que nao se decodifica e respondido antes dos hooks: os cabecalhos vao aqui.
+    frameworkErrors: (_error, _request, reply) => {
+      const response = reply as unknown as FastifyReply;
+      void response.headers(SECURITY_HEADERS).code(400).send({ code: "invalid_request" });
+    },
+    // Sem isto o Fastify deixa o pedido sem prazo nenhum. O Node confere os prazos de tempos em tempos (30 s por padrao).
+    requestTimeout,
+    http: { connectionsCheckingInterval: Math.min(requestTimeout, 30_000) },
+  });
+  // O Node troca os dois prazos quando o dos cabecalhos e maior que o do pedido: ele nunca passa do outro.
+  fastify.server.headersTimeout = Math.min(fastify.server.headersTimeout, requestTimeout);
   fastify.removeAllContentTypeParsers();
+  const routes = collectRoutes(fastify);
 
   const guards = createAuthGuards(options.dependencies);
+  const acceptsHost = hostFilter(options.publicHosts);
 
   fastify.decorateRequest("authContext", null as unknown as RequestContext);
   fastify.addHook("onRequest", async (request: FastifyRequest, reply: FastifyReply) => {
     const context = resolveRequestContext({
       receivedCorrelationId: firstHeader(request.headers["x-correlation-id"]),
-      ipAddress: request.socket.remoteAddress ?? null,
+      ipAddress: clientAddressOf(request.socket.remoteAddress ?? null, request.headers[CLIENT_ADDRESS_HEADER], options.trustedProxies),
       userAgent: firstHeader(request.headers["user-agent"]),
     });
     request.authContext = context;
     reply.header("X-Correlation-Id", context.correlationId);
     reply.headers(SECURITY_HEADERS);
+    if (publicHttps(request.headers["cf-visitor"])) reply.header("Strict-Transport-Security", "max-age=31536000");
+    if (!acceptsHost(request.headers.host) && !ANY_HOST_ROUTES.has(request.routeOptions.url ?? "")) {
+      // O nome recusado vai para o log, cortado: e o que diz qual endereco faltou na lista.
+      logger.error({ correlationId: context.correlationId, status: 421, error: "unknown_host", message: String(request.headers.host ?? "").slice(0, 100) });
+      return reply.code(421).send({ code: "misdirected_request" });
+    }
+    return undefined;
   });
 
   fastify.setErrorHandler((error, request, reply) => {
@@ -197,7 +256,7 @@ export function createAuthHttpServer(options: AuthHttpServerOptions): AuthHttpSe
     [
       ...healthRoutes(options.dependencies),
       ...jwksRoutes(options.dependencies),
-      ...documentationRoutes(),
+      ...(options.documentation === false ? [] : documentationRoutes()),
       ...(options.routes ?? []),
     ],
     guards,
@@ -212,6 +271,7 @@ export function createAuthHttpServer(options: AuthHttpServerOptions): AuthHttpSe
 
   return {
     fastify,
+    routes,
     server: fastify.server,
     async listen(port, host) {
       await fastify.listen({ port, host });

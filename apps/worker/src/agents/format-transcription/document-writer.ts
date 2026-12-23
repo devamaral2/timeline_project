@@ -115,7 +115,7 @@ export function createDomainDocumentWriter(options: DomainDocumentWriterOptions)
           artifactLinks: [{ artifactId: artifact.id, relation: "creates", fromRecurrence: false }],
           createdByRunId: runId, idempotencyKey: agentWriteKey(runId, DOCUMENT_KEY, 1), now,
         });
-        const result = await batch.commit({ userId, artifacts: [{ op: "create", entity: artifact }], tasks: [{ op: "create", entity: created }] });
+        const result = await batch.commit({ userId, origin: "tool", artifacts: [{ op: "create", entity: artifact }], tasks: [{ op: "create", entity: created }] });
         const replayed = result.replayed;
         return {
           readingTaskId: replayed?.tasks[0]?.id ?? created.id,
@@ -134,7 +134,7 @@ export function createDomainDocumentWriter(options: DomainDocumentWriterOptions)
         }
         const revised = signed(saved.revise({ type: article.type, name: article.name, data: { body: article.body } }));
         await batch.commit({
-          userId,
+          userId, origin: "tool",
           tasks: [{ op: "update", entity: reading.revise({ status: "todo", finishedAt: null }, now), expectedRevision: reading.revision }],
           artifacts: [{ op: "update", entity: revised, expectedRevision: saved.revision }],
         });
@@ -144,7 +144,7 @@ export function createDomainDocumentWriter(options: DomainDocumentWriterOptions)
       const artifact = fresh();
       const artifactLinks = [...reading.artifactLinks, { artifactId: artifact.id, relation: "creates" as const, fromRecurrence: false }];
       const result = await batch.commit({
-        userId,
+        userId, origin: "tool",
         tasks: [{ op: "update", entity: reading.revise({ artifactLinks, status: "todo", finishedAt: null }, now), expectedRevision: reading.revision }],
         artifacts: [{ op: "create", entity: artifact }],
       });

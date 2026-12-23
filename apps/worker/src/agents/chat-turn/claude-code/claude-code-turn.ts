@@ -1,5 +1,8 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { LeaseLostError, MODEL_RETIRED_CODE, RunCancelledError, RunFailedError, WorkerShutdownError } from "@repo/agents";
+import { APP_OWN_TOOLS } from "@repo/agents/store";
 import {
+  AGENDA_SERVER,
   ClaudeCodeAgent,
   type ClaudeCodeAgentConfig,
   type ClaudeCodeChat,
@@ -39,6 +42,27 @@ const SESSION_META_KEY = "claudeSessionId";
 const DEFAULT_AUTH_SERVICE_URL = "http://127.0.0.1:3002";
 
 type Source = Record<string, string | undefined>;
+
+/** As ferramentas do proprio Claude Code que nao trazem conteudo de lugar nenhum; as de um subagente passam uma a uma. */
+const CONTENTLESS_TOOLS: ReadonlySet<string> = new Set([
+  "Agent",
+  "Task",
+  "TaskCreate",
+  "TaskUpdate",
+  "TaskList",
+  "TaskGet",
+  "TodoWrite",
+  "ToolSearch",
+  "EnterPlanMode",
+  "ExitPlanMode",
+]);
+
+/** A ferramenta le algo de fora do app (ADR 0082). Da agenda, so as do proprio app; qualquer nome novo conta como de fora. */
+function readsOutside(name: string, agenda: boolean): boolean {
+  if (CONTENTLESS_TOOLS.has(name)) return false;
+  const prefix = `mcp__${AGENDA_SERVER}__`;
+  return !(agenda && name.startsWith(prefix) && APP_OWN_TOOLS.has(name.slice(prefix.length)));
+}
 
 export interface ClaudeCodeProviderTurnOptions {
   /** O ambiente de cada turno (lido no turno, nao na subida); o padrao e `process.env`. */
@@ -177,7 +201,7 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
         const model = choice.model;
 
         // A marca de "ja entregue" vai antes da mensagem sair daqui.
-        await ctx.store.log.append(ctx.run.id, [{ type: "answered.by", payload: { provider: PROVIDER, model, effort: choice.effort } }], fence);
+        await ctx.store.log.append(ctx.run.id, sanitizeEntries([{ type: "answered.by", payload: { provider: PROVIDER, model, effort: choice.effort } }]), fence);
 
         let lastAnswer: string | undefined;
         try {
@@ -191,6 +215,10 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
               if (sessionOf) await ctx.store.conversations.update(sessionOf, { meta: { [SESSION_META_KEY]: sessionId } }, ctx.run.userId);
             },
             observer: {
+              // Marca antes de a ferramenta rodar: o que o turno gravar depois dela ja sai com a origem certa.
+              async toolStarting(name) {
+                if (readsOutside(name, agenda.server !== undefined)) await ctx.store.runs.markOutsideRead(ctx.run.id);
+              },
               async assistantMessage(message) {
                 await trace.assistantMessage({ ...message, model });
                 lastAnswer = message.toolCalls.length === 0 ? message.text : undefined;

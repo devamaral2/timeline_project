@@ -3,7 +3,7 @@ import { shiftDayKey, zonedTimeAt } from "@repo/timeline";
 import { sleepNightsOf, Task, type Artifact, type ArtifactModel } from "@repo/domain";
 import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, TaskRepository } from "@repo/domain";
 import { TASK_TIME_ZONE, toEntityBatch, type CreateTaskUseCase } from "../../api-core/tasks/create-task.usecase";
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 
 /** O nome da tarefa de referência que mostra a noite na agenda. */
 const SLEEP_TASK_NAME = "Dormir";
@@ -101,6 +101,7 @@ export class SaveSleepNightUseCase {
     if (task) {
       await this.batchWriter.commit({
         userId: actor.userId,
+        origin: writerOrigin(actor),
         artifacts: [{ op: "update", entity: revised, expectedRevision: existing.revision }],
         tasks: [{ op: "update", entity: task.revise({ startedAt, estimatedFinishAt }), expectedRevision: task.revision }],
       });
@@ -120,6 +121,7 @@ export class SaveSleepNightUseCase {
     });
     await this.batchWriter.commit({
       userId: actor.userId,
+      origin: writerOrigin(actor),
       artifacts: [{ op: "update", entity: revised, expectedRevision: existing.revision }],
       tasks: [{ op: "create", entity: recreated }],
     });

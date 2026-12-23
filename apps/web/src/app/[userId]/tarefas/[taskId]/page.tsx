@@ -109,7 +109,7 @@ export default function TaskPage({ params }: { params: Promise<{ userId: string;
   return <TaskDetailView userId={userId} task={task} onChanged={reload} notice={refreshNotice} />;
 }
 
-/** A tarefa de outro usuário responde 403 e o inexistente 404: a tela diz só que não há tarefa. */
+/** A tarefa de outro usuário e a inexistente respondem o mesmo 404 (o 403 é a credencial que não a alcança): a tela diz só que não há tarefa. */
 function isMissing(error: unknown): boolean {
   return error instanceof ApiRequestError && (error.kind === "not_found" || error.kind === "forbidden");
 }

@@ -3,6 +3,8 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
+import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
+import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatAgent
@@ -12,6 +14,7 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.RequestScheduledTask
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.InMemoryModelSelectionStore
@@ -83,6 +86,7 @@ class ChatOpenConversationTest {
                 polling,
                 ModelSelector(repository, InMemoryModelSelectionStore()),
                 DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+                DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
                 personAgents = graph.personAgents(),
             ).also { created += it }
         chat.state.first { it.ready }
@@ -559,5 +563,68 @@ class ChatOpenConversationTest {
             assertNull(state.conversation)
             assertEquals(1, state.messages.size)
             assertTrue(state.messages.single() is ChatMessage.Error)
+        }
+
+    private val activationPath = "/api/requests/scheduled/routine-diaria/activation"
+
+    private suspend fun open(name: String): ChatViewModel {
+        serve(name)
+        val chat = newViewModel()
+        chat.openConversation(chatId)
+        chat.until { it.conversation != null }
+        return chat
+    }
+
+    @Test
+    fun `an answer that created a scheduled task brings its card, and only that turn does`() =
+        runTest {
+            val opened = open("chat-open-scheduled-model").state.value
+
+            val cards = opened.messages.filterIsInstance<ChatMessage.Assistant>().map { it.scheduledTasks }
+
+            assertEquals(listOf(listOf(RequestScheduledTask("routine-diaria", "Resumo dos e-mails", true)), emptyList()), cards)
+        }
+
+    @Test
+    fun `by steps each turn keeps its own card, and a turn with only a card still shows`() =
+        runTest {
+            val opened = open("chat-open-scheduled-steps").state.value
+
+            val processes = opened.messages.filterIsInstance<ChatMessage.Process>()
+
+            assertEquals(
+                listOf(listOf("routine-diaria"), emptyList(), listOf("agendada-voos")),
+                processes.map { message -> message.request?.scheduledTasks?.map { it.id } },
+            )
+            assertTrue(processes.all { processAnswerShows(it.request) })
+        }
+
+    @Test
+    fun `activating from the card sends the activation once and marks the task activated`() =
+        runTest {
+            backend.route("POST", activationPath, status(204))
+            val chat = open("chat-open-scheduled-model")
+
+            chat.activateScheduledTask("routine-diaria")
+            chat.activateScheduledTask("routine-diaria")
+            val active = chat.until { it.activations["routine-diaria"]?.activated == true }
+
+            assertFalse(active.activations.getValue("routine-diaria").activating)
+            assertNull(active.activations.getValue("routine-diaria").failure)
+            assertEquals(1, backend.requestsTo("POST", activationPath).size)
+        }
+
+    @Test
+    fun `a refused activation from the card says why`() =
+        runTest {
+            backend.route("POST", activationPath, fixture("scheduled-limit-conflict", 409))
+            val chat = open("chat-open-scheduled-model")
+
+            chat.activateScheduledTask("routine-diaria")
+            val refused = chat.until { it.activations["routine-diaria"]?.failure != null }
+
+            val activation = refused.activations.getValue("routine-diaria")
+            assertEquals("Você já tem 20 tarefas agendadas ativas, o máximo permitido.", activation.failure)
+            assertFalse(activation.activated)
         }
 }

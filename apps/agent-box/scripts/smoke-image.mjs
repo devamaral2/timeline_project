@@ -2,7 +2,9 @@
 // Fumaca da imagem do box (ADR 0050, 0057 e 0065): roda o conteiner com as mesmas restricoes e os mesmos volumes graváveis do pod que o
 // apps/box-controller cria, e prova nele a tela do computador: um navegador so e visivel, a posse da tela, a volta sozinha do que cai, as
 // ferramentas `desktop_*` (ler, digitar, clicar e o print da tela inteira), o que fica quando o conteiner e trocado, que a tela se ve
-// pela porta do box so para ver, e que nada escuta fora do loopback alem da porta do box. As chamadas levam o token por execucao como
+// pela porta do box so para ver, e que nada escuta fora do loopback alem da porta do box. Prova tambem a protecao do box (spec #534):
+// o navegador nao abre o que e interno, os processos de uma execucao acabam com ela, a pasta pessoal do terminal e de cada execucao, e
+// por que o sandbox do Chromium fica desligado aqui. As chamadas levam o token por execucao como
 // o auth o assina (ADR 0061) e a tela a credencial que ele assina (ADR 0065), conferidos pelo box no JWKS que um servidor dentro do
 // conteiner publica. Precisa do Docker, da imagem
 // construida e do `@repo/runtime` compilado (`pnpm turbo run build --filter=@repo/runtime`).
@@ -11,9 +13,12 @@
 //   node apps/agent-box/scripts/smoke-image.mjs [imagem]
 //
 // O volume da pessoa e uma pasta temporaria do host montada em /workspace, apagada no fim (o script nao cria volume do Docker).
-import { execFileSync } from "node:child_process";
+//
+// A pagina de teste roda num segundo conteiner, numa rede do Docker com uma faixa de endereco que nao e reservada (PAGE_SUBNET): o
+// navegador do box recusa rede privada e loopback, e a pagina precisa parecer a internet. O script remove a rede no fim.
+import { execFileSync, spawnSync } from "node:child_process";
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
-import { chmodSync, mkdtempSync, rmSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,9 +47,16 @@ let name = "";
 let base = "";
 
 const PAGE_PORT = 8099;
+const PAGE_HOST = "pagina.smoke";
+/** Uma faixa publica (a guarda do box a trata como internet), que aqui so existe na ponte do Docker. */
+const PAGE_SUBNET = "11.99.99.0/24";
+const network = `agent-box-smoke-${process.pid}`;
+const pageContainer = `${network}-pagina`;
+// O mesmo teto de processos do compose.yaml: a tela inteira tem de caber nele.
+const PIDS_LIMIT = /^\s*pids_limit:\s*(\d+)/m.exec(readFileSync(new URL("../compose.yaml", import.meta.url), "utf8"))[1];
 const MAGENTA = 0xff00aa;
 const GREEN = 0x00ff55;
-/** A pagina de teste, servida dentro do conteiner: `/entrar` da um login (um cookie que dura e um de sessao), `/` mostra quem entrou. */
+/** A pagina de teste, servida pelo segundo conteiner: `/entrar` da um login (um cookie que dura e um de sessao), `/` mostra quem entrou. */
 /** A pessoa no controle (ADR 0065): uma pagina de entrar com usuario e senha, que rola e tem onde arrastar. */
 const LOGIN = { user: "joão.é", password: "S3nh@ção!" };
 const PAGE_SERVER = `require("node:http").createServer((request, response) => {
@@ -63,13 +75,17 @@ const PAGE_SERVER = `require("node:http").createServer((request, response) => {
         + '<script>let from; arrasta.onmousedown = (e) => (from = e.clientX); addEventListener("mouseup", (e) => { if (from !== undefined) { arrasto.textContent = "arrastou:" + Math.round(e.clientX - from); from = undefined; } });</scr' + 'ipt>');
     });
   }
+  if (request.url.startsWith("/desvio")) {
+    response.writeHead(302, { location: "http://127.0.0.1:${JWKS_PORT}/desviado" });
+    return response.end();
+  }
   if (request.url.startsWith("/entrar")) response.setHeader("set-cookie", ["login=ana; Max-Age=3600; HttpOnly", "sessao=viva; HttpOnly"]);
   const color = request.url.startsWith("/verde") ? "#00ff55" : "#ff00aa";
   response.setHeader("content-type", "text/html");
   if (request.url.startsWith("/formulario")) return response.end('<!doctype html><meta charset="utf-8"><title>Formulario</title><body><input aria-label="Campo de teste" id="campo"><button onclick="resultado.textContent=\\'clicado:\\'+campo.value">Enviar teste</button><p id="resultado">nada</p>');
   response.end('<!doctype html><title>Teste</title><body style="margin:0;height:100vh;background:' + color + '"><p id="quem">' + (request.headers.cookie || "ninguem") + "</p>");
-}).listen(${PAGE_PORT}, "127.0.0.1")`;
-const page = (path = "/") => `http://127.0.0.1:${PAGE_PORT}${path}`;
+}).listen(${PAGE_PORT}, "0.0.0.0")`;
+const page = (path = "/") => `http://${PAGE_HOST}:${PAGE_PORT}${path}`;
 
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
 const inside = (script) => docker("exec", name, "node", "-e", script);
@@ -142,6 +158,8 @@ async function start(suffix) {
     "--security-opt", "no-new-privileges:true",
     "--tmpfs", "/tmp:rw,exec,nosuid,nodev,mode=2777,gid=1000",
     "--shm-size", "1g",
+    "--pids-limit", PIDS_LIMIT,
+    "--network", network,
     "-v", `${volume}:/workspace`,
     "--memory", "3g", "--cpus", "2",
     "-e", "AGENT_BOX_MODE=container",
@@ -154,7 +172,6 @@ async function start(suffix) {
   base = `http://127.0.0.1:${docker("port", name, "3800/tcp").trim().split("\n")[0].split(":").pop()}`;
   await until("a tela ficar pronta", async () => (await health())?.screen === "ready", 60_000);
   const readyMs = Date.now() - since;
-  docker("exec", "-d", name, "node", "-e", PAGE_SERVER);
   docker("exec", "-d", name, "node", "-e", JWKS_SERVER);
   await until("o JWKS de teste", () => inside(`fetch("http://127.0.0.1:${JWKS_PORT}").then((r) => console.log(r.status), () => console.log(0))`).trim() === "200");
   await until("a pagina de teste", () => inside(`fetch("${page()}").then((r) => console.log(r.status), () => console.log(0))`).trim() === "200");
@@ -429,12 +446,60 @@ async function takeControl() {
   await control("release", "run-k", "proj-k");
 }
 
+/** O Chromium da imagem, sozinho e sem tela, com as restricoes do conteiner: a saida padrao e a de erro juntas. */
+function headlessChromium(profile, ...flags) {
+  const run = spawnSync("docker", ["exec", name, "chromium", "--headless=new", ...flags, `--user-data-dir=/tmp/${profile}`, "--disable-gpu", "--dump-dom", "data:text/html,<p>sonda</p>"], { encoding: "utf8", timeout: 60_000 });
+  return `${run.stdout}${run.stderr}`;
+}
+
+/** O sandbox do proprio Chromium nao sobe aqui, e por isso o box do conteiner o desliga (config.ts, `browserSandbox`). */
+function sandboxChecks() {
+  check(
+    /No usable sandbox/.test(headlessChromium("sonda-com-sandbox")),
+    "sem --no-sandbox o Chromium nao sobe aqui (o seccomp e o AppArmor padrao barram o espaco de usuario); se passar a subir, ligue o sandbox",
+  );
+  check(headlessChromium("sonda-sem-sandbox", "--no-sandbox").includes("<p>sonda</p>"), "(com --no-sandbox a mesma sonda abre a pagina)");
+}
+
+/** O que e interno o navegador nao abre: o proxy de filtragem responde no lugar do destino. */
+async function guardChecks() {
+  const targets = [
+    ["o loopback do proprio conteiner", `http://127.0.0.1:${JWKS_PORT}/`],
+    ["a porta de depuracao do navegador", "http://127.0.0.1:9222/json/version"],
+    ["o endereco de metadados", "http://169.254.169.254/latest/meta-data/"],
+    ["o proprio conteiner pelo nome dele", `http://${name}:3800/health`],
+    ["um redirecionamento para o loopback", page("/desvio")],
+  ];
+  for (const [what, url] of targets) {
+    await call("run-a", "proj-a", "browser_navigate", { url });
+    const body = (await ran("run-a", "proj-a", "browser_evaluate", { function: "() => document.documentElement.innerText" })).text;
+    check(/Endereço recusado/.test(body), `o navegador nao abre ${what}`);
+  }
+}
+
+/** O que uma execucao deixa em segundo plano (no grupo do shell e fora dele) acaba com ela, e so com ela. */
+async function processChecks() {
+  const background = (seconds) => ({ command: `setsid bash -c 'exec sleep ${seconds}' >/dev/null 2>&1 & bash -c 'exec sleep ${seconds}' >/dev/null 2>&1 & sleep 1` });
+  const sleeping = (seconds) => pidsOf(new RegExp(`^sleep ${seconds}\\b`)).length;
+  await ran("run-p", "proj-p", "bash", background(3333));
+  await ran("run-q", "proj-q", "bash", background(4444));
+  check(sleeping(3333) === 2 && sleeping(4444) === 2, "o comando deixa processos em segundo plano (antes do fim da execucao)");
+  await control("release", "run-p", "proj-p");
+  await until("os processos da execucao morrerem", () => sleeping(3333) === 0, 5000);
+  check(sleeping(4444) === 2, "o fim da execucao mata os processos dela, e os de outra execucao continuam");
+  await control("cancel", "run-q", "proj-q");
+  await until("os processos da execucao cancelada morrerem", () => sleeping(4444) === 0, 5000);
+  check(true, "o cancelamento mata os processos da execucao");
+}
+
 const cookiesShown = async (runId, projectId) => {
   await ran(runId, projectId, "browser_navigate", { url: page() });
   return (await ran(runId, projectId, "browser_evaluate", { function: "() => document.getElementById('quem').textContent" })).text;
 };
 
 try {
+  docker("network", "create", "--subnet", PAGE_SUBNET, network);
+  docker("run", "-d", "--name", pageContainer, "--network", network, "--network-alias", PAGE_HOST, "--read-only", "--cap-drop", "ALL", "--entrypoint", "node", image, "-e", PAGE_SERVER);
   const readyMs = await start("a");
   check(true, `tela pronta ${readyMs} ms depois do docker run (meta da spec, do pedido a tela: 20 s)`);
   await sleep(10_000);
@@ -443,6 +508,11 @@ try {
 
   const wrong = await fetch(`${base}/v1/runs/self/release`, { method: "POST", headers: { authorization: `Bearer ${token("run-a", "proj-a", "app-mcp")}` } });
   check(wrong.status === 401, `o token de outro destino (MCP do app) e recusado (${wrong.status})`);
+
+  sandboxChecks();
+  check(processes().find((entry) => entry.pid === browserPid())?.cmd.includes(" --no-sandbox "), "o Chromium da tela leva --no-sandbox no conteiner");
+  await processChecks();
+  await guardChecks();
 
   // O que o agente abre e o que esta na tela.
   await ran("run-a", "proj-a", "browser_navigate", { url: page("/entrar") });
@@ -562,22 +632,31 @@ try {
   const woken = await viewScreen();
   check(woken !== undefined, `do acordar ao primeiro quadro da tela: ${secondReady + Date.now() - since} ms (meta da spec: 20 s)`);
   woken?.close();
-  const files = (await ran("run-d", "proj-c", "bash", { command: 'cat "$HOME/nota.txt" app.txt' })).text;
-  check(files.includes("meu") && files.includes("codigo"), "o arquivo da pasta pessoal e o do projeto continuam la");
+  const resumed = (await ran("run-c", "proj-c", "bash", { command: 'cat "$HOME/nota.txt" app.txt' })).text;
+  check(resumed.includes("meu") && resumed.includes("codigo"), "o arquivo da pasta pessoal da execucao e o do projeto continuam la");
+  await control("release", "run-c", "proj-c");
+  const other = (await ran("run-d", "proj-c", "bash", { command: 'cat "$HOME/nota.txt" 2>/dev/null || echo sem-nota; cat app.txt' })).text;
+  check(other.includes("sem-nota") && other.includes("codigo"), "outra execucao tem a propria pasta pessoal no terminal, e o mesmo projeto");
   const logged = await cookiesShown("run-d", "proj-c");
   check(logged.includes("login=ana"), "o login da pagina de teste continua la");
   check(logged.includes("sessao=viva"), "o login de sessao (sem prazo) tambem continua la");
+  console.log(`     pico de processos e threads: ${docker("exec", name, "sh", "-c", "cat /sys/fs/cgroup/pids.peak 2>/dev/null || cat /sys/fs/cgroup/pids.current").trim()} (teto: ${PIDS_LIMIT})`);
 } catch (error) {
   console.log(`FAIL ${error instanceof Error ? error.message : String(error)}`);
   console.log(docker("logs", "--tail", "30", name));
   process.exitCode = 1;
 } finally {
-  for (const container of containers) {
+  for (const container of [...containers, pageContainer]) {
     try {
       docker("rm", "-f", container);
     } catch {
       // Ja removido.
     }
+  }
+  try {
+    docker("network", "rm", network);
+  } catch {
+    // Nao chegou a ser criada.
   }
   try {
     rmSync(volume, { recursive: true, force: true });

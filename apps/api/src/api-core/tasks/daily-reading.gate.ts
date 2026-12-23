@@ -4,7 +4,7 @@ import { NO_RECURRENCES, type RecurrenceMaterializer } from "../recurrences/mate
 import { TASK_TIME_ZONE, toEntityBatch, type CreateTaskUseCase } from "./create-task.usecase";
 import type { Artifact, ArtifactModel, Task, TaskReviseChanges } from "@repo/domain";
 import type { ArtifactRepository, EntityBatchWriter, StagedChange, TaskCardQuery } from "@repo/domain";
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 import { DAILY_READING_TASK_NAME, isDailyReadingName, readingSourceOf, type ReadingArticle } from "./daily-reading-article";
 
 const AGENDA_PAGE = 100;
@@ -143,6 +143,7 @@ export class DailyReadingGate {
       const placed = new PlacedArticle({ readingTaskId: reading.id, readingCreated: false, artifactId: saved.id, artifactCreated: false });
       await this.batchWriter.commit({
         userId: actor.userId,
+        origin: writerOrigin(actor),
         tasks: [backToTodo(reading, {}, now)],
         artifacts: [{ op: "update", entity: revised, expectedRevision: saved.revision }],
       });
@@ -154,6 +155,7 @@ export class DailyReadingGate {
     const placed = new PlacedArticle({ readingTaskId: reading.id, readingCreated: false, artifactId: artifact.id, artifactCreated: true });
     await this.batchWriter.commit({
       userId: actor.userId,
+      origin: writerOrigin(actor),
       tasks: [backToTodo(reading, { artifactLinks }, now)],
       artifacts: [{ op: "create", entity: artifact }],
     });

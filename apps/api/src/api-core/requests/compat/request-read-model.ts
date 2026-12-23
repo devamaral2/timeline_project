@@ -51,6 +51,7 @@ function turnDto(view: TurnView): RequestTurnDto {
     ...(view.finishedAt ? { finishedAt: view.finishedAt.toISOString() } : {}),
     steps: view.steps,
     entities: view.entities,
+    ...(view.scheduledTasks ? { scheduledTasks: view.scheduledTasks } : {}),
     ...(view.message ? { message: view.message } : {}),
     ...(view.errorCode ? { errorCode: view.errorCode } : {}),
     ...(view.progress ? { progress: view.progress } : {}),
@@ -70,6 +71,7 @@ function mirrorOf(view: TurnView) {
     ...(view.text ? { text: view.text } : {}),
     steps: view.steps,
     entities: view.entities,
+    ...(view.scheduledTasks ? { scheduledTasks: view.scheduledTasks } : {}),
     ...(view.message ? { message: view.message } : {}),
     ...(view.errorCode ? { errorCode: view.errorCode } : {}),
     ...(view.progress ? { progress: view.progress } : {}),
@@ -132,8 +134,13 @@ export class RequestReadModel {
 
   private async viewOf(run: CompatRun, withTrace: boolean): Promise<TurnView | undefined> {
     const maxEntries = withTrace ? DETAIL_UPDATE_LIMIT : LIST_UPDATE_LIMIT;
-    const [updates, agent] = await Promise.all([this.source.readUpdates(run.userId, run.id, { maxEntries }), this.agentOf(run)]);
-    return buildTurn({ run, updates, ...(agent ? { agent } : {}), withTrace }, this.app);
+    // O cartao das tarefas agendadas e do detalhe: a lista de pedidos nao o mostra.
+    const [updates, agent, scheduledTasks] = await Promise.all([
+      this.source.readUpdates(run.userId, run.id, { maxEntries }),
+      this.agentOf(run),
+      withTrace ? this.source.scheduledTasksCreatedBy(run.userId, run.id) : undefined,
+    ]);
+    return buildTurn({ run, updates, ...(agent ? { agent } : {}), ...(scheduledTasks ? { scheduledTasks } : {}), withTrace }, this.app);
   }
 
   private async conversationDto(conversation: CompatConversation, detailed: boolean): Promise<RequestDto> {

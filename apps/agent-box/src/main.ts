@@ -1,4 +1,5 @@
 import { createAuthPublicKeys, jwksFetcher } from "@repo/runtime/auth-run-token";
+import { startFilterProxy } from "@repo/runtime/filter-proxy";
 import { Box } from "./box/box";
 import { statePathsAt, sweepState } from "./box/state";
 import { readConfig } from "./config";
@@ -14,8 +15,16 @@ import { createAgentBox } from "./server";
 async function bootstrap(): Promise<void> {
   const config = readConfig();
   let box: Box | undefined;
+  // Por onde todo navegador do box sai, o da tela e os das execucoes: nada de endereco interno, de loopback nem de metadados.
+  // Na nuvem ele se encadeia no proxy da lista (ADR 0084): aqui sem DNS, so os literais e os nomes internos.
+  const proxy = await startFilterProxy({
+    ...(config.egressProxy ? { upstream: config.egressProxy } : {}),
+    onRefused: ({ host, port }, reason) => console.warn(`[agent-box] navegador: recusado ${host}:${port} (${reason})`),
+  });
   // A tela do computador (ADR 0065): sobe junto, sem segurar o box, e se cuida sozinha (o que cai volta).
-  const screen = config.screen ? new ComputerScreen({ env: process.env, chromiumPath: config.chromiumPath ?? "chromium" }) : undefined;
+  const screen = config.screen
+    ? new ComputerScreen({ env: process.env, chromiumPath: config.chromiumPath ?? "chromium", proxyUrl: proxy.url, sandbox: config.browserSandbox })
+    : undefined;
   if (config.tools.enabled) {
     box = new Box({
       ...(screen ? { screen, controlGraceMs: config.controlGraceMs } : {}),
@@ -24,7 +33,8 @@ async function bootstrap(): Promise<void> {
       stateRoot: config.stateRoot,
       idleMs: config.idleMs,
       maxRuns: config.maxRuns,
-      browser: { executablePath: config.chromiumPath },
+      browser: { executablePath: config.chromiumPath, proxyUrl: proxy.url, sandbox: config.browserSandbox },
+      ...(config.egressProxy ? { egressProxy: config.egressProxy } : {}),
     });
     await box.init();
     await screen?.start();
@@ -36,7 +46,7 @@ async function bootstrap(): Promise<void> {
     // O navegador de uma execucao cuja posse venceu parada morre aqui: a posse so e conferida quando alguem chama o box.
     box.startSweeper(60_000);
     const removed = await sweepState(statePathsAt(config.stateRoot), config.journalTtlMs, Date.now());
-    if (removed > 0) console.log(`[agent-box] ${removed} pasta(s) antigas do diario e das saidas longas removidas`);
+    if (removed > 0) console.log(`[agent-box] ${removed} pasta(s) antigas do diario, das saidas longas e pessoais removidas`);
   } else {
     console.warn(`[agent-box] ferramentas desligadas: ${config.tools.reason}`);
   }
@@ -63,6 +73,7 @@ async function bootstrap(): Promise<void> {
     await box?.close();
     // O navegador fecha com calma: e assim que os cookies vao para o volume antes de o conteiner sair.
     await screen?.stop();
+    await proxy.close();
     process.exit(0);
   };
   process.on("SIGINT", () => void shutdown());

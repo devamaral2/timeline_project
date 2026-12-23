@@ -50,6 +50,7 @@ import { ModelFooter, useModelPicker } from "./model-picker";
 import { OtherConversations } from "./other-conversations";
 import { EntityRows, entityChangeLabel } from "./entity-rows";
 import { ProcessAnswer } from "./process-answer";
+import { ScheduledTaskCards } from "./scheduled-task-cards";
 import {
   HUB_COMMANDS, type HubCommand, type HubCommandId, isStopSpeech, isWholeClaudeCommand, parseClaudeCommand, parseCommand,
 } from "./hub-commands";
@@ -607,6 +608,7 @@ export function AgentChatPanel({
                   onOpenEntity={onClose}
                   companies={chat.model.options?.companies ?? []}
                   settingsHref={chat.userId ? modelSettingsHref(chat.userId) : undefined}
+                  userId={chat.userId ?? undefined}
                 />
               ))}
               {showReview && chat.review ? <ReviewMarks choice={chat.review} onToggle={(tapped) => void chat.toggleReview(tapped)} /> : null}
@@ -737,6 +739,8 @@ interface ChatBubbleProps {
   settingsHref?: string;
   /** O turno que a thread pediu: a fala da pessoa dele pisca uma vez. */
   flashed?: boolean;
+  /** Para o cartão da tarefa agendada levar à thread dela. */
+  userId?: string;
 }
 
 /**
@@ -744,7 +748,7 @@ interface ChatBubbleProps {
  * robô e o nome sobre ela, sem copiar e sem o atalho dos passos embaixo. Os passos do Hermes e do modelo
  * (`agent-steps`) e o andamento de um pedido por passos não entram aqui: ficam na aba "Processo".
  */
-function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, companies, reply, awaiting, onAnswer, settingsHref, flashed = false }: ChatBubbleProps) {
+function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, companies, reply, awaiting, onAnswer, settingsHref, flashed = false, userId }: ChatBubbleProps) {
   if (message.role === "user") {
     return (
       // O id da fala da pessoa e o `clientMessageId` do turno: e por ele que a thread leva a execucao ao ponto da conversa.
@@ -762,6 +766,7 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, comp
         {message.model ? <ReplyHeader {...replierOf({})} /> : null}
         <ChatAnswer text={message.text} onChoose={onChoose} />
         <EntityRows entities={message.entities} entityHref={entityHref} onOpenEntity={onOpenEntity} />
+        <ScheduledTaskCards tasks={message.scheduledTasks ?? []} userId={userId} onOpen={onOpenEntity} />
         {footer ? <ModelFooter text={footer} /> : null}
       </li>
     );
@@ -778,6 +783,7 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, comp
         reply={reply}
         awaiting={awaiting}
         onAnswer={onAnswer}
+        userId={userId}
       />
     );
   }

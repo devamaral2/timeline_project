@@ -21,9 +21,11 @@ import { Clock, SystemClock } from "./common/clock";
 import { ConsoleAuthLogger, type AuthLogger } from "./common/logger";
 import { CryptoSecretGenerator, type SecretGenerator } from "./common/secret-generator";
 import type { RuntimeEnv } from "./config/env";
+import { bindStoredSigningKeys } from "./bootstrap/signing-key-binding";
 import { ensureSigningKeyActive } from "./bootstrap/signing-key-startup";
 import { AuthenticateDeviceKeyUseCase } from "./features/device-keys/usecases/authenticate-device-key.usecase";
 import { SignBoxRequestUseCase } from "./features/user-box/sign-box-request.usecase";
+import { RunRevocations } from "./features/run-token/run-revocations";
 import { IssueRunTokenUseCase } from "./features/run-token/usecases/issue-run-token.usecase";
 import { SECURITY_POLICY } from "./config/security-policy";
 import { readFile } from "node:fs/promises";
@@ -32,6 +34,7 @@ import { createAuthInternalServer, type AuthInternalServer } from "./server/inte
 import { LoginWithPasswordUseCase } from "./features/login-with-password/usecases/login-with-password.usecase";
 import { LoginCredentialChecker } from "./features/login-with-password/services/login-credential-checker";
 import { PostgresRateLimiter } from "./features/login-with-password/services/rate-limit/postgres-rate-limiter";
+import { deriveRateLimitKey } from "./features/login-with-password/services/rate-limit/rate-limit-key";
 import { PostgresLoginRepository } from "./features/login-with-password/postgres-login.repository";
 import { RefreshTokenUseCase } from "./features/refresh-token/usecases/refresh-token.usecase";
 import { LogoutUseCase } from "./features/logout/usecases/logout.usecase";
@@ -45,6 +48,7 @@ import { IssueScreenCredentialUseCase } from "./features/computer-screen/issue-s
 import { IssueBadgeUseCase } from "./features/gateway-badge/issue-badge.usecase";
 import { ScreenTickets } from "./features/computer-screen/screen-tickets";
 import { createAuthHttpServer, type AuthHttpServer } from "./server/auth-server";
+import { hostFilter } from "./common/public-hosts";
 import { HttpBoxControllerClient } from "./features/user-box/box-controller.client";
 import { ComputerLifecycle } from "./features/user-box/computer-lifecycle";
 import { UserBoxRequestRepository } from "./features/user-box/user-box-requests.repository";
@@ -88,6 +92,7 @@ export interface AuthCore {
   readonly manageAccessKeys: ManageAccessKeysUseCase;
   readonly authenticateAccessKey: AuthenticateAccessKeyUseCase;
   readonly issueRunToken: IssueRunTokenUseCase;
+  readonly runRevocations: RunRevocations;
   readonly screenTickets: ScreenTickets;
   readonly issueScreenCredential: IssueScreenCredentialUseCase;
   readonly issueBadge: IssueBadgeUseCase;
@@ -136,8 +141,10 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
   const shareLinkRepository = new ShareLinkRepository(database);
 
   const loginRepository = new PostgresLoginRepository(database, env.issuer, env.audience);
-  const rateLimiter = new PostgresRateLimiter(database, env.keyEncryptionKey);
+  // Os contadores sao marcados com uma chave derivada: a que cifra as chaves de assinatura nao serve a mais nada (ADR 0083).
+  const rateLimiter = new PostgresRateLimiter(database, deriveRateLimitKey(env.keyEncryptionKey));
   const accessKeyRepository = new AccessKeyRepository(database);
+  const runRevocations = new RunRevocations(database, clock, SECURITY_POLICY.runTokenTtlSeconds, SECURITY_POLICY.runRevocationRetentionSeconds);
 
   // O hash de comparação é calculado uma única vez por processo: toda tentativa
   // paga exatamente um KDF.
@@ -177,12 +184,13 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
         signingKeyService.signAccessToken,
         clock,
         secrets,
+        rateLimiter,
       ),
       logout: new LogoutUseCase(sessionRepository, clock),
       logoutAll: new LogoutAllUseCase(sessionRepository, clock),
       currentUser: new CurrentUserUseCase(authorizationService),
-      inspectInvite: new InspectInviteUseCase(inviteRepository, clock),
-      acceptInvite: new AcceptInviteUseCase(inviteRepository, preparePassword, clock),
+      inspectInvite: new InspectInviteUseCase(inviteRepository, clock, rateLimiter),
+      acceptInvite: new AcceptInviteUseCase(inviteRepository, preparePassword, clock, rateLimiter),
       createInvite: new CreateInviteUseCase(
         inviteRepository,
         clock,
@@ -190,10 +198,11 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
         env.webAppUrl,
       ),
       manageShareLink: new ManageShareLinkUseCase(authorizationService, shareLinkRepository, clock, secrets),
-      resolveShareLink: new ResolveShareLinkUseCase(shareLinkRepository),
+      resolveShareLink: new ResolveShareLinkUseCase(shareLinkRepository, rateLimiter, clock),
       manageAccessKeys: new ManageAccessKeysUseCase(authorizationService, accessKeyRepository, rateLimiter, clock, secrets),
       authenticateAccessKey: new AuthenticateAccessKeyUseCase(accessKeyRepository, rateLimiter, clock),
-      issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds),
+      issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds, runRevocations),
+      runRevocations,
       screenTickets: new ScreenTickets(clock),
       issueScreenCredential: new IssueScreenCredentialUseCase(database, signingKeyService, clock),
       issueBadge: new IssueBadgeUseCase(database, signingKeyService, clock),
@@ -213,6 +222,8 @@ export interface StartAuthOptions {
   readonly ensureSigningKey?: boolean;
   readonly overrides?: AuthCoreOverrides;
   readonly logger?: AuthLogger;
+  /** O prazo para receber o pedido inteiro (os testes encurtam). */
+  readonly requestTimeoutMs?: number;
   /** De quanto em quanto tempo uma tela aberta confere a sessao (os testes encurtam). */
   readonly screenRecheckMs?: number;
   /** Rotas adicionais (as suítes registram sondas de contrato por aqui). */
@@ -232,7 +243,7 @@ export interface RunningAuth {
 
 /**
  * A ordem do processo é parte do contrato operacional: composição, servidor
- * com as rotas registradas, garantia da chave de assinatura, listener de
+ * com as rotas registradas, recifragem e garantia da chave de assinatura, listener de
  * upgrade, listen. O shutdown desfaz na ordem inversa.
  */
 export async function startAuth(
@@ -255,6 +266,9 @@ export async function startAuth(
       })
     : undefined;
 
+  if (env.publicHostsWarning) {
+    logger.error({ correlationId: "startup", status: 0, error: "public_hosts_not_configured", message: env.publicHostsWarning });
+  }
   const http = createAuthHttpServer({
     dependencies: {
       ...core,
@@ -267,11 +281,18 @@ export async function startAuth(
         accessKeys: core.authenticateAccessKey,
         shareLinks: core.resolveShareLink,
         badges: core.issueBadge,
+        runRevocations: core.runRevocations,
+        logger,
         screenCredential: (userId) => core.issueScreenCredential.execute(userId),
         clock: core.clock,
       },
     },
     logger,
+    ...(options.requestTimeoutMs ? { requestTimeoutMs: options.requestTimeoutMs } : {}),
+    // Em producao o auth nao se descreve a quem chega (#545).
+    documentation: env.nodeEnv !== "production",
+    ...(env.publicHosts ? { publicHosts: env.publicHosts } : {}),
+    ...(env.trustedProxies ? { trustedProxies: env.trustedProxies } : {}),
     routes: options.routes,
   });
   const screenProxy = new ScreenUpgradeProxy({
@@ -283,6 +304,7 @@ export async function startAuth(
       await core.authorizationService.execute({ userId, sessionId, resource: "agent", action: "read" });
     },
     ...(options.screenRecheckMs ? { recheckMs: options.screenRecheckMs } : {}),
+    acceptsHost: hostFilter(env.publicHosts),
     opened: (identity) => keepAwakeWhileOpen(() => computers, identity),
   });
   // A porta interna (ADR 0061 e ADR 0069). Em producao so sobe com a credencial de servico do worker configurada; em
@@ -328,6 +350,9 @@ export async function startAuth(
   };
 
   try {
+    // Antes de qualquer assinatura e do listen (`bootstrap/signing-key-binding.ts`, que diz quando este passo sai).
+    await bindStoredSigningKeys(core.database, env.keyEncryptionKey);
+
     if (options.ensureSigningKey !== false) {
       await ensureSigningKeyActive(core.signingKeyService);
     }
@@ -341,6 +366,7 @@ export async function startAuth(
     if (internalPort !== undefined) {
       internal = createAuthInternalServer({
         issueRunToken: core.issueRunToken,
+        runRevocations: core.runRevocations,
         accessKeys: core.authenticateAccessKey,
         isAdmin: (userId) => core.authorizationService.isAdmin(userId),
         computers: () => computers,

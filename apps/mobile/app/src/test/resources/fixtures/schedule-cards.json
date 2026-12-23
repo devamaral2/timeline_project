@@ -21,6 +21,77 @@
       "revision": 1,
       "createdAt": "2026-09-01T12:00:00.000Z",
       "updatedAt": "2026-09-01T12:00:00.000Z",
+      "id": "agendada-awaiting_activation",
+      "name": "Agendada awaiting_activation",
+      "status": "awaiting_activation",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      }
+    },
+    {
+      "actor": "agent",
+      "kind": "cron",
+      "priority": "medium",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "glyphChosen": false,
+        "hue": null
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
+      "id": "agendada-awaiting_activation-rodou",
+      "name": "Agendada awaiting_activation",
+      "status": "awaiting_activation",
+      "schedule": {
+        "mode": "repeat",
+        "date": "2026-09-01",
+        "time": "07:00",
+        "frequency": "daily",
+        "interval": 1,
+        "weekdays": 62,
+        "monthDay": 1,
+        "expression": "0 7 * * 1-5",
+        "timeZone": "America/Sao_Paulo"
+      },
+      "startedAt": "2026-09-14T14:48:00.000Z"
+    },
+    {
+      "actor": "agent",
+      "kind": "cron",
+      "priority": "medium",
+      "description": "",
+      "project": {
+        "id": "project-personal",
+        "name": "diario",
+        "personal": true,
+        "glyph": "wave",
+        "glyphChosen": false,
+        "hue": null
+      },
+      "longRunning": false,
+      "notifyOffsetsMinutes": [],
+      "tags": [],
+      "artifactTypes": [],
+      "revision": 1,
+      "createdAt": "2026-09-01T12:00:00.000Z",
+      "updatedAt": "2026-09-01T12:00:00.000Z",
       "id": "agendada-preparing",
       "name": "Agendada preparing",
       "status": "preparing",
@@ -358,6 +429,14 @@
     }
   ],
   "when": [
+    {
+      "id": "agendada-awaiting_activation",
+      "when": "Aguardando sua ativação"
+    },
+    {
+      "id": "agendada-awaiting_activation-rodou",
+      "when": "Aguardando sua ativação"
+    },
     {
       "id": "agendada-preparing",
       "when": "Aguardando execução"

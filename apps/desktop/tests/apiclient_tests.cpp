@@ -395,9 +395,75 @@ private slots:
         HttpApiClient client("http://127.0.0.1:3002/");
         QCOMPARE(client.baseUrl(), QString("http://127.0.0.1:3002"));
         client.setBaseUrl("  localhost:3012 ");
-        QCOMPARE(client.baseUrl(), QString("http://localhost:3012"));
+        QCOMPARE(client.baseUrl(), QString("https://localhost:3012"));
         client.setBaseUrl("https://auth.example.com//");
         QCOMPARE(client.baseUrl(), QString("https://auth.example.com"));
+    }
+
+    // http carries the password and the tokens in clear: it stays on this computer.
+    void onlyHttpsOrHttpOnThisComputerIsAServer_data() {
+        QTest::addColumn<QString>("address");
+        QTest::addColumn<bool>("allowed");
+        const auto row = [](const char *address, bool allowed) { QTest::newRow(address) << QString(address) << allowed; };
+        row("https://auth.example.com", true);
+        row("https://192.168.0.10:3002", true);
+        row("auth.example.com", true);
+        row("localhost:3012", true);
+        row("http://localhost:3012", true);
+        row("HTTP://LocalHost:3012", true);
+        row("http://127.0.0.1:3002", true);
+        row("http://[::1]:3002", true);
+        row("http://auth.example.com", false);
+        row("http://192.168.0.10:3002", false);
+        row("http://0.0.0.0:3002", false);
+        row("http://127.0.0.2:3002", false);
+        row("http://localhost.example.com", false);
+        row("http://127.0.0.1.example.com", false);
+        row("http://127.0.0.1@example.com", false);
+        row("http://localhost@example.com", false);
+        row("http://fake.invalid", false);
+        row("ftp://localhost", false);
+        row("file:///etc/passwd", false);
+        row("https://", false);
+        row("http://", false);
+        row("", false);
+    }
+
+    void onlyHttpsOrHttpOnThisComputerIsAServer() {
+        QFETCH(QString, address);
+        QFETCH(bool, allowed);
+        QCOMPARE(serverUrlAllowed(normaliseBaseUrl(address)), allowed);
+    }
+
+    // The last door: whatever set the address, nothing is sent to a refused one. 0.0.0.0 reaches the
+    // stub on this machine, so a request would be seen.
+    void nothingIsSentToAServerThatIsRefused() {
+        HttpStub server;
+        QString address = server.url();
+        address.replace("127.0.0.1", "0.0.0.0");
+        HttpApiClient client(address);
+        std::optional<ApiReply<SessionRecord>> reply;
+        client.login("me@x.io", "secret", [&](const ApiReply<SessionRecord> &r) { reply = r; });
+        QVERIFY(!reply.has_value()); // still answered later, never from inside the call
+        QTRY_VERIFY(reply.has_value());
+        QCOMPARE(reply->error.kind, ApiError::Network);
+        QCOMPARE(server.requests().size(), 0);
+    }
+
+    // A redirect could take the password (or the bearer) to another server, in clear.
+    void aRedirectToAnotherOriginIsNotFollowed() {
+        HttpStub elsewhere;
+        HttpStub server;
+        server.setHandler([&](const HttpStub::Request &request) {
+            return HttpStub::Response{307, {}, {{"Location", (elsewhere.url() + request.path).toUtf8()}}};
+        });
+        HttpApiClient client(server.url());
+        std::optional<ApiReply<SessionRecord>> reply;
+        client.login("me@x.io", "secret", [&](const ApiReply<SessionRecord> &r) { reply = r; });
+        QTRY_VERIFY(reply.has_value());
+        QVERIFY(!reply->ok());
+        QCOMPARE(server.requests().size(), 1);
+        QCOMPARE(elsewhere.requests().size(), 0);
     }
 };
 

@@ -57,6 +57,12 @@ const schema = z.object({
    * dao para uma reconexao.
    */
   AGENT_BOX_CONTROL_GRACE_MS: z.coerce.number().int().nonnegative().default(60_000),
+  /**
+   * `http://<endereco>:<porta>` do proxy de saida dos boxes (ADR 0084), que o box-controller poe no pod: sem rede direta nem DNS, o
+   * terminal, o git, os gerenciadores de pacote, o navegador e o proprio box saem por ele. Sem valor (dev, compose), o box sai como a
+   * maquina sai; no modo `local` ele e ignorado.
+   */
+  AGENT_BOX_EGRESS_PROXY: z.url({ protocol: /^http$/ }).optional(),
   /** O Chromium do navegador do coder (as tools `browser_*`). A imagem do box o traz em /usr/bin/chromium; fora dela, sem valor, o Playwright procura o dele. */
   AGENT_BOX_CHROMIUM_PATH: z.string().min(1).optional(),
 });
@@ -77,10 +83,18 @@ export interface AgentBoxConfig {
   maxRuns: number;
   journalTtlMs: number;
   chromiumPath: string | undefined;
+  /**
+   * O sandbox do proprio Chromium, nos dois jeitos de abrir o navegador. Desligado so no box dentro de um conteiner: sem root, sem
+   * capabilities e com o seccomp padrao o Chromium nao cria o espaco de usuarios dele ("No usable sandbox!", provado por
+   * `scripts/smoke-image.mjs`), e o pod nao e afrouxado por isso.
+   */
+  browserSandbox: boolean;
   /** O box sobe com a tela do computador (ADR 0065). */
   screen: boolean;
   /** `AGENT_BOX_CONTROL_GRACE_MS`. */
   controlGraceMs: number;
+  /** `AGENT_BOX_EGRESS_PROXY`, so no modo `container`. */
+  egressProxy: string | undefined;
   /** Com as ferramentas, o box atende o MCP; sem elas, so `/health`. */
   tools: { enabled: true } | { enabled: false; reason: string };
 }
@@ -170,8 +184,10 @@ export function readConfig(source: NodeJS.ProcessEnv = process.env, options: Rea
     maxRuns: env.AGENT_BOX_MAX_RUNS,
     journalTtlMs: env.AGENT_BOX_JOURNAL_TTL_MS,
     chromiumPath: env.AGENT_BOX_CHROMIUM_PATH,
+    browserSandbox: local || !containerExists(),
     screen: env.AGENT_BOX_SCREEN === "1" && !local && tools.enabled,
     controlGraceMs: env.AGENT_BOX_CONTROL_GRACE_MS,
+    egressProxy: local ? undefined : env.AGENT_BOX_EGRESS_PROXY,
     tools,
   };
 }

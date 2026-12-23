@@ -1,4 +1,4 @@
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 import {
   ArtifactNotFoundError,
   ArtifactOwnershipError,
@@ -61,6 +61,7 @@ export class UpdateArtifactUseCase {
     if (!revised && tasks.length === 0) return;
     await this.batchWriter.commit({
       userId: actor.userId,
+      origin: writerOrigin(actor),
       tasks: tasks,
       artifacts: revised ? [{ op: "update", entity: revised, expectedRevision: existing.revision }] : [],
     });

@@ -2,6 +2,8 @@ package app.braid.mobile.ui.threads
 
 import app.braid.mobile.data.projects.DefaultProjectRepository
 import app.braid.mobile.data.projects.ProjectsApi
+import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
+import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.data.threads.DefaultThreadRepository
 import app.braid.mobile.data.threads.ThreadsApi
 import app.braid.mobile.domain.swipe.SwipeTone
@@ -35,6 +37,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
@@ -67,6 +70,7 @@ class ThreadsViewModelTest {
     private fun newViewModel() =
         ThreadsViewModel(
             DefaultThreadRepository(graph.apis.create(ThreadsApi::class.java)),
+            DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             DefaultProjectRepository(graph.apis.create(ProjectsApi::class.java)),
             AppClock { now },
         ).also(created::add)
@@ -620,4 +624,50 @@ class ThreadsViewModelTest {
 
     private fun ThreadsUiState.Content.groupOfShown(id: String): ThreadGroup? =
         ThreadGroup.entries.firstOrNull { group -> groupThreads(shown)[group].orEmpty().any { it.id == id } }
+
+    private val activationPath = "/api/requests/scheduled/routine-diaria/activation"
+
+    private fun ThreadsUiState.Content.waiting() = threads.filter { it.awaitingActivation }.map { it.id }
+
+    @Test
+    fun `a routine waiting for the activation is activated from its row, and the list is read again`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-schedule-awaiting"), fixture("threads-schedule-activated"))
+            backend.route("POST", activationPath, status(204))
+            val viewModel = newViewModel()
+            assertEquals(listOf("routine-diaria", "agendada-voos"), viewModel.content().waiting())
+
+            viewModel.activate("routine-diaria")
+            viewModel.activate("routine-diaria")
+            val active =
+                viewModel.after { content ->
+                    content.threads
+                        .first { it.id == "routine-diaria" }
+                        .schedule
+                        ?.nextRunAt != null
+                }
+
+            assertEquals(listOf("agendada-voos"), active.waiting())
+            assertTrue(active.activations.isEmpty())
+            assertEquals(1, backend.requestsTo("POST", activationPath).size)
+        }
+
+    @Test
+    fun `a refused activation warns on its row only, and the thread keeps waiting`() =
+        runTest {
+            backend.route("GET", path, fixture("threads-schedule-awaiting"))
+            backend.route("POST", activationPath, status(500))
+            val viewModel = newViewModel()
+            viewModel.content()
+
+            viewModel.activate("routine-diaria")
+            val refused = viewModel.after { it.activations["routine-diaria"]?.failure != null }
+
+            assertEquals(
+                "Não foi possível ativar a tarefa agendada. Tente novamente.",
+                refused.activations.getValue("routine-diaria").failure,
+            )
+            assertEquals(setOf("routine-diaria"), refused.activations.keys)
+            assertEquals(listOf("routine-diaria", "agendada-voos"), refused.waiting())
+        }
 }

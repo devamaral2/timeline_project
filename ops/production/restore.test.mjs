@@ -3,9 +3,10 @@
 // bancos identicos ao do pacote, e a recusa de tocar num cluster ou num volume que ja tem dados.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { podOf } from "./manifest.mjs";
@@ -50,16 +51,35 @@ describe("restore-data.sh com kubectl de mentira", () => {
   const listVolume = (claim) =>
     readdirSync(volume(claim), { recursive: true }).map((entry) => `${entry}`).filter((entry) => entry.startsWith("agent-files")).sort();
 
+  /** O volume do ai-memory de um pacote (ADR 0085): o tar de /data com um arquivo de exemplo. */
+  const writeMemoryArchive = (target) => {
+    const source = mkdtempSync(join(root, "memoria-"));
+    write(join(source, "pages/exemplo.md"), "# memoria de teste\n");
+    execFileSync("tar", ["--sort=name", "--mtime=@0", "--owner=0", "--group=0", "--numeric-owner", "-C", source, "-cf", target, "."]);
+  };
+
   /** Uma pasta de bancos como a de um pacote aberto. `deployed`: o app ja existe. `cut`: a transferencia chega pela metade. */
-  const restore = ({ banks = Object.keys(BANKS), deployed = false, cut = false, keep = false, folder = null } = {}) => {
+  const restore = ({ banks = Object.keys(BANKS), deployed = false, cut = false, keep = false, folder = null, memory = null, sqlite = false } = {}) => {
     for (const path of ["calls.log", "manifests.yaml", "deployed", "cut", "pods", "banks", ...(keep ? [] : ["volumes"])]) {
       rmSync(join(root, path), { recursive: true, force: true });
     }
     for (const claim of new Set(Object.values(BANKS))) mkdirSync(volume(claim), { recursive: true });
     mkdirSync(join(root, "pods"));
     mkdirSync(join(root, "banks"));
-    for (const file of banks) write(join(root, "banks", file), `conteudo de ${file}\n`);
+    for (const file of banks) {
+      if (sqlite) {
+        const db = new DatabaseSync(join(root, "banks", file));
+        db.exec(`CREATE TABLE dados (id TEXT); INSERT INTO dados VALUES ('conteudo de ${file}')`);
+        db.close();
+      } else {
+        write(join(root, "banks", file), `conteudo de ${file}\n`);
+      }
+    }
     if (folder) writeFolderArchive(join(root, "banks", "agent-files.tar"), folder);
+    if (memory) {
+      mkdirSync(volume("ai-memory-data"), { recursive: true });
+      writeMemoryArchive(join(root, "banks", "ai-memory.tar"));
+    }
     if (deployed) write(join(root, "deployed"), "");
     if (cut) write(join(root, "cut"), cut === "folder" ? "folder" : "tudo");
     const run = spawnSync("bash", [join(root, "restore-data.sh"), join(root, "banks")], {
@@ -76,7 +96,11 @@ describe("restore-data.sh com kubectl de mentira", () => {
     };
   };
 
+  let umask;
+  after(() => process.umask(umask));
   before(() => {
+    // A mascara comum, que deixaria os bancos legiveis por outros: o modo tem de sair do proprio script.
+    umask = process.umask(0o022);
     root = mkdtempSync(join(tmpdir(), "restore-"));
     box = join(root, "opt/braid");
     write(join(box, "env.sh"), "export DOMAIN=x.test\n");
@@ -87,6 +111,9 @@ describe("restore-data.sh com kubectl de mentira", () => {
       `#!/bin/bash
 echo "$*" | head -n 1 >> "$STUB_ROOT/calls.log"
 args="$*"
+if [[ "$args" == *"get nodes"* ]]; then echo 203.0.113.7; exit 0; fi
+if [[ "$args" == *endpointslices*addresses* ]]; then echo 10.0.0.5; exit 0; fi
+if [[ "$args" == *endpointslices*ports* ]]; then echo 6443; exit 0; fi
 if [[ "$args" == *"get deployment"* ]]; then [[ ! -e "$STUB_ROOT/deployed" ]] || echo "deployment.apps/api"; exit 0; fi
 if [[ "$args" == *"apply -f -"* ]]; then
   manifest=$(cat)
@@ -111,18 +138,22 @@ exit 0
   });
   after(() => rmSync(root, { recursive: true, force: true }));
 
-  test("cluster novo: cria so os volumes, poe os tres bancos identicos, sem -wal nem -shm velho, e apaga os pods", () => {
+  test("cluster novo: cria a rede e os volumes, poe os tres bancos identicos, sem -wal nem -shm velho, e apaga os pods", () => {
     for (const claim of ["api-data", "auth-data"]) mkdirSync(volume(claim), { recursive: true });
     write(volume("api-data", "api.sqlite-wal"), "velho");
     write(volume("auth-data", "auth.sqlite-shm"), "velho");
     const result = restore({ keep: true });
     assert.equal(result.status, 0, result.stderr);
     for (const [file, claim] of Object.entries(BANKS)) assert.equal(read(volume(claim, file)), `conteudo de ${file}\n`);
+    for (const [file, claim] of Object.entries(BANKS)) assert.equal((statSync(volume(claim, file)).mode & 0o777).toString(8), "600", file);
     assert.deepEqual(readdirSync(volume("api-data")).sort(), ["agents.sqlite", "api.sqlite"]);
     assert.deepEqual(readdirSync(volume("auth-data")), ["auth.sqlite"]);
     assert.deepEqual(result.pods, []);
-    // Do manifesto de producao saem os dois volumes e nenhum objeto que suba o app.
-    assert.deepEqual([...result.manifests.matchAll(/^kind: (\w+)$/gm)].map((match) => match[1]), ["PersistentVolumeClaim", "PersistentVolumeClaim", "Pod", "Pod"]);
+    // A rede do app antes de tudo (o pod auxiliar nasce sem rede), depois os dois volumes, e nenhum objeto que suba o app.
+    const kinds = [...result.manifests.matchAll(/^kind: (\w+)$/gm)].map((match) => match[1]);
+    assert.deepEqual(kinds.filter((kind) => kind !== "NetworkPolicy"), ["PersistentVolumeClaim", "PersistentVolumeClaim", "Pod", "Pod"]);
+    assert.equal(kinds.indexOf("PersistentVolumeClaim"), kinds.lastIndexOf("NetworkPolicy") + 1);
+    assert.match(result.manifests, /name: rede-nega-tudo/);
     for (const claim of ["api-data", "auth-data"]) assert.match(result.manifests, new RegExp(`name: ${claim}\\b`));
     assert.match(result.manifests, new RegExp(`image: "braid-api:${SHA}"`));
     assert.match(result.manifests, /runAsUser: 1000/);
@@ -235,4 +266,43 @@ exit 0
     assert.match(result.stderr, /sem agent-files\.tar; a pasta das skills e dos agentes comeca vazia/);
     assert.deepEqual(listVolume("api-data"), []);
   });
+
+  test("o volume do ai-memory volta para ai-memory-data; repetir nao muda e um volume com outros dados nao e substituido", () => {
+    const result = restore({ memory: "ok" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(read(volume("ai-memory-data", "pages/exemplo.md")), "# memoria de teste\n");
+    assert.match(read(volume("ai-memory-data", ".braid-restore-sha256")), /^[0-9a-f]{64}\n$/);
+    assert.match(result.stdout, /O volume ai-memory-data foi restaurado/);
+    assert.match(result.manifests, /kind: Namespace/);
+    assert.match(result.manifests, /name: ai-memory-data/);
+    assert.deepEqual(result.pods, []);
+
+    const again = restore({ memory: "ok", keep: true });
+    assert.equal(again.status, 0, again.stderr);
+    assert.match(again.stdout, /ja esta com este pacote do ai-memory/);
+
+    rmSync(volume("ai-memory-data"), { recursive: true, force: true });
+    mkdirSync(volume("ai-memory-data"), { recursive: true });
+    write(volume("ai-memory-data", "outro.txt"), "outro\n");
+    const refused = restore({ memory: "ok", keep: true });
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /ai-memory-data ja tem dados diferentes/);
+    assert.equal(read(volume("ai-memory-data", "outro.txt")), "outro\n");
+  });
+
+
+  test("bancos SQLite de verdade: restaura os tres arquivos, abre e compara os dados", () => {
+    const result = restore({ sqlite: true });
+    assert.equal(result.status, 0, result.stderr);
+    for (const [file, claim] of Object.entries(BANKS)) {
+      const db = new DatabaseSync(volume(claim, file), { readOnly: true });
+      try {
+        assert.equal(db.prepare("PRAGMA integrity_check").get().integrity_check, "ok", file);
+        assert.deepEqual(db.prepare("SELECT id FROM dados").all().map((row) => row.id), [`conteudo de ${file}`], file);
+      } finally {
+        db.close();
+      }
+    }
+  });
+
 });

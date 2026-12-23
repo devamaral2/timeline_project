@@ -39,14 +39,14 @@ test("a thread aguardando resposta mostra o status da ultima execucao, sem mudar
 });
 
 test("a rotina que ainda nao disparou nao tem ultima execucao nem status, e leva o agendamento", () => {
-  const routine = { ...thread, kind: "routine", situation: "routines", schedule: { mode: "repeat", nextRunAt: "2026-12-14T09:00:00.000Z" }, status: null, phase: null, lastRun: null, runCount: 0 };
+  const routine = { ...thread, kind: "routine", situation: "routines", schedule: { mode: "repeat", nextRunAt: "2026-12-14T09:00:00.000Z", awaitingActivation: false }, status: null, phase: null, lastRun: null, runCount: 0 };
   expect(threadSchema.parse(routine)).toEqual(routine);
 });
 
 test("a agendada de uma vez e a rotina se distinguem pelo modo do agendamento; o detalhe leva a regra, a instrucao e o agente", () => {
-  const once = { ...thread, kind: "routine", situation: "reserved", schedule: { mode: "once", nextRunAt: "2026-12-20T12:00:00.000Z" }, status: null, lastRun: null, runCount: 0 };
+  const once = { ...thread, kind: "routine", situation: "reserved", schedule: { mode: "once", nextRunAt: "2026-12-20T12:00:00.000Z", awaitingActivation: false }, status: null, lastRun: null, runCount: 0 };
   expect(threadSchema.parse(once)).toEqual(once);
-  expect(threadSchema.safeParse({ ...once, schedule: { mode: "weekly", nextRunAt: null } }).success).toBe(false);
+  expect(threadSchema.safeParse({ ...once, schedule: { mode: "weekly", nextRunAt: null, awaitingActivation: false } }).success).toBe(false);
   const detail = { ...once, schedule: { ...once.schedule, rule, description: "resuma a semana", agentName: "Resumo" }, runs: [] };
   expect(threadDetailSchema.parse(detail)).toEqual(detail);
   // A lista nao leva a regra: o detalhe a exige.

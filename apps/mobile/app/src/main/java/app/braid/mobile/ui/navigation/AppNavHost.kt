@@ -255,6 +255,8 @@ fun AppNavHost(
                     if (!showing) navController.navigate(ThreadsRoute)
                 },
                 openDocument = { navController.navigate(DocumentDetailRoute(it)) },
+                // O cartão da tarefa agendada abre a thread dela.
+                openThread = { navController.navigate(ThreadRoute(it)) },
                 // O atalho da conversa para a tela; com ela já à vista, só o chat se fecha.
                 openComputer = {
                     val showing = navController.currentBackStackEntry?.destination?.hasRoute(ComputerRoute::class) == true

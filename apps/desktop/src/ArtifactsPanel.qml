@@ -245,7 +245,7 @@ Item {
                     wrapMode: Text.Wrap
                     textFormat: Text.MarkdownText
                     linkColor: theme.brand
-                    onLinkActivated: link => Qt.openUrlExternally(link)
+                    onLinkActivated: link => links.open(link)
                 }
                 // Sleep, workouts, meals and the person's own types: the screen
                 // the server built, in blocks.

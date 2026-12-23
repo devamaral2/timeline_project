@@ -7,6 +7,7 @@ import { type ChoiceCompletion, decideRoute, type RoutingAgent, type SchemaCompl
 import { sanitize } from "@repo/sanitizer";
 import { runDbCase } from "../../apps/worker/src/agents/chat-turn/fast-db/db-scenario";
 import { DB_CASES } from "../../apps/worker/src/agents/chat-turn/fast-db/eval-cases";
+import { withContentRule, withContentRuleOnQuestion } from "../../apps/worker/src/agents/chat-turn/route";
 import { openTurnHost } from "../../apps/worker/src/agents/chat-turn/test-host";
 import { createFreeModel, createFreeSchemaModel, DEFAULT_FREE_MODEL } from "../../apps/worker/src/agents/free-model/free-model";
 import { DEFAULT_PERSON_AGENTS } from "../../packages/domain/src/person-agents/types/default-person-agents";
@@ -95,7 +96,7 @@ async function route({ text, extra, previous, answering }: Asked, complete: Choi
 /** As duas portas do Roteador sobre o mesmo `fetch` contado: a do rotulo e a que escreve a pergunta. */
 function routerPorts(options: PartOptions, meter: Meter): { complete: ChoiceCompletion; ask: SchemaCompletion } {
   const settings = { apiKey: options.apiKey, model: options.model, fetch: meter.fetch };
-  return { complete: createFreeModel(settings), ask: createFreeSchemaModel(settings) };
+  return { complete: withContentRule(createFreeModel(settings)), ask: withContentRuleOnQuestion(createFreeSchemaModel(settings)) };
 }
 
 async function routed(group: string, asked: Asked & { id: string }, expected: RouterExpected, meter: Meter, ports: ReturnType<typeof routerPorts>): Promise<Row & { expected: RouterExpected }> {

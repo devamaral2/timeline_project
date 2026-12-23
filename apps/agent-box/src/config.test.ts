@@ -41,6 +41,14 @@ describe("a configuracao do box", () => {
     expect(readConfig({ ...base, AGENT_BOX_SCREEN: "1" }, onTheHost).screen).toBe(false);
   });
 
+  it("AGENT_BOX_EGRESS_PROXY e a saida do box do conteiner; sem ele nao ha, e o modo local o ignora (ADR 0084)", () => {
+    const proxy = "http://10.43.0.200:3128";
+    expect(readConfig(base, inContainer).egressProxy).toBeUndefined();
+    expect(readConfig({ ...base, AGENT_BOX_EGRESS_PROXY: proxy }, inContainer).egressProxy).toBe(proxy);
+    expect(readConfig({ ...base, AGENT_BOX_EGRESS_PROXY: proxy, AGENT_BOX_MODE: "local", HOME: "/home/dono" }, onTheHost).egressProxy).toBeUndefined();
+    expect(() => readConfig({ ...base, AGENT_BOX_EGRESS_PROXY: "10.43.0.200" }, inContainer)).toThrow("AGENT_BOX_EGRESS_PROXY");
+  });
+
   it("dentro de um container as ferramentas ficam ligadas", () => {
     expect(readConfig(base, inContainer).tools).toEqual({ enabled: true });
   });
@@ -58,17 +66,15 @@ describe("a configuracao do box", () => {
     expect(readConfig({ ...base, AGENT_BOX_ALLOW_HOST: "true" }, onTheHost).tools.enabled).toBe(false);
   });
 
-  it("com o aval do dev a verificacao do container nem roda", () => {
-    let asked = 0;
+  it("o sandbox do Chromium fica ligado fora de um conteiner: no modo local e no computador com o aval do dev", () => {
+    expect(readConfig({ ...base, AGENT_BOX_MODE: "local", HOME: "/home/dono" }, onTheHost).browserSandbox).toBe(true);
+    expect(readConfig({ ...base, AGENT_BOX_ALLOW_HOST: "1" }, onTheHost).browserSandbox).toBe(true);
+    // O modo local e o computador do dono, mesmo num conteiner de desenvolvimento.
+    expect(readConfig({ ...base, AGENT_BOX_MODE: "local", HOME: "/home/dono" }, inContainer).browserSandbox).toBe(true);
+  });
 
-    readConfig({ ...base, AGENT_BOX_ALLOW_HOST: "1" }, {
-      containerExists: () => {
-        asked += 1;
-        return false;
-      },
-    });
-
-    expect(asked).toBe(0);
+  it("no box dentro de um conteiner o sandbox do Chromium fica desligado: com as restricoes do pod ele nao sobe", () => {
+    expect(readConfig(base, inContainer).browserSandbox).toBe(false);
   });
 
   it("o box confere o token do auth pelo JWKS dele: o endereco e obrigatorio e validado (ADR 0061)", () => {

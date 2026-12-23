@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import {
   completeStructured,
   type JobContext,
@@ -69,7 +70,7 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
     if (!payload.success) throw new RunFailedError("The run payload needs a transcriptionRunId and an artifactId", false);
     const { transcriptionRunId, artifactId } = payload.data;
 
-    const update = (type: string, data: unknown) => store.log.append(run.id, [{ type, payload: data }], fence);
+    const update = (type: string, data: unknown) => store.log.append(run.id, sanitizeEntries([{ type, payload: data }]), fence);
 
     const source = await store.runs.get(transcriptionRunId);
     const skipped = (reason: "not_found" | "not_delivered" | "cancelled"): FormatTranscriptionResult => ({ outcome: "skipped", reason });
@@ -85,6 +86,8 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
       await update("progress", { text: "A transcrição ainda não foi entregue: nada a formatar" });
       return skipped("not_delivered");
     }
+    // Daqui em diante a execucao le a fala e o titulo do video: conteudo de fora (ADR 0082).
+    await store.runs.markOutsideRead(run.id);
     const parsed = transcriptionResultSchema.safeParse(source.result);
     const link = youtubeVideoLinkOf(String((source.payload as { url?: unknown } | null)?.url ?? ""));
     if (!parsed.success || !link) throw new RunFailedError("The transcription run carries no valid result or video link", false);

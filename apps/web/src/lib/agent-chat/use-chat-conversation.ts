@@ -143,7 +143,11 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
         if (success && agent) {
           // O chat local so tem o que o desktop relatou: segue sem rodape.
           const model = local ? view.model : as.answeredBy ?? view.model;
-          opened.push({ id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [], ...(model ? { model } : {}) });
+          opened.push({
+            id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [],
+            ...(turn.scheduledTasks ? { scheduledTasks: turn.scheduledTasks } : {}),
+            ...(model ? { model } : {}),
+          });
         }
         if (code) {
           const notice = explainedByServer(code) || (agent && code === "unavailable") ? turn.message : undefined;

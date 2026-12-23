@@ -35,6 +35,8 @@ const RAIZES = [".env.example", "turbo.json", "package.json", "docker-compose.ym
  */
 const DE_OUTRO_SERVICO: Readonly<Record<string, readonly string[]>> = {
   "ops/production/ai-memory.yaml": ["ANTHROPIC_API_KEY"],
+  // O ensaio da rede cria esse mesmo Secret, com um valor de mentira, para subir o ai-memory no k3s descartavel.
+  "ops/rehearsal/network.mjs": ["ANTHROPIC_API_KEY"],
   "packages/sanitizer/src/fixtures/ai-memory-vectors.json": ["OPENAI_API_KEY"],
   // O runbook do servico ai-memory e o do agente de PR (um secret do GitHub Actions) contam as chaves desses dois, nao as do app.
   "docs/runbook/ai-memory-vps.md": ["ANTHROPIC_API_KEY"],

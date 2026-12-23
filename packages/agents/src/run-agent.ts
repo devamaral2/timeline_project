@@ -1,3 +1,4 @@
+import { maskSecrets } from "@repo/sanitizer";
 import type { AssembleAgentOptions } from "./assemble-agent";
 import type { AgentsStore } from "./agents-store";
 import { RunFailedError } from "./errors";
@@ -16,7 +17,8 @@ import {
 } from "./transcript";
 
 
-export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" | "beforeToolCall" | "maxTurns" | "transformContext"> {
+export interface RunAgentOptions
+  extends Omit<AssembleAgentOptions, "messages" | "beforeToolCall" | "maxTurns" | "transformContext" | "onOutsideRead"> {
   store: AgentsStore;
   runId: string;
   /** O job que roda a execucao: toda escrita confere que o worker ainda e o dono dele. */
@@ -25,6 +27,8 @@ export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" |
   signal?: AbortSignal;
   /** A primeira mensagem do usuario. Numa retomada a transcricao ja a tem e ela nao e usada. */
   prompt: string;
+  /** O que vai antes do pedido num bloco proprio, ja emoldurado (`RunLoopOptions.context`). */
+  context?: string;
   /** Teto de turnos; atingido, a execucao falha. */
   maxTurns?: number;
   /**
@@ -45,7 +49,10 @@ export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" |
   /** O gasto da chamada que fez o resumo de uma compactacao: conta em `usage` com `purpose: "compaction"`. */
   onCompactionUsage?: (usage: Usage) => Promise<void> | void;
   log?: (message: string, error?: unknown) => void;
-  /** Esconde os segredos da execucao no log, na transcricao e no resultado (ver `SecretRedactor`). */
+  /**
+   * Esconde os segredos carregados pela execucao no log, na transcricao e no resultado (ver `SecretRedactor`). Os de formato
+   * conhecido saem sempre, com ou sem ele.
+   */
   redact?: SecretRedactor;
 }
 
@@ -61,7 +68,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   const writer = createRunLogWriter({ store, runId, fence, deltaFlushChars: options.deltaFlushChars, redact });
   const resultOf = (messages: readonly AgentMessage[], wasResumed: boolean): RunAgentResult => {
     const result = summarizeTranscript(messages, wasResumed);
-    return redact ? { ...result, text: redact.text(result.text) } : result;
+    return { ...result, text: maskSecrets(redact ? redact.text(result.text) : result.text) };
   };
 
   const stored = (await store.log.transcript(runId)) as AgentMessage[];
@@ -76,6 +83,8 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
 
   const outcome = await runLoop({
     ...options,
+    // A classe e da execucao e mora no `agents.db`: sobrevive a queda, e a retomada a le de la (ADR 0082).
+    onOutsideRead: () => store.runs.markOutsideRead(runId),
     messages: stored,
     maxTurns: options.maxTurns ?? DEFAULT_MAX_TURNS,
     compactionSeed: lastCompaction

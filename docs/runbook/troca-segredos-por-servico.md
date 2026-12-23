@@ -133,7 +133,14 @@ sobe sobre o banco migrado, ela recusa um banco mais novo. O primeiro caminho é
    [Migration que falha na subida, "Voltar à release anterior"](./deploy-k3s.md#migration-que-falha-na-subida-api-ou-auth-reiniciando);
    use o commit que você anotou como release de volta. O script só troca com os três conferidos: `integrity_check` e
    `schema_migrations` de cada um contra as migrations desse commit, guardando os bancos atuais em `guardado-<carimbo>/`.
-3. Volte cada Deployment à revisão que você anotou, que traz o manifesto junto, e suba:
+3. Se a release de volta é anterior ao [mapa da rede](../rede-do-cluster.md) (ADR 0086), apague as regras dele antes: as
+   conversas daquela release podem não estar no mapa. A próxima publicação as recoloca:
+
+   ```bash
+   kubectl -n braid delete networkpolicy -l braid.dev/rede=mapa
+   ```
+
+4. Volte cada Deployment à revisão que você anotou, que traz o manifesto junto, e suba:
 
    ```bash
    for app in api auth web mcp; do
@@ -146,7 +153,7 @@ sobe sobre o banco migrado, ela recusa um banco mais novo. O primeiro caminho é
    kubectl -n braid get deployment worker --ignore-not-found -o name | xargs -r kubectl -n braid scale --replicas=0
    ```
 
-4. Se a release anterior não tinha os computadores, desligue os que a versão criou. O auth antigo não os pausa, e eles não
+5. Se a release anterior não tinha os computadores, desligue os que a versão criou. O auth antigo não os pausa, e eles não
    têm revisão para voltar. Os volumes ficam:
 
    ```bash

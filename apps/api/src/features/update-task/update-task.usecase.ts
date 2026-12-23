@@ -1,4 +1,4 @@
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 import { TaskNotFoundError, TaskOwnershipError, TaskRevisionConflictError } from "@repo/domain";
 import type { ArtifactRepository, EntityBatchWriter, TaskRepository } from "@repo/domain";
 import type { UpdateTaskInput } from "@repo/contracts";
@@ -29,6 +29,6 @@ export class UpdateTaskUseCase {
       artifactRepository: this.artifactRepository,
       taskRepository: this.taskRepository,
     });
-    await this.batchWriter.commit(toUpdateBatch(merged, input.expectedRevision));
+    await this.batchWriter.commit(toUpdateBatch(merged, input.expectedRevision, writerOrigin(actor)));
   }
 }
