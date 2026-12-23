@@ -179,10 +179,10 @@ export const AGENT_SCRIPTS = [
 const stampOf = (prompt) => /(\d{6,})\s*$/.exec(prompt)?.[1] ?? "";
 const resolved = (value, prompt) => (typeof value === "function" ? value(prompt) : value);
 
-// No chat, o worker manda numa mensagem so as trocas anteriores, a linha `Now:` e o texto da pessoa (`agentMessage`, em
-// `chat-turn/route.ts`). O roteiro casa com o texto da pessoa: com o resto, a conversa anterior casaria no lugar dele e o
-// `Now:` faria cada nova tentativa parecer um pedido diferente.
-const BEFORE_CHAT_TEXT = /^(?:# Conversa anterior\n[\s\S]*\n\n)?Now: [^\n]*, time zone [^\n]*\.\n+/;
+// No chat, o worker manda numa mensagem so as trocas anteriores (emolduradas, ADR 0080), a linha `Now:` e o texto da pessoa
+// (`agentMessage`, em `chat-turn/destinations/agent.ts`). O roteiro casa com o texto da pessoa: com o resto, a conversa
+// anterior casaria no lugar dele e o `Now:` faria cada nova tentativa parecer um pedido diferente.
+const BEFORE_CHAT_TEXT = /^[\s\S]*Now: [^\n]*, time zone [^\n]*\.\n+/;
 
 function firstUserText(messages) {
   const content = messages.find((message) => message.role === "user")?.content;
