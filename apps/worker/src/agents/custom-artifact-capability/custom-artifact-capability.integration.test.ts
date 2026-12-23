@@ -157,6 +157,18 @@ describe("registrar num tipo que existe", () => {
     expect(await records()).toBe(1);
   });
 
+  it("alterar um registro sem mudar nada nao sobe a revisao nem a data, mesmo com as chaves em outra ordem", async () => {
+    const { artifactId } = await created();
+    const before = await artifacts.findById(artifactId);
+    const same = Object.fromEntries(Object.entries(example().values).reverse());
+
+    await call("save_custom_record", { id: artifactId, values: same }, { callId: "call-2" });
+
+    const after = await artifacts.findById(artifactId);
+    expect(after?.revision).toBe(before?.revision);
+    expect(after?.updatedAt).toEqual(before?.updatedAt);
+  });
+
   it("o tipo e o registro de outra pessoa nao aparecem nem aceitam escrita", async () => {
     const { typeId, artifactId } = await created();
     const other = { userId: "u2", callId: "call-2" };
@@ -204,6 +216,31 @@ describe("alterar um tipo", () => {
     const [type] = await types.listByUserId("u1");
     expect(type).toMatchObject({ hue: 200, revision: 2, layout: [{ type: "facts", items: ["local"] }] });
     expect((await artifacts.findById(details.artifactId ?? ""))?.customType?.hue).toBe(200);
+  });
+
+  /** Os campos do exemplo com um deles (ou um de dentro das vias) mudado. */
+  const changed = (key: string, change: (field: Record<string, unknown>) => Record<string, unknown>) => {
+    const apply = (fields: Record<string, unknown>[]): Record<string, unknown>[] =>
+      fields.map((field) => (field.key === key ? change(field) : field.fields ? { ...field, fields: apply(field.fields as Record<string, unknown>[]) } : field));
+    return apply(example().fields);
+  };
+
+  it.each<[string, string, (field: Record<string, unknown>) => Record<string, unknown>]>([
+    ["trocar o tipo de um campo", "duracao", (field) => ({ ...field, type: "number" })],
+    ["trocar a unidade de um campo de uma lista", "altura", (field) => ({ ...field, unit: "ft" })],
+    ["tirar a unidade", "altura", ({ unit: _unit, ...field }) => field],
+  ])("%s que ja tem valor e recusado, dizendo para criar um campo novo", async (_case, key, change) => {
+    const { details } = await call("create_custom_type", example());
+    await expect(call("update_custom_type", { id: details.typeId, fields: changed(key, change) }, { callId: "call-2" })).rejects.toThrow(/Escalada no Cipó.*campo novo, com outra chave/);
+    expect((await types.listByUserId("u1"))[0]?.revision).toBe(1);
+  });
+
+  it("dar unidade a um campo que nao tinha, ou mudar um sem valor, continua valendo", async () => {
+    const { details } = await call("create_custom_type", example());
+    const fields = [...changed("esforco", (field) => ({ ...field, unit: "pts" })), { key: "parceiro", label: "Parceiro", type: "text" }];
+    await call("update_custom_type", { id: details.typeId, fields }, { callId: "call-2" });
+    await call("update_custom_type", { id: details.typeId, fields: fields.map((field) => (field.key === "parceiro" ? { ...field, type: "number" } : field)) }, { callId: "call-3" });
+    expect((await types.listByUserId("u1"))[0]?.revision).toBe(3);
   });
 
   it("tirar um campo que um registro usa e recusado, com o nome do registro", async () => {

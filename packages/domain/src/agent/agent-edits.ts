@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { isFreeTextArtifactType } from "@repo/contracts/artifact-types";
 import { ulid } from "ulid";
 import type { Artifact } from "../artifacts/entities/artifact.entity";
@@ -102,7 +103,8 @@ export function sameArtifact(left: Artifact, right: Artifact): boolean {
     left.name === right.name &&
     sameList(left.tags, right.tags) &&
     (left.projectId ?? null) === (right.projectId ?? null) &&
-    JSON.stringify(left.data) === JSON.stringify(right.data)
+    // A ordem das chaves nao e mudanca: quem repete os mesmos dados pode escreve-las em outra.
+    isDeepStrictEqual(left.data, right.data)
   );
 }
 

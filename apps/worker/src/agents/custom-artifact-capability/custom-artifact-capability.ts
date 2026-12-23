@@ -175,7 +175,7 @@ export function createCustomArtifactCapability(options: CustomArtifactCapability
     name: "update_custom_type",
     label: "Update artifact type",
     description:
-      "Changes the name, icon, hue, fields or layout of a type; every record of it is drawn the new way at once. Send only what changes; fields and layout are the complete new lists. Existing records must stay valid: do not remove or retype a field they use.",
+      "Changes the name, icon, hue, fields or layout of a type; every record of it is drawn the new way at once. Send only what changes; fields and layout are the complete new lists. Existing records must stay valid: do not remove a field they use, nor change its type or unit (create a new field with another key).",
     parameters: {
       type: "object",
       properties: { id: { type: "string", description: "From list_custom_types." }, ...DEFINITION_PARAMETERS },
