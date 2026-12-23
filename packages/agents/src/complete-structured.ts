@@ -259,14 +259,14 @@ export async function completeStructured<S extends z.ZodType>(
   }
 }
 
-/** O nivel de raciocinio do esforco pedido, limitado ao que o modelo aceita; `undefined` deixa o raciocinio desligado. */
+/** O nivel de raciocinio efetivo do esforco pedido neste modelo; `undefined` deixa o raciocinio desligado. */
 function reasoningFor(
-  ai: { clampThinkingLevel: (model: Model<Api>, level: ThinkingLevel) => string },
+  ai: { getSupportedThinkingLevels: (model: Model<Api>) => readonly string[] },
   model: Model<Api>,
   effort: ModelEffort | undefined,
 ): ThinkingLevel | undefined {
   if (!effort) return undefined;
-  const level = ai.clampThinkingLevel(model, thinkingLevelFor(effort, model.provider));
+  const level = thinkingLevelFor(effort, ai.getSupportedThinkingLevels(model));
   return level === "off" ? undefined : (level as ThinkingLevel);
 }
 

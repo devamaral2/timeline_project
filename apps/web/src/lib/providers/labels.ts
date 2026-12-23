@@ -1,4 +1,4 @@
-import type { ModelEffort, ModelSelection } from "@repo/contracts";
+import { effectiveEffort, type ModelEffort, type ModelSelection } from "@repo/contracts";
 import type {
   DefaultModelDto,
   DefaultModelStatus,
@@ -94,11 +94,9 @@ export function effortOptions(efforts: readonly ModelEffort[]): { value: ModelEf
   return efforts.map((effort) => ({ value: effort, label: EFFORT_LABELS[effort] }));
 }
 
-/** O esforco que a tela marca: o que vinha na escolha, se o modelo o tem; senao "Médio", se o modelo o tem; senao o primeiro. */
-export function preferredEffort(efforts: readonly ModelEffort[], wanted?: ModelEffort): ModelEffort {
-  if (wanted && efforts.includes(wanted)) return wanted;
-  if (efforts.includes("medium")) return "medium";
-  return efforts[0] ?? "medium";
+/** O esforco que a tela marca: o efetivo do que vinha na escolha, ou o de "Médio" numa escolha nova. */
+export function preferredEffort(efforts: readonly ModelEffort[], wanted: ModelEffort = "medium"): ModelEffort {
+  return effectiveEffort(wanted, efforts);
 }
 
 /** Ainda pode mudar sozinha: alguma chave do provedor esta "conferindo" e o worker ainda nao desistiu. */

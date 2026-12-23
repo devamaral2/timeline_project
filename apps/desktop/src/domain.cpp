@@ -86,6 +86,14 @@ ModelOptions ModelOptions::fromJson(const QJsonObject &object) {
     }
     for (const QJsonValue &effort : object.value("efforts").toArray())
         options.efforts << effort.toString();
+    for (const QJsonValue &company : object.value("companies").toArray())
+        for (const QJsonValue &model : company.toObject().value("models").toArray())
+            for (const QJsonValue &value : model.toObject().value("connections").toArray()) {
+                const QJsonObject connection = value.toObject();
+                QStringList &levels = options.connectionEfforts[str(connection, "provider") + '\n' + str(connection, "model")];
+                for (const QJsonValue &effort : connection.value("efforts").toArray())
+                    levels << effort.toString();
+            }
     options.defaults = ModelChoice::fromJson(object.value("default").toObject());
     return options;
 }
@@ -99,6 +107,30 @@ QVariantList ModelOptions::choices() const {
                                 {"model", model.id},
                                 {"name", model.name.isEmpty() ? model.id : model.name}};
     return list;
+}
+
+QStringList ModelOptions::effortsOf(const ModelChoice &choice) const {
+    return connectionEfforts.value(choice.provider + '\n' + choice.model, efforts);
+}
+
+QString ModelOptions::effectiveEffort(const ModelChoice &choice, const QString &asked) const {
+    static const QStringList order{"none", "minimal", "low", "medium", "high", "xhigh", "max"};
+    const QStringList accepted = effortsOf(choice);
+    if (accepted.isEmpty() || accepted.contains(asked))
+        return asked;
+    QString lowest, below;
+    for (const QString &level : accepted) {
+        if (level == "none")
+            continue;
+        if (lowest.isEmpty())
+            lowest = level;
+        const int rank = int(order.indexOf(level));
+        if (rank >= 0 && rank < order.indexOf(asked))
+            below = level;
+    }
+    if (!below.isEmpty())
+        return below;
+    return lowest.isEmpty() ? accepted.first() : lowest;
 }
 
 TraceEntry TraceEntry::fromJson(const QJsonObject &object) {

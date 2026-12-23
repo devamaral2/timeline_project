@@ -1,11 +1,20 @@
-import type { ClaudeCommandDto, ModelOptionDto } from "@repo/contracts";
+import { type ClaudeCommandDto, MODEL_EFFORTS, type ModelEffort, type ModelOptionDto } from "@repo/contracts";
 import { offeredCommands } from "./claude-code-commands";
 import { type ClaudeCodeEnv, DEFAULT_CLAUDE_EXECUTABLE, claudeChildEnv, claudeCodeCwd, claudeCodeEnabled, claudeCodeEnvFrom } from "./claude-code-env";
-import { loadClaudeAgentSdk, type ClaudeAgentSdk } from "./claude-code-sdk";
+import { loadClaudeAgentSdk, type ClaudeAgentSdk, type ClaudeQuery } from "./claude-code-sdk";
+
+/** Um modelo como o `claude` o anuncia: o que se pode escolher nele e o que o proprio programa declara. */
+export interface ClaudeCodeModel extends ModelOptionDto {
+  efforts: ModelEffort[];
+  fast: boolean;
+  ultracode: boolean;
+  /** O id completo do modelo que `id` atende, quando o programa o diz. */
+  resolved?: string;
+}
 
 /** O que o `claude` desta maquina diz de si sem gastar nada: a conta, os modelos e os comandos `/`. */
 export type ClaudeCodeStatus =
-  | { available: true; subscription: string; models: ModelOptionDto[]; commands: ClaudeCommandDto[] }
+  | { available: true; subscription: string; models: ClaudeCodeModel[]; commands: ClaudeCommandDto[] }
   | { available: false; reason: string };
 
 export interface ClaudeCodeStatusSource {
@@ -85,20 +94,45 @@ export class ClaudeCodeProbe implements ClaudeCodeStatusSource {
       if (!account.subscriptionType) {
         return { available: false, reason: "O Claude Code desta máquina não está logado na assinatura (`claude auth login`)." };
       }
-      const models = (init.models ?? []).map((model): ModelOptionDto => ({
-        id: model.value,
-        name: model.value === CLAUDE_CODE_DEFAULT_MODEL ? "Padrão do Claude Code" : (model.displayName?.trim() || model.value),
-      }));
+      const ultracodeAvailable = await ultracodeAvailability(session);
+      const models = (init.models ?? []).map((model): ClaudeCodeModel => {
+        const declared: readonly string[] = model.supportedEffortLevels ?? [];
+        const efforts = MODEL_EFFORTS.filter((effort) => declared.includes(effort));
+        return {
+          id: model.value,
+          name: model.value === CLAUDE_CODE_DEFAULT_MODEL ? "Padrão do Claude Code" : (model.displayName?.trim() || model.value),
+          ...(model.resolvedModel ? { resolved: model.resolvedModel } : {}),
+          efforts,
+          fast: model.supportsFastMode === true,
+          // O programa so responde pelo modelo da sessao, e perguntar modelo a modelo custa um pedido ao modelo a cada troca:
+          // vale a resposta dele para a sessao (os workflows e o modelo dela) nos modelos com o nivel `xhigh`, que o Ultracode usa.
+          ultracode: ultracodeAvailable && efforts.includes("xhigh"),
+        };
+      });
       return {
         available: true,
         subscription: account.subscriptionType,
-        models: models.length > 0 ? models : [{ id: CLAUDE_CODE_DEFAULT_MODEL, name: "Padrão do Claude Code" }],
+        models: models.length > 0 ? models : [{ id: CLAUDE_CODE_DEFAULT_MODEL, name: "Padrão do Claude Code", efforts: [], fast: false, ultracode: false }],
         commands: offeredCommands(init.commands ?? []),
       };
     } finally {
       clearTimeout(timer);
       session.close();
     }
+  }
+}
+
+/**
+ * O `get_settings` do `claude`, que diz se o Ultracode pode ser ligado na sessao (`applied.ultracodeAvailable`). O SDK o tem
+ * e nao o declara nos tipos; um `claude` sem ele, ou que nao responde, fica sem Ultracode.
+ */
+async function ultracodeAvailability(session: ClaudeQuery): Promise<boolean> {
+  const { getSettings } = session as { getSettings?: () => Promise<{ applied?: { ultracodeAvailable?: unknown } }> };
+  if (!getSettings) return false;
+  try {
+    return (await getSettings.call(session)).applied?.ultracodeAvailable === true;
+  } catch {
+    return false;
   }
 }
 

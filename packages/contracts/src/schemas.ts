@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MODEL_EFFORTS } from "./agent/model.dto";
 import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
 import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
 
@@ -329,12 +330,14 @@ const taskRecurrenceSchema = z.object({
   id: z.string(), occurrenceOn: z.string(), detached: z.boolean(), rule: z.object(recurrenceRuleShape).strict(),
 }).strict();
 
-export const modelEffortSchema = z.enum(["low", "medium", "high", "max"]);
+export const modelEffortSchema = z.enum(MODEL_EFFORTS);
 
 export const modelSelectionSchema = z.object({
   provider: modelProviderSchema,
   model: z.string().min(1).max(200),
   effort: modelEffortSchema,
+  fast: z.boolean().optional(),
+  ultracode: z.boolean().optional(),
 }).strict();
 
 /**
@@ -820,6 +823,23 @@ export const freeUsageSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("unlimited"), model: z.string() }).strict(),
 ]);
 
+const modelCompanySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  models: z.array(z.object({
+    id: z.string(),
+    name: z.string(),
+    connections: z.array(z.object({
+      provider: modelProviderSchema,
+      name: z.string(),
+      model: z.string(),
+      efforts: z.array(modelEffortSchema),
+      fast: z.boolean(),
+      ultracode: z.boolean(),
+    }).strict()),
+  }).strict()),
+}).strict();
+
 export const modelOptionsSchema = z.object({
   providers: z.array(z.object({
     id: modelProviderSchema,
@@ -827,6 +847,7 @@ export const modelOptionsSchema = z.object({
     models: z.array(z.object({ id: z.string(), name: z.string() }).strict()),
     defaultModel: z.string(),
   }).strict()),
+  companies: z.array(modelCompanySchema),
   efforts: z.array(modelEffortSchema),
   default: modelSelectionSchema,
   unavailableDefault: modelSelectionSchema.optional(),
@@ -1121,7 +1142,7 @@ export const vaultSchema = z.object({ ready: z.boolean(), keys: z.array(vaultEnt
 export const savedVaultEntrySchema = vaultEntrySchema.extend({ name: z.string() });
 
 const providerModelSchema = z
-  .object({ id: z.string(), name: z.string(), efforts: z.array(z.enum(["low", "medium", "high", "max"])) })
+  .object({ id: z.string(), name: z.string(), efforts: z.array(modelEffortSchema) })
   .strict();
 
 export const providersSchema = z

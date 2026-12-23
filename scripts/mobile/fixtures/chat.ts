@@ -7,7 +7,8 @@
  * O `css-stub` vem primeiro: os componentes do chat importam módulos CSS, que o Node não lê.
  */
 import "../css-stub";
-import { claudeCommandsSchema, modelOptionsSchema, requestSchema } from "../../../packages/contracts/src/schemas";
+import { effectiveEffort, effectiveSelection, MODEL_EFFORTS, type ModelCompanyDto, type ModelEffort } from "../../../packages/contracts/src/agent/model.dto";
+import { claudeCommandsSchema, requestSchema } from "../../../packages/contracts/src/schemas";
 import { answerChoices, choiceLabel, remarkAnswer, shortUrl } from "../../../apps/web/src/lib/agent-chat/answer-format";
 import { parseChatCommand } from "../../../apps/web/src/lib/agent-chat/chat-mode-command";
 import {
@@ -22,6 +23,7 @@ import { CHANGE_LABELS, requestEntityRef } from "../../../apps/web/src/component
 import { isWholeClaudeCommand, parseClaudeCommand, parseCommand } from "../../../apps/web/src/components/hub/hub-commands";
 import { requestWithWindow } from "../../../apps/web/src/components/hub/agent-chat-panel";
 import { timelineBars, traceDuration } from "../../../apps/web/src/components/hub/agent-trace";
+import { optionsOf } from "./model-companies";
 import { PERSONAL_PROJECT } from "./project";
 
 type RequestInput = Record<string, unknown> & { id: string };
@@ -142,7 +144,7 @@ const modelTrace = (status: "running" | "done") => ({
 const modelAccepted = request({ id: FIRST, route: "model", status: "running", title: "O que tenho amanhã?", text: "O que tenho amanhã?", model: MODEL_SELECTION, trace: modelTrace("running") });
 const modelDone = request({ ...modelAccepted, status: "completed", message: "Amanhã você tem dentista às 9h.", trace: modelTrace("done") });
 // `GET /api/requests/model/options`: o que o servidor oferece (a OpenAI não tem chave neste ambiente).
-const modelOptions = modelOptionsSchema.parse({
+const modelOptions = optionsOf({
   providers: [
     {
       id: "anthropic",
@@ -164,14 +166,14 @@ const modelOptions = modelOptionsSchema.parse({
 // O padrão gravado da pessoa não dá para usar (a chave do OpenRouter foi apagada): o servidor devolve o primeiro provedor ligado
 // como `default` e o dela em `unavailableDefault`, e o app usa o dela, sem trocar de provedor em silêncio (spec #434).
 const UNAVAILABLE_DEFAULT = { provider: "openrouter", model: "google/gemini-4-neon", effort: "high" } as const;
-const modelOptionsUnavailableDefault = modelOptionsSchema.parse({
+const modelOptionsUnavailableDefault = optionsOf({
   providers: [modelOptions.providers[0]],
   efforts: ["low", "medium", "high", "max"],
   default: MODEL_SELECTION,
   unavailableDefault: UNAVAILABLE_DEFAULT,
 });
 // O catálogo de provedores é o do servidor: um provedor que o app não nomeia (a chave do Groq) chega como qualquer outro.
-const modelOptionsExtraProvider = modelOptionsSchema.parse({
+const modelOptionsExtraProvider = optionsOf({
   ...modelOptions,
   providers: [
     ...modelOptions.providers,
@@ -182,7 +184,7 @@ const modelOptionsExtraProvider = modelOptionsSchema.parse({
 
 // O Claude Code da assinatura (ADR 0037): o provedor que so existe em desenvolvimento, com os modelos que o `claude` anuncia.
 const CLAUDE_CODE_SELECTION = { provider: "claude_code", model: "default", effort: "medium" } as const;
-const modelOptionsWithClaude = modelOptionsSchema.parse({
+const modelOptionsWithClaude = optionsOf({
   ...modelOptions,
   providers: [
     ...modelOptions.providers,
@@ -190,8 +192,8 @@ const modelOptionsWithClaude = modelOptionsSchema.parse({
   ],
 });
 // O padrão da pessoa é a assinatura (`default`) ou o Haiku dela: o seletor abre nela, sem nada guardado no aparelho.
-const modelOptionsClaudeDefault = modelOptionsSchema.parse({ ...modelOptionsWithClaude, default: CLAUDE_CODE_SELECTION });
-const modelOptionsClaudeHaiku = modelOptionsSchema.parse({ ...modelOptionsWithClaude, default: { provider: "claude_code", model: "haiku", effort: "low" } });
+const modelOptionsClaudeDefault = optionsOf({ ...modelOptionsWithClaude, default: CLAUDE_CODE_SELECTION });
+const modelOptionsClaudeHaiku = optionsOf({ ...modelOptionsWithClaude, default: { provider: "claude_code", model: "haiku", effort: "low" } });
 const claudeAccepted = request({ id: FIRST, route: "model", status: "running", title: "/context", text: "/context", model: CLAUDE_CODE_SELECTION, trace: modelTrace("running") });
 const claudeDone = request({ ...claudeAccepted, status: "completed", message: "Contexto: 12% usado.", trace: modelTrace("done") });
 // `GET /api/requests/model/claude-code/commands`: nativos e de plugins; `tarefa` tem o nome de um comando do app.
@@ -275,7 +277,41 @@ const STORED_CASES: (StoredModelSelection | null)[] = [
   { current: { provider: "anthropic", model: "claude-velho", effort: "low" }, models: { anthropic: "claude-velho" } },
   // Esforço que o servidor não oferece mais: vira o do padrão.
   { current: { provider: "anthropic", model: "claude-opus-5-5", effort: "max" }, models: {} },
+  // O Modo rápido e o Ultracode pedidos seguem guardados.
+  { current: { provider: "anthropic", model: "claude-opus-5-5", effort: "high", fast: true, ultracode: true }, models: {} },
 ];
+
+/** O nível efetivo (a regra que web e Android repetem): todo pedido contra conjuntos com e sem `none`, com buracos e vazio. */
+const ACCEPTED_SETS: ModelEffort[][] = [
+  [],
+  ["none"],
+  ["none", "low", "high"],
+  ["low", "medium", "high"],
+  ["minimal", "max"],
+  ["high", "xhigh", "max"],
+  [...MODEL_EFFORTS],
+];
+const EFFECTIVE_CASES = ACCEPTED_SETS.flatMap((accepted) => MODEL_EFFORTS.map((requested) => [requested, accepted] as const));
+
+/** A escolha como vai no pedido: o nível e as chaves que a conexão tem; fora das opções, como veio. */
+const EFFECTIVE_COMPANIES: ModelCompanyDto[] = [{
+  id: "anthropic",
+  name: "Anthropic",
+  models: [{
+    id: "anthropic/claude-opus-5-5",
+    name: "Claude Opus 5.5",
+    connections: [
+      { provider: "claude_code", name: "Claude (local)", model: "opus", efforts: ["low", "medium", "high", "xhigh", "max"], fast: true, ultracode: true },
+      { provider: "anthropic", name: "Anthropic", model: "claude-opus-5-5", efforts: ["low", "high"], fast: false, ultracode: false },
+    ],
+  }],
+}];
+const EFFECTIVE_SELECTIONS = [
+  { provider: "claude_code", model: "opus", effort: "xhigh", fast: true, ultracode: true },
+  { provider: "claude_code", model: "opus", effort: "none" },
+  { provider: "anthropic", model: "claude-opus-5-5", effort: "max", fast: true, ultracode: true },
+  { provider: "openrouter", model: "sumiu", effort: "max", fast: true },
+] as const;
 const SERVER_OPTIONS = { ...modelOptions, efforts: ["low", "medium", "high"] as typeof modelOptions.efforts };
 
 
@@ -445,6 +481,11 @@ export function chatFixtures(): Record<string, unknown> {
         const ref = requestEntityRef(entity as never);
         return { args: [entity], result: { ...ref, text: CHANGE_LABELS[ref.kind][ref.change] } };
       }),
+      effectiveEffort: EFFECTIVE_CASES.map(([requested, accepted]) => ({ args: [requested, accepted], result: effectiveEffort(requested, accepted) })),
+      effectiveSelection: EFFECTIVE_SELECTIONS.map((selection) => ({
+        args: [selection, EFFECTIVE_COMPANIES],
+        result: effectiveSelection(selection, EFFECTIVE_COMPANIES),
+      })),
       resolveSelection: STORED_CASES.flatMap((stored) =>
         [modelOptions, SERVER_OPTIONS].map((options) => ({ args: [options, stored], result: resolveSelection(options, stored) }))),
       withProvider: (["anthropic", "openrouter", "openai"] as const).flatMap((provider) =>

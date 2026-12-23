@@ -57,8 +57,25 @@ export type FreeUsageDto =
 /** O provedor que a escolha do uso gratis leva (`ModelSelection.provider`), distinto do OpenRouter com a chave da pessoa. */
 export const FREE_PROVIDER_ID = "free" as const;
 
-/** Quanto o modelo pensa: Baixo, Medio, Alto e Maximo. Cada provedor traduz para a propria escala. */
-export type ModelEffort = "low" | "medium" | "high" | "max";
+/** Quanto o modelo pensa, do menor ao maior: os sete niveis do pi (spec #509). Cada modelo aceita uma parte deles. */
+export const MODEL_EFFORTS = ["none", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+
+export type ModelEffort = (typeof MODEL_EFFORTS)[number];
+
+/**
+ * O nivel que vale num modelo para o nivel pedido: ele mesmo, senao o maior abaixo dele que o modelo aceita, senao o menor.
+ * "none" so sai quando e pedido ou quando e o unico. Lista vazia: o modelo nao tem o que escolher e o pedido fica como veio.
+ */
+export function effectiveEffort(requested: ModelEffort, accepted: readonly ModelEffort[]): ModelEffort {
+  if (accepted.length === 0 || accepted.includes(requested)) return requested;
+  const ordered = MODEL_EFFORTS.filter((level) => accepted.includes(level));
+  const thinking = ordered.filter((level) => level !== "none");
+  const lowest = ordered[0] ?? requested;
+  if (requested === "none" || thinking.length === 0) return lowest;
+  const rank = MODEL_EFFORTS.indexOf(requested);
+  const below = thinking.filter((level) => MODEL_EFFORTS.indexOf(level) < rank);
+  return below[below.length - 1] ?? thinking[0] ?? lowest;
+}
 
 /** O que o usuario escolheu para um pedido. */
 export interface ModelSelection {
@@ -66,6 +83,66 @@ export interface ModelSelection {
   /** O id do modelo no provedor (`claude-opus-5-5`, `gpt-6.2-sol`, `google/gemini-4-neon`). */
   model: string;
   effort: ModelEffort;
+  /** O Modo rapido e o Ultracode, so onde a conexao os tem (hoje o Claude local); ausentes, desligados. */
+  fast?: boolean;
+  ultracode?: boolean;
+}
+
+/** Uma conexao da pessoa para um modelo: por qual provedor, com que id nele e o que ali se pode escolher. */
+export interface ModelConnectionDto {
+  provider: ModelProvider;
+  /** "Anthropic", "OpenRouter", "Claude (local)". */
+  name: string;
+  /** O id do modelo neste provedor, o `ModelSelection.model` de quem escolhe esta conexao. */
+  model: string;
+  /** Os niveis que o modelo aceita aqui; vazio quando nao ha o que escolher. */
+  efforts: ModelEffort[];
+  fast: boolean;
+  ultracode: boolean;
+}
+
+/** Um modelo de uma empresa, uma vez so, com as conexoes que a pessoa tem para ele (a primeira e a preferida). */
+export interface CompanyModelDto {
+  /** Estavel entre leituras, para favoritos: a empresa e o id sem o prefixo do provedor. */
+  id: string;
+  name: string;
+  connections: ModelConnectionDto[];
+}
+
+export interface ModelCompanyDto {
+  id: string;
+  name: string;
+  models: CompanyModelDto[];
+}
+
+/** A conexao de uma escolha nas opcoes agrupadas; `undefined` quando a pessoa nao a tem. */
+export function connectionOf(
+  companies: readonly ModelCompanyDto[],
+  { provider, model }: Pick<ModelSelection, "provider" | "model">,
+): ModelConnectionDto | undefined {
+  for (const company of companies) {
+    for (const entry of company.models) {
+      const found = entry.connections.find((connection) => connection.provider === provider && connection.model === model);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * A escolha como ela vai no pedido: o nivel efetivo e so as chaves que a conexao tem. A escolha guardada continua com o
+ * nivel pedido, que volta num modelo que o aceita. Sem a conexao nas opcoes, vai como esta.
+ */
+export function effectiveSelection(selection: ModelSelection, companies: readonly ModelCompanyDto[]): ModelSelection {
+  const connection = connectionOf(companies, selection);
+  if (!connection) return selection;
+  return {
+    provider: selection.provider,
+    model: selection.model,
+    effort: effectiveEffort(selection.effort, connection.efforts),
+    ...(selection.fast && connection.fast ? { fast: true } : {}),
+    ...(selection.ultracode && connection.ultracode ? { ultracode: true } : {}),
+  };
 }
 
 export interface ModelOptionDto {
@@ -89,6 +166,9 @@ export interface ModelProviderOptionDto {
  */
 export interface ModelOptionsDto {
   providers: ModelProviderOptionDto[];
+  /** Os mesmos modelos por empresa, cada um uma vez, com as conexoes e o que cada uma aceita (spec #509). */
+  companies: ModelCompanyDto[];
+  /** Todos os niveis; o que um modelo aceita vem na conexao dele. */
   efforts: ModelEffort[];
   default: ModelSelection;
   /**

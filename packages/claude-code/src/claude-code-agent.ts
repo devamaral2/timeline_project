@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { AgentTraceDto, AgentTraceField, ModelEffort, ModelSelection } from "@repo/contracts";
+import { type AgentTraceDto, type AgentTraceField, effectiveEffort, type ModelEffort, type ModelSelection } from "@repo/contracts";
 import { Logger } from "@repo/runtime";
 import { type ClaudeCodeEnv, DEFAULT_CLAUDE_EXECUTABLE, claudeChildEnv, claudeCodeCwd, claudeCodeEnvFrom } from "./claude-code-env";
 import { agendaToolLabel } from "./claude-code-labels";
 import { type ClaudeCodeUsage, ClaudeCodeTrace, emptyUsage } from "./claude-code-trace";
-import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeProbe, type ClaudeCodeStatusSource } from "./claude-code-probe";
+import { CLAUDE_CODE_DEFAULT_MODEL, claudeCodeProbe, type ClaudeCodeModel, type ClaudeCodeStatusSource } from "./claude-code-probe";
 import { loadClaudeAgentSdk, type ClaudeAgentSdk, type ClaudeMessage, type ClaudeQueryOptions } from "./claude-code-sdk";
 
 /** Recusa, configuracao ou falha do `claude`: o turno nao deu certo e a mensagem diz por que, em portugues, para a pessoa. */
@@ -95,8 +95,16 @@ export interface ClaudeCodeAgentConfig {
 /** Um turno de codigo pode rodar testes e builds: meia hora antes de desistir. */
 const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000;
 const PROVIDER_NAME = "Claude Code (assinatura)";
-const EFFORT_NAMES: Record<ModelEffort, string> = { low: "Baixo", medium: "Médio", high: "Alto", max: "Máximo" };
-const EFFORTS: Record<ModelEffort, "low" | "medium" | "high" | "max"> = { low: "low", medium: "medium", high: "high", max: "max" };
+const EFFORT_NAMES: Record<ModelEffort, string> = {
+  none: "Nenhum", minimal: "Mínimo", low: "Baixo", medium: "Médio", high: "Alto", xhigh: "Alto extra", max: "Máximo",
+};
+
+/** O nivel que vai ao `claude`: o efetivo neste modelo. `none` e `minimal` nao existem la, e um modelo sem esforco nao recebe. */
+function effortSent(selection: ModelSelection, model: ClaudeCodeModel | undefined) {
+  if (model && model.efforts.length === 0) return undefined;
+  const effort = effectiveEffort(selection.effort, model?.efforts ?? []);
+  return effort === "none" || effort === "minimal" ? undefined : effort;
+}
 const AGENDA_SERVER = "braid";
 
 /** O que muda para o Claude Code dentro do chat do app: ninguem aprova ferramentas nem responde perguntas interativas. */
@@ -168,18 +176,19 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
   async chat(input: ClaudeCodeTurnInput): Promise<ClaudeCodeReply> {
     const status = await this.status.status();
     if (!status.available) throw new ClaudeCodeError(status.reason);
+    const model = status.models.find((item) => item.id === input.selection.model);
     try {
-      return await this.turn(input, input.resume);
+      return await this.turn(input, model, input.resume);
     } catch (error) {
       // A sessao sumiu do disco (apagada, outra conta): o turno comeca outra, em vez de falhar a conversa para sempre.
       if (input.resume && !input.signal.aborted && error instanceof ClaudeCodeError && NOT_FOUND_SESSION.test(error.message)) {
-        return this.turn(input, undefined);
+        return this.turn(input, model, undefined);
       }
       throw error;
     }
   }
 
-  private async turn(input: ClaudeCodeTurnInput, resume: string | undefined): Promise<ClaudeCodeReply> {
+  private async turn(input: ClaudeCodeTurnInput, declared: ClaudeCodeModel | undefined, resume: string | undefined): Promise<ClaudeCodeReply> {
     const { selection, text, signal, onTrace } = input;
     const env = this.env();
     const { query } = await this.sdk();
@@ -195,7 +204,8 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
 
     const trace = new ClaudeCodeTrace(text, PROVIDER_NAME);
     const observer = input.observer;
-    const effort = EFFORT_NAMES[selection.effort];
+    const level = effortSent(selection, declared);
+    const effort = level && EFFORT_NAMES[level];
     let model: string | undefined;
     let lastText = "";
     const commandOutput: string[] = [];
@@ -220,7 +230,9 @@ export class ClaudeCodeAgent implements ClaudeCodeChat {
       pathToClaudeCodeExecutable: env.BRAID_CLAUDE_EXECUTABLE ?? DEFAULT_CLAUDE_EXECUTABLE,
       abortController: abort,
       ...(selection.model !== CLAUDE_CODE_DEFAULT_MODEL ? { model: selection.model } : {}),
-      effort: EFFORTS[selection.effort],
+      ...(level ? { effort: level } : {}),
+      // Sempre as duas: desligada no app vence o que o dono tiver ligado no `claude` dele.
+      settings: { fastMode: selection.fast === true && declared?.fast === true, ultracode: selection.ultracode === true && declared?.ultracode === true },
       thinking: { type: "adaptive", display: "summarized" },
       // Ninguem aprova ferramentas pelo app: o modo automatico decide, e o que ele nao sabe decidir e recusado.
       permissionMode: "auto",

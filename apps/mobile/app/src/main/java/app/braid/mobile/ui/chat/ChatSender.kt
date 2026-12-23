@@ -236,7 +236,7 @@ internal class ChatSender(
                         ChatAgent.Local -> error("O chat local só se lê: o app não o continua.")
                         ChatAgent.Model -> {
                             // O seletor mostra o modelo da conversa; trocar o modelo numa conversa a muda dali em diante.
-                            selection = if (chosen != null) chosen.selection else models.picker().selection
+                            selection = if (chosen != null) chosen.selection else models.picker().effective
                             repository.sendModel(user, text, session, id, requireNotNull(selection))
                         }
                     }

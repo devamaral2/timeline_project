@@ -2939,7 +2939,7 @@
         ],
         "max"
       ],
-      "result": "medium"
+      "result": "high"
     },
     {
       "args": [
@@ -2970,7 +2970,42 @@
         ],
         null
       ],
-      "result": "max"
+      "result": "high"
+    },
+    {
+      "args": [
+        [
+          "none",
+          "low"
+        ],
+        "minimal"
+      ],
+      "result": "low"
+    },
+    {
+      "args": [
+        [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "xhigh"
+      ],
+      "result": "xhigh"
+    },
+    {
+      "args": [
+        [
+          "none",
+          "minimal",
+          "low"
+        ],
+        "none"
+      ],
+      "result": "none"
     },
     {
       "args": [

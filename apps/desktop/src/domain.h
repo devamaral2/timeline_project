@@ -5,6 +5,7 @@
 // append their own structs (TaskItem, Turn, AgendaBlock, Artifact ...) at the
 // end, each with `fromJson` and `toVariant`.
 
+#include <QHash>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
@@ -95,12 +96,20 @@ struct ModelProvider {
 struct ModelOptions {
     QList<ModelProvider> providers;
     QStringList efforts;
+    // The levels each connection of `companies` takes, by provider and model id.
+    QHash<QString, QStringList> connectionEfforts;
     ModelChoice defaults;
 
     bool isValid() const { return !providers.isEmpty(); }
     static ModelOptions fromJson(const QJsonObject &object);
     // Every provider/model pair, flat: {provider, providerName, model, name}.
     QVariantList choices() const;
+    // The levels the chosen model takes, in the order the server lists them; the general list
+    // when `companies` does not have the choice.
+    QStringList effortsOf(const ModelChoice &choice) const;
+    // The level a request carries: the asked one, else the highest the model takes below it,
+    // else its lowest. The server refuses a level the model does not take.
+    QString effectiveEffort(const ModelChoice &choice, const QString &asked) const;
 };
 
 struct TraceField {

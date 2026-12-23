@@ -3,7 +3,7 @@
  * pessoa e, numa spec seguinte (#436), o uso gratis como terceira opcao. Nao carrega o pi, o banco nem o dominio: a API e
  * o worker usam a mesma copia, e o resultado diz tambem de quem e a credencial.
  */
-import { DEFAULT_EFFORT, MODEL_EFFORTS, type ModelChoice, type ModelEffort } from "./model-catalog";
+import { DEFAULT_EFFORT, effectiveEffort, MODEL_EFFORTS, type ModelChoice, type ModelEffort } from "./model-catalog";
 
 /** O Claude Code da assinatura (ADR 0037) nao passa pelo pi nem tem chave no vault: nas chamadas do pi, nao e uma escolha. */
 const CLAUDE_CODE_PROVIDER = "claude_code";
@@ -126,10 +126,9 @@ export function modelDecisionError(decision: ModelDecision): string | undefined 
   return failure && `${failure.code}: ${failure.message}`;
 }
 
-/** O esforco que vale neste modelo: o pedido, se ele o tem ou nao deixa escolher; senao o primeiro que ele tem. */
+/** O esforco que vale neste modelo para o pedido (`effectiveEffort`). */
 function effortFor(model: DecisionProviderModel, wanted: ModelEffort): ModelEffort {
-  const efforts = model.efforts ?? [];
-  return efforts.length === 0 || efforts.includes(wanted) ? wanted : (efforts[0] as ModelEffort);
+  return effectiveEffort(wanted, model.efforts ?? []);
 }
 
 /** Por que o padrao escolhido nao pode ser gravado; `undefined` quando pode. */
@@ -146,6 +145,9 @@ export function defaultModelProblem(
   if (model && effortFor(model, choice.effort) !== choice.effort) {
     return { code: "invalid_input", message: `O modelo ${choice.model} não tem este nível de esforço.` };
   }
+  // O Modo rapido e o Ultracode sao do Claude local, que nao e um padrao.
+  if (choice.fast) return { code: "invalid_input", message: `O modelo ${choice.model} não tem o Modo rápido.` };
+  if (choice.ultracode) return { code: "invalid_input", message: `O modelo ${choice.model} não tem o Ultracode.` };
   return undefined;
 }
 
@@ -227,6 +229,12 @@ export async function readModelState(sources: ModelStateSources, userId: string)
   return {
     catalog,
     ...states,
-    default: current && { provider: current.provider, model: current.model, effort: current.effort },
+    default: current && {
+      provider: current.provider,
+      model: current.model,
+      effort: current.effort,
+      ...(current.fast ? { fast: true } : {}),
+      ...(current.ultracode ? { ultracode: true } : {}),
+    },
   };
 }

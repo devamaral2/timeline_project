@@ -89,7 +89,7 @@
 .empty { margin: 0; padding: 14px 2px; font-size: 14px; line-height: 20px; color: var(--muted); }
 
 /* O esforco: quatro paradas numa trilha; o verde vai da primeira ate a escolhida, que e a maior. */
-.effort { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 6px; }
+.effort { position: relative; display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); margin-top: 6px; }
 .track { position: absolute; top: 13px; left: calc(var(--step) / 2); right: calc(var(--step) / 2); height: 2px; background: var(--hairline); pointer-events: none; }
 .fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--level) / var(--last) * 100%); background: var(--brand); transition: width var(--duration-slow) var(--ease-out); }
 .stop { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: var(--control-md); padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
@@ -97,6 +97,8 @@
 .stop[data-passed="true"] .dot { border-color: var(--brand); background: var(--brand); }
 .stop[aria-pressed="true"] .dot { width: 18px; height: 18px; margin: 4px 0; border: 5px solid var(--brand); background: var(--card); }
 .stopLabel { font-size: 13px; font-weight: 600; line-height: 18px; }
+/* Com seis ou sete niveis os rotulos encolhem para caber lado a lado no celular. */
+.effort[data-many="true"] .stopLabel { font-size: 11px; line-height: 14px; }
 .stop:not([aria-pressed="true"]) .stopLabel { color: var(--muted); }
 
 /* O rodape da resposta: quem respondeu, em mono. */
