@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { mcpPublicUrl } from "@/lib/access-keys/mcp-url";
 import * as authService from "./auth-service";
+import { sessionChange } from "./session-guard";
 import {
   ACCESS_TOKEN_COOKIE,
   REFRESH_TOKEN_COOKIE,
@@ -69,28 +70,26 @@ function visitorOf(owner: { userId: string; name: string }): authService.Session
 }
 
 /** Troca o segredo do link pelo cookie do visitante. Quem esta numa conta continua nela. */
-export async function postShare(request: NextRequest): Promise<NextResponse> {
-  // So JSON: um formulario de outro site nao consegue plantar o link de alguem neste navegador.
-  if (!request.headers.get("content-type")?.startsWith("application/json")) return failure(400);
+export const postShare = sessionChange(async (request, body) => {
   if (request.cookies.get(ACCESS_TOKEN_COOKIE)?.value || request.cookies.get(REFRESH_TOKEN_COOKIE)?.value) {
     return NextResponse.json({ code: "signed_in" }, { status: 409 });
   }
-  const body = (await request.json().catch(() => null)) as { token?: unknown } | null;
-  if (typeof body?.token !== "string" || !body.token || body.token.length > 1024) return failure(400);
+  const { token } = (body ?? {}) as { token?: unknown };
+  if (typeof token !== "string" || !token || token.length > 1024) return failure(400);
 
-  const owner = await authService.resolveShareLink(body.token);
+  const owner = await authService.resolveShareLink(token);
   if (!owner.ok) return failure(normalizeStatus(owner.status));
 
   const response = NextResponse.json(visitorOf(owner.data));
-  setShareCookie(response, body.token);
+  setShareCookie(response, token);
   return response;
-}
+});
 
-export async function deleteShare(): Promise<NextResponse> {
+export const deleteShare = sessionChange(async () => {
   const response = new NextResponse(null, { status: 204 });
   clearShareCookie(response);
   return response;
-}
+});
 
 /** Uma rota do proprio usuario. O 401 sem access token faz o cliente renovar a sessao e repetir. */
 async function withAccessToken<T>(
@@ -114,19 +113,16 @@ export function getAccessKeys(request: NextRequest): Promise<NextResponse> {
   return withAccessToken(request, authService.listAccessKeys, ({ keys }) => privately(NextResponse.json({ keys, mcpUrl: mcpPublicUrl() })));
 }
 
-export async function postAccessKey(request: NextRequest): Promise<NextResponse> {
-  // So JSON, como no link da agenda: um formulario de outro site nao cria chave com a sessao de quem o abriu.
-  if (!request.headers.get("content-type")?.startsWith("application/json")) return failure(400);
-  const body = await request.text();
-  return withAccessToken(
+export const postAccessKey = sessionChange((request, body) =>
+  withAccessToken(
     request,
-    (accessToken) => authService.createAccessKey(accessToken, body),
+    (accessToken) => authService.createAccessKey(accessToken, JSON.stringify(body)),
     (data) => privately(NextResponse.json(data, { status: 201 })),
-  );
-}
+  ),
+);
 
 /** O id vai na query: uma rota dinamica aqui seria engolida pelo rewrite de `/api/*` (next.config). */
-export async function deleteAccessKey(request: NextRequest): Promise<NextResponse> {
+export const deleteAccessKey = sessionChange(async (request) => {
   const id = request.nextUrl.searchParams.get("id") ?? "";
   if (!/^[A-Za-z0-9_-]+$/.test(id)) return failure(400);
   return withAccessToken(
@@ -134,27 +130,25 @@ export async function deleteAccessKey(request: NextRequest): Promise<NextRespons
     (accessToken) => authService.revokeAccessKey(accessToken, id),
     () => new NextResponse(null, { status: 204 }),
   );
-}
+});
 
 export function getShareLink(request: NextRequest): Promise<NextResponse> {
   return withAccessToken(request, authService.shareLinkStatus, (data) => NextResponse.json(data));
 }
 
-export function postShareLink(request: NextRequest): Promise<NextResponse> {
-  return withAccessToken(request, authService.createShareLink, (data) => NextResponse.json(data, { status: 201 }));
-}
+export const postShareLink = sessionChange((request) =>
+  withAccessToken(request, authService.createShareLink, (data) => NextResponse.json(data, { status: 201 })),
+);
 
-export function deleteShareLink(request: NextRequest): Promise<NextResponse> {
-  return withAccessToken(request, authService.revokeShareLink, () => new NextResponse(null, { status: 204 }));
-}
+export const deleteShareLink = sessionChange((request) =>
+  withAccessToken(request, authService.revokeShareLink, () => new NextResponse(null, { status: 204 })),
+);
 
-export async function postLogin(request: NextRequest): Promise<NextResponse> {
-  const body = (await request.json().catch(() => null)) as { email?: unknown; password?: unknown } | null;
-  if (typeof body?.email !== "string" || typeof body.password !== "string" || !body.email || !body.password) {
-    return failure(400);
-  }
+export const postLogin = sessionChange(async (_request, body) => {
+  const { email, password } = (body ?? {}) as { email?: unknown; password?: unknown };
+  if (typeof email !== "string" || typeof password !== "string" || !email || !password) return failure(400);
 
-  const login = await authService.login(body.email, body.password);
+  const login = await authService.login(email, password);
   if (!login.ok) return failure(normalizeStatus(login.status), login.retryAfter);
 
   const user = await authService.me(login.data.accessToken);
@@ -163,28 +157,31 @@ export async function postLogin(request: NextRequest): Promise<NextResponse> {
   const response = NextResponse.json(user.data);
   setSessionCookies(response, login.data);
   return response;
-}
+});
 
-export async function postRefresh(request: NextRequest): Promise<NextResponse> {
-  const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
-  if (!refreshToken) return failure(401);
+export const postRefresh = sessionChange(
+  async (request) => {
+    const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
+    if (!refreshToken) return failure(401);
 
-  const refreshed = await authService.refresh(refreshToken);
-  if (!refreshed.ok) {
-    // Um refresh recusado (expirado, revogado ou reusado) encerra a sessao do
-    // navegador. Uma queda do apps/auth nao: os cookies continuam para a
-    // proxima tentativa.
-    const response = failure(normalizeStatus(refreshed.status), refreshed.retryAfter);
-    if (refreshed.status === 401) clearSessionCookies(response);
+    const refreshed = await authService.refresh(refreshToken);
+    if (!refreshed.ok) {
+      // Um refresh recusado (expirado, revogado ou reusado) encerra a sessao do
+      // navegador. Uma queda do apps/auth nao: os cookies continuam para a
+      // proxima tentativa.
+      const response = failure(normalizeStatus(refreshed.status), refreshed.retryAfter);
+      if (refreshed.status === 401) clearSessionCookies(response);
+      return response;
+    }
+
+    const response = new NextResponse(null, { status: 204 });
+    setSessionCookies(response, refreshed.data);
     return response;
-  }
+  },
+  { extension: true },
+);
 
-  const response = new NextResponse(null, { status: 204 });
-  setSessionCookies(response, refreshed.data);
-  return response;
-}
-
-export async function postLogout(request: NextRequest): Promise<NextResponse> {
+export const postLogout = sessionChange(async (request) => {
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
   // O logout do apps/auth e idempotente; mesmo com ele fora do ar o navegador
   // sai da sessao.
@@ -193,4 +190,4 @@ export async function postLogout(request: NextRequest): Promise<NextResponse> {
   const response = new NextResponse(null, { status: 204 });
   clearSessionCookies(response);
   return response;
-}
+});
