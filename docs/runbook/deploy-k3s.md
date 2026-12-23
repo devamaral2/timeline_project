@@ -1574,7 +1574,8 @@ subir, o deploy para; veja o motivo com
 `kubectl -n braid get events --field-selector involvedObject.name=backup-api`.
 
 O pod pode ficar reiniciando enquanto a correção não sai: no volume ficam, de cada migration que falha, só a cópia da
-primeira tentativa (`api.sqlite.antes-de-<migration>.sqlite`) e a da última (`…-ultima.sqlite`).
+primeira tentativa (`api.sqlite.antes-de-<migration>.sqlite`) e a da última (`…-ultima.sqlite`). Elas saem quando as
+migrations daquele banco dão certo.
 
 **Voltar à release anterior** só quando não houver correção, e **o que foi gravado depois da publicação se perde**. Não adianta
 voltar só o banco que falhou: a release migra três (`api.sqlite` e `agents.sqlite` no volume `api-data`, `auth.sqlite` no
@@ -1583,15 +1584,18 @@ juntos, com `ops/production/rollback-data.sh`, e o script faz a conferência de 
 
 **A origem dos bancos** é o pacote cifrado que o deploy fez antes de aplicar a release: o `backup.sh` roda antes do `apply` e
 leva os três bancos juntos. Use o **primeiro** backup da publicação. Uma nova tentativa de deploy depois da falha faz outro
-backup, já com o banco migrado, e esse o script recusa (tem migration que o commit de volta não conhece). As cópias
-`<banco>.antes-de-<migration>.sqlite` que cada banco com migration pendente deixa no próprio volume são outra origem possível,
-mas o pacote é o caminho mais simples: já traz os três, sem achar a pasta do volume.
+backup, já com o banco migrado, e esse o script recusa (tem migration que o commit de volta não conhece). Não conte com as
+cópias `<banco>.antes-de-<migration>.sqlite` do volume: cada uma sai assim que as migrations do banco dela dão certo.
+
+**Chaves de assinatura do auth.** A release que as amarrou ao identificador (migration `0008`) as recifra na primeira subida,
+e a imagem anterior não as abre. Ela recusa o banco migrado, então a volta é este mesmo roteiro, com o `auth.sqlite` do
+backup de antes; o login continua valendo para as sessões que já existiam no backup.
 
 **1. Pare quem grava** e espere os pods saírem. Se o auth já tinha subido, o que ele gravou depois (sessões, logins) se perde:
 
 ```bash
-kubectl -n braid scale deployment/api deployment/auth --replicas=0
-kubectl -n braid wait --for=delete pod -l 'app in (api,auth)' --timeout=120s || true   # "no matching resources" é esperado
+kubectl -n braid scale deployment/api deployment/worker deployment/auth --replicas=0
+kubectl -n braid wait --for=delete pod -l 'app in (api,worker,auth)' --timeout=120s || true   # "no matching resources" é esperado
 ```
 
 **2. Abra o pacote anterior à release** (o carimbo é o do primeiro backup da publicação: `ls -t /opt/braid/backups`) e confira
@@ -1612,7 +1616,7 @@ sudo sh -c "openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/opt/bra
 sudo bash /opt/braid/src/ops/production/rollback-data.sh "$OPEN/backups/$STAMP" "$SHA"
 ```
 
-O script recusa se a API ou o auth tiverem pod ou se faltar um dos três bancos. Ele põe cada cópia no volume com o nome
+O script recusa se a API, o worker ou o auth tiverem pod ou se faltar um dos três bancos. Ele põe cada cópia no volume com o nome
 `<banco>.rollback`, confere o resumo, o `integrity_check` e as migrations de `schema_migrations` contra as pastas de
 migrations do commit `$SHA` (`packages/domain/migrations`, `packages/agents/migrations` e `apps/auth/migrations`), e **só com os
 três conferidos** troca: o banco atual, o `-wal` e o `-shm` vão para `guardado-<carimbo>/` do mesmo volume (nada é apagado) e
@@ -1629,7 +1633,8 @@ sudo rm -rf "$OPEN"
 ```
 
 Depois, para `api`, `auth`, `web` e `mcp`, `rollout undo --to-revision=<N>` com a revisão da release de volta (as que você
-anotou antes de publicar) e `kubectl -n braid scale deployment/api deployment/auth --replicas=1`. **Confira** o `rollout status`
+anotou antes de publicar) e `kubectl -n braid scale deployment/api deployment/auth --replicas=1`; se a release de volta tem o
+Deployment `worker` (ADR 0071), faça o mesmo com ele, depois de a API estar pronta. **Confira** o `rollout status`
 de `api` e `auth` e o log da API, que não pode dizer `migrated by a newer build`: `kubectl -n braid logs deploy/api -c api --tail=100`
 (uma release com o container `migrate`, a #453, mostra o `pronto` dele em `logs deploy/api -c migrate`; a anterior migra dentro
 do próprio container `api`).

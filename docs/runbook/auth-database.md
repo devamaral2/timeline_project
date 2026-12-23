@@ -17,8 +17,10 @@ faz uma escrita esperar a outra, inclusive entre processos.
 
 O auth aplica as migrations pendentes ao abrir o banco, depois de copiar o arquivo para
 `<arquivo>.antes-de-<migration>.sqlite`. Em produção isso acontece a cada subida do pod; não há passo de migração no
-deploy. Se a migration falha e é tentada de novo, a primeira cópia fica como está e uma segunda,
-`…-ultima.sqlite`, é substituída a cada tentativa. O mesmo vale para a API. Para rodar sem subir o servidor:
+deploy. A cópia só dura enquanto a migration não dá certo: se falha e é tentada de novo, a primeira fica como está e uma
+segunda, `…-ultima.sqlite`, é substituída a cada tentativa; quando dá certo, as cópias daquele banco saem. O mesmo vale
+para a API. O caminho de volta de uma release é o [backup que o deploy faz antes de
+aplicar](./deploy-k3s.md#migration-que-falha-na-subida-api-ou-auth-reiniciando). Para rodar sem subir o servidor:
 
 ```bash
 pnpm --filter @repo/auth run db:migrate
@@ -27,6 +29,20 @@ pnpm --filter @repo/auth run db:migrate
 Os arquivos ficam em `apps/auth/migrations/` e seguem as regras de `.agents/skills/db-migrations/SKILL.md`. Cada
 migration nova sobe `auth_schema_meta.version` e `AUTH_SCHEMA_VERSION` (`apps/auth/src/db/readiness.ts`) juntos; o
 deploy confere os dois com `ops/production/check-auth-schema.sh`.
+
+## Acesso aos arquivos
+
+O banco, o `-wal`, o `-shm` e as cópias são `0600`, e a pasta, `0700`, corrigidos a cada abertura (`@repo/sqlite`). Se o
+processo não é o dono (a raiz de um volume do `local-path` costuma ser do root), o log traz `Nao deu para deixar <caminho> so
+para o dono (EPERM)` e o serviço segue. Quem mexer no volume à mão deve deixar os arquivos com o uid 1000: com `0600`, um
+banco de outro usuário não abre.
+
+## Chaves de assinatura
+
+A chave privada é guardada cifrada com a `AUTH_KEY_ENCRYPTION_KEY` e amarrada ao `kid` dela. Na primeira subida depois da
+release que amarrou, o auth recifra as que estavam no formato anterior, numa transação, sem trocar `kid` nem derrubar
+sessões; se a ativa não abrir, a subida falha e nada muda. A imagem anterior recusa o banco (migration `0008`), então voltar
+de release restaura o `auth.sqlite` de antes, como em qualquer migration.
 
 ## Cópia pontual do Postgres antigo para o SQLite
 
@@ -37,6 +53,9 @@ antigo uma vez, à mão, com a URL do dono do banco `braid_auth` pela entrada pa
 ```bash
 kubectl -n braid exec -i deploy/auth -- node apps/auth/dist/db/copy-from-postgres.cli.js --url-from-stdin
 ```
+
+As chaves de assinatura chegam do Postgres no formato anterior: **reinicie o auth logo depois da cópia** (`kubectl -n braid
+rollout restart deploy/auth`), que as recifra na subida. Até lá ele não assina nada.
 
 A cópia traz usuários (com o hash da senha), papéis, permissões, chaves de dispositivo, chaves de assinatura (troca a
 chave que o auth criou ao subir: os tokens já emitidos continuam válidos) e a auditoria. Sessões, refresh tokens, convites e
@@ -56,7 +75,8 @@ AUTH_DATABASE_URL='postgres://…' pnpm secrets:exec -- pnpm --filter @repo/auth
 - `GET /health/ready` responde **503**: o arquivo não abriu, o schema não bate com `AUTH_SCHEMA_VERSION`, ou não há
   chave de assinatura ativa (veja o runbook de rotação de chave).
 - O pod não sobe e o log diz `The database was migrated by a newer build`: uma imagem mais antiga abriu um arquivo que
-  uma mais nova migrou. Volte para a imagem nova ou restaure a cópia `antes-de-*`.
+  uma mais nova migrou. Volte para a imagem nova ou [restaure o backup que o deploy fez antes de
+  aplicar](./deploy-k3s.md#migration-que-falha-na-subida-api-ou-auth-reiniciando).
 - `database is locked` depois de 5 s: outro processo segura uma transação longa no mesmo arquivo. Veja se há um CLI
   parado no meio.
 
