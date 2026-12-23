@@ -1,6 +1,8 @@
 import { RunFailedError } from "@repo/agents";
+import type { AgentRun } from "@repo/agents/store";
 import { type AgentRole, type AgentRunUpdateData, FALLBACK_ROLE, parseAgentRunUpdateData, type RoutedAgent } from "@repo/contracts/agent-runs";
 import {
+  type AnsweredQuestion,
   type ChoiceCompletion,
   type Clock,
   conversationFallback,
@@ -18,6 +20,7 @@ import {
 import { SENSITIVE_DATA_ERROR, sensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
 import { choiceWithRouter } from "../model-choice/router-model";
 import { cleanForModel } from "../sensitive-data/sensitive-data";
+import { ASK_USER_META_KEY } from "./ask-user/ask-user";
 import { hasEmailCommand, parseCompactCommand, parseFallbackCommand, promptOf } from "./commands";
 import type { TurnContext } from "./destination";
 import { usesGmail } from "./gmail";
@@ -64,25 +67,71 @@ function destinationResponder(destination: RecordedDecision["destination"] | und
   return label ?? CONVERSATION_NAME;
 }
 
-/**
- * O pedido anterior da conversa e o nome de quem o respondeu, para "continua" ficar com o mesmo agente. O recusado por
- * dado sensivel nao volta a um modelo: o que so o rotulo pega passaria pelo sanitizador.
- */
-async function previousExchange(ctx: TurnContext, agents: readonly RoutingAgent[]): Promise<PreviousExchange | undefined> {
+/** Um turno anterior da conversa: a execucao, o texto da pessoa e o que o Roteador decidiu nele. */
+interface EarlierTurn {
+  run: AgentRun;
+  text: string;
+  decision: RecordedDecision | undefined;
+}
+
+/** O turno logo antes deste na conversa; os `/compact` no meio nao contam. */
+async function earlierTurn(ctx: TurnContext): Promise<EarlierTurn | undefined> {
   const { run } = ctx;
   if (!run.conversationId) return undefined;
   const runs = await ctx.store.runs.list(run.userId, { conversationId: run.conversationId, kind: run.kind, order: "desc", limit: PREVIOUS_LOOKBACK });
   for (const earlier of runs) {
     const text = (earlier.payload as { text?: unknown } | null)?.text;
     if (earlier.id >= run.id || typeof text !== "string" || parseCompactCommand(text)) continue;
-    if (earlier.error?.startsWith(SENSITIVE_DATA_ERROR)) return undefined;
-    const decision = await recordedDecision(ctx, earlier.id);
-    const agent = decision?.agent;
-    // O nome de hoje, pelo id, para casar com a lista; o do agente que sumiu e o da epoca.
-    const responder = agent ? (agents.find((current) => current.id === agent.id)?.name ?? cleanForModel(agent.name)) : destinationResponder(decision?.destination);
-    return { request: cleanForModel(promptOf(text)), responder };
+    return { run: earlier, text, decision: await recordedDecision(ctx, earlier.id) };
   }
   return undefined;
+}
+
+/** O nome de hoje do agente, pelo id, para casar com a lista do Roteador; o do agente que sumiu e o da epoca. */
+const currentName = (agent: { id: string; name: string }, agents: readonly RoutingAgent[]): string =>
+  agents.find((current) => current.id === agent.id)?.name ?? cleanForModel(agent.name);
+
+/**
+ * O pedido anterior da conversa e o nome de quem o respondeu, para "continua" ficar com o mesmo agente. O recusado por
+ * dado sensivel nao volta a um modelo: o que so o rotulo pega passaria pelo sanitizador.
+ */
+function previousExchange(earlier: EarlierTurn | undefined, agents: readonly RoutingAgent[]): PreviousExchange | undefined {
+  if (!earlier || earlier.run.error?.startsWith(SENSITIVE_DATA_ERROR)) return undefined;
+  const agent = earlier.decision?.agent;
+  const responder = agent ? currentName(agent, agents) : destinationResponder(earlier.decision?.destination);
+  return { request: cleanForModel(promptOf(earlier.text)), responder };
+}
+
+/**
+ * A pergunta do Roteador que este turno responde, quando o anterior acabou nela. So a ja fechada: quem responde fecha a execucao
+ * ao enfileirar (ADR 0046), entao a que ainda espera resposta aqui e de uma pergunta que a mensagem, enviada antes, nao viu.
+ */
+function answeredQuestion(earlier: EarlierTurn | undefined, agents: readonly RoutingAgent[]): AnsweredQuestion | undefined {
+  const question = earlier?.decision?.question;
+  if (!question || earlier?.run.status !== "succeeded") return undefined;
+  return {
+    request: cleanForModel(promptOf(earlier.text)),
+    question: question.text,
+    options: question.options.map((option) => ({ text: option.text, responder: option.agent ? currentName(option.agent, agents) : CONVERSATION_NAME })),
+  };
+}
+
+/**
+ * A opcao tocada vai direto a quem a atende, sem o Roteador, com o agente como esta agora. A referencia tem de ser de uma
+ * pergunta desta conversa e desta pessoa (a API ja conferiu); fora disso o texto segue como uma resposta escrita.
+ */
+async function chosenOption(ctx: TurnContext): Promise<RoutingDecision | undefined> {
+  const { run } = ctx;
+  const reference = ctx.turn.answerTo;
+  if (!reference || !run.conversationId) return undefined;
+  const asked = await ctx.store.runs.get(reference.runId, run.userId);
+  if (asked?.conversationId !== run.conversationId) return undefined;
+  const option = (await recordedDecision(ctx, asked.id))?.question?.options.find((candidate) => candidate.id === reference.optionId);
+  if (!option) return undefined;
+  const decision: RoutingDecision = { ...forcedDecision("agent"), replyTo: reference };
+  if (!option.agent) return decision;
+  const current = (await readRoutingAgents(ctx.domain.database, run.userId)).find((agent) => agent.id === option.agent?.id);
+  return current ? { ...decision, role: current.role, agent: portraitOf(current) } : conversationFallback(decision, "agent_removed");
 }
 
 /** O agente escolhido como esta agora; removido enquanto o Roteador escolhia, responde a Conversa. */
@@ -94,19 +143,34 @@ async function confirmChoice(ctx: TurnContext, decision: RoutingDecision): Promi
 }
 
 async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>): Promise<RoutingDecision> {
+  // Antes dos comandos: o texto de uma opcao nunca e lido como um.
+  const chosen = await chosenOption(ctx);
+  if (chosen) return chosen;
   if (parseFallbackCommand(ctx.turn.text) !== null || hasEmailCommand(ctx.turn.text)) return forcedDecision("agent");
 
   await ctx.setPhase("routing");
   // A conversa com o Gmail segue sem agente: o Roteador nao os ve, para a decisao nao creditar quem nao vai responder.
   const agents = (await usesGmail(ctx)) ? [] : await readRoutingAgents(ctx.domain.database, ctx.run.userId);
-  const previous = await previousExchange(ctx, agents);
+  const earlier = await earlierTurn(ctx);
+  const answering = answeredQuestion(earlier, agents);
+  const previous = previousExchange(earlier, agents);
+  // So pergunta quem tem a quem perguntar e nunca duas vezes seguidas, seja a pergunta anterior do Roteador ou de um agente.
+  const canAsk = ctx.run.conversationId !== null && !earlier?.run.meta[ASK_USER_META_KEY];
   let decision: RoutingDecision;
   try {
     const complete = choiceWithRouter(deps.complete, () => ctx.routerCredential());
     decision = await decideRoute(
-      { message: promptOf(ctx.turn.text), agents, ...(previous ? { previous } : {}) },
-      { complete, clock: deps.clock, signal: ctx.signal },
+      { message: promptOf(ctx.turn.text), agents, ...(previous ? { previous } : {}), ...(answering ? { answering } : {}) },
+      {
+        complete,
+        ...(canAsk ? { ask: ctx.freeSchema } : {}),
+        // O que o modelo escreveu leu o texto da pessoa: sai sem dado sensivel e sem as chaves da execucao.
+        clean: (text) => ctx.keys.mask.text(cleanForModel(text)),
+        clock: deps.clock,
+        signal: ctx.signal,
+      },
     );
+    if (answering && earlier) decision = { ...decision, replyTo: { runId: earlier.run.id } };
   } catch (error) {
     // O rotulo SENSIVEL do Roteador (o sanitizador ja rodou no handler): a execucao falha sem nova tentativa e o destino nao
     // e escolhido. Ele nao diz o tipo do dado.
@@ -139,6 +203,14 @@ export async function recordedDecision(ctx: TurnContext, runId: string = ctx.run
   }
 }
 
+/**
+ * O turno responde a pergunta do Roteador: o texto dele sozinho nao diz o pedido, entao quem le so o texto (o caminho rapido
+ * do banco) fica de fora e quem responde le o pedido original na conversa.
+ */
+export async function answersRouterQuestion(ctx: TurnContext): Promise<boolean> {
+  return (await recordedDecision(ctx))?.replyTo !== undefined;
+}
+
 /** O ultimo `computer.state` que o turno gravou: quem volta da fila nao repete o mesmo aviso. */
 export async function recordedComputer(ctx: TurnContext): Promise<AgentRunUpdateData<"computer.state"> | undefined> {
   let last: AgentRunUpdateData<"computer.state"> | undefined;
@@ -166,7 +238,7 @@ export async function recordedResponder(ctx: TurnContext): Promise<{ role: Agent
 /**
  * O resolvedor de destino do `chat-turn`: a rota `model` do payload vai ao destino `model` (escolha do usuario, sem
  * roteadora); a de passos passa pela roteadora (`decideRoute`), ou pelo prefixo `fallback:` que a pula, e a decisao fica no
- * log como `routing.decision` (`toRunUpdate`). Query, escrita, configuracao e agente geral sao os nomes da decisao. O titulo
+ * log como `routing.decision` (`toRunUpdate`). Query, escrita, configuracao, agente geral e a pergunta (`ask`) sao os nomes da decisao. O titulo
  * da conversa (`ensureChatTitle`) e gerado para qualquer destino, so depois que a roteadora aceitou o texto: o que ela recusa
  * por dado sensivel nao vai ao modelo do titulo. Em novas tentativas da mesma execucao, o destino ja gravado em
  * `routing.decision` e reaproveitado sem chamar a roteadora outra vez.

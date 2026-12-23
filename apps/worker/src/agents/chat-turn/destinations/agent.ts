@@ -48,12 +48,6 @@ interface RoleTurn {
 }
 
 /**
- * O agente com papel, no proprio worker (ADR 0050, opcao B), para a conversa que nao usa o Gmail: o Roteador escolheu quem
- * responde e com que acesso (`recordedResponder`, ADR 0075) e `mountRole` monta o que o papel usa (capabilities na ordem fixa, MCPs externos, skills, codemode, o
- * `ask_user` do turno e as tools do app pelo MCP, ADR 0053). O laco e o `runAgent` do worker, que grava a transcricao, as
- * atualizacoes, a compactacao e a retomada; o `usage` das rodadas e das compactacoes vai ao `createTurnUsageRecorder`.
- */
-/**
  * O agente da pessoa cujo modelo e o Claude (local): quem faz o turno e o do provedor dele, com o laco e as ferramentas do
  * proprio `claude` da maquina do dono (o papel do agente nao as limita). A conversa anterior vai no texto, como nos outros
  * agentes.
@@ -65,6 +59,12 @@ async function runLocalClaude(ctx: TurnContext, agent: RoutedAgent, choice: Mode
   return ctx.providers.require("claude_code").run(ctx, { choice, prompt, history, agent: { name: agent.name, how: agent.how } });
 }
 
+/**
+ * O agente com papel, no proprio worker (ADR 0050, opcao B), para a conversa que nao usa o Gmail: o Roteador escolheu quem
+ * responde e com que acesso (`recordedResponder`, ADR 0075) e `mountRole` monta o que o papel usa (capabilities na ordem fixa, MCPs externos, skills, codemode, o
+ * `ask_user` do turno e as tools do app pelo MCP, ADR 0053). O laco e o `runAgent` do worker, que grava a transcricao, as
+ * atualizacoes, a compactacao e a retomada; o `usage` das rodadas e das compactacoes vai ao `createTurnUsageRecorder`.
+ */
 async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
   const { role: requested, agent } = await recordedResponder(ctx);
   if (agent?.model?.provider === "claude_code") return runLocalClaude(ctx, agent, agent.model);

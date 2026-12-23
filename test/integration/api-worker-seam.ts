@@ -83,6 +83,8 @@ export interface StartWorkerOptions {
   warnings?: string[];
   /** O modelo barato na nuvem (a roteadora e a conferencia); ausente, so a conferencia responde e o pedido vai ao agente geral. */
   freeModel?: Parameters<typeof createAgentsContext>[0]["freeModel"];
+  /** A porta do esquema do mesmo modelo (o caminho rapido do banco e a pergunta do Roteador); ausente, sem ela. */
+  freeSchema?: Parameters<typeof createAgentsContext>[0]["freeSchema"];
   /** Handlers de outros fluxos de IA, ao lado dos do contexto. */
   handlers?: Parameters<typeof createAgentsContext>[0]["handlers"];
   /**
@@ -249,6 +251,7 @@ export async function startApiWorkerSeam(options: ApiWorkerSeamOptions = {}): Pr
         vaultKeyring: workerOptions.vaultKeyring,
         // Sem `freeModel` o worker de teste so tem a conferencia de conteudo (a chave do app que lhe falta e a da roteadora).
         freeModel: workerOptions.freeModel ?? contentOnlyModel(),
+        ...(workerOptions.freeSchema ? { freeSchema: workerOptions.freeSchema } : {}),
         scheduled: workerOptions.scheduled,
         ...(workerOptions.freeUsage ? { freeUsage: workerOptions.freeUsage } : {}),
       });

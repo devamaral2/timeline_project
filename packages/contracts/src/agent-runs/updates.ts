@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CONTENT_SOURCES } from "../agent/prompt-injection";
 import { PERSON_AGENT_ICONS } from "../person-agents";
 import {
+  answerToSchema,
   cacheTtlKindSchema,
   modelEffortSchema,
   modelProviderSchema,
@@ -9,6 +10,7 @@ import {
   requestEntitySchema,
   requestQueryResultSchema,
   requestStatusSchema,
+  turnOptionSchema,
 } from "../schemas";
 
 /**
@@ -20,8 +22,8 @@ import {
  * `parseAgentRunUpdateData` devolve `undefined` para ele em vez de recusar.
  */
 
-/** Quem a roteadora escolheu para tratar o pedido. */
-export const routingDestinationSchema = z.enum(["query", "write", "config", "agent"]);
+/** Quem a roteadora escolheu para tratar o pedido; `ask`: ela perguntou a pessoa o que fazer (ADR 0075). */
+export const routingDestinationSchema = z.enum(["query", "write", "config", "agent", "ask"]);
 
 /**
  * Os papeis do agente geral (ADR 0051): o conjunto de capabilities, MCPs e instrucoes que uma execucao recebe. A ordem e a do mais
@@ -158,6 +160,10 @@ export const agentRunUpdateDataSchemas = {
     tools: z.enum(["nenhuma", "internet", "codigo", "ambos"]).optional(),
     /** O agente da pessoa que atende o pedido; ausente quando quem responde e a Conversa ou um destino do app. */
     agent: routedAgentSchema.optional(),
+    /** No destino `ask`: a pergunta do Roteador e as opcoes, ja mascaradas. */
+    question: z.object({ text: z.string().min(1), options: z.array(turnOptionSchema).min(2).max(3) }).strict().optional(),
+    /** Este turno responde a pergunta do Roteador da execucao `runId`; com `optionId`, por uma opcao tocada. */
+    replyTo: answerToSchema.partial({ optionId: true }).optional(),
   }).strict(),
   /** Um passo do pedido (`RequestStepDto`): o mesmo `id` abre e fecha. */
   "step.started": stepShape(),

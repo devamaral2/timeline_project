@@ -372,4 +372,18 @@ describe("o Modo rapido e o Ultracode do agente, na maquina do dono", () => {
     expect([refused.status, refused.json.code]).toEqual([400, "invalid_input"]);
     expect((await byName("Programador")).model).toEqual(LOCAL);
   });
+
+  it("o Subagente nao aceita o Claude (local), nem ao criar nem ao editar: ele nao roda la", async () => {
+    const { id } = await byName("Subagente");
+
+    const edited = await edit(id, { model: LOCAL });
+    await remove(id);
+    const created = await create({ origin: "helper", name: "Subagente", icon: "bot", model: LOCAL });
+
+    for (const refused of [edited, created]) {
+      expect([refused.status, refused.json.code]).toEqual([400, "model_retired"]);
+      expect(refused.json.error).toBe("O Claude (local) não roda como Subagente. Escolha outro modelo para o agente.");
+    }
+    expect(await names()).not.toContain("Subagente");
+  });
 });

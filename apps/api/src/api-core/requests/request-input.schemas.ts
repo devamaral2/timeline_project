@@ -1,4 +1,4 @@
-import { modelSelectionSchema } from "@repo/contracts/schemas";
+import { answerToSchema, modelSelectionSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import {
   agentScreenContextSchema,
@@ -19,6 +19,8 @@ export const startRequestBody = z.object({
   context: agentScreenContextSchema.optional(),
   sessionId: requestIdSchema.optional(),
   clientMessageId: clientMessageIdSchema.optional(),
+  /** A opcao tocada de uma pergunta do Roteador (pede `sessionId`); o texto do turno e o gravado na opcao. */
+  answerTo: answerToSchema.optional(),
   /** O provedor, o modelo e o esforco que o campo do chat mostra: os agentes do pedido rodam com ele. */
   model: modelSelectionSchema.optional(),
   /** O projeto do pedido; vale sobre a sessao. Sem ele, o pedido fica no projeto do primeiro da sessao ou em `diario`. */

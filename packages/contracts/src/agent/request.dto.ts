@@ -107,6 +107,21 @@ export interface TurnAgentDto {
   icon: PersonAgentIcon;
 }
 
+/** Uma opcao da pergunta do Roteador (spec #509): o que fazer e quem atende. */
+export interface TurnOptionDto {
+  id: string;
+  /** O texto da opcao; e tambem a mensagem de quem a toca. */
+  text: string;
+  /** O agente que atende; ausente quando e a Conversa. */
+  agent?: TurnAgentDto;
+}
+
+/** A opcao tocada: a execucao que perguntou (`RequestTurnDto.runId`) e o id da opcao. */
+export interface AnswerToInput {
+  runId: string;
+  optionId: string;
+}
+
 /** Como a validade do cache foi obtida: garantida pelo provedor, estimada pelo contrato ou gerenciada dinamicamente. */
 export type CacheTtlKind = "guaranteed" | "estimated" | "provider_managed";
 
@@ -169,6 +184,8 @@ export interface RequestTurnDto {
   answeredBy?: TurnResponderDto;
   /** Ausente quando quem respondeu foi a Conversa ou um destino do app (consulta, registro, configuracao). */
   agent?: TurnAgentDto;
+  /** So no turno em que o Roteador perguntou (a pergunta esta em `message`): as respostas prontas. */
+  options?: TurnOptionDto[];
   /** Consumo, cache e economia acumulados no turno. */
   cache?: TurnCacheSummaryDto;
 }
@@ -203,6 +220,8 @@ export interface RequestDto {
   progress?: string;
   /** O rastro do pedido, para a aba "Processo". */
   trace?: AgentTraceDto;
+  /** As opcoes da pergunta do Roteador no turno mais recente. */
+  options?: TurnOptionDto[];
   /** Consumo, cache e economia do turno mais recente. */
   cache?: TurnCacheSummaryDto;
   /**
@@ -256,6 +275,11 @@ export interface StartRequestInput {
   sessionId?: string;
   /** Estavel por mensagem: reenviar o mesmo id devolve o pedido ja aceito. */
   clientMessageId?: string;
+  /**
+   * A opcao tocada da pergunta do Roteador (pede `sessionId`): o pedido vai direto ao agente dela, com o texto da opcao.
+   * Sem ela, a mensagem e uma resposta escrita.
+   */
+  answerTo?: AnswerToInput;
   /**
    * O provedor, o modelo e o esforco que o campo do chat mostra: os agentes do pedido rodam com ele. Sem escolha,
    * vale o modelo do servidor. Um provedor sem chave ou um modelo fora da lista responde 400.

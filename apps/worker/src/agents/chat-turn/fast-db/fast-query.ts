@@ -2,6 +2,7 @@ import { SqliteProjectQuery, SqliteScopedSqlQuery } from "@repo/domain/persisten
 import { intentUserText, localDay, localInstant, QUERY_INTENT, type QueryIntent, queryIntentSchema, resolveDay } from "@repo/routing";
 import { promptOf } from "../commands";
 import type { TurnContext, TurnOutcome } from "../destination";
+import { answersRouterQuestion } from "../route";
 import { QUERY_RESULT_ROWS, type QueryResult } from "../query/query-sql";
 
 const fold = (text: string) =>
@@ -106,6 +107,7 @@ const TIMEOUT_MS = 8_000;
  * (`outro`), o modelo nao respondeu no formato ou o SELECT foi recusado.
  */
 export async function fastQuery(ctx: TurnContext): Promise<TurnOutcome | undefined> {
+  if (await answersRouterQuestion(ctx)) return undefined;
   const now = ctx.run.createdAt;
   const { answer: intent } = await ctx.freeSchema({
     system: QUERY_INTENT.system,

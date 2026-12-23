@@ -9,6 +9,7 @@ describe("routerArtifacts", () => {
     const body = specs[0]?.body ?? "";
     for (const label of Object.keys(ROUTER_LABELS)) expect(body).toContain(`- **${label}**:`);
     expect(body).toContain("- **agente_1**, **agente_2**");
+    expect(body).toContain("- **perguntar**:");
     expect(body).toContain("sensitive_data");
     expect(body).not.toMatch(/JEV|Hermes|Bonsai|DeepSeek|OpenRouter/i);
     expect(specs[0]?.previousNames).toEqual(["Bonsai · Despacho"]);
