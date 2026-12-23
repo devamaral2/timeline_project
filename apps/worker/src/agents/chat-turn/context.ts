@@ -21,6 +21,7 @@ import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
 import type { FreeRun } from "../free-usage/free-run";
 import { agentModelFailure, namingAgent } from "../model-choice/agent-model";
+import { checkerModel } from "../model-choice/checker";
 import { createHelper } from "../model-choice/helper";
 import type { PersonModels } from "../model-choice/person-models";
 import { readRouterCredential, schemaWithRouter } from "../model-choice/router-model";
@@ -29,8 +30,8 @@ import { askedQuestion } from "./ask-user/ask-user";
 import { loadHistory } from "./history";
 import { createTurnUpdates } from "./updates";
 import { contentRecorder, createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
-import { createFreeModel, createFreeSchemaModel } from "../free-model/free-model";
-import { createRunKeys, maskCapability, type RunKeys, withRunKeys } from "../run-keys/run-keys";
+import { createFreeSchemaModel } from "../free-model/free-model";
+import { createRunKeys, maskCapability, type RunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
 
 export interface TurnContextInput {
   /** O job que o worker pegou: a execucao, a posse dele (fence) e o signal. */
@@ -65,14 +66,18 @@ export interface TurnContextInput {
   freeSchema?: SchemaCompletion;
 }
 
-function createTurnModel(input: TurnContextInput, keys: RunKeys): TurnModel {
+function createTurnModel(input: TurnContextInput, keys: RunKeys): TurnModel & { naming(error: unknown): unknown } {
   const { models } = input;
   const { store, run } = input.job;
   // Os tres mudam quando o turno passa ao modelo do agente que responde (`follow`).
   let { decision, free } = input;
-  let agentName: string | undefined;
+  let followed: { name: string; provider: string } | undefined;
   const chosen = (): ModelChoice | undefined => ("choice" in decision ? decision.choice : undefined);
   return {
+    // A chave recusada no meio de uma chamada: quando e a do modelo do agente, o erro diz o nome dele.
+    naming(error) {
+      return followed && error instanceof VaultKeyRefusedError && error.service === followed.provider ? namingAgent(error, followed.name) : error;
+    },
     requested: input.turn.model,
     get choice() {
       return chosen();
@@ -88,7 +93,7 @@ function createTurnModel(input: TurnContextInput, keys: RunKeys): TurnModel {
       if (!local) {
         const failure = agentModelFailure(agent.name, next);
         if (failure) throw failure;
-        agentName = agent.name;
+        followed = { name: agent.name, provider: wanted.provider };
       }
       decision = next;
       free = undefined;
@@ -106,7 +111,7 @@ function createTurnModel(input: TurnContextInput, keys: RunKeys): TurnModel {
         return { ...resolved, effort: wanted.effort };
       } catch (error) {
         // A chave apagada ou o modelo aposentado entre a decisao e a chamada.
-        throw agentName === undefined ? error : namingAgent(error, agentName);
+        throw followed ? namingAgent(error, followed.name) : error;
       }
     },
   };
@@ -121,7 +126,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
   const projects = new SqliteProjectQuery(input.appDatabase);
   const historySettings = resolveHistorySettings(input.history);
   // O primeiro sim da conferencia aborta este sinal com o motivo, e o `runAgent` sobe o motivo como o erro da execucao.
-  const tripwire = createInjectionTripwire(createContentCheck({ model: input.freeModel ?? createFreeModel() }), {
+  const tripwire = createInjectionTripwire(createContentCheck({ model: checkerModel(input, run.userId, keys) }), {
     runId: run.id,
     record: contentRecorder({ store, runId: run.id, fence, mask: keys.mask }),
   });
@@ -188,6 +193,8 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
         fence,
         signal: options?.signal ? AbortSignal.any([agentSignal, options.signal]) : agentSignal,
         finalAnswer: () => askedQuestion(store, run),
+      }).catch((error: unknown) => {
+        throw model.naming(error);
       }),
     // A mascara vem por dentro da conferencia: o que vai ao modelo que confere ja nao tem a chave.
     guardInternet: (capability, source, only) => tripwire.guard(maskCapability(capability, keys.mask), source, only),

@@ -18,6 +18,7 @@ import { dayKeyOf } from "@repo/timeline";
 import type { z } from "zod";
 import { addressOf, ContentWithheldError, PromptInjectionError } from "../injection-guard/guard";
 import { createJobTripwire } from "../injection-guard/job-guard";
+import { checkerModel } from "../model-choice/checker";
 import { type PersonRun, type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
 import type { PlacedDocument, TranscriptionDocumentWriter } from "./document-writer";
 import { bylineOf, composeTranscriptionDocument, paragraphs, type TranscriptionSummary } from "./transcription-document";
@@ -133,7 +134,7 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
       const written = await withPersonModel(options, context, async (person) => {
         // A fala e os comentarios do video sao texto de terceiros: passam pela conferencia antes do modelo da pessoa. O sim para a
         // execucao (o documento diz que nao saiu); sem resposta do modelo de conferencia, o texto fica retido.
-        const tripwire = createJobTripwire(context, { freeModel: options.freeModel, mask: person.keys.mask });
+        const tripwire = createJobTripwire(context, { freeModel: checkerModel(options, context.run.userId, person.keys), mask: person.keys.mask });
         const origin = { source: "web", tool: "transcription-format", ...(addressOf({ url: video.url }) ? { address: addressOf({ url: video.url }) } : {}) } as const;
         const screened: PersonRun = { ...person, signal: AbortSignal.any([person.signal, tripwire.signal]) };
 

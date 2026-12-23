@@ -52,6 +52,19 @@ morar no `app.db` (`person_agents`).
   (#513). Modelo de agente que não dá para usar falha com os erros que já existem, dizendo o nome do agente; nunca cai em outro
   calado. O Subagente, sem modelo ou removido, segue o de quem o chamou.
 
+## O modelo de cada agente (#513)
+
+- **Depois do Roteador, o modelo é decidido de novo**, pela mesma `decideModel`, com o do retrato gravado. A nova tentativa
+  usa o retrato, então responde com o mesmo modelo. O registro de uso passa a `own` com o provedor e o modelo dele, e a vaga
+  grátis volta (também quando o modelo não dá para usar e a execução falha).
+- **Agente no Claude (local)** faz o turno pelo caminho desse provedor, só para o dono da máquina, com o nome e o "Como
+  trabalhar" dele no prompt de sistema. Lá valem as ferramentas do próprio Claude do dono, qualquer que seja o acesso do
+  agente. O turno não usa nem troca a sessão da conversa: a conversa anterior vai no texto.
+- **Subagente.** O modelo e o "Como trabalhar" são resolvidos num lugar só (`model-choice/helper`), na hora de delegar, com a
+  chave da pessoa. Modelo que não dá para usar encerra a execução com o nome do agente. No Claude (local) ele não roda.
+- **Verificador** (`model-choice/checker`). Só o modelo e a chave mudam; o texto de sistema, as respostas aceitas e as
+  condições de privacidade são os da porta. Imagem vai sempre ao modelo de visão do app.
+
 ## Consequências
 
 - O nome e o "Quando usar" dos agentes saem da máquina para o modelo do Roteador, sem coleta e com retenção zero, como o pedido.

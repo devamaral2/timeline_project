@@ -44,6 +44,7 @@ import type { TouchedEntity } from "../domain-capability/run-updates-port";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
 import type { InjectionTripwire } from "../injection-guard/guard";
 import { createJobTripwire } from "../injection-guard/job-guard";
+import { checkerModel } from "../model-choice/checker";
 import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
 import { toRunFailure } from "../structured-completion/structured-completion";
@@ -434,7 +435,7 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
           options,
           context,
           ({ model, choice, keys, signal: modelSignal }) =>
-            decide(target, { model, effort: choice.effort, signal: modelSignal }, createJobTripwire(context, { freeModel: options.freeModel, mask: keys.mask })),
+            decide(target, { model, effort: choice.effort, signal: modelSignal }, createJobTripwire(context, { freeModel: checkerModel(options, context.run.userId, keys), mask: keys.mask })),
           request.model,
         ));
       const edit = planOf(target.agent, saved);

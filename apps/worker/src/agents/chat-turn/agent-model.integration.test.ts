@@ -88,7 +88,10 @@ async function setup() {
   faux.faux.setResponses(Array.from({ length: 10 }, () => faux.ai.fauxAssistantMessage("Pronto.")) as never);
   // O modelo que o Subagente escolhe e outro: o que ele recebe nao se mistura com o de quem delega.
   const helper = await createFauxModel();
-  const resolveProvider = async (selection: { provider: string; model: string }, { apiKey }: { apiKey: string }) => {
+  /** O que o provedor avisa quando recusa a chave numa chamada. */
+  const refusals: (() => void)[] = [];
+  const resolveProvider = async (selection: { provider: string; model: string }, { apiKey, onKeyRefused }: { apiKey: string; onKeyRefused: () => void }) => {
+    refusals.push(onKeyRefused);
     resolved.push({ provider: selection.provider, model: selection.model, apiKey });
     const chosen = selection.model === "do-ajudante" ? helper : faux;
     // Com raciocinio, o nivel escolhido chega a chamada.
@@ -107,7 +110,7 @@ async function setup() {
     freeUsage: { apiKey: APP_KEY, resolveModel },
     ...extra,
   });
-  return { faux, helper, options };
+  return { faux, helper, options, refusals };
 }
 
 const free = (limit = 100) => ({ credential: "free", provider: "openrouter", model: FREE_MODEL, limit }) as const;
@@ -391,4 +394,22 @@ test.each([
   expect(run.error).toContain(error);
   expect(seen).toEqual([]);
   expect(resolved.map((entry) => entry.model)).toEqual(["da-conversa"]);
+});
+
+test("a chave do agente recusada no meio da chamada tambem diz o nome dele", async () => {
+  await saveKey();
+  await nutrition(OWN);
+  const { faux, options, refusals } = await setup();
+  faux.faux.setResponses([
+    () => {
+      for (const refuse of refusals) refuse();
+      return faux.ai.fauxAssistantMessage("", { stopReason: "error", errorMessage: "401" });
+    },
+  ] as never);
+  const id = await enqueue({ model: CONVERSATION });
+
+  const run = await host.runTurn(id, options());
+
+  expect(run.status).toBe("failed");
+  expect(run.error).toBe("model_key_refused: Agente Nutrição: O provedor OpenAI recusou a sua chave. Salve outra em Configurações → Provedores.");
 });

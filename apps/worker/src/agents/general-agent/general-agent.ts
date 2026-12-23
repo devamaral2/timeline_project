@@ -12,6 +12,7 @@ import { type AgentWorkspace, artifactModelOf } from "@repo/domain";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { InjectionTripwire } from "../injection-guard/guard";
 import { createJobTripwire } from "../injection-guard/job-guard";
+import { checkerModel } from "../model-choice/checker";
 import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
 import { withRunKeys } from "../run-keys/run-keys";
 import { refuseSensitiveData } from "../sensitive-data/sensitive-data";
@@ -84,7 +85,7 @@ export function createGeneralAgentHandler(options: GeneralAgentOptions): JobHand
     refuseSensitivePrompt(context);
     return withPersonModel(options, context, async ({ model, choice, keys, signal }) => {
       const streamFn = await streamAtEffort({ ...model, effort: choice.effort });
-      const tripwire = createJobTripwire(context, { freeModel: options.freeModel, mask: keys.mask });
+      const tripwire = createJobTripwire(context, { freeModel: checkerModel(options, context.run.userId, keys), mask: keys.mask });
       const setup = generalAgentSetup(options, context, { model: model.model, streamFn }, choice, tripwire);
       // O primeiro sim da conferencia aborta o sinal com o motivo, e o laco sobe o motivo como o erro da execucao.
       return createAgentRunHandler(() => withRunKeys(setup, keys))({ ...context, signal: AbortSignal.any([signal, tripwire.signal]) });

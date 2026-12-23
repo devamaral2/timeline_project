@@ -16,8 +16,8 @@ import { type AgentWorkspace, artifactModelOf, TIME_ZONE } from "@repo/domain";
 import type { ChoiceCompletion } from "@repo/routing";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
-import { createFreeModel } from "../free-model/free-model";
 import { contentRecorder, createContentCheck, createInjectionTripwire, type InternetSource, PromptInjectionError } from "../injection-guard/guard";
+import { checkerModel } from "../model-choice/checker";
 import { createHelper } from "../model-choice/helper";
 import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
 import { maskCapability, type RunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
@@ -87,7 +87,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
         const streamFn = await streamAtEffort({ ...model, effort: choice.effort });
         // A web e o que o dominio devolve passam pela conferencia de conteudo antes do modelo: no primeiro sim de prompt injection a
         // execucao para.
-        const tripwire = createInjectionTripwire(createContentCheck({ model: options.freeModel ?? createFreeModel() }), {
+        const tripwire = createInjectionTripwire(createContentCheck({ model: checkerModel(options, run.userId, keys) }), {
           runId: run.id,
           record: contentRecorder({ store, runId: run.id, fence, mask: keys.mask }),
         });

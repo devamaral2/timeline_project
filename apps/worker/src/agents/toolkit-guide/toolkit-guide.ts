@@ -13,6 +13,7 @@ import { parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { z } from "zod";
 import type { PersonGateways } from "../connections/person-gateways";
 import { createJobTripwire } from "../injection-guard/job-guard";
+import { checkerModel } from "../model-choice/checker";
 import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
 import { toRunFailure } from "../structured-completion/structured-completion";
 
@@ -238,7 +239,7 @@ export function createToolkitGuideHandler(options: ToolkitGuideHandlerOptions): 
         // Os metadados e as descricoes das ferramentas sao texto do Composio, de terceiros, e o guia que sai disto e de todos: o texto
         // passa pela conferencia antes do modelo da pessoa.
         const prompt = buildToolkitGuidePrompt(toolkit, tools);
-        const tripwire = createJobTripwire(context, { freeModel: options.freeModel, mask: keys.mask });
+        const tripwire = createJobTripwire(context, { freeModel: checkerModel(options, context.run.userId, keys), mask: keys.mask });
         const modelSignal = AbortSignal.any([personSignal, tripwire.signal]);
         await tripwire.require(prompt, { source: "mcp", tool: "toolkit-guide", address: slug }, modelSignal);
         try {
