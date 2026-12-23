@@ -36,23 +36,29 @@ const char *const kRequestJson = R"json({
 })json";
 
 const char *const kOptionsJson = R"json({
-  "providers": [{"id": "anthropic", "name": "Anthropic",
-                 "models": [{"id": "claude-haiku-5-5", "name": "Haiku 5.5"}, {"id": "claude-opus-5-5", "name": "Opus 5.5"}],
-                 "defaultModel": "claude-haiku-5-5"},
-                {"id": "openai", "name": "OpenAI", "models": [{"id": "gpt-x", "name": "GPT X"}], "defaultModel": "gpt-x"}],
-  "efforts": ["low", "medium", "high", "max"],
+  "companies": [
+    {"id": "anthropic", "name": "Anthropic", "models": [
+      {"id": "anthropic/claude-haiku-5-5", "name": "Haiku 5.5", "connections": [
+        {"provider": "anthropic", "name": "Anthropic", "model": "claude-haiku-5-5", "efforts": ["low", "medium", "high", "max"], "fast": false, "ultracode": false}]},
+      {"id": "anthropic/claude-opus-5-5", "name": "Opus 5.5", "connections": [
+        {"provider": "anthropic", "name": "Anthropic", "model": "claude-opus-5-5", "efforts": ["low", "medium", "high", "max"], "fast": false, "ultracode": false}]}]},
+    {"id": "openai", "name": "OpenAI", "models": [
+      {"id": "openai/gpt-x", "name": "GPT X", "connections": [
+        {"provider": "openai", "name": "OpenAI", "model": "gpt-x", "efforts": ["low", "medium", "high", "max"], "fast": false, "ultracode": false}]}]}],
   "default": {"provider": "anthropic", "model": "claude-haiku-5-5", "effort": "medium"}
 })json";
 
-// The options grouped by company, with a level this app does not know.
+// One model with a level this app does not know, one that two connections reach (the second lists its
+// levels out of order) and one with no levels to choose.
 const char *const kCompaniesJson = R"json({
-  "providers": [{"id": "openai", "name": "OpenAI", "models": [{"id": "gpt-x", "name": "GPT X"}, {"id": "gpt-y", "name": "GPT Y"}], "defaultModel": "gpt-x"}],
   "companies": [{"id": "openai", "name": "OpenAI", "models": [
     {"id": "openai/gpt-x", "name": "GPT X", "connections": [
       {"provider": "openai", "name": "OpenAI", "model": "gpt-x", "efforts": ["none", "low", "xhigh", "ultra"], "fast": false, "ultracode": false}]},
     {"id": "openai/gpt-y", "name": "GPT Y", "connections": [
-      {"provider": "openai", "name": "OpenAI", "model": "gpt-y", "efforts": ["low", "medium"], "fast": false, "ultracode": false}]}]}],
-  "efforts": ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
+      {"provider": "openai", "name": "OpenAI", "model": "gpt-y", "efforts": ["low", "medium"], "fast": false, "ultracode": false},
+      {"provider": "openrouter", "name": "OpenRouter", "model": "openai/gpt-y", "efforts": ["low", "minimal"], "fast": false, "ultracode": false}]},
+    {"id": "openai/gpt-z", "name": "GPT Z", "connections": [
+      {"provider": "openai", "name": "OpenAI", "model": "gpt-z", "efforts": [], "fast": false, "ultracode": false}]}]}],
   "default": {"provider": "openai", "model": "gpt-x", "effort": "medium"}
 })json";
 
@@ -363,6 +369,67 @@ private slots:
         QCOMPARE(r.lastCall("sendRequest").value("model").toMap().value("effort").toString(), QString("medium"));
         r.chat.chooseModel("openai", "gpt-x"); // what was asked stays
         QCOMPARE(r.chat.effort(), QString("xhigh"));
+    }
+
+    void aModelIsListedOnceWithTheConnectionsThatReachIt() {
+        Rig r(true, kCompaniesJson);
+        r.chat.chooseRoute("model");
+        QCOMPARE(r.chat.modelChoices().size(), 3);
+        const QVariantMap row = r.chat.modelChoices().at(1).toMap();
+        QCOMPARE(row.value("name").toString(), QString("GPT Y"));
+        QCOMPARE(row.value("companyName").toString(), QString("OpenAI"));
+        QCOMPARE(row.value("connections").toList().size(), 2);
+        // Each connection has its own levels: the second takes no "medium", so the highest below it goes.
+        r.chat.chooseModel("openrouter", "openai/gpt-y");
+        QCOMPARE(r.chat.modelChoice().value("providerName").toString(), QString("OpenRouter"));
+        QCOMPARE(r.chat.modelChoice().value("name").toString(), QString("GPT Y"));
+        QCOMPARE(r.chat.efforts(), QStringList({"low", "minimal"}));
+        QCOMPARE(r.chat.effort(), QString("low"));
+        r.type("faca");
+        r.chat.send();
+        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
+        const QVariantMap sent = r.lastCall("sendRequest").value("model").toMap();
+        QCOMPARE(sent.value("provider").toString(), QString("openrouter"));
+        QCOMPARE(sent.value("model").toString(), QString("openai/gpt-y"));
+        QCOMPARE(sent.value("effort").toString(), QString("low"));
+    }
+
+    void aModelWithoutLevelsShowsNoneAndCarriesTheAskedOne() {
+        Rig r(true, kCompaniesJson);
+        r.chat.chooseRoute("model");
+        r.chat.chooseModel("openai", "gpt-z");
+        QVERIFY(r.chat.efforts().isEmpty());
+        r.type("faca");
+        r.chat.send();
+        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
+        QCOMPARE(r.lastCall("sendRequest").value("model").toMap().value("effort").toString(), QString("medium"));
+    }
+
+    void aTurnNamesTheAgentThatAnswered() {
+        const Turn named = Turn::fromJson(QJsonDocument::fromJson(
+            R"j({"id":"a","status":"completed","message":"ok","agent":{"id":"01AGENT","name":"Programador","icon":"code"}})j").object());
+        QCOMPARE(named.toVariant().value("agentName").toString(), QString("Programador"));
+        const Turn plain = Turn::fromJson(QJsonDocument::fromJson(R"j({"id":"b","status":"completed","message":"ok"})j").object());
+        QVERIFY(plain.toVariant().contains("agentName"));
+        QCOMPARE(plain.toVariant().value("agentName").toString(), QString());
+    }
+
+    // The router in doubt (#514): the run waits on a question, and what is typed answers it.
+    void theRoutersQuestionShowsAndAWrittenAnswerGoesToTheSameConversation() {
+        Rig r;
+        r.api.setRequests({requestFrom(R"j({"id":"01ASK","kind":"chat","route":"steps","status":"waiting","title":"Viagem",
+          "project":{"id":"01PROJ","name":"diario","personal":true},
+          "turns":[{"id":"t1","route":"steps","status":"waiting","text":"Veja a viagem","message":"O que quer fazer com a viagem?",
+            "options":[{"id":"o1","text":"Montar o roteiro"},{"id":"o2","text":"Ver os gastos"}]}]})j")});
+        r.workspace.openConversation("01ASK", "Viagem");
+        QTRY_COMPARE(r.chat.activeTurns().size(), 1);
+        QCOMPARE(r.chat.activeTurns().first().toMap().value("message").toString(), QString("O que quer fazer com a viagem?"));
+        r.type("so o roteiro");
+        QVERIFY(r.chat.canSend());
+        r.chat.send();
+        QTRY_COMPARE(r.api.callCount("sendRequest"), 1);
+        QCOMPARE(r.lastCall("sendRequest").value("sessionId").toString(), QString("01ASK"));
+        QCOMPARE(r.lastCall("sendRequest").value("text").toString(), QString("so o roteiro"));
     }
 
     void chipsAreEncodedAsLeadingLinesAndTheStepsRouteAlsoSendsContext() {
@@ -725,7 +792,7 @@ private slots:
         std::optional<ApiReply<ModelOptions>> options;
         client.modelOptions([&](const ApiReply<ModelOptions> &r) { options = r; });
         QTRY_VERIFY(options.has_value());
-        QCOMPARE(options->value.efforts, QStringList({"low", "medium", "high", "max"}));
+        QCOMPARE(options->value.effortsOf({"openai", "gpt-x", {}}), QStringList({"low", "medium", "high", "max"}));
         QCOMPARE(options->value.defaults.model, QString("claude-haiku-5-5"));
         QCOMPARE(options->value.choices().size(), 3);
 
