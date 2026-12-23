@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registeredRoutesOf } from "../../apps/api/src/server/route-registrar";
 import { dadosDaAna, INEXISTENTES, meusDe, recursosDe, type Ids, type Meus } from "./dados";
-import { API, AUTH, INTERNO, type Caso, type Linha, type Matriz, type Pedido } from "./matriz";
+import { API, AUTH, INTERNO, SEM_DONO, type Caso, type Linha, type Matriz, type Pedido } from "./matriz";
+import { semPedidoPorReferencia } from "./referencias";
 import { CREDENCIAIS, CREDENCIAL_DO_WORKER, MARCA, montarMundo, type Credencial, type Mundo, type Resposta } from "./mundo";
 
 let mundo: Mundo;
@@ -14,9 +15,10 @@ let antes: Record<string, string>;
 
 beforeAll(async () => {
   mundo = await montarMundo();
-  ana = await dadosDaAna(mundo);
+  const dados = await dadosDaAna(mundo);
   meus = await meusDe(mundo, mundo.bruno);
   daDona = await meusDe(mundo, mundo.ana);
+  ana = { ...dados, pergunta: await mundo.perguntar(mundo.ana, daDona.pedido) };
   antes = await lerTudoDaDona();
 });
 
@@ -211,6 +213,10 @@ describe("matriz: completa", () => {
     const { matriz } = MATRIZES.find((entrada) => entrada.nome === nome)!;
     expect(registros()[nome]).not.toEqual([]);
     expect([...pendencias(nome, registros()[nome], matriz), ...semIdentificador(matriz)]).toEqual([]);
+  });
+
+  it("todo id que uma rota da API aceita no corpo ou na consulta e pedido com o que e da dona", () => {
+    expect(semPedidoPorReferencia(API, ana, meus, SEM_DONO).join("\n")).toBe("");
   });
 
   it("uma rota nova sem linha deixa o teste vermelho, com o que preencher", () => {

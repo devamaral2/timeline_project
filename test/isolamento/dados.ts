@@ -21,6 +21,10 @@ export interface Ids {
   chaveDeAcesso: string;
   conexao: string;
   agente: string;
+  /** A execucao de uma conversa da dona que parou numa pergunta com opcoes. */
+  pergunta: string;
+  /** A propria dona, para o pedido que se diz dela. */
+  pessoa: string;
 }
 
 /** O que e do proprio Bruno: serve para pedir o que e da Ana por um campo do corpo de um recurso dele. */
@@ -32,6 +36,7 @@ export interface Meus {
   artefato: string;
   recorrencia: string;
   projeto: string;
+  agendada: string;
   pedido: string;
 }
 
@@ -57,6 +62,8 @@ export const INEXISTENTES: Ids = {
   chaveDeAcesso: AUSENTE("Q"),
   conexao: "conexao-que-nao-existe",
   agente: AUSENTE("S"),
+  pergunta: AUSENTE("T"),
+  pessoa: AUSENTE("V"),
 };
 
 export const AGENDAMENTO = {
@@ -79,7 +86,7 @@ async function criar<T>(mundo: Mundo, metodo: string, caminho: string, cabecalho
 }
 
 /** Cria, pelo gateway, um de cada recurso da Ana, todos com a marca dela. */
-export async function dadosDaAna(mundo: Mundo): Promise<Ids> {
+export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   const { ana } = mundo;
   const s = ana.sessao;
   const { id: projeto } = await criar<{ id: string }>(mundo, "POST", "/api/projects", s, { name: MARCA });
@@ -115,13 +122,14 @@ export async function dadosDaAna(mundo: Mundo): Promise<Ids> {
     // Sem o Composio no teste nao ha conexao a criar.
     conexao: "conexao-da-ana",
     agente,
+    pessoa: ana.userId,
   };
 }
 
 let proprios = 0;
 
 /** Uma tarefa, uma nota, uma serie e um projeto novos da pessoa: o que ela edita para pedir, por um campo, o que e de outra. */
-export async function recursosDe(mundo: Mundo, pessoa: Credenciais): Promise<Omit<Meus, "userId" | "chave" | "pedido">> {
+export async function recursosDe(mundo: Mundo, pessoa: Credenciais): Promise<Omit<Meus, "userId" | "chave" | "pedido" | "agendada">> {
   const s = pessoa.sessao;
   const nome = `proprio ${++proprios}`;
   const { id: projeto } = await criar<{ id: string }>(mundo, "POST", "/api/projects", s, { name: nome });
@@ -133,5 +141,6 @@ export async function recursosDe(mundo: Mundo, pessoa: Credenciais): Promise<Omi
 
 export async function meusDe(mundo: Mundo, pessoa: Credenciais): Promise<Meus> {
   const { requestId: pedido } = await criar<{ requestId: string }>(mundo, "POST", "/api/requests", pessoa.sessao, { userId: pessoa.userId, text: "pedido proprio" });
-  return { userId: pessoa.userId, chave: pessoa.chave.authorization!.replace("Bearer ", ""), pedido, ...(await recursosDe(mundo, pessoa)) };
+  const { taskId: agendada } = await criar<{ taskId: string }>(mundo, "POST", "/api/requests/scheduled", pessoa.sessao, { name: "propria", description: "propria", schedule: AGENDAMENTO });
+  return { userId: pessoa.userId, chave: pessoa.chave.authorization!.replace("Bearer ", ""), pedido, agendada, ...(await recursosDe(mundo, pessoa)) };
 }
