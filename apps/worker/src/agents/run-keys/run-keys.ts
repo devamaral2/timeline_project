@@ -32,7 +32,7 @@ const SERVICE_NAMES: Readonly<Record<string, string>> = {
 
 /**
  * O servico nao aceita a chave da pessoa: a execucao falha, sem nova tentativa, dizendo qual e o que fazer. Com
- * `modelProvider` (o nome do provedor do modelo), o texto leva o `code` proprio e aponta para Provedores.
+ * `modelProvider` (o nome do provedor do modelo), o texto leva o `code` proprio e aponta para Modelos e agentes.
  */
 export class VaultKeyRefusedError extends RunFailedError {
   constructor(
@@ -42,7 +42,7 @@ export class VaultKeyRefusedError extends RunFailedError {
     super(
       modelProvider === undefined
         ? `O serviço ${SERVICE_NAMES[service] ?? service} recusou a sua chave. Salve outra em Configurações → Vault.`
-        : `${MODEL_KEY_REFUSED_CODE}: O provedor ${modelProvider} recusou a sua chave. Salve outra em Configurações → Provedores.`,
+        : `${MODEL_KEY_REFUSED_CODE}: O provedor ${modelProvider} recusou a sua chave. Salve outra em Configurações → Modelos e agentes.`,
       false,
     );
     this.name = "VaultKeyRefusedError";

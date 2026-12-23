@@ -142,7 +142,7 @@ describe("o erro proprio", () => {
   const error = (input: Partial<ModelDecisionInput>) => modelDecisionError(decideModel({ connected: [], catalog: CATALOG, ...input }));
 
   it("comeca com o code, para a API o entregar ao cliente", () => {
-    expect(error({ default: personDefault })).toMatch(/^model_key_missing: .*Groq.*Configurações → Provedores/);
+    expect(error({ default: personDefault })).toMatch(/^model_key_missing: .*Groq.*Configurações → Modelos e agentes/);
     expect(error({ default: personDefault, refused: ["groq"] })).toMatch(/^model_key_refused: .*Groq/);
     expect(error({ default: { ...personDefault, model: "velho" } })).toMatch(/^model_retired: .*velho/);
     expect(error({})).toMatch(/^model_key_missing: /);

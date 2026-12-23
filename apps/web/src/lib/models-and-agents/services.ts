@@ -1,0 +1,232 @@
+import { effectiveEffort, type FreeUsageDto, type ModelCompanyDto, type ModelSelection, type PersonAgentDto } from "@repo/contracts";
+import type { DefaultModelDto, ProviderDto } from "@repo/contracts/providers";
+import type { VaultKeyDto } from "@repo/contracts/vault";
+import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
+import { findChoice, thinkLevel } from "@/lib/model-picker/rules";
+import { PICKER_TEXTS } from "@/lib/model-picker/texts";
+import { MODELS_TEXTS as TEXTS } from "./texts";
+
+/**
+ * As regras da página "Modelos e agentes" (spec #509): que serviços existem, em que ordem, o que a busca acha e o que cada
+ * linha diz. Funções puras, sem React, para o Android as reproduzir pelas fixtures.
+ */
+
+/** O provedor do catálogo que entra por uma assinatura: a segunda via do serviço "OpenCode". */
+const PLAN_PROVIDER = "opencode-go";
+const OPENCODE_PROVIDER = "opencode";
+
+interface ServiceNames {
+  name: string;
+  /** "da Anthropic": nos rótulos da chave. */
+  of: string;
+  /** "a Anthropic": na ajuda do formulário. */
+  who: string;
+  /** "Pela Anthropic": no cartão "Em uso agora". */
+  by: string;
+}
+
+/** Os que o desenho põe na frente; os demais vêm depois, na ordem de nome em que o catálogo é publicado. */
+const ORDER = ["anthropic", "opencode", "openrouter", "groq", "openai", "xai", "google"];
+
+const NAMES: Readonly<Record<string, ServiceNames>> = {
+  anthropic: { name: "Anthropic", of: "da Anthropic", who: "a Anthropic", by: "Pela Anthropic" },
+  opencode: { name: "OpenCode", of: "do OpenCode Zen", who: "o OpenCode", by: "Pelo OpenCode Zen" },
+  openrouter: { name: "OpenRouter", of: "do OpenRouter", who: "o OpenRouter", by: "Pelo OpenRouter" },
+  groq: { name: "Groq", of: "da Groq", who: "a Groq", by: "Pela Groq" },
+  openai: { name: "OpenAI", of: "da OpenAI", who: "a OpenAI", by: "Pela OpenAI" },
+  xai: { name: "xAI", of: "da xAI", who: "a xAI", by: "Pela xAI" },
+  google: { name: "Google", of: "do Google", who: "o Google", by: "Pelo Google" },
+};
+
+/** O que se digita para achar um serviço além do nome dele. */
+const ALIASES: Readonly<Record<string, string>> = { opencode: "go zen plano", xai: "grok" };
+
+/** Os primeiros de "Para ligar"; o número deles é quantos aparecem antes de "Ver todos os serviços". */
+const SUGGESTED = { normal: ["openai", "xai", "google"], spent: ["anthropic", "openai", "openrouter"] };
+const SHOWN = { normal: 3, spent: 4 };
+
+export interface Service extends ServiceNames {
+  id: string;
+  /** O provedor da chave de API. */
+  api?: ProviderDto | undefined;
+  /** O provedor do plano (OpenCode Go). */
+  plan?: ProviderDto | undefined;
+  /** O Claude (local), que só o dono da máquina tem. */
+  local: boolean;
+  /** Entra em "Ligados": há chave em uso ou recusada, ou o programa local. Uma chave só conferindo ainda não conta. */
+  connected: boolean;
+}
+
+/** Uma chave que o serviço já aceitou um dia, ou que ele recusou. */
+const settled = (provider: ProviderDto | undefined) =>
+  Boolean(provider && (provider.current || provider.candidate?.status === "rejected"));
+
+export function serviceList(providers: readonly ProviderDto[], claudeLocal: boolean): Service[] {
+  const byId = new Map(providers.map((provider) => [provider.id, provider]));
+  const others = providers.map((provider) => provider.id).filter((id) => id !== PLAN_PROVIDER && !ORDER.includes(id));
+  return [...ORDER, ...others].flatMap((id) => {
+    const api = byId.get(id);
+    const plan = id === OPENCODE_PROVIDER ? byId.get(PLAN_PROVIDER) : undefined;
+    const local = id === "anthropic" && claudeLocal;
+    if (!api && !plan && !local) return [];
+    const name = api?.name ?? id;
+    const names = NAMES[id] ?? { name, of: `de ${name}`, who: "o provedor", by: `Por ${name}` };
+    return [{ id, ...names, api, plan, local, connected: local || settled(api) || settled(plan) }];
+  });
+}
+
+/** "Para ligar": os sugeridos na frente, e quantos aparecem sem "Ver todos os serviços". Recebe os que vão nessa seção. */
+export function offeredServices(free: readonly Service[], spent: boolean): { all: Service[]; shown: number } {
+  const which = spent ? "spent" : "normal";
+  const first = SUGGESTED[which].flatMap((id) => free.find((service) => service.id === id) ?? []);
+  return { all: [...first, ...free.filter((service) => !first.includes(service))], shown: SHOWN[which] };
+}
+
+
+/** Cada termo é o início de uma palavra (acentos contam, como no desenho). Primeiro quem começa com o primeiro termo, depois os ligados; no empate, a ordem. */
+export function searchServices(services: readonly Service[], query: string): Service[] {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const first = terms[0];
+  if (!first) return [];
+  const score = (service: Service) => (service.name.toLowerCase().startsWith(first) ? 0 : 2) + (service.connected ? 0 : 1);
+  return services
+    .filter((service) => {
+      const words = `${service.name} ${ALIASES[service.id] ?? ""} ${service.local ? TEXTS.localWay : ""}`
+        .toLowerCase().split(/[\s()]+/);
+      return terms.every((term) => words.some((word) => word.startsWith(term)));
+    })
+    .sort((left, right) => score(left) - score(right));
+}
+
+/** A chave nova esperando o serviço; `no_answer` é quando o worker desistiu de perguntar. */
+function candidateState(key: VaultKeyDto | null | undefined): "checking" | "no_answer" | "rejected" | undefined {
+  if (!key || key.status === "valid") return undefined;
+  if (key.status === "rejected") return "rejected";
+  return key.checkFailed ? "no_answer" : "checking";
+}
+
+const isRefused = (provider: ProviderDto) =>
+  provider.current?.status === "rejected" || (!provider.current && provider.candidate?.status === "rejected");
+
+export type BadgeIcon = "alert" | "key" | "account" | "computer";
+
+export interface RowBadge {
+  text: string;
+  icon?: BadgeIcon;
+  /** Os caracteres de uma chave saem em letra de máquina. */
+  mono?: boolean;
+  alert?: boolean;
+}
+
+export function rowBadges(service: Service): RowBadge[] {
+  const { api, plan } = service;
+  const providers = [api, plan].filter((provider) => provider !== undefined);
+  const badges: RowBadge[] = [];
+  if (providers.some(isRefused)) badges.push({ icon: "alert", text: TEXTS.refused, alert: true });
+  if (api?.current && !isRefused(api)) {
+    const { lastFour } = api.current;
+    badges.push(lastFour ? { icon: "key", text: lastFour, mono: true } : { icon: "key", text: TEXTS.keySaved });
+  }
+  if (plan?.current && !isRefused(plan)) badges.push({ icon: "account", text: TEXTS.planBadge });
+  if (service.local) badges.push({ icon: "computer", text: TEXTS.localWay });
+  if (badges.length > 0) return badges;
+  const pending = providers.map((provider) => candidateState(provider.candidate));
+  if (pending.includes("checking")) return [{ text: TEXTS.checkingBadge }];
+  if (pending.includes("no_answer")) return [{ text: TEXTS.noAnswerBadge }];
+  return [{ text: TEXTS.keyWay }];
+}
+
+export type KeyWay = "key" | "plan";
+
+/** O subtítulo de uma via de chave: a situação dela, ao lado do campo. */
+export function wayStatus(way: KeyWay, provider: ProviderDto): { text: string; alert: boolean } {
+  const { current, candidate } = provider;
+  const say = (text: string, alert = false) => ({ text, alert });
+  const next = candidateState(candidate);
+  if (current?.status === "rejected") return next === "checking" ? say(TEXTS.checking) : say(TEXTS.rejected, true);
+  if (!current) {
+    if (next === "rejected") return say(TEXTS.rejected, true);
+    if (next === "no_answer") return say(TEXTS.noAnswer, true);
+    if (next === "checking") return say(TEXTS.checking);
+    return say(way === "plan" ? TEXTS.planEmpty : TEXTS.keyEmpty);
+  }
+  if (next === "rejected") return say(TEXTS.newRejected, true);
+  if (next === "no_answer") return say(TEXTS.noAnswerNew, true);
+  const saved = current.lastFour
+    ? (way === "plan" ? TEXTS.planEndsWith : TEXTS.keyEndsWith)(current.lastFour)
+    : TEXTS.keySaved;
+  return say(next === "checking" ? TEXTS.checkingNew(saved) : saved);
+}
+
+/** As chaves que ainda podem mudar sozinhas. */
+export function pendingCheck(providers: readonly ProviderDto[]): boolean {
+  return providers.some((provider) => [provider.current, provider.candidate].some((key) => key?.status === "checking" && !key.checkFailed));
+}
+
+const signature = (key: VaultKeyDto | null) => (key ? `${key.status}:${key.checkFailed}:${key.savedAt}` : "");
+
+/** O que mudou entre duas leituras, para o leitor de tela. */
+export function serviceNews(previous: readonly Service[], next: readonly Service[]): string[] {
+  const before = new Map(previous.flatMap((service) => [service.api, service.plan].flatMap((provider) => (provider ? [[provider.id, provider] as const] : []))));
+  return next.flatMap((service) => [service.api, service.plan].flatMap((provider) => {
+    const old = provider && before.get(provider.id);
+    if (!provider || !old) return [];
+    const { current, candidate } = provider;
+    if (current?.status === "valid" && signature(current) !== signature(old.current)) return [TEXTS.linked(service.name)];
+    const lost = current?.status === "rejected" && old.current?.status === "valid";
+    const changed = signature(candidate) !== signature(old.candidate);
+    if (lost || (changed && candidate?.status === "rejected")) return [TEXTS.refusedNews(service.name)];
+    if (changed && candidateState(candidate) === "no_answer") return [TEXTS.noAnswerNews(service.name)];
+    return [];
+  }));
+}
+
+export type CurrentModel =
+  | { kind: "model"; name: string; note: string }
+  | { kind: "warning"; title: string; text: string };
+
+/** O nome que o seletor dá ao modelo; fora dele (sem chave, aposentado), o que o provedor publica. */
+export function modelName(
+  selection: Pick<ModelSelection, "provider" | "model">, providers: readonly ProviderDto[], companies: readonly ModelCompanyDto[],
+): string {
+  const published = providers.find((entry) => entry.id === selection.provider)?.models.find((entry) => entry.id === selection.model);
+  return findChoice(companies, selection)?.model.name ?? published?.name ?? selection.model;
+}
+
+/** O cartão "Em uso agora", ou o aviso no lugar dele; `null` sem nada a dizer. A ordem é a de `decideModel`. */
+export function currentModel(
+  chosen: DefaultModelDto, providers: readonly ProviderDto[], free: FreeUsageDto | null, companies: readonly ModelCompanyDto[] = [],
+): CurrentModel | null {
+  const selection = chosen.default;
+  if (!selection || chosen.status === "unset") {
+    if (!free || free.status === "off") return null;
+    if (free.status === "limited" && free.remaining <= 0) {
+      return { kind: "warning", title: TEXTS.freeSpent(free.limit), text: TEXTS.freeSpentText };
+    }
+    return { kind: "model", name: TEXTS.freeModel, note: TEXTS.byApp };
+  }
+  const services = serviceList(providers, false);
+  const service = services.find((entry) => entry.api?.id === selection.provider || entry.plan?.id === selection.provider);
+  const provider = providers.find((entry) => entry.id === selection.provider);
+  const model = provider?.models.find((entry) => entry.id === selection.model);
+  const name = modelName(selection, providers, companies);
+  if (chosen.status === "missing_key") {
+    return { kind: "warning", title: TEXTS.noKeyTitle(name), text: TEXTS.noKeyText(service?.of ?? `de ${selection.provider}`) };
+  }
+  if (chosen.status === "retired") return { kind: "warning", title: TEXTS.retiredTitle(name), text: TEXTS.retiredText };
+  const by = service?.plan?.id === selection.provider ? "Pelo OpenCode Go" : (service?.by ?? `Por ${selection.provider}`);
+  const efforts = model?.efforts ?? [];
+  let level = "";
+  if (thinkLevel(efforts)) level = selection.effort === "none" ? PICKER_TEXTS.doesNotThink : PICKER_TEXTS.thinks;
+  else if (efforts.some((effort) => effort !== "none")) {
+    level = PICKER_TEXTS.level(EFFORT_LABELS[effectiveEffort(selection.effort, efforts)]);
+  }
+  return { kind: "model", name, note: level ? `${by}, ${level}` : by };
+}
+
+/** "Só o roteador", ou o primeiro que recebe pedidos e quantos mais há. */
+export function agentsSummary(agents: readonly Pick<PersonAgentDto, "name" | "kind">[]): string {
+  const first = agents.find((agent) => agent.kind === "receiver") ?? agents[0];
+  if (!first) return TEXTS.onlyRouter;
+  return agents.length === 1 ? first.name : TEXTS.andMore(first.name, agents.length - 1);
+}

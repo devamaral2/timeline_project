@@ -9,15 +9,23 @@ import styles from "./model-picker.module.css";
 /**
  * A escolha do modelo nos campos do Hermes: o seletor (`components/model-picker`) por cima da tela. O campo não mostra o
  * modelo (canvas "Input do detalhe da entidade"): a folha abre quando se envia `/model` (`isModelCommand`). `useModelPicker`
- * guarda se está aberta e o `HermesComposer` a monta.
+ * guarda se ela foi pedida e o `HermesComposer` a monta, ou diz por que ainda não há o que abrir.
  */
+
+/** O que o campo diz quando o `/model` chegou antes da lista. */
+export const MODEL_WAITING_TEXTS = {
+  loading: "Carregando os modelos...",
+  failed: "Não foi possível carregar os modelos. Envie /model de novo.",
+} as const;
 
 /** A escolha de um campo: o que o servidor oferece, se a folha está aberta e como abri-la e fechá-la. */
 export interface ModelPickerState {
-  /** O que o servidor oferece e a escolha atual; `null` quando não há o que escolher (o `/model` não abre nada). */
+  /** O que o servidor oferece e a escolha atual; `null` quando não há (ou ainda não há) o que escolher. */
   choice: { options: ModelOptionsDto; selection: ModelSelection } | null;
   open: boolean;
-  /** Abre a folha (o `/model`). */
+  /** A folha foi pedida e a lista não está aqui: a caminho, ou a leitura falhou. */
+  waiting: "loading" | "failed" | null;
+  /** Abre a folha (o `/model`), ou a deixa pedida até a lista chegar. Sem provedor ligado não faz nada. */
   show: () => void;
   close: () => void;
   panelId: string;
@@ -36,23 +44,30 @@ export function useModelPicker(
   controls: ModelSelectionControls,
   { returnFocus, agents = true }: { returnFocus: RefObject<HTMLElement | null>; agents?: boolean },
 ): ModelPickerState {
-  const [open, setOpen] = useState(false);
+  const [asked, setAsked] = useState(false);
   const panelId = useId();
-  const { options, selection, load } = controls;
+  const { options, selection, status, load } = controls;
   const choice = useMemo(() => (options && selection ? { options, selection } : null), [options, selection]);
-  const shown = choice !== null;
+  const open = asked && choice !== null;
+  const waiting = !asked || choice ? null : status === "error" ? "failed" : "loading";
+  const off = status === "off";
 
   useEffect(() => {
     void load();
   }, [load]);
+  // Sem provedor não há folha: o pedido dela não fica guardado.
   useEffect(() => {
-    if (!shown) setOpen(false);
-  }, [shown]);
+    if (off) setAsked(false);
+  }, [off]);
 
-  const close = useCallback(() => setOpen(false), []);
-  const show = useCallback(() => setOpen(true), []);
+  const close = useCallback(() => setAsked(false), []);
+  const show = useCallback(() => {
+    if (off) return;
+    setAsked(true);
+    if (!choice) void load();
+  }, [off, choice, load]);
 
-  return { choice, open, show, close, panelId, controls, returnFocus, agents };
+  return { choice, open, waiting, show, close, panelId, controls, returnFocus, agents };
 }
 
 /** A folha da escolha, montada só enquanto está aberta: cada abertura começa na Conversa e com a busca vazia. */

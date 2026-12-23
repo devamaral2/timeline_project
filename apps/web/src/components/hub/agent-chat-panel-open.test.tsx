@@ -45,8 +45,13 @@ function seed(overrides: Partial<RequestDto> & { turns: RequestTurnDto[] }, opti
 let open: (id: string, options?: ChatOpenOptions) => Promise<void> = async () => {};
 const onClose = vi.fn();
 
+// Aqui ninguem espera a releitura de um turno em andamento, e ela precisa ser mais lenta que um teste: o `await act`
+// so volta com a fila do React vazia, e relendo a cada 5 ms uma renderizacao mais lenta que isso (maquina carregada)
+// nunca a esvazia.
+const POLL_MS = 60_000;
+
 function Harness() {
-  const agenda = useAgendaChat({ live: true, pollMs: 5 });
+  const agenda = useAgendaChat({ live: true, pollMs: POLL_MS });
   open = agenda.chat.openConversation;
   const entityHref = (entity: AgentChatEntityRef) => agentEntityHref("user-1", entity);
   return <AgentChatPanel {...agenda} onClose={onClose} entityHref={entityHref} runsHref="/user-1/execucoes" />;

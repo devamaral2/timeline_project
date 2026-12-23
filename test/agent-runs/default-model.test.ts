@@ -99,7 +99,7 @@ test("duas pessoas ligam o provedor, escolhem o padrao, conversam, apagam a chav
     const before = await say(userId, "oi antes da chave");
     expect(before).toMatchObject({ status: "failed", errorCode: "model_key_missing" });
     // Sem chave nenhuma a mensagem leva a tela certa (#487).
-    expect(before.message).toContain("Configurações → Provedores");
+    expect(before.message).toContain("Configurações → Modelos e agentes");
 
     expect((await withSession(userId, "PUT", `/api/ai/vault/${AGENT_PROVIDER}`, { value: keys[userId] })).status).toBe(202);
     await acceptKeys(worker);
