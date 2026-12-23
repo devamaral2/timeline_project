@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readPersonAgents } from "../../person-agents/services/person-agents";
 import { createSqliteTestContext, type SqliteTestContext } from "../../testing";
 import { SqlitePersonAgentStore } from "../person-agents/sqlite-person-agent.store";
@@ -14,7 +14,7 @@ afterAll(async () => {
 });
 
 describe("a primeira carga dos agentes", () => {
-  test("duas leituras ao mesmo tempo criam cada pronto uma vez", async () => {
+  it("duas leituras ao mesmo tempo criam cada pronto uma vez", async () => {
     const store = new SqlitePersonAgentStore(ctx.database);
 
     const [first, second] = await Promise.all([readPersonAgents(store, "ana"), readPersonAgents(store, "ana")]);

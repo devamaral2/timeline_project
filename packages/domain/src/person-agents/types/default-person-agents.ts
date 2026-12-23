@@ -1,9 +1,7 @@
-import type { PersonAgentKind, PersonAgentOrigin, PersonAgentTemplateDto } from "@repo/contracts";
+import type { PersonAgentTemplateDto, RemovedPersonAgentDto } from "@repo/contracts";
 
-export interface DefaultPersonAgent extends PersonAgentTemplateDto {
-  origin: PersonAgentOrigin;
-  kind: PersonAgentKind;
-}
+/** Um pronto de fabrica: a forma com que ele aparece entre os removidos. */
+export type DefaultPersonAgent = RemovedPersonAgentDto;
 
 /** Os prontos, na ordem em que aparecem na tela. Os textos sao os do desenho (spec #509). */
 export const DEFAULT_PERSON_AGENTS: readonly DefaultPersonAgent[] = [

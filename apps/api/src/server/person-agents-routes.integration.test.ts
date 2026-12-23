@@ -281,7 +281,7 @@ describe("o que e recusado", () => {
 });
 
 describe("o modelo do agente", () => {
-  const code = async (answer: ReturnType<typeof create>) => (await answer).json.code;
+  const code = async (answer: Promise<{ json: { code?: string } }>) => (await answer).json.code;
 
   it("precisa de um provedor com chave, um modelo do catalogo e um nivel que ele tem", async () => {
     const { id } = await byName("Revisor");

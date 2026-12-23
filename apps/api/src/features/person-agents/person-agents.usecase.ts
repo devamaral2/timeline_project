@@ -1,5 +1,5 @@
 import { type ModelStateSources, providerKeyStates, defaultModelProblem, MODEL_PRIVACY_CODE, MODEL_RETIRED_CODE, routerModelProblem } from "@repo/agents/catalog";
-import type { ModelSelection, PersonAgentDto, PersonAgentKind, PersonAgentsDto } from "@repo/contracts";
+import type { ModelSelection, PersonAgentDto, PersonAgentErrorCode, PersonAgentKind, PersonAgentsDto } from "@repo/contracts";
 import { createPersonAgentInputSchema, updatePersonAgentInputSchema } from "@repo/contracts/schemas";
 import {
   createPersonAgent,
@@ -19,7 +19,7 @@ import type { RouterModelUseCase } from "../router-model/router-model.usecase";
 export type ClaudeLocalProblem = (userId: string, choice: ModelSelection) => Promise<string | undefined>;
 
 /** Os codigos que dizem que o pedido bate com o que ja existe; os demais sao entrada recusada. */
-const CONFLICTS = new Set<string>(["agent_name_taken", "agent_limit_reached", "agent_origin_in_use"]);
+const CONFLICTS: Partial<Record<PersonAgentErrorCode, true>> = { agent_name_taken: true, agent_limit_reached: true, agent_origin_in_use: true };
 
 const sameChoice = (left: ModelSelection, right: ModelSelection | null) =>
   left.provider === right?.provider && left.model === right.model && left.effort === right.effort;
@@ -38,7 +38,7 @@ export class PersonAgentsUseCase {
 
   async list(userId: string): Promise<PersonAgentsDto> {
     const [router, person] = await Promise.all([this.routerModel.get(userId), readPersonAgents(this.store, userId)]);
-    return { router, ...person, removed: person.removed.map((template) => ({ ...template })) };
+    return { router, ...person };
   }
 
   async create(userId: string, body: unknown): Promise<PersonAgentDto> {
@@ -98,7 +98,7 @@ async function answer<T>(run: () => Promise<T>): Promise<T> {
     return await run();
   } catch (error) {
     if (error instanceof PersonAgentNotFoundError) throw new NotFoundError(error.message);
-    if (error instanceof PersonAgentError) throw new HttpError(CONFLICTS.has(error.code) ? 409 : 400, error.message, { code: error.code });
+    if (error instanceof PersonAgentError) throw new HttpError(CONFLICTS[error.code] ? 409 : 400, error.message, { code: error.code });
     throw error;
   }
 }
