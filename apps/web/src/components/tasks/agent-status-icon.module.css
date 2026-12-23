@@ -9,6 +9,7 @@
 .tone[data-status="preparing"],
 .tone[data-status="cancelled"] { color: var(--muted-foreground); }
 .tone[data-status="running"] { color: var(--brand-accent); }
+.tone[data-status="awaiting_activation"],
 .tone[data-status="waiting"],
 .tone[data-status="interrupted"] { color: var(--warning); }
 .tone[data-status="completed"] { color: var(--success); }

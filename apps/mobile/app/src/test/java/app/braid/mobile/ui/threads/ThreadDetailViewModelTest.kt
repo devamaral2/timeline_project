@@ -35,6 +35,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -408,5 +409,61 @@ class ThreadDetailViewModelTest {
 
             assertEquals(ThreadSituation.AwaitingReview, failed.detail.thread.situation)
             assertEquals(SITUATION_FAILED_TEXT, failed.notice)
+        }
+
+    private val activationPath = "/api/requests/scheduled/routine-diaria/activation"
+
+    private suspend fun ThreadDetailViewModel.until(condition: (ThreadDetailUiState.Content) -> Boolean) =
+        state.first { it is ThreadDetailUiState.Content && condition(it) } as ThreadDetailUiState.Content
+
+    @Test
+    fun `a routine an agent created waits, and activating it reads the thread again with the next run`() =
+        runTest {
+            backend.route("GET", routine, fixture("thread-detail-schedule-awaiting"), fixture("thread-detail-schedule-repeat"))
+            backend.route("POST", activationPath, status(204))
+            val viewModel = newViewModel("routine-diaria")
+            val waiting = viewModel.content()
+            assertTrue(waiting.awaitingActivation)
+            assertTrue(waiting.detail.schedule?.awaitingActivation == true)
+            assertNull(waiting.detail.schedule?.nextRunAt)
+
+            viewModel.activate()
+            val active = viewModel.until { !it.activating && it.detail.schedule?.nextRunAt != null }
+
+            assertFalse(active.awaitingActivation)
+            assertEquals(Instant.parse("2026-12-05T11:00:00Z"), active.detail.schedule?.nextRunAt)
+            assertNull(active.activationError)
+            assertEquals(1, backend.requestsTo("POST", activationPath).size)
+        }
+
+    @Test
+    fun `an accepted activation stays even when the read after it fails`() =
+        runTest {
+            backend.route("GET", routine, fixture("thread-detail-schedule-awaiting"), status(500))
+            backend.route("POST", activationPath, status(204))
+            val viewModel = newViewModel("routine-diaria")
+            viewModel.content()
+
+            viewModel.activate()
+            val active = viewModel.until { !it.activating && !it.awaitingActivation }
+
+            assertFalse(active.detail.schedule?.awaitingActivation == true)
+            assertNull(active.activationError)
+        }
+
+    @Test
+    fun `a refused activation warns and the thread keeps waiting`() =
+        runTest {
+            backend.route("GET", routine, fixture("thread-detail-schedule-awaiting"))
+            backend.route("POST", activationPath, fixture("scheduled-limit-conflict", 409))
+            val viewModel = newViewModel("routine-diaria")
+            viewModel.content()
+
+            viewModel.activate()
+            val refused = viewModel.until { it.activationError != null }
+
+            assertEquals("Você já tem 20 tarefas agendadas ativas, o máximo permitido.", refused.activationError)
+            assertTrue(refused.awaitingActivation)
+            assertFalse(refused.activating)
         }
 }

@@ -1,6 +1,7 @@
 package app.braid.mobile.ui.scheduled
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,9 @@ import app.braid.mobile.ui.taskdetail.NoticeLine
 import app.braid.mobile.ui.taskdetail.Section
 import app.braid.mobile.ui.taskdetail.TopBar
 import app.braid.mobile.ui.taskdetail.UnderlinedAction
+import app.braid.mobile.ui.taskedit.ACTIVATION_NOTICE_TEXT
+import app.braid.mobile.ui.taskedit.ActivateButton
+import app.braid.mobile.ui.taskedit.ActivationFailure
 import app.braid.mobile.ui.taskedit.ScheduleFields
 import app.braid.mobile.ui.tasks.AgentStatusIcon
 import java.time.Instant
@@ -96,6 +100,7 @@ fun ScheduledTaskPage(
         onRetry = viewModel::retry,
         onRefresh = viewModel::pull,
         onRunNow = viewModel::runNow,
+        onActivate = viewModel::activate,
         onOpenRun = onOpenRun,
         onOpenProject = onOpenProject,
         onOpenModels = onOpenModels,
@@ -141,6 +146,7 @@ fun ScheduledTaskScreen(
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onRunNow: () -> Unit,
+    onActivate: () -> Unit,
     onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenModels: () -> Unit,
@@ -180,7 +186,8 @@ fun ScheduledTaskScreen(
                         Message("Não foi possível carregar a tarefa agendada. Tente novamente.", alert = true)
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
-                    is ScheduledTaskUiState.Content -> Body(state, onRunNow, onOpenRun, onOpenProject, onOpenModels, actions)
+                    is ScheduledTaskUiState.Content ->
+                        Body(state, onRunNow, onActivate, onOpenRun, onOpenProject, onOpenModels, actions)
                 }
             }
         }
@@ -202,6 +209,7 @@ fun ScheduledTaskScreen(
 private fun Body(
     content: ScheduledTaskUiState.Content,
     onRunNow: () -> Unit,
+    onActivate: () -> Unit,
     onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenModels: () -> Unit,
@@ -209,7 +217,13 @@ private fun Body(
 ) {
     Header(content)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        RunNowButton(busy = content.busy, onClick = onRunNow)
+        if (content.awaitingActivation) {
+            Text(ACTIVATION_NOTICE_TEXT, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
+            ActivateButton(content.activating, onActivate, Modifier.fillMaxWidth())
+        }
+        content.activationError?.let { ActivationFailure(it) }
+        // Aguardando a ativação, o botão cheio é o "Ativar"; executar agora segue valendo, em contorno.
+        RunNowButton(busy = content.busy, outlined = content.awaitingActivation, onClick = onRunNow)
         content.runError?.let { NoticeLine(it) }
         if (content.freeRefused) ModelSettingsLink(onOpenModels)
     }
@@ -260,24 +274,27 @@ private fun Header(content: ScheduledTaskUiState.Content) {
 @Composable
 private fun RunNowButton(
     busy: Boolean,
+    outlined: Boolean,
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(8.dp)
+    val color = if (outlined) scheme.onBackground else scheme.onPrimary
     Row(
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 44.dp)
             .alpha(if (busy) DISABLED_ALPHA else 1f)
-            .background(scheme.primary, RoundedCornerShape(8.dp))
+            .then(if (outlined) Modifier.border(1.dp, scheme.outline, shape) else Modifier.background(scheme.primary, shape))
             .clickable(enabled = !busy, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SvgIcon(DetailIcons.play, size = 18.dp, color = scheme.onPrimary)
+        SvgIcon(DetailIcons.play, size = 18.dp, color = color)
         Text(
             if (busy) "Executando…" else "Executar agora",
-            color = scheme.onPrimary,
+            color = color,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -293,7 +310,7 @@ private fun ScheduleSection(
     val schedule = content.shownSchedule ?: return
     val edit = content.edit
     Section("Agendamento") {
-        ScheduleFacts(schedule, content.nextRuns)
+        ScheduleFacts(schedule, content.nextRuns, paused = content.awaitingActivation)
         if (edit == null) {
             UnderlinedAction("Alterar agendamento", onClick = actions.editSchedule)
         } else {
@@ -311,16 +328,20 @@ private fun ScheduleSection(
     }
 }
 
-/** A regra em uma linha e as próximas execuções; um agendamento que não dá para salvar chega sem nenhuma. */
+/**
+ * A regra em uma linha e as próximas execuções; um agendamento que não dá para salvar chega sem nenhuma. [paused], o que
+ * aguarda ativação, não promete próxima execução.
+ */
 @Composable
 internal fun ScheduleFacts(
     schedule: Schedule,
     nextRuns: List<Instant>,
+    paused: Boolean = false,
 ) {
     Column {
         HorizontalDivider(color = hairlineColor())
         FactRow("Quando") { FactText(if (scheduleError(schedule) != null) "Agendamento incompleto" else scheduleLabel(schedule)) }
-        FactRow("Próxima execução") { FactText(nextRuns.firstOrNull()?.let(::momentLabel) ?: "nenhuma") }
+        if (!paused) FactRow("Próxima execução") { FactText(nextRuns.firstOrNull()?.let(::momentLabel) ?: "nenhuma") }
         val later = nextRuns.drop(1)
         if (later.isNotEmpty()) {
             FactRow("Depois") {

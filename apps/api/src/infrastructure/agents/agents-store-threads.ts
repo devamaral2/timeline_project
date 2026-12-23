@@ -11,7 +11,7 @@ function toRecord({ thread, schedule, lastRun, runCount, lastActivityAt }: Threa
     title: thread.title,
     projectId: thread.projectId,
     situation: thread.situation,
-    schedule: schedule ? { agentName: schedule.agentName, instruction: schedule.instruction, rule: schedule.schedule, nextRunAt: schedule.nextRunAt } : null,
+    schedule: schedule ? { agentName: schedule.agentName, instruction: schedule.instruction, rule: schedule.schedule, nextRunAt: schedule.nextRunAt, awaitingActivation: schedule.awaitingActivation } : null,
     lastRun: lastRun
       ? { id: lastRun.id, kind: lastRun.kind, status: lastRun.status, phase: lastRun.phase, createdAt: lastRun.createdAt, finishedAt: lastRun.finishedAt }
       : null,

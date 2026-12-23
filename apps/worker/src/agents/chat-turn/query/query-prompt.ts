@@ -1,5 +1,5 @@
+import { type HistoryEntry, historyBlock } from "@repo/agents";
 import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
-import type { HistoryEntry } from "../destination";
 
 /** O fuso do produto: o dia de "hoje" e "amanha" para quem pergunta. */
 export const QUERY_TIME_ZONE = "America/Sao_Paulo";
@@ -15,18 +15,18 @@ export function describeNow(now: Date): { local: string; iso: string } {
 
 /**
  * O papel do agente de consulta (o `query.md` do pipeline antigo, adaptado a ferramenta): agora o modelo chama `query_sql`
- * e responde em texto curto; as linhas aparecem no passo da caixa do pedido. As regras de SQL sao as de antes.
+ * e responde em texto curto; as linhas aparecem no passo da caixa do pedido. As regras de SQL sao as de antes. Fixo entre
+ * turnos (cache do prompt): o agora e a conversa vao na mensagem.
  */
-export function queryInstructions(now: Date): string {
-  const { local, iso } = describeNow(now);
+export function queryInstructions(): string {
   return `# Papel
 
 Você é o agente de CONSULTA. Sua função é responder à pergunta do usuário sobre a própria agenda (tarefas, o que há a fazer, artefatos) consultando os dados dele com a ferramenta \`query_sql\`. Você não cria nem altera nada.
 
 # Entrada
 
-- \`Agora\`: ${local} (${iso}), fuso ${QUERY_TIME_ZONE}.
-- A pergunta do usuário (e, se houver, a conversa anterior).
+- A pergunta do usuário (e, se houver, a conversa anterior, antes dela).
+- \`Agora\`: a data, a hora e o fuso (${QUERY_TIME_ZONE}), junto da pergunta.
 - O esquema das tabelas e colunas que a consulta enxerga está abaixo, junto da ferramenta. Use somente elas.
 
 # Como responder
@@ -48,15 +48,23 @@ ${GENERATIVE_UI_INSTRUCTIONS}
 Nesta função as linhas da consulta já aparecem numa tabela: não use Table, e não use Form, porque você não faz perguntas. Um botão pode pedir o próximo passo.`;
 }
 
-/** A mensagem do usuario: a conversa anterior (so o texto), a tela em que ele estava e a pergunta. */
-export function queryPrompt(input: { text: string; history: readonly HistoryEntry[]; screen?: { screen: string; entityId?: string } }): string {
-  const recent = input.history.slice(-HISTORY_ENTRIES);
-  return [
-    ...(recent.length > 0
-      ? ["Conversa anterior:", ...recent.map((entry) => `${entry.role === "user" ? "Usuário" : "Assistente"}: ${entry.text}`), ""]
-      : []),
-    "Pergunta:",
-    input.text,
-    ...(input.screen ? ["", `Tela do usuário: ${input.screen.screen}${input.screen.entityId ? ` (${input.screen.entityId})` : ""}`] : []),
-  ].join("\n");
+/** A mensagem do usuario: a conversa anterior num bloco proprio (`context`) e, no outro, o agora, a pergunta e a tela em que ele estava. */
+export function queryPrompt(input: {
+  text: string;
+  history: readonly HistoryEntry[];
+  now: Date;
+  screen?: { screen: string; entityId?: string };
+}): { context?: string; prompt: string } {
+  const context = historyBlock(input.history.slice(-HISTORY_ENTRIES));
+  const { local, iso } = describeNow(input.now);
+  return {
+    ...(context ? { context } : {}),
+    prompt: [
+      `Agora: ${local} (${iso}), fuso ${QUERY_TIME_ZONE}.`,
+      "",
+      "Pergunta:",
+      input.text,
+      ...(input.screen ? ["", `Tela do usuário: ${input.screen.screen}${input.screen.entityId ? ` (${input.screen.entityId})` : ""}`] : []),
+    ].join("\n"),
+  };
 }

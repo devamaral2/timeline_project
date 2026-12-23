@@ -25,7 +25,7 @@ import {
   TaskValidationError,
 } from "@repo/domain";
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from "./http-errors";
-import { httpStatusFor } from "./http-status";
+import { httpStatusFor, publicMessageFor } from "./http-status";
 
 test("os erros de request da propria aplicacao carregam o status e preservam a mensagem", () => {
   const errors = [
@@ -43,18 +43,18 @@ test("os erros de request da propria aplicacao carregam o status e preservam a m
 
 test("os erros de dominio continuam na mesma tabela de status", () => {
   expect(httpStatusFor(new TaskValidationError("bad input"))).toBe(400);
-  expect(httpStatusFor(new TaskOwnershipError())).toBe(403);
+  expect(httpStatusFor(new TaskOwnershipError())).toBe(404);
   expect(httpStatusFor(new TaskNotFoundError("Task not found"))).toBe(404);
   expect(httpStatusFor(new TaskRevisionConflictError("revision"))).toBe(409);
   expect(httpStatusFor(new ArtifactValidationError("data"))).toBe(400);
-  expect(httpStatusFor(new ArtifactOwnershipError())).toBe(403);
+  expect(httpStatusFor(new ArtifactOwnershipError())).toBe(404);
   expect(httpStatusFor(new ArtifactNotFoundError("Artifact not found"))).toBe(404);
   expect(httpStatusFor(new ArtifactRevisionConflictError("revision"))).toBe(409);
   expect(httpStatusFor(new ProjectValidationError("name"))).toBe(400);
   expect(httpStatusFor(new ProjectNameTakenError("Project already exists"))).toBe(409);
   expect(httpStatusFor(new ProjectNotFoundError())).toBe(404);
   expect(httpStatusFor(new RecurrenceValidationError("rule"))).toBe(400);
-  expect(httpStatusFor(new RecurrenceOwnershipError())).toBe(403);
+  expect(httpStatusFor(new RecurrenceOwnershipError())).toBe(404);
   expect(httpStatusFor(new RecurrenceNotFoundError("Recurrence not found"))).toBe(404);
   expect(httpStatusFor(new RecurrenceRevisionConflictError("revision"))).toBe(409);
   expect(httpStatusFor(new EntityBatchConflictError("mudou"))).toBe(409);
@@ -63,6 +63,23 @@ test("os erros de dominio continuam na mesma tabela de status", () => {
   expect(httpStatusFor(new AgentTargetForbiddenError())).toBe(403);
   expect(httpStatusFor(new AgentLimitReachedError())).toBe(422);
   expect(httpStatusFor(new LlmUnavailableError("fora do ar"))).toBe(502);
+});
+
+test("o que e de outra pessoa e o que nao existe tem o mesmo status e o mesmo texto para quem pede", () => {
+  const pairs = [
+    [new TaskOwnershipError(), new TaskNotFoundError("Task not found: a1"), "Task not found"],
+    [new ArtifactOwnershipError(), new ArtifactNotFoundError("Artifact not found: a1"), "Artifact not found"],
+    [new RecurrenceOwnershipError(), new RecurrenceNotFoundError("Recurrence not found: a1"), "Recurrence not found"],
+  ] as const;
+
+  for (const [alheio, inexistente, texto] of pairs) {
+    expect(httpStatusFor(alheio), texto).toBe(httpStatusFor(inexistente));
+    expect(publicMessageFor(alheio)).toBe(texto);
+    expect(publicMessageFor(inexistente)).toBe(texto);
+    // A mensagem de origem continua diferente: e ela que vai para o log.
+    expect(alheio.message).not.toBe(inexistente.message);
+  }
+  expect(publicMessageFor(new TaskRevisionConflictError("revision"))).toBeUndefined();
 });
 
 test("o que nao tem traducao vira 500", () => {

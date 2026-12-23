@@ -120,8 +120,8 @@ describe("duas pessoas, cada uma com a sua chave", () => {
       `/api/requests/scheduled/${owned.scheduled}`,
     ]) {
       const response = await call(bruno, "GET", path);
-      // A API recusa o que e de outra pessoa com 403 ou 404, conforme a entidade, e nunca com o conteudo dela.
-      expect([403, 404], path).toContain(response.status);
+      // O que e de outra pessoa responde como o que nao existe: 404, sem o conteudo dela.
+      expect(response.status, path).toBe(404);
       expect(JSON.stringify(response.body), path).not.toMatch(/da Ana|da ana|alterada/);
     }
     for (const [method, path, body] of [
@@ -129,7 +129,7 @@ describe("duas pessoas, cada uma com a sua chave", () => {
       ["PATCH", `/api/artifacts/${owned.artifact}`, { expectedRevision: 2, name: "invadida" }],
       ["PATCH", `/api/recurrences/${owned.recurrence}`, { expectedRevision: 2, timeOfDay: "09:00" }],
     ] as const) {
-      expect([403, 404], path).toContain((await call(bruno, method, path, body)).status);
+      expect((await call(bruno, method, path, body)).status, path).toBe(404);
     }
     const lists = await Promise.all(
       ["/api/tasks", "/api/tasks/tracked", "/api/artifacts", "/api/projects", "/api/recurrences"].map((path) => read<unknown>(bruno, path)),

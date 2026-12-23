@@ -38,7 +38,7 @@ host externo. Uma linha por arquivo (99 cenários em 25 arquivos na execução c
 | `task-boundary` / `projects` / `artifacts` / `share-link` | outro usuário não lê nem altera tarefa, projeto ou artefato (tela e API); projeto criado no formulário e projeto padrão; nota longa com acentos e emojis volta idêntica; link de compartilhamento gerado, inválido e revogado |
 | `tarefas-conversas` | a conversa que só existe no `agents.db` não é linha da lista de Tarefas (nem com as gavetas abertas), aparece na lista de threads de Execuções e a thread dela abre a conversa no chat; a tela não tem linha de agente: ao lado de uma tarefa de pessoa e de uma execução `food-generation` concluída pelo worker, só a tarefa é linha, e a lista de tarefas acompanhadas é lida com `actor=human` |
 | `agenda` | tarefa perto da meia-noite UTC cai no dia de São Paulo, recorrência no horário de SP, troca de mês |
-| `scheduled-task` / `chat-agendamento` | tarefa agendada criada pelo formulário, "Executar agora" até a resposta, abrir a execução, editar pelo detalhe e excluir levando a execução junto; o texto de exemplo do nome cabe em 375px (só no perfil `mobile`); rotina pedida ao chat sem horário vira pergunta, e a resposta cria a tarefa |
+| `scheduled-task` / `chat-agendamento` | tarefa agendada criada pelo formulário, "Executar agora" até a resposta, abrir a execução, editar pelo detalhe e excluir levando a execução junto; o texto de exemplo do nome cabe em 375px (só no perfil `mobile`); rotina pedida ao chat sem horário vira pergunta, e a resposta cria a tarefa; pelo chat, a tarefa nasce aguardando a ativação e o botão "Ativar" do cartão a ativa |
 | `chat-agente` / `chat-agente-falha` | passo atual e resposta final do chat, falha do modelo com "Tentar de novo", tarefa de chat ligada à conversa |
 | `chat-conversa` | a conversa não tem página de resumo: a conversa criada pelo chat e uma que só existe no `agents.db` reabrem no chat pelo "Abrir a conversa" da thread (sem tocar em tarefas), e a conversa em andamento aparece na gaveta de execução e abre no chat ao tocar na linha |
 | `chat-roteador` | o Roteador pergunta com opções (a palavra `rota-pergunta`), a conversa reaberta mantém a pergunta, a opção escolhida pelo teclado vai ao agente dela, que encabeça a resposta com o modelo no rodapé, e a escolha continua marcada depois de reabrir |
@@ -183,5 +183,3 @@ ordem, rode com a semente do log (`BRAID_E2E_SHUFFLE=<semente>`).
 - O e2e só roda no pipeline local e na máquina de quem o roda: nenhum pull request o executa. Falha de e2e só
   aparece depois do merge, no pipeline da `main` (o commit fica marcado como falho e nada é implantado).
   O pipeline roda na ordem do config; a ordem aleatória é manual.
-- O 403 que a API devolve para artefato de outro usuário (a documentação OpenAPI diz 404) está fixado pelo cenário de
-  `artifacts` até a issue #246 decidir o contrato; quando ela fechar, o teste muda junto.

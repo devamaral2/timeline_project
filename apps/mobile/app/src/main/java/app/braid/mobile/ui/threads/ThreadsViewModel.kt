@@ -12,6 +12,7 @@ import app.braid.mobile.domain.swipe.SwipeLanding
 import app.braid.mobile.domain.swipe.SwipeTone
 import app.braid.mobile.domain.swipe.placeLeaving
 import app.braid.mobile.domain.swipe.showLeaving
+import app.braid.mobile.domain.task.ScheduledTaskRepository
 import app.braid.mobile.domain.thread.SITUATION_FAILED_TEXT
 import app.braid.mobile.domain.thread.Thread
 import app.braid.mobile.domain.thread.ThreadFilter
@@ -24,6 +25,8 @@ import app.braid.mobile.domain.thread.groupThreads
 import app.braid.mobile.domain.thread.isThreadRunning
 import app.braid.mobile.domain.thread.threadFacetDefs
 import app.braid.mobile.domain.time.AppClock
+import app.braid.mobile.ui.taskedit.ScheduledActivation
+import app.braid.mobile.ui.taskedit.activation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,6 +71,8 @@ sealed interface ThreadsUiState {
         val landing: SwipeLanding<ThreadGroup>? = null,
         /** Por thread, quantas vezes um gesto dela não gravou: a chave da linha leva o número, e só a que falhou se refaz. */
         val retries: Map<String, Int> = emptyMap(),
+        /** O "Ativar" em voo ou recusado, pela thread. */
+        val activations: Map<String, ScheduledActivation> = emptyMap(),
     ) : ThreadsUiState {
         /** O nome do projeto por id: a busca e as fichas da gaveta olham por ele. */
         val projectNames: Map<String, String> get() = projects.mapValues { it.value.name }
@@ -114,6 +119,7 @@ class ThreadsViewModel
     @Inject
     constructor(
         private val threads: ThreadRepository,
+        private val scheduledTasks: ScheduledTaskRepository,
         private val projects: ProjectRepository,
         private val clock: AppClock,
     ) : ViewModel() {
@@ -204,6 +210,28 @@ class ThreadsViewModel
                             notice = null,
                         )
                     }
+                }
+            }
+        }
+
+        /** "Ativar" da linha: aceito, a thread deixa de aguardar na hora e a lista se relê. */
+        fun activate(threadId: String) {
+            val content = mutableState.value as? ThreadsUiState.Content ?: return
+            val thread = content.threads.firstOrNull { it.id == threadId } ?: return
+            if (!thread.awaitingActivation || content.activations[threadId]?.activating == true) return
+            updateContent { it.copy(activations = it.activations + (threadId to ScheduledActivation(activating = true))) }
+            viewModelScope.launch {
+                val activation = scheduledTasks.activation(threadId)
+                if (activation.activated) {
+                    updateContent { current ->
+                        current.copy(
+                            threads = current.threads.map { if (it.id == threadId) it.activated() else it },
+                            activations = current.activations - threadId,
+                        )
+                    }
+                    refreshQuietly()
+                } else {
+                    updateContent { it.copy(activations = it.activations + (threadId to activation)) }
                 }
             }
         }

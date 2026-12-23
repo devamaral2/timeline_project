@@ -1,14 +1,16 @@
 /**
  * The `bash` tool, adapted from @earendil-works/pi-coding-agent@1.9.1, dist/core/tools/bash.js and dist/utils/shell.js (MIT License,
  * Copyright (c) Mario Zechner and the pi contributors). What the product adds: a time limit with a default, the whole process tree
- * dies on cancellation and on timeout, the destructive commands of `permission-gate.ts` are refused before anything runs, and the
- * command never sees the secrets of the service (`safe-env.ts`).
+ * dies on cancellation and on timeout, the destructive commands of `permission-gate.ts` are refused before anything runs, the
+ * command never sees the secrets of the service (`safe-env.ts`), and what a command leaves running dies with the run
+ * (`run-processes.ts`).
  */
 import { spawn } from "node:child_process";
-import { inheritedEnv } from "../safe-env";
+import { egressProxyEnv, inheritedEnv } from "../safe-env";
 import { OutputAccumulator, type OutputSpill } from "./output";
 import type { WorkspacePaths } from "./paths";
 import { evaluateBashCommand } from "./permission-gate";
+import { RUN_MARKER, userTaskCount } from "./run-processes";
 import type { BoxTool } from "./tool";
 import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES } from "./truncate";
 
@@ -22,6 +24,12 @@ export interface BashToolOptions {
   spill: OutputSpill;
   /** The environment the commands inherit from (the allowlist of `safe-env.ts` applies). Default: the process environment. */
   env?: Readonly<Record<string, string | undefined>>;
+  /** A marca da execucao no ambiente dos comandos (`run-processes.ts`). */
+  marker?: string;
+  /** Quantos processos e threads um comando pode somar aos que o usuario ja tem (`ulimit -u`). Sem valor, sem teto por comando. */
+  processBudget?: number;
+  /** O proxy de saida do box na nuvem (ADR 0084): os comandos o recebem nas variaveis usuais. */
+  egressProxy?: string;
 }
 
 /** Kills the process group of a command started with `detached: true`: the shell and everything it started. */
@@ -39,13 +47,24 @@ export function killProcessTree(pid: number): void {
 
 export interface BashTool {
   tool: BoxTool;
-  /** Kills the commands still running (a run that ended while one was in flight). */
+  /** Kills the commands still running and what the finished ones left in their process groups. */
   killRunning(): void;
 }
 
-export function createBashTool({ paths, spill, env = process.env }: BashToolOptions): BashTool {
-  const alive = new Set<number>();
-  const childEnv = { ...inheritedEnv(env), TERM: "dumb", PAGER: "cat", GIT_PAGER: "cat", GIT_TERMINAL_PROMPT: "0" };
+/** A process group still has members (the shell may be gone and a background process of it not). */
+const groupAlive = (pid: number): boolean => {
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export function createBashTool({ paths, spill, env = process.env, marker, processBudget, egressProxy }: BashToolOptions): BashTool {
+  /** The groups of the commands in flight and of the finished ones that left something behind. */
+  const groups = new Set<number>();
+  const childEnv = { ...inheritedEnv(env), ...egressProxyEnv(egressProxy), TERM: "dumb", PAGER: "cat", GIT_PAGER: "cat", GIT_TERMINAL_PROMPT: "0", ...(marker ? { [RUN_MARKER]: marker } : {}) };
   const tool: BoxTool = {
     name: "bash",
     label: "bash",
@@ -69,10 +88,11 @@ export function createBashTool({ paths, spill, env = process.env }: BashToolOpti
       if (violation) throw new Error(violation.reason);
 
       const output = new OutputAccumulator(spill);
+      const limit = processBudget === undefined ? "" : `ulimit -u ${userTaskCount() + processBudget} 2>/dev/null; `;
       // Own process group (`detached`): killing the group reaches the grandchildren too.
-      const child = spawn("bash", ["-c", command], { cwd: paths.cwd, env: childEnv, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+      const child = spawn("bash", ["-c", `${limit}${command}`], { cwd: paths.cwd, env: childEnv, detached: true, stdio: ["ignore", "pipe", "pipe"] });
       const pid = child.pid;
-      if (pid !== undefined) alive.add(pid);
+      if (pid !== undefined) groups.add(pid);
 
       let timedOut = false;
       let cancelled = false;
@@ -136,7 +156,8 @@ export function createBashTool({ paths, spill, env = process.env }: BashToolOpti
       }).finally(() => {
         clearTimeout(timer);
         signal?.removeEventListener("abort", onAbort);
-        if (pid !== undefined) alive.delete(pid);
+        // An empty group frees its id for another process: only the ones with survivors are remembered.
+        if (pid !== undefined && !groupAlive(pid)) groups.delete(pid);
       });
 
       const finished = await output.finish(cancelled || timedOut ? "" : "(no output)");
@@ -150,8 +171,8 @@ export function createBashTool({ paths, spill, env = process.env }: BashToolOpti
   return {
     tool,
     killRunning() {
-      for (const pid of alive) killProcessTree(pid);
-      alive.clear();
+      for (const pid of groups) killProcessTree(pid);
+      groups.clear();
     },
   };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { assembleAgent } from "../assemble-agent";
 import { createFauxModel } from "../testing/faux";
 import type { HttpPort, HttpRequest, HttpResponse } from "./http-port";
-import type { DnsLookup } from "./ssrf-guard";
+import type { DnsLookup } from "@repo/runtime/ssrf-guard";
 import { createWebAccessCapability, htmlToText, type SearchPort } from "./web-access";
 
 const lookup: DnsLookup = async (host) => {

@@ -37,9 +37,10 @@ caller's default (`defaultProject(userId)`, injected into the store: the `Geral`
 | Operation | Notes |
 | --- | --- |
 | `GET /api/threads?situation=&projectId=&limit=&cursor=` | The caller's threads, latest activity first (`situation` is one of the four; `none` is gone and answers 400). `ThreadDto` carries `situation` (never null), `schedule` (`null` for an ordinary thread, else `{ mode: "once" \| "repeat" \| "cron", nextRunAt }`: `repeat`/`cron` is a routine, `once` a scheduled thread that has not fired yet), the `status`/`phase`/`lastRun` of the last run and `runCount`. |
-| `GET /api/threads/:threadId` | The thread with its runs, oldest first (the 200 most recent). Another user's or unknown id is 404. For a scheduled thread `schedule` is the detail `{ mode, nextRunAt, rule, description, agentName }` (Agenda, Próximo disparo, Agente). |
+| `GET /api/threads/:threadId` | The thread with its runs, oldest first (the 200 most recent). Another user's or unknown id is 404. For a scheduled thread `schedule` is the detail `{ mode, nextRunAt, awaitingActivation, rule, description, agentName }` (Agenda, Próximo disparo, Agente). |
 | `PUT /api/threads/:threadId/situation` | Body `{ situation: "awaiting_review" \| "reserved" \| "finished" }`. `null` and `routines` are 400. A thread whose schedule is still standing (`schedule !== null`) answers 409: the way out is cancelling the routine. Last write wins; answers the thread detail. |
 | `DELETE /api/requests/scheduled/:taskId` | Cancels the scheduled task (ADR 0045): it stops firing, the thread goes to `finished` and its runs stay (the agent is removed with `runs: "keep"`). |
+| `POST /api/requests/scheduled/:taskId/activation` | The person activates a scheduled task that an agent created or edited (ADR 0081): session only, 204; checks the limit of 20 active (409 `scheduled_limit`) and counts the next run from now (a one-time task whose time has passed is refused with 400). Until then the task has status `awaiting_activation`, no `nextRunAt`, `schedule.awaitingActivation: true` in the thread, and "Executar agora" (`/runs`, session only) runs it once without activating it. |
 
 Every thread is born in `awaiting_review` (a NULL row reads as such; there is no data migration). A recurring scheduled task's
 thread lives in `routines`, a `mode: "once"` one in `reserved` until it fires and finishes (`promoteFinishedOnce`, the same
@@ -171,6 +172,33 @@ The detail is two independent reads joined in `GetAgentRunUseCase`: the project,
 artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards. Nothing joins `agents.db` and
 `app.db`.
 
+## Open run cap and queue turn (#546)
+
+A person has at most `MAX_OPEN_RUNS_PER_USER` (10, `packages/agents/src/open-run-limit.ts`) jobs `queued` or `running`. It is
+checked inside `enqueueInTransaction`, so every way of creating a run goes through it; past it the API answers `429` with
+`code: "open_run_limit"` and a text for the person. Runs the system opens by itself (`systemOwned: true`: a schedule firing and its
+retries, the transcription format follow-up, food generation, the first-visit toolkit guide) are neither counted nor refused.
+Runs without a job (reported runs) and runs `awaiting_user` hold no slot.
+
+`transcription` runs wait for the home computer, which may be off, so they are counted apart:
+`MAX_PENDING_TRANSCRIPTIONS_PER_USER` (10), same `429` and `code`, with a text about videos waiting for transcription. Pending
+videos never block a chat, and open runs never block asking for a video.
+
+The queue picks one job at a time: the person with the fewest jobs running (of the kinds being claimed), then the one served
+longest ago, then the oldest job. The order inside a conversation (`concurrency_key`) is unchanged.
+
+## Request limits (#546)
+
+- Body: `MCP_BODY_LIMIT_BYTES` (256 KiB) unless the operation declares `bodyLimit`; the request must arrive within 60 s
+  (`apps/api/src/config/body-limits.ts`).
+- Fields: every string has at most 20 000 characters and every list at most 1 000 items, checked by the route registrar
+  (`apps/api/src/http/input-limits.ts`); `name`, `title` and `tags` are narrower, and an operation that needs more declares
+  `inputLimits`. A new long field must be declared there, or it is refused with `400`.
+- An error nobody mapped answers `500` with a generic text; the detail is only in the log.
+- Codemode (worker): a script's `timeout_ms` is capped at 5 minutes and at most 2 scripts run at a time in the process. A
+  script waiting for the person to give the screen back hands its turn over and does not take it again, so then more than 2
+  may be alive (still bounded by the runs the worker runs at once).
+
 ## Free use: refused at creation, stopped by the step ceiling, given back on our failures
 
 See [ADR 0068](../adr/0068-uso-gratis.md) and the [worker runbook](./worker.md#free-use-free_model_api_key-free_model-free_request_limit).
@@ -208,6 +236,35 @@ again for it. The content reaches neither the agent nor the transcript.
 `source` is `web`, `mcp`, `browser`, `gmail`, `terminal` or `app` (content the app stored: the app's MCP, the domain capabilities, the lists and rows the agent reads, the target of an edit). Neither record carries the content; `address` is the URL, path or
 message id the tool was asked for, masked by `@repo/sanitizer`.
 
+## Secrets in the records, and how long outside content stays (#540)
+
+**What is masked.** `@repo/sanitizer` (`maskSecrets`, `sanitizeEntry`) runs before anything is written to the update log, to
+`agent_runs.result`/`error` and `agent_jobs.error`, before the compaction request and on its summary, and on every `Logger` line
+(`maskLogPatterns`, registered by the API and the worker). It takes out only secrets with a known format: private keys, provider
+keys and tokens, `Bearer`, a password inside a URL and `name=value` whose name says secret (`DB_PASSWORD=...`). Cards, CPF, phone
+numbers, paths and phrases ("a senha é ...") stay: the app shows them. The exact-value mask of the loaded keys runs first.
+
+- The log only accepts `Sanitized` entries: appending a raw payload does not compile (the payload type is `Sanitized`).
+- Live text is masked across chunks (`createSecretStream`): the last word, and an open private key block, wait for the next
+  chunk, at most `STREAM_HOLD_MAX_CHARS`; the end of the text releases everything.
+- The model of the running attempt still sees the raw tool result. A resumed run reads the masked transcript. An unanswered
+  tool call whose recorded arguments were masked is **not** run again: the model gets the "outcome unknown" notice.
+- A provider binds each thinking block to what came before it, so a resumed run drops the thinking blocks after the first
+  masked place (`withoutStaleThinking`). The `responses` APIs of OpenAI keep them: the reasoning item is the pair of the tool
+  call, and only its readable summary is masked.
+- Rows written before this existed are not rewritten.
+
+**Retention.** The worker's reported-runs sweep also takes, 50 runs at a time, the agent runs finished more than 30 days ago
+(`OUTSIDE_CONTENT_RETENTION_MS`, `apps/worker/src/agents/reported-runs/remove-outside-content.ts`) and replaces the result of
+every tool that is not in `APP_OWN_TOOLS` (e-mail, web, external MCP, the box, codemode, sub-agent, map, and any new tool) with
+`[conteúdo removido pelo prazo de 30 dias]`, dropping its `details` and the compaction summary of that run. Rows, tool calls,
+conversation messages and usage stay. Open runs, including `awaiting_user`, are never touched. A new tool that returns only the
+app's own data goes into `APP_OWN_TOOLS`. Migration `0015` adds `agent_runs.outside_content_removed_at` and narrows the
+append-only trigger to allow exactly this rewrite.
+
+Not covered: the records are not encrypted, and the deploy logs (`agent_run_logs`) keep their own 30-day rule and are not masked
+here.
+
 ## The SSE stream
 
 - Each frame carries `id: <seq>` and `data: <AgentRunUpdate JSON>`. There is no field line for the type: it is
@@ -235,6 +292,15 @@ and `local-chat-turn` answer 409 (delete the food; only the desktop cancels a lo
 (cancel the transcription request) and `transcription` first settles the document and the daily reading, then leaves the queue.
 Every other kind goes to the runtime. A job with a retry pending when the cancel was requested ends `cancelled`, not `queued`
 (`jobs.fail` honours `cancel_requested` before scheduling the next attempt).
+
+### The run token stops with the run (ADR 0087)
+
+The auth refuses (401, on `/api/*` and `/mcp`) the per-run token of a run that is no longer running. It learns it two ways: the
+two cancel routes name the cancelled run in the `x-braid-run-cancelled` response header, which the auth reads and strips before
+answering; and the worker posts `/internal/run-tokens/revoke` after every stop (end, `awaiting_user`, retry, deferral,
+shutdown, recovered lease). A run that goes back to the queue gets a working token again when it resumes. If the notice does
+not arrive, the worker log says so (`Não consegui avisar o auth`) and the token expires by itself within 10 minutes. The box
+checks tokens offline and keeps that window.
 
 ## The store beyond job runs (`@repo/agents/store`, migration 0001)
 
@@ -593,7 +659,7 @@ What changes on a machine, once:
    (and `secret/hermes-env`, `pvc/hermes-data` only when the data is not wanted any more: irreversible);
    remove `/opt/braid/bin/hermes-update.sh`, `/etc/systemd/system/hermes-update.{service,timer}`, `/opt/braid/k8s/hermes.yaml` and
    the user units `hermes-api-forward.service` / `hermes-dashboard-forward.service`.
-4. **NetworkPolicy of the MCP**: it is now `mcp-from-api-only` (only the API pod reaches the MCP). `deploy-release.sh` runs
+4. **NetworkPolicy of the MCP**: in that release it was `mcp-from-api-only` (today it is `rede-mcp`, in the [network map](../rede-do-cluster.md)). `deploy-release.sh` runs
    `kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found` right after `kubectl apply`, so the old object
    (which also admitted the `hermes` pod) does not stay in the cluster. The rename is on purpose: keeping the old name would
    have left a policy named after a pod that no longer exists.

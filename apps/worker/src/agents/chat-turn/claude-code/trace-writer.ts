@@ -1,3 +1,4 @@
+import { sanitizeEntries, sanitizeForRecord } from "@repo/sanitizer";
 import { LeaseLostError, RunCancelledError } from "@repo/agents";
 import type { AgentsStore, JobFence } from "@repo/agents/store";
 
@@ -44,7 +45,7 @@ function boundedArgs(args: unknown): unknown {
 }
 
 export function createTraceWriter(store: AgentsStore, runId: string, fence: JobFence, now: () => Date = () => new Date()): TraceWriter {
-  const append = (type: string, payload: unknown) => store.log.append(runId, [{ type, payload }], fence).then(() => undefined);
+  const append = (type: string, payload: unknown) => store.log.append(runId, sanitizeEntries([{ type, payload }]), fence).then(() => undefined);
   return {
     assistantMessage({ text, toolCalls, model }) {
       return append("message", {
@@ -62,7 +63,8 @@ export function createTraceWriter(store: AgentsStore, runId: string, fence: JobF
       });
     },
     toolStarted({ id, name, args }) {
-      const bounded = boundedArgs(args);
+      // Antes do corte: um segredo partido por ele nao seria mais reconhecido.
+      const bounded = boundedArgs(args === undefined ? undefined : sanitizeForRecord(args));
       return append("tool.started", { toolCallId: id, name, ...(bounded === undefined ? {} : { args: bounded }) });
     },
     toolFinished({ id, name, isError }) {

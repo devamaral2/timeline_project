@@ -19,6 +19,7 @@ export const packageAliases = {
   "@repo/contracts/vault": resolve("./packages/contracts/src/vault.ts"),
   "@repo/contracts/providers": resolve("./packages/contracts/src/providers.ts"),
   "@repo/contracts/artifact-types": resolve("./packages/contracts/src/artifact-types.ts"),
+  "@repo/contracts/data-origin": resolve("./packages/contracts/src/data-origin.ts"),
   "@repo/contracts/computer-screen": resolve("./packages/contracts/src/computer-screen.ts"),
   "@repo/contracts/computer-power": resolve("./packages/contracts/src/computer-power.ts"),
   "@repo/contracts": resolve("./packages/contracts/src/index.ts"),
@@ -30,9 +31,12 @@ export const packageAliases = {
   "@repo/runtime/auth-badge": resolve("./packages/runtime/src/auth-badge.ts"),
   "@repo/runtime/auth-box-request": resolve("./packages/runtime/src/auth-box-request.ts"),
   "@repo/runtime/auth-run-token": resolve("./packages/runtime/src/auth-run-token.ts"),
+  "@repo/runtime/content-frame": resolve("./packages/runtime/src/content-frame.ts"),
   "@repo/runtime/machine-owner": resolve("./packages/runtime/src/machine-owner.ts"),
   "@repo/runtime/user-box": resolve("./packages/runtime/src/user-box.ts"),
   "@repo/runtime/screen-token": resolve("./packages/runtime/src/screen-token.ts"),
+  "@repo/runtime/ssrf-guard": resolve("./packages/runtime/src/ssrf-guard.ts"),
+  "@repo/runtime/filter-proxy": resolve("./packages/runtime/src/filter-proxy.ts"),
   "@repo/runtime": resolve("./packages/runtime/src/index.ts"),
   // O dominio do produto (app.db): as subentradas vem antes da raiz, que e prefixo delas.
   "@repo/domain/persistence": resolve("./packages/domain/src/persistence/index.ts"),
@@ -241,6 +245,20 @@ export default defineWorkspace([
       include: ["**/*.test.ts"],
       setupFiles: ["../integration/network-guard.ts"],
       hookTimeout: 60_000,
+      testTimeout: 60_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
+      // A matriz de isolamento entre pessoas (#547): o auth de verdade na frente da API de verdade, com cada rota do registro
+      // dos dois e cada tipo de credencial.
+      name: "isolamento",
+      root: "./test/isolamento",
+      environment: "node",
+      include: ["**/*.test.ts"],
+      setupFiles: ["../integration/network-guard.ts"],
+      hookTimeout: 120_000,
       testTimeout: 60_000,
     },
   },

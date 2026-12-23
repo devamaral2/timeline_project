@@ -116,8 +116,8 @@ describe("o pod do worker", () => {
 
   test("memoria e processador tem pedido e limite em cada container", () => {
     for (const container of [migrate, api, worker]) {
-      assert.match(container.raw, /requests: \{cpu: \S+, memory: \d+[MG]i\}/, container.name);
-      assert.match(container.raw, /limits: \{cpu: \S+, memory: \d+[MG]i\}/, container.name);
+      assert.match(container.raw, /requests: \{cpu: \S+, memory: \d+[MG]i[,}]/, container.name);
+      assert.match(container.raw, /limits: \{cpu: \S+, memory: \d+[MG]i[,}]/, container.name);
     }
   });
 });
@@ -128,7 +128,7 @@ describe("a credencial do Kubernetes", () => {
 
   test("so o controlador dos boxes, o worker e o auth têm conta de servico, cada um a sua; a API e os demais nada", () => {
     const names = deployments.map((doc) => doc.match(/^  name: (\S+)$/m)[1]);
-    assert.deepEqual(names, ["api", "worker", "web", "auth", "mcp", "ai-memory", "box-controller"]);
+    assert.deepEqual(names, ["api", "worker", "web", "auth", "mcp", "ai-memory", "egress-proxy", "box-controller"]);
     for (const [index, doc] of deployments.entries()) {
       if (names[index] === "box-controller") {
         assert.match(doc, /^      serviceAccountName: box-controller$/m);

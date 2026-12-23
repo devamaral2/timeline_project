@@ -1,4 +1,5 @@
 import { requestSchema } from "@repo/contracts/schemas";
+import { sanitizeEntries } from "@repo/sanitizer";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { toAgentRunDto } from "../../api-core/agent-runs/agent-run.dto";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
@@ -159,7 +160,7 @@ describe("a pergunta do Roteador", () => {
     await worker.runs.setMeta(job.runId, { askUser: { question: QUESTION, options: OPTIONS } }, { userId: "owner-1" });
     await worker.log.append(
       job.runId,
-      [
+      sanitizeEntries([
         {
           type: "routing.decision",
           payload: {
@@ -168,7 +169,7 @@ describe("a pergunta do Roteador", () => {
           },
         },
         { type: "message", payload: { message: { role: "assistant", content: [{ type: "text", text: QUESTION }] } } },
-      ],
+      ]),
       fence,
     );
     await worker.jobs.complete(fence, { status: "succeeded", result: { text: QUESTION }, awaitingUser: true });

@@ -57,9 +57,12 @@ nao estao em `chatCapabilities` de proposito: o modo modelo usa aquela lista. O 
   entrega o modelo do pi (`RunFailedError` sem nova tentativa se indisponivel). `claude_code` nao passa pelo pi.
 - `ctx.history()`: o historico da conversa por orcamento de tokens (`history.ts`, item 6.4 do TDD do servico do agente): as trocas
   que terminaram antes deste, da mais nova para tras ate `historyBudgetTokens` (padrao 30.000), mais o resumo da conversa
-  (`agent_conversations.meta.summary`, com `summarizedThroughTurnId`) como primeira entrada (`summary: true`). O resumo e gerado
+  (`agent_conversations.meta.summary`, com `summarizedThroughTurnId`) como primeira entrada (`role: "summary"`). O resumo e gerado
   quando as trocas de fora passam de `summaryTriggerTokens` (padrao 30.000) ou pelo `/compact [instrucao]`, que o handler atende
   antes do Roteador e responde com uma linha. Os dois numeros sao parametro (`ChatTurnHandlerOptions.history`).
+- O que vai ao modelo sem ser o pedido de agora (ADR 0080): o destino poe o historico (`historyBlock`) e os registros do app, ja
+  emoldurados (`frameContent`), no `context` do `runAgent`, e no `prompt` o agora e o pedido. O prompt de sistema fica fixo entre
+  turnos.
 - `ctx.providers`: o registro de `ProviderTurn` para o ramo de modelo. `ProviderTurn { providers; run(ctx, request) }`,
   com `request = { choice, prompt, history }`; quem roda o turno escreve `usage`, `answered.by` e o rastro pelo `ctx`.
 
@@ -155,11 +158,10 @@ do ambiente (`ctx.model.fallback`, nunca a escolha do usuario) da um nome curto 
 `agent_conversations.title` (`store.conversations.update`) e para o log (`title`). Um nome que a pessoa escolheu nao se troca; erro
 do modelo nao falha o turno. O prompt esta em `prompts/chat-title.ts` (copia do `.md` da API: o `tsc` nao copia `.md` para o `dist`).
 
-**Agente geral (`destinations/agent.ts`).** Com papel (ver "O agente geral com papel, no worker", abaixo) ou, na conversa com o Gmail, a
-capability de dominio (`ctx.domain.capability()`), `web-access` (sem buscador configurado, so le pagina) e `sub-agent` (so com
-`web-access`). Modelo: a escolha do usuario no turno, ou o padrao do ambiente
-(`claude_code` nao e do pi: cai no padrao). A conversa anterior (`ctx.history()`) entra nas instrucoes de sistema, para a
-primeira mensagem do usuario continuar sendo a do turno. Escreve `progress` ("Analisando o pedido"), e, para provedor do catalogo,
+**Agente geral (`destinations/agent.ts`).** Com papel (ver "O agente geral com papel, no worker", abaixo) ou, na conversa com o Gmail, so
+a capability de dominio (`ctx.domain.capability()`), as do chat e o Gmail: sem leitura de pagina, busca nem sub-agente. Modelo: a escolha do usuario no turno, ou o padrao do ambiente
+(`claude_code` nao e do pi: cai no padrao). A conversa anterior (`ctx.history()`) vai na
+mensagem, num bloco antes do pedido (`context`). Escreve `progress` ("Analisando o pedido"), e, para provedor do catalogo,
 `answered.by` e `usage`; as ferramentas aparecem como passos na leitura (nao ha `step.*` embrulhando o agente).
 
 ## O agente geral com papel, no worker (ADR 0050)
@@ -173,8 +175,10 @@ cancelamento e da retomada. Ele roda por dois caminhos (`destinations/agent.ts`)
   do app pelo MCP (ADR 0053). As ferramentas de arquivo, shell e navegador do `coder` rodam no box do usuario da execucao
   (`apps/agent-box`, ADR 0057); o resto roda no proprio worker. O `ask_user` guarda a pergunta em `run.meta.askUser` e o handler a le com
   `askedQuestion`.
-- **Conversa com o Gmail ligado** (`meta.gmailEnabled`, ou um turno `/email`, `usesGmail` em `gmail.ts`): segue o caminho de antes
-  dos papeis, com a capability de dominio e o Gmail do Composio dentro do worker, sem o MCP do app.
+- **Conversa com o Gmail** (`meta.gmailEnabled`, `usesGmail` em `gmail.ts`): segue o caminho de antes dos papeis, com a capability
+  de dominio e o Gmail do Composio dentro do worker, sem o MCP do app e **sem web** (ADR 0049): o que foi lido volta no historico,
+  entao a marca e da conversa e nao se desliga. O turno `/email` a grava antes de o agente rodar. No modo modelo, o pi monta o mesmo Gmail e
+  o `claude_code` e recusado (`model/model-mode.ts`). Quem der web a um caminho novo da conversa pergunta antes a `usesGmail`.
 
 Ver `docs/runbook/worker.md` ("The general agent, with roles") e `docs/runbook/agent-box.md`.
 

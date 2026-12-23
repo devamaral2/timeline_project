@@ -54,17 +54,17 @@ const dailyRuns = [1, 2].map((n) =>
 );
 const dailyDetail = {
   ...threadOf(
-    { id: "routine-diaria", title: "Leitura diária das notícias", schedule: { mode: "repeat", nextRunAt: NEXT_RUN } },
+    { id: "routine-diaria", title: "Leitura diária das notícias", schedule: { mode: "repeat", nextRunAt: NEXT_RUN, awaitingActivation: false } },
     dailyRuns[1],
     2,
   ),
-  schedule: { mode: "repeat", nextRunAt: NEXT_RUN, rule: dailyRule, description: "Resumir as notícias do dia", agentName: "Notícias" },
+  schedule: { mode: "repeat", nextRunAt: NEXT_RUN, awaitingActivation: false, rule: dailyRule, description: "Resumir as notícias do dia", agentName: "Notícias" },
   runs: dailyRuns,
 };
 
 const onceDetail = {
   ...threadOf({ id: "agendada-voos", title: "Pesquisar voos para março", situation: "reserved" }, null, 0),
-  schedule: { mode: "once", nextRunAt: NEXT_RUN, rule: onceRule, description: "Pesquisar voos para março", agentName: "Viagens" },
+  schedule: { mode: "once", nextRunAt: NEXT_RUN, awaitingActivation: false, rule: onceRule, description: "Pesquisar voos para março", agentName: "Viagens" },
   runs: [],
 };
 
@@ -77,8 +77,8 @@ const cancelledDetail = {
 /** A thread da agenda de uma vez que já disparou: a execução anda, então a linha diz o status dela, não "Agendada". */
 const runningOnce = run({ id: "run-voos", threadId: "agendada-rodando", status: "running", finishedAt: null, meta: { scheduledTaskId: "agendada-rodando", attempt: 1 } });
 const onceRunningDetail = {
-  ...threadOf({ id: "agendada-rodando", title: "Pesquisar hotéis", situation: "reserved", schedule: { mode: "once", nextRunAt: NEXT_RUN } }, runningOnce, 1),
-  schedule: { mode: "once", nextRunAt: NEXT_RUN, rule: onceRule, description: "Pesquisar hotéis", agentName: "Viagens" },
+  ...threadOf({ id: "agendada-rodando", title: "Pesquisar hotéis", situation: "reserved", schedule: { mode: "once", nextRunAt: NEXT_RUN, awaitingActivation: false } }, runningOnce, 1),
+  schedule: { mode: "once", nextRunAt: NEXT_RUN, awaitingActivation: false, rule: onceRule, description: "Pesquisar hotéis", agentName: "Viagens" },
   runs: [runningOnce],
 };
 
@@ -90,16 +90,38 @@ const editedDetail = {
 };
 
 const threads = [
-  threadOf({ id: "routine-diaria", title: "Leitura diária das notícias", schedule: { mode: "repeat", nextRunAt: NEXT_RUN } }, dailyRuns[1], 2),
-  threadOf({ id: "routine-cron", title: "Backup semanal", schedule: { mode: "cron", nextRunAt: NEXT_RUN } }, null, 0),
-  threadOf({ id: "agendada-voos", title: "Pesquisar voos para março", situation: "reserved", schedule: { mode: "once", nextRunAt: NEXT_RUN } }, null, 0),
+  threadOf({ id: "routine-diaria", title: "Leitura diária das notícias", schedule: { mode: "repeat", nextRunAt: NEXT_RUN, awaitingActivation: false } }, dailyRuns[1], 2),
+  threadOf({ id: "routine-cron", title: "Backup semanal", schedule: { mode: "cron", nextRunAt: NEXT_RUN, awaitingActivation: false } }, null, 0),
+  threadOf({ id: "agendada-voos", title: "Pesquisar voos para março", situation: "reserved", schedule: { mode: "once", nextRunAt: NEXT_RUN, awaitingActivation: false } }, null, 0),
   threadOf({ id: "thread-comum", kind: "run", title: "Planejar a viagem", situation: "awaiting_review" }, run({ id: "run-comum", threadId: "thread-comum", kind: "general-agent" }), 1),
   threadOf({ id: "routine-cancelada", title: "Rotina antiga", situation: "finished" }, run({ id: "run-cancelada", threadId: "routine-cancelada" }), 1),
-  threadOf({ id: "agendada-rodando", title: "Pesquisar hotéis", situation: "reserved", schedule: { mode: "once", nextRunAt: NEXT_RUN } }, runningOnce, 1),
+  threadOf({ id: "agendada-rodando", title: "Pesquisar hotéis", situation: "reserved", schedule: { mode: "once", nextRunAt: NEXT_RUN, awaitingActivation: false } }, runningOnce, 1),
 ].map((thread) => threadSchema.parse(thread));
+
+/** A tarefa que um agente criou ou editou aguarda a ativação (ADR 0081): sem próximo disparo; uma de cada modo e uma thread comum. */
+const awaitingSchedule = (mode: "once" | "repeat") => ({ mode, nextRunAt: null, awaitingActivation: true });
+const awaitingThreads = [
+  threadOf({ id: "routine-diaria", title: "Leitura diária das notícias", schedule: awaitingSchedule("repeat") }, dailyRuns[1], 2),
+  threadOf({ id: "agendada-voos", title: "Pesquisar voos para março", situation: "reserved", schedule: awaitingSchedule("once") }, null, 0),
+  threadOf({ id: "thread-comum", kind: "run", title: "Planejar a viagem", situation: "awaiting_review" }, run({ id: "run-comum", threadId: "thread-comum", kind: "general-agent" }), 1),
+].map((thread) => threadSchema.parse(thread));
+
+/** A mesma lista depois de ativar a rotina: a outra continua aguardando. */
+const activatedThreads = [
+  threadSchema.parse({ ...awaitingThreads[0], schedule: { mode: "repeat", nextRunAt: NEXT_RUN, awaitingActivation: false } }),
+  ...awaitingThreads.slice(1),
+];
+
+const awaitingDetail = {
+  ...dailyDetail,
+  schedule: { ...dailyDetail.schedule, nextRunAt: null, awaitingActivation: true },
+};
 
 export function threadScheduleFixtures(): Record<string, unknown> {
   return {
+    "threads-schedule-awaiting": { items: awaitingThreads, nextCursor: null },
+    "threads-schedule-activated": { items: activatedThreads, nextCursor: null },
+    "thread-detail-schedule-awaiting": threadDetailSchema.parse(awaitingDetail),
     "threads-schedule-list": { items: threads, nextCursor: null },
     "thread-detail-schedule-repeat": threadDetailSchema.parse(dailyDetail),
     "thread-detail-schedule-once": threadDetailSchema.parse(onceDetail),

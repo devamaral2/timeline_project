@@ -48,8 +48,8 @@ and starts only with `BOX_CONTROLLER_AUTH_JWKS_URL`.
 | `GET /health` | `{ "ok": true }`, no credential; with a screen also `"screen": "starting"` or `"ready"` |
 | `POST /mcp` | the MCP: `tools/list`, `tools/call`. One `tools/call` per request when `idempotency-key` is sent |
 | `GET /v1/screen` | the screen (ADR 0065): a WebSocket (RFB, and control messages in text frames) or, without upgrade, `{ "screen": "starting" \| "ready" }`. Takes the **screen credential**, not a run token. See "Ver a tela pelo app" |
-| `POST /v1/runs/self/cancel` | kills the commands in flight of the run in the token and releases its workspace |
-| `POST /v1/runs/self/release` | only releases the workspace (the run ended) |
+| `POST /v1/runs/self/cancel` | kills everything the run in the token has running (commands, what they left in the background, browser) and releases its workspace |
+| `POST /v1/runs/self/release` | the run ended: the same end of its processes, and the workspace is released |
 | `GET /v1/runs/self/screen` | `{ "waiting": boolean }`: a screen tool of the run is waiting for the person to give the screen back |
 | `GET /v1/workspace/instructions` | `{ text, files, truncated }` for the `AGENTS.md` (or `CLAUDE.md`) of the repository in the project workspace, or `204` |
 
@@ -70,6 +70,40 @@ work. One run at a time owns the box (whatever the project). The state of the bo
 goes to `AGENT_BOX_STATE_DIR` (default `$XDG_STATE_HOME/braid-agent-box` or `~/.local/state/braid-agent-box`), outside the owner's
 files. The destructive-command gate still applies. Local mode turns the tools on outside a container: choosing it is the consent.
 
+## The terminal of a run
+
+**A home folder per run** (`src/workspace/run-home.ts`). `bash` gets `HOME=<state>/home/<hash of the run id>`, mode `0700`, without
+`XDG_CONFIG_HOME` and `XDG_STATE_HOME`: what one run writes in a configuration (git, npm, gh, the shell) is not inherited by another.
+It stays while the run may come back (an `ask_user` answered later, a box restart) and goes with the journal sweep. The browser
+profile and the screen programs are not affected: they use the person's `HOME`. In local mode the run keeps the owner's caches and
+program data (`XDG_CACHE_HOME`, `XDG_DATA_HOME`), and its `.gitconfig` only includes the owner's, so a commit has an author and a
+run cannot change the owner's file. The rest of the owner's configuration (`.npmrc`, `.ssh`, `gh`) is not in the run's `HOME`; the
+files are still on the machine, at their full path.
+
+**What a run leaves running ends with the run** (`src/workspace/run-processes.ts`): at `release`, at `cancel` and when the workspace
+ownership expires, the box kills the commands in flight, the process groups of the finished ones and every process with the run's mark
+in its environment (`BRAID_BOX_RUN`, inherited by children, even after `setsid` or `nohup`, and found again after a box restart). The
+processes of another active run are not touched. When the worker only shuts down or loses the lease it calls nothing, and the command
+goes on. The mark is hygiene, not a boundary.
+
+**Process limits.** Local mode: each command starts with `ulimit -u` = what the owner's user already runs plus 4096 (the kernel counts
+per user on the whole machine). Container: `pids_limit: 4096` in `compose.yaml` (the screen uses about 220 processes and threads in
+the smoke run). In k3s a pod has no field for this; it is a kubelet setting, a step of the owner on the VPS (**not tried yet**). Add the line to the
+`kubelet-arg` list that `/etc/rancher/k3s/config.yaml` already has ([deploy runbook, step 6](deploy-k3s.md)), without replacing the
+others, and restart with `sudo systemctl restart k3s`:
+
+```yaml
+kubelet-arg:
+  - "fail-swap-on=false"
+  - "pod-max-pids=4096"
+```
+
+It applies to every pod of the node. The kubelet sets the limit on the cgroup of the **pod**, so check it on the node, not from inside
+a container (which shows its own cgroup): `sudo find /sys/fs/cgroup -path '*kubepods*' -name pids.max -exec grep -H . {} +` and look
+for `4096` in the pod folders. A pod that was already running may need to be recreated.
+
+The box does not set `ulimit -u` in the container: the count is per user id on the whole node, and every computer runs as 1000.
+
 ## The browser
 
 This section is the box **without a screen** (local mode, the tests). With the screen (the cloud image) the browser is the person's:
@@ -81,14 +115,15 @@ The `tools/list` of the box also has the `browser_*` tools (`browser_navigate`, 
 over HTTP. 0.0.87 can serve streamable HTTP (`--port`, one browser context per HTTP client, default `localhost` bind), but that port
 would have no token, no project, no journal, no ownership and no cap: wrapping gets all of them from the box.
 
-- One `@playwright/mcp` process (stdio, `--headless --isolated --no-sandbox`, `--executable-path` = `AGENT_BOX_CHROMIUM_PATH`) **per
+- One `@playwright/mcp` process (stdio, `--headless --isolated --sandbox`, behind the filter proxy, `--executable-path` = `AGENT_BOX_CHROMIUM_PATH`) **per
   run that owns the workspace**, started at the first call of a `browser_*` tool. `--isolated` keeps the profile in memory: tabs,
   cookies and storage belong to that run, and the next run of the same project starts clean.
 - It works in the project folder (its `cwd` is the workspace root; it reads and writes nowhere else) and writes what it saves in
   `WORKSPACE_ROOT/<projectId>/.browser/`: screenshots (`page-<timestamp>.png`) and page snapshots (`.yml`). The result text names the
   file with a path relative to the project, and `--image-responses omit` keeps the image out of the result: the model looks at a
   screenshot with `read` (it returns the image), not twice.
-- Only `http(s)` pages. `file://` and paths outside the project are blocked by the Playwright MCP. `browser_run_code_unsafe` (it runs
+- Only **public** `http(s)` pages (see "What the browser cannot open"). `file://` and paths outside the project are blocked by the
+  Playwright MCP. `browser_run_code_unsafe` (it runs
   code in the Playwright process) is not offered; `bash` is the tool for that.
 - The process dies at `release`, at `cancel`, when the ownership expires (`startSweeper`: every minute the box checks the ownership
   of each browser, so a run that went quiet does not keep Chromium forever) and when the box shuts down (`SIGTERM`). Chromium and its
@@ -103,6 +138,71 @@ would have no token, no project, no journal, no ownership and no cap: wrapping g
 host set it to yours (`/usr/bin/chromium`); without it the Playwright looks for its own build, which `playwright install` of another
 version may not have.
 
+### What the browser cannot open
+
+Both browsers (per run and the screen's) go out through a filter proxy the box starts on a loopback port
+(`@repo/runtime/filter-proxy`, over the same address check as the web reading of the agent, `@repo/runtime/ssrf-guard`): loopback,
+private, link-local, metadata and other reserved addresses are refused, and so are the machine's own addresses, for a navigation, a
+redirect or a resource of a page, by address or by a name that resolves to one. The proxy resolves the name once and connects to the
+address it checked. Chromium is started with `--proxy-bypass-list=<-loopback>` (otherwise it reaches loopback and link-local without
+the proxy), WebRTC without UDP outside the proxy and QUIC off. A refusal is a `403` page ("Endereço recusado") for `http` and a
+browser error for `https`, with `[agent-box] navegador: recusado <host>:<port>` in the log.
+
+So the browser does not open a development server of the box or of the owner's computer (`localhost` included). `bash` is not behind
+this filter (ADR 0057): in local mode and in the compose box a `curl` reaches what the machine reaches. In the cloud the filter is
+chained into the egress proxy (next section), and `bash` goes out through that proxy too.
+
+### The way out of a cloud box
+
+In the cluster a box reaches **one thing only**: the egress proxy (`egress-proxy`, its own Deployment in `braid-boxes`, ADR 0084).
+No internet, no DNS. The proxy accepts `CONNECT` on port 443, for the names of a list; it resolves the name once, refuses a private,
+loopback, link-local or metadata address and connects to the address it checked. Plain `http`, `ssh` (`git@github.com:` included;
+use the `https` URL) and other ports do not work.
+
+Nothing to configure inside the box. The controller puts `AGENT_BOX_EGRESS_PROXY=http://10.43.0.200:3128` (the fixed `ClusterIP` of
+the proxy Service) in the pod; the box hands it to the terminal as `HTTP_PROXY`, `HTTPS_PROXY` (both cases), the npm and pnpm
+variables and `NODE_USE_ENV_PROXY`, uses it itself to read the JWKS of the auth, and chains the browser filter into it. A tool that
+ignores the proxy variables does not get out. Local mode and `compose.yaml` have no proxy.
+
+**The list** is `EGRESS_ALLOWED_HOSTS` of the `egress-proxy` container in `ops/production/box-controller.yaml`: names separated by
+spaces or commas, either exact (`github.com`) or a suffix starting with a dot (`.githubusercontent.com`: the subdomains, not the name
+itself). No `*`, no IP address, no port; an invalid entry keeps the proxy from starting and the release warns. The default has the
+npm registry, PyPI, GitHub with its download, raw and page-asset (`github.githubassets.com`) domains, and `auth.<domain>`. **To change it**: edit that line, commit and
+publish as always; the proxy restarts with the new list (the computers are not touched). The screen browser of the person follows
+the same list, and searching from the address bar does not work (the search engine is not on it).
+
+A refusal is a `403` whose status line and body name the destination and this setting. What each program shows: npm (`E403`) and
+Python print the status line, name included; `git` prints only `CONNECT tunnel failed, response 403`; Chromium shows
+`ERR_TUNNEL_CONNECTION_FAILED`. Every refusal is in the log of the proxy, with the name:
+
+```bash
+kubectl -n braid-boxes logs deploy/egress-proxy | grep recusado
+```
+
+The list does not stop data from going to the destinations on it (a push to someone else's repository, for one): see the
+consequences of ADR 0084.
+
+**Rehearsing a change** of these manifests, on any machine with Docker, without touching a real cluster:
+
+```bash
+pnpm turbo run build --filter=@repo/runtime
+node ops/rehearsal/box-egress.mjs                                   # or: --antes <box-controller.yaml that is running>
+```
+
+It starts a throwaway k3s (a privileged container, fixed version in `ops/rehearsal/k3s.mjs`), proves first that its NetworkPolicy
+controller blocks, builds and imports the box images, applies `box-controller.yaml`, runs `check-computers.sh` and uses a computer
+through its tools: npm, pnpm, git, PyPI and the browser through the proxy, everything else refused. It needs the internet for the
+real registries, takes several minutes and removes the containers, network and images it created. The auth and the other services
+are stand-ins, and the image of the box trusts a test CA for the stand-in public auth.
+
+### The sandbox of Chromium
+
+On in local mode (and outside a container). Off in the container (`browserSandbox` in `src/config.ts`): the image as the pod runs it
+(non-root, no capabilities, no new privileges, default seccomp and AppArmor) cannot create a user namespace, and Chromium does not
+start ("No usable sandbox!"). The smoke test runs exactly that and fails the day it starts working. The pod is not loosened for it.
+The local mode on a machine that forbids unprivileged user namespaces (Ubuntu 23.10+ with the AppArmor restriction, for a Chromium
+without its own profile) makes the browser fail to start, with the same message: use the distribution's Chromium or Chrome.
+
 ## A sessão gráfica
 
 No modo `container` a imagem liga a tela do computador (`AGENT_BOX_SCREEN=1`, ADR 0065). No modo `local` ela não existe.
@@ -114,7 +214,7 @@ No modo `container` a imagem liga a tela do computador (`AGENT_BOX_SCREEN=1`, AD
 | `Xvfb :99` | o servidor gráfico, 1440x900, só soquete local (`-nolisten tcp`) | os outros saem e sobem de novo depois dele |
 | `dbus-daemon` | o barramento da sessão (`/tmp/agent-box-screen/bus`); por ele sobe a árvore de acessibilidade (AT-SPI) | o Chromium sai e sobe de novo depois dele |
 | `openbox` | o gerenciador de janelas | só ele volta |
-| `chromium` | o navegador da pessoa, visível, com a depuração (CDP) em `127.0.0.1:9222` e a acessibilidade ligada | só ele volta, com o mesmo perfil |
+| `chromium` | o navegador da pessoa, visível, com a depuração (CDP) em `127.0.0.1:9222` e a acessibilidade ligada; sai pelo proxy de filtragem (acima), sem o sandbox no contêiner | só ele volta, com o mesmo perfil |
 | `x11vnc` | mostra o `:99` num soquete unix em `/tmp/agent-box-screen`, sem porta TCP; quem filtra mouse e teclado é o box | só ele volta; quem olhava reconecta. Não conta para o `"screen": "ready"` |
 
 Comandos do `bash` em andamento e o diário não são tocados. O `/health` responde `200` durante a volta, com `"screen": "starting"`.
@@ -140,7 +240,8 @@ processos, que leem as mesmas refs em disco: o com `--headed` (teclado e ponteir
 `desktop_find`, `desktop_get`, `desktop_screenshot`, `desktop_wait`, listas de apps e janelas, `desktop_skills_get`) e agir (foco,
 abrir e fechar app, cliques, texto, teclas, seleção, rolagem, arraste). Sem sandbox, sessões, traces, notificações, clipboard e
 teclas presas. Seguem o mesmo caminho das outras (token, `idempotency-key` e diário, posse da tela, teto de saída), e o processo
-morre no `release`, no `cancel` e quando a posse vence (os dois); os programas abertos na tela ficam. `desktop_screenshot` grava o PNG da
+morre no `release`, no `cancel` e quando a posse vence (os dois); os programas abertos na tela ficam (com o `desktop_launch`
+inclusive: a marca da execução é só dos comandos do `bash`). `desktop_screenshot` grava o PNG da
 tela inteira em `.browser/screen-<data>.png` (quem escolhe o arquivo é o box) e o modelo o vê com `read`. `desktop_launch` passa
 pela mesma trava de comando destrutivo do `bash`. As leituras da tela ficam em `$HOME/.agent-desktop` (modo `0700`), no volume.
 
@@ -245,7 +346,7 @@ One file per `idempotency-key: <runId>:<toolCallId>` in `.box/journal`: `running
   journal. Without a key the call runs with no journal (a repeat is another call), and it also goes on if the client leaves; only
   `POST /v1/runs/self/cancel` stops a command.
 
-Folders older than `AGENT_BOX_JOURNAL_TTL_MS` (7 days) in `.box/journal` and `.box/spill` are removed when the box starts.
+Folders older than `AGENT_BOX_JOURNAL_TTL_MS` (7 days) in `.box/journal`, `.box/spill` and `.box/home` are removed when the box starts.
 
 ## Ownership
 
@@ -253,7 +354,8 @@ One run per project. The `runId` of the token takes the workspace at its first c
 `AGENT_BOX_IDLE_MS` (30 min) without a call, on `release` or on `cancel`. A run with a command in flight never loses it. Another run
 in the same project gets the tool error "O workspace deste projeto está ocupado pela execução <runId>; tente de novo quando ela
 acabar." `AGENT_BOX_MAX_RUNS` (4) caps the runs that own a workspace at once; above it, a tool error. The state is in
-`.box/posses`, so it survives a restart.
+`.box/posses`, so it survives a restart. Every minute the box ends what belongs to a run whose ownership expired (its commands and its
+browser).
 
 ## Running it
 
@@ -271,7 +373,8 @@ In container mode the tools exist only inside a container (`/.dockerenv`, `/run/
 
 Variables: `AGENT_BOX_OWNER_USER_ID`, `AGENT_BOX_AUTH_JWKS_URL`, `AGENT_BOX_MODE`, `AGENT_BOX_LOCAL_ROOT`, `AGENT_BOX_STATE_DIR`,
 `AGENT_BOX_PORT`, `AGENT_BOX_HOST`, `WORKSPACE_ROOT`, `AGENT_BOX_ALLOW_HOST`, `AGENT_BOX_IDLE_MS`, `AGENT_BOX_MAX_RUNS`,
-`AGENT_BOX_JOURNAL_TTL_MS`, `AGENT_BOX_CHROMIUM_PATH`, `AGENT_BOX_CONTROL_GRACE_MS` (see `.env.example`).
+`AGENT_BOX_JOURNAL_TTL_MS`, `AGENT_BOX_CHROMIUM_PATH`, `AGENT_BOX_CONTROL_GRACE_MS`, `AGENT_BOX_EGRESS_PROXY` (cloud only; see
+"The way out of a cloud box" and `.env.example`).
 
 **The box can sign nothing and holds no secret**: it verifies with the public key. It does not load 1Password: in the cloud the owner
 comes from the Kubernetes Secret the controller creates for that user, and the JWKS address from its Deployment. It has no model key, no MCP key, no 1Password token and
@@ -300,10 +403,12 @@ the computers"):
    (`POST /internal/computers/uses`, with the worker's service-account credential), for the computer of `run.userId`, and gets its
    state and, when it is running, the address the controller gave. A run never gets the address of another user's box. The API
    still computes the address from the id (`AGENT_BOX_NAMESPACE`) to open the screen, with the credential the auth signed for it.
-4. **The network.** `braid-boxes` is default-deny. Only pods `app: api` of the namespace `braid` reach a box, on 3800. A box reaches
-   only DNS and the public internet (the private ranges are excluded): not another box, not the controller, not the API, the MCP,
-   the auth or the Kubernetes API. The public key of the auth comes through its **public** address, like any other page of the
-   internet. Only the auth pod reaches the controller. The namespace enforces the `restricted` pod security profile.
+4. **The network.** `braid-boxes` is default-deny. Only pods `app: api` and `app: worker` of the namespace `braid` reach a box, on
+   3800. A box reaches **only the egress proxy** (ADR 0084, "The way out of a cloud box"): not DNS, not the internet directly, not
+   another box, not the controller, not the API, the MCP, the auth or the Kubernetes API. The proxy takes only boxes, and goes out
+   only to DNS and to public addresses on 443 (the private ranges and the addresses of the node are excluded, by the policy and by
+   the proxy itself). The public key of the auth comes through its **public** address, through the proxy. Only the auth pod reaches
+   the controller. The namespace enforces the `restricted` pod security profile.
 
 #### The life of a computer
 
@@ -360,11 +465,13 @@ of the pod, the probes and the polls, which this does not measure; the target fr
 
 Nothing is applied by hand. In every release, `ops/production/deploy-release.sh`:
 
-- builds `braid-agent-box` and `braid-box-controller` by the rule of the other images (`ops/production/service-changes.sh`: build when an
+- builds `braid-agent-box` and `braid-box-controller` (also the image of the egress proxy) by the rule of the other images (`ops/production/service-changes.sh`: build when an
   input changed, reuse when not, build when in doubt) and imports both into k3s;
 - after the app passed its own checks, renders `ops/production/box-controller.yaml` from the checkout with the tag of each image, adds
-  the IPv4 addresses of the node to the `except` of the egress rule (a node may have a public address, and it leads to the Kubernetes
-  API and the kubelet) and applies it. If no IPv4 address of a node can be read, **the release fails** before the manifest is written
+  the IPv4 addresses of the node to the `except` of the egress rule of the proxy (a node may have a public address, and it leads to
+  the Kubernetes API and the kubelet), applies it, deletes the rule of earlier releases that let a box reach the internet
+  (`boxes-egress-internet-only`; policies add up, and `apply` does not delete) and waits for the proxy. A proxy that does not come up
+  leaves every computer without network: the release warns and goes on. If no IPv4 address of a node can be read, **the release fails** before the manifest is written
   (the computers stay as they were and the release is not recorded as the current one): the egress rule never goes out without them;
 - waits for the controller. If it does not come up, the release **warns and goes on** (the computers stay as they were), shows the
   state of the pod without application logs and, when a variable is missing or invalid, **its name, never its value**;
@@ -399,8 +506,8 @@ images, and a sleeping computer then fails to wake with `ErrImageNeverPull` (reb
 5. Check: `kubectl -n braid-boxes get deploy,svc,pvc` shows one computer per user, asleep (`0/0`), and then run the check below.
 6. With the worker using the token of the auth (ADR 0069), check that a computer that is awake reaches the key:
    `kubectl -n braid-boxes exec deploy/box-<hash> -- node -e 'fetch(process.env.AGENT_BOX_AUTH_JWKS_URL).then((r) => console.log(r.status))'`
-   must print `200`. It leaves through the public address (`auth.<domain>`): a rule at the edge that blocks requests from the VPS
-   itself would stop every computer.
+   must print `200`. It leaves through the egress proxy to the public address (`auth.<domain>`): a rule at the edge that blocks
+   requests from the VPS itself would stop every computer. The check of the next section does this too.
 
 #### Checking the computers
 
@@ -414,9 +521,11 @@ needs memory on the node for two computers. It proves, and fails when it cannot 
 
 - **`restricted`**: the namespace enforces it, a privileged pod is refused (server dry run, nothing is created), and inside the computer
   there is no root, no capability, no privilege escalation, seccomp is on and the root filesystem is read-only;
-- **network**: the computer reaches the public internet, and reaches none of the API, auth, MCP, web, controller, Kubernetes API,
-  kubelet and another computer (by Service and by pod address). Each target is first reached from a pod allowed to, so a closed port
-  is not just a service that is down;
+- **network**: the computer reaches the egress proxy, and reaches none of the internet directly, the cluster DNS, API, auth, MCP,
+  web, controller, Kubernetes API, kubelet and another computer (by Service and by pod address; by address, since the computer does
+  not resolve names). Each target is first reached from a pod allowed to, so a closed port is not just a service that is down;
+- **proxy**: a listed name passes, `example.com` and two internal names are refused, and the computer reads the public keys of the
+  auth through it;
 - **disk limit**: writing beyond the volume fails inside it, and the other computer still writes; and no existing volume is of another
   class.
 
@@ -486,12 +595,21 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 - **Local mode has no screen at all.** The web has no on-screen keyboard: on a phone browser one can click, drag and scroll, not
   type (the Android app can, ticket #443). The clipboard of the device is not sent.
 - **`bash` is not confined to the project folder.** Only the file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are; a
-  command can reach another project or `.box`. The boundary is the container, plus the destructive-command gate.
+  command can reach another project, `.box`, another run's home and, in local mode and the compose box, internal addresses (a
+  cloud box reaches only the egress proxy, ADR 0084). The boundary is the container, plus the destructive-command gate. A separate
+  user for the terminal was left out (spec #534).
+- **A cloud box reaches only the list** (ADR 0084). `ssh` to a repository, plain `http`, other ports and tools that ignore the proxy
+  variables do not get out; a native module that downloads headers from `nodejs.org` fails to build until that name is on the list.
+  The listed destinations can themselves receive data, and one proxy serves every box.
+- **Expired ownership after a box restart.** The minute sweep only knows the runs this box process served: after a restart of the
+  local box, what a run left running is killed at its `release` or `cancel`, not by expiry. In the container a restart ends every
+  process.
 - **A cancel that arrives after the job's lease expired does not reach the box.** If the owner cancels a run whose job lease already
   expired, `jobs.recover` closes the job as cancelled and the worker never calls `POST /v1/runs/self/cancel`: the command keeps
   running until its own `timeout`, and the ownership expires on its own (`AGENT_BOX_IDLE_MS`, never with a command in flight).
-- **The journal and the spill are swept at start.** Folders older than `AGENT_BOX_JOURNAL_TTL_MS` (7 days) in `.box/journal` and
-  `.box/spill` go when the box starts, not while it runs: a box that stays up for weeks keeps them until the next restart.
+- **The journal, the spill and the run homes are swept at start.** Folders older than `AGENT_BOX_JOURNAL_TTL_MS` (7 days) in
+  `.box/journal`, `.box/spill` and `.box/home` go when the box starts, not while it runs: a box that stays up for weeks keeps them
+  until the next restart.
 
 ## Tests
 
@@ -520,10 +638,14 @@ shared cookies between runs, and the browser (Chromium included) dying at releas
 `apps/agent-box/src/server.screen.test.ts` covers the box with a screen (one browser, screen ownership, restart, login kept) with a real
 Chromium and a fake X server; `apps/agent-box/src/server.desktop.test.ts` covers the `desktop_*` tools (the list of the pinned
 `agent-desktop`, and a fake one for ownership, journal, cancel, environment and the screenshot);
-`src/screen/supervisor.test.ts` covers the restarts.
+`src/screen/supervisor.test.ts` covers the restarts. The guard and the sandbox of the browser are checked with a real Chromium in
+`server.browser.test.ts` and `server.screen.test.ts`, the proxy and the address check in `packages/runtime/src/filter-proxy.test.ts`
+and `ssrf-guard.test.ts`, and the end of a run's processes, its home and the local process limit in `server.test.ts`.
 
 The image is proven by `node apps/agent-box/scripts/smoke-image.mjs [image]` (it needs Docker, the image built with
 `docker build -f apps/agent-box/Dockerfile -t braid-agent-box:dev .` and `@repo/runtime` built). It runs the container with the
 restrictions and writable volumes of the pod (read-only root, no capabilities, no new privileges, empty `/tmp`, the volume on
 `/workspace`, a temporary host folder) and checks the whole screen, the one browser, the ownership, the restarts, the environment of
-the screen processes, the listening ports and what survives a replaced container.
+the screen processes, the listening ports, what survives a replaced container, the refused internal addresses, the end of a run's
+processes, the home per run and why the Chromium sandbox is off. The test page runs in a second container on a Docker network with a
+non-reserved subnet, which the script creates and removes.

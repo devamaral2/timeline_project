@@ -5,49 +5,56 @@
       "status": 409,
       "code": "scheduled_limit",
       "create": "Você já tem 20 tarefas agendadas ativas, o máximo permitido.",
-      "edit": "Você já tem 20 tarefas agendadas ativas, o máximo permitido."
+      "edit": "Você já tem 20 tarefas agendadas ativas, o máximo permitido.",
+      "activate": "Você já tem 20 tarefas agendadas ativas, o máximo permitido."
     },
     {
       "name": "envio em andamento",
       "status": 409,
       "code": null,
       "create": "O envio anterior ainda está sendo processado. Tente salvar de novo em instantes.",
-      "edit": "O envio anterior ainda está sendo processado. Tente salvar de novo em instantes."
+      "edit": "O envio anterior ainda está sendo processado. Tente salvar de novo em instantes.",
+      "activate": "Não foi possível ativar a tarefa agendada. Tente novamente."
     },
     {
       "name": "sem permissão",
       "status": 403,
       "code": null,
       "create": "Você não tem permissão para criar tarefas agendadas.",
-      "edit": "Você não tem permissão para editar tarefas agendadas."
+      "edit": "Você não tem permissão para editar tarefas agendadas.",
+      "activate": "Você não tem permissão para ativar tarefas agendadas."
     },
     {
       "name": "já não existe",
       "status": 404,
       "code": null,
       "create": "Não foi possível criar a tarefa agendada. Tente novamente.",
-      "edit": "Esta tarefa já não existe. Ela foi apagada em outro lugar."
+      "edit": "Esta tarefa já não existe. Ela foi apagada em outro lugar.",
+      "activate": "Esta tarefa já não existe. Ela foi apagada em outro lugar."
     },
     {
       "name": "entrada recusada",
       "status": 400,
       "code": null,
       "create": "A API recusou alguma entrada. Confira os campos e tente de novo.",
-      "edit": "A API recusou alguma entrada. Confira os campos e tente de novo."
+      "edit": "A API recusou alguma entrada. Confira os campos e tente de novo.",
+      "activate": "O horário desta tarefa já passou. Edite o agendamento e ative de novo."
     },
     {
       "name": "chave reaproveitada",
       "status": 422,
       "code": null,
       "create": "O envio anterior pode ter criado a tarefa. Confira a lista de tarefas antes de tentar de novo.",
-      "edit": "A API recusou alguma entrada. Confira os campos e tente de novo."
+      "edit": "A API recusou alguma entrada. Confira os campos e tente de novo.",
+      "activate": "O horário desta tarefa já passou. Edite o agendamento e ative de novo."
     },
     {
       "name": "erro do servidor",
       "status": 500,
       "code": null,
       "create": "Não foi possível criar a tarefa agendada. Tente novamente.",
-      "edit": "Não foi possível salvar a tarefa agendada. Tente novamente."
+      "edit": "Não foi possível salvar a tarefa agendada. Tente novamente.",
+      "activate": "Não foi possível ativar a tarefa agendada. Tente novamente."
     }
   ]
 }

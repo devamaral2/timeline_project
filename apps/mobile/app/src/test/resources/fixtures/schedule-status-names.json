@@ -1,6 +1,11 @@
 {
   "names": [
     {
+      "status": "awaiting_activation",
+      "task": "Aguardando sua ativação",
+      "run": "Aguardando sua ativação"
+    },
+    {
       "status": "preparing",
       "task": "Aguardando execução",
       "run": "Preparando"

@@ -38,7 +38,7 @@ describe("o espaco de trabalho do agente em app.db", () => {
   });
 
   const create = (key: string, name = "Ligar para o dentista", runId = "run-1", userId = USER) =>
-    workspace.createTask({ userId, runId, idempotencyKey: key, name });
+    workspace.createTask({ origin: "model", userId, runId, idempotencyKey: key, name });
 
   test("cria a tarefa com a execucao e a chave, e a leitura da execucao a encontra", async () => {
     const { task, replayed } = await create("k1");
@@ -70,8 +70,8 @@ describe("o espaco de trabalho do agente em app.db", () => {
   });
 
   test("cria o artefato de texto com a execucao e a chave, sem duplicar no reenvio", async () => {
-    const first = await workspace.createArtifact({ userId: USER, runId: "run-1", idempotencyKey: "a1", name: "Resumo", body: "# oi" });
-    const again = await workspace.createArtifact({ userId: USER, runId: "run-1", idempotencyKey: "a1", name: "Resumo", body: "# oi" });
+    const first = await workspace.createArtifact({ origin: "model", userId: USER, runId: "run-1", idempotencyKey: "a1", name: "Resumo", body: "# oi" });
+    const again = await workspace.createArtifact({ origin: "model", userId: USER, runId: "run-1", idempotencyKey: "a1", name: "Resumo", body: "# oi" });
 
     expect(first.replayed).toBe(false);
     expect(first.artifact.type).toBe("text");
@@ -85,21 +85,21 @@ describe("o espaco de trabalho do agente em app.db", () => {
   test("o projeto nomeado precisa ser do usuario", async () => {
     await ctx.db.transaction((tx) => insertProject(tx, { id: "p1", userId: USER, name: "Casa", personal: false }));
 
-    const inProject = await workspace.createTask({ userId: USER, runId: "run-1", idempotencyKey: "k1", name: "Pintar", projectId: "p1" });
+    const inProject = await workspace.createTask({ origin: "model", userId: USER, runId: "run-1", idempotencyKey: "k1", name: "Pintar", projectId: "p1" });
     expect(inProject.task.projectId).toBe("p1");
 
     await expect(
-      workspace.createTask({ userId: OTHER_USER, runId: "run-1", idempotencyKey: "k2", name: "Pintar", projectId: "p1" }),
+      workspace.createTask({ origin: "model", userId: OTHER_USER, runId: "run-1", idempotencyKey: "k2", name: "Pintar", projectId: "p1" }),
     ).rejects.toBeInstanceOf(ProjectNotFoundError);
     expect(await countRows(ctx.db, "tasks", "user_id = ?", [OTHER_USER])).toBe(0);
   });
 
   test("consulta tarefas e artefatos do usuario por texto e projeto", async () => {
     await ctx.db.transaction((tx) => insertProject(tx, { id: "p1", userId: USER, name: "Casa", personal: false }));
-    await workspace.createTask({ userId: USER, runId: "run-1", idempotencyKey: "k1", name: "Pintar a sala", projectId: "p1" });
-    await workspace.createTask({ userId: USER, runId: "run-1", idempotencyKey: "k2", name: "Pagar a conta" });
-    await workspace.createTask({ userId: OTHER_USER, runId: "run-9", idempotencyKey: "k3", name: "Pintar a cozinha" });
-    await workspace.createArtifact({ userId: USER, runId: "run-1", idempotencyKey: "a1", name: "Lista de tintas", body: "branco" });
+    await workspace.createTask({ origin: "model", userId: USER, runId: "run-1", idempotencyKey: "k1", name: "Pintar a sala", projectId: "p1" });
+    await workspace.createTask({ origin: "model", userId: USER, runId: "run-1", idempotencyKey: "k2", name: "Pagar a conta" });
+    await workspace.createTask({ origin: "model", userId: OTHER_USER, runId: "run-9", idempotencyKey: "k3", name: "Pintar a cozinha" });
+    await workspace.createArtifact({ origin: "model", userId: USER, runId: "run-1", idempotencyKey: "a1", name: "Lista de tintas", body: "branco" });
 
     expect((await workspace.findTasks({ userId: USER, text: "pintar" })).map((task) => task.name)).toEqual(["Pintar a sala"]);
     expect((await workspace.findTasks({ userId: USER, projectId: "p1" })).map((task) => task.name)).toEqual(["Pintar a sala"]);

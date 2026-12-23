@@ -9,6 +9,8 @@ import app.braid.mobile.data.computer.ComputerAuthApi
 import app.braid.mobile.data.computer.DefaultComputerRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
+import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
+import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.agentrun.RunComputerState
@@ -90,6 +92,7 @@ class ComputerConversationTest {
                 ChatPolling(intervalMs = 20),
                 ModelSelector(repository, InMemoryModelSelectionStore()),
                 DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+                DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
                 runLog = runLog(),
                 personAgents = graph.personAgents(),
             )

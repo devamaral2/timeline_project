@@ -7,6 +7,7 @@ import { agentRunErrorText, agentRunModelError } from "../../../packages/contrac
 import { isModelSettingsFailure } from "../../../apps/web/src/lib/agent-chat/chat-failures";
 import { requestSchema } from "../../../packages/contracts/src/schemas";
 import { freeLimitMessage } from "../../../packages/agents/src/free-usage";
+import { openRunLimitMessage } from "../../../packages/agents/src/open-run-limit";
 import { ADMIN_ONLY_MODEL_MESSAGE } from "../../../packages/agents/src/usage-reservation";
 import { PERSONAL_PROJECT } from "./project";
 
@@ -62,6 +63,8 @@ export function modelErrorFixtures() {
     // O 403 que a criação do pedido devolve sem vaga (`refusedByLimit`) e o do modelo do app só do administrador (`refusedByRole`).
     "free-limit-refusal": { error: freeLimitMessage(10), code: "free_limit_reached", used: 10, limit: 10 },
     "admin-only-model-refusal": { error: ADMIN_ONLY_MODEL_MESSAGE, code: "admin_only_model" },
+    // O 429 de quem ja tem execucoes abertas demais (`refusedByOpenRunLimit`).
+    "open-run-limit-refusal": { error: openRunLimitMessage(10), code: "open_run_limit", limit: 10 },
     "model-key-missing-request": keyMissing,
     "model-errors": {
       agentRunModelError: RUN_ERRORS.map((error) => ({ args: [error], result: agentRunModelError(error) ?? null })),

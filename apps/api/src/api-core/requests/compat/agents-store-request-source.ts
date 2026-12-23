@@ -1,5 +1,5 @@
 import type { AgentRun, AgentConversation, AgentsStore, AgentThread, RunLogEntry } from "@repo/agents/store";
-import { isOpenAgentRun } from "@repo/contracts";
+import { isOpenAgentRun, type RequestScheduledTaskDto } from "@repo/contracts";
 import type { CompatAgent, CompatConversation, CompatRun, CompatUpdate, RequestSource } from "./ports";
 
 const PAGE = 500;
@@ -127,6 +127,11 @@ export class AgentsStoreRequestSource implements RequestSource {
   async getAgent(userId: string, agentId: string): Promise<CompatAgent | undefined> {
     const agent = await this.store.agents.get(agentId, userId);
     return agent ? { id: agent.id, name: agent.name, config: agent.config } : undefined;
+  }
+
+  async scheduledTasksCreatedBy(userId: string, runId: string): Promise<RequestScheduledTaskDto[]> {
+    const created = await this.store.schedules.createdByRun(userId, runId);
+    return created.map(({ agentId, name, enabled }) => ({ id: agentId, name, awaitingActivation: !enabled }));
   }
 
   private async toRun(run: AgentRun): Promise<CompatRun> {

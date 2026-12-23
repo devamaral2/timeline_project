@@ -98,7 +98,7 @@ describe("a thread de cada execucao", () => {
 
   it("a tarefa agendada e uma rotina: uma thread, uma execucao por disparo, e excluir a tarefa leva a thread", async () => {
     const { schedule } = (await store.schedules.createLimited({
-      userId: "u1", agent: { name: "Resumo da manha" }, schedule: { mode: "repeat" }, nextRunAt: new Date(clock - 1), projectId: "p1", maxActive: 5,
+      userId: "u1", agent: { name: "Resumo da manha" }, schedule: { mode: "repeat" }, nextRunAt: new Date(clock - 1), projectId: "p1", maxActive: 5, maxPending: 5, author: "person", origin: "person",
     })) as { outcome: "created"; schedule: { agentId: string } };
 
     expect(await store.threads.get(schedule.agentId, "u1")).toMatchObject({ kind: "routine", title: "Resumo da manha", projectId: "p1", situation: "routines" });
@@ -215,7 +215,7 @@ describe("a situacao e o status da thread", () => {
 describe("a thread da tarefa agendada (ADR 0045)", () => {
   const create = async (schedule: Record<string, unknown>) => {
     const created = await store.schedules.createLimited({
-      userId: "u1", agent: { name: "Resumo", config: { instruction: "resuma o dia" } }, schedule, nextRunAt: new Date(clock - 1), maxActive: 5,
+      userId: "u1", agent: { name: "Resumo", config: { instruction: "resuma o dia" } }, schedule, nextRunAt: new Date(clock - 1), maxActive: 5, maxPending: 5, author: "person", origin: "person",
     });
     if (created.outcome !== "created") throw new Error("deveria criar");
     return created.schedule.agentId;
@@ -312,13 +312,13 @@ describe("a thread da tarefa agendada (ADR 0045)", () => {
 
   it("editar o agendamento poe a thread na situacao do modo novo, tambem a de uma vez que voltou a esperar", async () => {
     const routine = await create({ mode: "repeat", frequency: "daily" });
-    expect(await store.schedules.edit(routine, "u1", { reschedule: { schedule: { mode: "once" }, nextRunAt: new Date(clock + 3_600_000) } }, { maxActive: 5 })).toBe("updated");
+    expect(await store.schedules.edit(routine, "u1", { reschedule: { schedule: { mode: "once" }, nextRunAt: new Date(clock + 3_600_000) } }, { maxActive: 5, author: "person", origin: "person" })).toBe("updated");
     expect(await situationOf(routine)).toBe("reserved");
 
     const single = await create({ mode: "once" });
     await fire({ status: "succeeded" });
     expect(await situationOf(single)).toBe("awaiting_review");
-    expect(await store.schedules.edit(single, "u1", { reschedule: { schedule: { mode: "once" }, nextRunAt: new Date(clock + 3_600_000) } }, { maxActive: 5 })).toBe("updated");
+    expect(await store.schedules.edit(single, "u1", { reschedule: { schedule: { mode: "once" }, nextRunAt: new Date(clock + 3_600_000) } }, { maxActive: 5, author: "person", origin: "person" })).toBe("updated");
     expect(await situationOf(single)).toBe("reserved");
     expect((await store.threads.summary(single, "u1"))?.schedule).not.toBeNull();
   });
@@ -346,7 +346,7 @@ describe("a thread da tarefa agendada (ADR 0045)", () => {
   it("editar o agendamento rearma a promocao: ao acabar de novo a thread volta a Aguardando revisao", async () => {
     const single = await create({ mode: "once" });
     await fire({ status: "succeeded" });
-    expect(await store.schedules.edit(single, "u1", { reschedule: { schedule: { mode: "once" }, nextRunAt: new Date(clock - 1) } }, { maxActive: 5 })).toBe("updated");
+    expect(await store.schedules.edit(single, "u1", { reschedule: { schedule: { mode: "once" }, nextRunAt: new Date(clock - 1) } }, { maxActive: 5, author: "person", origin: "person" })).toBe("updated");
     expect(await situationOf(single)).toBe("reserved");
 
     await fire({ status: "succeeded" });
@@ -400,7 +400,7 @@ describe("o projeto padrao", () => {
     const queued = await store.enqueueRun({ userId: "u1", kind: "voice", payload: { transcript: "oi" } });
     const reported = await store.recordRun({ userId: "u2", kind: "deploy", externalKey: "d1" });
     const { conversation } = await store.conversations.create({ userId: "u1" });
-    const scheduled = await store.schedules.createLimited({ userId: "u1", agent: { name: "rotina" }, schedule: {}, maxActive: 5 });
+    const scheduled = await store.schedules.createLimited({ userId: "u1", agent: { name: "rotina" }, schedule: {}, maxActive: 5, maxPending: 5, author: "person", origin: "person" });
 
     expect(await store.threads.get(queued.run.threadId, "u1")).toMatchObject({ projectId: "geral-u1" });
     expect(queued.run.projectId).toBe("geral-u1");

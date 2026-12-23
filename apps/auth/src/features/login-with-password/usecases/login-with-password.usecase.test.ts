@@ -14,7 +14,7 @@ class FixedClock extends Clock { now(): Date { return now; } }
 class FixedSecrets extends SecretGenerator { private id = 0; randomId(): string { return `id-${++this.id}`; } randomBytes(length: number): Buffer { return Buffer.alloc(length, 7); } }
 const activeUser: User = { id: "user", email: "user@example.test", name: "User", passwordHash: "hash", status: "active", createdAt: now, updatedAt: now };
 function users(user: User | null = activeUser): UserReader { return { findById: vi.fn(), findByEmail: vi.fn().mockResolvedValue(user) }; }
-const allowingLimiter = { hit: vi.fn().mockResolvedValue({ allowed: true, retryAfterSeconds: 0 }) };
+const allowingLimiter = { hit: vi.fn().mockResolvedValue({ allowed: true, retryAfterSeconds: 0, hits: 1 }), clear: vi.fn() };
 const acceptingCredentials = { check: vi.fn().mockResolvedValue(true) } as unknown as LoginCredentialChecker;
 const limits = { passwordEmail: { attempts: 5, windowSeconds: 900 }, passwordIp: { attempts: 30, windowSeconds: 900 } };
 const sign = vi.fn().mockReturnValue("signed.jwt.token");

@@ -1,11 +1,12 @@
-import { mkdtemp, readdir, readFile, realpath, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Box, INTERRUPTED_MESSAGE } from "./box/box";
+import { Box, type BoxLayout, INTERRUPTED_MESSAGE } from "./box/box";
 import { statePaths, sweepState } from "./box/state";
 import { type AgentBox, createAgentBox } from "./server";
 import { testAuth } from "./testing/auth-token";
@@ -19,6 +20,11 @@ const auth = testAuth({ now: () => clock.value });
 const started: { box: Box; service: AgentBox }[] = [];
 
 interface StartOptions {
+  env?: Record<string, string | undefined>;
+  layout?: BoxLayout;
+  stateRoot?: string;
+  processBudget?: number;
+  egressProxy?: string;
   idleMs?: number;
   maxRuns?: number;
   bootId?: string;
@@ -33,6 +39,11 @@ async function start(options: StartOptions = {}): Promise<{ url: string; box: Bo
     maxRuns: options.maxRuns ?? 4,
     now: () => clock.value,
     ...(options.bootId ? { bootId: options.bootId } : {}),
+    ...(options.env ? { env: options.env } : {}),
+    ...(options.layout ? { layout: options.layout } : {}),
+    ...(options.stateRoot ? { stateRoot: options.stateRoot } : {}),
+    ...(options.processBudget ? { processBudget: options.processBudget } : {}),
+    ...(options.egressProxy ? { egressProxy: options.egressProxy } : {}),
   });
   await box.init();
   const service = createAgentBox({ box: options.withBox === false ? undefined : box, authKeys: auth.keys, ownerUserId: "u-1", now: () => clock.value });
@@ -627,6 +638,177 @@ describe("a posse do workspace", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   });
 });
 
+describe("o fim da execucao leva o que ela deixou rodando", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
+  const runB = () => token({ runId: "run-2", projectId: "proj-b" });
+  const alive = (pid: number): boolean => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  /** Um processo em segundo plano por jeito de escapar do shell; cada um grava o proprio pid. */
+  const LEFTOVERS = {
+    // O que fica no grupo do shell.
+    plano: "bash -c 'echo $$ > plano.pid; exec sleep 60' >/dev/null 2>&1 &",
+    // Sessao e grupo novos: matar o grupo do shell nao o alcanca.
+    sessao: "setsid bash -c 'echo $$ > sessao.pid; exec sleep 60' >/dev/null 2>&1 &",
+    // Sem o ambiente do comando, mas no grupo do shell.
+    ambiente: "env -i /bin/sh -c 'echo $$ > ambiente.pid; exec sleep 60' >/dev/null 2>&1 &",
+  };
+  const COMMAND = `${Object.values(LEFTOVERS).join("\n")}\nsleep 0.3`;
+
+  async function leftovers(url: string, project: string, runToken: string): Promise<number[]> {
+    const started = await call(url, "bash", { command: COMMAND }, { token: runToken });
+    expect(started.isError, started.text).toBe(false);
+    const files = Object.keys(LEFTOVERS).map((name) => join(root, project, `${name}.pid`));
+    await waitFor(async () => (await Promise.all(files.map(async (file) => (await readFile(file, "utf8").catch(() => "")).trim() !== ""))).every(Boolean), "os processos subirem");
+    const pids = await Promise.all(files.map(async (file) => Number((await readFile(file, "utf8")).trim())));
+    expect(pids.every(alive)).toBe(true);
+    return pids;
+  }
+
+  const gone = (pids: number[]) => waitFor(async () => !pids.some(alive), `os processos ${pids.join()} morrerem`, 5000);
+
+  it.each(["release", "cancel"] as const)("%s mata os processos da execucao, e os de outra execucao continuam", async (action) => {
+    const { url } = await start();
+    const mine = await leftovers(url, "proj-a", token());
+    const other = await leftovers(url, "proj-b", runB());
+
+    await post(url, `/v1/runs/self/${action}`, { token: token() });
+
+    await gone(mine);
+    expect(other.every(alive)).toBe(true);
+    await post(url, "/v1/runs/self/cancel", { token: runB() });
+    await gone(other);
+  });
+
+  it("o release mata tambem o comando que ainda estava no ar", async () => {
+    const { url } = await start();
+    const running = call(url, "bash", { command: "echo $$ > no-ar.pid; sleep 30; echo nao-devia > fim.txt" });
+    await waitFor(async () => (await readFile(join(root, "proj-a/no-ar.pid"), "utf8").catch(() => "")).trim() !== "", "o comando comecar");
+
+    await post(url, "/v1/runs/self/release", { token: token() });
+
+    expect((await running).text).toMatch(/aborted/);
+    expect(await exists(join(root, "proj-a/fim.txt"))).toBe(false);
+  });
+
+  it("a posse que vence parada leva os processos, e a que ainda vale os deixa", async () => {
+    const { url, box } = await start({ idleMs: 60_000 });
+    const mine = await leftovers(url, "proj-a", token());
+    clock.value += 30_000;
+    const other = await leftovers(url, "proj-b", runB());
+
+    await box.sweepRuns();
+    expect([...mine, ...other].every(alive)).toBe(true);
+    clock.value += 31_000;
+    await box.sweepRuns();
+
+    await gone(mine);
+    expect(other.every(alive)).toBe(true);
+    await post(url, "/v1/runs/self/cancel", { token: runB() });
+    await gone(other);
+  });
+
+  it("depois de um reinicio do box, o release ainda acha os processos que a execucao deixou", async () => {
+    const first = await start({ bootId: "boot-1" });
+    const pids = await leftovers(first.url, "proj-a", token());
+
+    const second = await start({ bootId: "boot-2" });
+    await post(second.url, "/v1/runs/self/release", { token: token() });
+
+    // Depois do reinicio so a marca do ambiente os identifica: o `env -i` e a excecao (o grupo dele o box esqueceu).
+    await gone(pids.slice(0, 2));
+    process.kill(pids[2] as number, "SIGKILL");
+  });
+});
+
+describe("a pasta pessoal do terminal", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
+  const runB = () => token({ runId: "run-2", projectId: "proj-b" });
+  const bash = async (url: string, command: string, runToken = token()) => (await call(url, "bash", { command }, { token: runToken })).text;
+  let person: string;
+
+  beforeEach(async () => {
+    person = join(root, ".pessoa");
+    await mkdir(person, { recursive: true });
+    await writeFile(join(person, ".gitconfig"), "[user]\n\tname = Pessoa\n");
+  });
+
+  const environment = () => ({ PATH: process.env.PATH, HOME: person, XDG_CONFIG_HOME: join(person, ".config") });
+
+  it("cada execucao tem a sua, vazia, e o que uma grava na configuracao a outra nao ve", async () => {
+    const { url } = await start({ env: environment() });
+
+    const first = (await bash(url, 'echo "$HOME"; git config --global alias.st status; ls -A "$HOME"')).split("\n");
+    const second = await bash(url, 'echo "$HOME"; git config --global alias.st || echo sem-config; echo "[$XDG_CONFIG_HOME]"', runB());
+    const again = await bash(url, "git config --global alias.st");
+
+    expect(first[0]).not.toBe(person);
+    expect(second.split("\n")[0]).not.toBe(first[0]);
+    expect(second).toContain("sem-config");
+    expect(second).toContain("[]");
+    // A mesma execucao, na chamada seguinte, encontra o que gravou.
+    expect(again.trim()).toBe("status");
+    expect(await readFile(join(person, ".gitconfig"), "utf8")).not.toContain("alias");
+  });
+
+  it("a da execucao e a mesma depois de um release (a conversa retomada) e de um reinicio do box", async () => {
+    const first = await start({ env: environment(), bootId: "boot-1" });
+    await bash(first.url, 'echo lembrado > "$HOME/nota"');
+    await post(first.url, "/v1/runs/self/release", { token: token() });
+
+    const second = await start({ env: environment(), bootId: "boot-2" });
+
+    expect(await bash(second.url, 'cat "$HOME/nota"')).toBe("lembrado\n");
+  });
+
+  it("no modo local, o git ainda sabe quem e a pessoa, sem deixar a execucao mudar o arquivo dela, e o cache e o dela", async () => {
+    const stateRoot = join(root, ".estado");
+    const { url } = await start({ env: environment(), layout: { kind: "local", folder: root }, stateRoot });
+
+    const seen = await bash(url, 'git config --global --includes user.name; git config --global user.name Outro; echo "$XDG_CACHE_HOME"');
+
+    expect(seen).toContain("Pessoa");
+    expect(seen).toContain(join(person, ".cache"));
+    expect(await readFile(join(person, ".gitconfig"), "utf8")).not.toContain("Outro");
+  });
+
+  it("as pastas velhas saem junto do diario", async () => {
+    const { url } = await start({ env: environment() });
+    const home = (await bash(url, 'echo -n "$HOME"')).trim();
+
+    await sweepState(statePaths(root), 7 * 24 * 3600_000, Date.now() + 8 * 24 * 3600_000);
+
+    expect(await exists(home)).toBe(false);
+  });
+});
+
+describe("o teto de processos no computador do dono", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
+  /** Sobe 600 processos a partir de um so e conta quantos o sistema recusou. */
+  const SPAWN = `node -e 'const { spawn } = require("node:child_process"); let refused = 0; const all = [];
+    for (let i = 0; i < 600; i += 1) { try { const child = spawn("sleep", ["5"], { stdio: "ignore" }); child.on("error", () => refused += 1); all.push(child); } catch { refused += 1; } }
+    setTimeout(() => { console.log("recusados=" + refused); for (const child of all) child.kill("SIGKILL"); }, 500)'`;
+
+  it("um comando que dispara processos sem parar esbarra no teto", async () => {
+    const stateRoot = join(root, ".estado");
+    const { url } = await start({ layout: { kind: "local", folder: root }, stateRoot, processBudget: 200 });
+
+    const outcome = await call(url, "bash", { command: SPAWN });
+
+    expect(Number(/recusados=(\d+)/.exec(outcome.text)?.[1]), outcome.text).toBeGreaterThan(0);
+  });
+
+  it("no box do conteiner nao ha teto por usuario no comando: a contagem e do sistema inteiro, e o limite e o do conteiner", async () => {
+    const { url } = await start({ processBudget: 200 });
+
+    const outcome = await call(url, "bash", { command: "ulimit -u" });
+
+    expect(outcome.text.trim()).toBe(execFileSync("bash", ["-c", "ulimit -u"], { encoding: "utf8" }).trim());
+  });
+});
+
 describe("GET /v1/workspace/instructions", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
   const get = (url: string, options: { token?: string } = {}) => fetch(`${url}/v1/workspace/instructions`, { headers: { authorization: `Bearer ${options.token ?? token()}` } });
 
@@ -661,7 +843,7 @@ describe("o estado do box", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
 
     await call(url, "ls", {}, { key: "run-1:call-1" });
 
-    expect((await readdir(join(root, ".box"))).sort()).toEqual(["journal", "posses", "spill"]);
+    expect((await readdir(join(root, ".box"))).sort()).toEqual(["home", "journal", "posses", "spill"]);
     expect(await readdir(join(root, ".box/posses"))).toEqual(["proj-a.json"]);
     expect(await readdir(join(root, "proj-a"))).toEqual([]);
   });
@@ -697,5 +879,32 @@ describe("a conexao fechada no meio de uma resposta nao derruba o processo", { t
     await sleep(600);
 
     expect((await call(url, "bash", { command: "sleep 0.3; echo fim" }, { key: "run-1:call-9" })).text).toContain("fim");
+  });
+});
+
+describe("a saida pelo proxy da lista (ADR 0084)", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
+  const PROXY = "http://10.43.0.200:3128";
+  const SHOW = 'echo "$HTTP_PROXY|$HTTPS_PROXY|$http_proxy|$https_proxy|$npm_config_proxy|$npm_config_https_proxy|$NODE_USE_ENV_PROXY|$NO_PROXY|$no_proxy"';
+  const env = { PATH: process.env.PATH, HOME: "/nao-existe", HTTPS_PROXY: "http://do-ambiente:1" };
+
+  it("o terminal recebe o proxy nas variaveis usuais, maiusculas e minusculas, com o loopback de fora", async () => {
+    const { url } = await start({ env, egressProxy: PROXY });
+
+    const local = "localhost,127.0.0.1,::1";
+    expect((await call(url, "bash", { command: SHOW })).text.trim()).toBe([PROXY, PROXY, PROXY, PROXY, PROXY, PROXY, "1", local, local].join("|"));
+  });
+
+  it("sem proxy configurado nada muda: as variaveis de proxy do ambiente nao chegam ao terminal", async () => {
+    const { url } = await start({ env });
+
+    expect((await call(url, "bash", { command: SHOW })).text.trim()).toBe("||||||||");
+  });
+
+  it("o modelo fica sabendo da lista, e de onde ela muda, so quando ha proxy", async () => {
+    const { box } = await start({ env, egressProxy: PROXY });
+    const { box: direct } = await start({ env });
+
+    expect(box.instructions).toContain("EGRESS_ALLOWED_HOSTS");
+    expect(direct.instructions).not.toContain("EGRESS_ALLOWED_HOSTS");
   });
 });

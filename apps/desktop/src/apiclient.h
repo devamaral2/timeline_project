@@ -37,9 +37,14 @@ struct ApiReply {
     bool ok() const { return error.ok(); }
 };
 
-// "  localhost:3012/ " -> "http://localhost:3012": what every part of the app
-// compares and stores as the server's address.
+// "  localhost:3012/ " -> "https://localhost:3012": what every part of the app
+// compares and stores as the server's address. Without a scheme it is https.
 QString normaliseBaseUrl(const QString &url);
+
+// Whether a normalised address may be talked to: https anywhere, plain http only
+// on this computer (localhost, 127.0.0.1 or ::1), since it carries the password
+// and the tokens in clear.
+bool serverUrlAllowed(const QString &url);
 
 // A call with no body to give back (logout, a PUT).
 struct Unit {};

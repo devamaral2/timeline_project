@@ -3,7 +3,7 @@
 // ar e quando nao ha container onde entrar (migration que falha na subida). O tar e o openssl sao os de verdade.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -31,13 +31,14 @@ describe("backup.sh com kubectl de mentira", () => {
   // `helper`: o que acontece no pod auxiliar. `ok`, `never-ready`, `broken`, `empty`, `stuck` (o delete falha).
   // `files`: a pasta das skills e dos agentes. `ok`, `absent` (nunca criada), `broken` (o tar falha), `changed` (um arquivo mudou durante a leitura: o tar sai inteiro, com 1), `failed` (o tar sai com 2) e `cut` (o tar sai cortado).
   // `leftover`: pods que uma execucao interrompida deixou. O stub guarda os pods que existem, em `pods/`.
-  const backup = ({ api = "up", auth = "up", helper = "ok", leftover = [], keepBackups = false, real = false, files = "ok" } = {}) => {
+  const backup = ({ api = "up", auth = "up", helper = "ok", memory = "up", leftover = [], keepBackups = false, real = true, files = "ok", reason = "" } = {}) => {
     for (const file of ["calls.log", "manifests.yaml", "files-from.log"]) rmSync(join(root, file), { force: true });
     for (const dir of [...(keepBackups ? [] : [join(box, "backups")]), join(root, "pods")]) rmSync(dir, { recursive: true, force: true });
     mkdirSync(join(root, "pods"));
     for (const pod of leftover) write(join(root, "pods", pod), "");
     write(join(root, "state-api"), api);
     write(join(root, "state-auth"), auth);
+    write(join(root, "state-ai-memory"), memory);
     write(join(root, "helper"), helper);
     write(join(root, "files"), files);
     // Com `real`, o que sai do pod sao os arquivos SQLite de `fixtures/`; sem ele, um texto que diz de onde a copia saiu.
@@ -45,7 +46,7 @@ describe("backup.sh com kubectl de mentira", () => {
     const run = spawnSync("bash", [join(root, "backup.sh")], {
       cwd: root,
       encoding: "utf8",
-      env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}`, STUB_ROOT: root },
+      env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}`, STUB_ROOT: root, BACKUP_REASON: reason },
     });
     const read = (file) => (existsSync(join(root, file)) ? readFileSync(join(root, file), "utf8") : "");
     return {
@@ -107,7 +108,8 @@ describe("backup.sh com kubectl de mentira", () => {
 
   /** O que sobrou na pasta do backup, fora de dentro do pacote. */
   const loose = (dir = destination()) => readdirSync(dir).sort();
-  const ENCRYPTED_ONLY = ["bundle.tar.gz.enc", "bundle.tar.gz.enc.sha256"];
+  const ENCRYPTED_ONLY = ["bundle.tar.gz.enc", "bundle.tar.gz.enc.hmac", "bundle.tar.gz.enc.sha256"];
+  const OLD_ENCRYPTED_ONLY = ["bundle.tar.gz.enc", "bundle.tar.gz.enc.sha256"];
 
   // Uma pasta como a que o script antigo deixava: o pacote cifrado e, ao lado, as copias em claro.
   const oldBackup = (stamp, { bundled, left, passphrase = "segredo-de-teste\n" }) => {
@@ -145,6 +147,14 @@ describe("backup.sh com kubectl de mentira", () => {
       `#!/bin/bash
 echo "$*" | head -n 1 >> "$STUB_ROOT/calls.log"
 args="$*"
+if [[ "$args" == *"-n ai-memory get deployment"* ]]; then
+  [[ -f "$STUB_ROOT/state-ai-memory" && "$(cat "$STUB_ROOT/state-ai-memory")" != absent ]] || exit 1
+  echo 1; exit 0
+fi
+if [[ "$args" == *"exec deploy/ai-memory"* ]]; then
+  [[ "$(cat "$STUB_ROOT/state-ai-memory")" != down ]] || exit 1
+  cat "$STUB_ROOT/fixtures/ai-memory.tar"; exit 0
+fi
 if [[ "$args" == *"get deployment"* ]]; then
   app=$5
   state=$(cat "$STUB_ROOT/state-$app")
@@ -216,9 +226,12 @@ exit 0
     write(join(root, "fixtures/agent-files/hermes/agents/exemplo.md"), "# agente de teste\n");
     for (const [variable, table] of [["API_DATABASE_PATH", "tasks"], ["AGENTS_DATABASE_PATH", "runs"], ["AUTH_DATABASE_PATH", "users"]]) {
       const db = new DatabaseSync(join(root, "fixtures", variable));
-      db.exec(`CREATE TABLE ${table} (id TEXT)`);
+      db.exec(`CREATE TABLE ${table} (id TEXT); INSERT INTO ${table} VALUES ('linha-de-teste')`);
       db.close();
     }
+    const memoryDir = join(root, "fixtures", "ai-memory-data");
+    write(join(memoryDir, "pages/exemplo.md"), "# pagina de teste\n");
+    execFileSync("tar", ["-C", memoryDir, "-cf", join(root, "fixtures/ai-memory.tar"), "."]);
     // O `docker run ... node -e` do ensaio, rodado com o node daqui na pasta que ele montaria em /restore.
     write(
       join(root, "bin/docker"),
@@ -239,8 +252,8 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
   test("no pod com dois containers, a copia entra no container certo: o da API, o do auth ou o do pod auxiliar", () => {
     const containers = (result) =>
       [...new Set(result.calls.map((call) => call.match(/ exec (\S+) -c (\S+) /)).filter(Boolean).map((match) => `${match[1]} ${match[2]}`))].sort();
-    assert.deepEqual(containers(backup()), ["deploy/api api", "deploy/auth auth"]);
-    assert.deepEqual(containers(backup({ api: "down" })), ["deploy/api api", "deploy/auth auth", "pod/backup-api backup"]);
+    assert.deepEqual(containers(backup()), ["deploy/ai-memory ai-memory", "deploy/api api", "deploy/auth auth"]);
+    assert.deepEqual(containers(backup({ api: "down" })), ["deploy/ai-memory ai-memory", "deploy/api api", "deploy/auth auth", "pod/backup-api backup"]);
     assert.ok(backup().calls.filter((call) => / exec /.test(call)).every((call) => / -c /.test(call)), "todo exec diz o container");
   });
 
@@ -257,12 +270,30 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
   test("com as aplicacoes no ar, a copia sai do proprio pod e nenhum pod auxiliar e criado", () => {
     const result = backup();
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(archived("api.sqlite"), "copia de deploy/api");
+    assert.ok(archived("api.sqlite"));
     // O agents.db mora no volume do pod da API: sai do mesmo pod, em outro arquivo do pacote.
-    assert.equal(archived("agents.sqlite"), "copia de deploy/api");
-    assert.equal(archived("auth.sqlite"), "copia de deploy/auth");
+    assert.ok(archived("agents.sqlite"));
+    assert.ok(archived("auth.sqlite"));
     assert.deepEqual(helperCalls(result), []);
     assert.deepEqual(loose(), ENCRYPTED_ONLY, "nada em claro fica ao lado do pacote");
+  });
+
+  test("a copia que o script faz dentro do volume nasce so do usuario do servico", () => {
+    // O `node -e` de verdade do backup.sh, com a pasta do volume trocada por uma daqui e a mascara comum.
+    const script = readFileSync(join(HERE, "backup.sh"), "utf8").match(/env DB_VAR="\$variable" node -e '\n([\s\S]*?)\n {2}' \|\| return/)[1];
+    const volume = mkdtempSync(join(root, "volume-"));
+    const db = new DatabaseSync(join(volume, "api.sqlite"));
+    db.exec("CREATE TABLE tasks (id TEXT)");
+    db.close();
+    const previous = process.umask(0o022);
+    try {
+      execFileSync("node", ["-e", script.replaceAll("/data/", `${volume}/`)], {
+        env: { ...process.env, DB_VAR: "API_DATABASE_PATH", API_DATABASE_PATH: join(volume, "api.sqlite") },
+      });
+    } finally {
+      process.umask(previous);
+    }
+    assert.equal((statSync(join(volume, ".backup.sqlite")).mode & 0o777).toString(8), "600");
   });
 
   test("backup que falha no meio nao deixa copia em claro", () => {
@@ -280,9 +311,9 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
 
     const result = backup({ keepBackups: true });
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(loose(covered), ENCRYPTED_ONLY);
-    assert.deepEqual(loose(extra), [...ENCRYPTED_ONLY, "timeline-secrets.yaml"], "so existe fora do pacote");
-    assert.deepEqual(loose(otherKey), ["api.sqlite", ...ENCRYPTED_ONLY, "timeline-secrets.yaml"]);
+    assert.deepEqual(loose(covered), OLD_ENCRYPTED_ONLY);
+    assert.deepEqual(loose(extra), [...OLD_ENCRYPTED_ONLY, "timeline-secrets.yaml"], "so existe fora do pacote");
+    assert.deepEqual(loose(otherKey), ["api.sqlite", ...OLD_ENCRYPTED_ONLY, "timeline-secrets.yaml"]);
     assert.match(result.stderr, /Backup antigo mantido::20250102T000000Z/);
     assert.match(result.stderr, /Backup antigo mantido::20250103T000000Z/);
     assert.doesNotMatch(result.stderr, /Backup antigo mantido::20250101T000000Z/);
@@ -340,7 +371,7 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
     for (const dir of [destination(), copy]) {
       const result = rehearse(dir);
       assert.equal(result.status, 0, result.stderr);
-      for (const name of ["api", "agents", "auth"]) assert.match(result.stdout, new RegExp(`${name}\\.sqlite: ok, 1 tabela`));
+      for (const name of ["api", "agents", "auth"]) assert.match(result.stdout, new RegExp(`${name}\\.sqlite: ok, 1 tabela, 1 linha`));
       assert.match(result.stdout, new RegExp(`Release do pacote: ${"a".repeat(40)}`));
       assert.equal(result.images, `braid-api:${"a".repeat(40)}`);
       assert.doesNotMatch(result.stderr, /credenciais/);
@@ -366,11 +397,6 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
     assert.match(missing.stderr, /falta api\.sqlite/);
     assert.deepEqual(missing.left, []);
 
-    // Sem `real`, os "bancos" sao texto.
-    assert.equal(backup().status, 0);
-    const broken = rehearse(destination());
-    assert.equal(broken.status, 1);
-    assert.deepEqual(broken.left, []);
   });
 
   test("ensaio de um pacote antigo, que levava segredos: passa e avisa", () => {
@@ -420,11 +446,14 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
     test(`${app} sem container no ar: a copia sai do volume por um pod auxiliar, que e removido`, () => {
       const result = backup({ [app]: "down" });
       assert.equal(result.status, 0, result.stderr);
-      assert.equal(archived(`${app}.sqlite`), `copia de pod/backup-${app}`);
-      if (app === "api") assert.equal(archived("agents.sqlite"), "copia de pod/backup-api");
+      assert.ok(archived(`${app}.sqlite`));
+      assert.ok(result.calls.some((call) => call.includes(`exec pod/backup-${app}`)), "a copia saiu do pod auxiliar");
+      if (app === "api") assert.ok(archived("agents.sqlite"));
       assert.match(result.manifests, new RegExp(`claimName: ${app}-data`));
       assert.match(result.manifests, new RegExp(`image: "braid-${app}:abc123"`));
       assert.match(result.manifests, /imagePullPolicy: Never/);
+      // Os bancos sao 0600 do usuario do servico (uid 1000): o auxiliar tem de rodar como ele.
+      assert.match(result.manifests, /runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000/);
       assert.match(result.manifests, new RegExp(`name: ${app.toUpperCase()}_DATABASE_PATH, value: "/data/${app}.sqlite"`));
       if (app === "api") assert.match(result.manifests, /name: AGENTS_DATABASE_PATH, value: "\/data\/agents.sqlite"/);
       // Fora do seletor do Service: o pod auxiliar nao pode receber trafego.
@@ -439,7 +468,7 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
   test("container de pe mas ainda nao pronto: a copia sai dele, sem pod auxiliar", () => {
     const result = backup({ api: "starting" });
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(archived("api.sqlite"), "copia de deploy/api");
+    assert.ok(archived("api.sqlite"));
     assert.deepEqual(helperCalls(result), []);
   });
 
@@ -463,7 +492,7 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
   test("pod que sobrou de uma execucao interrompida: e apagado antes de criar o novo", () => {
     const result = backup({ api: "down", leftover: ["backup-api"] });
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(archived("api.sqlite"), "copia de pod/backup-api");
+    assert.ok(archived("api.sqlite"));
     assert.deepEqual(result.pods, []);
   });
 
@@ -482,7 +511,7 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
     assert.match(result.stderr, /api ainda sem banco SQLite \(agents.sqlite\)/);
     assert.equal(archived("api.sqlite"), null);
     assert.equal(archived("agents.sqlite"), null);
-    assert.equal(archived("auth.sqlite"), "copia de deploy/auth");
+    assert.ok(archived("auth.sqlite"));
   });
 
   test("primeiro deploy, com a aplicacao no ar e sem banco: pula como antes", () => {
@@ -521,7 +550,7 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stderr, /A pasta de skills e agentes ainda nao existe/);
     assert.equal(agentFilesListing(), null);
-    assert.equal(archived("api.sqlite"), "copia de deploy/api");
+    assert.ok(archived("api.sqlite"));
     assert.deepEqual(loose(), ENCRYPTED_ONLY);
   });
 
@@ -567,4 +596,62 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
     assert.equal(without.status, 0, without.stderr);
     assert.match(without.stderr, /AVISO: o pacote nao tem a pasta das skills e dos agentes/);
   });
+
+  test("o pacote leva o volume do ai-memory; quando o ai-memory nao existe, avisa e segue", () => {
+    rmSync(join(box, "backups"), { recursive: true, force: true });
+    const withMemory = backup();
+    assert.equal(withMemory.status, 0, withMemory.stderr);
+    const stamp = newest();
+    assert.ok(everything().has(`backups/${stamp}/ai-memory.tar`));
+    const checked = rehearse(destination());
+    assert.equal(checked.status, 0, checked.stderr);
+    assert.match(checked.stdout, /ai-memory\.tar: 1 arquivo\(s\)/);
+
+    rmSync(join(box, "backups"), { recursive: true, force: true });
+    const without = backup({ memory: "absent" });
+    assert.equal(without.status, 0, without.stderr);
+    assert.match(without.stderr, /O ai-memory ainda nao esta instalado/);
+    assert.equal(everything().has(`backups/${newest()}/ai-memory.tar`), false);
+  });
+
+  test("mudar um byte do pacote e refazer o .sha256 ainda e recusado na autenticacao, antes de decifrar", () => {
+    rmSync(join(box, "backups"), { recursive: true, force: true });
+    assert.equal(backup({ real: true }).status, 0);
+    const file = join(destination(), "bundle.tar.gz.enc");
+    const bytes = readFileSync(file);
+    bytes[bytes.length - 1] ^= 1;
+    writeFileSync(file, bytes);
+    writeFileSync(`${file}.sha256`, execFileSync("sha256sum", [file]));
+    const result = rehearse(destination());
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /autenticacao \(HMAC\) antes de decifrar/);
+    assert.doesNotMatch(result.stderr, /Nao consegui abrir/);
+    assert.deepEqual(result.left, []);
+  });
+
+  test("o proprio backup abre e confere o pacote; banco invalido faz o backup falhar sem deixar pacote", () => {
+    rmSync(join(box, "backups"), { recursive: true, force: true });
+    const file = join(root, "fixtures", "API_DATABASE_PATH");
+    const saved = readFileSync(file);
+    writeFileSync(file, "isto nao e um banco SQLite");
+    try {
+      const result = backup();
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /nao passou na propria conferencia/);
+      assert.deepEqual(loose(), []);
+    } finally {
+      writeFileSync(file, saved);
+    }
+  });
+
+
+  test("o backup de deploy e marcado para a retencao diaria nunca apagar um deploy recente", () => {
+    rmSync(join(box, "backups"), { recursive: true, force: true });
+    const result = backup({ reason: "deploy" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(existsSync(join(destination(), ".deploy")), true);
+    assert.equal(backup().status, 0);
+    assert.equal(existsSync(join(destination(), ".deploy")), false);
+  });
+
 });

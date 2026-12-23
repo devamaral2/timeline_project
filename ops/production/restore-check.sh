@@ -19,6 +19,17 @@ IMAGE=${RESTORE_CHECK_IMAGE:-braid-api:$(grep -oE '[0-9a-f]{40}' /opt/braid/rele
 [[ "$(sha256sum < "$DIR/bundle.tar.gz.enc" | cut -d' ' -f1)" == "$(cut -d' ' -f1 "$DIR/bundle.tar.gz.enc.sha256")" ]] \
   || fail "O pacote nao confere com o .sha256"
 
+# O HMAC-SHA256 e a autenticacao do pacote inteiro: e conferido ANTES de decifrar. Pacotes antigos, de antes da ADR 0085,
+# nao tem .hmac: so o aviso abaixo e o .sha256 os protegem, e o runbook manda abri-los com o script antigo do historico do git.
+if [[ -f "$DIR/bundle.tar.gz.enc.hmac" ]]; then
+  EXPECTED=$(awk 'NF {print $NF}' "$DIR/bundle.tar.gz.enc.hmac")
+  ACTUAL=$(openssl dgst -sha256 -mac HMAC -macopt key:file:"$PASSPHRASE_FILE" "$DIR/bundle.tar.gz.enc" | awk '{print $NF}')
+  [[ -n "$EXPECTED" && "$ACTUAL" == "$EXPECTED" ]] \
+    || fail "O pacote nao passou na autenticacao (HMAC) antes de decifrar: o arquivo foi alterado ou a passphrase nao confere"
+else
+  echo "AVISO: pacote antigo sem autenticacao (HMAC); ele so pode ser aberto com o script antigo do historico do git, depois do .sha256." >&2
+fi
+
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$PASSPHRASE_FILE" -in "$DIR/bundle.tar.gz.enc" \
@@ -39,10 +50,12 @@ docker run --rm --user "$(id -u):$(id -g)" -v "${BANKS[0]}:/restore" "$IMAGE" no
   for (const name of process.argv.slice(1)) {
     const db = new DatabaseSync("/restore/" + name, { readOnly: true });
     const check = db.prepare("PRAGMA integrity_check").get().integrity_check;
-    const { n } = db.prepare("SELECT count(*) AS n FROM sqlite_schema WHERE type = ?").get("table");
+    const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type = ?").all("table").map((row) => row.name);
+    let rows = 0;
+    for (const table of tables) rows += db.prepare(`SELECT count(*) AS n FROM "${table.replaceAll("\"", "\"\"")}"`).get().n;
     db.close();
-    console.log(`${name}: ${check}, ${n} ${n === 1 ? "tabela" : "tabelas"}`);
-    if (check !== "ok" || n === 0) process.exitCode = 1;
+    console.log(`${name}: ${check}, ${tables.length} ${tables.length === 1 ? "tabela" : "tabelas"}, ${rows} ${rows === 1 ? "linha" : "linhas"}`);
+    if (check !== "ok" || tables.length === 0) process.exitCode = 1;
   }
 ' api.sqlite agents.sqlite auth.sqlite || fail "Um banco do pacote nao passou"
 
@@ -60,6 +73,14 @@ if [[ -f "${BANKS[0]}/agent-files.tar" ]]; then
   echo "agent-files.tar: ${FILES:-0} arquivo(s)"
 else
   echo "AVISO: o pacote nao tem a pasta das skills e dos agentes (agent-files.tar): foi feito antes de ela entrar no backup, ou a pasta ainda nao existia." >&2
+fi
+
+# O volume do ai-memory (ADR 0085): um pacote novo o leva como ai-memory.tar.
+if [[ -f "${BANKS[0]}/ai-memory.tar" ]]; then
+  LISTING=$(tar -tf "${BANKS[0]}/ai-memory.tar") || fail "O ai-memory.tar do pacote nao abre"
+  ! grep -qE '(^|/)\.\.(/|$)' <<<"$LISTING" || fail "O ai-memory.tar tem entradas com .."
+  FILES=$(grep -vc '/$' <<<"$LISTING" || true)
+  echo "ai-memory.tar: ${FILES:-0} arquivo(s)"
 fi
 
 if [[ -f "$WORK/release.env" ]]; then

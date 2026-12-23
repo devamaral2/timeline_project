@@ -1,6 +1,6 @@
 /**
- * O Subagente da pessoa (spec #509): o modelo e o "Como trabalhar" dele valem em todo lugar onde um agente delega (o papel, a
- * conversa com o Gmail e a tarefa agendada), e e aqui, so aqui, que se decidem. Removido ou sem modelo proprio, segue o modelo
+ * O Subagente da pessoa (spec #509): o modelo e o "Como trabalhar" dele valem em todo lugar onde um agente delega (o papel e a
+ * tarefa agendada; a conversa com o Gmail nao delega, ADR 0049), e e aqui, so aqui, que se decidem. Removido ou sem modelo proprio, segue o modelo
  * de quem o chamou. O modelo proprio roda com a chave da pessoa, sem passo do pedido gratis; o que nao da para usar encerra a
  * execucao com o nome dele, em vez de o agente seguir com outro.
  */

@@ -29,8 +29,8 @@ function readTokenFromHash(): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-async function postAuth<T>(path: string, body: unknown): Promise<{ ok: true; data: T } | { ok: false; code: string; status: number }> {
-  const response = await fetch(`/auth${path}`, {
+async function postInvite<T>(action: "inspect" | "accept", body: unknown): Promise<{ ok: true; data: T } | { ok: false; code: string; status: number }> {
+  const response = await fetch(`/api/session/invite/${action}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
@@ -60,6 +60,7 @@ const SEMANTIC_MESSAGES: Record<string, string> = {
 
 function genericErrorMessage(status: number, code: string): string {
   if (status === 401) return "Convite inválido, já utilizado ou expirado.";
+  if (status === 429) return "Muitas tentativas. Aguarde alguns minutos e tente de novo.";
   if (status === 503) return "Não foi possível validar a senha agora. Tente novamente em instantes.";
   return SEMANTIC_MESSAGES[code] ?? "Não foi possível aceitar o convite. Tente novamente.";
 }
@@ -74,7 +75,7 @@ export default function AcceptInvitePage() {
       return;
     }
     void (async () => {
-      const result = await postAuth<InspectResponse>("/invites/inspect", { token });
+      const result = await postInvite<InspectResponse>("inspect", { token });
       setStep(result.ok
         ? { kind: "form", token, name: result.data.name, maskedEmail: result.data.email }
         : { kind: "invalid" });
@@ -127,7 +128,7 @@ function AcceptForm({
     setLoading(true);
     setError(null);
 
-    const result = await postAuth<AcceptResponse>("/invites/accept", { token: step.token, password });
+    const result = await postInvite<AcceptResponse>("accept", { token: step.token, password });
 
     setLoading(false);
     if (!result.ok) {

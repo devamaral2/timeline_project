@@ -1,15 +1,18 @@
 import type { LocalChatReportResult } from "@repo/contracts";
-import { LOCAL_CHAT_ID_PATTERN, localChatReportSchema } from "@repo/contracts/schemas";
+import { LOCAL_CHAT_ID_PATTERN, LOCAL_CHAT_LIMITS, localChatReportSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { InvalidInputError } from "../../api-core/agent/errors/agent.errors";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import type { ReportLocalChatUseCase } from "./report-local-chat.usecase";
+import { LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES } from "@repo/contracts/device-key";
 
 export const reportLocalChatOperation = {
   method: "PUT",
   path: "/api/requests/local/:sessionId",
   status: 200,
   authentication: "gateway-session",
+  inputLimits: { text: { answer: LOCAL_CHAT_LIMITS.answerChars } },
+  bodyLimit: LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
 } as const satisfies ApiRouteOperation;
 
 /**

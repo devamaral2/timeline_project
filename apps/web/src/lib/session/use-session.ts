@@ -5,6 +5,7 @@ import { clearArtifactCopies } from "@/lib/artifacts/artifact-copies";
 import type { SessionUser } from "./auth-service";
 import { setReadOnly } from "./read-only-store";
 import { refreshSessionOutcome, type RefreshOutcome } from "./refresh-session";
+import { EMPTY_JSON } from "./session-change";
 
 export type { SessionUser };
 
@@ -123,7 +124,7 @@ export async function signIn(email: string, password: string): Promise<SignInRes
 
 export async function signOut(): Promise<void> {
   try {
-    await fetch("/api/session/logout", { method: "POST", credentials: "same-origin" });
+    await fetch("/api/session/logout", { method: "POST", credentials: "same-origin", ...EMPTY_JSON });
   } finally {
     endSession("signed_out");
   }
@@ -132,7 +133,7 @@ export async function signOut(): Promise<void> {
 /** Sai da visualizacao por link: apaga o cookie do visitante. */
 export async function leaveSharedView(): Promise<void> {
   try {
-    await fetch("/api/session/share", { method: "DELETE", credentials: "same-origin" });
+    await fetch("/api/session/share", { method: "DELETE", credentials: "same-origin", ...EMPTY_JSON });
   } finally {
     endSession("signed_out");
   }

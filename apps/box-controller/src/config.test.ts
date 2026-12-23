@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readConfig } from "./config";
 
-const base = { AGENT_BOX_IMAGE: "braid-agent-box:abc" };
+const base = { AGENT_BOX_IMAGE: "braid-agent-box:abc", AGENT_BOX_EGRESS_PROXY: "http://10.43.0.200:3128" };
 
 describe("a configuracao do controlador", () => {
   it("os padroes: porta 3810, namespace braid-boxes, imagem importada no k3s, 1 CPU, 2 GiB e 5 GiB de disco por pessoa", () => {
@@ -18,6 +18,15 @@ describe("a configuracao do controlador", () => {
     expect(() => readConfig({})).toThrow(/AGENT_BOX_IMAGE/);
     expect(readConfig(base)).not.toHaveProperty("token");
     expect(readConfig(base)).not.toHaveProperty("masterSecret");
+  });
+
+  it("o proxy de saida e obrigatorio, por endereco IP: o box nao resolve nomes (ADR 0084)", () => {
+    expect(() => readConfig({ AGENT_BOX_IMAGE: "braid-agent-box:abc" })).toThrow("AGENT_BOX_EGRESS_PROXY");
+    for (const value of ["http://egress-proxy.braid-boxes.svc.cluster.local:3128", "https://10.43.0.200:3128", "http://10.43.0.200", "10.43.0.200:3128"]) {
+      expect(() => readConfig({ ...base, AGENT_BOX_EGRESS_PROXY: value })).toThrow("AGENT_BOX_EGRESS_PROXY");
+    }
+    expect(readConfig(base).box.egressProxy).toBe("http://10.43.0.200:3128");
+    expect(readConfig({ ...base, AGENT_BOX_EGRESS_PROXY: "http://10.43.0.201:3128" }).revision).not.toBe(readConfig(base).revision);
   });
 
   it.each([

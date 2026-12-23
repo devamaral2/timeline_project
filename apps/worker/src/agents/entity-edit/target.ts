@@ -1,4 +1,5 @@
 import { isFreeTextArtifactType } from "@repo/contracts/artifact-types";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import type { Artifact, ArtifactRepository, FoodData, SleepData, Task, TaskRepository, TrainingData } from "@repo/domain";
 import type { EditAgent } from "./prompts";
 
@@ -64,6 +65,8 @@ export interface LoadedTarget {
   /** O tipo do artefato (`food`, `sleep`, `training`, `text`...). */
   artifactType?: string;
   revision: number;
+  /** De onde veio o que o alvo guarda (ADR 0082). */
+  origin: DataOrigin;
   snapshot: Record<string, unknown>;
   /** Os dados do alimento, para decidir se a descricao mudou e manter a quantidade. */
   food?: FoodData;
@@ -77,7 +80,7 @@ function taskSnapshot(task: Task): Record<string, unknown> {
   };
 }
 
-function artifactSnapshot(artifact: Artifact, entityType: EditEntityType): { target: Omit<LoadedTarget, "entityType" | "agent" | "id" | "kind" | "artifactType" | "revision">; } | { failure: TargetFailure } {
+function artifactSnapshot(artifact: Artifact, entityType: EditEntityType): { target: Omit<LoadedTarget, "entityType" | "agent" | "id" | "kind" | "artifactType" | "revision" | "origin">; } | { failure: TargetFailure } {
   const base = { name: artifact.name, tags: artifact.tags };
   switch (entityType) {
     case "food_artifact": {
@@ -109,12 +112,12 @@ export async function loadTarget(
   if (entityType === "task") {
     const task = await repositories.tasks.findById(id);
     if (!task || task.userId !== userId) return { failure: "not_found" };
-    return { entityType, agent, id, kind: "task", revision: task.revision, snapshot: taskSnapshot(task) };
+    return { entityType, agent, id, kind: "task", revision: task.revision, origin: task.origin, snapshot: taskSnapshot(task) };
   }
   const artifact = await repositories.artifacts.findById(id);
   if (!artifact || artifact.userId !== userId) return { failure: "not_found" };
   if (!matchesTarget(artifact.type, entityType)) return { failure: "type_mismatch" };
   const described = artifactSnapshot(artifact, entityType);
   if ("failure" in described) return described;
-  return { entityType, agent, id, kind: "artifact", artifactType: artifact.type, revision: artifact.revision, ...described.target };
+  return { entityType, agent, id, kind: "artifact", artifactType: artifact.type, revision: artifact.revision, origin: artifact.origin, ...described.target };
 }

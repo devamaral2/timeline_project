@@ -1,4 +1,6 @@
-import type { JobHandler } from "@repo/agents";
+import { maskLogPatterns } from "@repo/runtime";
+import { maskSecrets } from "@repo/sanitizer";
+import type { AgentWorkerOptions, JobHandler } from "@repo/agents";
 import { createUsageReservation } from "@repo/agents/catalog";
 import { type AgentsStore, createFoodGenerationRuns } from "@repo/agents/store";
 import { AgentWorkspace } from "@repo/domain";
@@ -59,6 +61,8 @@ export interface AgentsContextOptions {
   concurrency?: number;
   /** O sinal de vida do laco de jobs (ver `createAgentJobsFeature`). */
   aliveFile?: string;
+  /** Quem conta ao auth que uma execucao parou (`run-token/run-stop-notice`, ADR 0087); sem a porta interna, ninguem. */
+  onRunStopped?: AgentWorkerOptions["onRunStopped"];
   /** De quanto em quanto tempo a varredura das execucoes relatadas de fora roda (padrao: um minuto). */
   reportedRunsSweepMs?: number;
   /** So dos testes: quem decide e resolve o modelo de cada pessoa. O padrao e o catalogo publicado e o vault (spec #434). */
@@ -131,6 +135,8 @@ export function createAgentHandlers(options: AgentsContextOptions): Readonly<Rec
  * fluxo (uma pasta por feature): hoje o agente geral, que compoe a capability de dominio sobre `app.db`.
  */
 export function createAgentsContext(options: AgentsContextOptions): WorkerContext {
+  // Toda linha de log deste processo sai sem os segredos de formato conhecido.
+  maskLogPatterns(maskSecrets);
   // Todo alimento que nasce pendente neste `app.db` (apply_changes, fala, edicao, serie) abre a execucao `food-generation` depois do commit.
   useFoodGenerationRuns(options.appDatabase, createFoodGenerationRuns(options.store), (error) =>
     options.logger.warn(`A execucao food-generation nao foi aberta (a varredura repara): ${error instanceof Error ? error.message : String(error)}`),
@@ -151,6 +157,7 @@ export function createAgentsContext(options: AgentsContextOptions): WorkerContex
         pollMs: options.pollMs,
         concurrency: options.concurrency,
         aliveFile: options.aliveFile,
+        onRunStopped: options.onRunStopped,
       }),
       createConnectionsFeature({ requests: options.store.composioRequests, openKeys, gateways: connections, logger: options.logger }),
       createReportedRunsFeature({ store: options.store, logger: options.logger, intervalMs: options.reportedRunsSweepMs }),

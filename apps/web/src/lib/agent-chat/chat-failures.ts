@@ -1,5 +1,5 @@
 import {
-  ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, isCancelledRequestStatus,
+  ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, isCancelledRequestStatus, OPEN_RUN_LIMIT_CODE,
   isInterruptedRequestStatus, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, PROMPT_INJECTION_CODE,
   SENSITIVE_DATA_CODE, sensitiveDataText,
 } from "@repo/contracts";
@@ -20,6 +20,7 @@ export type ChatFailureCode =
   | "free_step_limit"
   | "free_unavailable"
   | "admin_only_model"
+  | "open_run_limit"
   | "prompt_injection"
   | "conflict"
   | "unavailable"
@@ -45,6 +46,8 @@ export const ERROR_TEXTS: Record<ChatFailureCode, string> = {
   free_step_limit: "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Modelos e agentes.",
   free_unavailable: "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Modelos e agentes.",
   admin_only_model: "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Modelos e agentes.",
+  // O teto de pedidos em andamento: o servidor traz o texto com o numero; este e o reserva.
+  open_run_limit: "Você já tem pedidos demais em andamento. Espere um deles terminar, ou cancele algum, e tente de novo.",
   // Sem a origem; o pedido que terminou assim traz o texto do servidor, que diz de onde o conteudo veio.
   prompt_injection: "Parei a execução: um conteúdo externo tentava dar ordens ao agente.",
   conflict: "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
@@ -131,6 +134,7 @@ export function startFailureCode(error: unknown): ChatFailureCode {
   if (error instanceof ApiError && error.status === 401) return "session_expired";
   if ((error instanceof ApiRequestError || error instanceof ApiError) && error.code === SENSITIVE_DATA_CODE) return "sensitive_data";
   if ((error instanceof ApiRequestError || error instanceof ApiError) && isModelSettingsFailure(error.code)) return error.code;
+  if ((error instanceof ApiRequestError || error instanceof ApiError) && error.code === OPEN_RUN_LIMIT_CODE) return "open_run_limit";
   if (error instanceof ApiRequestError) {
     if (error.kind === "invalid_input") return "invalid_input";
     if (error.kind === "forbidden") return "forbidden";

@@ -231,7 +231,7 @@ echo "API em 127.0.0.1:${API_PORT}: HTTP ${API_CODE}."
 LOGIN_CODE="$(node -e 'process.stdout.write(JSON.stringify({email:process.argv[1],password:process.env.ADMIN_PASSWORD}))' "$ADMIN_EMAIL" \
   | curl -sS -o /dev/null -w '%{http_code}' --max-time 30 --resolve "${HOST}:${CADDY_HTTPS_PORT}:127.0.0.1" \
       --cacert "$(caddy_root_cert)" \
-      -H 'content-type: application/json' -d @- "${APP_URL}/api/session/login")"
+      -H 'content-type: application/json' -H "origin: ${APP_URL}" -d @- "${APP_URL}/api/session/login")"
 if [ "$LOGIN_CODE" != "200" ]; then
   echo "Login de ${ADMIN_EMAIL} em ${APP_URL} devolveu HTTP ${LOGIN_CODE} (esperado 200)." >&2
   exit 1

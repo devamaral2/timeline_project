@@ -201,7 +201,7 @@ describe("a execucao cai entre gravar o registro e anotar o resultado", () => {
     const append = host.store.log.append.bind(host.store.log);
     let crashed = false;
     host.store.log.append = (async (...args: Parameters<typeof append>) => {
-      const result = args[1].some((entry) => entry.type === "message" && (entry.payload as { message: { role: string } }).message.role === "toolResult");
+      const result = args[1].some((entry) => entry.type === "message" && (entry.payload as unknown as { message: { role: string } }).message.role === "toolResult");
       if (!crashed && result) {
         crashed = true;
         throw new Error("queda");

@@ -263,8 +263,14 @@ function describeNow(now: Date): string {
   return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(now);
 }
 
+/** A lista numerada da escrita. Os rotulos sao conteudo guardado no app: quem chama a marca (este pacote nao importa o de agentes). */
+export interface IntentList {
+  candidates: readonly IntentCandidate[];
+  frame: (list: string) => string;
+}
+
 /** O texto do usuario para o modelo: o agora, a lista numerada (na escrita) e o pedido entre marcas. */
-export function intentUserText(message: string, now: Date, candidates?: readonly IntentCandidate[]): string {
-  const list = candidates && candidates.length > 0 ? ["Tarefas da lista:", ...candidates.map((candidate, index) => `#${index + 1} ${candidate.label}`)] : [];
+export function intentUserText(message: string, now: Date, numbered?: IntentList): string {
+  const list = numbered && numbered.candidates.length > 0 ? ["Tarefas da lista:", numbered.frame(numbered.candidates.map((candidate, index) => `#${index + 1} ${candidate.label}`).join("\n"))] : [];
   return [`Agora: ${describeNow(now)}`, ...list, `<pedido>\n${message}\n</pedido>`].join("\n");
 }

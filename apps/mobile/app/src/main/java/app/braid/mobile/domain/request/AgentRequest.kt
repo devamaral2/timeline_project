@@ -150,6 +150,14 @@ data class RequestEntity(
     val operation: RequestOperation,
 )
 
+/** A tarefa agendada que o agente criou ou alterou no pedido: o cartão da resposta. */
+data class RequestScheduledTask(
+    val id: String,
+    val name: String,
+    /** Só roda depois que a pessoa a ativa (ADR 0081). */
+    val awaitingActivation: Boolean,
+)
+
 /** O pedido ao agente (`RequestDto`): o que o detalhe da tarefa de agente lê. */
 data class AgentRequest(
     val id: String,
@@ -190,6 +198,7 @@ data class AgentRequest(
     val skipReview: Boolean = true,
     /** Só na conversa (`chat`): "Guardada", que nasce desligada. Ligada, todo turno fecha `bookmarked` e [skipReview] fica desligado. */
     val bookmarked: Boolean = false,
+    val scheduledTasks: List<RequestScheduledTask> = emptyList(),
 ) {
     /**
      * A escolha da conversa para os próximos turnos: Revisada ([TaskSituation.Reviewed], o padrão), Guardada ([TaskSituation.Bookmarked]) ou os
@@ -228,6 +237,7 @@ data class RequestTurn(
     val answeredBy: TurnResponder? = null,
     /** Consumo, cache e economia acumulados no turno. */
     val cache: TurnCacheSummary? = null,
+    val scheduledTasks: List<RequestScheduledTask> = emptyList(),
 )
 
 enum class CacheTtlKind(
@@ -285,7 +295,7 @@ sealed interface PreviousRequest {
 }
 
 interface AgentRequestRepository {
-    /** O pedido pelo id. Não existe ou é de outro usuário (404 e 403) sobe como [RequestNotFoundException]. */
+    /** O pedido pelo id. Não existe ou é de outro usuário (o mesmo 404) sobe como [RequestNotFoundException]. */
     suspend fun request(id: String): AgentRequest
 
     /**

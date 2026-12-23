@@ -35,8 +35,9 @@ export interface UserBoxManifestsInput {
  *   do cluster, sem root, sem capabilities, so leitura fora do volume, do `/tmp` e do `/dev/shm`. A pasta pessoal fica no volume.
  * - **Service** `<box>`: aponta so para o pod com o rotulo deste box.
  *
- * A rede (so o pod da API chega aos boxes, e um box nao chega a outro nem ao cluster) e da NetworkPolicy do namespace
- * (`ops/production/box-controller.yaml`), que vale para todo box pelo rotulo `app: agent-box`.
+ * A rede (so os pods da API e do worker chegam aos boxes, e um box so chega ao proxy de saida, ADR 0084) e da NetworkPolicy do
+ * namespace (`ops/production/box-controller.yaml`), que vale para todo box pelo rotulo `app: agent-box`. O pod nao consulta DNS e
+ * recebe o proxy por endereco.
  */
 export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
   const { userId, spec } = input;
@@ -79,6 +80,10 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
           automountServiceAccountToken: false,
           // Sem as variaveis `<SERVICO>_SERVICE_HOST` do namespace: o box nao descobre os outros boxes por elas.
           enableServiceLinks: false,
+          // Sem DNS: um nome consultado tambem e uma saida. O proxy vem por endereco, e quem resolve os nomes e ele; aqui so o
+          // `/etc/hosts` (localhost).
+          dnsPolicy: "None",
+          dnsConfig: { nameservers: ["127.0.0.1"] },
           securityContext: { fsGroup: 1000, runAsNonRoot: true, seccompProfile: { type: "RuntimeDefault" } },
           volumes: [
             { name: "workspace", persistentVolumeClaim: { claimName: `${name}-workspace` } },
@@ -107,6 +112,12 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
                 // O endereco publico do JWKS do auth, por onde o box confere o token por execucao (ADR 0061). Nao e segredo.
                 ...(spec.authJwksUrl ? [{ name: "AGENT_BOX_AUTH_JWKS_URL", value: spec.authJwksUrl }] : []),
                 ...(spec.controlGraceMs ? [{ name: "AGENT_BOX_CONTROL_GRACE_MS", value: String(spec.controlGraceMs) }] : []),
+                // A unica saida do box (ADR 0084). O box a passa ao terminal e ao filtro do navegador; as tres seguintes sao para o
+                // proprio processo, que busca o JWKS do auth com o `fetch` do Node.
+                { name: "AGENT_BOX_EGRESS_PROXY", value: spec.egressProxy },
+                { name: "HTTPS_PROXY", value: spec.egressProxy },
+                { name: "NO_PROXY", value: "localhost,127.0.0.1,::1" },
+                { name: "NODE_USE_ENV_PROXY", value: "1" },
               ],
               volumeMounts: [
                 { name: "workspace", mountPath: "/workspace" },
@@ -119,8 +130,12 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
               startupProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 1, failureThreshold: 300 },
               readinessProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 2 },
               livenessProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 20 },
-              // A memoria pedida cobre a tela parada (ADR 0065: Xvfb, openbox, Chromium e o box).
-              resources: { requests: { cpu: "100m", memory: "768Mi" }, limits: { cpu: spec.cpuLimit, memory: spec.memoryLimit } },
+              // A memoria pedida cobre a tela parada (ADR 0065: Xvfb, openbox, Chromium e o box). O teto de disco temporario (ADR 0086)
+              // cobre o `/tmp` (4Gi, acima) e os logs: o uso do emptyDir conta nele, e quem passa e despejado.
+              resources: {
+                requests: { cpu: "100m", memory: "768Mi", "ephemeral-storage": "256Mi" },
+                limits: { cpu: spec.cpuLimit, memory: spec.memoryLimit, "ephemeral-storage": "5Gi" },
+              },
             },
           ],
         },

@@ -1,4 +1,4 @@
-import { RunFailedError } from "@repo/agents";
+import { CONTENT_RULE, RunFailedError } from "@repo/agents";
 import type { AgentRun } from "@repo/agents/store";
 import { type AgentRole, type AgentRunUpdateData, FALLBACK_ROLE, parseAgentRunUpdateData, type RoutedAgent } from "@repo/contracts/agent-runs";
 import {
@@ -14,6 +14,7 @@ import {
   ROUTER_LABELS,
   type RoutingAgent,
   type RoutingDecision,
+  type SchemaCompletion,
   SensitiveDataError,
   toRunUpdate,
 } from "@repo/routing";
@@ -57,6 +58,21 @@ async function modelModeAvailable(ctx: TurnContext): Promise<boolean> {
     throw error;
   }
 }
+
+/**
+ * A roteadora como o worker a chama: com a regra do conteudo de fora no sistema (ADR 0080). `packages/routing` nao importa o
+ * pacote de agentes, entao quem a poe e o worker (e a avaliacao de modelo, para medir o que roda em producao).
+ */
+export const withContentRule =
+  (complete: ChoiceCompletion): ChoiceCompletion =>
+  (request) =>
+    complete({ ...request, system: `${request.system}\n\n${CONTENT_RULE}` });
+
+/** A mesma regra na segunda chamada do Roteador, a que escreve a pergunta. */
+export const withContentRuleOnQuestion =
+  (complete: SchemaCompletion): SchemaCompletion =>
+  (request) =>
+    complete({ ...request, system: `${request.system}\n\n${CONTENT_RULE}` });
 
 /** O rotulo do destino do app que atendeu o turno (consulta, registro ou config); no agente geral, a Conversa. */
 function destinationResponder(destination: RecordedDecision["destination"] | undefined): string {
@@ -118,7 +134,8 @@ function answeredQuestion(earlier: EarlierTurn | undefined, agents: readonly Rou
 
 /**
  * A opcao tocada vai direto a quem a atende, sem o Roteador, com o agente como esta agora. A referencia tem de ser de uma
- * pergunta desta conversa e desta pessoa (a API ja conferiu); fora disso o texto segue como uma resposta escrita.
+ * pergunta desta conversa e desta pessoa (a API ja conferiu); fora disso o texto segue como uma resposta escrita. Na conversa
+ * que passou a usar o Gmail a opcao segue sem agente, como todo pedido dela.
  */
 async function chosenOption(ctx: TurnContext): Promise<RoutingDecision | undefined> {
   const { run } = ctx;
@@ -129,7 +146,7 @@ async function chosenOption(ctx: TurnContext): Promise<RoutingDecision | undefin
   const option = (await recordedDecision(ctx, asked.id))?.question?.options.find((candidate) => candidate.id === reference.optionId);
   if (!option) return undefined;
   const decision: RoutingDecision = { ...forcedDecision("agent"), replyTo: reference };
-  if (!option.agent) return decision;
+  if (!option.agent || (await usesGmail(ctx))) return decision;
   const current = (await readRoutingAgents(ctx.domain.database, run.userId)).find((agent) => agent.id === option.agent?.id);
   return current ? { ...decision, role: current.role, agent: portraitOf(current) } : conversationFallback(decision, "agent_removed");
 }
@@ -158,12 +175,12 @@ async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>):
   const canAsk = ctx.run.conversationId !== null && !earlier?.run.meta[ASK_USER_META_KEY];
   let decision: RoutingDecision;
   try {
-    const complete = choiceWithRouter(deps.complete, () => ctx.routerCredential());
+    const complete = withContentRule(choiceWithRouter(deps.complete, () => ctx.routerCredential()));
     decision = await decideRoute(
       { message: promptOf(ctx.turn.text), agents, ...(previous ? { previous } : {}), ...(answering ? { answering } : {}) },
       {
         complete,
-        ...(canAsk ? { ask: ctx.freeSchema } : {}),
+        ...(canAsk ? { ask: withContentRuleOnQuestion(ctx.freeSchema) } : {}),
         // O que o modelo escreveu leu o texto da pessoa: sai sem dado sensivel e sem as chaves da execucao.
         clean: (text) => ctx.keys.mask.text(cleanForModel(text)),
         clock: deps.clock,

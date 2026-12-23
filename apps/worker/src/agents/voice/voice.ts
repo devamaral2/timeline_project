@@ -1,5 +1,6 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { type JobContext, type JobHandler, RunCancelledError, RunFailedError } from "@repo/agents";
-import type { AgentsStore } from "@repo/agents/store";
+import { type AgentsStore, runOriginPort } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import {
   AgentWorkspace,
@@ -113,7 +114,7 @@ export function createVoiceHandler(options: VoiceHandlerOptions): JobHandler {
         timeoutMs: options.timeoutMs ?? PARSE_TIMEOUT_MS,
       });
       const command = await parseSpokenCommand(transcript, { complete, now: run.createdAt, timeZone: VOICE_TIME_ZONE });
-      await store.log.append(run.id, [toRunUpdate(command)], fence);
+      await store.log.append(run.id, sanitizeEntries([toRunUpdate(command)]), fence);
       return command;
     });
   }
@@ -139,6 +140,7 @@ export function createVoiceHandler(options: VoiceHandlerOptions): JobHandler {
       const created = await createVoiceTask(dependencies, {
         userId: run.userId,
         runId: run.id,
+        origin: await runOriginPort(store.runs, run.id, run.userId).current(),
         projectId: run.projectId ?? undefined,
         transcript,
         command,

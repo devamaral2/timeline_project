@@ -39,11 +39,14 @@ else if (line.includes("--dry-run=server")) {
   if (operation === "delete" && scenario.deleteFails.includes(id)) exit(1);
   say(boxes[id]);
 } else if (command[0] === "node" && command[1] === "-e") {
-  fs.writeFileSync(root + "/probe.js", command[2]);
+  if (/^[0-9a-z]/.test(command[3]) && !["dns", "connect", "jwks"].includes(command[3])) fs.writeFileSync(root + "/probe.js", command[2]);
   const from = args.find((arg) => arg.startsWith("deploy/")).slice("deploy/".length);
   const source = from === "${BOX_A}" ? "computador" : from;
-  const target = command[3] + ":" + command[4];
-  const state = scenario.probes[source + ">" + target] ?? (source !== "computador" || target === "1.1.1.1:443" ? "ABERTA" : "FECHADA");
+  // Os argumentos dizem a sonda: \`host porta\`, \`dns servidor\`, \`connect proxy nome\` ou \`jwks\`.
+  const target = command.slice(3).join(":");
+  const open = source !== "computador" || target === "10.43.0.200:3128";
+  const usual = command[3] === "jwks" ? "200" : command[3] === "connect" ? (command[5] === "registry.npmjs.org" ? "200" : "403") : open ? "ABERTA" : "FECHADA";
+  const state = scenario.probes[source + ">" + target] ?? usual;
   if (state === "EXEC_FALHA") exit(1);
   say(state);
 } else if (command[0] === "sh" && command[2].includes("CapEff")) say(scenario.facts.join("\\n"));
@@ -55,6 +58,7 @@ else if (command[0] === "sh" && command[2].includes(".braid-check-disk")) {
 else if (command[0] === "rm") exit(0);
 else if (command[0] === "sh" && command[2].includes(".braid-check-other")) exit(scenario.otherCanWrite ? 0 : 1);
 else if (line.includes("get pods")) say("10.42.0.50");
+else if (line.includes("get svc")) say(scenario.services[args[args.indexOf("svc") + 1]] ?? "");
 else if (line.startsWith("get nodes")) say(scenario.nodeIps);
 else if (line.includes("get pvc ${BOX_A}-workspace")) say(line.includes("storageClassName") ? scenario.class : "384Mi");
 else if (line.startsWith("get storageclass")) say(scenario.provisioner);
@@ -62,8 +66,19 @@ else if (line.includes("get pvc")) say(scenario.claims.join("\\n"));
 else { process.stderr.write("chamada inesperada: " + line); exit(3); }
 `;
 
+// A sonda do proprio no (nenhum pod alcanca o kubelet com a rede do app aplicada): `timeout ... bash -c ... <ip> <porta>`.
+const TIMEOUT = `#!/usr/bin/env node
+const fs = require("node:fs");
+const root = process.env.STUB_ROOT;
+const scenario = JSON.parse(fs.readFileSync(root + "/scenario.json", "utf8"));
+const target = process.argv.slice(-2).join(":");
+fs.appendFileSync(root + "/calls.log", JSON.stringify("no " + target) + "\\n");
+process.exit(scenario.hostClosed.includes(target) ? 1 : 0);
+`;
+
 const HEALTHY = {
   controllerUp: true,
+  hostClosed: [],
   enforce: "restricted",
   privilegedRefused: true,
   createFails: [],
@@ -77,6 +92,17 @@ const HEALTHY = {
   class: "com-cota",
   provisioner: "exemplo.io/cota",
   claims: [`${BOX_A}-workspace com-cota`, "box-de-alguem-workspace com-cota"],
+  services: {
+    "egress-proxy": "10.43.0.200",
+    "kube-dns": "10.43.0.10",
+    api: "10.43.1.1",
+    auth: "10.43.1.2",
+    mcp: "10.43.1.3",
+    web: "10.43.1.4",
+    "box-controller": "10.43.1.5",
+    kubernetes: "10.43.0.1",
+    [BOX_B]: "10.43.2.2",
+  },
 };
 
 describe("check-computers.sh com um cluster de mentira", () => {
@@ -89,6 +115,8 @@ describe("check-computers.sh com um cluster de mentira", () => {
     mkdirSync(bin);
     writeFileSync(join(bin, "kubectl"), KUBECTL);
     chmodSync(join(bin, "kubectl"), 0o755);
+    writeFileSync(join(bin, "timeout"), TIMEOUT);
+    chmodSync(join(bin, "timeout"), 0o755);
   });
   after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -116,23 +144,50 @@ describe("check-computers.sh com um cluster de mentira", () => {
     assert.match(result.output, /Conferencia dos computadores: passou/);
     assert.doesNotMatch(result.output, /FALHA/);
     assert.deepEqual(deleted(result), ["braid-check-a", "braid-check-b"]);
-    const targets = [
-      "api.braid.svc.cluster.local 3001",
-      "auth.braid.svc.cluster.local 3002",
-      "mcp.braid.svc.cluster.local 3003",
-      "web.braid.svc.cluster.local 3000",
-      "box-controller.braid.svc.cluster.local 3810",
-      "kubernetes.default.svc.cluster.local 443",
-      `${BOX_B}.braid-boxes.svc.cluster.local 3800`,
-      "10.42.0.50 3800",
-      "203.0.113.7 6443",
-      "203.0.113.7 10250",
+    // Por endereco: o computador nao resolve nomes. Antes de cada bloqueio, quem o mapa da rede deixa passar (ADR 0086)
+    // alcanca o alvo: sem isso, porta fechada nao prova nada.
+    const probes = result.calls.filter((call) => call.includes(" -- node -e "));
+    const from = (deploy, target) => probes.some((call) => call.includes(`deploy/${deploy} `) && call.endsWith(` ${target}`));
+    const controls = [
+      ["auth", "10.43.1.1 3001"],
+      ["api", "10.43.1.2 3002"],
+      ["auth", "10.43.1.3 3003"],
+      ["web", "127.0.0.1 3000", "10.43.1.4 3000"],
+      ["auth", "10.43.1.5 3810"],
+      ["box-controller", "10.43.0.1 443"],
+      ["api", "10.43.2.2 3800"],
+      ["api", "10.42.0.50 3800"],
+      ["auth", "1.1.1.1 443"],
+      ["auth", "10.43.0.10 53"],
+      ["auth", "dns 10.43.0.10"],
     ];
-    for (const target of targets) {
-      const probes = result.calls.filter((call) => call.includes(" -- node -e ") && call.endsWith(target));
-      assert.ok(probes.some((call) => call.includes(`deploy/${BOX_A} `)), `do computador: ${target}`);
-      assert.ok(probes.some((call) => !call.includes(`deploy/${BOX_A} `)), `de quem pode, antes: ${target}`);
+    for (const [deploy, control, target = control] of controls) {
+      assert.ok(from(BOX_A, target), `do computador: ${target}`);
+      assert.ok(from(deploy, control), `de ${deploy}, antes: ${control}`);
     }
+    for (const target of ["203.0.113.7 6443", "203.0.113.7 10250"]) {
+      assert.ok(from(BOX_A, target), `do computador: ${target}`);
+      assert.ok(result.calls.includes(`no ${target.replace(" ", ":")}`), `do proprio no, antes: ${target}`);
+    }
+  });
+
+  test("o computador que alcanca a internet ou o DNS sem passar pelo proxy falha", () => {
+    failsWith(check({ probes: { "computador>1.1.1.1:443": "ABERTA" } }), /o computador ALCANCA 1\.1\.1\.1:443/);
+    failsWith(check({ probes: { "computador>10.43.0.10:53": "ABERTA" } }), /o computador ALCANCA/);
+    failsWith(check({ probes: { "computador>dns:10.43.0.10": "ABERTA" } }), /o computador ALCANCA/);
+  });
+
+  test("pelo proxy: o nome da lista passa, o de fora e o interno sao recusados, e as chaves do auth sao lidas", () => {
+    const result = check();
+
+    for (const name of ["registry.npmjs.org", "example.com", "kubernetes.default.svc.cluster.local", "api.braid.svc.cluster.local"]) {
+      assert.ok(result.calls.some((call) => call.includes(`deploy/${BOX_A} `) && call.endsWith(` connect 10.43.0.200 ${name}`)), name);
+    }
+    failsWith(check({ probes: { "computador>connect:10.43.0.200:example.com": "200" } }), /o proxy deixou passar example\.com/);
+    failsWith(check({ probes: { "computador>connect:10.43.0.200:api.braid.svc.cluster.local": "200" } }), /o proxy deixou passar api/);
+    failsWith(check({ probes: { "computador>connect:10.43.0.200:registry.npmjs.org": "403" } }), /registry\.npmjs\.org.*403/);
+    failsWith(check({ probes: { "computador>connect:10.43.0.200:example.com": "EXEC_FALHA" } }), /nao deu para provar.*example\.com/);
+    failsWith(check({ probes: { "computador>jwks": "403" } }), /nao le as chaves publicas do auth/);
   });
 
   test("escrever alem do limite e aceito: falha com a classe, o provisionador e onde estao as opcoes, sem mudar nada", () => {
@@ -153,16 +208,19 @@ describe("check-computers.sh com um cluster de mentira", () => {
   });
 
   test("o computador que alcanca um servico interno ou outro computador falha", () => {
-    for (const target of ["api.braid.svc.cluster.local:3001", `${BOX_B}.braid-boxes.svc.cluster.local:3800`, "203.0.113.7:6443"]) {
+    for (const target of ["10.43.1.1:3001", "10.43.2.2:3800", "203.0.113.7:6443"]) {
       failsWith(check({ probes: { [`computador>${target}`]: "ABERTA" } }), /o computador ALCANCA/);
     }
   });
 
-  test("porta fechada so vale com prova: sem o alvo no ar, sem exec, sem DNS ou sem internet, a conferencia falha", () => {
-    failsWith(check({ probes: { "auth>api.braid.svc.cluster.local:3001": "FECHADA" } }), /nao deu para provar.*nao respondeu/);
-    failsWith(check({ probes: { "computador>api.braid.svc.cluster.local:3001": "EXEC_FALHA" } }), /nao deu para provar o bloqueio/);
-    failsWith(check({ probes: { "computador>api.braid.svc.cluster.local:3001": "SEM_DNS" } }), /nao deu para provar o bloqueio/);
-    failsWith(check({ probes: { "computador>1.1.1.1:443": "FECHADA" } }), /nao alcanca a internet/);
+  test("porta fechada so vale com prova: sem o alvo no ar, sem exec, sem o endereco ou sem o proxy, a conferencia falha", () => {
+    failsWith(check({ probes: { "auth>10.43.1.1:3001": "FECHADA" } }), /nao deu para provar.*nao respondeu/);
+    failsWith(check({ probes: { "computador>10.43.1.1:3001": "EXEC_FALHA" } }), /nao deu para provar o bloqueio/);
+    failsWith(check({ probes: { "computador>10.43.1.1:3001": "SEM_DNS" } }), /nao deu para provar o bloqueio/);
+    failsWith(check({ services: { ...HEALTHY.services, api: "" } }), /API.*nao deu para provar, sem o endereco/);
+    failsWith(check({ probes: { "computador>10.43.0.200:3128": "FECHADA" } }), /nao alcanca o proxy/);
+    failsWith(check({ probes: { "web>127.0.0.1:3000": "FECHADA" } }), /web.*nao deu para provar/);
+    failsWith(check({ hostClosed: ["203.0.113.7:10250"] }), /kubelet no no.*nao deu para provar/);
   });
 
   test("o perfil restricted precisa estar valendo, no cluster e dentro do computador", () => {
@@ -196,6 +254,8 @@ describe("check-computers.sh com um cluster de mentira", () => {
     const probe = readFileSync(join(root, "probe.js"), "utf8");
     const server = createServer((socket) => socket.end());
     await new Promise((done) => server.listen(0, "127.0.0.1", done));
+    // Uma prova que falhe nao deixa o processo do teste preso no servidor aberto.
+    server.unref();
     const port = String(server.address().port);
     const ask = (host, at) =>
       new Promise((done) => {

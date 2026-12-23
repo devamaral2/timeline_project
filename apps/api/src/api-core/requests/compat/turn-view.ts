@@ -1,5 +1,5 @@
 import type {
-  AgentTraceDto, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestStatus, RequestStepDto,
+  AgentTraceDto, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestScheduledTaskDto, RequestStatus, RequestStepDto,
   TurnAgentDto, TurnCacheSummaryDto, TurnOptionDto, TurnResponderDto,
 } from "@repo/contracts";
 import { promptInjectionRunText, ROUTER_SENSITIVE_DATA_TEXT, sensitiveDataSavedText } from "@repo/contracts";
@@ -40,6 +40,7 @@ export interface TurnView {
   finishedAt?: Date;
   steps: RequestStepDto[];
   entities: RequestEntityDto[];
+  scheduledTasks?: RequestScheduledTaskDto[];
   message?: string;
   errorCode?: RequestErrorCode;
   progress?: string;
@@ -179,6 +180,7 @@ export interface TurnInput {
   run: CompatRun;
   updates: readonly CompatUpdate[];
   agent?: CompatAgent;
+  scheduledTasks?: RequestScheduledTaskDto[];
   withTrace: boolean;
 }
 
@@ -219,6 +221,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
     createdAt: run.createdAt,
     ...(finished ? { finishedAt: finished } : {}),
     steps, entities,
+    ...(input.scheduledTasks?.length ? { scheduledTasks: input.scheduledTasks } : {}),
     ...(message ? { message } : {}),
     ...(errorCode ? { errorCode } : {}),
     ...(progress ? { progress } : {}),

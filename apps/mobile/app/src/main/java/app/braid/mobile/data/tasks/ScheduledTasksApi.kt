@@ -19,6 +19,12 @@ interface ScheduledTasksApi {
         @Path("taskId") taskId: String,
     ): ScheduledTaskDto
 
+    /** "Ativar" (ADR 0081), sem corpo; responde 204. */
+    @POST("api/requests/scheduled/{taskId}/activation")
+    suspend fun activate(
+        @Path("taskId") taskId: String,
+    )
+
     /** "Executar agora", sem corpo. Responde 202 `{ runId }`; 409 com uma execução já aberta. */
     @POST("api/requests/scheduled/{taskId}/runs")
     suspend fun runNow(

@@ -13,11 +13,22 @@ export const SECURITY_POLICY = {
    * aposentada continua publicada. O worker o renova antes do fim.
    */
   runTokenTtlSeconds: 600,
+  /**
+   * Por quanto tempo o auth guarda a recusa do token de uma execucao (ADR 0087): muito mais que a validade do token, para o
+   * worker que ainda nao viu o cancelamento nao ganhar um token que entre.
+   */
+  runRevocationRetentionSeconds: 24 * 60 * 60,
   refreshTokenTtlSeconds: 30 * 24 * 60 * 60,
   inviteTtlSeconds: 7 * 24 * 60 * 60,
   clockToleranceSeconds: 30,
   signingKeyRetireDelaySeconds: 930,
   maxRequestBodyBytes: 32 * 1024,
+  /**
+   * Quanto o auth espera o pedido chegar inteiro, cabecalhos e corpo; passado, 408 e a conexao fecha. So vale para o que o
+   * cliente manda: a resposta (o stream SSE) e o WebSocket da tela nao tem prazo. A folga e a da entrega de uma transcricao
+   * de 4 MiB por uma conexao de casa.
+   */
+  requestReceiveTimeoutMs: 120_000,
   /**
    * A unica rota com corpo maior: `POST /api/tasks/daily-reading` recebe o
    * markdown de uma pagina inteira. O teto e o mesmo da API (apps/api).
@@ -47,6 +58,18 @@ export const SECURITY_POLICY = {
    * em `maxRequestBodyBytes`.
    */
   maxLocalChatReportBodyBytes: LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
+  /**
+   * Senhas erradas de um mesmo e-mail somando todos os enderecos (ADR 0083). O limite curto e o do par e-mail e endereco
+   * (`AUTH_PASSWORD_EMAIL_LIMIT`); este pega o ataque espalhado. Passado dele, so tenta quem ainda nao errou dali.
+   */
+  passwordEmailAnyAddressLimit: { attempts: 50, windowSeconds: 15 * 60 },
+  /**
+   * Token de renovacao, de convite ou de link da agenda recusado, por endereco (ADR 0083). So a falha conta, como na chave
+   * de acesso: um token valido nunca e barrado pelas tentativas de outra pessoa.
+   */
+  refusedTokenLimit: { attempts: 30, windowSeconds: 15 * 60 },
+  /** Vezes que o mesmo convite valido tenta aceitar: cada uma confere a senha na lista de vazadas e a deriva (ADR 0083). */
+  inviteAcceptLimit: { attempts: 30, windowSeconds: 15 * 60 },
   /** Chaves de acesso (ADR 0060) que uma pessoa cria por hora. */
   accessKeyCreationLimit: { attempts: 10, windowSeconds: 60 * 60 },
   /**

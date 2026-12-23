@@ -71,7 +71,8 @@ describe("a migration dos cinco status de tarefa de pessoa", () => {
 
     migrateDatabase(db, { migrations });
 
-    expect(ids.map((id) => taskRow(db, id))).toEqual(before);
+    // So a coluna nova (0031) aparece: o que nenhum agente criou e da pessoa.
+    expect(ids.map((id) => taskRow(db, id))).toEqual(before.map((row) => ({ ...row, origin: "person" })));
   });
 
   test("a ocorrencia de serie que vira reserved fica solta, mas ocupa o dia", () => {

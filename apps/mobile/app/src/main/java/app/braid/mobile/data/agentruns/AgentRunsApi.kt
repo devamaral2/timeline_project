@@ -31,14 +31,14 @@ interface AgentRunsApi {
         @Query(ACCEPT_STATUS_QUERY) acceptStatus: String = ACCEPT_AWAITING_USER,
     ): List<AgentRunDto>
 
-    /** `GET /api/agent-runs/{runId}`: a execução com o projeto; 404 se não existe e 403 se é de outro usuário. */
+    /** `GET /api/agent-runs/{runId}`: a execução com o projeto; 404 se não existe ou é de outro usuário. */
     @GET("api/agent-runs/{runId}")
     suspend fun get(
         @Path("runId") runId: String,
         @Query(ACCEPT_STATUS_QUERY) acceptStatus: String = ACCEPT_AWAITING_USER,
     ): AgentRunDetailDto
 
-    /** `GET /api/agent-runs/{runId}/updates`: uma página do log depois do cursor `after`; 404 se não existe e 403 se é de outro usuário. */
+    /** `GET /api/agent-runs/{runId}/updates`: uma página do log depois do cursor `after`; 404 se não existe ou é de outro usuário. */
     @GET("api/agent-runs/{runId}/updates")
     suspend fun updates(
         @Path("runId") runId: String,
@@ -49,7 +49,7 @@ interface AgentRunsApi {
     /**
      * `PUT /api/agent-runs/{runId}/situation` (`{"situation": "to_review" | "bookmarked" | "reviewed"}`): grava a decisão na thread da
      * execução (Para revisar: Aguardando revisão, Reservadas: Reservados, Revisadas: sem situação). Responde a execução, sem o projeto;
-     * 404 se não existe, 403 se é de outro usuário e 409 enquanto a fila ou o worker a conduz.
+     * 404 se não existe ou é de outro usuário e 409 enquanto a fila ou o worker a conduz.
      */
     @PUT("api/agent-runs/{runId}/situation")
     suspend fun setSituation(

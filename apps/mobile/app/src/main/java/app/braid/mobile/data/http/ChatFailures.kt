@@ -3,6 +3,7 @@ package app.braid.mobile.data.http
 import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatRequestException
+import app.braid.mobile.domain.request.OPEN_RUN_LIMIT_CODE
 import app.braid.mobile.domain.request.SENSITIVE_DATA_CODE
 import app.braid.mobile.domain.request.isModelSettingsCode
 import app.braid.mobile.domain.request.isServerTextRefusal
@@ -27,6 +28,9 @@ internal fun sensitiveRefusalText(failure: HttpException): String? {
     if (failure.code() != HTTP_BAD_REQUEST) return null
     return refusalBody(failure)?.takeIf { it.code == SENSITIVE_DATA_CODE }?.error
 }
+
+/** O texto do teto de execuções abertas que veio no corpo do 429; `null` para as demais recusas. */
+internal fun openRunLimitText(failure: HttpException): String? = refusalBody(failure)?.takeIf { it.code == OPEN_RUN_LIMIT_CODE }?.error
 
 /** O código que a conversa mostra para um status HTTP (o `startFailureCode` do web). */
 internal fun chatFailureOf(status: Int): ChatFailureCode =
@@ -59,9 +63,10 @@ internal suspend fun <T> translatingStartFailures(block: suspend () -> T): T =
                 sensitive != null -> ChatFailureCode.SensitiveData
                 // A chave do modelo da pessoa apagada ou recusada, o modelo aposentado e os erros do uso grátis, em qualquer status.
                 isModelSettingsCode(body?.code) -> ChatFailureCode.fromCode(body?.code)
+                body?.code == OPEN_RUN_LIMIT_CODE -> ChatFailureCode.OpenRunLimit
                 else -> chatFailureOf(failure.code())
             }
-        // O fim do uso grátis e o modelo só do administrador trazem o texto do servidor (o total); os demais, o do código.
+        // O fim do uso grátis, o modelo só do administrador e os pedidos demais em andamento trazem o texto do servidor.
         val refusal = sensitive ?: body?.takeIf { isServerTextRefusal(it.code) }?.error
         throw ChatRequestException(code, failure, refusal)
     } catch (failure: Exception) {

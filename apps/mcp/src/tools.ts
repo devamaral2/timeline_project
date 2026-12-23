@@ -1,5 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { carriesToolContent } from "@repo/contracts/data-origin";
+import { frameContent } from "@repo/runtime/content-frame";
 import { z } from "zod";
 import { type ApiClient, ApiError } from "./api-client";
 import { APPLY_CHANGES_DESCRIPTION, applyChangesShape, hasChanges } from "./apply-changes";
@@ -220,8 +222,11 @@ const workoutShape = {
 
 const CREATE_ONLY = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
+/** O registro de origem `tool` volta dentro da moldura (ADR 0082): sozinho ou no meio de uma lista, o resultado inteiro. */
 function ok(value: unknown): CallToolResult {
-  return { content: [{ type: "text", text: JSON.stringify(value) }] };
+  const json = JSON.stringify(value);
+  const text = carriesToolContent(value) ? frameContent("registro do app de origem externa", json) : json;
+  return { content: [{ type: "text", text }] };
 }
 
 /** O erro da API volta ao modelo como resultado da ferramenta, para ele corrigir os argumentos. */
@@ -302,6 +307,9 @@ function scheduledBody({ name, instruction, projectId, ...rule }: ScheduledArgum
   };
 }
 
+/** O que o modelo diz da tarefa que aguarda ativacao: ela nao roda e nao tem proxima execucao (ADR 0081). */
+const AWAITING_ACTIVATION_NOTE = "Waiting for the owner to activate it (button 'Ativar'). It does not run and has no next run until then.";
+
 /** O instante por extenso no fuso do app, para o modelo repetir sem fazer a conta. */
 const spoken = (instant: string) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: APP_TIME_ZONE, dateStyle: "full", timeStyle: "short" }).format(new Date(instant));
@@ -325,7 +333,7 @@ function registerScheduledTaskTool(server: McpServer, api: ApiClient): void {
     "create_scheduled_task",
     {
       description:
-        "Create a scheduled task: an instruction the assistant (not the owner) carries out by itself at a time or in a routine, e.g. 'every weekday at 7, summarize my e-mails'. For something the owner will do, use create_task or create_recurrence instead. When the owner did not say the time (or the day, the weekdays, the day of the month), ask before calling: never guess. After it, tell the owner the rule and the next run ('nextRun'). Runs at least 15 minutes apart, at most 20 active scheduled tasks. Never call it while carrying out a scheduled task.",
+        "Create a scheduled task: an instruction the assistant (not the owner) carries out by itself at a time or in a routine, e.g. 'every weekday at 7, summarize my e-mails'. For something the owner will do, use create_task or create_recurrence instead. When the owner did not say the time (or the day, the weekdays, the day of the month), ask before calling: never guess. The task does not run until the owner activates it: after creating, tell the owner the rule and that they need to activate it, and never promise a next run. Runs at least 15 minutes apart, at most 20 scheduled tasks waiting for activation. Never call it while carrying out a scheduled task.",
       inputSchema: { ...scheduledShape, ...keyField(api) },
       annotations: CREATE_ONLY,
     },
@@ -333,10 +341,12 @@ function registerScheduledTaskTool(server: McpServer, api: ApiClient): void {
       guarded(async () => {
         const { taskId } = await createScheduledTask(api, task, key);
         try {
-          const { schedule, nextRunAt } = await api.get<{ schedule: unknown; nextRunAt?: string }>(
+          const { schedule, status, nextRunAt } = await api.get<{ schedule: unknown; status: string; nextRunAt?: string }>(
             `/api/requests/scheduled/${encodeURIComponent(taskId)}`,
           );
-          return { taskId, schedule, ...(nextRunAt ? { nextRunAt, nextRun: spoken(nextRunAt) } : {}) };
+          if (status === "awaiting_activation") return { taskId, schedule, status, note: AWAITING_ACTIVATION_NOTE };
+          // A repeticao de uma chamada cuja tarefa a pessoa ja ativou.
+          return { taskId, schedule, status, ...(nextRunAt ? { nextRunAt, nextRun: spoken(nextRunAt) } : {}) };
         } catch {
           // A tarefa ja existe: um erro aqui faria o modelo cria-la de novo.
           return { taskId };

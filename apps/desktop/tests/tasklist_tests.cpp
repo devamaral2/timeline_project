@@ -495,7 +495,7 @@ private slots:
         MemorySessionStore store;
         QTemporaryDir dir;
         QSettings settings(dir.filePath("s.ini"), QSettings::IniFormat);
-        Session session(&api, &store, &settings, "http://fake.invalid");
+        Session session(&api, &store, &settings, "https://fake.invalid");
         api.setTasks(sample());
         TaskList list(&api, &workspace, &session);
         QCOMPARE(api.callCount("listRequests"), 0);

@@ -15,7 +15,7 @@ import { createTask, deleteTask, tasksRoutes, getTask, listAgenda, listTrackedTa
 import { cancelRequest, getClaudeCommands, getRequest, listRequests, getModelOptions, requestsRoutes, sendModelMessage, setConversationReview, startEditRequest, startRequest, startVoiceRequest } from "./requests";
 import { requestTranscription, transcriptionRoutes } from "./transcription";
 import { createRecurrence, deleteRecurrence, editRecurrence, getRecurrence, listRecurrences, recurrencesRoutes } from "./recurrences";
-import { createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
+import { activateScheduledTask, createScheduledTask, deleteScheduledTask, getScheduledTask, listScheduledTasks, runScheduledTask, scheduledTasksRoutes, updateScheduledTask } from "./scheduled-tasks";
 import { deleteVaultKey, listVaultKeys, saveVaultKey, vaultRoutes } from "./vault";
 import { clearRouterModel, getDefaultModel, getFreeUsage, getRouterModel, listProviders, providersRoutes, setDefaultModel, setRouterModel } from "./providers";
 
@@ -215,6 +215,7 @@ const cases: Case[] = [
     getScheduledTask: () => getScheduledTask("ID"),
     updateScheduledTask: () => updateScheduledTask("ID", anyBody()),
     deleteScheduledTask: () => deleteScheduledTask("ID"),
+    activateScheduledTask: () => activateScheduledTask("ID"),
     runScheduledTask: () => runScheduledTask("ID", { idempotencyKey: "k" }),
   }),
   ...casesOf("transcrição", transcriptionRoutes, {

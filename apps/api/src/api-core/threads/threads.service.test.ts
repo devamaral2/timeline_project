@@ -47,7 +47,7 @@ const scheduled: ThreadRecord = {
   id: "a1",
   kind: "routine",
   situation: "routines",
-  schedule: { agentName: "Resumo", instruction: "resuma o dia", rule, nextRunAt: new Date("2026-12-14T12:00:00Z") },
+  schedule: { agentName: "Resumo", instruction: "resuma o dia", rule, nextRunAt: new Date("2026-12-14T12:00:00Z"), awaitingActivation: false },
   lastRun: null,
   runCount: 0,
 };
@@ -71,9 +71,9 @@ test("a thread leva o agendamento: so o modo e o proximo disparo na lista, e a r
   const { service: scheduledService } = serviceOf(scheduled);
 
   const page = await scheduledService.list({}, actor);
-  expect(page.items[0]?.schedule).toEqual({ mode: "repeat", nextRunAt: "2026-12-14T12:00:00.000Z" });
+  expect(page.items[0]?.schedule).toEqual({ mode: "repeat", nextRunAt: "2026-12-14T12:00:00.000Z", awaitingActivation: false });
   expect(await scheduledService.get("a1", actor)).toMatchObject({
-    schedule: { mode: "repeat", nextRunAt: "2026-12-14T12:00:00.000Z", rule, description: "resuma o dia", agentName: "Resumo" },
+    schedule: { mode: "repeat", nextRunAt: "2026-12-14T12:00:00.000Z", awaitingActivation: false, rule, description: "resuma o dia", agentName: "Resumo" },
   });
   expect((await service.get("c1", actor)).schedule).toBeNull();
 });

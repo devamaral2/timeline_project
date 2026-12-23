@@ -78,6 +78,7 @@ import app.braid.mobile.domain.markdown.MarkdownInline
 import app.braid.mobile.domain.markdown.MarkdownListItem
 import app.braid.mobile.domain.markdown.VideoLink
 import app.braid.mobile.domain.markdown.internalAnchorOf
+import app.braid.mobile.domain.markdown.opensOutside
 import app.braid.mobile.domain.markdown.parseMarkdown
 import app.braid.mobile.domain.markdown.scrollTargetOf
 import app.braid.mobile.domain.markdown.soleYouTubeLink
@@ -266,9 +267,6 @@ private fun annotated(
         append(content)
     }
 
-private fun opensOutside(href: String): Boolean =
-    href.startsWith("http://", true) || href.startsWith("https://", true) || href.startsWith("mailto:", true)
-
 @Composable
 private fun ListBlock(block: MarkdownBlock.ListBlock) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -407,7 +405,11 @@ internal fun VideoBlock(
         )
         val caption =
             buildAnnotatedString {
-                withLink(LinkAnnotation.Url(link.href, TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline)))) {
+                if (opensOutside(link.href)) {
+                    withLink(LinkAnnotation.Url(link.href, TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline)))) {
+                        append(link.caption)
+                    }
+                } else {
                     append(link.caption)
                 }
                 byline?.let { append(" · $it") }
@@ -418,10 +420,12 @@ internal fun VideoBlock(
 
 private const val VIDEO_ASPECT = 16f / 9f
 
+/** Abre [href] fora do app, se o filtro deixa ([opensOutside]). */
 internal fun openOutside(
     context: Context,
     href: String,
 ) {
+    if (!opensOutside(href)) return
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(href)))
     } catch (missing: ActivityNotFoundException) {

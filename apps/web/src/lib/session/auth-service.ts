@@ -2,6 +2,11 @@ import type { AccessKeySummary, CreatedAccessKey } from "@repo/contracts/access-
 import type { SessionTokens } from "./session-cookies";
 
 const AUTH_REQUEST_TIMEOUT_MS = 5_000;
+/**
+ * O endereco de quem chamou o web, escrito pela Cloudflare na borda. O auth limita e registra por ele, e so o aceita de um
+ * proxy de confianca (ADR 0083): sem este repasse, todo mundo teria o endereco do web.
+ */
+const CLIENT_ADDRESS_HEADER = "cf-connecting-ip";
 
 export interface SessionUser {
   userId: string;
@@ -20,7 +25,8 @@ export interface CreatedShareLink {
   createdAt: string;
 }
 
-export type AuthResult<T> = { ok: true; data: T } | { ok: false; status: number; retryAfter?: string | null };
+/** `code` e o motivo que o apps/auth escreveu numa recusa, quando escreveu um. */
+export type AuthResult<T> = { ok: true; data: T } | { ok: false; status: number; retryAfter?: string | null; code?: string };
 
 function logAuthFailure(failure: {
   path: string;
@@ -51,13 +57,17 @@ function authServiceUrl(): string {
   return process.env.AUTH_SERVICE_URL ?? "http://127.0.0.1:3002";
 }
 
-async function callAuth<T>(path: string, init: RequestInit, parse: (response: Response) => Promise<T>): Promise<AuthResult<T>> {
+/** `from` sao os headers do pedido que chegou ao web, de quem a chamada ao auth fala. */
+async function callAuth<T>(path: string, init: RequestInit, parse: (response: Response) => Promise<T>, from?: Headers): Promise<AuthResult<T>> {
+  const address = from?.get(CLIENT_ADDRESS_HEADER);
+  const headers = address ? { ...(init.headers as Record<string, string> | undefined), [CLIENT_ADDRESS_HEADER]: address } : init.headers;
   const baseUrl = authServiceUrl();
   const url = `${baseUrl}${path}`;
   let response: Response;
   try {
     response = await fetch(url, {
       ...init,
+      headers,
       cache: "no-store",
       signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS),
     });
@@ -70,14 +80,15 @@ async function callAuth<T>(path: string, init: RequestInit, parse: (response: Re
     return { ok: false, status: 503 };
   }
   if (!response.ok) {
+    const code = await safeFailureCode(response);
     logAuthFailure({
       path,
       url,
       status: response.status,
       authCorrelationId: response.headers.get("x-correlation-id") ?? undefined,
-      code: await safeFailureCode(response),
+      code,
     });
-    return { ok: false, status: response.status, retryAfter: response.headers.get("retry-after") };
+    return { ok: false, status: response.status, retryAfter: response.headers.get("retry-after"), code };
   }
   try {
     return { ok: true, data: await parse(response) };
@@ -97,16 +108,16 @@ function jsonBody(body: unknown): RequestInit {
   return { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
 }
 
-export function login(email: string, password: string): Promise<AuthResult<SessionTokens>> {
-  return callAuth("/auth/login", jsonBody({ email, password }), (response) => response.json());
+export function login(email: string, password: string, from: Headers): Promise<AuthResult<SessionTokens>> {
+  return callAuth("/auth/login", jsonBody({ email, password }), (response) => response.json(), from);
 }
 
-export function refresh(refreshToken: string): Promise<AuthResult<SessionTokens>> {
-  return callAuth("/auth/token/refresh", jsonBody({ refreshToken }), (response) => response.json());
+export function refresh(refreshToken: string, from: Headers): Promise<AuthResult<SessionTokens>> {
+  return callAuth("/auth/token/refresh", jsonBody({ refreshToken }), (response) => response.json(), from);
 }
 
-export function logout(refreshToken: string): Promise<AuthResult<void>> {
-  return callAuth("/auth/logout", jsonBody({ refreshToken }), async () => undefined);
+export function logout(refreshToken: string, from: Headers): Promise<AuthResult<void>> {
+  return callAuth("/auth/logout", jsonBody({ refreshToken }), async () => undefined, from);
 }
 
 export function me(accessToken: string): Promise<AuthResult<SessionUser>> {
@@ -120,22 +131,31 @@ export function me(accessToken: string): Promise<AuthResult<SessionUser>> {
   );
 }
 
+/** Os corpos do convite vao como a tela os mandou: quem os valida e o auth. */
+export function inspectInvite(body: unknown, from: Headers): Promise<AuthResult<unknown>> {
+  return callAuth("/auth/invites/inspect", jsonBody(body), (response) => response.json(), from);
+}
+
+export function acceptInvite(body: unknown, from: Headers): Promise<AuthResult<unknown>> {
+  return callAuth("/auth/invites/accept", jsonBody(body), (response) => response.json(), from);
+}
+
 const bearer = (accessToken: string) => ({ authorization: `Bearer ${accessToken}` });
 
-export function resolveShareLink(token: string): Promise<AuthResult<{ userId: string; name: string }>> {
-  return callAuth("/auth/share-link/resolve", jsonBody({ token }), (response) => response.json());
+export function resolveShareLink(token: string, from: Headers): Promise<AuthResult<{ userId: string; name: string }>> {
+  return callAuth("/auth/share-link/resolve", jsonBody({ token }), (response) => response.json(), from);
 }
 
 export function shareLinkStatus(accessToken: string): Promise<AuthResult<ShareLinkStatus>> {
   return callAuth("/auth/share-link", { method: "GET", headers: bearer(accessToken) }, (response) => response.json());
 }
 
-export function createShareLink(accessToken: string): Promise<AuthResult<CreatedShareLink>> {
-  return callAuth("/auth/share-link", { method: "POST", headers: bearer(accessToken) }, (response) => response.json());
+export function createShareLink(accessToken: string, from: Headers): Promise<AuthResult<CreatedShareLink>> {
+  return callAuth("/auth/share-link", { method: "POST", headers: bearer(accessToken) }, (response) => response.json(), from);
 }
 
-export function revokeShareLink(accessToken: string): Promise<AuthResult<void>> {
-  return callAuth("/auth/share-link", { method: "DELETE", headers: bearer(accessToken) }, async () => undefined);
+export function revokeShareLink(accessToken: string, from: Headers): Promise<AuthResult<void>> {
+  return callAuth("/auth/share-link", { method: "DELETE", headers: bearer(accessToken) }, async () => undefined, from);
 }
 
 const ACCESS_KEYS = "/auth/access-keys";
@@ -144,12 +164,12 @@ export function listAccessKeys(accessToken: string): Promise<AuthResult<{ keys: 
   return callAuth(ACCESS_KEYS, { method: "GET", headers: bearer(accessToken) }, (response) => response.json());
 }
 
-/** `body` e o JSON do navegador, como veio: quem o valida e o auth. */
-export function createAccessKey(accessToken: string, body: string): Promise<AuthResult<CreatedAccessKey>> {
+/** `body` e o JSON do navegador: quem o valida e o auth. */
+export function createAccessKey(accessToken: string, body: string, from: Headers): Promise<AuthResult<CreatedAccessKey>> {
   const init = { method: "POST", headers: { ...bearer(accessToken), "content-type": "application/json" }, body };
-  return callAuth(ACCESS_KEYS, init, (response) => response.json());
+  return callAuth(ACCESS_KEYS, init, (response) => response.json(), from);
 }
 
-export function revokeAccessKey(accessToken: string, id: string): Promise<AuthResult<void>> {
-  return callAuth(`${ACCESS_KEYS}/${id}`, { method: "DELETE", headers: bearer(accessToken) }, async () => undefined);
+export function revokeAccessKey(accessToken: string, id: string, from: Headers): Promise<AuthResult<void>> {
+  return callAuth(`${ACCESS_KEYS}/${id}`, { method: "DELETE", headers: bearer(accessToken) }, async () => undefined, from);
 }

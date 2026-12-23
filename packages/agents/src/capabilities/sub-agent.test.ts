@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assembleAgent } from "../assemble-agent";
 import type { AgentCapability } from "../capability";
+import { frameContent } from "@repo/runtime/content-frame";
 import type { AnyAgentTool } from "../pi";
 import { createFauxModel, systemSeenBy } from "../testing/faux";
 import { createSubAgentCapability, type SubAgentOptions } from "./sub-agent";
@@ -60,7 +61,7 @@ describe("sub-agent", () => {
     expect(childSaw[0]?.tools).toEqual(["list_agenda", "web_read"]);
     expect(childSaw[0]?.text).not.toContain("Secrets");
     const final = agent.state.messages.at(-1) as { content: { text: string }[] };
-    expect(final.content[0]?.text).toBe("O sub-agente disse: Reuniao as 10h.");
+    expect(final.content[0]?.text).toBe(`O sub-agente disse: ${frameContent("ferramenta run_sub_agent", "Reuniao as 10h.")}`);
   });
 
   it("o pai pode pedir um subconjunto menor, mas nao mais do que o permitido", async () => {
@@ -85,7 +86,7 @@ describe("sub-agent", () => {
     await agent.prompt("delegue");
 
     expect(childSaw).toEqual([["list_agenda"]]);
-    expect(parentSaw[0]).toBe("true:Capabilities not allowed for the sub-agent: secrets");
+    expect(parentSaw[0]).toBe(`true:${frameContent("ferramenta run_sub_agent", "Capabilities not allowed for the sub-agent: secrets")}`);
   });
 
   it("o modelo e as instrucoes sao perguntados a cada delegacao", async () => {
@@ -211,7 +212,7 @@ describe("sub-agent", () => {
 
     await agent.prompt("delegue");
 
-    expect(seenByParent).toBe("true:The sub-agent timed out after 30 ms");
+    expect(seenByParent).toBe(`true:${frameContent("ferramenta run_sub_agent", "The sub-agent timed out after 30 ms")}`);
   });
 
   it("o teto de turnos para o sub-agente e avisa o pai e o app", async () => {

@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
 
 # Imagem do controlador dos boxes (apps/box-controller, ADR 0057): cria o box de cada usuario que o auth pede, por server-side apply
 # no namespace dos boxes. Contexto de build na raiz do monorepo; nenhum segredo entra na imagem nem em runtime: o controlador so

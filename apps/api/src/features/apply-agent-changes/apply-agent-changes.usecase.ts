@@ -8,7 +8,7 @@ import {
 } from "@repo/domain";
 import { BadRequestError } from "../../common/http-errors";
 import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 
 const KEYS = ["tasks", "notes", "taskEdits", "artifactEdits", "series", "seriesEdits", "projectId"];
 
@@ -42,6 +42,7 @@ export class ApplyAgentChangesUseCase {
     try {
       const result = await this.workspace.applyChanges({
         userId: actor.userId,
+        origin: writerOrigin(actor),
         runId: context.runId,
         writeKey: (slot) => createHash("sha256").update(`${salt}:${slot}`).digest("hex"),
         model: context.writer,

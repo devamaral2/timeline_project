@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 function request(path: string, init: { body?: unknown; cookies?: Record<string, string> } = {}) {
-  const headers = new Headers({ "content-type": "application/json" });
+  const headers = new Headers({ "content-type": "application/json", origin: "http://web.test", host: "web.test" });
   if (init.cookies) {
     headers.set("cookie", Object.entries(init.cookies).map(([name, value]) => `${name}=${value}`).join("; "));
   }

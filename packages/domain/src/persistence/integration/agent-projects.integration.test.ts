@@ -44,8 +44,8 @@ describe("o projeto por nome no lote do agente", () => {
     await ctx?.stop();
   });
 
-  const apply = (key: string, changes: Partial<AgentChangesInput>, flow = workspace) =>
-    flow.applyChanges({ userId: USER, runId: "run-1", writeKey: (slot) => `${key}:${slot}`, ...changes });
+  const apply = (key: string, changes: Partial<Omit<AgentChangesInput, "origin">>, flow = workspace) =>
+    flow.applyChanges({ userId: USER, runId: "run-1", writeKey: (slot) => `${key}:${slot}`, origin: "model", ...changes });
   const projectNamed = (name: string, userId = USER) =>
     selectRows<{ id: string; name: string; personal: number }>(
       ctx.db, "SELECT id, name, personal FROM projects WHERE user_id = $1 AND lower(name) = lower($2)", [userId, name],

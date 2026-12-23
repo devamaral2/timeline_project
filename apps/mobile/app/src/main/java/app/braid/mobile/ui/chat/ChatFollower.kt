@@ -195,6 +195,9 @@ internal class ChatFollower(
         view: AgentRequest,
     ) {
         applyView(id, view)
+        // O cartão novo vale o que o servidor diz: uma ativação feita num cartão anterior da mesma tarefa não o esconde.
+        val carded = view.scheduledTasks.map { it.id }.toSet()
+        if (carded.isNotEmpty()) store.commit { it.copy(activations = it.activations - carded) }
         // O pedido gastou (ou devolveu) um pedido grátis: o seletor lê o saldo de novo, por trás.
         if (store.models.state.value.free != null) refreshModels()
         if (isTurnAnswered(view.status, view.message)) {
@@ -202,7 +205,14 @@ internal class ChatFollower(
             store.commit { current ->
                 val answer =
                     if (ChatAgent.of(view.route) != null) {
-                        listOf(ChatMessage.Assistant("$id-answer", view.message.orEmpty(), model = view.model))
+                        listOf(
+                            ChatMessage.Assistant(
+                                "$id-answer",
+                                view.message.orEmpty(),
+                                model = view.model,
+                                scheduledTasks = view.scheduledTasks,
+                            ),
+                        )
                     } else {
                         emptyList()
                     }

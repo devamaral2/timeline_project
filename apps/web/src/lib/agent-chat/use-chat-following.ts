@@ -180,7 +180,11 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
           const model = currentTurnView(view).answeredBy ?? view.model;
           commitMessages((current) => [
             ...current,
-            { id: `${id}-answer`, role: "assistant", text: view.message ?? "", entities: [], ...(model ? { model } : {}) },
+            {
+              id: `${id}-answer`, role: "assistant", text: view.message ?? "", entities: [],
+              ...(view.scheduledTasks ? { scheduledTasks: view.scheduledTasks } : {}),
+              ...(model ? { model } : {}),
+            },
           ]);
           onEntitiesChangedRef.current?.();
           return;

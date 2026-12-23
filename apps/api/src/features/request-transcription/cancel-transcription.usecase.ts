@@ -25,7 +25,8 @@ export class CancelTranscriptionUseCase {
     if (!data) return false;
 
     await this.gate.place({
-      actor,
+      // Quem escreve o aviso e o app, com o titulo do video: o cancelamento nao devolve o documento a `person` (ADR 0082).
+      actor: { ...actor, origin: "model" },
       article: composeRequestArticle(data, TRANSCRIPTION_CANCELLED_TEXT),
       day: data.day,
       ...(data.artifactId ? { artifactId: data.artifactId } : {}),

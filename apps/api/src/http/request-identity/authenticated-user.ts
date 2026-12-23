@@ -1,4 +1,5 @@
 import type { Credential } from "@repo/contracts/access-key";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 
 /** A identidade que o cracha do auth afirma, conferido antes de a requisição chegar a uma rota (ADR 0070). */
 export interface AuthenticatedUser {
@@ -22,4 +23,18 @@ export interface AuthenticatedUser {
   shared?: boolean;
   email?: string;
   displayName?: string;
+  /**
+   * A classe corrente da execucao do token por execucao (ADR 0082), que o registrador de rotas le no `agents.db`. Nada que o
+   * cliente mande a muda.
+   */
+  origin?: DataOrigin;
+}
+
+/**
+ * A classe com que um pedido escreve (ADR 0082): a sessao e a pessoa; o token por execucao, a da execucao; a chave de acesso,
+ * a de dispositivo e o que mais chegar, a menos confiavel. Sem credencial nenhuma so chega um caso de uso chamado fora do HTTP,
+ * em nome da pessoa.
+ */
+export function writerOrigin(actor: AuthenticatedUser): DataOrigin {
+  return actor.origin ?? (actor.credential === undefined || actor.credential === "session" ? "person" : "tool");
 }

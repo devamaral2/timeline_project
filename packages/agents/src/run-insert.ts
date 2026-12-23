@@ -1,7 +1,9 @@
+import { maskSecrets, sanitizeForRecord } from "@repo/sanitizer";
 import { rowDecoder, sql, type SqlExecutor } from "@repo/sqlite";
 import type { AgentRun } from "./records";
 import { ThreadNotFoundError } from "./errors";
 import { insertThreadIn, titleOfRun } from "./threads-repository";
+import { markOutsideReadIn, type RunOrigin, runOriginIn } from "./origin";
 import { runsTable, type RunStatus } from "./tables";
 
 const runDecoder = rowDecoder(runsTable.columns);
@@ -22,6 +24,8 @@ export interface NewRunRow {
   threadId?: string;
   /** A execucao que causou esta: a nova entra na thread dela (o calculo do alimento que um turno de chat criou). */
   originRunId?: string;
+  /** A classe com que a execucao nasce (ADR 0082); sem ela, a da execucao de origem e, sem origem, `model`. */
+  origin?: RunOrigin;
   externalKey?: string;
   status?: RunStatus;
   phase?: string;
@@ -89,6 +93,7 @@ async function resolveThread(tx: SqlExecutor, row: NewRunRow): Promise<ResolvedT
  */
 export async function insertRun(tx: SqlExecutor, row: NewRunRow): Promise<void> {
   const thread = await resolveThread(tx, row);
+  const origin = row.origin ?? (row.originRunId === undefined ? undefined : await runOriginIn(tx, row.originRunId, row.userId));
   await tx.execute(
     runsTable.insert({
       id: row.id,
@@ -103,14 +108,15 @@ export async function insertRun(tx: SqlExecutor, row: NewRunRow): Promise<void> 
       phase: row.phase ?? null,
       payload: row.payload ?? {},
       meta: row.meta ?? {},
-      result: row.result === undefined ? null : row.result,
-      error: row.error ?? null,
+      result: row.result === undefined ? null : sanitizeForRecord(row.result),
+      error: row.error == null ? null : maskSecrets(row.error),
       createdAt: row.at,
       updatedAt: row.at,
       startedAt: row.startedAt ?? null,
       finishedAt: row.finishedAt ?? null,
     }),
   );
+  if (origin === "tool") await markOutsideReadIn(tx, row.id);
 }
 
 export async function getRunIn(tx: SqlExecutor, id: string): Promise<AgentRun | undefined> {

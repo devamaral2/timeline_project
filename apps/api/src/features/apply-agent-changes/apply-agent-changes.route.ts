@@ -2,12 +2,14 @@ import { artifactModelOf } from "@repo/domain";
 import { z } from "zod";
 import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
 import type { ApplyAgentChangesUseCase } from "./apply-agent-changes.usecase";
+import { LONG_TEXT_CHARS } from "../../http/input-limits";
 
 export const applyAgentChangesOperation = {
   method: "POST",
   path: "/api/agent/changes",
   status: 200,
   authentication: "gateway-session",
+  inputLimits: { text: { content: LONG_TEXT_CHARS, description: LONG_TEXT_CHARS, foods: LONG_TEXT_CHARS } },
   idempotent: true,
 } as const satisfies ApiRouteOperation;
 

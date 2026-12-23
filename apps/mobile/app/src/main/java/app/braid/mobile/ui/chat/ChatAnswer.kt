@@ -54,6 +54,7 @@ import app.braid.mobile.domain.generativeui.AnswerPart
 import app.braid.mobile.domain.generativeui.splitAnswer
 import app.braid.mobile.domain.markdown.MarkdownBlock
 import app.braid.mobile.domain.markdown.MarkdownInline
+import app.braid.mobile.domain.markdown.opensOutside
 import app.braid.mobile.domain.markdown.parseMarkdown
 
 /**
@@ -290,10 +291,15 @@ private fun inlineText(children: List<MarkdownInline>): AnnotatedString {
     val scheme = MaterialTheme.colorScheme
     val link = SpanStyle(color = scheme.tertiary, textDecoration = TextDecoration.Underline)
     val code = SpanStyle(fontFamily = BraidMonoFont, fontSize = 12.5.sp, background = scheme.secondary)
-    return remember(children, scheme) {
-        buildAnnotatedString { appendInline(children, link, code) }
-    }
+    return remember(children, scheme) { chatInlineText(children, link, code) }
 }
+
+/** O texto corrido de uma resposta, com os links que o app abre. */
+internal fun chatInlineText(
+    children: List<MarkdownInline>,
+    link: SpanStyle,
+    code: SpanStyle,
+): AnnotatedString = buildAnnotatedString { appendInline(children, link, code) }
 
 private fun AnnotatedString.Builder.appendInline(
     children: List<MarkdownInline>,
@@ -313,18 +319,28 @@ private fun AnnotatedString.Builder.appendInline(
             // O chat não liga a leitura de imagem (`parseMarkdown` sem `images`); o texto alternativo é a rede de segurança.
             is MarkdownInline.Image -> append(child.alt)
             MarkdownInline.LineBreak -> append("\n")
-            is MarkdownInline.Link -> {
-                val bare =
-                    child.content.singleOrNull()?.let { it is MarkdownInline.Text && it.text.trimEnd('/') == child.href.trimEnd('/') } ==
-                        true
-                withLink(LinkAnnotation.Url(child.href, TextLinkStyles(link))) {
-                    if (bare) {
-                        withStyle(SpanStyle(fontFamily = BraidMonoFont, fontSize = 12.5.sp)) { append(shortUrl(child.href)) }
-                    } else {
-                        appendInline(child.content, link, code)
-                    }
-                }
-            }
+            is MarkdownInline.Link -> appendLink(child, link, code)
+        }
+    }
+}
+
+/** O que o app não abre fica como texto, sem cara de link: o endereço solto, por inteiro. */
+private fun AnnotatedString.Builder.appendLink(
+    node: MarkdownInline.Link,
+    link: SpanStyle,
+    code: SpanStyle,
+) {
+    if (!opensOutside(node.href)) {
+        appendInline(node.content, link, code)
+        return
+    }
+    val label = node.content.singleOrNull() as? MarkdownInline.Text
+    val bare = label?.text?.trimEnd('/') == node.href.trimEnd('/')
+    withLink(LinkAnnotation.Url(node.href, TextLinkStyles(link))) {
+        if (bare) {
+            withStyle(SpanStyle(fontFamily = BraidMonoFont, fontSize = 12.5.sp)) { append(shortUrl(node.href)) }
+        } else {
+            appendInline(node.content, link, code)
         }
     }
 }

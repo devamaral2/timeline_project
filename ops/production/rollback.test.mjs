@@ -4,7 +4,7 @@
 // as migrations do commit de volta, sem apagar nada, e a recusa de tocar em app no ar ou em copia que a imagem antiga recusaria.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -81,6 +81,9 @@ describe("rollback-data.sh com kubectl de mentira", () => {
     if (cut) write(join(root, "cut"), "");
   };
 
+  /** O modo de um arquivo ou pasta do volume, em octal. */
+  const mode = (path) => (statSync(path).mode & 0o777).toString(8);
+
   const run = (args = [join(root, "banks"), OLD], env = {}) => {
     const result = spawnSync("bash", [join(root, "rollback-data.sh"), ...args], {
       encoding: "utf8",
@@ -101,7 +104,11 @@ describe("rollback-data.sh com kubectl de mentira", () => {
     Object.fromEntries(Object.entries(VOLUME_OF).map(([file, claim]) => [file, label(volume(claim, file))]));
   const guarded = (claim) => readdirSync(volume(claim)).filter((name) => name.startsWith("guardado-"));
 
+  let umask;
+  after(() => process.umask(umask));
   before(() => {
+    // A mascara comum, que deixaria as copias legiveis por outros: o modo tem de sair do proprio script.
+    umask = process.umask(0o022);
     root = mkdtempSync(join(tmpdir(), "rollback-"));
     box = join(root, "opt/braid");
     repository = join(root, "src");
@@ -177,6 +184,10 @@ exit 0
     assert.equal(label(volume("api-data", `${stamp}/api.sqlite`)), "atual de api.sqlite");
     assert.equal(label(volume("api-data", `${stamp}/agents.sqlite`)), "atual de agents.sqlite");
     assert.equal(label(volume("auth-data", `${authStamp}/auth.sqlite`)), "atual de auth.sqlite");
+    // O banco restaurado e o que foi guardado sao so do usuario do servico.
+    for (const [file, claim] of Object.entries(VOLUME_OF)) assert.equal(mode(volume(claim, file)), "600", file);
+    assert.equal(mode(volume("api-data", stamp)), "700");
+    for (const name of readdirSync(volume("api-data", stamp))) assert.equal(mode(volume("api-data", `${stamp}/${name}`)), "600", name);
     // Nenhum -wal ou -shm velho ao lado do banco restaurado, que o sqlite aplicaria por cima dele.
     assert.deepEqual(readdirSync(volume("api-data")).sort(), [stamp, "agents.sqlite", "api.sqlite", "api.sqlite.antes-de-0003_nova.sqlite"].sort());
     assert.deepEqual(readdirSync(volume("auth-data")).sort(), [authStamp, "auth.sqlite"].sort());

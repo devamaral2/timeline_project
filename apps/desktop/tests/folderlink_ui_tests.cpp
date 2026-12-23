@@ -312,8 +312,8 @@ private slots:
         const QString url = w.h.session.baseUrl();
         w.h.session.logout();
         QTRY_COMPARE(w.h.session.state(), QString("signedOut"));
-        w.h.session.setBaseUrl("http://other.invalid");
-        w.h.store.put({"o-access", "o-refresh", "01USER00000000000000000000", "me@x.io", "Me", "http://other.invalid"});
+        w.h.session.setBaseUrl("https://other.invalid");
+        w.h.store.put({"o-access", "o-refresh", "01USER00000000000000000000", "me@x.io", "Me", "https://other.invalid"});
         w.h.session.restore();
         QTRY_COMPARE(w.h.session.state(), QString("signedIn"));
         QCOMPARE(w.h.folderLinks.folderOf(kCasa.id), QString());
