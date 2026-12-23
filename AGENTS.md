@@ -28,6 +28,8 @@ In the cluster every pod is default-deny in both directions and every container 
 or a new conversation between services, goes in `docs/rede-do-cluster.md` and in `ops/production/network-policies.template.yaml`
 (a test compares them), and a folder the process writes to needs an `emptyDir` in its manifest.
 
+A new or changed security boundary updates `docs/fronteiras-de-seguranca.md` with the test that attacks it (`test/arquitetura/fronteiras-de-seguranca.test.ts` checks the paths); the threat model is `SECURITY.md` and the data map is `DATA_HANDLING.md`.
+
 Terms live in `CONTEXT.md`; decisions in `docs/adr`. Say "update" (`AgentRunUpdate`), never "event", outside `packages/agents` (`test/residuos` enforces it).
 
 Use `pnpm` from the repository root. Common commands: `pnpm install`, `pnpm dev`, `pnpm build`, and `pnpm test`.
