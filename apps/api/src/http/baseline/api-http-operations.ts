@@ -96,6 +96,7 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "PUT", path: "/api/requests/scheduled/{taskId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
   { method: "DELETE", path: "/api/requests/scheduled/{taskId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
   { method: "POST", path: "/api/requests/scheduled/{taskId}/runs", successStatuses: [202], responseFormat: "json", authentication: "gateway-session" },
+  { method: "POST", path: "/api/requests/scheduled/{taskId}/activation", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
   { method: "PUT", path: "/api/requests/local/{sessionId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/requests", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/requests/{requestId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
