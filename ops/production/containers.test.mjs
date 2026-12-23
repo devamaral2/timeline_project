@@ -62,7 +62,7 @@ describe("todo container de ops/production", () => {
 
   test("tem a raiz so de leitura, ou o motivo escrito na linha de cima", () => {
     for (const { id, container } of containers) assert.equal(typeof container.securityContext?.readOnlyRootFilesystem, "boolean", id);
-    for (const file of [...YAML_FILES, ...HELPER_SCRIPTS]) {
+    for (const file of [...YAML_FILES, ...HELPER_SCRIPTS, "backup-lib.sh"]) {
       const lines = read(file).split("\n");
       for (const [index, line] of lines.entries()) {
         if (!/readOnlyRootFilesystem: false/.test(line)) continue;

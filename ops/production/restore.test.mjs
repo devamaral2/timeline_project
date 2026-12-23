@@ -66,11 +66,14 @@ describe("restore-data.sh com kubectl de mentira", () => {
     write(join(source, "snapshot/wiki/.git/config"), "[core]\n\tfsmonitor = executavel\n");
     write(join(source, "snapshot/config.toml"), "[llm]\n");
     if (kind === "bad") write(join(source, "snapshot/fora.txt"), "fora\n");
-    execFileSync("tar", ["-czf", join(banks, "ai-memory.tar.gz"), "-C", join(source, "snapshot"), ...readdirSync(join(source, "snapshot"))]);
+    // Os mesmos bytes a cada chamada (sem hora no tar nem no gzip): repetir a restauracao tem de reconhecer o mesmo pacote.
+    const fixed = ["--mtime=@0", "--owner=0", "--group=0", "--numeric-owner", "--sort=name"];
+    execFileSync("tar", [...fixed, "-cf", join(source, "snapshot.tar"), "-C", join(source, "snapshot"), ...readdirSync(join(source, "snapshot"))]);
+    writeFileSync(join(banks, "ai-memory.tar.gz"), execFileSync("gzip", ["-nc", join(source, "snapshot.tar")]));
     write(join(source, "raw/raw/sessao.jsonl"), "{}\n");
     if (kind === "rawOutside") write(join(source, "raw/fora.txt"), "fora\n");
     if (kind === "rawLink") symlinkSync("/etc/passwd", join(source, "raw/raw/atalho"));
-    execFileSync("tar", ["-cf", join(banks, "ai-memory-raw.tar"), "-C", join(source, "raw"), ...(kind === "rawOutside" ? ["raw", "fora.txt"] : ["raw"])]);
+    execFileSync("tar", [...fixed, "-cf", join(banks, "ai-memory-raw.tar"), "-C", join(source, "raw"), ...(kind === "rawOutside" ? ["raw", "fora.txt"] : ["raw"])]);
   };
 
   /** Uma pasta de bancos como a de um pacote aberto. `deployed`: o app ja existe. `cut`: a transferencia chega pela metade. */
