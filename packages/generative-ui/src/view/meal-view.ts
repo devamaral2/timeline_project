@@ -3,6 +3,7 @@ import { formatDecimal, formatMinutes, pluralize } from "./format";
 
 export const PENDING_MEAL = "Preparando informações nutricionais e receita…";
 export const FAILED_MEAL = "Não foi possível gerar as informações da refeição. Seu registro foi preservado.";
+export const ESTIMATED_MEAL = "Estimativa nutricional gerada por IA.";
 
 /** O quanto cada macro pesa nas calorias (proteína e carboidrato 4 kcal/g, gordura 9), para a barra e o rótulo dela. */
 export function macroShares(totals: FoodData["totals"]): [number, number, number] {
@@ -72,7 +73,7 @@ export function mealBlocks(data: FoodData): ViewBlock[] {
       children: [
         { type: "figures", size: "lg", main: { label: "Calorias consumidas", amount: [{ value: formatDecimal(data.totals.totalCaloriesKcal), unit: "kcal" }] } },
         macrosBlock(data.totals),
-        ...(data.nutritionSource === "model-estimate" ? [{ type: "status", tone: "info", text: "Estimativa nutricional gerada por IA." } as const] : []),
+        ...(data.nutritionSource === "model-estimate" ? [{ type: "status", tone: "info", text: ESTIMATED_MEAL } as const] : []),
       ],
     },
     ...(data.items.length > 0

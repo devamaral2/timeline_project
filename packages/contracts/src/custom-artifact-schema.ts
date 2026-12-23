@@ -1,11 +1,8 @@
 import { z } from "zod";
-import type { CustomArtifactDefinition } from "./artifacts/custom-artifact";
+import { CUSTOM_ARTIFACT_ICONS, type CustomArtifactDefinition } from "./artifacts/custom-artifact";
 
 /** A forma dos tipos de artefato da pessoa (ADR 0074). As descricoes chegam ao modelo: e deste esquema que sai o da ferramenta dele. */
-export const customArtifactIconSchema = z.enum([
-  "activity", "book", "calendar", "camera", "car", "chart", "coffee", "dumbbell", "flag",
-  "heart", "home", "leaf", "map", "mountain", "music", "paw", "star", "wallet",
-]);
+export const customArtifactIconSchema = z.enum(CUSTOM_ARTIFACT_ICONS);
 
 const field = {
   key: z.string().describe("snake_case, without accents. Never changes afterwards."),

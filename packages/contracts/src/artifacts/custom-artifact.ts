@@ -52,26 +52,13 @@ export type LayoutBlock =
   | (LayoutBase & { type: "table"; list: string; columns: string[]; bar?: string })
   | (LayoutBase & { type: "text"; field: string });
 
-/** Os desenhos que um tipo da pessoa pode ter na capsula. */
-export type CustomArtifactIcon =
-  | "activity"
-  | "book"
-  | "calendar"
-  | "camera"
-  | "car"
-  | "chart"
-  | "coffee"
-  | "dumbbell"
-  | "flag"
-  | "heart"
-  | "home"
-  | "leaf"
-  | "map"
-  | "mountain"
-  | "music"
-  | "paw"
-  | "star"
-  | "wallet";
+/** Os desenhos que um tipo da pessoa pode ter na capsula: a lista unica, que o esquema e o dominio leem. */
+export const CUSTOM_ARTIFACT_ICONS = [
+  "activity", "book", "calendar", "camera", "car", "chart", "coffee", "dumbbell", "flag",
+  "heart", "home", "leaf", "map", "mountain", "music", "paw", "star", "wallet",
+] as const;
+
+export type CustomArtifactIcon = (typeof CUSTOM_ARTIFACT_ICONS)[number];
 
 /** O que a lista e a capsula mostram do tipo de um artefato `custom`. */
 export interface CustomArtifactTypeRef {

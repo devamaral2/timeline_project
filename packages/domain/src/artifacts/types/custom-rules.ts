@@ -1,12 +1,8 @@
-import type { CustomArtifactDefinition, CustomArtifactIcon, CustomField, CustomListField, CustomScalarField, CustomValues, LayoutBlock, LayoutValue } from "@repo/contracts";
+import type { CustomArtifactDefinition, CustomField, CustomListField, CustomScalarField, CustomValues, LayoutBlock, LayoutValue } from "@repo/contracts";
+import { CUSTOM_ARTIFACT_ICONS } from "@repo/contracts/schemas";
 
 /** Os tetos de um tipo e de um registro: cabem numa tela e numa leitura. */
 export const CUSTOM_LIMITS = { name: 40, label: 40, fields: 20, lists: 4, blocks: 12, items: 8, columns: 5, options: 20, rows: 200, text: 4000 } as const;
-
-export const CUSTOM_ARTIFACT_ICONS = [
-  "activity", "book", "calendar", "camera", "car", "chart", "coffee", "dumbbell", "flag",
-  "heart", "home", "leaf", "map", "mountain", "music", "paw", "star", "wallet",
-] as const satisfies readonly CustomArtifactIcon[];
 
 const KEY = /^[a-z][a-z0-9_]{0,39}$/;
 const SCALARS = new Set(["text", "number", "duration", "date", "choice", "boolean"]);
