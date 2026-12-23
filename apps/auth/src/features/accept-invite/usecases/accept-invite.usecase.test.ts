@@ -3,6 +3,7 @@ import { AuthenticationFailedError, SemanticInputError } from "../../../common/e
 import { Clock } from "../../../common/clock";
 import { PreparePassword } from "../../../auth-core/password/prepare-password";
 import type { InviteRepository } from "../../../auth-core/persistence/postgres-invite.repository";
+import { InMemoryRateLimiter } from "../../../testing/in-memory-rate-limiter";
 import { AcceptInviteUseCase } from "./accept-invite.usecase";
 
 const now = new Date("2026-09-05T12:00:00.000Z");
@@ -17,7 +18,7 @@ function fixture(overrides: Partial<InviteRepository> = {}) {
   } as unknown as InviteRepository;
   const hasher = { hash: vi.fn().mockResolvedValue("scrypt$hash"), verify: vi.fn() };
   const prepare = new PreparePassword({ isCompromised: vi.fn().mockResolvedValue(false) }, hasher);
-  return { usecase: new AcceptInviteUseCase(invites, prepare, new FixedClock()), invites, hasher };
+  return { usecase: new AcceptInviteUseCase(invites, prepare, new FixedClock(), new InMemoryRateLimiter()), invites, hasher };
 }
 
 describe("AcceptInviteUseCase", () => {

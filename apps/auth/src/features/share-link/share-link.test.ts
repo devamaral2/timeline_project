@@ -3,6 +3,7 @@ import { ShareLinkRepository } from "../../auth-core/persistence/share-link.repo
 import { AuthenticationFailedError } from "../../common/errors";
 import { CryptoSecretGenerator } from "../../common/secret-generator";
 import type { AuthDatabase } from "../../db/client";
+import { InMemoryRateLimiter } from "../../testing/in-memory-rate-limiter";
 import { createAuthTestDatabase, describeWithDatabase, type AuthTestDatabase } from "../../testing/sqlite-test-database";
 import { ManageShareLinkUseCase, ResolveShareLinkUseCase } from "./usecases/share-link.usecases";
 
@@ -28,7 +29,7 @@ async function setup() {
     { now: () => now },
     new CryptoSecretGenerator(),
   );
-  return { db: database, manage, resolve: new ResolveShareLinkUseCase(links) };
+  return { db: database, manage, resolve: new ResolveShareLinkUseCase(links, new InMemoryRateLimiter(), { now: () => now }) };
 }
 
 describeWithDatabase("link da agenda", () => {
@@ -38,7 +39,7 @@ describeWithDatabase("link da agenda", () => {
 
     const { token } = await manage.create(actor, context);
 
-    await expect(resolve.execute(token)).resolves.toEqual({ userId: "user", name: "User" });
+    await expect(resolve.execute(token, context)).resolves.toEqual({ userId: "user", name: "User" });
     await expect(manage.status(actor)).resolves.toEqual({ link: { createdAt: now.toISOString() } });
     const stored = await db.query("SELECT * FROM share_links");
     const audit = await db.query("SELECT * FROM audit_log");
@@ -50,11 +51,11 @@ describeWithDatabase("link da agenda", () => {
     const first = await manage.create(actor, context);
     const second = await manage.create(actor, context);
 
-    await expect(resolve.execute(first.token)).rejects.toThrow(AuthenticationFailedError);
-    await expect(resolve.execute(second.token)).resolves.toMatchObject({ userId: "user" });
+    await expect(resolve.execute(first.token, context)).rejects.toThrow(AuthenticationFailedError);
+    await expect(resolve.execute(second.token, context)).resolves.toMatchObject({ userId: "user" });
 
     await manage.revoke(actor, context);
-    await expect(resolve.execute(second.token)).rejects.toThrow(AuthenticationFailedError);
+    await expect(resolve.execute(second.token, context)).rejects.toThrow(AuthenticationFailedError);
     await expect(manage.status(actor)).resolves.toEqual({ link: null });
     const audit = await db.query<{ action: string }>("SELECT action FROM audit_log ORDER BY action");
     expect(audit.rows.map((row) => row.action)).toEqual([
@@ -66,6 +67,6 @@ describeWithDatabase("link da agenda", () => {
     const { db, manage, resolve } = await setup();
     const { token } = await manage.create(actor, context);
     await db.query("UPDATE users SET status='suspended' WHERE id='user'");
-    await expect(resolve.execute(token)).rejects.toThrow(AuthenticationFailedError);
+    await expect(resolve.execute(token, context)).rejects.toThrow(AuthenticationFailedError);
   });
 });

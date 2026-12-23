@@ -3,13 +3,14 @@ import type { AccessKeyRecord, AccessKeyRepository } from "../../../auth-core/pe
 import type { AuthorizationService } from "../../../auth-core/security/authorization.service";
 import { hashSecretToken } from "../../../auth-core/security/secret-token";
 import type { Clock } from "../../../common/clock";
-import { AuthenticationFailedError, NotFoundError, RateLimitedError, SemanticInputError } from "../../../common/errors";
+import { NotFoundError, RateLimitedError, SemanticInputError } from "../../../common/errors";
 import type { RequestContext } from "../../../common/request-context";
 import type { SecretGenerator } from "../../../common/secret-generator";
 import { SECURITY_POLICY } from "../../../config/security-policy";
 import type { AccessKeyIdentity } from "../../../domain/access-keys/access-key";
 import type { AuthenticatedActor } from "../../../domain/users/user";
 import type { RateLimiter } from "../../login-with-password/services/rate-limit/rate-limiter";
+import { refuseToken } from "../../login-with-password/services/rate-limit/refuse-token";
 
 const summary = (record: AccessKeyRecord): AccessKeySummary => ({
   id: record.id,
@@ -79,9 +80,10 @@ export class AuthenticateAccessKeyUseCase {
     const now = this.clock.now();
     const identity = await this.keys.authenticate({ keyHash: hashSecretToken(key), now });
     if (identity) return identity;
-    const { attempts: limit, windowSeconds } = SECURITY_POLICY.accessKeyFailedAttemptLimit;
-    const hit = await this.limiter.hit({ scope: "access_key_attempt", subject: context.ipAddress ?? "unknown", limit, windowSeconds, now });
-    if (!hit.allowed) throw new RateLimitedError(hit.retryAfterSeconds, "access key attempts");
-    throw new AuthenticationFailedError("unknown, revoked, expired or inactive access key");
+    return refuseToken(
+      this.limiter,
+      { scope: "access_key_attempt", context, now, reason: "unknown, revoked, expired or inactive access key" },
+      SECURITY_POLICY.accessKeyFailedAttemptLimit,
+    );
   }
 }
