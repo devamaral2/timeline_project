@@ -310,13 +310,15 @@ export function modelsAndAgentsFixtures() {
         next: asDto(next),
         result: serviceNews(serviceList(asDto(previous), false), serviceList(asDto(next), false)),
       })),
-      currentModel: DEFAULT_STATES.flatMap(([name, chosen]) => FREE.flatMap(([freeName, free]) => [[], COMPANIES].map((companies) => ({
-        name: `${name}, ${freeName}`,
+      /** O catálogo e as empresas dos casos de `currentModel` e `modelName`, uma vez só para a fixture não inchar. */
+      catalog: asDto(FULL),
+      companies: COMPANIES,
+      currentModel: DEFAULT_STATES.flatMap(([name, chosen]) => FREE.flatMap(([freeName, free]) => [false, true].map((named) => ({
+        name: `${name}, ${freeName}${named ? ", com as empresas" : ""}`,
         chosen,
-        providers: asDto(FULL),
         free,
-        companies,
-        result: card(currentModel(chosen, asDto(FULL), free, companies)),
+        named,
+        result: card(currentModel(chosen, asDto(FULL), free, named ? COMPANIES : [])),
       })))),
       modelName: cases(
         (provider: string, model: string) => modelName({ provider, model }, asDto(FULL), COMPANIES),

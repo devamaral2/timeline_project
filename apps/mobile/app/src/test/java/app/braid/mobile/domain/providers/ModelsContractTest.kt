@@ -9,6 +9,7 @@ import app.braid.mobile.data.requests.ModelCompanyDto
 import app.braid.mobile.data.requests.toDomain
 import app.braid.mobile.domain.agents.PersonAgent
 import app.braid.mobile.domain.agents.PersonAgentKind
+import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.fixtureCases
 import kotlinx.serialization.builtins.ListSerializer
@@ -44,6 +45,14 @@ class ModelsContractTest {
 
     private fun providers(element: JsonElement): List<Provider> =
         BraidJson.decodeFromJsonElement(ListSerializer(ProviderDto.serializer()), element).map { it.toDomain() }
+
+    private val catalog: List<Provider> get() = providers(rules.getValue("catalog"))
+
+    private val companies: List<ModelCompany>
+        get() =
+            BraidJson
+                .decodeFromJsonElement(ListSerializer(ModelCompanyDto.serializer()), rules.getValue("companies"))
+                .map { it.toDomain() }
 
     private fun services(case: JsonObject): List<Service> = serviceList(providers(case.getValue("providers")), case.flag("claudeLocal"))
 
@@ -131,10 +140,6 @@ class ModelsContractTest {
                 case.getValue("free").takeUnless { it is JsonNull }?.let {
                     BraidJson.decodeFromJsonElement(FreeUsageDto.serializer(), it).toDomain()
                 }
-            val companies =
-                BraidJson
-                    .decodeFromJsonElement(ListSerializer(ModelCompanyDto.serializer()), case.getValue("companies"))
-                    .map { it.toDomain() }
             val expected =
                 case.getValue("result").takeUnless { it is JsonNull }?.jsonObject?.let {
                     if (it.text("kind") == "warning") {
@@ -143,25 +148,16 @@ class ModelsContractTest {
                         CurrentModel.Model(it.text("name"), it.text("detail"))
                     }
                 }
-            val actual = currentModel(chosen, providers(case.getValue("providers")), free, companies)
-            assertEquals("${case.text("name")}, ${companies.size} empresas", expected, actual)
+            val actual = currentModel(chosen, catalog, free, if (case.flag("named")) companies else emptyList())
+            assertEquals(case.text("name"), expected, actual)
         }
     }
 
     @Test
     fun `the name of a model and the summary of the agents are the ones of the web`() {
-        val data = cases("currentModel").first()
-        val published = providers(data.getValue("providers"))
-        val companies =
-            cases("currentModel")
-                .map {
-                    BraidJson
-                        .decodeFromJsonElement(ListSerializer(ModelCompanyDto.serializer()), it.getValue("companies"))
-                        .map { company -> company.toDomain() }
-                }.first { it.isNotEmpty() }
         for (case in cases("modelName")) {
             val (provider, model) = case.getValue("args").jsonArray.map { it.jsonPrimitive.content }
-            assertEquals(case.toString(), case.text("result"), modelName(provider, model, published, companies))
+            assertEquals(case.toString(), case.text("result"), modelName(provider, model, catalog, companies))
         }
         for (case in cases("agents")) {
             val agents =
