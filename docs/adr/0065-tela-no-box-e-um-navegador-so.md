@@ -29,6 +29,9 @@ A spec #433 pede que o box vire o **computador** da pessoa: arquivos, terminal, 
    comandos em andamento nem o diário.
 6. **Nada muda no isolamento.** Mesmo perfil `restricted`, sem root, sem capabilities, seccomp padrão, raiz só leitura, sem conta de
    serviço, mesma rede e mesmo Service. O X só tem soquete local e nenhum processo da tela recebe o segredo do box.
+7. **O navegador da tela sai pelo proxy de filtragem** e não abre endereço interno, a própria porta de depuração incluída; no
+   contêiner ele roda sem o sandbox do Chromium (#542, ADR 0057). O fim de uma execução mata os comandos dela, e o navegador e os
+   programas abertos na tela ficam.
 
 ## As ferramentas da tela inteira (#440)
 

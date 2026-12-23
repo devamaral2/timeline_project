@@ -41,6 +41,9 @@ describe("guard de SSRF", () => {
     "http://[::ffff:169.254.169.254]/",
     "http://[64:ff9b::7f00:1]/",
     "http://[2002:7f00:1::]/",
+    "http://[::127.0.0.1]/",
+    "http://[fec0::1]/",
+    "http://[64:ff9b:1::7f00:1]/",
   ])("recusa o endereco que nao e publico: %s", async (url) => {
     await expect(guard.resolve(url)).rejects.toBeInstanceOf(UnsafeUrlError);
   });

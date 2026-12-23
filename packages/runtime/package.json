@@ -36,6 +36,14 @@
     "./screen-token": {
       "types": "./dist/screen-token.d.ts",
       "default": "./dist/screen-token.js"
+    },
+    "./ssrf-guard": {
+      "types": "./dist/ssrf-guard.d.ts",
+      "default": "./dist/ssrf-guard.js"
+    },
+    "./filter-proxy": {
+      "types": "./dist/filter-proxy.d.ts",
+      "default": "./dist/filter-proxy.js"
     }
   },
   "files": [

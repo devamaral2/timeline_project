@@ -1,9 +1,11 @@
-import { readdir, readFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { inheritedEnv } from "../safe-env";
+import { UDP_GUARD_FLAGS } from "./guard-flags";
 
 /** A pasta do navegador dentro da pasta do projeto: os prints e os snapshots que o Playwright MCP grava sem nome. */
 export const BROWSER_FOLDER = ".browser";
@@ -19,6 +21,15 @@ export interface BrowserOptions {
   executablePath?: string;
   /** O navegador da tela (ADR 0065): com ele o processo se prende ao Chromium que ja esta no ar, em vez de abrir um. */
   cdpEndpoint?: string;
+  /** O proxy que filtra por onde o navegador sai (`@repo/runtime/filter-proxy`): sem endereco interno, de loopback nem de metadados. */
+  proxyUrl?: string;
+  /**
+   * A protecao do proprio Chromium (o sandbox). Padrao: ligada. So o box dentro de um conteiner a desliga, onde ela nao sobe
+   * (`config.ts`, `browserSandbox`).
+   */
+  sandbox?: boolean;
+  /** Argumentos a mais para o Chromium que o processo abre; so os testes os usam. */
+  chromiumArgs?: string[];
 }
 
 export interface BrowserToolDefinition {
@@ -64,6 +75,8 @@ const contentOf =(blocks: unknown): BrowserContent[] => {
 };
 
 export interface BrowserProcessOptions extends BrowserOptions {
+  /** Obrigatorio: nenhum navegador do box sai para a rede sem o filtro. */
+  proxyUrl: string;
   /** A pasta do projeto: a raiz do workspace do Playwright (ele nao le nem grava fora dela) e onde `.browser/` fica. */
   folder: string;
   /** De onde o processo herda (a lista de `safe-env.ts` vale): sem nenhuma variavel do auth. */
@@ -80,6 +93,8 @@ export class BrowserProcess {
   private connecting: Promise<Client> | undefined;
   private transport: StdioClientTransport | undefined;
   private closed = false;
+  /** A pasta do arquivo de configuracao do Playwright MCP (os argumentos do Chromium), fora do workspace. */
+  private configFolder: string | undefined;
 
   constructor(private readonly options: BrowserProcessOptions) {}
 
@@ -98,14 +113,21 @@ export class BrowserProcess {
   }
 
   private async connect(): Promise<Client> {
-    const { folder, executablePath, cdpEndpoint } = this.options;
+    const { folder, executablePath, cdpEndpoint, proxyUrl, sandbox = true } = this.options;
+    // O Chromium da tela ja esta no ar com o filtro dele (`screen/computer.ts`): aqui so o que este processo abre.
     const browser = cdpEndpoint
       ? ["--cdp-endpoint", cdpEndpoint]
       : [
           "--headless",
           "--isolated",
-          // O container e o sandbox do navegador (o Chromium nao cria o proprio sem capabilities).
-          "--no-sandbox",
+          sandbox ? "--sandbox" : "--no-sandbox",
+          "--proxy-server",
+          proxyUrl,
+          // Sem isto o Chromium nao passa pelo proxy o loopback nem o link-local (o metadata de nuvem).
+          "--proxy-bypass",
+          "<-loopback>",
+          "--config",
+          await this.launchConfig(),
           ...(executablePath ? ["--executable-path", executablePath] : []),
         ];
     const transport = new StdioClientTransport({
@@ -141,6 +163,14 @@ export class BrowserProcess {
       throw error;
     }
     return client;
+  }
+
+  /** Os argumentos do Chromium nao tem opcao na linha de comando do Playwright MCP: vao pelo arquivo de configuracao dele. */
+  private async launchConfig(): Promise<string> {
+    this.configFolder ??= await mkdtemp(join(tmpdir(), "agent-box-browser-config-"));
+    const path = join(this.configFolder, "config.json");
+    await writeFile(path, JSON.stringify({ browser: { launchOptions: { args: [...UDP_GUARD_FLAGS, ...(this.options.chromiumArgs ?? [])] } } }), { mode: 0o600 });
+    return path;
   }
 
   /** As tools do Playwright MCP (o `tools/list` nao abre o Chromium: ele so sobe na primeira acao). */
@@ -186,6 +216,8 @@ export class BrowserProcess {
     this.transport = undefined;
     this.connecting = undefined;
     await transport?.close().catch(() => undefined);
+    if (this.configFolder) await rm(this.configFolder, { recursive: true, force: true });
+    this.configFolder = undefined;
     // O que sobrou (um Chromium que nao saiu com o pipe fechado) morre a forca: nada de uma execucao fica de pe depois dela.
     for (const target of pid === undefined ? [] : [...family, pid]) {
       try {
