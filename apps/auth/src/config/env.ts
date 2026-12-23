@@ -1,5 +1,7 @@
+import type { BlockList } from "node:net";
 import { resolve } from "node:path";
 import { z } from "zod";
+import { trustedProxiesOf } from "../common/client-address";
 
 export { loadRootEnv } from "./load-env";
 
@@ -38,6 +40,11 @@ export interface RuntimeEnv {
   issuer: string;
   audience: string;
   webAppUrl: URL;
+  /**
+   * `AUTH_TRUSTED_PROXIES`: de quem o auth aceita o endereco de quem chamou (ADR 0083). Sem valor, vale sempre o endereco
+   * do socket.
+   */
+  trustedProxies?: BlockList;
   apiServiceUrl: string;
   /** O `apps/mcp`, para onde o `/mcp` publico vai depois de a chave de acesso ser conferida (ADR 0060). */
   mcpServiceUrl: string;
@@ -60,7 +67,7 @@ export interface RuntimeEnv {
 
 const runtimeKeys = [
   "NODE_ENV", "AUTH_PORT", "AUTH_HOST", "AUTH_INTERNAL_PORT", "AUTH_DATABASE_PATH",
-  "AUTH_WEB_APP_URL", "AUTH_KEY_ENCRYPTION_KEY",
+  "AUTH_WEB_APP_URL", "AUTH_KEY_ENCRYPTION_KEY", "AUTH_TRUSTED_PROXIES",
   "API_SERVICE_URL", "MCP_SERVICE_URL",
   "BOX_CONTROLLER_URL", "AGENT_BOX_MAX_AWAKE", "AGENT_BOX_SLEEP_AFTER_MINUTES",
   "AUTH_WORKER_TOKEN_ISSUER", "AUTH_WORKER_TOKEN_JWKS_URL", "AUTH_KUBERNETES_TOKEN_FILE", "AUTH_WORKER_NAMESPACE", "AUTH_WORKER_SERVICE_ACCOUNT",
@@ -79,6 +86,7 @@ const runtimeSchema = z.object({
   AUTH_DATABASE_PATH: nonEmpty.optional(),
   AUTH_WEB_APP_URL: nonEmpty,
   AUTH_KEY_ENCRYPTION_KEY: nonEmpty,
+  AUTH_TRUSTED_PROXIES: nonEmpty.optional(),
   API_SERVICE_URL: nonEmpty.default("http://127.0.0.1:3001"),
   MCP_SERVICE_URL: nonEmpty.optional(),
   BOX_CONTROLLER_URL: nonEmpty.optional(),
@@ -171,6 +179,7 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     apiServiceUrl: raw.API_SERVICE_URL,
     mcpServiceUrl: raw.MCP_SERVICE_URL ?? localMcpUrl(source.MCP_PORT),
     keyEncryptionKey,
+    ...(raw.AUTH_TRUSTED_PROXIES ? { trustedProxies: trustedProxiesOf(raw.AUTH_TRUSTED_PROXIES) } : {}),
     ...(boxController ? { boxController } : {}),
     maxAwakeComputers: raw.AGENT_BOX_MAX_AWAKE,
     computerSleepAfterMs: raw.AGENT_BOX_SLEEP_AFTER_MINUTES * 60_000,

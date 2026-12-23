@@ -272,6 +272,7 @@ export async function startAuth(
       },
     },
     logger,
+    ...(env.trustedProxies ? { trustedProxies: env.trustedProxies } : {}),
     routes: options.routes,
   });
   const screenProxy = new ScreenUpgradeProxy({
