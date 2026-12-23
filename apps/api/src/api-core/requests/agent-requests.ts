@@ -44,13 +44,14 @@ export class AgentRequests {
    * ou a execucao avulsa. O worker cumpre o pedido na proxima consulta (D10): ate la o pedido segue `running` com o
    * progresso "Cancelando". Sem nada aberto, nada muda e o pedido volta como esta. 409: o alimento (apague o artefato) e o
    * turno da conversa local (so o desktop cancela). A execucao agendada se cancela como um pedido; a tarefa agendada em si
-   * nao e um id de pedido do `agents.db` (S26).
+   * nao e um id de pedido do `agents.db` (S26). `runCancelled` recebe a execucao que o pedido cancelou (ADR 0087).
    */
-  async cancel(id: string, actor: AuthenticatedUser): Promise<RequestDto> {
+  async cancel(id: string, actor: AuthenticatedUser, runCancelled: (runId: string) => void = () => {}): Promise<RequestDto> {
     const target = await this.targets.resolve(actor.userId, id);
     if (!target) throw new NotFoundError("Request not found");
     const runId = await this.openRunOf(actor.userId, target);
-    if (runId) await this.runtime.cancelRun(actor.userId, runId);
+    const cancelled = runId ? await this.runtime.cancelRun(actor.userId, runId) : undefined;
+    if (runId && cancelled && cancelled.outcome !== "finished") runCancelled(runId);
     return this.view(id, actor);
   }
 

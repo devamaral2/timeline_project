@@ -134,6 +134,30 @@ describe("pedidos pelo Fastify", () => {
     expect(missing.json).toEqual({ error: "Request not found" });
   });
 
+  test("o cancelamento diz ao auth, na resposta, qual execucao parou (ADR 0087)", async () => {
+    const user = newUser();
+    const headers = session(user);
+    const open = async (text: string) => {
+      const started = await call("POST", "/api/requests", { headers, body: { userId: user, text } });
+      const requestId = (started.json as { requestId: string }).requestId;
+      const runs = (await call("GET", "/api/agent-runs", { headers })).json as { id: string; status: string }[];
+      return { requestId, runId: runs.find((run) => run.status === "queued")?.id as string };
+    };
+
+    const request = await open("almocei feijao");
+    const cancelled = await call("POST", `/api/requests/${request.requestId}/cancel`, { headers });
+    expect(cancelled.headers.get("x-braid-run-cancelled")).toBe(request.runId);
+    // Nada mais aberto: o segundo pedido nao cancela nada.
+    const again = await call("POST", `/api/requests/${request.requestId}/cancel`, { headers });
+    expect(again.headers.get("x-braid-run-cancelled")).toBeNull();
+
+    const run = await open("jantei sopa");
+    const stranger = await call("POST", `/api/agent-runs/${run.runId}/cancel`, { headers: session(newUser()) });
+    expect([stranger.status, stranger.headers.get("x-braid-run-cancelled")]).toEqual([404, null]);
+    const stopped = await call("POST", `/api/agent-runs/${run.runId}/cancel`, { headers });
+    expect(stopped.headers.get("x-braid-run-cancelled")).toBe(run.runId);
+  });
+
   test("sem provedor ligado as opcoes do modo modelo sao 404, e a rota do modelo so recusa o corpo torto", async () => {
     const user = newUser();
     const headers = { ...session(user), origin: ORIGIN };
