@@ -10,6 +10,7 @@ import {
   type AgentChangesInput,
   type AgentChangesResult,
 } from "./agent-changes";
+import { AgentCustomArtifacts } from "./agent-custom-artifacts";
 import {
   reviseArtifactWith,
   reviseTaskWith,
@@ -17,6 +18,7 @@ import {
   type AgentTaskFields,
   type PlaceResolver,
 } from "./agent-edits";
+import type { CustomTypeRepository } from "../artifacts/ports/custom-type-repository";
 import type { WorkoutCatalog } from "../artifacts/ports/workout-catalog";
 import type { TranscriptionRequestPlanner } from "./ports/transcription-planner";
 import type { RecurrenceRepository } from "../recurrences/ports/recurrence-repository";
@@ -38,6 +40,8 @@ export interface AgentWorkspaceDependencies {
   transcriptions?: TranscriptionRequestPlanner;
   /** As series que o agente altera. Ausente, ele nao altera series. */
   recurrences?: Pick<RecurrenceRepository, "findById">;
+  /** Os tipos de artefato da pessoa. Ausente, o agente nao os ve nem os cria. */
+  customTypes?: CustomTypeRepository;
   /** Grava as edicoes e os lotes numa transacao so; e o mesmo escritor do lote dos pedidos de IA (ADR 0020). */
   batchWriter: EntityBatchWriter;
   /** Procura no mapa o endereco do lugar dito. Ausente, o local fica como foi dito. */
@@ -116,7 +120,13 @@ const clamp = (limit: number | undefined) => Math.min(Math.max(limit ?? DEFAULT_
  * e das conversas de agente que `agent_runs` substitui.
  */
 export class AgentWorkspace {
-  constructor(private readonly dependencies: AgentWorkspaceDependencies) {}
+  /** Os tipos de artefato da pessoa (ADR 0074), quando o espaco os alcanca. */
+  readonly custom: AgentCustomArtifacts | undefined;
+
+  constructor(private readonly dependencies: AgentWorkspaceDependencies) {
+    const { customTypes, artifacts, projects } = dependencies;
+    this.custom = customTypes && new AgentCustomArtifacts(customTypes, artifacts, projects);
+  }
 
   async createTask(input: AgentTaskInput): Promise<{ task: Task; replayed: boolean }> {
     await this.assertProject(input.userId, input.projectId);

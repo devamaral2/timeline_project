@@ -9,6 +9,8 @@ packages:
 allowBuilds:
   '@firebase/util': true
   "@openrouter/sdk": true
+  # O postinstall da OpenUI so manda telemetria da instalacao (ADR 0073).
+  '@openuidev/lang-core': false
   '@scarf/scarf': false
   # O postinstall poe o ajudante do clipboard ao lado do binario nativo que o pacote ja traz; nada e baixado (#440).
   agent-desktop: true

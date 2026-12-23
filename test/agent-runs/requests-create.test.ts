@@ -266,3 +266,33 @@ test("sem provedor ligado as opcoes do modo modelo sao 404, mesmo com chave no a
   expect((await seam.call(user, "GET", "/api/requests/model/options")).status).toBe(404);
   expect((await seam.call(user, "GET", "/api/requests/model/claude-code/commands")).status).toBe(404);
 });
+
+test("uma tabela de 200 linhas e 5 colunas mandada pelo chat chega inteira ao agente", async () => {
+  const user = newUser();
+  const { faux, ai, model, streamFn } = await createFauxModel();
+  const rows = Array.from({ length: 200 }, (_, index) => `linha ${index + 1};luz de maio;casa;R$ 87,40;paga`);
+  const table = ["linha;conta;lugar;valor;situação", ...rows].join("\n");
+  // O tamanho do caso do ticket: bem acima dos 4.000 de antes.
+  expect(table.length).toBeGreaterThan(8000);
+  const read: string[] = [];
+  const answer = (context: Parameters<typeof systemSeenBy>[0]) => {
+    const seen = systemSeenBy(context);
+    if (seen.tools.includes("chat_title") || seen.text.includes("nome a uma conversa")) return ai.fauxAssistantMessage('{"title":"Contas"}');
+    for (const message of (context as { messages: { content: unknown }[] }).messages) {
+      const parts = typeof message.content === "string" ? [{ text: message.content }] : (message.content as { text?: string }[]);
+      read.push(parts.map((part) => part.text ?? "").join(""));
+    }
+    return ai.fauxAssistantMessage("Guardei.");
+  };
+  // Folga: o worker tambem atende os turnos que os testes anteriores deixaram na fila.
+  faux.setResponses(Array.from({ length: 50 }, () => answer) as never);
+  await startWorker({ resolved: { faux, ai, model, streamFn } as never });
+
+  const started = await post<{ requestId: string }>(user, "/api/requests", { userId: user, text: table, clientMessageId: "msg-tabela" });
+
+  expect(started.status).toBe(202);
+  const dto = await settled(user, started.json.requestId);
+  expect(dto.status).toBe("completed");
+  expect(read.some((message) => message.includes(table))).toBe(true);
+  expect(dto.turns?.[0]?.text).toBe(table);
+});

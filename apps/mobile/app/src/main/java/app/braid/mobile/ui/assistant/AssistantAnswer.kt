@@ -14,20 +14,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.domain.chat.plainText
+import app.braid.mobile.domain.generativeui.AnswerPart
+import app.braid.mobile.domain.generativeui.splitAnswer
 import app.braid.mobile.domain.markdown.MarkdownBlock
 import app.braid.mobile.domain.markdown.parseMarkdown
+import app.braid.mobile.ui.chat.GeneratedScreen
 
 /**
  * A resposta do agente no painel do assistente: o markdown lido em texto corrido, com listas, títulos e código simples. O
- * chat do app tem um desenho mais rico (`ChatAnswer`); aqui basta ler a resposta, e o painel não depende dele.
+ * chat do app tem um desenho mais rico (`ChatAnswer`); aqui basta ler a resposta. A tela que o agente desenhou é a mesma do chat (`GeneratedScreen`).
  */
 @Composable
 fun AssistantAnswer(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    val blocks = remember(text) { parseMarkdown(text) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) { Blocks(blocks) }
+    val parts = remember(text) { splitAnswer(text) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (part in parts) {
+            when (part) {
+                is AnswerPart.Markdown -> Blocks(remember(part) { parseMarkdown(part.source) })
+                // O painel não continua a conversa: a tela gerada (ADR 0073) fica só para ver.
+                is AnswerPart.Screen -> GeneratedScreen(part.source, onSend = null)
+            }
+        }
+    }
 }
 
 @Composable

@@ -10,7 +10,7 @@ import { noteTypeIcon } from "@/components/notes/NoteSheet";
 import { TaskKindMark } from "@/components/tasks/task-kind-mark";
 import { answerOf, askedOf, liveText, runPhase } from "@/lib/agent-runs/run-extras";
 import { useAgentRun } from "@/lib/agent-runs/use-agent-run";
-import { artifactTypeLabel, artifactVisualType } from "@/lib/artifacts/artifact-model";
+import { artifactTypeName, artifactVisualType } from "@/lib/artifacts/artifact-model";
 import styles from "./assistant.module.css";
 
 /** O que a conversa precisa saber de cada turno: onde ele está, o detalhe (a situação) e quantas linhas o processo tem. */
@@ -96,13 +96,13 @@ export function ChatTurn({ userId, runId, pane, number, onInfo }: {
             </li>
           ))}
           {artifacts.map((artifact) => {
-            const Icon = noteTypeIcon(artifactVisualType(artifact.type));
+            const Icon = noteTypeIcon(artifactVisualType(artifact));
             return (
               <li key={artifact.id}>
                 <Link href={`/${userId}/notas/${artifact.id}`} className={styles.entity}>
                   <Icon width={17} height={17} aria-hidden />
                   <span className={styles.entityName}>{artifact.name}</span>
-                  <span className={styles.entityKind}>{artifactTypeLabel(artifact.type)}</span>
+                  <span className={styles.entityKind}>{artifactTypeName(artifact)}</span>
                 </Link>
               </li>
             );

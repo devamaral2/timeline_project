@@ -80,3 +80,26 @@ describe("o valor nunca volta", () => {
     for (const word of text.split(/[\s"']+/).filter((item) => item.length >= 6 && /\d/.test(item))) expect(result).not.toContain(word);
   });
 });
+
+describe("uma tabela colada no chat", () => {
+  /** 200 linhas com data, nome, preco no formato brasileiro, um inteiro e outro preco, como um extrato. */
+  const table = (join: (cells: string[]) => string) =>
+    Array.from({ length: 200 }, (_, index) =>
+      join([
+        `${String((index % 28) + 1).padStart(2, "0")}/12/2026`,
+        `Item ${index + 1}`,
+        `${1 + (index % 9)}.${String((index * 37) % 1000).padStart(3, "0")},${String((index * 7) % 100).padStart(2, "0")}`,
+        String((index * 113) % 9999),
+        `${(index * 53) % 2000},40`,
+      ]),
+    ).join("\n");
+
+  it.each([
+    ["ponto e virgula", (cells: string[]) => cells.join(";")],
+    ["tabulacao", (cells: string[]) => cells.join("\t")],
+    ["barras", (cells: string[]) => `| ${cells.join(" | ")} |`],
+    ["espacos", (cells: string[]) => cells.join(" ")],
+  ])("com %s nao e confundida com cartao, documento ou chave", (_name, join) => {
+    expect(sanitize(table(join))).toEqual({ ok: true });
+  });
+});

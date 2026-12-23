@@ -402,11 +402,11 @@ private slots:
 
     void aMessageOverTheLimitIsRefusedAndNothingIsSent() {
         Rig r;
-        r.type(QString(4001, 'x'));
+        r.type(QString(12001, 'x'));
         r.chat.send();
         QCOMPARE(r.chat.sendError(), QString("tooLong"));
         QCOMPARE(r.api.callCount("sendRequest"), 0);
-        r.type(QString(4000, 'x'));
+        r.type(QString(12000, 'x'));
         QCOMPARE(r.chat.sendError(), QString());
         r.chat.send();
         QTRY_COMPARE(r.api.callCount("sendRequest"), 1);

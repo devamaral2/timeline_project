@@ -14,6 +14,15 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
 3. `resolveDestination(ctx)` (`route.ts`) devolve o nome do destino; o registro (`registry.ts`) o acha ou falha sem nova tentativa;
 4. `destination.run(ctx)` devolve o `TurnOutcome`; sem `text`, a execucao falha.
 
+O `text` pode trazer uma tela gerada (bloco `openui-lang`, ADR 0073): a secao do prompt vem de `@repo/generative-ui`, e quem
+monta o prompt de um destino decide se a inclui (agente geral, consulta e modo modelo incluem; a execucao agendada nao).
+No agente geral ela vem logo depois das instrucoes do agente ou do papel.
+
+Os **tipos da pessoa** (ADR 0074, `../custom-artifact-capability/`) sao um extra do turno de conversa: o agente geral recebe as
+quatro ferramentas em todo papel e no caminho do Gmail; o `write` recebe so `list_custom_types` e `save_custom_record`. Eles
+nao estao em `chatCapabilities` de proposito: o modo modelo usa aquela lista. O que e lido passa pela conferencia de conteudo
+(`screenedCustomArtifacts`, origem `app`); o recibo de uma gravacao nao.
+
 ## O contrato (`destination.ts`)
 
 - `Destination { name; run(ctx): Promise<TurnOutcome> }`.
@@ -66,7 +75,7 @@ Os destinos e provedores ja estao ligados em `wiring.ts` por arquivos que hoje f
 | --- | --- | --- |
 | S09 | `route.ts`, `routing-agents.ts`, `destinations/agent.ts` (e `commands.ts`, `fast-db/`, `title/`, `prompts/`) | Roteador (`decideRoute`, `routing.decision`), prefixos, titulo; destino do agente geral |
 | S10 | `destinations/query.ts` | consulta (`query_sql`, `step.finished` com `result`) |
-| S11 | `destinations/write.ts` | escrita de entidades (`apply_changes`, `entity.touched`) |
+| S11 | `destinations/write.ts` | escrita de entidades (`apply_changes`, `entity.touched`) e registro num tipo da pessoa (`save_custom_record`); criar e mudar o tipo e do `agent` (`custom-artifact-capability`, ADR 0074) |
 | S12 | `destinations/config.ts`, `destinations/model.ts`, `providers/pi.ts` | configuracao, modo modelo e provedores do pi |
 | S13 | `providers/claude-code.ts` | provedor `claude_code` |
 
@@ -111,6 +120,16 @@ sanitizador, Roteador, agente. O que o handler chama para escolher o destino (AD
 O nome devolvido e o do destino registrado: `agent`, `query`, `write`, `config` (S10, S11, S12) e `ask`. **Quem le o texto do usuario usa
 `promptOf(ctx.turn.text)` (`commands.ts`)**, nunca `ctx.turn.text` cru: ele tira o prefixo `fallback:` e um `/app` que o cliente
 deixou no comeco. (Os comandos de modo, `/modelo`, `/claude`..., o cliente resolve antes de enviar e escolhe a `route`.)
+
+**Registro num tipo da pessoa (`fast-db/own-types.ts`).** O caminho rapido da escrita nao grava registro: quem tem tipos proprios
+(ADR 0074) e pede algo que pode ser um registro vai direto ao agente de escrita, sem perguntar ao modelo barato, para a resposta
+dele nao virar uma tarefa ou uma nota. Decide o codigo, sobre o texto do pedido, e erra para o lado do agente, que so custa
+tempo. Fora da agenda basta um numero que nao seja horario, o objeto na conversa ("guarda a de dezembro") ou uma palavra do
+nome de um tipo, pelo radical ("escalei" cita "Escalada"). Num pedido de agenda o numero e o nome sao os do compromisso ("marca
+escalada sabado as 9h" continua virando tarefa): so varios dados que cabem nos campos de um mesmo tipo, ou o nome inteiro com
+uma medida dele, o tiram dali. Sem tipos proprios nada muda, e os nomes dos tipos nao entram em prompt nenhum do caminho rapido.
+Se a conferencia nao respondeu e os tipos ficaram retidos, a escrita nao grava nada num pedido desses que cite um tipo ou traga
+um dado que cabe nele: responde que nao conseguiu ler os tipos agora. "Comprar 3 livros" segue sendo escrito.
 
 **Caminho rapido do banco (`fast-db/fast-query.ts`, `fast-db/fast-write.ts`).** Os destinos `query` e `write` pedem antes ao
 modelo barato na nuvem (porta `SchemaCompletion`, `ctx.freeSchema`, o mesmo modelo e a mesma chave da roteadora: os do app

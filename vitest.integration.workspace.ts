@@ -61,6 +61,10 @@ export const packageAliases = {
   "@repo/vault/keygen": resolve("./packages/vault/src/keygen.ts"),
   // Conexoes externas e Composio (ADR 0049), usado pela API e pelo worker: so o SDK @composio/core e os contratos.
   "@repo/connections": resolve("./packages/connections/src/index.ts"),
+  // As telas que o agente desenha (ADR 0073): o subcaminho do texto vem antes do pacote, que e prefixo dele.
+  "@repo/generative-ui/view": resolve("./packages/generative-ui/src/view/index.ts"),
+  "@repo/generative-ui/answer": resolve("./packages/generative-ui/src/answer.ts"),
+  "@repo/generative-ui": resolve("./packages/generative-ui/src/index.ts"),
 };
 
 export default defineWorkspace([

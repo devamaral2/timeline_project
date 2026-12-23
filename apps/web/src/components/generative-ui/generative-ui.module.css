@@ -1,0 +1,52 @@
+/* As telas que o agente desenha dentro de uma resposta (ADR 0073). Numeros, graficos, tabelas e secoes sao os blocos dos
+   artefatos (`artifact-view`, ADR 0074); aqui so o que um artefato nao tem: horarios, caminhos, botoes e campos, na mesma
+   gramatica (fios, sem caixa, medidas em mono). */
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; padding-block: 4px; color: var(--foreground); font-size: var(--font-size-sm); line-height: 20px; overflow-wrap: anywhere; }
+.panel > p, .options, .options p, .options ul, .schedule { margin: 0; }
+.options, .options ul, .schedule { padding: 0; list-style: none; }
+.note { position: relative; margin: 0; padding-left: 16px; color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+.note::before { content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--tone, var(--faint, var(--muted-foreground))); }
+.note[data-tone="good"] { --tone: var(--success); }
+.note[data-tone="warn"] { --tone: var(--warning); }
+.note[data-tone="bad"] { --tone: var(--destructive); }
+.failed { margin: 0; color: var(--muted-foreground); font-size: var(--font-size-sm); }
+
+.schedule li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+.schedule time { color: var(--ink, var(--foreground)); font-family: var(--font-mono); font-size: 13px; font-weight: 500; line-height: 22px; font-variant-numeric: tabular-nums; }
+.scheduleText { position: relative; display: grid; padding-left: 16px; font-size: 15px; font-weight: 500; line-height: 22px; }
+.scheduleText::before { content: ""; position: absolute; left: 0; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--kind, var(--muted-foreground)); }
+.scheduleText small { color: var(--muted-foreground); font-size: 13px; font-weight: 400; line-height: 20px; }
+.panel [data-kind="routine"] { --kind: var(--routine); }
+.panel [data-kind="meal"] { --kind: var(--meal); }
+.panel [data-kind="training"] { --kind: var(--training); }
+.panel [data-kind="sleep"] { --kind: var(--sleep); }
+
+.options > li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--hairline); }
+.optionText { display: grid; gap: 2px; min-width: 0; }
+.options strong { font-size: 15px; font-weight: 600; line-height: 22px; color: var(--ink, var(--foreground)); }
+.options p, .options li li { color: var(--muted-foreground); font-size: 13px; line-height: 20px; }
+.options li li { position: relative; padding-left: 14px; }
+.options li li::before { content: ""; position: absolute; left: 0; top: 9px; width: 7px; height: 1px; background: currentColor; }
+.options .secondary { flex: none; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.primary, .secondary { min-height: var(--control-md); padding: 8px 16px; border: 1px solid var(--input); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-weight: 600; cursor: pointer; }
+.primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.primary:hover:not(:disabled), .secondary:hover:not(:disabled) { filter: brightness(1.1); }
+.primary:disabled, .secondary:disabled { opacity: .6; cursor: default; }
+.primary:focus-visible, .secondary:focus-visible, .choices button:focus-visible, .input:focus-visible, .link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.link { display: inline-flex; align-items: center; gap: 4px; justify-self: start; color: var(--brand-accent); text-decoration: underline; text-underline-offset: 3px; }
+.panel .link svg { width: 14px; height: 14px; }
+
+.fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.label, .choices legend { padding: 0; font-weight: 500; }
+.input { width: 100%; min-height: var(--control-md); padding: 0 12px; border: 1px solid var(--input); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: var(--font-size-md); }
+.input[aria-invalid] { border-color: var(--destructive); }
+.fieldError { color: var(--destructive); font-size: var(--font-size-xs); line-height: 16px; }
+.dateRow { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.choices legend { margin-bottom: 6px; }
+.choices button { min-height: var(--control-md); padding: 0 14px; border: 1px solid var(--input); border-radius: 999px; background: transparent; color: var(--muted-foreground); font: inherit; font-weight: 500; cursor: pointer; }
+.choices button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); color: var(--foreground); }
+.fields:disabled .choices button { cursor: default; }

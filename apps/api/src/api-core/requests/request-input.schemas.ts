@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   agentScreenContextSchema,
   agentTextSchema,
+  chatTextSchema,
   clientMessageIdSchema,
   projectIdSchema,
   requestIdSchema,
@@ -15,7 +16,7 @@ export const MAX_TRANSCRIPT_LENGTH = 1000;
 /** `POST /api/requests`: o pedido em texto que o agente desdobra em passos. */
 export const startRequestBody = z.object({
   userId: z.string().min(1).max(128),
-  text: agentTextSchema,
+  text: chatTextSchema,
   context: agentScreenContextSchema.optional(),
   sessionId: requestIdSchema.optional(),
   clientMessageId: clientMessageIdSchema.optional(),
@@ -42,7 +43,7 @@ export const startEditRequestBody = z.object({
 /** `POST /api/requests/model`: a mensagem do chat mais a escolha do provedor, do modelo e do esforco (ADR 0019). */
 export const startModelRequestBody = z.object({
   userId: z.string().min(1).max(128),
-  text: agentTextSchema,
+  text: chatTextSchema,
   /** O primeiro pedido da sessao: o agente continua o mesmo assunto e a mesma memoria. */
   sessionId: requestIdSchema.optional(),
   /** Estavel por mensagem: reenviar o mesmo id devolve o pedido ja aceito, sem uma segunda mensagem ao agente. */

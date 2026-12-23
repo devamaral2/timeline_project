@@ -840,3 +840,52 @@ test("a recusa do worker chega com o mesmo texto e devolve o que foi escrito ao 
   await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toHaveValue("o cartão é este"));
   expect(within(log).queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
 });
+
+// Os numeros escritos aqui sao os do ticket (#556): o limite e 12.000, e o aviso o diz.
+const CUT = "O texto foi cortado: o limite é de 12.000 caracteres.";
+const field = () => screen.getByRole("textbox", { name: "Mensagem para a IA" });
+/** O que o campo passa a ter quando a pessoa cola ou edita. O jsdom nao corta por `maxLength`: por isso o teste exige que nao haja. */
+const write = (value: string) => fireEvent.change(field(), { target: { value } });
+
+test("colar um texto maior que o limite avisa do corte e guarda no campo o que coube", () => {
+  render(<Harness />);
+  // Com `maxLength` o navegador corta a colagem antes do codigo da tela, sem como avisar.
+  expect(field()).not.toHaveAttribute("maxlength");
+
+  write(`${"a".repeat(12_000)}fim da tabela`);
+
+  expect(field()).toHaveValue("a".repeat(12_000));
+  expect(screen.getByRole("alert")).toHaveTextContent(CUT);
+});
+
+test("o aviso do corte some quando o texto volta a caber", () => {
+  render(<Harness />);
+  write("a".repeat(12_001));
+  expect(screen.getByRole("alert")).toHaveTextContent(CUT);
+
+  write("a".repeat(11_999));
+
+  expect(field()).toHaveValue("a".repeat(11_999));
+  expect(screen.queryByText(CUT)).not.toBeInTheDocument();
+});
+
+test("enviar manda o que coube, inteiro, e o aviso do corte some", async () => {
+  render(<Harness />);
+  write("a".repeat(12_001));
+
+  fireEvent.keyDown(field(), { key: "Enter" });
+
+  await waitFor(() => expect(requestPosts()).toHaveLength(1));
+  expect(requestPosts()[0]?.body).toMatchObject({ text: "a".repeat(12_000) });
+  expect(screen.queryByText(CUT)).not.toBeInTheDocument();
+});
+
+test("uma tabela que cabe no limite entra inteira, sem aviso", () => {
+  const table = Array.from({ length: 200 }, (_, index) => `linha ${index + 1};luz de maio;casa;R$ 87,40;paga`).join("\n");
+  render(<Harness />);
+
+  write(table);
+
+  expect(field()).toHaveValue(table);
+  expect(screen.queryByText(CUT)).not.toBeInTheDocument();
+});

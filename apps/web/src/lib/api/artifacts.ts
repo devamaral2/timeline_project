@@ -1,3 +1,4 @@
+import { dropArtifactCopy } from "@/lib/artifacts/artifact-copies";
 import type { ArtifactDto, ArtifactType, CreateArtifactRequest, SetArtifactBookmarkInput, UpdateArtifactRequest } from "@repo/contracts";
 import { apiRequest, newIdempotencyKey } from "./client-request";
 
@@ -40,8 +41,22 @@ export function listArtifacts(filters: ArtifactFilters = {}): Promise<ArtifactDt
   });
 }
 
-export function getArtifact(artifactId: string): Promise<ArtifactDto> {
-  return apiRequest<ArtifactDto>("GET", `/api/artifacts/${encodeURIComponent(artifactId)}`);
+/** A versao de cada corpo lido, presa ao objeto: a copia em memoria (`artifact-copies`) a leva junto, e as duas saem juntas. */
+const entityTags = new WeakMap<ArtifactDto, string>();
+
+/**
+ * Le o artefato. Com a copia que a aba tem, a leitura e condicional (ADR 0074): sem mudanca a API responde 304 e volta a
+ * propria copia. O navegador nao guarda o corpo (`no-store`), entao o `If-None-Match` sai daqui.
+ */
+export async function getArtifact(artifactId: string, copy?: ArtifactDto | null): Promise<ArtifactDto> {
+  let entityTag: string | undefined;
+  const read = await apiRequest<ArtifactDto | undefined>("GET", `/api/artifacts/${encodeURIComponent(artifactId)}`, {
+    ifNoneMatch: copy ? entityTags.get(copy) : undefined,
+    onEntityTag: (received) => { entityTag = received; },
+  });
+  if (!read) return copy as ArtifactDto;
+  if (entityTag) entityTags.set(read, entityTag);
+  return read;
 }
 
 /** Devolve o id do artefato criado. Quem cria passa a chave de `newIdempotencyKey`, estável no formulário. */
@@ -57,16 +72,19 @@ export async function createArtifact(
 }
 
 export function editArtifact(artifactId: string, input: EditArtifactInput): Promise<void> {
+  dropArtifactCopy(artifactId);
   return apiRequest<void>("PATCH", `/api/artifacts/${encodeURIComponent(artifactId)}`, { body: input });
 }
 
 /** Guarda o artefato em Salvos (`true`) ou o tira de la (`false`). Nao e edicao: nao pede revisao e nao a muda. */
 export function setArtifactBookmark(artifactId: string, bookmarked: boolean): Promise<void> {
+  dropArtifactCopy(artifactId);
   const body: SetArtifactBookmarkInput = { bookmarked };
   return apiRequest<void>("PUT", `/api/artifacts/${encodeURIComponent(artifactId)}/bookmark`, { body });
 }
 
 export function deleteArtifact(artifactId: string): Promise<void> {
+  dropArtifactCopy(artifactId);
   return apiRequest<void>("DELETE", `/api/artifacts/${encodeURIComponent(artifactId)}`);
 }
 

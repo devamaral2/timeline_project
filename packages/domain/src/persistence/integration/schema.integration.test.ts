@@ -86,6 +86,7 @@ describe("banco novo (SQLite): checks, restricoes e indices", () => {
     expect(rows.map((row) => row.name)).toEqual([
       "artifact_artifact_relation",
       "artifact_tags",
+      "artifact_types",
       "artifacts",
       "idempotency_keys",
       "model_preferences",
