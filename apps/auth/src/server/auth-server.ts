@@ -58,6 +58,8 @@ export interface AuthHttpServerOptions {
 
 export interface AuthHttpServer {
   readonly fastify: FastifyInstance;
+  /** O registro real das rotas, `METODO /caminho` (`ALL` para a operacao de qualquer metodo), completo depois do `listen`. */
+  readonly routes: readonly string[];
   readonly server: Server;
   listen(port: number, host: string): Promise<string>;
   close(): Promise<void>;
@@ -173,6 +175,18 @@ const SECURITY_HEADERS = {
 const publicHttps = (cfVisitor: string | string[] | undefined): boolean => /"scheme":\s*"https"/.test(firstHeader(cfVisitor) ?? "");
 
 /**
+ * Anota cada rota que o servidor registra, inclusive as dos escopos filhos: e o registro de que a matriz de isolamento
+ * (`test/isolamento`) parte. O `HEAD` o Fastify deriva do `GET`, e a operacao de qualquer metodo vira `ALL`.
+ */
+export function collectRoutes(fastify: FastifyInstance): readonly string[] {
+  const routes: string[] = [];
+  fastify.addHook("onRoute", (route) => {
+    if (route.method !== "HEAD") routes.push(`${Array.isArray(route.method) ? "ALL" : route.method} ${route.url}`);
+  });
+  return routes;
+}
+
+/**
  * O servidor Fastify do Auth. Ele serve sozinho todas as rotas declaradas:
  * infraestrutura, proxies e features.
  *
@@ -199,6 +213,7 @@ export function createAuthHttpServer(options: AuthHttpServerOptions): AuthHttpSe
   // O Node troca os dois prazos quando o dos cabecalhos e maior que o do pedido: ele nunca passa do outro.
   fastify.server.headersTimeout = Math.min(fastify.server.headersTimeout, requestTimeout);
   fastify.removeAllContentTypeParsers();
+  const routes = collectRoutes(fastify);
 
   const guards = createAuthGuards(options.dependencies);
   const acceptsHost = hostFilter(options.publicHosts);
@@ -256,6 +271,7 @@ export function createAuthHttpServer(options: AuthHttpServerOptions): AuthHttpSe
 
   return {
     fastify,
+    routes,
     server: fastify.server,
     async listen(port, host) {
       await fastify.listen({ port, host });

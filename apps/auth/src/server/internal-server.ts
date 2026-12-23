@@ -12,6 +12,7 @@ import type { AuthenticateAccessKeyUseCase } from "../features/access-keys/useca
 import { RunTokenRefusedError, type IssueRunTokenUseCase } from "../features/run-token/usecases/issue-run-token.usecase";
 import { SECURITY_POLICY } from "../config/security-policy";
 import { toAuthErrorResponse } from "../http/auth-error-response";
+import { collectRoutes } from "./auth-server";
 import { type ComputerSource, useComputer } from "../features/computer-power/computer-power";
 
 /**
@@ -71,12 +72,15 @@ export interface AuthInternalServerDependencies {
 }
 
 export interface AuthInternalServer {
+  /** O registro real das rotas desta porta, `METODO /caminho`. */
+  readonly routes: readonly string[];
   listen(port: number): Promise<string>;
   close(): Promise<void>;
 }
 
 export function createAuthInternalServer(dependencies: AuthInternalServerDependencies): AuthInternalServer {
   const fastify = Fastify({ logger: false, bodyLimit: 4 * 1024, requestTimeout: SECURITY_POLICY.requestReceiveTimeoutMs });
+  const routes = collectRoutes(fastify);
   // So JSON: um `text/plain` de uma pagina aberta no navegador (que dispensa o preflight) nao chega a rota.
   fastify.removeContentTypeParser("text/plain");
 
@@ -155,6 +159,7 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
   });
 
   return {
+    routes,
     async listen(port) {
       const host = dependencies.workerCredential ? INTERNAL_SERVICE_HOST : INTERNAL_HOST;
       await fastify.listen({ port, host });
