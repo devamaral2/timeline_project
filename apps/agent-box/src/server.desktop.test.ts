@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -52,6 +53,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
  * o ambiente dele. `desktop_wait` nunca responde; `desktop_click` num ref `ruim` falha; o print grava o PNG em `output_path`.
  */
 const FAKE = `
+import { spawn } from "node:child_process";
 import { appendFileSync, writeFileSync } from "node:fs";
 const [log] = process.argv.slice(2);
 const headed = process.argv.includes("--headed");
@@ -71,6 +73,11 @@ process.stdin.on("data", (data) => {
     if (method === "tools/call") {
       appendFileSync(log, JSON.stringify({ pid: process.pid, headed, name: params.name, args: params.arguments, env: process.env }) + "\\n");
       if (params.name === "desktop_wait") return;
+      if (params.arguments?.ref_id === "spawn") {
+        const child = spawn("sleep", ["60"], { stdio: "ignore", env: process.env });
+        appendFileSync(log, JSON.stringify({ pid: process.pid, name: "spawned", child: child.pid, env: process.env }) + "\\n");
+        return send({ id, result: text({ ok: true, data: { child: child.pid } }) });
+      }
       if (params.name === "desktop_screenshot") {
         writeFileSync(params.arguments.output_path, Buffer.from("${PNG.toString("base64")}", "base64"));
         return send({ id, result: text({ ok: true, data: { path: params.arguments.output_path, base64: "A".repeat(4000) } }) });
@@ -143,7 +150,7 @@ const callTool = (url: string, runId: string, projectId: string, name: string, a
 
 const listTools = (url: string) => withClient(url, "run-list", "proj-a", undefined, async (client) => (await client.listTools()).tools);
 
-const calls = async (): Promise<{ pid: number; headed: boolean; name: string; args: Record<string, unknown>; env: Record<string, string> }[]> =>
+const calls = async (): Promise<{ pid: number; headed?: boolean; name?: string; child?: number; args?: Record<string, unknown>; env: Record<string, string> }[]> =>
   (await readFile(log, "utf8").catch(() => ""))
     .split("\n")
     .filter(Boolean)
@@ -234,6 +241,39 @@ describe("as regras das outras ferramentas do box valem para as da tela", { time
     await fetch(`${url}/v1/runs/self/release`, { method: "POST", headers: { authorization: `Bearer ${token("run-1", "proj-a")}` } });
     await until(() => !first.some(alive));
     expect((await callTool(url, "run-2", "proj-b", "desktop_snapshot")).isError).toBe(false);
+  });
+
+  it("o programa aberto pelo desktop_launch herda a marca da execucao e morre no release e no cancel, sem tocar nos outros", async () => {
+    const { url } = await start();
+    const person = spawn("sleep", ["60"], { stdio: "ignore" });
+    const other = spawn("sleep", ["60"], { stdio: "ignore", env: { ...process.env, BRAID_BOX_RUN: "outra-execucao" } });
+    try {
+      const spawnProgram = async (runId: string, projectId: string) => {
+        const outcome = await callTool(url, runId, projectId, "desktop_click", { ref_id: "spawn" });
+        expect(outcome.isError).toBe(false);
+        const spawned = (await calls()).filter((call) => call.name === "spawned");
+        return { child: spawned.at(-1)?.child as number, marker: spawned.at(-1)?.env.BRAID_BOX_RUN };
+      };
+
+      const first = await spawnProgram("run-1", "proj-a");
+      expect(first.marker).toBeTruthy();
+      expect(alive(first.child)).toBe(true);
+      await fetch(`${url}/v1/runs/self/release`, { method: "POST", headers: { authorization: `Bearer ${token("run-1", "proj-a")}` } });
+      await until(() => !alive(first.child));
+      expect(alive(person.pid as number)).toBe(true);
+      expect(alive(other.pid as number)).toBe(true);
+
+      const second = await spawnProgram("run-2", "proj-b");
+      expect(second.marker).toBeTruthy();
+      expect(second.marker).not.toBe(first.marker);
+      expect(alive(second.child)).toBe(true);
+      await fetch(`${url}/v1/runs/self/cancel`, { method: "POST", headers: { authorization: `Bearer ${token("run-2", "proj-b")}` } });
+      await until(() => !alive(second.child));
+      expect(alive(person.pid as number)).toBe(true);
+      expect(alive(other.pid as number)).toBe(true);
+    } finally {
+      for (const pid of [person.pid, other.pid]) if (pid !== undefined) try { process.kill(pid, "SIGKILL"); } catch { /* ja saiu */ }
+    }
   });
 
   it("a chamada repetida com a mesma chave sai do diario: a acao acontece uma vez", async () => {

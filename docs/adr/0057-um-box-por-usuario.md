@@ -67,7 +67,9 @@ vem da internet, sem permissão nenhuma, respondendo só sim ou não para prompt
 2. **O sandbox do Chromium fica ligado fora do contêiner.** No contêiner o seccomp e o AppArmor padrão não deixam criar o espaço de
    usuário e o Chromium não sobe; o pod não foi afrouxado, e a fumaça da imagem falha no dia em que passar a subir.
 3. **A execução termina de fato.** `release`, `cancel` e o vencimento da posse matam os comandos, o que ficou em segundo plano
-   (achado por uma marca no ambiente) e o navegador. O worker que só desliga ou perde a execução não chama nada.
+   (achado por uma marca no ambiente), o navegador e os programas abertos pelo `desktop_launch`, que herdam a mesma marca do
+   ambiente do `agent-desktop`. A sessão gráfica e os programas da pessoa ou de outra execução não têm a marca e ficam. O worker
+   que só desliga ou perde a execução não chama nada.
 4. **Cada execução tem a própria pasta pessoal no terminal**; o perfil do navegador continua o da pessoa. No modo local o cache e os
    dados dos programas continuam os do dono, e o `.gitconfig` da execução inclui o dele.
 5. **Limite de processos**: `ulimit -u` por comando no modo local, `pids_limit` no compose e, no k3s, o `pod-max-pids` do kubelet,

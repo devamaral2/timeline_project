@@ -240,8 +240,9 @@ processos, que leem as mesmas refs em disco: o com `--headed` (teclado e ponteir
 `desktop_find`, `desktop_get`, `desktop_screenshot`, `desktop_wait`, listas de apps e janelas, `desktop_skills_get`) e agir (foco,
 abrir e fechar app, cliques, texto, teclas, seleção, rolagem, arraste). Sem sandbox, sessões, traces, notificações, clipboard e
 teclas presas. Seguem o mesmo caminho das outras (token, `idempotency-key` e diário, posse da tela, teto de saída), e o processo
-morre no `release`, no `cancel` e quando a posse vence (os dois); os programas abertos na tela ficam (com o `desktop_launch`
-inclusive: a marca da execução é só dos comandos do `bash`). `desktop_screenshot` grava o PNG da
+morre no `release`, no `cancel` e quando a posse vence (os dois). Os programas abertos pelo `desktop_launch` herdam a marca da
+execução no ambiente e morrem junto no `release`, no `cancel` e no vencimento da posse, sem fechar a sessão gráfica nem os programas
+que a pessoa ou outra execução abriram. `desktop_screenshot` grava o PNG da
 tela inteira em `.browser/screen-<data>.png` (quem escolhe o arquivo é o box) e o modelo o vê com `read`. `desktop_launch` passa
 pela mesma trava de comando destrutivo do `bash`. As leituras da tela ficam em `$HOME/.agent-desktop` (modo `0700`), no volume.
 

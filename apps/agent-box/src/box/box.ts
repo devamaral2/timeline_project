@@ -540,7 +540,7 @@ export class Box {
     if (this.desktops.get(runId)?.generation !== generation) await this.closeOne(this.desktops, runId);
     let found = this.desktops.get(runId);
     if (!found) {
-      found = { posse, generation, process: new AgentDesktopProcess({ ...this.options.desktop, folder, session: screen.env, env: this.options.env ?? process.env }) };
+      found = { posse, generation, process: new AgentDesktopProcess({ ...this.options.desktop, folder, session: screen.env, env: this.options.env ?? process.env, marker: this.markerOf(runId) }) };
       this.desktops.set(runId, found);
     }
     return found.process;
