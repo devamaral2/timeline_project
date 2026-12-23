@@ -83,6 +83,9 @@ describe("endereco dos avisos da politica de conteudo", () => {
 
   it.each([
     ["outro tipo de conteudo", legacy(), "application/json", 415],
+    // Nomes que todo objeto do JavaScript ja tem nao sao formatos.
+    ["o tipo `constructor`", [{ directive: "script-src" }], "constructor", 415],
+    ["o tipo `__proto__`", legacy(), "__proto__", 415],
     ["texto que nao e JSON", "{", "application/csp-report", 400],
     ["objeto sem csp-report", { outro: 1 }, "application/csp-report", 400],
     ["diretiva inventada", legacy({ "effective-directive": "x\nfalso", "violated-directive": undefined }), "application/csp-report", 400],

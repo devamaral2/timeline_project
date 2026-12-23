@@ -53,6 +53,12 @@ test("ignores a script code or a policy the browser sent on its own", () => {
   expect(response.headers.get("x-middleware-override-headers")).not.toContain("content-security-policy-report-only");
 });
 
+test("strips the browser's Authorization on the bare /api too", () => {
+  const response = proxy(new NextRequest("http://web.test/api", { headers: { authorization: "Bearer forged" } }));
+
+  expect(response.headers.get("x-middleware-override-headers")).not.toContain("authorization");
+});
+
 test("keeps API answers without a page policy", () => {
   const response = proxy(new NextRequest("http://web.test/api/tasks"));
 

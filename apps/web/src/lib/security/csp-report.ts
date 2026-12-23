@@ -215,7 +215,9 @@ export function cspReportHandler({ log = console.warn, now = Date.now }: { log?:
     const address = addressOf(request.headers);
     const overQuota = () => answer(429, { "retry-after": String(quota.secondsLeft()) });
     if (!quota.take(address)) return overQuota();
-    const read = FORMATS[(request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase()];
+    // `hasOwn`: `constructor` e `__proto__` existem em todo objeto e nao sao formatos.
+    const type = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+    const read = Object.hasOwn(FORMATS, type) ? FORMATS[type] : undefined;
     if (!read) return answer(415);
     const body = await readBody(request);
     if (body === null) return answer(413);

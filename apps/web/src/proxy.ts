@@ -6,7 +6,7 @@ import { ACCESS_TOKEN_COOKIE, SHARE_TOKEN_COOKIE } from "@/lib/session/session-c
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
   if (pathname.startsWith("/api/session")) return NextResponse.next();
-  return pathname.startsWith("/api/") ? forwardToApi(request) : renderPage(request);
+  return pathname === "/api" || pathname.startsWith("/api/") ? forwardToApi(request) : renderPage(request);
 }
 
 /**
