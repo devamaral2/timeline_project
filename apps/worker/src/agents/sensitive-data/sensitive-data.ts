@@ -1,5 +1,5 @@
 import { RunFailedError } from "@repo/agents";
-import { sanitize, SANITIZER_MAX_CHARS, sensitiveDataMessage } from "@repo/sanitizer";
+import { maskSensitiveData, sanitize, SANITIZER_MAX_CHARS, sensitiveDataMessage, stripHiddenText } from "@repo/sanitizer";
 
 /**
  * O sanitizador na porta de cada handler que leva texto de uma pessoa a um modelo (#446): roda antes de qualquer chamada
@@ -19,3 +19,9 @@ export function refuseSensitiveData(...texts: readonly string[]): void {
   const message = refusalOf(...texts);
   if (message !== undefined) throw new RunFailedError(message, false);
 }
+
+/**
+ * O texto livre da pessoa que vai a um modelo sem ser o pedido (os agentes dela, o pedido anterior): o valor sensivel vira
+ * marca em vez de recusar, e sai o que so serve para esconder texto.
+ */
+export const cleanForModel = (text: string): string => (sanitize(text).ok ? stripHiddenText(text) : maskSensitiveData(text));

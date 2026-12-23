@@ -310,7 +310,7 @@ async function agentCompletionResponse(body, signal) {
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 // ROTEAMENTO DO TURNO DE CONVERSA (worker, `chat-turn`): a palavra no pedido escolhe o rotulo da roteadora.
 // `rota-consulta`, `rota-registro` e `rota-config` escolhem o destino; `rota-sensivel` responde SENSIVEL (o turno falha
-// com `sensitive_data`); `rota-fora` faz a roteadora responder 503. Sem palavra, `conversa` (o agente geral, organizador).
+// com `sensitive_data`); `rota-fora` faz a roteadora responder 503. Sem palavra, `conversa` (o agente geral, como Conversa).
 const ROUTE_WORDS = [
   { word: /rota-consulta/i, label: "consulta" },
   { word: /rota-registro/i, label: "registro" },
@@ -330,7 +330,9 @@ const sleep = (ms, signal) =>
 function choiceResponse(body) {
   const choices = body.response_format.json_schema.schema.properties.answer.enum;
   if (!choices.includes("consulta")) return HttpResponse.json(agentCompletion({ text: JSON.stringify({ answer: "não" }) }));
-  const user = body.messages.find((message) => message.role === "user")?.content ?? "";
+  const content = body.messages.find((message) => message.role === "user")?.content ?? "";
+  // So o pedido de agora: o contexto traz o anterior, com a palavra dele.
+  const user = content.slice(Math.max(content.lastIndexOf("<pedido>"), 0));
   if (ROUTER_DOWN_WORD.test(user)) return HttpResponse.json({ error: { message: "indisponivel" } }, { status: 503 });
   const label = ROUTE_WORDS.find(({ word }) => word.test(user))?.label ?? "conversa";
   return HttpResponse.json(agentCompletion({ text: JSON.stringify({ answer: label }) }));

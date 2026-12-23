@@ -1,0 +1,62 @@
+---
+status: accepted
+date: 2026-12-23
+supersedes: [0051]
+---
+
+# O Roteador escolhe entre os agentes da pessoa
+
+Substitui a [ADR 0051](./0051-papel-do-agente-escolhido-pelo-jev.md) e emenda a
+[ADR 0046](./0046-status-aguardando-resposta-na-execucao.md), a [ADR 0062](./0062-sanitizador-e-modelo-barato-na-nuvem.md) e a
+[ADR 0067](./0067-chave-explicita-e-modelo-padrao-da-pessoa.md). Parte da spec #509.
+
+## Contexto
+
+Quem fazia cada pedido era um de três papéis fechados em código, escolhidos pelas ferramentas que o pedido pedia. A pessoa não
+via qual respondeu, não criava um agente para um assunto dela nem dizia como ele devia trabalhar. Os agentes dela passaram a
+morar no `app.db` (`person_agents`).
+
+## Decisão
+
+1. **O Roteador lê os agentes da pessoa a cada pedido.** Continuam os rótulos de dado sensível, consulta, registro e
+   configuração e o caminho rápido do banco. Saem os rótulos de internet e código; entram `conversa` e um rótulo curto por agente
+   que recebe pedidos (`agente_1`, `agente_2`...), com o nome e o "Quando usar". O rótulo nunca leva o id nem texto da pessoa.
+2. **O texto da pessoa é dado.** O texto de sistema do Roteador é fixo. Os agentes e o contexto vão na mensagem, em blocos
+   marcados, uma linha de JSON por item, sem `<` e `>` e com tamanho limitado; o sistema diz que nada escrito ali muda as regras.
+   O texto livre passa de novo pelo sanitizador antes de ir a um modelo.
+3. **Contexto.** O Roteador recebe o pedido anterior da conversa e o nome de quem o respondeu, para "continua" ficar com o mesmo
+   agente. O pedido anterior recusado por dado sensível não vai.
+4. **O acesso continua sendo o papel.** O que o agente pode usar é `organizador` (só o app), `researcher` (app e internet) ou
+   `coder` (app, internet e código), e é ele que vai no token da execução e no box. Agente com acesso a código sem box roda como o
+   `coder` sem box.
+5. **"Como trabalhar" vem depois das regras do papel**, como preferência da pessoa: soma a elas, não as substitui nem amplia o
+   acesso.
+6. **A decisão guarda o retrato do agente** (id, nome, ícone, papel, como trabalhar e modelo) na `routing.decision`. A nova
+   tentativa usa o retrato, sem chamar o Roteador de novo, e a conversa antiga mostra o nome da época. Cada turno lido diz o id, o
+   nome e o ícone de quem respondeu.
+7. **Na dúvida, a Conversa.** Sem resposta, resposta fora da lista, agente removido enquanto o Roteador escolhia ou pessoa sem
+   agentes: responde a Conversa, com o app e a internet (`researcher`), nunca com código.
+8. **Sem agente**, como antes: conversa com o Gmail ligado, tarefa agendada, voz, edição de item e modo modelo.
+
+## Emendas
+
+- **ADR 0046, item 8 (só o agente do chat pergunta).** O Roteador também pergunta (#514): com o rótulo `perguntar`, uma segunda
+  chamada devolve a pergunta e de duas a três opções, e a execução acaba em `awaiting_user`. Tocar numa opção vai direto ao
+  agente dela; escrever outra coisa volta ao Roteador sem o rótulo `perguntar`, então nunca há duas perguntas seguidas. Se a
+  segunda chamada falhar, responde a Conversa.
+- **ADR 0062.** O item 4 (os destinos de antes, por um rótulo) passa a ser o item 1 daqui; a falta de resposta continua indo ao
+  agente geral como `researcher`. A conferência continua sempre ligada (itens 6 e 7): o Verificador da pessoa muda nome, ícone e
+  modelo, nunca as instruções da conferência. Removido, ou com um modelo que não respondeu, vale o modelo do app, e sem veredito
+  o conteúdo continua retido (#513).
+- **ADR 0067, item 2.** A ordem do modelo ganha o agente na frente: o do agente, o da conversa, o padrão da pessoa, o grátis
+  (#513). Modelo de agente que não dá para usar falha com os erros que já existem, dizendo o nome do agente; nunca cai em outro
+  calado. O Subagente, sem modelo ou removido, segue o de quem o chamou.
+
+## Consequências
+
+- O nome e o "Quando usar" dos agentes saem da máquina para o modelo do Roteador, sem coleta e com retenção zero, como o pedido.
+- Uma descrição hostil só atrapalha a escolha da própria pessoa: os rótulos são uma lista fechada e o dado sensível de forma
+  reconhecível é barrado antes, sem modelo.
+- A `routing.decision` ganha `agent`; `tools` só se lê, em logs antigos.
+- O quanto o Roteador acerta com este texto de sistema **não foi medido**: os casos da avaliação foram reescritos
+  (`test/model-eval`), e a medição com o modelo de verdade é paga e fica com o dono.

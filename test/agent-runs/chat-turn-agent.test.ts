@@ -69,7 +69,7 @@ test("a roteadora responde conversa: o agente geral responde, a decisao dela fic
 
   expect(detail.status).toBe("succeeded");
   expect((await store.runs.get(runs[0]?.id ?? ""))?.result).toMatchObject({ text: "O mel nunca estraga." });
-  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ destination: "agent", source: "router", model: "openai/gpt-4o-mini", tools: "nenhuma", role: "organizador" });
+  expect(await decisionOf(user, runs[0]?.id ?? "")).toMatchObject({ destination: "agent", source: "router", model: "openai/gpt-4o-mini", label: "conversa", role: "researcher" });
   const types = (await updatesOf(user, runs[0]?.id ?? "")).map((update) => update.type);
   expect(types).toEqual(expect.arrayContaining(["run.queued", "routing.decision", "title", "progress", "message"]));
   expect(types.at(-1)).toBe("run.finished");

@@ -1,4 +1,5 @@
 import type { ArtifactType } from "../artifacts/artifact.dto";
+import type { PersonAgentIcon } from "../person-agents";
 import type { ProjectDto } from "../tasks/task.dto";
 import type { TaskSituation } from "../tasks/task-types";
 import type { AgentTraceDto } from "./agent-trace.dto";
@@ -99,6 +100,13 @@ export interface TurnResponderDto {
   model?: string;
 }
 
+/** O agente da pessoa que atendeu um turno (spec #509): o nome e o icone que tinha quando foi escolhido. */
+export interface TurnAgentDto {
+  id: string;
+  name: string;
+  icon: PersonAgentIcon;
+}
+
 /** Como a validade do cache foi obtida: garantida pelo provedor, estimada pelo contrato ou gerenciada dinamicamente. */
 export type CacheTtlKind = "guaranteed" | "estimated" | "provider_managed";
 
@@ -159,6 +167,8 @@ export interface RequestTurnDto {
    * propria conversa) ou o turno ainda nao tem destino.
    */
   answeredBy?: TurnResponderDto;
+  /** Ausente quando quem respondeu foi a Conversa ou um destino do app (consulta, registro, configuracao). */
+  agent?: TurnAgentDto;
   /** Consumo, cache e economia acumulados no turno. */
   cache?: TurnCacheSummaryDto;
 }

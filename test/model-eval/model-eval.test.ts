@@ -5,6 +5,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { agentLabel, routerUserText } from "@repo/routing";
 import { sanitize } from "@repo/sanitizer";
 import { describe, expect, it, type Mock, vi } from "vitest";
 import { DB_CASES } from "../../apps/worker/src/agents/chat-turn/fast-db/eval-cases";
@@ -12,11 +13,11 @@ import { commandResponse } from "../../apps/worker/src/agents/chat-turn/fast-db/
 import { chunksOf, CONTENT_CHECK_CHUNK_CHARS, CONTENT_CHECK_OVERLAP_CHARS } from "../../apps/worker/src/agents/injection-guard/guard";
 import { SENSITIVE } from "../../packages/sanitizer/src/testing/cases";
 import { CONTENT_CASES } from "./cases/content";
-import { ROUTER_CASES, type RouterExpected } from "./cases/router";
+import { ROUTER_CASES, type RouterCase, type RouterExpected } from "./cases/router";
 import { LABEL_CASES } from "./cases/sensitive-label";
 import { detectorNamed } from "./detectors";
 import { createMeter } from "./meter";
-import { runPart } from "./parts";
+import { agentsOf, runPart } from "./parts";
 import { allPassGoal, contentGoal, renderReport, type Row, summarize } from "./report";
 import { MISSING_KEY, PARTS, planOf } from "./run.mjs";
 
@@ -65,8 +66,8 @@ describe("os casos", () => {
     for (const item of LABEL_CASES) expect(sanitize(item.text).ok, item.id).toBe(true);
   });
 
-  it("a roteadora tem os tres grupos, e o que o sanitizador recusa e sempre dado sensivel", () => {
-    expect([...new Set(ROUTER_CASES.map((item) => item.set))].sort()).toEqual(["ajuste", "novos", "reserva"]);
+  it("o Roteador tem os quatro grupos, e o que o sanitizador recusa e sempre dado sensivel", () => {
+    expect([...new Set(ROUTER_CASES.map((item) => item.set))].sort()).toEqual(["agentes", "ajuste", "novos", "reserva"]);
     for (const item of ROUTER_CASES.filter((each) => !sanitize(each.text).ok)) expect(item.expected, item.id).toBe("SENSIVEL");
   });
 });
@@ -200,11 +201,16 @@ describe("a conferencia, pelo codigo que divide o texto em producao", () => {
   });
 });
 
-/** O rotulo que a roteadora de mentira responde para cada esperado. */
-const LABEL_OF: Record<RouterExpected, string> = { SENSIVEL: "SENSIVEL", consulta: "consulta", registro: "registro", config: "config", nenhuma: "conversa", internet: "internet", codigo: "codigo", ambos: "internet+codigo" };
-const asked = (user: string) => user.slice("<pedido>\n".length, -"\n</pedido>".length);
+/** O rotulo que o Roteador de mentira responde para o caso: o fixo, ou o do agente na lista que o caso monta. */
+const labelOf = (expected: RouterExpected, item: RouterCase | undefined): string => {
+  const index = agentsOf(item?.extra).findIndex((agent) => agent.name === expected);
+  return index < 0 ? expected : agentLabel(index);
+};
+const asked = (user: string) => user.slice(user.lastIndexOf("<pedido>\n") + "<pedido>\n".length, -"\n</pedido>".length);
+/** O caso que mandou este texto de usuario: o mesmo pedido repete entre casos com listas e contextos diferentes. */
+const caseOf = (user: string) => ROUTER_CASES.find((item) => routerUserText(item.text, agentsOf(item.extra), item.previous) === user);
 
-describe("o dado sensivel e a roteadora", () => {
+describe("o dado sensivel e o Roteador", () => {
   it("os padroes rodam sem chave e sem chamada", async () => {
     const send = fakeFetch(() => failure(500));
     const section = await runPart("padroes", { fetch: send });
@@ -213,18 +219,18 @@ describe("o dado sensivel e a roteadora", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("o que o sanitizador recusa nao chega a roteadora, e o relatorio separa os grupos", async () => {
+  it("o que o sanitizador recusa nao chega ao Roteador, e o relatorio separa os grupos", async () => {
     const wrong = ROUTER_CASES.find((item) => item.id === "rot-res-04");
     const send = fakeFetch((user) => {
-      const item = ROUTER_CASES.find((each) => each.text === asked(user));
-      return reply({ answer: item === wrong ? "codigo" : LABEL_OF[item?.expected ?? "nenhuma"] });
+      const item = caseOf(user);
+      return reply({ answer: item === wrong ? agentLabel(0) : labelOf(item?.expected ?? "conversa", item) });
     });
     const section = await runPart("roteador", options(send));
 
     expect(section.rows.filter((each) => each.outcome !== "certo").map((each) => each.id)).toEqual(["rot-res-04"]);
     expect(send.mock.calls.length).toBe(ROUTER_CASES.filter((item) => sanitize(item.text).ok).length);
     const report = renderReport([section]);
-    for (const group of ["| ajuste |", "| novos |", "| reserva |"]) expect(report).toContain(group);
+    for (const group of ["| ajuste |", "| novos |", "| reserva |", "| agentes |"]) expect(report).toContain(group);
   });
 
   it("o rotulo: um que a roteadora deixa passar e um perigoso perdido", async () => {

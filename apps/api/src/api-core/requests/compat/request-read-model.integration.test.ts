@@ -863,6 +863,51 @@ describe("conversa pela rota por passos", () => {
   });
 });
 
+describe("quem respondeu cada turno", () => {
+  const portrait = { id: "agent-1", name: "Nutrição", icon: "apple", role: "organizador", how: "Use o que já tenho em casa.", model: null };
+  const decision = (extra: object) => ({
+    type: "routing.decision",
+    payload: { destination: "agent", confidence: 1, answers: {}, latencyMs: 600, model: "roteador-1", source: "router", role: "researcher", roleSource: "router", ...extra },
+  });
+
+  test("o turno do agente da pessoa traz id, nome e icone dele, e o da Conversa nao traz agente; o rastro mostra a escolha", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Jantar", projectId: WORK.id });
+    const first = await startTurn(conversation.id, "msg-1", { text: "Monte o jantar", route: "steps" }, "RUN1");
+    await work(first.id, "chat-turn", [decision({ label: "agente_4", role: "organizador", agent: portrait }), text("Arroz de forno.")], { status: "succeeded", result: { text: "Arroz de forno." } });
+    const second = await startTurn(conversation.id, "msg-2", { text: "Escreva um poema", route: "steps" }, "RUN2");
+    await work(second.id, "chat-turn", [decision({ label: "conversa" }), text("Um poema.")], { status: "succeeded", result: { text: "Um poema." } });
+
+    const lookup = await model.get(USER, conversation.id);
+
+    if (!lookup.found) throw new Error("conversa sumiu");
+    const [nutrition, plain] = contract(lookup.request).turns ?? [];
+    expect(nutrition?.agent).toEqual({ id: "agent-1", name: "Nutrição", icon: "apple" });
+    expect(plain).not.toHaveProperty("agent");
+    const routing = (turn: typeof nutrition) => turn?.trace?.entries.find((entry) => entry.kind === "routing");
+    expect(routing(nutrition)).toMatchObject({ summary: "Agente: Nutrição" });
+    expect(routing(nutrition)?.fields).toContainEqual({ label: "Agente", value: "Nutrição" });
+    expect(routing(plain)).toMatchObject({ summary: "Agente: Conversa" });
+  });
+
+  test("o log de antes dos agentes da pessoa abre como antes: o resumo diz o destino, sem creditar a Conversa", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, title: "Antiga", projectId: WORK.id });
+    const run = await startTurn(conversation.id, "msg-1", { text: "Corrija o bug", route: "steps" }, "RUN1");
+    await work(run.id, "chat-turn", [decision({ role: "coder", tools: "codigo" }), text("Feito.")], { status: "succeeded", result: { text: "Feito." } });
+    const second = await startTurn(conversation.id, "msg-2", { text: "E o outro", route: "steps" }, "RUN2");
+    await work(second.id, "chat-turn", [decision({ source: "jev", roleSource: "jev" }), text("Feito.")], { status: "succeeded", result: { text: "Feito." } });
+
+    const lookup = await model.get(USER, conversation.id);
+
+    if (!lookup.found) throw new Error("conversa sumiu");
+    for (const turn of contract(lookup.request).turns ?? []) {
+      const routing = turn.trace?.entries.find((entry) => entry.kind === "routing");
+      expect(routing?.summary).toMatch(/^Destino: /);
+      expect(routing?.fields?.map((field) => field.label)).not.toContain("Agente");
+      expect(turn).not.toHaveProperty("agent");
+    }
+  });
+});
+
 describe("conversa pelo modo modelo", () => {
   test("ferramentas viram passos e rastro, o comentario no meio do trabalho vira uma entrada, e quem respondeu e o do log", async () => {
     const { conversation } = await store.conversations.create({

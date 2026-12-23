@@ -11,16 +11,16 @@ import { fixedModels } from "../model-choice/testing";
 /** SO PARA TESTES: o que os testes do agente com papel (no worker, ADR 0050) montam do mesmo jeito. */
 
 /**
- * A roteadora de mentira, pelas chaves que os testes usam: `code` responde `codigo` (o coder), `web` responde `internet`
- * (o researcher), `query`, `write` e `config` escolhem o destino; sem nenhuma, `conversa` (o organizador).
+ * O Roteador de mentira, pelas chaves que os testes usam. Os agentes sao os prontos da pessoa: `code` escolhe o Programador
+ * (coder), `web` o Pesquisador (researcher) e nenhuma o Revisor (organizador); `query`, `write` e `config` escolhem o destino.
  */
 export const fakeRouter = (yes: Record<string, number> = {}): ChoiceCompletion => {
-  const label = "code" in yes ? "codigo" : "web" in yes ? "internet" : "query" in yes ? "consulta" : "write" in yes ? "registro" : "config" in yes ? "config" : "conversa";
+  const label = "code" in yes ? "agente_1" : "web" in yes ? "agente_2" : "query" in yes ? "consulta" : "write" in yes ? "registro" : "config" in yes ? "config" : "agente_3";
   return (async () => ({ model: "roteador-teste", answer: label })) as unknown as ChoiceCompletion;
 };
 
 export interface RoleTurnOptions {
-  /** As chaves da roteadora de mentira (`fakeRouter`): o `web` escolhe o researcher e o `code` o coder. */
+  /** As chaves do Roteador de mentira (`fakeRouter`): o `web` escolhe o researcher e o `code` o coder. */
   yes?: Record<string, number>;
   /** Uma janela de contexto menor que a do modelo roteirizado: so assim a compactacao dispara com poucos tokens. */
   contextWindow?: number;

@@ -1,4 +1,6 @@
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
+import { createPersonAgent, readPersonAgents, removePersonAgent, updatePersonAgent } from "@repo/domain";
+import { SqlitePersonAgentStore } from "@repo/domain/persistence";
 import type { ChoiceCompletion, ChoiceRequest, NoAnswerReason } from "@repo/routing";
 import { parseSensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
 import { sql } from "@repo/sqlite";
@@ -17,7 +19,25 @@ beforeAll(async () => {
   host = await openTurnHost();
 }, 60_000);
 afterAll(() => host.close());
-beforeEach(() => host.reset());
+beforeEach(async () => {
+  await host.reset();
+  await host.app.reset();
+});
+
+/** Os agentes da pessoa `u1`: os prontos nascem na primeira leitura (agente_1 Programador, agente_2 Pesquisador, agente_3 Revisor). */
+const people = () => new SqlitePersonAgentStore(host.app.database);
+const receiver = async (name: string) => (await readPersonAgents(people(), "u1")).agents.find((agent) => agent.name === name)!;
+/** O agente que a pessoa criou, o quarto da lista (agente_4). */
+const nutrition = async () => {
+  await readPersonAgents(people(), "u1");
+  return createPersonAgent(people(), "u1", { name: "Nutrição", icon: "apple", when: "Refeições, receitas e mercado", how: "Use o que já tenho em casa.", access: "organizador" });
+};
+
+/** A roteadora de mentira que guarda o que recebeu. */
+const asked = (label: string) => {
+  const spy = watched(label);
+  return { spy, request: (call = 0) => (spy.mock.calls as unknown as ChoiceRequest[][])[call]?.[0] as ChoiceRequest };
+};
 
 const NAMES = ["agent", "query", "write", "config", "model"];
 const destinations = NAMES.map((name) => namedDestination(name));
@@ -72,20 +92,148 @@ test.each([
 });
 
 test.each([
-  ["escreve um poema", "conversa", "nenhuma", "organizador"],
-  ["pesquise o preco do dolar", "internet", "internet", "researcher"],
-  ["corrija o bug no repositorio", "codigo", "codigo", "coder"],
-  ["pesquise a documentacao e atualize o codigo", "internet+codigo", "ambos", "coder"],
-] as const)("o destino agent grava as ferramentas e o papel que a roteadora escolheu: %s", async (text, label, tools, role) => {
+  ["corrija o bug no repositorio", "agente_1", "Programador", "coder"],
+  ["pesquise o preco do dolar", "agente_2", "Pesquisador", "researcher"],
+  ["confira este texto", "agente_3", "Revisor", "organizador"],
+] as const)("o pedido que combina com um agente e dele, com o acesso e o retrato dele: %s", async (text, label, name, role) => {
   const id = await turn(text);
 
   const run = await host.runTurn(id, options(answers(label)));
 
   expect(run.result).toEqual({ text: "agent" });
-  expect(await decisionOf(id)).toMatchObject({ destination: "agent", source: "router", tools, role, roleSource: "router" });
+  const agent = await receiver(name);
+  expect(await decisionOf(id)).toMatchObject({
+    destination: "agent",
+    source: "router",
+    label,
+    role,
+    roleSource: "router",
+    agent: { id: agent.id, name, icon: agent.icon, role, how: agent.how, model: null },
+  });
 });
 
-test("os outros destinos nao gravam papel nem ferramentas", async () => {
+test("o agente criado pela pessoa entra na lista do Roteador, lido do banco a cada pedido", async () => {
+  const agent = await nutrition();
+  const { spy, request } = asked("agente_4");
+  const id = await turn("monte o jantar de sexta");
+
+  await host.runTurn(id, options(spy));
+
+  expect(request().choices).toEqual(["SENSIVEL", "consulta", "registro", "config", "conversa", "agente_1", "agente_2", "agente_3", "agente_4"]);
+  expect(request().user).toContain('{"rotulo":"agente_4","nome":"Nutrição","quando_usar":"Refeições, receitas e mercado"}');
+  // Quem trabalha por tras nao recebe pedidos.
+  expect(request().user).not.toContain("Verificador");
+  expect(request().user).not.toContain("Subagente");
+  expect(await decisionOf(id)).toMatchObject({ role: "organizador", agent: { id: agent.id, name: "Nutrição", how: "Use o que já tenho em casa." } });
+});
+
+test("a Conversa responde com app e internet, sem agente", async () => {
+  const id = await turn("escreve um poema");
+
+  await host.runTurn(id, options(answers("conversa")));
+
+  const decision = await decisionOf(id);
+  expect(decision).toMatchObject({ destination: "agent", source: "router", role: "researcher", roleSource: "router" });
+  expect(decision).not.toHaveProperty("agent");
+});
+
+test("sem agentes que recebem pedidos, so ha os rotulos de sempre e a Conversa responde", async () => {
+  for (const name of ["Programador", "Pesquisador", "Revisor"]) await removePersonAgent(people(), "u1", (await receiver(name)).id);
+  const { spy, request } = asked("conversa");
+  const id = await turn("corrija o bug");
+
+  await host.runTurn(id, options(spy));
+
+  expect(request().choices).toEqual(["SENSIVEL", "consulta", "registro", "config", "conversa"]);
+  expect(request().user).toBe("<pedido>\ncorrija o bug\n</pedido>");
+  expect(await decisionOf(id)).toMatchObject({ destination: "agent", role: "researcher" });
+});
+
+test("o agente removido enquanto o Roteador escolhia nao responde: e a Conversa, sem codigo", async () => {
+  const programmer = await receiver("Programador");
+  const complete = (async () => {
+    await removePersonAgent(people(), "u1", programmer.id);
+    return { answer: "agente_1", model: "m" };
+  }) as unknown as ChoiceCompletion;
+  const id = await turn("corrija o bug");
+
+  await host.runTurn(id, options(complete));
+
+  const decision = await decisionOf(id);
+  expect(decision).toMatchObject({ destination: "agent", source: "fallback", reason: "agent_removed", role: "researcher", roleSource: "fallback" });
+  expect(decision).not.toHaveProperty("agent");
+});
+
+test("o texto livre do agente passa de novo pelo sanitizador antes de ir ao modelo e ao registro", async () => {
+  await readPersonAgents(people(), "u1");
+  // O dominio nao sanitiza (a API o faz ao salvar): o que escapou chega mascarado.
+  await createPersonAgent(people(), "u1", { name: "Banco", icon: "wallet", when: "Extratos. a senha é Tigre#2024", how: "Meu CPF é 123.456.789-09.", access: "organizador" });
+  const { spy, request } = asked("agente_4");
+  const id = await turn("quanto gastei?");
+
+  await host.runTurn(id, options(spy));
+
+  expect(request().user).not.toContain("Tigre#2024");
+  expect(request().user).toContain("[REDACTED:");
+  expect(JSON.stringify(await decisionOf(id))).not.toContain("123.456.789-09");
+});
+
+test("o Roteador recebe o pedido anterior da conversa e quem o respondeu, como contexto", async () => {
+  await nutrition();
+  const { conversation } = await host.store.conversations.create({ userId: "u1", title: "Jantar" });
+  const send = async (text: string, label: string) => {
+    const { spy, request } = asked(label);
+    const { run } = await host.store.enqueueTurn(conversation.id, { userId: "u1", turnId: `t-${text}`, payload: { text, route: "steps" } });
+    await host.runTurn(run.id, options(spy));
+    return { user: request().user, decision: await decisionOf(run.id) };
+  };
+
+  const first = await send("monte o jantar de sexta", "agente_4");
+  expect(first.user).not.toContain("<contexto>");
+  const second = await send("/app continua", "agente_4");
+  expect(second.user).toContain('{"pedido_anterior":"monte o jantar de sexta","respondido_por":"Nutrição"}');
+  const third = await send("escreva um poema", "conversa");
+  expect(third.user).toContain('"pedido_anterior":"continua"');
+  const fourth = await send("e outro", "conversa");
+  expect(fourth.user).toContain('{"pedido_anterior":"escreva um poema","respondido_por":"Conversa"}');
+});
+
+test.each(["consulta", "registro", "config"])("depois de um turno de %s, o contexto diz que foi ele quem respondeu, nao a Conversa", async (label) => {
+  const { conversation } = await host.store.conversations.create({ userId: "u1", title: "Agenda" });
+  const enqueue = async (text: string) => (await host.store.enqueueTurn(conversation.id, { userId: "u1", turnId: `t-${text}`, payload: { text, route: "steps" } })).run.id;
+  // A configuracao so vai ao destino dela com um modelo disponivel.
+  await host.runTurn(await enqueue("o que eu tenho hoje?"), options(answers(label), withModel));
+  const { spy, request } = asked(label);
+
+  await host.runTurn(await enqueue("e amanha?"), options(spy));
+
+  expect(request().user).toContain(`"respondido_por":"${label}"`);
+});
+
+test("o pedido anterior recusado por dado sensivel nao volta como contexto", async () => {
+  const { conversation } = await host.store.conversations.create({ userId: "u1", title: "Segredo" });
+  const enqueue = async (text: string) => (await host.store.enqueueTurn(conversation.id, { userId: "u1", turnId: `t-${text}`, payload: { text, route: "steps" } })).run.id;
+  await host.runTurn(await enqueue("meu login e rafa e a senha e a de sempre"), options(answers("SENSIVEL")));
+  const { spy, request } = asked("conversa");
+
+  await host.runTurn(await enqueue("continua"), options(spy));
+
+  expect(request().user).not.toContain("de sempre");
+});
+
+test("a conversa com o Gmail ligado segue sem agente: o Roteador nao os ve e a decisao nao credita nenhum", async () => {
+  const { conversation } = await host.store.conversations.create({ userId: "u1", title: "Com Gmail" });
+  await host.store.conversations.update(conversation.id, { meta: { gmailEnabled: true } }, "u1");
+  const { spy, request } = asked("conversa");
+  const { run } = await host.store.enqueueTurn(conversation.id, { userId: "u1", turnId: "t1", payload: { text: "o que chegou?", route: "steps" } });
+
+  await host.runTurn(run.id, options(spy));
+
+  expect(request().choices).toEqual(["SENSIVEL", "consulta", "registro", "config", "conversa"]);
+  expect(await decisionOf(run.id)).not.toHaveProperty("agent");
+});
+
+test("os outros destinos nao gravam papel nem agente", async () => {
   const id = await turn("o que tenho amanha?");
 
   await host.runTurn(id, options(answers("consulta")));
@@ -93,7 +241,7 @@ test("os outros destinos nao gravam papel nem ferramentas", async () => {
   const decision = await decisionOf(id);
   expect(decision).toMatchObject({ destination: "query", source: "router" });
   expect(decision).not.toHaveProperty("role");
-  expect(decision).not.toHaveProperty("tools");
+  expect(decision).not.toHaveProperty("agent");
 });
 
 test("a roteadora recebe o pedido sem prefixo, entre marcas, numa chamada so com os rotulos", async () => {
@@ -104,7 +252,7 @@ test("a roteadora recebe o pedido sem prefixo, entre marcas, numa chamada so com
 
   expect(complete).toHaveBeenCalledTimes(1);
   const request = (complete.mock.calls as unknown as ChoiceRequest[][])[0]?.[0] as ChoiceRequest;
-  expect(request.user).toBe("<pedido>\no que tenho amanha?\n</pedido>");
+  expect(request.user.endsWith("<pedido>\no que tenho amanha?\n</pedido>")).toBe(true);
   expect(request.choices).toContain("SENSIVEL");
 });
 
@@ -141,7 +289,7 @@ test.each([
 });
 
 test.each(["no_key", "no_provider", "unavailable", "timeout", "out_of_list"] as const)(
-  "sem resposta da roteadora (%s) o pedido vai ao agente geral como researcher, e o motivo diz qual foi o caso",
+  "sem resposta da roteadora (%s) responde a Conversa (researcher, nunca codigo), e o motivo diz qual foi o caso",
   async (reason) => {
     const id = await turn("o que tenho amanha?");
 
@@ -311,4 +459,33 @@ test("nova tentativa da mesma execucao reaproveita o routing.decision gravado e 
   expect(routerCalls).toBe(1);
   expect(agentAttempts).toBe(2);
   expect(await decisionOf(id)).toMatchObject({ destination: "agent", source: "fallback", reason: "router_unavailable", role: "researcher", roleSource: "fallback" });
+});
+
+test("a nova tentativa usa o retrato gravado: mudar ou remover o agente nao muda o turno nem chama o Roteador de novo", async () => {
+  const agent = await nutrition();
+  const complete = watched("agente_4");
+  let attempts = 0;
+  const flaky = NAMES.map((name) =>
+    name === "agent"
+      ? {
+          name,
+          run: async () => {
+            attempts += 1;
+            if (attempts === 1) throw new Error("Request timed out.");
+            return { text: "agent" };
+          },
+        }
+      : namedDestination(name),
+  );
+  const id = await turn("monte o jantar");
+  const handlerOptions = { destinations: flaky, resolveDestination: createResolveDestination({ complete }) };
+  await host.runTurn(id, handlerOptions);
+  await updatePersonAgent(people(), "u1", agent.id, { name: "Cozinha", how: "Outro jeito." });
+  await removePersonAgent(people(), "u1", agent.id);
+  await host.store.database.execute(sql`UPDATE agent_jobs SET available_at = '1970-01-01T00:00:00.000Z' WHERE run_id = ${id}`);
+
+  await host.runTurn(id, handlerOptions);
+
+  expect(complete).toHaveBeenCalledTimes(1);
+  expect(await decisionOf(id)).toMatchObject({ agent: { id: agent.id, name: "Nutrição", how: "Use o que já tenho em casa." } });
 });
