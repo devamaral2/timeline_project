@@ -249,7 +249,7 @@ internal class ChatConversations(
                     },
                 agentMode = shownMode,
                 taskId = id,
-                conversation = OpenedConversation(id, view.title, view.model, local),
+                conversation = OpenedConversation(id, view.title, view.model, local, view.local),
                 conversationModel = view.model,
                 conversationRoute = ConversationRoute(shownMode),
                 review = view.reviewChoice,

@@ -6,10 +6,11 @@ import app.braid.mobile.domain.chat.AgentChatStep
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ClaudeCommand
-import app.braid.mobile.domain.chat.LOCAL_ROUTE_NAME
+import app.braid.mobile.domain.chat.LocalResponder
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelectorState
 import app.braid.mobile.domain.chat.isClaudeCode
+import app.braid.mobile.domain.chat.localName
 import app.braid.mobile.domain.chat.modelName
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
@@ -113,6 +114,8 @@ data class OpenedConversation(
     val model: ModelSelection? = null,
     /** O chat local (rota `local`, ADR 0032): a conversa só se lê aqui; o campo fica desligado e só a situação muda. */
     val local: Boolean = false,
+    /** No chat local, o programa do computador que respondeu. */
+    val responder: LocalResponder? = null,
 )
 
 /**
@@ -259,7 +262,7 @@ data class ChatUiState(
         get() {
             val fixed = conversation?.model
             return when {
-                readOnly -> LOCAL_ROUTE_NAME
+                readOnly -> localName(conversation?.responder)
                 agentMode == null -> "Assistente"
                 agentMode == ChatAgent.Model && fixed != null -> modelName(model.options, fixed)
                 else -> agentMode.title

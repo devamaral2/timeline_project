@@ -12,14 +12,11 @@ data class LocalResponder(
  */
 fun localName(local: LocalResponder?): String =
     when (local?.program) {
-        "claude" -> LOCAL_ROUTE_NAME
+        "claude" -> "Claude (local)"
         "opencode" -> "OpenCode (local)"
         "codex" -> "Codex (local)"
         else -> local?.model ?: "No seu computador"
     }
 
-/** O nome do programa `claude` da máquina. */
-const val LOCAL_ROUTE_NAME = "Claude (local)"
-
-/** Por que o campo de mensagem da conversa local fica desligado: só o computador de origem roda o `claude`. */
+/** Por que o campo de mensagem da conversa local fica desligado: só o computador de origem roda o programa. */
 const val LOCAL_READ_ONLY_TEXT = "Só o computador de origem continua esta conversa. Aqui você pode lê-la e mudar a situação."

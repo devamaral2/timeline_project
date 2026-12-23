@@ -1,0 +1,44 @@
+{
+  "id": "chat-1",
+  "kind": "chat",
+  "route": "local",
+  "status": "running",
+  "title": "Treinos da semana",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T14:48:00.000Z",
+  "updatedAt": "2026-09-14T14:52:00.000Z",
+  "text": "monte meus treinos da semana",
+  "steps": [],
+  "entities": [],
+  "turnId": "t1",
+  "local": {
+    "program": "codex"
+  },
+  "turns": [
+    {
+      "id": "t1",
+      "route": "local",
+      "status": "running",
+      "text": "monte meus treinos da semana",
+      "createdAt": "2026-09-14T14:48:00.000Z",
+      "steps": [],
+      "entities": [],
+      "trace": {
+        "route": "local",
+        "local": {
+          "program": "codex"
+        },
+        "status": "running",
+        "fields": [],
+        "entries": []
+      }
+    }
+  ]
+}

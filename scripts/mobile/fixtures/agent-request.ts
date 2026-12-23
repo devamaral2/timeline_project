@@ -206,6 +206,11 @@ export function agentRequestFixtures(): Record<string, unknown> {
       route: "local", local: { program: "claude" }, status: "running", message: undefined,
       turns: [{ id: "t1", route: "local", status: "running", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z", steps: [], entities: [] }],
     }),
+    /** O chat local de outro programa, com o turno andando: o nome vai no título, no passo em curso e no processo. */
+    "chat-open-local-codex": openConversation({
+      route: "local", local: { program: "codex" }, status: "running", message: undefined,
+      turns: [{ id: "t1", route: "local", status: "running", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z", steps: [], entities: [], trace: { route: "local", local: { program: "codex" }, status: "running", fields: [], entries: [] } }],
+    }),
     /** Os textos do chat local, pelo web (`lib/tasks/local-chat.ts`): o nome de cada programa que responde e a explicação. */
     "local-chat-text": {
       names: ([{ program: "claude" }, { program: "opencode", model: "openai/gpt-x" }, { program: "codex" }, { program: "local-model", model: "qwen3-8b" }, { program: "local-model" }, undefined] as const)

@@ -1,6 +1,7 @@
 package app.braid.mobile.domain.request
 
 import app.braid.mobile.domain.artifact.ArtifactType
+import app.braid.mobile.domain.chat.LocalResponder
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskSituation
@@ -83,6 +84,8 @@ data class AgentTrace(
     val durationMs: Double?,
     val fields: List<TraceField>,
     val entries: List<TraceEntry>,
+    /** Na conversa local, o programa do computador que respondeu. */
+    val local: LocalResponder? = null,
 )
 
 /** As linhas de uma consulta, já como texto de célula. */
@@ -207,6 +210,8 @@ data class AgentRequest(
     /** Só na conversa (`chat`): "Guardada", que nasce desligada. Ligada, todo turno fecha `bookmarked` e [skipReview] fica desligado. */
     val bookmarked: Boolean = false,
     val scheduledTasks: List<RequestScheduledTask> = emptyList(),
+    /** Na conversa local, o programa do computador que respondeu o último turno. */
+    val local: LocalResponder? = null,
 ) {
     /**
      * A escolha da conversa para os próximos turnos: Revisada ([TaskSituation.Reviewed], o padrão), Guardada ([TaskSituation.Bookmarked]) ou os
@@ -400,7 +405,7 @@ class LocalChatCancelException(
 
 const val FOOD_CANCEL_TEXT = "Este pedido calcula um alimento: apague o alimento para parar o cálculo."
 
-const val LOCAL_CANCEL_TEXT = "Esta conversa roda no Claude Code do computador: só se cancela por lá."
+const val LOCAL_CANCEL_TEXT = "Esta conversa roda no computador: só se cancela por lá."
 
 /** Um 409 sem o motivo conhecido (corpo vazio ou de outra mensagem): não se afirma o que não se sabe. */
 const val CANCEL_REFUSED_TEXT = "Este pedido não pode ser cancelado agora."
