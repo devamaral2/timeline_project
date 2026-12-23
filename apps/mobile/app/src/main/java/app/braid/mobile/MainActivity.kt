@@ -31,6 +31,7 @@ import app.braid.mobile.domain.settings.isBlack
 import app.braid.mobile.domain.settings.isDark
 import app.braid.mobile.domain.task.TaskChanges
 import app.braid.mobile.ui.navigation.AppNavHost
+import app.braid.mobile.ui.navigation.launchRequest
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -59,10 +60,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Recriada (girar a tela, tema) a Activity relê o mesmo Intent, e a navegação volta onde estava: só a abertura de
-        // verdade pede a tarefa e o chat. A tarefa que ainda esperava o login vem do estado guardado.
-        requestedTask = if (savedInstanceState == null) intent.requestedTaskId() else savedInstanceState.getString(PENDING_TASK)
-        requestedChat = savedInstanceState == null && intent.wantsChat()
+        val request =
+            launchRequest(
+                recreated = savedInstanceState != null,
+                intentTask = intent.requestedTaskId(),
+                pendingTask = savedInstanceState?.getString(PENDING_TASK),
+                intentChat = intent.wantsChat(),
+            )
+        requestedTask = request.task
+        requestedChat = request.chat
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),

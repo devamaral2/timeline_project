@@ -7,7 +7,7 @@ import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelSelection
 
 /**
- * O que o seletor preso a um alvo (a ficha de um agente, o Roteador) mostra enquanto está aberto: ele não grava nada, quem o
+ * O que o seletor preso a um alvo (a ficha de um agente, o Roteador, o modelo padrão) mostra enquanto está aberto: ele não grava nada, quem o
  * abriu usa a escolha ao fechar, e só se a pessoa escolheu ([changed]).
  */
 data class EmbeddedPick(

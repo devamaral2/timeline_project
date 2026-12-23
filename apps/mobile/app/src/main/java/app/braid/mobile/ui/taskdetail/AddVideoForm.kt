@@ -21,7 +21,7 @@ data class AddVideoState(
     val busy: Boolean = false,
     /** O aviso de link recusado ou de falha ao pedir, sob o campo. */
     val error: String? = null,
-    /** O erro é o fim do uso grátis (spec #436): o texto é o do servidor, e o formulário leva a Provedores. */
+    /** O erro é o fim do uso grátis (spec #436): o texto é o do servidor, e o formulário leva a "Modelos e agentes". */
     val freeRefused: Boolean = false,
     /** O aviso de que o pedido foi gravado, sob o botão. */
     val notice: String? = null,
@@ -69,7 +69,7 @@ class AddVideoForm(
                 throw cancelled
             } catch (failure: ChatRequestException) {
                 val refused = failure.failure == ChatFailureCode.InvalidInput
-                // O fim do uso grátis: o texto do servidor diz o total, e o atalho leva a Provedores; a conexão segue como falha comum.
+                // O fim do uso grátis: o texto do servidor diz o total, e o atalho leva a "Modelos e agentes"; a conexão segue como falha comum.
                 val free = failure.failure == ChatFailureCode.FreeLimitReached || failure.failure == ChatFailureCode.AdminOnlyModel
                 val crowded = failure.failure == ChatFailureCode.OpenRunLimit
                 mutableState.update {

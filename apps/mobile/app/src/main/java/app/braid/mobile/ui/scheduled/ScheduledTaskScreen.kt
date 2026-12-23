@@ -78,8 +78,8 @@ fun ScheduledTaskPage(
     /** Tocar numa execução abre a tela dela (`AgentRunRoute`). */
     onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
-    /** O atalho de "Executar agora" recusado pelo uso grátis: a tela de Provedores. */
-    onOpenProviders: () -> Unit,
+    /** O atalho de "Executar agora" recusado pelo uso grátis: a página "Modelos e agentes". */
+    onOpenModels: () -> Unit,
     /** "Editar" do menu: o formulário da tarefa agendada. */
     onEdit: (String) -> Unit,
     /** Excluída: para a lista de tarefas agendadas, porque voltar poderia cair numa execução que foi junto. */
@@ -103,7 +103,7 @@ fun ScheduledTaskPage(
         onActivate = viewModel::activate,
         onOpenRun = onOpenRun,
         onOpenProject = onOpenProject,
-        onOpenProviders = onOpenProviders,
+        onOpenModels = onOpenModels,
         actions =
             ScheduledTaskActions(
                 editSchedule = viewModel::editSchedule,
@@ -149,7 +149,7 @@ fun ScheduledTaskScreen(
     onActivate: () -> Unit,
     onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
-    onOpenProviders: () -> Unit,
+    onOpenModels: () -> Unit,
     actions: ScheduledTaskActions,
 ) {
     val content = state as? ScheduledTaskUiState.Content
@@ -187,7 +187,7 @@ fun ScheduledTaskScreen(
                         BraidPill(text = "Tentar de novo", onClick = onRetry)
                     }
                     is ScheduledTaskUiState.Content ->
-                        Body(state, onRunNow, onActivate, onOpenRun, onOpenProject, onOpenProviders, actions)
+                        Body(state, onRunNow, onActivate, onOpenRun, onOpenProject, onOpenModels, actions)
                 }
             }
         }
@@ -212,7 +212,7 @@ private fun Body(
     onActivate: () -> Unit,
     onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
-    onOpenProviders: () -> Unit,
+    onOpenModels: () -> Unit,
     actions: ScheduledTaskActions,
 ) {
     Header(content)
@@ -225,7 +225,7 @@ private fun Body(
         // Aguardando a ativação, o botão cheio é o "Ativar"; executar agora segue valendo, em contorno.
         RunNowButton(busy = content.busy, outlined = content.awaitingActivation, onClick = onRunNow)
         content.runError?.let { NoticeLine(it) }
-        if (content.freeRefused) ModelSettingsLink(onOpenProviders)
+        if (content.freeRefused) ModelSettingsLink(onOpenModels)
     }
     content.pullNotice?.let { NoticeLine(it) }
     content.outdatedNotice?.let { NoticeLine(it) }

@@ -66,8 +66,14 @@
           "efforts": []
         }
       ],
-      "connected": false,
-      "current": null,
+      "connected": true,
+      "current": {
+        "lastFour": "z9z9",
+        "status": "valid",
+        "checkFailed": false,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": "2026-12-21T12:00:03.000Z"
+      },
       "candidate": null
     },
     {
@@ -141,10 +147,24 @@
           "id": "deepseek/v5-flash",
           "name": "DeepSeek V5 Flash",
           "efforts": []
+        },
+        {
+          "id": "qwen/qwen-5",
+          "name": "Qwen 5",
+          "efforts": [
+            "none",
+            "high"
+          ]
         }
       ],
-      "connected": false,
-      "current": null,
+      "connected": true,
+      "current": {
+        "lastFour": "or01",
+        "status": "valid",
+        "checkFailed": false,
+        "savedAt": "2026-12-21T12:00:00.000Z",
+        "checkedAt": "2026-12-21T12:00:03.000Z"
+      },
       "candidate": null
     }
   ]

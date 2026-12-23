@@ -60,6 +60,7 @@ data class VaultDto(
 internal fun VaultKeyDto.toDomain() =
     VaultKey(
         lastFour = lastFour,
+        savedAt = savedAt,
         status =
             when (status) {
                 "checking" -> VaultKeyStatus.Checking

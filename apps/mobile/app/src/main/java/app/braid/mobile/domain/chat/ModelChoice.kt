@@ -37,7 +37,7 @@ fun providerOffText(provider: ModelProvider): String =
 /** Sem nenhum provedor ligado (o `GET /api/requests/model/options` responde 404): o chat explica e leva a Configurações. */
 const val MODEL_OFF_TEXT = FreeUsageTexts.CHAT_OFF
 
-/** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva à tela de Provedores. */
+/** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva à página "Modelos e agentes". */
 const val MODEL_SETTINGS_LINK_TEXT = "Abrir Configurações"
 
 /** O aviso de quando o modo modelo liga: o nome do modelo, o do provedor e como voltar. */

@@ -357,8 +357,8 @@ fun ChatScreen(
                 onSubmit = ::submit,
                 onCancel = onCancel,
                 onClearWindow = onClearWindow,
-                onOpenProviders =
-                    links.openProviders?.let { open ->
+                onOpenModels =
+                    links.openModels?.let { open ->
                         {
                             onClose()
                             open()
@@ -842,8 +842,8 @@ private fun Conversation(
                     ErrorBubble(
                         message,
                         onRetry = if (free) ({ onRetry(message.id) }) else null,
-                        onOpenProviders =
-                            links.openProviders?.let { open ->
+                        onOpenModels =
+                            links.openModels?.let { open ->
                                 {
                                     onClose()
                                     open()
@@ -920,8 +920,8 @@ private fun ChatField(
     onSubmit: () -> Unit,
     onCancel: () -> Unit,
     onClearWindow: () -> Unit,
-    /** O atalho para a tela de Provedores, quando existe. */
-    onOpenProviders: (() -> Unit)?,
+    /** O atalho para a página "Modelos e agentes", quando existe. */
+    onOpenModels: (() -> Unit)?,
     composerActions: @Composable RowScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -948,7 +948,7 @@ private fun ChatField(
         if (state.model.status == ModelSelectorStatus.Off && state.ready && !state.readOnly) {
             Column(Modifier.padding(start = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
                 Text(text = chatOffText(state.model.free), color = scheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
-                onOpenProviders?.let { ModelSettingsLink(it) }
+                onOpenModels?.let { ModelSettingsLink(it) }
             }
         }
         for (notice in listOfNotNull(state.voice.notice, cutNotice, modelNotice)) {

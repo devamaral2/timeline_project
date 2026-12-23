@@ -9,9 +9,6 @@ import app.braid.mobile.domain.providers.DefaultModelStatus
 import app.braid.mobile.domain.providers.Provider
 import app.braid.mobile.domain.providers.ProviderModel
 import app.braid.mobile.domain.providers.ProvidersCatalog
-import app.braid.mobile.domain.providers.RouterChoice
-import app.braid.mobile.domain.providers.RouterModel
-import app.braid.mobile.domain.providers.RouterModelStatus
 import app.braid.mobile.domain.request.ModelEffort
 import kotlinx.serialization.Serializable
 import retrofit2.http.Body
@@ -31,9 +28,6 @@ interface ProvidersApi {
     suspend fun setDefaultModel(
         @Body body: DefaultChoiceDto,
     ): DefaultModelDto
-
-    @GET("api/ai/router-model")
-    suspend fun routerModel(): RouterModelDto
 
     @PUT("api/ai/router-model")
     suspend fun setRouterModel(
@@ -123,13 +117,4 @@ internal fun DefaultModelDto.toDomain() =
         status = DefaultModelStatus.entries.firstOrNull { it.code == status } ?: DefaultModelStatus.Unset,
     )
 
-internal fun RouterModelDto.toDomain() =
-    RouterModel(
-        choice = model?.let { RouterChoice(it.provider, it.model) },
-        status = RouterModelStatus.entries.firstOrNull { it.code == status } ?: RouterModelStatus.App,
-        providers = providers,
-    )
-
 internal fun DefaultChoice.toDto() = DefaultChoiceDto(provider, model, effort.code)
-
-internal fun RouterChoice.toDto() = RouterChoiceDto(provider, model)

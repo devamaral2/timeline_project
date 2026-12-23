@@ -1,0 +1,351 @@
+package app.braid.mobile.domain.providers
+
+import app.braid.mobile.domain.agents.PersonAgent
+import app.braid.mobile.domain.agents.PersonAgentKind
+import app.braid.mobile.domain.chat.PickerTexts
+import app.braid.mobile.domain.chat.findChoice
+import app.braid.mobile.domain.chat.thinkLevel
+import app.braid.mobile.domain.request.FreeUsage
+import app.braid.mobile.domain.request.ModelCompany
+import app.braid.mobile.domain.request.ModelEffort
+import app.braid.mobile.domain.request.ModelProvider
+import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.request.effectiveEffort
+import app.braid.mobile.domain.vault.VaultKey
+import app.braid.mobile.domain.vault.VaultKeyStatus
+import java.util.Locale
+
+/*
+ * As regras da página "Modelos e agentes" (spec #509), as de `lib/models-and-agents/services.ts` do web, conferidas pelas
+ * fixtures: que serviços existem, em que ordem, o que a busca acha e o que cada linha diz.
+ */
+
+/** O provedor do catálogo que entra por uma assinatura: a segunda via do serviço "OpenCode". */
+private const val PLAN_PROVIDER = "opencode-go"
+private const val OPENCODE_PROVIDER = "opencode"
+
+private data class ServiceNames(
+    val name: String,
+    val of: String,
+    val who: String,
+    val by: String,
+)
+
+/** Os que o desenho põe na frente; os demais vêm depois, na ordem de nome em que o catálogo é publicado. */
+private val ORDER = listOf("anthropic", "opencode", "openrouter", "groq", "openai", "xai", "google")
+
+private val NAMES =
+    mapOf(
+        "anthropic" to ServiceNames("Anthropic", "da Anthropic", "a Anthropic", "Pela Anthropic"),
+        "opencode" to ServiceNames("OpenCode", "do OpenCode Zen", "o OpenCode", "Pelo OpenCode Zen"),
+        "openrouter" to ServiceNames("OpenRouter", "do OpenRouter", "o OpenRouter", "Pelo OpenRouter"),
+        "groq" to ServiceNames("Groq", "da Groq", "a Groq", "Pela Groq"),
+        "openai" to ServiceNames("OpenAI", "da OpenAI", "a OpenAI", "Pela OpenAI"),
+        "xai" to ServiceNames("xAI", "da xAI", "a xAI", "Pela xAI"),
+        "google" to ServiceNames("Google", "do Google", "o Google", "Pelo Google"),
+    )
+
+/** O que se digita para achar um serviço além do nome dele. */
+private val ALIASES = mapOf("opencode" to "go zen plano", "xai" to "grok")
+
+/** Os primeiros de "Para ligar"; o número deles é quantos aparecem antes de "Ver todos os serviços". */
+private val SUGGESTED = listOf("openai", "xai", "google")
+private val SUGGESTED_SPENT = listOf("anthropic", "openai", "openrouter")
+private const val SHOWN = 3
+private const val SHOWN_SPENT = 4
+
+/** Um serviço da lista: o que junta o provedor da chave, o do plano e o Claude (local). */
+data class Service(
+    val id: String,
+    val name: String,
+    /** "da Anthropic": nos rótulos da chave. */
+    val of: String,
+    /** "a Anthropic": na ajuda do formulário. */
+    val who: String,
+    /** "Pela Anthropic": no cartão "Em uso agora". */
+    val by: String,
+    /** O provedor da chave de API. */
+    val api: Provider?,
+    /** O provedor do plano (OpenCode Go). */
+    val plan: Provider?,
+    /** O Claude (local), que só o dono da máquina tem. */
+    val local: Boolean,
+    /** Entra em "Ligados": há chave em uso ou recusada, ou o programa local. Uma chave só conferindo ainda não conta. */
+    val connected: Boolean,
+) {
+    val providers: List<Provider> get() = listOfNotNull(api, plan)
+}
+
+/** Uma chave que o serviço já aceitou um dia, ou que ele recusou. */
+private val Provider.settled: Boolean get() = current != null || candidate?.status == VaultKeyStatus.Rejected
+
+fun serviceList(
+    providers: List<Provider>,
+    claudeLocal: Boolean,
+): List<Service> {
+    val byId = providers.associateBy { it.id }
+    val others = providers.map { it.id }.filter { it != PLAN_PROVIDER && it !in ORDER }
+    return (ORDER + others).mapNotNull { id ->
+        val api = byId[id]
+        val plan = if (id == OPENCODE_PROVIDER) byId[PLAN_PROVIDER] else null
+        val local = id == "anthropic" && claudeLocal
+        if (api == null && plan == null && !local) return@mapNotNull null
+        val name = api?.name ?: id
+        val names = NAMES[id] ?: ServiceNames(name, "de $name", "o provedor", "Por $name")
+        val connected = local || api?.settled == true || plan?.settled == true
+        Service(id, names.name, names.of, names.who, names.by, api, plan, local, connected)
+    }
+}
+
+/** "Para ligar": os sugeridos na frente, e quantos aparecem sem "Ver todos os serviços". */
+data class OfferedServices(
+    val all: List<Service>,
+    val shown: Int,
+)
+
+/** Recebe os que vão na seção "Para ligar". [spent]: o total grátis acabou e não há padrão. */
+fun offeredServices(
+    free: List<Service>,
+    spent: Boolean,
+): OfferedServices {
+    val first = (if (spent) SUGGESTED_SPENT else SUGGESTED).mapNotNull { id -> free.firstOrNull { it.id == id } }
+    return OfferedServices(first + free.filter { it !in first }, if (spent) SHOWN_SPENT else SHOWN)
+}
+
+/** O `\s` do JS, que o regex do Android não tem. */
+private val SPACES = Regex("[\\s\\p{Z}\\uFEFF]+")
+private val WORD_BREAKS = Regex("[\\s\\p{Z}\\uFEFF()]+")
+
+/**
+ * Cada termo é o início de uma palavra (acentos contam, como no desenho). Primeiro quem começa com o primeiro termo, depois
+ * os ligados; no empate, a ordem.
+ */
+fun searchServices(
+    services: List<Service>,
+    query: String,
+): List<Service> {
+    val terms = query.lowercase(Locale.ROOT).split(SPACES).filter { it.isNotEmpty() }
+    val first = terms.firstOrNull() ?: return emptyList()
+
+    fun score(service: Service): Int =
+        (if (service.name.lowercase(Locale.ROOT).startsWith(first)) 0 else 2) + (if (service.connected) 0 else 1)
+    return services
+        .filter { service ->
+            val typed = "${service.name} ${ALIASES[service.id].orEmpty()} ${if (service.local) ModelsTexts.LOCAL_WAY else ""}"
+            val words = typed.lowercase(Locale.ROOT).split(WORD_BREAKS)
+            terms.all { term -> words.any { it.startsWith(term) } }
+        }.sortedBy(::score)
+}
+
+/** A chave nova esperando o serviço; `NoAnswer` é quando o worker desistiu de perguntar. */
+private enum class CandidateState { Checking, NoAnswer, Rejected }
+
+private val VaultKey.candidateState: CandidateState?
+    get() =
+        when {
+            status == VaultKeyStatus.Valid -> null
+            status == VaultKeyStatus.Rejected -> CandidateState.Rejected
+            checkFailed -> CandidateState.NoAnswer
+            else -> CandidateState.Checking
+        }
+
+private val Provider.refused: Boolean
+    get() =
+        current?.status == VaultKeyStatus.Rejected || (current == null && candidate?.status == VaultKeyStatus.Rejected)
+
+enum class BadgeIcon(
+    val code: String,
+) {
+    Alert("alert"),
+    Key("key"),
+    Account("account"),
+    Computer("computer"),
+}
+
+/** Um selo embaixo do nome do serviço; [mono] são os caracteres de uma chave, em letra de máquina. */
+data class RowBadge(
+    val text: String,
+    val icon: BadgeIcon? = null,
+    val mono: Boolean = false,
+    val alert: Boolean = false,
+)
+
+fun rowBadges(service: Service): List<RowBadge> {
+    val api = service.api
+    val plan = service.plan
+    val badges =
+        buildList {
+            if (service.providers.any { it.refused }) add(RowBadge(ModelsTexts.REFUSED, BadgeIcon.Alert, alert = true))
+            val apiKey = api?.current?.takeIf { !api.refused }
+            if (apiKey != null) {
+                val lastFour = apiKey.lastFour?.takeIf { it.isNotEmpty() }
+                add(RowBadge(lastFour ?: ModelsTexts.KEY_SAVED, BadgeIcon.Key, mono = lastFour != null))
+            }
+            if (plan?.current != null && !plan.refused) add(RowBadge(ModelsTexts.PLAN_BADGE, BadgeIcon.Account))
+            if (service.local) add(RowBadge(ModelsTexts.LOCAL_WAY, BadgeIcon.Computer))
+        }
+    if (badges.isNotEmpty()) return badges
+    val pending = service.providers.map { it.candidate?.candidateState }
+    return when {
+        CandidateState.Checking in pending -> listOf(RowBadge(ModelsTexts.CHECKING_BADGE))
+        CandidateState.NoAnswer in pending -> listOf(RowBadge(ModelsTexts.NO_ANSWER_BADGE))
+        else -> listOf(RowBadge(ModelsTexts.KEY_WAY))
+    }
+}
+
+/** As duas vias de chave de um serviço: a de API e a do plano. */
+enum class KeyWay(
+    val code: String,
+) {
+    Key("key"),
+    Plan("plan"),
+}
+
+/** O subtítulo de uma via de chave: a situação dela, ao lado do campo. */
+data class WayStatus(
+    val text: String,
+    val alert: Boolean = false,
+)
+
+fun wayStatus(
+    way: KeyWay,
+    provider: Provider,
+): WayStatus {
+    val current = provider.current
+    val next = provider.candidate?.candidateState
+    if (current?.status == VaultKeyStatus.Rejected) {
+        return if (next == CandidateState.Checking) WayStatus(ModelsTexts.CHECKING) else WayStatus(ModelsTexts.REJECTED, alert = true)
+    }
+    if (current == null) {
+        return when (next) {
+            CandidateState.Rejected -> WayStatus(ModelsTexts.REJECTED, alert = true)
+            CandidateState.NoAnswer -> WayStatus(ModelsTexts.NO_ANSWER, alert = true)
+            CandidateState.Checking -> WayStatus(ModelsTexts.CHECKING)
+            null -> WayStatus(if (way == KeyWay.Plan) ModelsTexts.PLAN_EMPTY else ModelsTexts.KEY_EMPTY)
+        }
+    }
+    if (next == CandidateState.Rejected) return WayStatus(ModelsTexts.NEW_REJECTED, alert = true)
+    if (next == CandidateState.NoAnswer) return WayStatus(ModelsTexts.NO_ANSWER_NEW, alert = true)
+    val lastFour = current.lastFour?.takeIf { it.isNotEmpty() }
+    val saved =
+        when {
+            lastFour == null -> ModelsTexts.KEY_SAVED
+            way == KeyWay.Plan -> ModelsTexts.planEndsWith(lastFour)
+            else -> ModelsTexts.keyEndsWith(lastFour)
+        }
+    return WayStatus(if (next == CandidateState.Checking) ModelsTexts.checkingNew(saved) else saved)
+}
+
+/** As chaves que ainda podem mudar sozinhas. */
+fun pendingCheck(providers: List<Provider>): Boolean =
+    providers.any { provider ->
+        listOfNotNull(provider.current, provider.candidate).any { it.status == VaultKeyStatus.Checking && !it.checkFailed }
+    }
+
+private val VaultKey?.signature: String get() = this?.let { "${it.status}:${it.checkFailed}:${it.savedAt}" }.orEmpty()
+
+/** O que mudou entre duas leituras, para o leitor de tela. */
+fun serviceNews(
+    previous: List<Service>,
+    next: List<Service>,
+): List<String> {
+    val before = previous.flatMap { it.providers }.associateBy { it.id }
+    return next.flatMap { service ->
+        service.providers.mapNotNull { provider ->
+            val old = before[provider.id] ?: return@mapNotNull null
+            val current = provider.current
+            val candidate = provider.candidate
+            val changed = candidate.signature != old.candidate.signature
+            val lost = current?.status == VaultKeyStatus.Rejected && old.current?.status == VaultKeyStatus.Valid
+            when {
+                current?.status == VaultKeyStatus.Valid && current.signature != old.current.signature ->
+                    ModelsTexts.linked(service.name)
+                lost || (changed && candidate?.status == VaultKeyStatus.Rejected) -> ModelsTexts.refusedNews(service.name)
+                changed && candidate?.candidateState == CandidateState.NoAnswer -> ModelsTexts.noAnswerNews(service.name)
+                else -> null
+            }
+        }
+    }
+}
+
+/** O cartão "Em uso agora", ou o aviso no lugar dele. */
+sealed interface CurrentModel {
+    data class Model(
+        val name: String,
+        val detail: String,
+    ) : CurrentModel
+
+    data class Warning(
+        val title: String,
+        val text: String,
+    ) : CurrentModel
+}
+
+private fun DefaultChoice.selection(): ModelSelection? = ModelProvider.fromCodeOrNull(provider)?.let { ModelSelection(it, model, effort) }
+
+/** O nome que o seletor dá ao modelo; fora dele (sem chave, aposentado), o que o provedor publica. */
+fun modelName(
+    provider: String,
+    model: String,
+    providers: List<Provider>,
+    companies: List<ModelCompany>,
+): String {
+    val selection = ModelProvider.fromCodeOrNull(provider)?.let { ModelSelection(it, model, ModelEffort.Medium) }
+    val published =
+        providers
+            .firstOrNull { it.id == provider }
+            ?.models
+            ?.firstOrNull { it.id == model }
+    return selection?.let { findChoice(companies, it) }?.model?.name ?: published?.name ?: model
+}
+
+/** `null` sem nada a dizer. A ordem é a de `decideModel`: o padrão da pessoa e, sem ele, o uso grátis. */
+fun currentModel(
+    chosen: DefaultModel,
+    providers: List<Provider>,
+    free: FreeUsage?,
+    companies: List<ModelCompany> = emptyList(),
+): CurrentModel? {
+    val choice = chosen.choice
+    if (choice == null || chosen.status == DefaultModelStatus.Unset) {
+        if (free == null || free == FreeUsage.Off) return null
+        if (free is FreeUsage.Limited && free.remaining <= 0) {
+            return CurrentModel.Warning(ModelsTexts.freeSpent(free.limit), ModelsTexts.FREE_SPENT_TEXT)
+        }
+        return CurrentModel.Model(ModelsTexts.FREE_MODEL, ModelsTexts.BY_APP)
+    }
+    val service = serviceList(providers, claudeLocal = false).firstOrNull { choice.provider in it.providers.map(Provider::id) }
+    val name = modelName(choice.provider, choice.model, providers, companies)
+    if (chosen.status == DefaultModelStatus.MissingKey) {
+        return CurrentModel.Warning(ModelsTexts.noKeyTitle(name), ModelsTexts.noKeyText(service?.of ?: "de ${choice.provider}"))
+    }
+    if (chosen.status == DefaultModelStatus.Retired) {
+        return CurrentModel.Warning(ModelsTexts.retiredTitle(name), ModelsTexts.RETIRED_TEXT)
+    }
+    val by =
+        when {
+            service?.plan?.id == choice.provider -> "Pelo OpenCode Go"
+            else -> service?.by ?: "Por ${choice.provider}"
+        }
+    val efforts =
+        providers
+            .firstOrNull { it.id == choice.provider }
+            ?.models
+            ?.firstOrNull { it.id == choice.model }
+            ?.efforts
+            .orEmpty()
+    val level =
+        when {
+            thinkLevel(efforts) != null ->
+                if (choice.effort == ModelEffort.None) PickerTexts.DOES_NOT_THINK else PickerTexts.THINKS
+            efforts.any { it != ModelEffort.None } -> PickerTexts.level(effectiveEffort(choice.effort, efforts).label)
+            else -> ""
+        }
+    return CurrentModel.Model(name, if (level.isEmpty()) by else "$by, $level")
+}
+
+/** "Só o roteador", ou o primeiro que recebe pedidos e quantos mais há. */
+fun agentsSummary(agents: List<PersonAgent>): String {
+    val first = agents.firstOrNull { it.kind == PersonAgentKind.Receiver } ?: agents.firstOrNull() ?: return ModelsTexts.ONLY_ROUTER
+    return if (agents.size == 1) first.name else ModelsTexts.andMore(first.name, agents.size - 1)
+}
