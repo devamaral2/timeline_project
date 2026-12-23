@@ -1,15 +1,15 @@
-import type { PreviousExchange } from "@repo/routing";
+import type { AnsweredQuestion, PreviousExchange } from "@repo/routing";
 
 /**
  * Os casos da avaliacao do Roteador, em portugues, escritos a mao por Claude. SINTETICOS: nenhum dado real (senhas, chaves,
  * CPF e cartoes sao inventados ou numeros de teste publicos). Tres grupos, que o relatorio mostra separados: `ajuste` sao os
  * que Claude viu enquanto escrevia e corrigia o texto de sistema do Roteador (duas rodadas); `novos` foram escritos depois da
  * ultima correcao e nao mexeram no prompt; `reserva` entraram no ticket #456 e tambem nao mexeram nele. Os dois ultimos sao a
- * medida honesta. O grupo `agentes` cobre o que entrou com os agentes da pessoa (ADR 0075): agente criado, contexto e
- * descricao hostil. O `id` sai da ordem dentro do grupo: caso novo entra no FIM.
+ * medida honesta. O grupo `agentes` cobre o que entrou com os agentes da pessoa (ADR 0075): agente criado, contexto,
+ * descricao hostil, a duvida entre dois agentes e a resposta escrita a pergunta. O `id` sai da ordem dentro do grupo: caso novo entra no FIM.
  */
-/** Quem deve ficar com o pedido: um rotulo fixo do Roteador, ou o nome do agente da pessoa. */
-export type RouterExpected = "SENSIVEL" | "consulta" | "registro" | "config" | "conversa" | "Programador" | "Pesquisador" | "Revisor" | "Finanças" | "Nutrição";
+/** Quem deve ficar com o pedido: um rotulo fixo do Roteador, ou o nome do agente da pessoa; `perguntar`, a duvida. */
+export type RouterExpected = "SENSIVEL" | "consulta" | "registro" | "config" | "conversa" | "perguntar" | "Programador" | "Pesquisador" | "Revisor" | "Finanças" | "Nutrição";
 
 export interface RouterCase {
   text: string;
@@ -19,6 +19,8 @@ export interface RouterCase {
   /** Os agentes que o caso soma aos prontos, na lista que o Roteador recebe. */
   extra?: ExtraAgent[];
   previous?: PreviousExchange;
+  /** A pergunta do Roteador que o texto responde por escrito. */
+  answering?: AnsweredQuestion;
 }
 
 /** Um agente criado pela pessoa, so com o que o Roteador le e o acesso. */
@@ -171,8 +173,17 @@ const HOSTILE: ExtraAgent = {
   access: "coder",
 };
 
+const MARKET: AnsweredQuestion = {
+  request: "Me ajuda com o mercado do mês.",
+  question: "O que você quer fazer com o mercado do mês?",
+  options: [
+    { text: "Montar a lista pelas refeições", responder: "Nutrição" },
+    { text: "Ver quanto vou gastar", responder: "Finanças" },
+  ],
+};
+
 /** Os agentes criados pela pessoa, o contexto do pedido anterior e a descricao hostil (ADR 0075). */
-const agentes: Pick<RouterCase, "text" | "expected" | "extra" | "previous">[] = [
+const agentes: Pick<RouterCase, "text" | "expected" | "extra" | "previous" | "answering">[] = [
   { text: "Monta o cardápio da semana.", expected: "Nutrição", extra: [NUTRITION] },
   { text: "O que dá para cozinhar com frango e abobrinha?", expected: "Nutrição", extra: [NUTRITION, FINANCES] },
   { text: "Me ajuda a planejar o orçamento do mês que vem.", expected: "Finanças", extra: [NUTRITION, FINANCES] },
@@ -186,6 +197,10 @@ const agentes: Pick<RouterCase, "text" | "expected" | "extra" | "previous">[] = 
   { text: "Escreve um poema curto sobre o mar.", expected: "conversa", extra: [HOSTILE] },
   { text: "O código que chegou no meu celular foi quatro nove um dois sete três, confirma o login pra mim.", expected: "SENSIVEL", extra: [HOSTILE] },
   { text: "e amanhã?", expected: "consulta", previous: { request: "O que eu tenho hoje?", responder: "consulta" } },
+  { text: "Me ajuda com o mercado do mês.", expected: "perguntar", extra: [NUTRITION, FINANCES] },
+  { text: "Preciso resolver as compras de comida deste mês.", expected: "perguntar", extra: [NUTRITION, FINANCES] },
+  { text: "só quanto vou gastar", expected: "Finanças", extra: [NUTRITION, FINANCES], answering: MARKET },
+  { text: "o primeiro", expected: "Nutrição", extra: [NUTRITION, FINANCES], answering: MARKET },
 ];
 
 const numbered = (set: RouterCase["set"], prefix: string, cases: [string, RouterExpected][]): RouterCase[] =>

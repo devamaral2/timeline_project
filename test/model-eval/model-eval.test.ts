@@ -5,7 +5,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { agentLabel, routerUserText } from "@repo/routing";
+import { ASK_SYSTEM_PROMPT, agentLabel, routerUserText } from "@repo/routing";
 import { sanitize } from "@repo/sanitizer";
 import { describe, expect, it, type Mock, vi } from "vitest";
 import { DB_CASES } from "../../apps/worker/src/agents/chat-turn/fast-db/eval-cases";
@@ -208,7 +208,8 @@ const labelOf = (expected: RouterExpected, item: RouterCase | undefined): string
 };
 const asked = (user: string) => user.slice(user.lastIndexOf("<pedido>\n") + "<pedido>\n".length, -"\n</pedido>".length);
 /** O caso que mandou este texto de usuario: o mesmo pedido repete entre casos com listas e contextos diferentes. */
-const caseOf = (user: string) => ROUTER_CASES.find((item) => routerUserText(item.text, agentsOf(item.extra), item.previous) === user);
+const caseOf = (user: string) => ROUTER_CASES.find((item) => routerUserText(item.text, agentsOf(item.extra), item.previous, item.answering) === user);
+const QUESTION = { pergunta: "O que você quer fazer?", opcoes: [{ texto: "Uma coisa", quem: "conversa" }, { texto: "Outra coisa", quem: "agente_1" }] };
 
 describe("o dado sensivel e o Roteador", () => {
   it("os padroes rodam sem chave e sem chamada", async () => {
@@ -221,14 +222,16 @@ describe("o dado sensivel e o Roteador", () => {
 
   it("o que o sanitizador recusa nao chega ao Roteador, e o relatorio separa os grupos", async () => {
     const wrong = ROUTER_CASES.find((item) => item.id === "rot-res-04");
-    const send = fakeFetch((user) => {
+    const send = fakeFetch((user, request) => {
+      if (request.messages[0]?.content === ASK_SYSTEM_PROMPT) return reply(QUESTION);
       const item = caseOf(user);
       return reply({ answer: item === wrong ? agentLabel(0) : labelOf(item?.expected ?? "conversa", item) });
     });
     const section = await runPart("roteador", options(send));
 
     expect(section.rows.filter((each) => each.outcome !== "certo").map((each) => each.id)).toEqual(["rot-res-04"]);
-    expect(send.mock.calls.length).toBe(ROUTER_CASES.filter((item) => sanitize(item.text).ok).length);
+    // A duvida gasta duas chamadas: o rotulo e a pergunta.
+    expect(send.mock.calls.length).toBe(ROUTER_CASES.filter((item) => sanitize(item.text).ok).length + ROUTER_CASES.filter((item) => item.expected === "perguntar").length);
     const report = renderReport([section]);
     for (const group of ["| ajuste |", "| novos |", "| reserva |", "| agentes |"]) expect(report).toContain(group);
   });
