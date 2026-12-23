@@ -164,6 +164,11 @@ export interface ProviderTurnRequest {
   prompt: string;
   /** As trocas anteriores da conversa (`TurnContext.history`). */
   history: readonly HistoryEntry[];
+  /**
+   * O agente da pessoa que responde, quando o modelo dele e deste provedor (spec #509): o turno leva o nome e o "Como
+   * trabalhar" dele. Hoje so o `claude_code` recebe um: nos do pi o agente roda com o papel dele.
+   */
+  agent?: Pick<RoutedAgent, "name" | "how">;
 }
 
 /**

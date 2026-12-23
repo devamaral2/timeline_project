@@ -53,11 +53,24 @@ interface RoleTurn {
  * `ask_user` do turno e as tools do app pelo MCP, ADR 0053). O laco e o `runAgent` do worker, que grava a transcricao, as
  * atualizacoes, a compactacao e a retomada; o `usage` das rodadas e das compactacoes vai ao `createTurnUsageRecorder`.
  */
+/**
+ * O agente da pessoa cujo modelo e o Claude (local): quem faz o turno e o do provedor dele, com o laco e as ferramentas do
+ * proprio `claude` da maquina do dono (o papel do agente nao as limita). A conversa anterior vai no texto, como nos outros
+ * agentes.
+ */
+async function runLocalClaude(ctx: TurnContext, agent: RoutedAgent, choice: ModelChoice): Promise<TurnOutcome> {
+  await ctx.updates.write("progress", { text: AGENT_PROGRESS });
+  const history = await ctx.history();
+  const prompt = [historyBlock(history), promptOf(ctx.turn.text)].filter((part) => part !== undefined).join("\n\n");
+  return ctx.providers.require("claude_code").run(ctx, { choice, prompt, history, agent: { name: agent.name, how: agent.how } });
+}
+
 async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
+  const { role: requested, agent } = await recordedResponder(ctx);
+  if (agent?.model?.provider === "claude_code") return runLocalClaude(ctx, agent, agent.model);
   const { choice } = ctx.model;
   // Antes de ligar o computador: sem modelo (sem chave, aposentado) o turno falha sem acorda-lo.
   const resolved = await ctx.model.resolve();
-  const { role: requested, agent } = await recordedResponder(ctx);
   const previousComputer = requested === "coder" ? await recordedComputer(ctx) : undefined;
   // O computador vem antes de qualquer escrita do turno: esperando vaga, a execucao volta a fila sem deixar rastro repetido.
   const box = await acquireRoleBox({

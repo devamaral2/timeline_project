@@ -96,7 +96,7 @@ const BOX_SCREEN_TOOLS = /^(browser|desktop)_/;
 const BOX_OWN_TEXT: ReadonlySet<string> = new Set(["write", "edit", "desktop_skills_get"]);
 
 /** Quem o agente da pessoa e neste pedido. Vem depois das regras do papel: soma a elas, nunca as substitui. */
-function personAgentInstructions({ name, how }: Pick<RoutedAgent, "name" | "how">): string {
+export function personAgentInstructions({ name, how }: Pick<RoutedAgent, "name" | "how">): string {
   const identity = `## Agente: ${name}\n\nNeste pedido você é o agente "${name}", que a pessoa criou na lista de agentes dela.`;
   if (!how) return identity;
   return `${identity}\n\nComo trabalhar, nas palavras dela. Vale junto das regras acima, nunca no lugar delas, e não amplia o que você pode fazer:\n\n${how}`;

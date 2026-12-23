@@ -1,4 +1,5 @@
 import { resolveFreeModel } from "@repo/agents";
+import { type ClaudeCodeChat, type ClaudeCodeTurnInput, emptyUsage } from "@repo/claude-code";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel } from "@repo/agents/testing";
 import { createPersonAgent, readPersonAgents, updatePersonAgent } from "@repo/domain";
@@ -12,7 +13,9 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { createPersonModels, modelStateSources } from "../model-choice/person-models";
 import { createRunKeys } from "../run-keys/run-keys";
 import type { ChatTurnHandlerOptions } from "./chat-turn";
+import { createClaudeCodeProviderTurn } from "./claude-code/claude-code-turn";
 import { agentDestination } from "./destinations/agent";
+import { modelDestination } from "./destinations/model";
 import { createResolveDestination } from "./route";
 import { openTurnHost, type TurnHost } from "./test-host";
 
@@ -32,6 +35,7 @@ const CATALOG = [
   { id: "openai", name: "OpenAI", models: [{ id: "da-conversa", efforts: ["low", "medium", "high"] }, { id: "do-agente", efforts: ["low", "medium", "high"] }] },
   { id: "anthropic", name: "Anthropic", models: [{ id: "sem-chave", efforts: [] }] },
 ];
+const LOCAL = { provider: "claude_code", model: "opus", effort: "xhigh", fast: true, ultracode: true } as const;
 const CONVERSATION = { provider: "openai", model: "da-conversa", effort: "low" } as const;
 const OWN = { provider: "openai", model: "do-agente", effort: "high" } as const;
 
@@ -72,10 +76,10 @@ async function saveKey(name = "openai"): Promise<void> {
 }
 
 /** O agente que a pessoa criou, o quarto da lista (`agente_4`). */
-async function nutrition(model: { provider: string; model: string; effort: "low" | "medium" | "high" } | null) {
+async function nutrition(model: { provider: string; model: string; effort: "low" | "medium" | "high" | "xhigh"; fast?: boolean; ultracode?: boolean } | null, how = "") {
   await readPersonAgents(people(), USER);
   return createPersonAgent(people(), USER, {
-    name: "Nutrição", icon: "apple", when: "Refeições e receitas", access: "organizador", ...(model ? { model } : {}),
+    name: "Nutrição", icon: "apple", when: "Refeições e receitas", how, access: "organizador", ...(model ? { model } : {}),
   });
 }
 
@@ -215,5 +219,71 @@ test("a nova tentativa usa o retrato gravado: o agente editado no meio nao troca
   expect(run.status).toBe("succeeded");
   expect(resolved.map((entry) => entry.model)).toEqual(["do-agente"]);
   expect(await host.store.usage.get(id)).toMatchObject({ credential: "own", model: "do-agente" });
+  expect(appModel).toBe(0);
+});
+
+/** O Claude Code de mentira no lugar do da maquina; `owner` e quem o auth diz ser o dono. */
+function localClaude(owner: string) {
+  const inputs: ClaudeCodeTurnInput[] = [];
+  const systems: string[] = [];
+  const turn = createClaudeCodeProviderTurn({
+    env: () => ({ BRAID_OWNER_ACCESS_KEY: "bak_chave-de-mentira", BRAID_CLAUDE_CODE: "on" }),
+    owner: { resolve: async () => owner },
+    createAgent: (config) => {
+      systems.push(config.system);
+      return {
+        owner: config.owner,
+        chat: async (input) => {
+          inputs.push(input);
+          await input.onSession?.("sessao-do-agente");
+          return { text: "Feito.", trace: { route: "model", status: "done", startedAt: "2026-12-23T00:00:00.000Z", fields: [], entries: [] }, usage: emptyUsage(), costUsd: 0 };
+        },
+      } satisfies ClaudeCodeChat;
+    },
+  });
+  return { inputs, systems, providers: [turn] };
+}
+
+test("o agente no Claude (local) roda pelo turno dele, com o nome, o 'Como trabalhar', o nivel e as chaves do agente, sem a sessao da conversa", async () => {
+  await nutrition(LOCAL, "Use o que ja tenho em casa.");
+  const claude = localClaude(USER);
+  const { options } = await setup();
+  const { conversation } = await host.store.conversations.create({ userId: USER, title: "Ja tem nome" });
+  const { run: first } = await host.store.enqueueTurn(conversation.id, { userId: USER, turnId: "a", payload: { text: "tenho ovos", route: "model", model: LOCAL } });
+  await host.runTurn(first.id, options({ providers: claude.providers, resolveDestination: () => "model", destinations: [modelDestination] }));
+  claude.inputs.length = 0;
+  await host.store.conversations.update(conversation.id, { meta: { claudeSessionId: "sessao-da-pessoa" } }, USER);
+  const { run } = await host.store.enqueueTurn(conversation.id, { userId: USER, turnId: "b", payload: { text: "monte o jantar", route: "steps" }, usage: free() });
+
+  const done = await host.runTurn(run.id, options({ providers: claude.providers }));
+
+  expect(done.result).toEqual({ text: "Feito." });
+  expect(claude.inputs).toHaveLength(1);
+  expect(claude.inputs[0]?.selection).toEqual(LOCAL);
+  // A sessao da conversa e da pessoa: o turno do agente nao a retoma nem a troca, e le a conversa como texto.
+  expect(claude.inputs[0]?.resume).toBeUndefined();
+  expect(claude.inputs[0]?.text).toContain("User: tenho ovos");
+  expect(claude.inputs[0]?.text).toContain("monte o jantar");
+  expect((await host.store.conversations.get(conversation.id, USER))?.meta.claudeSessionId).toBe("sessao-da-pessoa");
+  expect(claude.systems.at(-1)).toContain("## Agente: Nutrição");
+  expect(claude.systems.at(-1)).toContain("Use o que ja tenho em casa.");
+  expect(await answeredBy(run.id)).toEqual({ provider: "claude_code", model: "opus", effort: "xhigh" });
+  expect(await host.store.usage.get(run.id)).toMatchObject({ credential: "own", provider: "claude_code", model: "opus" });
+  expect(appModel).toBe(0);
+});
+
+test("o agente no Claude (local) de quem nao e o dono falha com o nome dele, sem responder com outro modelo", async () => {
+  await saveKey();
+  await nutrition(LOCAL);
+  const claude = localClaude("outra-pessoa");
+  const { options } = await setup();
+  const id = await enqueue({ model: CONVERSATION });
+
+  const run = await host.runTurn(id, options({ providers: claude.providers }));
+
+  expect(run.status).toBe("failed");
+  expect(run.error).toBe("model_retired: Agente Nutrição: O Claude (local) só atende o dono desta máquina. Escolha outro modelo para o agente.");
+  expect(claude.inputs).toEqual([]);
+  expect(resolved).toEqual([]);
   expect(appModel).toBe(0);
 });

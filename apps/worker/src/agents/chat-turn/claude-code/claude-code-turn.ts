@@ -1,4 +1,4 @@
-import { LeaseLostError, RunCancelledError, RunFailedError, WorkerShutdownError } from "@repo/agents";
+import { LeaseLostError, MODEL_RETIRED_CODE, RunCancelledError, RunFailedError, WorkerShutdownError } from "@repo/agents";
 import {
   ClaudeCodeAgent,
   type ClaudeCodeAgentConfig,
@@ -9,6 +9,8 @@ import {
 } from "@repo/claude-code";
 import type { MachineOwner } from "@repo/runtime/machine-owner";
 import type { ModelProvider, ProviderTurn, ProviderTurnRequest, TurnContext, TurnOutcome } from "../destination";
+import { personAgentInstructions } from "../../general-agent/role-run";
+import { namingAgent } from "../../model-choice/agent-model";
 import { fetchWithRunCredential, openRunCredential, type RunCredential } from "../../run-token/run-credential";
 import { createRunTokenIssuer, type RunTokenIssuer } from "../../run-token/run-token-issuer";
 import { type AgendaRelay, openAgendaRelay } from "./agenda-relay";
@@ -122,6 +124,8 @@ const isRuntimeStop = (error: unknown): boolean =>
  * - Com o emissor do auth, a agenda usa o token da execucao (ADR 0061): a recusa da pessoa encerra o turno, sem nova tentativa.
  * - A conversa e a sessao do Claude Code: o id dela fica em `agent_conversations.meta.claudeSessionId` e o turno seguinte
  *   a retoma; o historico nao e reenviado.
+ * - Com um agente da pessoa (`request.agent`, spec #509), as instrucoes dele vao no prompt de sistema e a sessao da conversa
+ *   fica de fora: outros agentes respondem entre um turno e outro, e quem o chama ja manda a conversa anterior no texto.
  */
 export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOptions = {}): ProviderTurn {
   const readEnv = options.env ?? (() => process.env as Source);
@@ -136,31 +140,40 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
     async run(ctx: TurnContext, request: ProviderTurnRequest): Promise<TurnOutcome> {
       const source = readEnv();
       const env = claudeCodeEnvFrom(source);
+      const { agent: person } = request;
+      // O turno de um agente diz o nome dele e o codigo do modelo que nao da para usar: a tela mostra o texto e o atalho.
+      const unusable = (message: string, ofAgent: string) =>
+        person
+          ? namingAgent(new RunFailedError(`${MODEL_RETIRED_CODE}: ${ofAgent} Escolha outro modelo para o agente.`, false), person.name)
+          : new RunFailedError(message, false);
+      const off = () => unusable(CLAUDE_CODE_OFF_MESSAGE, "O Claude (local) está desligado neste ambiente.");
       // Desligado no ambiente nem pergunta ao auth. Ligado, o dono e o usuario que o auth devolve para a chave desta maquina agora:
       // sem chave, com ela recusada (revogada, vencida) ou com o auth fora do ar nao ha dono, e o turno falha fechado.
-      if (!claudeCodeEnabled(env)) throw new RunFailedError(CLAUDE_CODE_OFF_MESSAGE, false);
+      if (!claudeCodeEnabled(env)) throw off();
       const owner = await claudeCodeOwner(env, options.owner);
-      if (!owner) throw new RunFailedError(CLAUDE_CODE_OFF_MESSAGE, false);
+      if (!owner) throw off();
       // O `claude` roda com as permissoes do dono: o turno de outra pessoa nao chega a ele, venha de que rota vier.
-      if (ctx.run.userId !== owner) throw new RunFailedError(CLAUDE_CODE_OWNER_ONLY_MESSAGE, false);
+      if (ctx.run.userId !== owner) throw unusable(CLAUDE_CODE_OWNER_ONLY_MESSAGE, "O Claude (local) só atende o dono desta máquina.");
       if (await delivered(ctx)) throw new RunFailedError(CLAUDE_CODE_INTERRUPTED_MESSAGE, false);
 
       const { choice } = request;
       const fence = await readFence(ctx.store, ctx.run.id, ctx.signal);
       const trace = createTraceWriter(ctx.store, ctx.run.id, fence, now);
       const conversationId = ctx.run.conversationId;
-      const resume = conversationId
-        ? ((await ctx.store.conversations.get(conversationId, ctx.run.userId))?.meta[SESSION_META_KEY] as string | undefined)
+      const sessionOf = person ? null : conversationId;
+      const resume = sessionOf
+        ? ((await ctx.store.conversations.get(sessionOf, ctx.run.userId))?.meta[SESSION_META_KEY] as string | undefined)
         : undefined;
       const agenda = await openAgenda(source, ctx, createIssuer);
       const refused = agenda.credential?.refused;
       const signal = refused ? AbortSignal.any([ctx.signal, refused]) : ctx.signal;
       try {
         const run = agenda.credential !== undefined;
-        const system = claudeCodeSystemPrompt({ agenda: agenda.server !== undefined, run });
+        const rules = claudeCodeSystemPrompt({ agenda: agenda.server !== undefined, run });
+        const system = person ? `${rules}\n\n${personAgentInstructions(person)}` : rules;
         // A chave do dono serviu so para achar o dono: o agente nao a recebe.
         const agentEnv = { ...env, BRAID_OWNER_ACCESS_KEY: undefined };
-        const agent = createAgent({ owner, system, ...(agenda.server ? { agenda: agenda.server } : {}), env: () => agentEnv });
+        const claude = createAgent({ owner, system, ...(agenda.server ? { agenda: agenda.server } : {}), env: () => agentEnv });
         const model = choice.model;
 
         // A marca de "ja entregue" vai antes da mensagem sair daqui.
@@ -168,14 +181,14 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
 
         let lastAnswer: string | undefined;
         try {
-          const reply = await agent.chat({
+          const reply = await claude.chat({
             selection: { provider: PROVIDER, model, effort: choice.effort, ...(choice.fast ? { fast: true } : {}), ...(choice.ultracode ? { ultracode: true } : {}) },
             text: request.prompt,
             context: claudeCodeContext({ now: now(), ...(run ? {} : { conversationId: conversationId ?? ctx.run.id }), model }),
             ...(resume ? { resume } : {}),
             signal,
             onSession: async (sessionId) => {
-              if (conversationId) await ctx.store.conversations.update(conversationId, { meta: { [SESSION_META_KEY]: sessionId } }, ctx.run.userId);
+              if (sessionOf) await ctx.store.conversations.update(sessionOf, { meta: { [SESSION_META_KEY]: sessionId } }, ctx.run.userId);
             },
             observer: {
               async assistantMessage(message) {
