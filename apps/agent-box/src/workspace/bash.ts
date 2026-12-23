@@ -6,7 +6,7 @@
  * (`run-processes.ts`).
  */
 import { spawn } from "node:child_process";
-import { inheritedEnv } from "../safe-env";
+import { egressProxyEnv, inheritedEnv } from "../safe-env";
 import { OutputAccumulator, type OutputSpill } from "./output";
 import type { WorkspacePaths } from "./paths";
 import { evaluateBashCommand } from "./permission-gate";
@@ -28,6 +28,8 @@ export interface BashToolOptions {
   marker?: string;
   /** Quantos processos e threads um comando pode somar aos que o usuario ja tem (`ulimit -u`). Sem valor, sem teto por comando. */
   processBudget?: number;
+  /** O proxy de saida do box na nuvem (ADR 0084): os comandos o recebem nas variaveis usuais. */
+  egressProxy?: string;
 }
 
 /** Kills the process group of a command started with `detached: true`: the shell and everything it started. */
@@ -59,10 +61,10 @@ const groupAlive = (pid: number): boolean => {
   }
 };
 
-export function createBashTool({ paths, spill, env = process.env, marker, processBudget }: BashToolOptions): BashTool {
+export function createBashTool({ paths, spill, env = process.env, marker, processBudget, egressProxy }: BashToolOptions): BashTool {
   /** The groups of the commands in flight and of the finished ones that left something behind. */
   const groups = new Set<number>();
-  const childEnv = { ...inheritedEnv(env), TERM: "dumb", PAGER: "cat", GIT_PAGER: "cat", GIT_TERMINAL_PROMPT: "0", ...(marker ? { [RUN_MARKER]: marker } : {}) };
+  const childEnv = { ...inheritedEnv(env), ...egressProxyEnv(egressProxy), TERM: "dumb", PAGER: "cat", GIT_PAGER: "cat", GIT_TERMINAL_PROMPT: "0", ...(marker ? { [RUN_MARKER]: marker } : {}) };
   const tool: BoxTool = {
     name: "bash",
     label: "bash",

@@ -33,7 +33,7 @@ function fakeHarness(): Harness {
   };
 }
 
-const spec = { namespace: "braid-boxes", image: "braid-agent-box:abc", imagePullPolicy: "Never" as const, storage: "5Gi", memoryLimit: "2Gi", cpuLimit: "1" };
+const spec = { namespace: "braid-boxes", image: "braid-agent-box:abc", imagePullPolicy: "Never" as const, storage: "5Gi", memoryLimit: "2Gi", cpuLimit: "1", egressProxy: "http://10.43.0.200:3128" };
 
 function kubernetesHarness(): Harness {
   const kube = fakeKubernetes();

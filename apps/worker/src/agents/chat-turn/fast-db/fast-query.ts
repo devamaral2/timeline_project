@@ -119,6 +119,8 @@ export async function fastQuery(ctx: TurnContext): Promise<TurnOutcome | undefin
   if (!intent || intent.op === "other") return undefined;
   const projects = (await new SqliteProjectQuery(ctx.domain.database).list(ctx.run.userId)).map((project) => project.name);
   const outcome = await new SqliteScopedSqlQuery(ctx.domain.database).run({ userId: ctx.run.userId, sql: sqlOf(intent, { projects, now }) });
+  // A resposta vai para a conversa, que os turnos seguintes leem: o texto de um registro `tool` marca a execucao (ADR 0082).
+  if (outcome.outside) await ctx.store.runs.markOutsideRead(ctx.run.id);
   if (!outcome.ok) return undefined;
   const result: QueryResult = {
     columns: outcome.columns,

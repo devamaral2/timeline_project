@@ -81,6 +81,7 @@ describe("creating a series", () => {
         notifyOffsetsMinutes: [5],
         artifactIds: [],
       },
+      origin: "person",
       revision: 1,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),

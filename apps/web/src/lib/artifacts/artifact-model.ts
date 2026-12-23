@@ -1,5 +1,4 @@
-import type { ArtifactTaskLinkDto, ArtifactType } from "@repo/contracts";
-import { dateLineOf, minutesBetween } from "@/lib/tasks/task-detail-format";
+import type { ArtifactType, CustomArtifactTypeRef } from "@repo/contracts";
 
 /**
  * O que a lista de Notas decide a partir dos artefatos: o rótulo de cada tipo,
@@ -20,6 +19,7 @@ export const ARTIFACT_TYPE_ORDER: readonly ArtifactType[] = [
   "treadmill",
   "free_training",
   "workout",
+  "custom",
   "skill",
   "agent",
   "router",
@@ -38,10 +38,17 @@ const TYPE_LABELS: Record<ArtifactType, string> = {
   treadmill: "Esteira",
   free_training: "Treino livre",
   workout: "Exercício",
+  custom: "Registro",
   skill: "Skill",
   agent: "Agente",
   router: "Roteador",
 };
+
+/** O que diz o tipo de um artefato: o registro de um tipo da pessoa (ADR 0074) leva o nome, o ícone e a cor dele. */
+export interface ArtifactKind {
+  type: string;
+  customType?: CustomArtifactTypeRef;
+}
 
 export function artifactTypeLabel(type: ArtifactType): string {
   return TYPE_LABELS[type];
@@ -79,20 +86,21 @@ const TYPE_HUES: Record<string, number> = {
 };
 
 /** O matiz do tipo; `null` quando o app não conhece o tipo, para a cápsula sair neutra. */
-export function artifactTypeHue(type: string): number | null {
-  return TYPE_HUES[type] ?? null;
+export function artifactTypeHue({ type, customType }: ArtifactKind): number | null {
+  return customType?.hue ?? TYPE_HUES[type] ?? null;
 }
 
 /** O nome do tipo para a cápsula; o tipo desconhecido vira "Artefato" em vez de derrubar a lista. */
-export function artifactTypeName(type: string): string {
-  return TYPE_LABELS[type as ArtifactType] ?? "Artefato";
+export function artifactTypeName({ type, customType }: ArtifactKind): string {
+  return customType?.name ?? TYPE_LABELS[type as ArtifactType] ?? "Artefato";
 }
 
 /**
  * O tipo que escolhe o ícone da folha: a refeição usa o da tarefa de refeição (`meal`), o treino e o sono os das
- * tarefas de mesmo nome. O exercício tem desenho próprio, diferente do treino.
+ * tarefas de mesmo nome. O exercício tem desenho próprio, diferente do treino. O tipo da pessoa vira `custom:<ícone>`.
  */
-export function artifactVisualType(type: string): string {
+export function artifactVisualType({ type, customType }: ArtifactKind): string {
+  if (customType) return `custom:${customType.icon}`;
   if (type === "food") return "meal";
   return type;
 }
@@ -103,19 +111,6 @@ const AGENT_TYPES: ReadonlySet<ArtifactType> = new Set<ArtifactType>(["skill", "
 /** De quem é a nota, para as listas Todos, Você e Agentes do menu da barra inferior. */
 export function artifactActor(type: ArtifactType): "human" | "agent" {
   return AGENT_TYPES.has(type) ? "agent" : "human";
-}
-
-/**
- * Uma nota de sono vive na noite da tarefa a que pertence: o título é o dia (ou os dois dias) dele e, com fim
- * planejado, quanto durou na agenda. Sem tarefa com início, a nota é só a nota.
- */
-export function sleepAgendaOfArtifact(tasks: readonly ArtifactTaskLinkDto[]): { title: string; agendaMinutes: number | null } | null {
-  const task = tasks.find((link) => link.startedAt);
-  if (!task?.startedAt) return null;
-  return {
-    title: dateLineOf(task.startedAt, task.estimatedFinishAt),
-    agendaMinutes: task.estimatedFinishAt ? minutesBetween(task.startedAt, task.estimatedFinishAt) : null,
-  };
 }
 
 /** "0 artefatos", "1 artefato", "3 artefatos": a contagem do topo da lista, como o "N tarefas para agora" de Tarefas. */

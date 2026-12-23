@@ -8,6 +8,8 @@
  */
 import "../css-stub";
 import { claudeCommandsSchema, modelOptionsSchema, requestSchema } from "../../../packages/contracts/src/schemas";
+import { CHAT_TEXT_MAX_LENGTH } from "../../../packages/contracts/src/agent/chat-text";
+import { CHAT_TEXT_CUT_NOTICE } from "../../../apps/web/src/lib/agent-chat/chat-texts";
 import { answerChoices, choiceLabel, remarkAnswer, shortUrl } from "../../../apps/web/src/lib/agent-chat/answer-format";
 import { parseChatCommand } from "../../../apps/web/src/lib/agent-chat/chat-mode-command";
 import {
@@ -18,7 +20,7 @@ import { pendingStepLabel } from "../../../apps/web/src/lib/agent-chat/pending-s
 import {
   type AgentChatMessage, type AgentChatPending, agentFailureText, type ChatFailureCode,
 } from "../../../apps/web/src/lib/agent-chat/use-agent-chat";
-import { CHANGE_LABELS, requestEntityRef } from "../../../apps/web/src/components/hub/entity-rows";
+import { entityChangeLabel, requestEntityRef } from "../../../apps/web/src/components/hub/entity-rows";
 import { isWholeClaudeCommand, parseClaudeCommand, parseCommand } from "../../../apps/web/src/components/hub/hub-commands";
 import { requestWithWindow } from "../../../apps/web/src/components/hub/agent-chat-panel";
 import { timelineBars, traceDuration } from "../../../apps/web/src/components/hub/agent-trace";
@@ -73,6 +75,10 @@ const done = request({
   ],
   message: "Criei a tarefa para sexta às 10h.",
 });
+
+/** Um registro de um tipo da pessoa em cada operação: a linha diz "Registro", não "Nota". */
+const CUSTOM_RECORDS = (["create", "update", "delete"] as const).map((operation) =>
+  ({ kind: "artifact", id: `record-${operation}`, name: "Conta de luz", artifactType: "custom", operation, linkedTo: [] }));
 
 const queryDone = request({
   ...queued,
@@ -336,7 +342,7 @@ const WINDOW_CASES = [
 const DURATIONS = [0, 1, 849.6, 850, 999, 1000, 1234, 1250, 9950, 59_999, 60_000, 65_000, 125_400, 3_600_000];
 
 const FAILURE_CODES: ChatFailureCode[] = [
-  "invalid_input", "forbidden", "limit_reached", "prompt_injection", "model_key_missing", "model_key_refused", "model_retired", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "conflict", "unavailable", "cancelled", "internal", "connection_lost", "connection_failed", "session_expired",
+  "invalid_input", "forbidden", "limit_reached", "prompt_injection", "model_key_missing", "model_key_refused", "model_retired", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "open_run_limit", "conflict", "unavailable", "cancelled", "internal", "connection_lost", "connection_failed", "session_expired",
 ];
 
 function polish(text: string, nextIsList: boolean) {
@@ -401,6 +407,7 @@ const PENDING_STEP_CASES: { messages: AgentChatMessage[]; pending: AgentChatPend
 export function chatFixtures(): Record<string, unknown> {
   return {
     "chat-accepted": { requestId: FIRST },
+    "chat-text-limit": { maxLength: CHAT_TEXT_MAX_LENGTH, cutNotice: CHAT_TEXT_CUT_NOTICE },
     "chat-request-queued": queued,
     "chat-request-running": running,
     "chat-request-done": done,
@@ -443,9 +450,9 @@ export function chatFixtures(): Record<string, unknown> {
       }),
       polishParagraph: POLISH_TEXTS.map((input) => ({ args: [input.text, input.nextIsList], result: polish(input.text, input.nextIsList) })),
       requestWithWindow: WINDOW_CASES.map(({ text, ...window }) => ({ args: [window, text], result: requestWithWindow(window, text) })),
-      entityRows: done.entities.map((entity) => {
+      entityRows: [...done.entities, ...CUSTOM_RECORDS].map((entity) => {
         const ref = requestEntityRef(entity as never);
-        return { args: [entity], result: { ...ref, text: CHANGE_LABELS[ref.kind][ref.change] } };
+        return { args: [entity], result: { ...ref, text: entityChangeLabel(ref) } };
       }),
       resolveSelection: STORED_CASES.flatMap((stored) =>
         [modelOptions, SERVER_OPTIONS].map((options) => ({ args: [options, stored], result: resolveSelection(options, stored) }))),

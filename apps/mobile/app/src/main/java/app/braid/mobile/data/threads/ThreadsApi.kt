@@ -30,7 +30,7 @@ interface ThreadsApi {
         @Query("cursor") cursor: String? = null,
     ): ThreadPageDto
 
-    /** `GET /api/threads/{threadId}`: a thread com as execuções; 404 se não existe e 403 se é de outro usuário. */
+    /** `GET /api/threads/{threadId}`: a thread com as execuções; 404 se não existe ou é de outro usuário. */
     @GET("api/threads/{threadId}")
     suspend fun get(
         @Path("threadId") threadId: String,

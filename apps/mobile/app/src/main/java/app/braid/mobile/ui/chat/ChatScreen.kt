@@ -95,11 +95,13 @@ import app.braid.mobile.domain.chat.end
 import app.braid.mobile.domain.chat.parseClaudeCommand
 import app.braid.mobile.domain.chat.parseCommand
 import app.braid.mobile.domain.chat.start
-import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
-import app.braid.mobile.domain.request.appendTranscript
 import app.braid.mobile.domain.request.chatOffText
+import app.braid.mobile.domain.request.chatTextCutNotice
 import app.braid.mobile.domain.request.isModelCommand
+import app.braid.mobile.domain.request.joinTranscript
+import app.braid.mobile.domain.request.keepChatText
 import app.braid.mobile.domain.request.restoreRefused
+import app.braid.mobile.domain.request.shownChatText
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.timeline.briefDate
 import app.braid.mobile.ui.agenda.freeDurationLabel
@@ -213,24 +215,25 @@ fun ChatScreen(
     // O campo recebe o foco quando a conversa o pede ("Responder"), além de quando o chat abre.
     val fieldFocus = remember { FocusRequester() }
     var prompt by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(promptEdits) { promptEdits.collect { prompt = it.take(PROMPT_MAX_LENGTH) } }
+    LaunchedEffect(promptEdits) { promptEdits.collect { prompt = keepChatText(it) } }
     LaunchedEffect(prompt) { onDraft(prompt) }
     LaunchedEffect(state.refusedText) {
         val refused = state.refusedText ?: return@LaunchedEffect
-        prompt = restoreRefused(prompt, refused)
+        prompt = keepChatText(restoreRefused(prompt, refused))
         onConsumeRefusedText()
     }
     // Enquanto o microfone está aberto o campo mostra o que já foi ouvido, depois do que estava escrito.
     val listening = state.voice.listening
-    val shown = if (listening && state.voice.heard.isNotEmpty()) appendTranscript(prompt, state.voice.heard) else prompt
-    val query = if (listening) null else parseCommand(prompt, commands.available)
+    val written = if (listening && state.voice.heard.isNotEmpty()) joinTranscript(prompt, state.voice.heard) else prompt
+    val shown = shownChatText(written)
+    val query = if (listening) null else parseCommand(shown, commands.available)
     // Com a assinatura do Claude na conversa, a barra "/" oferece também os comandos do Claude Code (ADR 0037), depois dos do
     // app: a mensagem com um deles vai ao `claude` como está.
     val matches =
         if (listening) {
             emptyList()
         } else {
-            commandItems(prompt, query?.matches.orEmpty(), parseClaudeCommand(prompt, state.claudeCommandsShown))
+            commandItems(shown, query?.matches.orEmpty(), parseClaudeCommand(shown, state.claudeCommandsShown))
         }
     val density = LocalDensity.current
     // Com o teclado aberto a barra inferior fica atrás dele e o campo sobe até logo acima das teclas.
@@ -333,9 +336,11 @@ fun ChatScreen(
                 // na aba "Processo" ela fica em cima do campo.
                 status = status.takeUnless { statusInLog },
                 prompt = shown,
+                cutNotice = chatTextCutNotice(written),
                 onPrompt = {
-                    onTyped(it.take(PROMPT_MAX_LENGTH))
-                    prompt = it.take(PROMPT_MAX_LENGTH)
+                    val kept = keepChatText(it)
+                    onTyped(kept)
+                    prompt = kept
                 },
                 canSend = state.ready && !state.readOnly && state.pending == null && (shown.isNotBlank() || matches.isNotEmpty()),
                 onSubmit = ::submit,
@@ -895,6 +900,8 @@ private fun ChatField(
     /** A linha de status em cima do campo; nula quando ela está na conversa, abaixo da última mensagem, ou com a conversa parada. */
     status: ChatStatus?,
     prompt: String,
+    /** O aviso de que o texto passou do limite e foi cortado. */
+    cutNotice: String?,
     onPrompt: (String) -> Unit,
     canSend: Boolean,
     onSubmit: () -> Unit,
@@ -931,8 +938,7 @@ private fun ChatField(
                 onOpenProviders?.let { ModelSettingsLink(it) }
             }
         }
-        val notice = state.voice.notice
-        if (notice != null) {
+        for (notice in listOfNotNull(state.voice.notice, cutNotice)) {
             Text(
                 text = notice,
                 modifier = Modifier.padding(start = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },

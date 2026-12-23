@@ -131,7 +131,7 @@ describe("a tarefa agendada que o turno criou (o cartão do chat)", () => {
     name(conversation.id, "CONV");
     const run = await startTurn(conversation.id, "msg-1", { text: "todo dia às 7h", route: "model" }, "RUN1");
     const created = await store.schedules.createLimited({
-      userId: USER, author: "agent", maxActive: 20, maxPending: 20,
+      userId: USER, author: "agent", origin: "model", maxActive: 20, maxPending: 20,
       agent: { name: "Resumo dos e-mails", config: { instruction: "resuma" } }, schedule: {}, nextRunAt: null, meta: { createdByRunId: run.id },
     });
     if (created.outcome !== "created") throw new Error("nao criou");
@@ -1701,7 +1701,9 @@ describe("a lista", () => {
     for (let index = 0; index < 30; index += 1) {
       tick();
       const { conversation } = await store.conversations.create({ userId: USER, title: `c${index}` });
-      await startTurn(conversation.id, `m-${index}`, { text: `c${index}`, route: "model" }, `RUN${index}`);
+      const run = await startTurn(conversation.id, `m-${index}`, { text: `c${index}`, route: "model" }, `RUN${index}`);
+      // Encerrado: uma pessoa so tem um tanto de pedidos em andamento ao mesmo tempo.
+      await work(run.id, "chat-turn", [], { status: "succeeded" });
     }
     tick();
     await store.conversations.update(big.conversation.id, { title: "Grande" }, USER);
@@ -1748,7 +1750,9 @@ describe("a lista", () => {
     const { conversation } = await store.conversations.create({ userId: USER, title: "Longa" });
     for (let index = 0; index < DETAIL_TURN_LIMIT + 5; index += 1) {
       tick();
-      await store.enqueueTurn(conversation.id, { userId: USER, turnId: `t-${index}`, payload: { text: `m${index}`, route: "model" } });
+      const { run } = await store.enqueueTurn(conversation.id, { userId: USER, turnId: `t-${index}`, payload: { text: `m${index}`, route: "model" } });
+      // Encerrado, como numa conversa de verdade: os em andamento de uma pessoa tem teto.
+      await work(run.id, "chat-turn", [], { status: "succeeded" });
     }
 
     const lookup = await model.get(USER, conversation.id);

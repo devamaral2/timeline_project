@@ -20,7 +20,7 @@
  *   resumo nao volta como fala dela (ADR 0080).
  */
 import { maskSecrets } from "@repo/sanitizer";
-import { CONTENT_RULE, frameContent, PAST_PERSON_ORIGIN } from "./content-frame";
+import { CONTENT_RULE, frameContent, PAST_PERSON_ORIGIN } from "@repo/runtime/content-frame";
 import { type AgentMessage, type AssistantMessage, type Api, loadPi, type Model, type StreamFn, type Usage } from "./pi";
 import { estimateTokensOfChars } from "./token-estimate";
 

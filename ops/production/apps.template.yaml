@@ -44,6 +44,9 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: api-data}
+        # A raiz e so de leitura: o SQLite ordena e compacta um banco grande em arquivos temporarios (ADR 0086).
+        - name: tmp
+          emptyDir: {sizeLimit: 1Gi}
       initContainers:
         # As migrations de app.db e de agents.db, nessa ordem, uma vez por subida do pod, antes da API. Se falharem, a API nao
         # sobe. E o unico lugar que migra (ADR 0071): o deploy so sobe o worker depois de este pod ficar pronto, e o worker
@@ -57,6 +60,7 @@ spec:
             runAsUser: 1000
             runAsGroup: 1000
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
             seccompProfile: {type: RuntimeDefault}
           env:
@@ -64,19 +68,21 @@ spec:
             - {name: AGENTS_DATABASE_PATH, value: /data/agents.sqlite}
           volumeMounts:
             - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
           resources:
-            requests: {cpu: 100m, memory: 128Mi}
-            limits: {cpu: "1", memory: 512Mi}
+            requests: {cpu: 100m, memory: 128Mi, ephemeral-storage: 16Mi}
+            limits: {cpu: "1", memory: 512Mi, ephemeral-storage: 2Gi}
       containers:
         - name: api
           image: braid-api:REPLACE_SHA
           imagePullPolicy: Never
-          # Usuario `node` da imagem (uid 1000), sem privilegios nem capacidades. Sem readOnlyRootFilesystem de proposito.
+          # Usuario `node` da imagem (uid 1000), sem privilegios nem capacidades, com a raiz so de leitura (ADR 0086).
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
             runAsGroup: 1000
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
             seccompProfile: {type: RuntimeDefault}
           env:
@@ -96,6 +102,7 @@ spec:
             - {name: AGENT_FILES_DIR, value: /data/agent-files}
           volumeMounts:
             - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
           # O que a API le de fora do manifesto e a publica do vault (ADR 0066, com ela a API so cifra), que nao e segredo. Quem a
           # grava e o `pnpm secrets:push api` (ADR 0059). O modelo e o limite do uso gratis ela le do agents.db, onde o worker os
           # grava (ADR 0071). A privada do vault nunca passa por este pod. A API nao referencia Secret nenhum. O ConfigMap e opcional
@@ -115,8 +122,8 @@ spec:
             tcpSocket: {port: 3001}
             periodSeconds: 20
           resources:
-            requests: {cpu: 100m, memory: 192Mi}
-            limits: {cpu: "1", memory: 768Mi}
+            requests: {cpu: 100m, memory: 192Mi, ephemeral-storage: 16Mi}
+            limits: {cpu: "1", memory: 768Mi, ephemeral-storage: 2Gi}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -149,6 +156,9 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: api-data}
+        # A raiz e so de leitura: o sinal de vida do laco (WORKER_ALIVE_FILE) e os temporarios do SQLite moram aqui.
+        - name: tmp
+          emptyDir: {sizeLimit: 1Gi}
         # A credencial do worker para o auth (ADR 0069): conta de servico projetada, audiencia `braid-auth` (o proprio auth),
         # de vida curta e renovada pelo kubelet no mesmo arquivo.
         - name: auth-credential
@@ -169,6 +179,7 @@ spec:
             runAsUser: 1000
             runAsGroup: 1000
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
             seccompProfile: {type: RuntimeDefault}
           env:
@@ -194,6 +205,7 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /data}
             - {name: auth-credential, mountPath: /var/run/braid/auth, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
           # O Secret proprio do worker (`pnpm secrets:push worker`, ADR 0059) e a unica fonte dos segredos dele, e e obrigatorio:
           # sem ele o container nao sobe (`CreateContainerConfigError: secret "worker-secrets" not found`) e o deploy diz o que
           # falta e qual comando envia. Nenhum outro pod o recebe.
@@ -218,8 +230,8 @@ spec:
             periodSeconds: 20
             timeoutSeconds: 5
           resources:
-            requests: {cpu: 100m, memory: 256Mi}
-            limits: {cpu: "1", memory: 1Gi}
+            requests: {cpu: 100m, memory: 256Mi, ephemeral-storage: 16Mi}
+            limits: {cpu: "1", memory: 1Gi, ephemeral-storage: 2Gi}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -257,16 +269,23 @@ spec:
       labels: {app: web}
     spec:
       automountServiceAccountToken: false
+      # A raiz e so de leitura: o Next grava o cache de paginas e de imagens em `.next/cache`.
+      volumes:
+        - name: next-cache
+          emptyDir: {sizeLimit: 512Mi}
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
       containers:
         - name: web
           image: braid-web:REPLACE_SHA
           imagePullPolicy: Never
-          # Usuario `node` da imagem (uid 1000), sem privilegios nem capacidades. Sem readOnlyRootFilesystem de proposito.
+          # Usuario `node` da imagem (uid 1000), sem privilegios nem capacidades, com a raiz so de leitura (ADR 0086).
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
             runAsGroup: 1000
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
             seccompProfile: {type: RuntimeDefault}
           env:
@@ -277,6 +296,9 @@ spec:
             # O endereco publico do MCP (o auth), que a tela Chaves de acesso mostra: o deploy troca REPLACE_DOMAIN.
             - {name: MCP_PUBLIC_URL, value: https://api.REPLACE_DOMAIN/mcp}
           # Sem envFrom: o web nao tem segredo (nem em build) e o pod voltado a internet nao referencia Secret nenhum. BACKEND_URL e AUTH_SERVICE_URL do build estao no apps/web/Dockerfile.
+          volumeMounts:
+            - {name: next-cache, mountPath: /app/apps/web/.next/cache}
+            - {name: tmp, mountPath: /tmp}
           ports:
             - {containerPort: 3000}
           startupProbe:
@@ -290,8 +312,8 @@ spec:
             httpGet: {path: /, port: 3000}
             periodSeconds: 20
           resources:
-            requests: {cpu: 100m, memory: 256Mi}
-            limits: {cpu: "1", memory: 768Mi}
+            requests: {cpu: 100m, memory: 256Mi, ephemeral-storage: 16Mi}
+            limits: {cpu: "1", memory: 768Mi, ephemeral-storage: 1Gi}
 ---
 apiVersion: v1
 kind: Service
@@ -328,6 +350,9 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: auth-data}
+        # A raiz e so de leitura: os temporarios do SQLite (ADR 0086).
+        - name: tmp
+          emptyDir: {sizeLimit: 1Gi}
         # A CA publica do Kubernetes nao e credencial: com ela o auth le o JWKS publico das contas de servico (ADR 0069).
         - name: kube-ca
           configMap:
@@ -344,12 +369,13 @@ spec:
         - name: auth
           image: braid-auth:REPLACE_SHA
           imagePullPolicy: Never
-          # Usuario `node` da imagem (uid 1000), sem privilegios nem capacidades. Sem readOnlyRootFilesystem de proposito.
+          # Usuario `node` da imagem (uid 1000), sem privilegios nem capacidades, com a raiz so de leitura (ADR 0086).
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
             runAsGroup: 1000
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
             seccompProfile: {type: RuntimeDefault}
           env:
@@ -394,6 +420,7 @@ spec:
             - {name: data, mountPath: /data}
             - {name: kube-ca, mountPath: /var/run/braid/kube-ca, readOnly: true}
             - {name: kube-jwks-token, mountPath: /var/run/braid/kube-token, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
           # O Secret proprio do auth (`pnpm secrets:push auth`, ADR 0059), obrigatorio como o do worker.
           envFrom:
             - secretRef: {name: auth-secrets}
@@ -410,8 +437,8 @@ spec:
             httpGet: {path: /health/live, port: 3002}
             periodSeconds: 20
           resources:
-            requests: {cpu: 50m, memory: 192Mi}
-            limits: {cpu: 500m, memory: 512Mi}
+            requests: {cpu: 50m, memory: 192Mi, ephemeral-storage: 16Mi}
+            limits: {cpu: 500m, memory: 512Mi, ephemeral-storage: 2Gi}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -435,7 +462,7 @@ spec:
     - {port: 3002, targetPort: 3002}
 ---
 # A porta interna do auth (token por execucao, ADR 0061 e ADR 0069): Service proprio, fora do Ingress. So o pod onde o worker roda
-# chega a ela; a porta publica continua como antes, sem esta porta.
+# chega a ela (network-policies.template.yaml); a porta publica continua como antes, sem esta porta.
 apiVersion: v1
 kind: Service
 metadata:
@@ -447,29 +474,9 @@ spec:
   ports:
     - {port: 3700, targetPort: 3700}
 ---
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: auth-internal-from-worker-only
-  namespace: braid
-spec:
-  podSelector:
-    matchLabels: {app: auth}
-  policyTypes: [Ingress]
-  ingress:
-    # A porta publica continua aberta como antes (Traefik, MCP e os demais pods).
-    - ports:
-        - {protocol: TCP, port: 3002}
-    # A porta interna so aceita o pod do worker, na porta 3700.
-    - from:
-        - podSelector:
-            matchLabels: {app: worker}
-      ports:
-        - {protocol: TCP, port: 3700}
----
 # Servidor MCP do app (ADR 004): cria, le e edita entidades da pessoa, sem apagar.
 # Alcancavel apenas pelo pod do auth, que entrega a ele o `https://api.<dominio>/mcp` depois de conferir a chave de acesso
-# ou o token por execucao (ADR 0060 e 0061; NetworkPolicy abaixo); sem Ingress proprio.
+# ou o token por execucao (ADR 0060 e 0061; a rede esta em network-policies.template.yaml); sem Ingress proprio.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -488,12 +495,13 @@ spec:
         - name: mcp
           image: braid-mcp:REPLACE_SHA
           imagePullPolicy: Never
-          # Usuario `node` da imagem (uid 1000), sem privilegios nem capacidades. Sem readOnlyRootFilesystem de proposito.
+          # Usuario `node` da imagem (uid 1000), sem privilegios nem capacidades, com a raiz so de leitura (ADR 0086).
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
             runAsGroup: 1000
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
             seccompProfile: {type: RuntimeDefault}
           env:
@@ -515,8 +523,8 @@ spec:
             httpGet: {path: /health, port: 3003}
             periodSeconds: 20
           resources:
-            requests: {cpu: 25m, memory: 96Mi}
-            limits: {cpu: 250m, memory: 256Mi}
+            requests: {cpu: 25m, memory: 96Mi, ephemeral-storage: 16Mi}
+            limits: {cpu: 250m, memory: 256Mi, ephemeral-storage: 256Mi}
 ---
 apiVersion: v1
 kind: Service
@@ -528,38 +536,3 @@ spec:
   selector: {app: mcp}
   ports:
     - {port: 3003, targetPort: 3003}
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: api-from-auth-only
-  namespace: braid
-spec:
-  podSelector:
-    matchLabels: {app: api}
-  policyTypes: [Ingress]
-  # Da internet so se chega a API pelo auth, que confere quem chama (ingress.template.yaml) e repassa a identidade. So o pod
-  # do auth alcanca a API; o MCP tambem fala com ela pelo auth. O deploy-release.sh prova o bloqueio a cada release.
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels: {app: auth}
-      ports:
-        - {protocol: TCP, port: 3001}
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: mcp-from-auth-only
-  namespace: braid
-spec:
-  podSelector:
-    matchLabels: {app: mcp}
-  policyTypes: [Ingress]
-  # So o auth alcanca o MCP. O deploy-release.sh apaga os objetos antigos.
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels: {app: auth}
-      ports:
-        - {protocol: TCP, port: 3003}

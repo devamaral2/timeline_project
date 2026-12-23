@@ -164,7 +164,7 @@ describe("projetos", () => {
     test("serie e lote do agente de escrita", async () => {
       const series = dailyRecurrence(USER, "2026-11-10");
       const task = trackedTask(USER, "Do lote");
-      await writer.commit({ userId: USER, tasks: [{ op: "create", entity: task }], artifacts: [], recurrences: [series] });
+      await writer.commit({ userId: USER, origin: "person", tasks: [{ op: "create", entity: task }], artifacts: [], recurrences: [series] });
 
       const personal = await personalOf(USER);
       expect((await projectOfTask(task.id)).id).toBe(personal.id);
@@ -257,7 +257,7 @@ describe("projetos", () => {
       const projectId = plan.idOf("Educação") as string;
       const task = trackedTask(USER, "Estudar", { projectId });
 
-      await writer.commit({ userId: USER, projects: plan.created, tasks: [{ op: "create", entity: task }], artifacts: [] });
+      await writer.commit({ userId: USER, origin: "person", projects: plan.created, tasks: [{ op: "create", entity: task }], artifacts: [] });
 
       expect(await marksOf(USER)).toEqual({ diario: ["wave", false, null], "Educação": ["spark", false, 303] });
       expect((await cards.cardsOf([task.id]))[0]?.project).toMatchObject({ id: projectId, glyph: "spark", hue: 303 });
@@ -375,7 +375,7 @@ describe("projetos", () => {
       const task = await saved();
       expect(task.projectId).toBe((await personalOf(USER)).id);
 
-      await writer.commit({ userId: USER, artifacts: [], tasks: [{ op: "update", entity: task.revise({ projectId: braid }), expectedRevision: 1 }] });
+      await writer.commit({ userId: USER, origin: "person", artifacts: [], tasks: [{ op: "update", entity: task.revise({ projectId: braid }), expectedRevision: 1 }] });
 
       expect((await projectOfTask(task.id)).id).toBe(braid);
       expect((await tasks.findById(task.id))?.revision).toBe(2);
@@ -385,7 +385,7 @@ describe("projetos", () => {
       const braid = await otherProject(USER, "braid");
       const task = await saved({ projectId: braid });
 
-      await writer.commit({ userId: USER, artifacts: [], tasks: [{ op: "update", entity: task.revise({ projectId: null }), expectedRevision: 1 }] });
+      await writer.commit({ userId: USER, origin: "person", artifacts: [], tasks: [{ op: "update", entity: task.revise({ projectId: null }), expectedRevision: 1 }] });
 
       expect(await projectOfTask(task.id)).toMatchObject({ id: (await personalOf(USER)).id, personal: true });
     });
@@ -394,7 +394,7 @@ describe("projetos", () => {
       const braid = await otherProject(USER, "braid");
       const task = await saved({ projectId: braid });
 
-      await writer.commit({ userId: USER, artifacts: [], tasks: [{ op: "update", entity: task.revise({ name: "Ler mais" }), expectedRevision: 1 }] });
+      await writer.commit({ userId: USER, origin: "person", artifacts: [], tasks: [{ op: "update", entity: task.revise({ name: "Ler mais" }), expectedRevision: 1 }] });
 
       expect((await projectOfTask(task.id)).id).toBe(braid);
     });
@@ -416,7 +416,7 @@ describe("projetos", () => {
       const task = await saved();
 
       await expect(
-        writer.commit({ userId: USER, artifacts: [], tasks: [{ op: "update", entity: task.revise({ projectId: dele }), expectedRevision: 1 }] }),
+        writer.commit({ userId: USER, origin: "person", artifacts: [], tasks: [{ op: "update", entity: task.revise({ projectId: dele }), expectedRevision: 1 }] }),
       ).rejects.toBeInstanceOf(ProjectNotFoundError);
 
       expect((await tasks.findById(task.id))?.revision).toBe(1);
@@ -445,7 +445,7 @@ describe("projetos", () => {
       await recurrences.materialize(series, [past]);
 
       const revised = series.revise({ template: { name: "Serie", kind: "common", projectId: braid } });
-      await recurrences.update(revised, USER, series.revision, "2026-11-11");
+      await recurrences.update(revised, USER, series.revision, "2026-11-11", undefined, "person");
       const next = occurrenceOf(revised, "2026-11-11");
       await recurrences.materialize(revised, [next]);
 
@@ -458,7 +458,7 @@ describe("projetos", () => {
       const series = dailyRecurrence(USER, "2026-11-10", { projectId: braid });
       await recurrences.save(series);
 
-      await recurrences.update(series.revise({ template: { name: "Serie", kind: "common" } }), USER, series.revision, "2026-11-11");
+      await recurrences.update(series.revise({ template: { name: "Serie", kind: "common" } }), USER, series.revision, "2026-11-11", undefined, "person");
 
       const [row] = await selectRows<{ project_id: string }>(ctx.db, "SELECT project_id FROM recurrences WHERE id = $1", [series.id]);
       expect(row?.project_id).toBe(braid);
@@ -470,7 +470,7 @@ describe("projetos", () => {
       await recurrences.save(series);
       const revised = series.revise({ template: { name: "Serie", kind: "common", projectId: braid } });
 
-      await expect(recurrences.update(revised, USER, 9, "2026-11-11")).rejects.toThrow();
+      await expect(recurrences.update(revised, USER, 9, "2026-11-11", undefined, "person")).rejects.toThrow();
 
       const [row] = await selectRows<{ project_id: string }>(ctx.db, "SELECT project_id FROM recurrences WHERE id = $1", [series.id]);
       expect(row?.project_id).toBe((await personalOf(USER)).id);

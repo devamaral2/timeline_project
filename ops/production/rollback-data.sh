@@ -80,17 +80,24 @@ spec:
   restartPolicy: Never
   activeDeadlineSeconds: 1800
   automountServiceAccountToken: false
-  securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
+  securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
   volumes:
     - name: data
       persistentVolumeClaim: {claimName: $app-data}
+    - name: tmp
+      emptyDir: {sizeLimit: 1Gi}
   containers:
     - name: rollback
       image: "$IMAGE"
       imagePullPolicy: Never
       command: ["sleep", "1800"]
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
       volumeMounts:
         - {name: data, mountPath: /data}
+        - {name: tmp, mountPath: /tmp}
+      resources:
+        requests: {cpu: 50m, memory: 128Mi, ephemeral-storage: 16Mi}
+        limits: {cpu: 500m, memory: 512Mi, ephemeral-storage: 2Gi}
 YAML
   PODS+=("$pod")
   kubectl -n braid wait --for=condition=Ready "pod/$pod" --timeout=300s >&2 \

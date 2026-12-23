@@ -71,7 +71,7 @@ test("PATCH /api/recurrences/:recurrenceId edita a serie do caminho, qualquer qu
   await app.close();
 });
 
-test("PATCH /api/recurrences/:recurrenceId preserva 404, 403, 409 e 400", async () => {
+test("PATCH /api/recurrences/:recurrenceId preserva 404 (inexistente e de outro usuario), 409 e 400", async () => {
   const theirs = recurrence("someone-else");
   const stored = recurrence();
   const { app } = await setup([stored, theirs]);
@@ -90,7 +90,7 @@ test("PATCH /api/recurrences/:recurrenceId preserva 404, 403, 409 e 400", async 
     headers: session,
     payload: { expectedRevision: 1, interval: 2 },
   });
-  expect(other.statusCode).toBe(403);
+  expect(other.statusCode).toBe(404);
 
   const stale = await app.inject({
     method: "PATCH",

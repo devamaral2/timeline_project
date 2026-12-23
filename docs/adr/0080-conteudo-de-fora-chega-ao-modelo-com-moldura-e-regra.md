@@ -17,7 +17,7 @@ repetida, com palavras diferentes, em alguns prompts, e faltava em outros.
 
 ## Decisão
 
-1. **Um módulo embrulha o texto de fora** (`packages/agents/src/content-frame.ts`): `frameContent(origem, texto)` escreve o bloco
+1. **Um módulo embrulha o texto de fora** (`packages/runtime/src/content-frame.ts`, ADR 0082): `frameContent(origem, texto)` escreve o bloco
    `<conteudo origem="...">` e troca o `<` de qualquer grafia da marca dentro do texto, que assim não a fecha nem abre outra. O
    mesmo módulo guarda a regra em palavras (`CONTENT_RULE`).
 2. **A regra entra por construção** em todo prompt de base: no montador dos agentes do pi, no `completeStructured`, no prompt do
@@ -50,4 +50,5 @@ Nenhum dos outros papéis dá menos autoridade ao resumo:
   ação (permissão, confirmação, a conferência da ADR 0062).
 - A saída das ferramentas do próprio Claude Code fica no laço dele: vale a regra, sem a moldura.
 - Um pedido maior que a janela não cabe mais por resumo: a execução falha em vez de trocar o que a pessoa escreveu.
-- A origem não é gravada no banco: ela é posta na hora de montar o contexto.
+- A origem do que foi lido de fora é gravada nos registros que o agente cria ou edita (ADR 0082); a moldura é posta na hora de
+  montar o contexto.

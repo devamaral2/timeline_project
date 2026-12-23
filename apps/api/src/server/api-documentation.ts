@@ -74,7 +74,7 @@ function responsesOf(doc: OperationDoc): JsonObject {
   if (doc.conditional) responses["304"] = { description: "A cópia do app é a atual; sem corpo." };
   for (const [code, text] of Object.entries(doc.errors ?? {})) responses[code] = errorResponse(text);
   responses["401"] = errorResponse("Falta a chave do gateway ou o usuário.");
-  responses["403"] = errorResponse("A chave do gateway não confere, ou o recurso é de outro usuário.");
+  responses["403"] = errorResponse("A credencial não alcança esta rota, ou falta permissão à pessoa. O recurso de outro usuário responde 404, como o que não existe.");
   return responses;
 }
 

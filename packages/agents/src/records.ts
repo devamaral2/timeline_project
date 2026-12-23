@@ -1,4 +1,5 @@
 import type { SanitizedEntry } from "@repo/sanitizer";
+import type { ScheduleOrigin } from "./origin";
 import type { ConversationKind, JobStatus, RunStatus, ThreadKind, ThreadSituation } from "./tables";
 
 export type { ConversationKind, JobStatus, RunStatus, ThreadKind, ThreadSituation };
@@ -76,6 +77,10 @@ export interface AgentJob {
   leaseUntil: Date | null;
   availableAt: Date;
   cancelRequested: boolean;
+  /** Do proprio sistema: fora do teto de execucoes abertas (`MAX_OPEN_RUNS_PER_USER`). */
+  systemOwned: boolean;
+  /** Quando um worker o pegou pela ultima vez: a vez de cada pessoa na fila sai daqui. */
+  claimedAt: Date | null;
   error: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -126,6 +131,8 @@ export interface AgentSchedule {
   lastRunId: string | null;
   lastRunAt: Date | null;
   meta: Record<string, unknown>;
+  /** De onde veio o nome e a instrucao (ADR 0082); a execucao de uma `tool` nasce `tool`. */
+  origin: ScheduleOrigin;
   createdAt: Date;
   updatedAt: Date;
 }

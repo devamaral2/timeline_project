@@ -628,6 +628,16 @@ test("com o limite da semana atingido, o botão de atualizar dá lugar à data e
   expect(screen.queryByRole("button", { name: "Atualizar guia" })).toBeNull();
 });
 
+test("o 429 de pedidos demais em andamento não é o limite semanal do guia: mostra o texto do servidor", async () => {
+  const text = "Você já tem 10 pedidos em andamento. Espere um deles terminar, ou cancele algum, e tente de novo.";
+  api.getConnectionToolkitDetail.mockResolvedValue({ ...baseDetail, tools: sampleTools, guide: readyGuideState });
+  api.refreshConnectionToolkitGuide.mockRejectedValue(new ApiError(429, "POST -> 429", "open_run_limit", text));
+  render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Atualizar guia" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(text);
+});
+
 test("a recusa do limite mostra o aviso e relê o detalhe com a data", async () => {
   api.getConnectionToolkitDetail.mockResolvedValue({ ...baseDetail, tools: sampleTools, guide: readyGuideState });
   api.refreshConnectionToolkitGuide.mockImplementation(async () => {

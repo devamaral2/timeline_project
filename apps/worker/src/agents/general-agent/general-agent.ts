@@ -8,6 +8,7 @@ import {
   RunFailedError,
   streamAtEffort,
 } from "@repo/agents";
+import { runOriginPort } from "@repo/agents/store";
 import { type AgentWorkspace, artifactModelOf } from "@repo/domain";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { InjectionTripwire } from "../injection-guard/guard";
@@ -55,6 +56,7 @@ function generalAgentSetup(
       runId: run.id,
       projectId: run.projectId ?? undefined,
       model: artifactModelOf(marked.provider, marked.model),
+      origins: runOriginPort(context.store.runs, run.id, run.userId),
     }),
     "app",
   );

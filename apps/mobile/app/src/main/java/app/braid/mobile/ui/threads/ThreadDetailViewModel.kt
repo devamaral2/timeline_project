@@ -37,7 +37,7 @@ const val ROUTINE_CANCEL_FAILED_TEXT = "Não foi possível cancelar a rotina. Te
 sealed interface ThreadDetailUiState {
     data object Loading : ThreadDetailUiState
 
-    /** 404 e 403: a thread não existe ou é de outro usuário. */
+    /** A thread não existe ou é de outro usuário (o mesmo 404). */
     data object Missing : ThreadDetailUiState
 
     data object Failed : ThreadDetailUiState

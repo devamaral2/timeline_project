@@ -16,6 +16,7 @@ import { authenticateRunToken, looksLikeRunToken } from "../auth-core/security/r
 import type { SigningKeyService } from "../auth-core/security/signing-key.service";
 import { SECURITY_POLICY } from "../config/security-policy";
 import type { Clock } from "../common/clock";
+import type { AuthLogger } from "../common/logger";
 import type { RuntimeEnv } from "../config/env";
 import { type DeviceKeyIdentity, permissionAllowsPath } from "../domain/device-keys/device-key";
 import type { BadgeIdentity, BadgeSigner } from "../features/gateway-badge/issue-badge.usecase";
@@ -23,6 +24,7 @@ import { forwardToApi, forwardToMcp } from "../http/api-proxy/api-gateway.forwar
 import { gatewayUrlOf } from "../http/api-proxy/gateway-path";
 import { policiesFor, sharedReadResourceFor } from "../http/api-proxy/gateway-policy";
 import { AccessDeniedError, AuthenticationFailedError } from "../common/errors";
+import type { RunRevocations } from "../features/run-token/run-revocations";
 import type { ResolveShareLinkUseCase } from "../features/share-link/usecases/share-link.usecases";
 import { looksLikeAccessKey } from "../domain/access-keys/access-key";
 import type { AuthenticateAccessKeyUseCase } from "../features/access-keys/usecases/access-keys.usecases";
@@ -40,6 +42,9 @@ export interface ApiProxyDependencies {
   readonly shareLinks: Pick<ResolveShareLinkUseCase, "execute">;
   readonly signingKeyService: Pick<SigningKeyService, "publicKeyFor">;
   readonly deviceKeyAuthenticator: DeviceKeyAuthenticator;
+  /** As execucoes cujo token nao vale mais (ADR 0087). */
+  readonly runRevocations: Pick<RunRevocations, "revoke" | "revokes">;
+  readonly logger: Pick<AuthLogger, "error">;
   /** Quem assina o cracha de cada pedido repassado (ADR 0070). */
   readonly badges: BadgeSigner;
   /** A credencial da tela do computador da pessoa (ADR 0065), que so a sessao dela leva. */
@@ -94,8 +99,12 @@ function runTokenOf(request: FastifyRequest): string | undefined {
   return token && looksLikeRunToken(token) ? token : undefined;
 }
 
-const verifiedRun = (deps: ApiProxyDependencies, token: string) =>
-  authenticateRunToken(token, { keys: deps.signingKeyService, now: deps.clock?.now().getTime() });
+/** Assinatura, destino, validade e a execucao ainda viva (ADR 0087). */
+async function verifiedRun(deps: ApiProxyDependencies, token: string) {
+  const run = await authenticateRunToken(token, { keys: deps.signingKeyService, now: deps.clock?.now().getTime() });
+  if (await deps.runRevocations.revokes(run)) throw new AuthenticationFailedError("the run of the token has stopped");
+  return run;
+}
 
 /**
  * O que uma credencial que age por uma pessoa (chave de acesso ou token por execucao) alcanca: a lista fechada de rotas, no
@@ -157,10 +166,28 @@ const mcpDoor = (deps: ApiProxyDependencies) =>
     (identity, request, reply) => forwardToMcp(deps.env, deps.badges, request, reply, identity),
   );
 
+/**
+ * O repasse a API. O cancelamento que a resposta dela anuncia corta, antes de a pessoa a receber, o token da execucao (ADR 0087):
+ * sempre como a pessoa que pediu, entao ninguem corta a de outra.
+ */
+function forward(deps: ApiProxyDependencies, identity: BadgeIdentity, request: FastifyRequest, reply: FastifyReply, extraHeaders?: Readonly<Record<string, string>>): Promise<void> {
+  return forwardToApi(deps.env, deps.badges, request, reply, identity, {
+    ...(extraHeaders ? { extraHeaders } : {}),
+    async runCancelled(runId) {
+      try {
+        await deps.runRevocations.revoke({ userId: identity.userId, runId, resumable: false });
+      } catch (error) {
+        // O cancelamento ja vale na API: a recusa que nao se gravou nao o transforma em erro, e o aviso do worker vem em seguida.
+        deps.logger.error({ correlationId: request.authContext.correlationId, status: 200, error: "run_revocation_failed", message: error instanceof Error ? error.message : String(error) });
+      }
+    },
+  });
+}
+
 /** A chave de acesso, em qualquer porta que leva a API: o alcance dela e o papel da dona. */
 async function accessKeyForward(deps: ApiProxyDependencies, identity: BadgeIdentity, request: FastifyRequest, reply: FastifyReply): Promise<void> {
   await authorizeOwnRoute(deps, identity.userId, request);
-  await forwardToApi(deps.env, deps.badges, request, reply, identity);
+  await forward(deps, identity, request, reply);
 }
 
 /**
@@ -172,7 +199,7 @@ async function runTokenForward(deps: ApiProxyDependencies, identity: BadgeIdenti
   if (request.method !== "GET" && !firstHeader(request.headers["idempotency-key"])?.startsWith(`${identity.runId}:`)) {
     throw new AccessDeniedError("the idempotency key does not belong to the run of the token");
   }
-  await forwardToApi(deps.env, deps.badges, request, reply, identity);
+  await forward(deps, identity, request, reply);
 }
 
 /**
@@ -184,7 +211,7 @@ async function sharedForward(deps: ApiProxyDependencies, identity: BadgeIdentity
   const resource = sharedReadResourceFor(request.method, pathname);
   if (!resource) throw new AccessDeniedError("shared link only reads the agenda");
   await deps.authorization.executeSharedRead({ userId: identity.userId, resource });
-  await forwardToApi(deps.env, deps.badges, request, reply, identity);
+  await forward(deps, identity, request, reply);
 }
 
 /** A sessao de uma pessoa: as permissoes dela, por metodo e caminho, e a sessao e a conta conferidas no banco. */
@@ -205,13 +232,12 @@ async function sessionForward(deps: ApiProxyDependencies, identity: BadgeIdentit
   // `GET /api/computer/screen` diz como a tela esta, perguntando ao box: a API leva a credencial que o auth assina aqui.
   const asksScreen = request.method === "GET" && pathname === COMPUTER_SCREEN_PATH;
 
-  await forwardToApi(
-    deps.env,
-    deps.badges,
-    request,
-    reply,
+  await forward(
+    deps,
     // So a sessao leva o papel: as outras credenciais sao sempre pessoa comum para a API.
     { ...identity, admin },
+    request,
+    reply,
     asksScreen ? { [SCREEN_CREDENTIAL_HEADER]: await deps.screenCredential(identity.userId) } : {},
   );
 }
@@ -264,7 +290,7 @@ const deviceDoor = (deps: ApiProxyDependencies) =>
       if (!permissionAllowsPath(identity.permission as DeviceKeyIdentity["permission"], pathname)) {
         throw new AccessDeniedError("device key does not open this route");
       }
-      await forwardToApi(deps.env, deps.badges, request, reply, identity);
+      await forward(deps, identity, request, reply);
     },
   );
 

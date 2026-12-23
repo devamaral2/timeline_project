@@ -1,6 +1,8 @@
+import type { RunOrigin } from "./origin";
 import { maskSecrets, sanitizeEntry } from "@repo/sanitizer";
 import { rowDecoder, sql, type Tx } from "@repo/sqlite";
 import { appendInTransaction } from "./events-repository";
+import { assertOpenRunSlotIn } from "./open-run-limit";
 import type { AgentJob, AgentRun } from "./records";
 import { findRunByExternalKeyIn, getRunIn, insertRun } from "./run-insert";
 import type { StoreContext } from "./store-context";
@@ -22,6 +24,8 @@ export interface EnqueueRunInput {
   threadId?: string;
   /** A execucao que causou esta (o calculo do alimento que um turno criou): a nova entra na thread dela. */
   originRunId?: string;
+  /** A classe com que a execucao nasce (ADR 0082): a instrucao da tarefa agendada escrita depois de ler algo de fora. */
+  origin?: RunOrigin;
   /** A identidade externa da execucao: unica por usuario e tipo; enfileirar de novo devolve a que ja existe. */
   externalKey?: string;
   /** O estado fino inicial (`awaiting_transcription`...). */
@@ -35,6 +39,8 @@ export interface EnqueueRunInput {
   /** Jobs com a mesma chave rodam um por vez, na ordem em que foram criados. */
   concurrencyKey?: string;
   maxAttempts?: number;
+  /** A execucao que o proprio sistema cria: nao e recusada pelo teto de execucoes abertas nem conta nele. */
+  systemOwned?: boolean;
   /** O teto de interrupcoes de infraestrutura do job (padrao do banco: 10). */
   maxInterruptions?: number;
   /**
@@ -60,6 +66,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
   const at = context.now();
   const existing = await findExisting(tx, input);
   if (existing) return { ...existing, created: false };
+  if (!input.systemOwned) await assertOpenRunSlotIn(tx, input.userId, input.kind);
   const runId = context.newId();
   const jobId = context.newId();
   if (input.usage) {
@@ -75,6 +82,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
     conversationId: input.conversationId,
     threadId: input.threadId,
     originRunId: input.originRunId,
+    origin: input.origin,
     externalKey: input.externalKey,
     phase: input.phase,
     payload: input.payload,
@@ -90,6 +98,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
       payload: { runId },
       dedupeKey: input.dedupeKey ?? null,
       concurrencyKey: input.concurrencyKey ?? null,
+      systemOwned: input.systemOwned ?? false,
       maxAttempts: input.maxAttempts,
       maxInterruptions: input.maxInterruptions,
       availableAt: at,

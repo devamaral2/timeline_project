@@ -139,3 +139,16 @@ test("outro usuario no corpo e 403; sessao de outro usuario e 404; projeto que n
   expect(await kit.store.runs.list("owner-1", {})).toEqual([]);
   await app.close();
 });
+
+// O numero escrito aqui e o do ticket (#556): uma tabela de 200 linhas e 5 colunas, com folga.
+test("a mensagem de 12.000 caracteres entra inteira no turno, e um a mais e recusado", async () => {
+  const app = setup();
+  const text = "á".repeat(12_000);
+
+  expect((await post(app, { ...body, text })).status).toBe(202);
+  expect((await post(app, { ...body, text: `${text}a` })).status).toBe(400);
+
+  const runs = await kit.store.runs.list("owner-1", {});
+  expect(runs.map((run) => (run.payload as { text: string }).text)).toEqual([text]);
+  await app.close();
+});

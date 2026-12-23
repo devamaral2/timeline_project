@@ -114,6 +114,9 @@ git -C /opt/braid/src checkout --detach "$SHA"
 
 Sem `release.env` no pacote, fique na `main` e grave `export SHA=<commit>` nesse arquivo.
 
+O `restore-data.sh` aplica a rede do app (ADR 0086) com o `network-policies.sh` do clone, no commit em que ele está. Para um
+pacote de uma release anterior à ADR 0086, copie o `restore-data.sh` daquele commit (`git -C /opt/braid/src show "$SHA:ops/production/restore-data.sh"`).
+
 Um commit anterior ao #461 ainda sobe com o carregador do 1Password e com os Environments antigos, que este roteiro não
 recria (e, depois de **20/01/2027**, um anterior ao #450 nem lê mais o 1Password). Se o pacote for de um deles, não volte o
 código: fique na `main`, grave o commit dela no `release.env` e siga; as migrations trazem os bancos adiante.
@@ -165,7 +168,8 @@ O último comando deve contar 6 (um commit antigo pode não ter todas as pastas 
 
 ## 7. Pôr os bancos nos volumes, antes de o app subir
 
-**Servidor.** Não aplique os manifests antes deste passo: os pods criariam bancos vazios.
+**Servidor.** Não aplique os manifests antes deste passo: os pods criariam bancos vazios. O `restore-data.sh`
+aplica a rede do app antes de criar os volumes: os pods auxiliares dele ficam sem rede.
 
 ```bash
 RESTORE_CHECK_IMAGE="braid-api:$SHA" bash /opt/braid/bin/restore-check.sh /opt/braid/backups/restaurar

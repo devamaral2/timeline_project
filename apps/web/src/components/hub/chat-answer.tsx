@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Components, Options } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { AnswerParts } from "@/components/generative-ui/AnswerParts";
 import { choiceLabel, remarkAnswer, shortUrl } from "@/lib/agent-chat/answer-format";
 import styles from "./chat-answer.module.css";
 
@@ -27,9 +28,17 @@ function isBareUrl(href: string | undefined, children: ReactNode): href is strin
  * termos técnicos em código, endereços encurtados e os passos numerados entre fios. Quando ele pede para dizer uma
  * entre alternativas, elas viram botões: tocar envia a alternativa como a próxima mensagem. Sem `onChoose` os
  * botões ficam desligados (resposta antiga ou pedido em andamento). HTML cru nunca é interpretado e imagens viram
- * o texto alternativo.
+ * o texto alternativo. Uma tela que ele desenhou (ADR 0073) aparece no lugar do bloco; os botões dela enviam como estes.
  */
 export function ChatAnswer({ text, onChoose }: { text: string; onChoose?: (choice: string) => void }) {
+  return (
+    <div className={styles.parts}>
+      <AnswerParts text={text} onSend={onChoose} renderText={(source) => <AnswerMarkdown text={source} onChoose={onChoose} />} />
+    </div>
+  );
+}
+
+function AnswerMarkdown({ text, onChoose }: { text: string; onChoose?: (choice: string) => void }) {
   const components: Components = {
     p: ({ children, node: _node, ...props }) => {
       const rest = props as Record<string, unknown>;

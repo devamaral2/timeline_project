@@ -6,9 +6,10 @@
 # volume, cada processo com a sua conexao.
 #
 # O contexto de build e a raiz do monorepo, nao apps/api: a API e o worker importam @repo/contracts, @repo/domain,
-# @repo/agents, @repo/agent-files, @repo/claude-code, @repo/routing, @repo/voice, @repo/sanitizer, @repo/runtime, @repo/sqlite,
-# @repo/timeline e @repo/vault, que sao workspaces irmaos (o worker usa @repo/routing, @repo/voice e @repo/sanitizer; os dois
-# usam @repo/claude-code e @repo/agent-files; no @repo/vault a API so cifra e o worker abre, ADR 0066).
+# @repo/agents, @repo/agent-files, @repo/claude-code, @repo/generative-ui, @repo/routing, @repo/voice, @repo/sanitizer,
+# @repo/runtime, @repo/sqlite, @repo/timeline e @repo/vault, que sao workspaces irmaos (o worker usa @repo/routing, @repo/voice
+# e @repo/sanitizer; os dois usam @repo/claude-code, @repo/agent-files e @repo/generative-ui, que monta a tela dos artefatos,
+# ADR 0074; no @repo/vault a API so cifra e o worker abre, ADR 0066).
 #
 #   docker build -f apps/api/Dockerfile -t timeline-api .
 #
@@ -91,6 +92,7 @@ COPY --link --from=builder /app/packages/runtime/dist ./packages/runtime/dist
 COPY --link --from=builder /app/packages/agents/dist ./packages/agents/dist
 COPY --link --from=builder /app/packages/claude-code/dist ./packages/claude-code/dist
 COPY --link --from=builder /app/packages/connections/dist ./packages/connections/dist
+COPY --link --from=builder /app/packages/generative-ui/dist ./packages/generative-ui/dist
 COPY --link --from=builder /app/packages/routing/dist ./packages/routing/dist
 COPY --link --from=builder /app/packages/voice/dist ./packages/voice/dist
 COPY --link --from=builder /app/packages/sanitizer/dist ./packages/sanitizer/dist

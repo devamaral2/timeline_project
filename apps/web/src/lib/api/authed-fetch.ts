@@ -1,6 +1,6 @@
 "use client";
 
-import { ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, SENSITIVE_DATA_CODE } from "@repo/contracts";
+import { ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, OPEN_RUN_LIMIT_CODE, SENSITIVE_DATA_CODE } from "@repo/contracts";
 import { isReadOnly } from "@/lib/session/read-only-store";
 import { refreshSessionOutcome } from "@/lib/session/refresh-session";
 import { loadSession } from "@/lib/session/use-session";
@@ -25,8 +25,11 @@ export class ApiError extends Error {
   }
 }
 
-/** As recusas cujo `error` o servidor escreveu para a pessoa ler: o dado sensivel, o fim do uso gratis e o modelo so do administrador. */
-const SERVER_TEXT_REFUSALS: ReadonlySet<string> = new Set([SENSITIVE_DATA_CODE, FREE_LIMIT_REACHED_CODE, ADMIN_ONLY_MODEL_CODE]);
+/**
+ * As recusas cujo `error` o servidor escreveu para a pessoa ler: o dado sensivel, o fim do uso gratis, o modelo so do
+ * administrador e os pedidos demais em andamento.
+ */
+const SERVER_TEXT_REFUSALS: ReadonlySet<string> = new Set([SENSITIVE_DATA_CODE, FREE_LIMIT_REACHED_CODE, ADMIN_ONLY_MODEL_CODE, OPEN_RUN_LIMIT_CODE]);
 
 /**
  * O `code` do corpo de uma recusa, o texto para a pessoa na de dado sensivel e a espera do 429; sem corpo JSON ou sem o
@@ -50,8 +53,9 @@ async function refusalBody(response: Response): Promise<{ code?: string; userTex
  * Uma chamada a API do Nest. O cookie httpOnly é convertido em bearer pelo
  * proxy do Next; em caso de expiração, a sessão é renovada uma vez.
  */
-export async function authedFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function authedFetch<T>(path: string, init: RequestInit = {}, onHeaders?: (headers: Headers) => void): Promise<T> {
   const response = await sendWithSession(path, init);
+  onHeaders?.(response.headers);
 
   // 304 so chega a quem mandou `If-None-Match`: nada mudou, e nao ha corpo.
   if (response.status === 304) return undefined as T;

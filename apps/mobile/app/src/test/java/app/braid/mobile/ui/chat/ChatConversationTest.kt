@@ -3,6 +3,7 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.data.requests.RequestDto
 import app.braid.mobile.data.requests.toDomain
+import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.chat.AgentChatStep
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.EntityKind
@@ -65,6 +66,19 @@ class ChatConversationTest {
         entries = emptyList(),
         message = message,
     )
+
+    @Test
+    fun `tapping the card of a custom record opens it, unless it was deleted`() {
+        val opened = mutableListOf<String>()
+        val links = ChatEntityLinks(openDocument = { opened += it })
+        val record =
+            written.copy(kind = EntityKind.Artifact, id = "rec-1", artifactType = ArtifactType.Custom)
+
+        links.opener(record)?.invoke()
+
+        assertEquals(listOf("rec-1"), opened)
+        assertEquals(null, links.opener(record.copy(operation = RequestOperation.Delete)))
+    }
 
     @Test
     fun `a request still running leaves nothing in the conversation`() {

@@ -5,7 +5,7 @@ import { applyPath, KubernetesClient } from "./kubernetes";
 import { KubernetesComputerHost, type KubernetesComputerHostOptions } from "./kubernetes-computer-host";
 import { fakeKubernetes } from "./testing/fake-kubernetes";
 
-const spec: BoxSpec = { namespace: "braid-boxes", image: "braid-agent-box:abc", imagePullPolicy: "Never", storage: "5Gi", memoryLimit: "2Gi", cpuLimit: "1" };
+const spec: BoxSpec = { namespace: "braid-boxes", image: "braid-agent-box:abc", imagePullPolicy: "Never", storage: "5Gi", memoryLimit: "2Gi", cpuLimit: "1", egressProxy: "http://10.43.0.200:3128" };
 const name = userBoxId("user-a");
 const paths = {
   secret: `/api/v1/namespaces/braid-boxes/secrets/${name}`,

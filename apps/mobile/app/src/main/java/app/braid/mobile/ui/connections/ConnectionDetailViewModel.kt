@@ -8,6 +8,7 @@ import app.braid.mobile.domain.connections.Connection
 import app.braid.mobile.domain.connections.ConnectionKeyMissingException
 import app.braid.mobile.domain.connections.ConnectionsRepository
 import app.braid.mobile.domain.connections.GuideRefreshLimitException
+import app.braid.mobile.domain.connections.GuideRefreshRefusedException
 import app.braid.mobile.domain.connections.GuideStatus
 import app.braid.mobile.domain.connections.ToolAccess
 import app.braid.mobile.domain.connections.ToolkitDetail
@@ -335,6 +336,8 @@ class ConnectionDetailViewModel
                     load()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (refused: GuideRefreshRefusedException) {
+                    mutableState.update { it.copy(notice = ConnectionsNotice(refused.text, ok = false)) }
                 } catch (_: GuideRefreshLimitException) {
                     // Passou do limite da semana: a releitura traz a data em que a próxima cabe.
                     mutableState.update { it.copy(notice = ConnectionsNotice(GUIDE_REFRESH_LIMIT_NOTICE, ok = false)) }

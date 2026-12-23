@@ -1,16 +1,20 @@
 import type { OutgoingHttpHeaders } from "node:http";
 import { ACCESS_KEY_ROUTES } from "@repo/contracts/access-key";
+import { carriesToolContent, type DataOrigin } from "@repo/contracts/data-origin";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
-import { API_BODY_LIMIT_BYTES } from "../config/body-limits";
+import { API_REQUEST_TIMEOUT_MS, DEFAULT_BODY_LIMIT_BYTES } from "../config/body-limits";
+import { assertWithinLimits } from "../http/input-limits";
 import { BadRequestError, ConflictError, HttpError } from "../common/http-errors";
-import { httpStatusFor } from "../common/http-status";
+import { httpStatusFor, publicMessageFor } from "../common/http-status";
 import { Logger, type LogSink } from "@repo/runtime";
-import type { AuthBadgeClaims, AuthPublicKeys } from "@repo/runtime/auth-badge";
+import { type AuthBadgeClaims, type AuthPublicKeys, RUN_CANCELLED_HEADER } from "@repo/runtime/auth-badge";
 import type { IdempotencyStore } from "@repo/domain";
 import { isStreamRoute, type ApiDeclaredRoute, type ApiRoute, type ApiRouteOperation, type ApiStreamFrame, type ApiStreamRoute } from "../http/api-route";
 import { IDEMPOTENCY_KEY_FORMAT, idempotencyRequestHash } from "../http/idempotency/idempotency-key";
+import type { AuthenticatedUser } from "../http/request-identity/authenticated-user";
 import { authenticateRequest, verifyBadge } from "../http/request-identity/gateway-identity";
 import { documentationFor } from "./api-documentation";
+import { refusedByOpenRunLimit } from "../api-core/requests/free-limit";
 import { SensitiveDataRefusedError } from "../api-core/requests/sensitive-data";
 import { maskSensitiveData } from "@repo/sanitizer";
 
@@ -35,6 +39,25 @@ export interface RegisterApiRoutesOptions {
    * skills, agentes e roteadoras. Uma falha aqui nao derruba a requisicao.
    */
   onAdmin?: (userId: string) => Promise<void>;
+  /**
+   * A classe corrente da execucao de um token por execucao, no `agents.db` (ADR 0082). Sem ela, ou sem a execucao, o que o
+   * token grava e `tool`.
+   */
+  runOrigins?: RunOrigins;
+}
+
+export interface RunOrigins {
+  originOf(runId: string, userId: string): Promise<DataOrigin | undefined>;
+  markOutsideRead(runId: string): Promise<void>;
+}
+
+/**
+ * A classe corrente da execucao de um token por execucao (ADR 0082). As outras credenciais nao tem execucao: `writerOrigin` as
+ * resolve sozinha.
+ */
+async function resolveRunOrigin(actor: AuthenticatedUser, runOrigins: RunOrigins | undefined): Promise<void> {
+  if (actor.credential !== "run-token") return;
+  actor.origin = (actor.runId ? await runOrigins?.originOf(actor.runId, actor.userId) : undefined) ?? "tool";
 }
 
 /**
@@ -49,8 +72,17 @@ const opensToAccessKey = (route: ApiRouteOperation): boolean => ACCESS_KEY_OPERA
 
 const BODY_TOO_LARGE = "FST_ERR_CTP_BODY_TOO_LARGE";
 
+/** O que o cliente le de um erro nao previsto: a mensagem dele pode citar SQL, caminho ou configuracao, e fica so no log. */
+const UNEXPECTED_ERROR_MESSAGE = "Algo deu errado no servidor. Tente de novo.";
 /** Nada se guarda (quase tudo aqui e dado de pessoa) e o tipo nao se adivinha. */
 const DEFAULT_HEADERS = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
+
+const registeredRoutes = new WeakMap<FastifyInstance, string[]>();
+
+/** O registro real das rotas do servidor, `METODO /caminho`, do qual a matriz de isolamento (`test/isolamento`) parte. */
+export function registeredRoutesOf(app: FastifyInstance): readonly string[] {
+  return registeredRoutes.get(app) ?? [];
+}
 
 /**
  * O servidor Fastify da API, com as opcoes que preservam a linha de base HTTP.
@@ -60,7 +92,8 @@ const DEFAULT_HEADERS = { "cache-control": "no-store", "x-content-type-options":
  */
 export function createFastifyInstance(options: { bodyLimit?: number } = {}): FastifyInstance {
   const app = Fastify({
-    bodyLimit: options.bodyLimit ?? API_BODY_LIMIT_BYTES,
+    bodyLimit: options.bodyLimit ?? DEFAULT_BODY_LIMIT_BYTES,
+    requestTimeout: API_REQUEST_TIMEOUT_MS,
     // O Express tratava `/api/tasks/` como `/api/tasks`.
     routerOptions: { ignoreTrailingSlash: true },
     logger: false,
@@ -69,6 +102,12 @@ export function createFastifyInstance(options: { bodyLimit?: number } = {}): Fas
       const response = reply as unknown as FastifyReply;
       void response.headers(DEFAULT_HEADERS).code(400).send({ error: "Bad Request" });
     },
+  });
+  const routes: string[] = [];
+  registeredRoutes.set(app, routes);
+  // O Fastify deriva o `HEAD` de cada `GET`: ele nao e uma rota declarada.
+  app.addHook("onRoute", (route) => {
+    if (route.method !== "HEAD") routes.push(`${String(route.method)} ${route.url}`);
   });
   // Rota desconhecida e metodo nao registrado mantem o 404 do Express e o mesmo corpo `{ error }`.
   app.setNotFoundHandler((request, reply) => {
@@ -143,7 +182,8 @@ export function registerApiRoutes(
   });
 
   configureBodyParsers(app);
-  app.setErrorHandler((error, request, reply) => {
+  app.setErrorHandler((thrown, request, reply) => {
+    const error = refusedByOpenRunLimit(thrown);
     if (isBodyTooLarge(error)) {
       // A linha de base da API, herdada do body-parser do Express: o excesso e
       // 500 com esta mensagem, nao 413.
@@ -162,13 +202,17 @@ export function registerApiRoutes(
     } else {
       logger.warn(maskSensitiveData(`${status} — ${message}`));
     }
-    reply.code(status).send({ error: message, ...(error instanceof HttpError ? error.details : undefined) });
+    // O 500 sem `HttpError` e a reserva de `httpStatusFor`: ninguem escreveu aquela mensagem para quem pediu.
+    // O log acima guarda a mensagem de origem; quem pediu nao distingue o que e de outra pessoa do que nao existe.
+    const answer = status === 500 && !(error instanceof HttpError) ? UNEXPECTED_ERROR_MESSAGE : (publicMessageFor(error) ?? message);
+    reply.code(status).send({ error: answer, ...(error instanceof HttpError ? error.details : undefined) });
   });
 
   for (const route of routes) {
     app.route({
       method: route.method,
       url: route.path,
+      ...(route.bodyLimit === undefined ? undefined : { bodyLimit: route.bodyLimit }),
       config: { secretBody: route.secretBody === true },
       handler: isStreamRoute(route)
         ? (request, reply) => handleStream(route, request, reply, options, streams, logger)
@@ -217,6 +261,8 @@ async function handleRoute(
     sessionOnly: route.sessionOnly,
   });
   await notifyAdmin(actor, options);
+  assertWithinLimits(request, route.inputLimits);
+  await resolveRunOrigin(actor, options.runOrigins);
   const execute = () =>
     route.handler({
       params: request.params as Record<string, string | undefined>,
@@ -224,16 +270,22 @@ async function handleRoute(
       body: request.body,
       headers: request.headers,
       actor,
+      runCancelled: (runId) => void reply.header(RUN_CANCELLED_HEADER, runId),
     });
 
   const result = route.idempotent
     ? await runIdempotent(route, request, reply, options.idempotencyStore, actor.userId, execute)
     : await execute();
 
+  // A execucao que rele um registro `tool` passa a `tool` antes de a resposta sair (ADR 0082).
+  if (actor.credential === "run-token" && actor.runId && actor.origin !== "tool" && carriesToolContent(result)) {
+    await options.runOrigins?.markOutsideRead(actor.runId);
+  }
+
   if (route.entityTag) {
     const etag = `"${route.entityTag(result)}"`;
-    // `no-cache` guarda a copia, mas manda revalidar a cada leitura.
-    reply.header("etag", etag).header("cache-control", "private, no-cache");
+    // `no-cache` guarda a copia, mas manda revalidar a cada leitura; com `no-store` quem guarda a copia e so o app, em memoria.
+    reply.header("etag", etag).header("cache-control", route.noStore ? "private, no-store" : "private, no-cache");
     if (matchesEntityTag(header(request, "if-none-match"), etag)) return reply.code(304).send();
   }
 
@@ -318,6 +370,7 @@ async function handleStream(
   for (const stream of streams) if (stream.userId === actor.userId) openByUser += 1;
   // A conta e a reserva acontecem sem `await` entre elas: duas aberturas ao mesmo tempo nao passam as duas pelo ultimo lugar.
   if (openByUser >= limit) throw new HttpError(429, "Too many open streams", { limit });
+  assertWithinLimits(request, route.inputLimits);
   const controller = new AbortController();
   let finish!: () => void;
   const open: OpenStream = { userId: actor.userId, controller, finished: new Promise<void>((resolve) => (finish = resolve)) };
@@ -331,6 +384,7 @@ async function handleStream(
         body: request.body,
         headers: request.headers,
         actor,
+        runCancelled: (runId) => void reply.header(RUN_CANCELLED_HEADER, runId),
       },
       controller.signal,
     );

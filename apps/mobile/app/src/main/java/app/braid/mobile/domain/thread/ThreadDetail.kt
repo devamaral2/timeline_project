@@ -2,6 +2,7 @@ package app.braid.mobile.domain.thread
 
 import app.braid.mobile.domain.agentrun.AgentRun
 import app.braid.mobile.domain.agentrun.AgentRunStatus
+import app.braid.mobile.domain.generativeui.answerText
 import app.braid.mobile.domain.request.agentRunErrorText
 
 /*
@@ -21,7 +22,7 @@ fun runExcerpt(run: AgentRun): String =
     when (run.status) {
         AgentRunStatus.AwaitingUser -> oneLine(run.meta.askUser.orEmpty())
         AgentRunStatus.Failed -> oneLine(agentRunErrorText(run.error.orEmpty()))
-        AgentRunStatus.Succeeded -> oneLine(firstFilledLine(run.resultText.orEmpty()))
+        AgentRunStatus.Succeeded -> oneLine(firstFilledLine(answerText(run.resultText.orEmpty())))
         else -> ""
     }
 

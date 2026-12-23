@@ -1,3 +1,4 @@
+import type { DataOrigin } from "../data-origin";
 import type { CreateTaskInput } from "../tasks/task.input";
 import type { RecurrenceRule } from "./recurrence-rule";
 
@@ -35,4 +36,6 @@ export type RecurrenceDto = RecurrenceRule & {
   createdAt: string;
   /** A ultima gravacao da serie (ISO 8601). */
   updatedAt: string;
+  /** De onde veio o modelo da serie (ADR 0082). */
+  origin?: DataOrigin;
 };

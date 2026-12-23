@@ -4,10 +4,12 @@ import app.braid.mobile.data.http.HTTP_CONFLICT
 import app.braid.mobile.data.http.HTTP_FORBIDDEN
 import app.braid.mobile.data.http.HTTP_NOT_FOUND
 import app.braid.mobile.data.http.HTTP_TOO_MANY_REQUESTS
+import app.braid.mobile.data.http.openRunLimitText
 import app.braid.mobile.domain.connections.ConnectionKeyMissingException
 import app.braid.mobile.domain.connections.ConnectionsOverview
 import app.braid.mobile.domain.connections.ConnectionsRepository
 import app.braid.mobile.domain.connections.GuideRefreshLimitException
+import app.braid.mobile.domain.connections.GuideRefreshRefusedException
 import app.braid.mobile.domain.connections.GuideState
 import app.braid.mobile.domain.connections.Toolkit
 import app.braid.mobile.domain.connections.ToolkitDetail
@@ -43,7 +45,11 @@ class DefaultConnectionsRepository
                 if (failure.code() == HTTP_NOT_FOUND || failure.code() == HTTP_FORBIDDEN) {
                     throw ToolkitNotFoundException(failure)
                 }
-                if (failure.code() == HTTP_TOO_MANY_REQUESTS) throw GuideRefreshLimitException(failure)
+                if (failure.code() == HTTP_TOO_MANY_REQUESTS) {
+                    // Os pedidos demais em andamento também são 429: o corpo separa os dois.
+                    openRunLimitText(failure)?.let { throw GuideRefreshRefusedException(it, failure) }
+                    throw GuideRefreshLimitException(failure)
+                }
                 throw failure
             }
 

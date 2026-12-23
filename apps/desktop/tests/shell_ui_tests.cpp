@@ -103,12 +103,39 @@ private slots:
         QVERIFY(h.load());
         h.session.restore();
         QTRY_VERIFY(h.shown("loginServer"));
-        QCOMPARE(h.find("loginServer")->property("text").toString(), QString("http://fake.invalid"));
+        QCOMPARE(h.find("loginServer")->property("text").toString(), QString("https://fake.invalid"));
         h.click(h.find("loginServer"));
         h.key(Qt::Key_A, Qt::ControlModifier);
         h.type("localhost:3012");
         h.key(Qt::Key_Return);
-        QTRY_COMPARE(h.session.baseUrl(), QString("http://localhost:3012"));
+        QTRY_COMPARE(h.session.baseUrl(), QString("https://localhost:3012"));
+    }
+
+    void aServerInClearIsRefusedOnTheLoginAndThePasswordGoesNowhere() {
+        Harness h;
+        QVERIFY(h.load());
+        h.session.restore();
+        QTRY_VERIFY(h.shown("loginServer"));
+        h.click(h.find("loginServer"));
+        h.key(Qt::Key_A, Qt::ControlModifier);
+        h.type("http://auth.example.com");
+        h.click(h.find("loginEmail"));
+        h.type("me@x.io");
+        h.click(h.find("loginPassword"));
+        h.type("right");
+        h.key(Qt::Key_Return);
+        QTRY_VERIFY(h.shown("loginError"));
+        QVERIFY(h.find("loginError")->property("text").toString().contains("https"));
+        // What was typed stays there to be fixed, and nothing was sent to the server of before.
+        QCOMPARE(h.find("loginServer")->property("text").toString(), QString("http://auth.example.com"));
+        QCOMPARE(h.session.state(), QString("signedOut"));
+        QCOMPARE(h.api.calls().size(), 0);
+        // Enter on the server field says the same.
+        h.click(h.find("loginServer"));
+        h.key(Qt::Key_Return);
+        QCOMPARE(h.find("loginServer")->property("text").toString(), QString("http://auth.example.com"));
+        QVERIFY(h.shown("loginError"));
+        QVERIFY_NO_QML_WARNINGS(h);
     }
 
     // Text follows the desktop's size: a label's pixel size is the theme's

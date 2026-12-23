@@ -67,11 +67,11 @@ RequestDto runningRequest(const QString &id, const QString &route = "steps") {
 
 // A signed-in Chat on a FakeApiClient, polling fast.
 struct Rig {
-    FakeApiClient api{"http://fake.invalid"};
+    FakeApiClient api{"https://fake.invalid"};
     MemorySessionStore store;
     QTemporaryDir dir;
     QSettings settings{dir.filePath("settings.ini"), QSettings::IniFormat};
-    Session session{&api, &store, &settings, "http://fake.invalid"};
+    Session session{&api, &store, &settings, "https://fake.invalid"};
     Workspace workspace;
     Chat chat{&api, &session, &workspace};
 
@@ -373,11 +373,11 @@ private slots:
 
     void aMessageOverTheLimitIsRefusedAndNothingIsSent() {
         Rig r;
-        r.type(QString(4001, 'x'));
+        r.type(QString(12001, 'x'));
         r.chat.send();
         QCOMPARE(r.chat.sendError(), QString("tooLong"));
         QCOMPARE(r.api.callCount("sendRequest"), 0);
-        r.type(QString(4000, 'x'));
+        r.type(QString(12000, 'x'));
         QCOMPARE(r.chat.sendError(), QString());
         r.chat.send();
         QTRY_COMPARE(r.api.callCount("sendRequest"), 1);

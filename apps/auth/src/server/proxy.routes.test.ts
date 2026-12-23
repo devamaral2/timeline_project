@@ -2,6 +2,7 @@ import { createServer, request as httpRequest, type Server, type ServerResponse 
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { ACCESS_KEY_ROUTES, MCP_BODY_LIMIT_BYTES } from "@repo/contracts/access-key";
+import { CHAT_TEXT_MAX_LENGTH } from "@repo/contracts";
 import {
   DEPLOY_REPORT_PERMISSION,
   DEPLOY_LOG_BODY_LIMIT_BYTES,
@@ -132,6 +133,13 @@ async function startProxyServer(input: {
           async requireActiveUser() {},
         },
         badges: testBadgeSigner(badgeKey),
+        runRevocations: {
+          async revoke() {},
+          async revokes() {
+            return false;
+          },
+        },
+        logger: new RecordingAuthLogger(),
         async screenCredential() {
           return "credencial-da-tela";
         },
@@ -378,6 +386,59 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
     expect(await identified.json()).toEqual({ code: "invalid_request" });
     expect((await send({})).status).toBe(401);
     expect(upstream.requests).toEqual([]);
+  });
+
+  describe("o modelo declarado pelo cliente", () => {
+    const declared = { "x-braid-model": "claude-opus-5-5", "x-braid-model-provider": "anthropic" };
+    const forwardedModel = () => [upstream?.requests[0]?.headers["x-braid-model"], upstream?.requests[0]?.headers["x-braid-model-provider"]];
+
+    it.each([
+      ["da sessao de uma pessoa", "POST", "/api/artifacts", () => ({ authorization: `Bearer ${accessToken()}`, "content-type": "application/json" })],
+      ["do visitante com o link", "GET", "/api/tasks/t1", () => ({ "x-share-token": "segredo" })],
+      ["da chave de dispositivo", "POST", "/api/transcription-worker/next", () => ({ authorization: "Bearer bdk_valid", "content-type": "application/json" })],
+    ])("e ignorado no pedido %s", async (_, method, path, credential) => {
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url, shareToken: "segredo", deviceKey: owner });
+
+      const response = await fetch(`${proxy.base}${path}`, {
+        method,
+        headers: { ...credential(), ...declared },
+        ...(method === "GET" ? {} : { body: "{}" }),
+      });
+
+      expect(response.status).toBe(200);
+      expect(forwardedModel()).toEqual([undefined, undefined]);
+    });
+
+    it("vale com a chave de acesso: e o agente dizendo quem e", async () => {
+      const accessKey = `bak_${"m".repeat(43)}`;
+      upstream = await startFakeHttpServer(() => ({ status: 200, body: "ok" }));
+      proxy = await startProxyServer({ apiServiceUrl: upstream.url, accessKey });
+
+      await fetch(`${proxy.base}/api/artifacts`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${accessKey}`, "content-type": "application/json", ...declared },
+        body: "{}",
+      });
+
+      expect(forwardedModel()).toEqual(["claude-opus-5-5", "anthropic"]);
+    });
+  });
+
+  it("repassa a leitura condicional de um artefato com o cracha assinado e devolve o 304 sem corpo (ADR 0074)", async () => {
+    upstream = await startFakeHttpServer(() => ({ status: 304, body: "", headers: { etag: '"tela"', "cache-control": "private, no-store" } }));
+    proxy = await startProxyServer({ apiServiceUrl: upstream.url });
+
+    const response = await fetch(`${proxy.base}/api/artifacts/a1`, {
+      headers: { authorization: `Bearer ${accessToken()}`, "if-none-match": '"tela"' },
+    });
+
+    expect(response.status).toBe(304);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("etag")).toBe('"tela"');
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(upstream.requests[0]?.headers["if-none-match"]).toBe('"tela"');
+    expect(await forwardedBadge(upstream.requests[0], keys)).toMatchObject({ userId: "user-1", credential: "session" });
   });
 
   describe("visitante com o link da agenda", () => {
@@ -643,6 +704,16 @@ describe("proxy Fastify: chave de dispositivo, bearer e limites", () => {
       expect((await send(bodyOf("message", LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES))).status).toBe(200);
       expect((await send(bodyOf("message", LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES + 1))).status).toBe(413);
       expect((await sender(base, "/api/requests", "POST", token)(bodyOf("text", SECURITY_POLICY.maxRequestBodyBytes + 1))).status).toBe(413);
+    });
+
+    it("deixa passar um pedido do chat no limite de caracteres, todos acentuados", async () => {
+      proxy = await startProxyServer({ apiServiceUrl: "http://127.0.0.1:9" });
+      const body = JSON.stringify({ userId: "user-1", text: "ã".repeat(CHAT_TEXT_MAX_LENGTH) });
+
+      const response = await fetch(`${proxy.base}/api/requests`, { method: "POST", headers: { "content-type": "application/json" }, body });
+
+      // 401 e nao 413: o corpo coube no teto, e a recusa e a falta de sessao.
+      expect(response.status).toBe(401);
     });
 
     it("aceita na entrega da transcrição até o teto e recusa um byte acima", async () => {

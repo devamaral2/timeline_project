@@ -1434,6 +1434,66 @@
         "label": "Reunião antiga",
         "text": "Tarefa apagada"
       }
+    },
+    {
+      "args": [
+        {
+          "kind": "artifact",
+          "id": "record-create",
+          "name": "Conta de luz",
+          "artifactType": "custom",
+          "operation": "create",
+          "linkedTo": []
+        }
+      ],
+      "result": {
+        "kind": "note",
+        "id": "record-create",
+        "change": "created",
+        "label": "Conta de luz",
+        "artifactType": "custom",
+        "text": "Registro criado"
+      }
+    },
+    {
+      "args": [
+        {
+          "kind": "artifact",
+          "id": "record-update",
+          "name": "Conta de luz",
+          "artifactType": "custom",
+          "operation": "update",
+          "linkedTo": []
+        }
+      ],
+      "result": {
+        "kind": "note",
+        "id": "record-update",
+        "change": "updated",
+        "label": "Conta de luz",
+        "artifactType": "custom",
+        "text": "Registro alterado"
+      }
+    },
+    {
+      "args": [
+        {
+          "kind": "artifact",
+          "id": "record-delete",
+          "name": "Conta de luz",
+          "artifactType": "custom",
+          "operation": "delete",
+          "linkedTo": []
+        }
+      ],
+      "result": {
+        "kind": "note",
+        "id": "record-delete",
+        "change": "deleted",
+        "label": "Conta de luz",
+        "artifactType": "custom",
+        "text": "Registro apagado"
+      }
     }
   ],
   "resolveSelection": [
@@ -4118,6 +4178,12 @@
         "admin_only_model"
       ],
       "result": "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Provedores."
+    },
+    {
+      "args": [
+        "open_run_limit"
+      ],
+      "result": "Você já tem pedidos demais em andamento. Espere um deles terminar, ou cancele algum, e tente de novo."
     },
     {
       "args": [

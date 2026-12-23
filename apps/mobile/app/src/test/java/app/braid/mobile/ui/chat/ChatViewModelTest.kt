@@ -1352,6 +1352,21 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun `too many requests under way refuse the start with the text of the server, not as a connection failure`() =
+        runTest {
+            backend.route("POST", requestsPath, fixture("open-run-limit-refusal", 429))
+            val chat = newViewModel()
+
+            chat.send("oi")
+            val refused = chat.until { it.messages.lastOrNull() is ChatMessage.Error }
+
+            val error = refused.last() as ChatMessage.Error
+            assertEquals(Fixtures.json("open-run-limit-refusal").jsonObject.string("error"), error.text)
+            assertEquals(ChatFailureCode.OpenRunLimit, error.failureCode)
+            assertFalse(error.failureCode?.modelSettings == true)
+        }
+
+    @Test
     fun `the model of the app that only the administrator uses is refused with the text of the server and the shortcut`() =
         runTest {
             backend.route("POST", requestsPath, fixture("admin-only-model-refusal", 403))

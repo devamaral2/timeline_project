@@ -1,3 +1,4 @@
+import { DATA_ORIGINS } from "@repo/contracts/data-origin";
 import { c, defineTable, type RowOf } from "@repo/sqlite";
 import {
   ARTIFACT_ARTIFACT_RELATIONS,
@@ -73,6 +74,8 @@ export const recurrences = defineTable("recurrences", {
   endsOn: c.day.nullable(),
   template: c.json<unknown>(),
   materializedThrough: c.day.nullable(),
+  /** De onde veio o conteudo (ADR 0082). */
+  origin: c.oneOf(DATA_ORIGINS),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
 });
@@ -110,6 +113,8 @@ export const tasks = defineTable("tasks", {
   createdByRunId: c.text.nullable(),
   /** A chave de idempotencia da criacao, unica por usuario onde existe. */
   idempotencyKey: c.text.nullable(),
+  /** De onde veio o conteudo (ADR 0082). */
+  origin: c.oneOf(DATA_ORIGINS),
 });
 
 export const artifacts = defineTable("artifacts", {
@@ -133,6 +138,24 @@ export const artifacts = defineTable("artifacts", {
   idempotencyKey: c.text.nullable(),
   /** Quando a pessoa salvou o artefato para ver depois (ADR 0048); nulo, ele nao esta em Salvos. */
   bookmarkedAt: c.timestamp.nullable(),
+  /** De onde veio o conteudo (ADR 0082). */
+  origin: c.oneOf(DATA_ORIGINS),
+});
+
+/** Os tipos de artefato da pessoa (ADR 0074). O registro e um artefato `custom`, que aponta para ca em `data.typeId`. */
+export const artifactTypes = defineTable("artifact_types", {
+  id: c.text,
+  revision: c.integer,
+  userId: c.text,
+  name: c.text,
+  icon: c.text,
+  hue: c.real,
+  fields: c.json<unknown>(),
+  layout: c.json<unknown>(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+  createdByRunId: c.text.nullable(),
+  idempotencyKey: c.text.nullable(),
 });
 
 export const tags = defineTable("tags", {
@@ -189,6 +212,7 @@ export type ProjectRow = RowOf<typeof projects.columns>;
 export type RecurrenceRow = RowOf<typeof recurrences.columns>;
 export type TaskRow = RowOf<typeof tasks.columns>;
 export type ArtifactRow = RowOf<typeof artifacts.columns>;
+export type ArtifactTypeRow = RowOf<typeof artifactTypes.columns>;
 
 /** O nome do projeto pessoal de cada usuario (o CHECK `projects_personal_name` tem o mesmo). */
 export const PERSONAL_PROJECT_NAME = "diario";

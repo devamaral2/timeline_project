@@ -38,7 +38,7 @@ data class DocumentDeleteDialog(
 sealed interface DocumentDetailUiState {
     data object Loading : DocumentDetailUiState
 
-    /** O artefato não existe ou é de outro usuário (404 e 403 não se distinguem na tela). */
+    /** O artefato não existe ou é de outro usuário: a API responde o mesmo 404. */
     data object Missing : DocumentDetailUiState
 
     data object Error : DocumentDetailUiState
@@ -110,7 +110,7 @@ class DocumentDetailViewModel
 
         /**
          * O puxar para recarregar: a mesma releitura silenciosa de [refresh], com o indicador girando até ela acabar.
-         * "Não existe mais" (404 e 403) vai para "Artefato não encontrado."; qualquer outra falha mantém o artefato e
+         * "Não existe mais" vai para "Artefato não encontrado."; qualquer outra falha mantém o artefato e
          * acende [Ready.pullNotice]. Não faz nada com outro puxar em curso nem fora do artefato lido.
          */
         fun pull() {

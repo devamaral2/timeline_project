@@ -15,6 +15,11 @@ export interface AgentCapability {
    * moldura. Nunca numa capability que le algo que a pessoa, o modelo ou um terceiro escreveu.
    */
   readonly returnsInstructions?: boolean;
+  /**
+   * As ferramentas dela sao de terceiro (um servidor MCP externo), que escolhe os nomes: cada chamada conta como leitura de
+   * fora, mesmo que o nome seja o de uma ferramenta do app (ADR 0082).
+   */
+  readonly external?: boolean;
   /** Libera o que a capability abriu (conexoes, timers). Chamada uma vez, ao fim da execucao. */
   dispose?(): void | Promise<void>;
 }

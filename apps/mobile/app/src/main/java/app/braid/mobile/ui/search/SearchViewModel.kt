@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactFilters
 import app.braid.mobile.domain.artifact.ArtifactRepository
-import app.braid.mobile.domain.artifact.artifactTypeLabel
+import app.braid.mobile.domain.artifact.artifactTypeName
 import app.braid.mobile.domain.task.TaskCard
 import app.braid.mobile.domain.task.TaskPickerRepository
 import app.braid.mobile.ui.picker.EntityPickerController
@@ -37,7 +37,7 @@ sealed interface SearchResult {
 fun searchKindLabel(result: SearchResult): String =
     when (result) {
         is SearchResult.Task -> "Tarefa"
-        is SearchResult.Document -> "Artefato · ${artifactTypeLabel(result.artifact.type)}"
+        is SearchResult.Document -> "Artefato · ${artifactTypeName(result.artifact)}"
     }
 
 /** Quantos itens de cada lista a pesquisa pede: o limite dos seletores. */

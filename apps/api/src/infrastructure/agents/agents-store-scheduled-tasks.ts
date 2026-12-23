@@ -65,6 +65,7 @@ function toRecord(state: ScheduledState): ScheduledTaskRecord | undefined {
     projectId: row.projectId,
     schedule: schedule.data,
     nextRunAt: row.nextRunAt,
+    origin: row.origin,
     status: scheduledTaskStatus({
       awaitingActivation: !row.enabled,
       open: open !== null,
@@ -89,6 +90,7 @@ export class AgentsStoreScheduledTasks implements ScheduledTaskStore {
     const result = await this.store.schedules.createLimited({
       userId: task.userId,
       author: task.author,
+      origin: task.origin,
       agent: { name: task.name, config: { instruction: task.instruction } },
       projectId: task.projectId,
       schedule: task.schedule,
@@ -137,7 +139,7 @@ export class AgentsStoreScheduledTasks implements ScheduledTaskStore {
         ...(edit.fields ? { name: edit.fields.name, instruction: edit.fields.instruction, projectId: edit.fields.projectId } : {}),
         ...(edit.reschedule ? { reschedule: edit.reschedule } : {}),
       },
-      { maxActive, author: edit.author },
+      { maxActive, author: edit.author, origin: edit.origin },
     );
   }
 

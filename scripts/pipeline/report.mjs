@@ -38,6 +38,12 @@ const LOG_LOOKAHEAD_BYTES = 4096;
 // Tentativas de ler um log que falha (erro de E/S): com o recuo de 1, 2, 4 e 8 s, cerca de 15 s.
 const READ_FAILURE_ATTEMPTS = 4;
 const LOG_SEGMENT = "steps";
+// O texto livre do estado (mensagem do commit, conclusao, nota de etapa) e cortado aqui: a API recusa o relato inteiro
+// acima de 20 mil caracteres num campo e o gateway acima de 64 KiB no corpo, e o tamanho de um erro nao pode custar o relato.
+const REPORT_TEXT_MAX_CHARS = 2_000;
+
+// `toWellFormed`: o corte pode partir um caractere de dois pontos de codigo, e a metade que sobra nao segue.
+const cutText = (text) => (text.length > REPORT_TEXT_MAX_CHARS ? `${text.slice(0, REPORT_TEXT_MAX_CHARS - 1).toWellFormed()}…` : text);
 
 export const defaultWarn = (message) => console.warn(`[relato de deploy] ${message}`);
 
@@ -576,8 +582,9 @@ export function createDeployReporter({
   async function post(snapshot) {
     const secretsNow = allSecrets();
     // So o texto livre (mensagem do commit, conclusao, notas) e redigido: status, identidades e nomes sao do protocolo, e
-    // trocar um deles por `***` faria a API recusar o instantaneo ou o log perder a etapa.
-    const scrub = (text) => (typeof text === "string" ? redact(text, secretsNow) : text);
+    // trocar um deles por `***` faria a API recusar o instantaneo ou o log perder a etapa. A redacao vem antes do corte:
+    // um segredo partido ao meio escaparia dela.
+    const scrub = (text) => (typeof text === "string" ? cutText(redact(text, secretsNow)) : text);
     const withSizes = {
       ...snapshot,
       message: scrub(snapshot.message),

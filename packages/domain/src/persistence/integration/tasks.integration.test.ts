@@ -63,6 +63,7 @@ describe("SqliteTaskRepository", () => {
   async function nest(...pairs: Array<[string, string]>): Promise<void> {
     await writer.commit({
       userId: USER,
+      origin: "person",
       tasks: [],
       artifacts: [],
       subtasks: pairs.map(([parentId, subtaskId]) => ({ op: "add" as const, parentId, subtaskId })),

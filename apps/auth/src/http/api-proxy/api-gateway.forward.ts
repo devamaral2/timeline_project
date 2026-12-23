@@ -2,7 +2,7 @@ import { Readable } from "node:stream";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { MCP_PATH } from "@repo/contracts/access-key";
 import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
-import { BADGE_HEADER } from "@repo/runtime/auth-badge";
+import { BADGE_HEADER, RUN_CANCELLED_HEADER } from "@repo/runtime/auth-badge";
 import type { RuntimeEnv } from "../../config/env";
 import type { BadgeIdentity, BadgeSigner } from "../../features/gateway-badge/issue-badge.usecase";
 import { gatewayUrlOf } from "./gateway-path";
@@ -24,6 +24,12 @@ export function abortOpenGatewayStreams(): void {
  */
 const DROPPED_HEADERS = ["host", "content-length", "authorization", "transfer-encoding", "connection", SHARE_TOKEN_HEADER];
 
+/** O modelo que o agente declara, e que a API grava como autoria do que ele escreve. */
+const MODEL_HEADERS = ["x-braid-model-provider", "x-braid-model"];
+
+/** So um agente declara modelo, e um agente entra com a chave de acesso ou com o token da execucao: das demais credenciais ele sai. */
+const declaresModel = (identity: BadgeIdentity): boolean => identity.credential === "access-key" || identity.credential === "run-token";
+
 /** O que o MCP recebe: o protocolo, o modelo que o agente declarou e a chave. Todo outro cabecalho do cliente fica no auth. */
 const MCP_HEADERS = [
   "authorization",
@@ -34,16 +40,22 @@ const MCP_HEADERS = [
   "mcp-session-id",
   "last-event-id",
   "idempotency-key",
-  "x-braid-model-provider",
-  "x-braid-model",
+  ...MODEL_HEADERS,
 ];
 
 const headerValue = (value: string | string[] | undefined): string | undefined => (Array.isArray(value) ? value.join(", ") : value);
 
+export interface ForwardToApiOptions {
+  /** O que o proprio auth assinou para outro conferidor (a credencial da tela). */
+  extraHeaders?: Readonly<Record<string, string>>;
+  /** A API disse que o pedido cancelou esta execucao (ADR 0087). */
+  runCancelled?: (runId: string) => Promise<void>;
+}
+
 /**
  * Encaminha a requisição para a API com o cracha (ADR 0070): a identidade que o gateway validou, assinada e amarrada a este
  * metodo e a este caminho, que sao os que a API vai receber. Todo `x-auth-*` que o cliente mandou é descartado: só o gateway
- * fala por si. `extraHeaders` leva o que o proprio auth assinou para outro conferidor (a credencial da tela).
+ * fala por si.
  */
 export async function forwardToApi(
   env: Pick<RuntimeEnv, "apiServiceUrl">,
@@ -51,11 +63,12 @@ export async function forwardToApi(
   request: FastifyRequest,
   reply: FastifyReply,
   identity: BadgeIdentity,
-  extraHeaders: Readonly<Record<string, string>> = {},
+  { extraHeaders = {}, runCancelled }: ForwardToApiOptions = {},
 ): Promise<void> {
   const headers = new Headers();
   for (const [name, value] of Object.entries(request.headers)) {
     if (DROPPED_HEADERS.includes(name) || name.startsWith("x-auth-")) continue;
+    if (MODEL_HEADERS.includes(name) && !declaresModel(identity)) continue;
     const text = headerValue(value);
     if (text !== undefined) headers.set(name, text);
   }
@@ -64,7 +77,7 @@ export async function forwardToApi(
   const url = gatewayUrlOf(request.url, env.apiServiceUrl);
   headers.set(BADGE_HEADER, await badges.sign({ audience: "api", method: request.method, path: `${url.pathname}${url.search}` }, identity));
 
-  await relay(url, headers, request, reply);
+  await relay(url, headers, request, reply, runCancelled);
 }
 
 /**
@@ -97,7 +110,13 @@ export async function forwardToMcp(
  * chegam, e o cliente que vai embora aborta a conexao com o upstream (que, por sua vez, para o stream dele). Qualquer outra
  * resposta continua lida inteira antes de responder.
  */
-async function relay(upstreamUrl: URL, headers: Headers, request: FastifyRequest, reply: FastifyReply): Promise<void> {
+async function relay(
+  upstreamUrl: URL,
+  headers: Headers,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  runCancelled?: (runId: string) => Promise<void>,
+): Promise<void> {
   // O fim da conexao do cliente (nao da requisicao, que ja foi lida) e o que aborta o upstream.
   const abort = new AbortController();
   const onClientClose = () => abort.abort();
@@ -114,9 +133,15 @@ async function relay(upstreamUrl: URL, headers: Headers, request: FastifyRequest
     reply.raw.off("close", onClientClose);
     throw error;
   }
+  // Antes de a resposta sair: quem pediu o cancelamento ja encontra o token cortado.
+  const cancelled = upstream.ok ? upstream.headers.get(RUN_CANCELLED_HEADER) : null;
+  if (cancelled && runCancelled) {
+    await runCancelled(cancelled);
+  }
   reply.code(upstream.status);
   upstream.headers.forEach((value, name) => {
-    if (name !== "content-length" && name !== "transfer-encoding") reply.header(name, value);
+    // O aviso da execucao cancelada e entre a API e o auth.
+    if (name !== "content-length" && name !== "transfer-encoding" && name !== RUN_CANCELLED_HEADER) reply.header(name, value);
   });
   if (upstream.body && isStreamResponse(upstream)) {
     reply.header("x-accel-buffering", "no");

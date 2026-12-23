@@ -13,9 +13,13 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
 const apps = read("ops/production/apps.template.yaml");
 const boxes = read("ops/production/box-controller.yaml");
+// A rede do namespace `braid` (ADR 0086). O mapa inteiro e conferido em network-policies.test.mjs.
+const network = read("ops/production/network-policies.template.yaml");
 
 /** O valor literal de uma variavel de um manifesto (`- {name: X, value: ...}`). */
 const envOf = (text, name) => text.match(new RegExp(`\\{name: ${name}, value: ([^}\\s]+)\\}`))?.[1];
+/** So a parte de entrada de uma politica da rede do app, e de quem ela aceita (pelo rotulo `app`). */
+const ingressOf = (name) => documentOf(network, "NetworkPolicy", name).split("\n  egress:")[0].split("\n  ingress:\n")[1] ?? "";
 /** Um documento YAML do arquivo pelo `kind` e pelo `name`. */
 const documentOf = (text, kind, name) => text.split(/^---$/m).find((doc) => doc.includes(`kind: ${kind}\n`) && new RegExp(`^  name: ${name}$`, "m").test(doc)) ?? "";
 
@@ -48,19 +52,16 @@ test("o MCP do app atende no host da API, atras do auth: so o auth chega a ele, 
   const ingresses = read("ops/production/ingress.template.yaml");
   assert.doesNotMatch(ingresses, /name: mcp\b/);
   assert.doesNotMatch(apps, /^kind: Ingress$/m);
-  const policy = documentOf(apps, "NetworkPolicy", "mcp-from-auth-only");
-  assert.match(policy, /podSelector:\n    matchLabels: \{app: mcp\}\n  policyTypes: \[Ingress\]/);
-  assert.deepEqual([...policy.slice(policy.indexOf("ingress:")).matchAll(/matchLabels: \{app: ([a-z-]+)\}/g)].map((match) => match[1]), ["auth"]);
-  assert.deepEqual([...policy.matchAll(/port: (\d+)/g)].map((match) => match[1]), ["3003"]);
+  assert.match(documentOf(network, "NetworkPolicy", "rede-mcp"), /podSelector:\n    matchLabels: \{app: mcp\}\n  policyTypes: \[Ingress, Egress\]/);
+  assert.deepEqual([...ingressOf("rede-mcp").matchAll(/matchLabels: \{app: ([a-z-]+)\}/g)].map((match) => match[1]), ["auth"]);
+  assert.deepEqual([...ingressOf("rede-mcp").matchAll(/port: (\d+)/g)].map((match) => match[1]), ["3003"]);
 });
 
 test("o auth pede os boxes ao Service do controlador, e so o pod do auth chega a ele", () => {
   assert.equal(envOf(apps, "BOX_CONTROLLER_URL"), "http://box-controller.braid.svc.cluster.local:3810");
   assert.match(documentOf(boxes, "Service", "box-controller"), /namespace: braid\n[\s\S]*- \{port: 3810, targetPort: 3810\}/);
-  assert.match(
-    documentOf(boxes, "NetworkPolicy", "box-controller-from-auth-only"),
-    /podSelector:\n    matchLabels: \{app: box-controller\}\n  policyTypes: \[Ingress\]\n  ingress:\n    - from:\n        - podSelector:\n            matchLabels: \{app: auth\}/,
-  );
+  assert.match(documentOf(network, "NetworkPolicy", "rede-box-controller"), /podSelector:\n    matchLabels: \{app: box-controller\}/);
+  assert.deepEqual([...ingressOf("rede-box-controller").matchAll(/matchLabels: \{app: ([a-z-]+)\}/g)].map((match) => match[1]), ["auth"]);
 });
 
 test("o controlador le as chaves do auth por dentro do cluster, e cada computador pelo endereco publico que o release preenche (ADR 0061)", () => {
@@ -71,14 +72,15 @@ test("o controlador le as chaves do auth por dentro do cluster, e cada computado
   assert.match(read("ops/production/deploy-release.sh"), /s\/REPLACE_DOMAIN\/\$DOMAIN\/g" -e [^\n]*box-controller\.yaml/);
 });
 
-test("no namespace dos boxes tudo e negado, menos os pods da API e do worker entrando e o box saindo para a internet publica", () => {
+test("no namespace dos boxes tudo e negado, menos os pods da API e do worker entrando e o box saindo pelo proxy (ADR 0084)", () => {
   assert.match(documentOf(boxes, "NetworkPolicy", "default-deny"), /podSelector: \{\}\n  policyTypes: \[Ingress, Egress\]/);
   assert.match(
     documentOf(boxes, "NetworkPolicy", "boxes-from-api-only"),
     /- from:\n        - namespaceSelector:\n            matchLabels: \{kubernetes.io\/metadata.name: braid\}\n          podSelector:\n            matchExpressions:\n              - \{key: app, operator: In, values: \[api, worker\]\}/,
   );
-  const egress = documentOf(boxes, "NetworkPolicy", "boxes-egress-internet-only");
-  for (const range of ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]) assert.ok(egress.includes(range), range);
+  assert.match(documentOf(boxes, "NetworkPolicy", "boxes-egress-proxy-only"), /egress:\n    - to:\n        - podSelector:\n            matchLabels: \{app: egress-proxy\}/);
+  const out = documentOf(boxes, "NetworkPolicy", "egress-proxy-egress");
+  for (const range of ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]) assert.ok(out.includes(range), range);
 });
 
 test("cada computador tem 1 CPU, 2 GiB e 5 GiB de disco, e no maximo 3 ficam ligados: tudo na configuracao versionada", () => {
@@ -192,12 +194,10 @@ test("a porta interna do auth tem Service proprio fora do Ingress, e a regra de 
   assert.match(internalService, /selector: \{app: auth\}/);
   assert.match(internalService, /- \{port: 3700, targetPort: 3700\}/);
 
-  const policy = documentOf(apps, "NetworkPolicy", "auth-internal-from-worker-only");
-  assert.match(policy, /podSelector:\n    matchLabels: \{app: auth\}\n  policyTypes: \[Ingress\]/);
-  // A porta publica continua aberta; a interna so aceita o pod do worker.
-  assert.deepEqual([...policy.matchAll(/port: (\d+)/g)].map((match) => match[1]), ["3002", "3700"]);
-  assert.equal((policy.match(/- from:/g) ?? []).length, 1);
-  assert.match(policy, /- from:\n        - podSelector:\n            matchLabels: \{app: worker\}\n      ports:\n        - \{protocol: TCP, port: 3700\}/);
+  // A porta publica e de quem o mapa diz; a interna so aceita o pod do worker.
+  const ingressRules = ingressOf("rede-auth").split("    - from:\n").filter(Boolean);
+  assert.deepEqual(ingressRules.map((rule) => [...rule.matchAll(/port: (\d+)/g)].map((match) => match[1])), [["3002"], ["3700"]]);
+  assert.match(ingressRules[1], /^        - podSelector:\n            matchLabels: \{app: worker\}\n      ports:/);
 });
 
 test("em producao AUTH_INTERNAL_* e a credencial ficam no manifesto, nao no 1Password: nao sao segredo (ADR 0069)", async () => {

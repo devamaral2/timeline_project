@@ -2,11 +2,9 @@ package app.braid.mobile.domain.artifact
 
 import app.braid.mobile.domain.time.MINUTES_PER_HOUR
 import app.braid.mobile.domain.time.MONTHS_ABBREVIATED
-import app.braid.mobile.domain.time.MONTHS_LONG
 import app.braid.mobile.domain.timeline.dayKeyOf
 import app.braid.mobile.domain.timeline.daysBetween
 import app.braid.mobile.domain.timeline.formatTime
-import app.braid.mobile.domain.timeline.weekday
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
@@ -16,9 +14,9 @@ import java.util.Locale
 import kotlin.math.floor
 
 /*
- * As regras de texto dos artefatos, portadas de `lib/notes/notes-model.ts`,
- * `lib/tasks/task-detail-format.ts` e `macroShares` (NoteBody.tsx). Cada saída é
- * conferida contra fixtures geradas pelas funções TS.
+ * As regras de texto que as listas e o cartão da refeição usam, portadas de `lib/notes/notes-model.ts` do web e de
+ * `view/format.ts` e `view/meal-view.ts` de `packages/generative-ui`. Cada saída é conferida contra fixtures geradas
+ * pelas funções TS. O texto da tela de um artefato já vem pronto em `view`.
  */
 
 private fun dayAndMonth(dayKey: String): Pair<Int, Int> {
@@ -54,24 +52,6 @@ fun whenLabel(
     }
 }
 
-/** "Segunda-feira, 14 de setembro", ou "Domingo, 13 → segunda, 14 de setembro" quando atravessa a meia-noite. */
-fun dateLineOf(
-    startedAt: Instant,
-    finishedAt: Instant? = null,
-): String {
-    val startKey = dayKeyOf(startedAt)
-    val (startDay, startMonth) = dayAndMonth(startKey)
-    val endKey = finishedAt?.let(::dayKeyOf) ?: startKey
-    if (endKey == startKey) return "${weekday(startKey)}, $startDay de ${MONTHS_LONG[startMonth - 1]}"
-    val (endDay, endMonth) = dayAndMonth(endKey)
-    if (endMonth == startMonth) {
-        val first = weekday(startKey).replace("-feira", "")
-        val second = weekday(endKey).replace("-feira", "").lowercase()
-        return "$first, $startDay → $second, $endDay de ${MONTHS_LONG[endMonth - 1]}"
-    }
-    return "$startDay de ${MONTHS_LONG[startMonth - 1]} → $endDay de ${MONTHS_LONG[endMonth - 1]}"
-}
-
 /** "45 min", "1 h", "7 h 30". */
 fun formatMinutes(total: Double): String {
     val minutes = roundHalfUp(total).coerceAtLeast(0)
@@ -93,37 +73,6 @@ fun formatDecimal(value: Double): String {
     val rounded = BigDecimal(value.toString()).setScale(1, RoundingMode.HALF_UP)
     return DecimalFormat("#,##0.#", brazilianSymbols).format(rounded)
 }
-
-/** Ritmo em minutos decimais por quilômetro: 6.25 vira "6′15″/km". */
-fun formatPace(minutesPerKm: Double): String {
-    var minutes = floor(minutesPerKm).toInt()
-    var seconds = roundHalfUp((minutesPerKm - minutes) * SECONDS_PER_MINUTE)
-    if (seconds == SECONDS_PER_MINUTE) {
-        minutes += 1
-        seconds = 0
-    }
-    return "$minutes′${seconds.toString().padStart(2, '0')}″/km"
-}
-
-private const val SECONDS_PER_MINUTE = 60
-
-fun pluralize(
-    count: Int,
-    singular: String,
-    plural: String,
-): String = "$count ${if (count == 1) singular else plural}"
-
-/** As séries de um exercício, na ordem em que o exercício aparece. */
-data class ExerciseSets(
-    val exercise: String,
-    val sets: List<WorkoutSet>,
-)
-
-fun groupSetsByExercise(sets: List<WorkoutSet>): List<ExerciseSets> =
-    sets
-        .groupBy {
-            it.exercise
-        }.map { (exercise, grouped) -> ExerciseSets(exercise, grouped) }
 
 private const val KCAL_PER_GRAM_PROTEIN_OR_CARBOHYDRATE = 4
 private const val KCAL_PER_GRAM_FAT = 9

@@ -80,7 +80,7 @@ sealed interface ArtifactDraft {
     ) : ArtifactDraft
 }
 
-/** A API responde 404 para o artefato que não existe e 403 para o de outro usuário: a tela diz só que não há artefato. */
+/** A API responde o mesmo 404 para o artefato que não existe e para o de outro usuário. */
 class ArtifactNotFoundException(
     cause: Throwable? = null,
 ) : Exception("Artefato não encontrado.", cause)

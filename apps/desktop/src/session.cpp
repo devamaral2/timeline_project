@@ -33,6 +33,8 @@ Session::Session(ApiClient *api, SessionStore *store, QSettings *settings, const
 }
 
 QString Session::errorMessage() const {
+    if (m_errorCode == "insecure")
+        return tr("Use an https address: plain http is accepted only on this computer (localhost, 127.0.0.1 or ::1)");
     if (m_errorCode == "invalid")
         return tr("Wrong e-mail or password");
     if (m_errorCode == "rateLimited")
@@ -66,15 +68,24 @@ void Session::setKeyringWarning(bool warning) {
     emit keyringChanged();
 }
 
-void Session::setBaseUrl(const QString &url) {
+bool Session::setBaseUrl(const QString &url) {
     const QString clean = normaliseBaseUrl(url);
     // The session belongs to a server: it cannot move to another one.
-    if (clean.isEmpty() || clean == baseUrl() || m_state == "signedIn" || m_state == "signingIn")
-        return;
-    m_api->setBaseUrl(clean);
-    m_settings->setValue("server/url", clean);
-    m_settings->sync();
-    emit baseUrlChanged();
+    if (clean.isEmpty() || m_state == "signedIn" || m_state == "signingIn")
+        return true;
+    if (!serverUrlAllowed(clean)) {
+        setError("insecure");
+        return false;
+    }
+    if (m_errorCode == "insecure")
+        setError({});
+    if (clean != baseUrl()) {
+        m_api->setBaseUrl(clean);
+        m_settings->setValue("server/url", clean);
+        m_settings->sync();
+        emit baseUrlChanged();
+    }
+    return true;
 }
 
 void Session::signedIn(const SessionRecord &record) {
@@ -90,7 +101,18 @@ void Session::signedOut() {
     emit userChanged();
 }
 
+// An address that came from CANDEIA_URL or from the settings may be refused: nothing stored is read for it.
+bool Session::refused() {
+    if (serverUrlAllowed(baseUrl()))
+        return false;
+    signedOut();
+    setError("insecure");
+    return true;
+}
+
 void Session::restore() {
+    if (refused())
+        return;
     setState("restoring");
     m_store->load(baseUrl(), [this](const SessionStore::LoadResult &result) {
         setKeyringWarning(!result.ok);
@@ -105,6 +127,8 @@ void Session::restore() {
 
 void Session::login(const QString &email, const QString &password) {
     if (m_state == "signingIn" || m_state == "signedIn")
+        return;
+    if (refused())
         return;
     setError({});
     setState("signingIn");

@@ -95,6 +95,13 @@ const ajuste2: [string, RouterExpected][] = [
   ["Escreve um teste unitário para a função de login no repositório.", "codigo"],
   ["Entra no site do banco e baixa o extrato de dezembro.", "ambos"],
   ["Procura no Stack Overflow a solução desse erro de TypeScript e aplica no código.", "ambos"],
+  ["Cria um tipo de artefato para as minhas contas de luz, com o valor em destaque.", "nenhuma"],
+  ["Põe um gráfico no meu modelo de conta de luz.", "nenhuma"],
+  ["Cria um modelo novo para eu guardar as sessões de fisioterapia.", "nenhuma"],
+  ["Guarda a conta de luz de dezembro: 341,95 reais, 358 kWh, vence 10/01/2027.", "registro"],
+  ["Guarda a de dezembro: 341,95 reais e 358 kWh.", "registro"],
+  ["cria um modelo para minhas leituras, com páginas em destaque e a divisão por gênero. hoje: Duna, ficção, 40 páginas; Sapiens, história, 15", "nenhuma"],
+  ["Quero um layout para o consumo do carro: ontem 42 litros, 236 reais, 510 km.", "nenhuma"],
 ];
 
 const novos: [string, RouterExpected][] = [

@@ -31,6 +31,7 @@ export function toScheduledTaskDto(task: ScheduledTaskRecord, project: ProjectDt
     notifyOffsetsMinutes: [],
     tags: [],
     artifactTypes: [],
+    origin: task.origin,
     revision: 1,
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),

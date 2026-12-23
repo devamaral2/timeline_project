@@ -1,3 +1,4 @@
+import type { ScheduleOrigin } from "./origin";
 import { c, jsonMerge, rowDecoder, sql, type SqlExecutor, type SqlFragment, type Tx } from "@repo/sqlite";
 import { deleteAgentIn } from "./agents-repository";
 import { type EnqueuedRun, enqueueInTransaction, refuseInTransaction } from "./enqueue";
@@ -46,6 +47,8 @@ export interface NewSchedule {
   nextRunAt?: Date | null;
   enabled?: boolean;
   meta?: Record<string, unknown>;
+  /** A classe da instrucao (ADR 0082). Ausente, `person`. */
+  origin?: ScheduleOrigin;
 }
 
 export interface SchedulePatch {
@@ -109,6 +112,8 @@ export interface StartExecutionOptions {
 /** O que `createLimited` acrescenta ao `NewSchedule`: o teto, a origem que a torna idempotente e a posse do turno. */
 export interface NewLimitedSchedule extends Omit<NewSchedule, "enabled"> {
   author: ScheduleAuthor;
+  /** A classe de quem pede (ADR 0082): a da execucao do agente, ou `person`. A de um agente nunca fica `person`. */
+  origin: ScheduleOrigin;
   /** Quantas tarefas agendadas ativas a pessoa pode ter; a da pessoa que passaria disso e recusada (`limit`). */
   maxActive: number;
   /** Quantas podem esperar a ativacao; a do agente que passaria disso e recusada (`pending_limit`). */
@@ -141,6 +146,21 @@ export interface ScheduleEdit {
 }
 
 export type EditScheduleResult = "updated" | "not_found" | "limit";
+
+/**
+ * A classe da tarefa depois de uma edicao (ADR 0082). A pessoa so a devolve a `person` escrevendo a instrucao (sem instrucao,
+ * o nome); mexer no horario ou no projeto a deixa como esta. A edicao de um agente nunca melhora a classe.
+ */
+function originAfterEdit(state: ScheduledState, edit: ScheduleEdit, options: { author: ScheduleAuthor; origin: ScheduleOrigin }): ScheduleOrigin {
+  const stored = state.schedule.origin;
+  if (options.author === "agent" || options.origin !== "person") return stored === "tool" || options.origin === "tool" ? "tool" : "model";
+  const instruction = (state.agent.config as { instruction?: unknown } | null)?.instruction;
+  const rewritten =
+    typeof instruction === "string" && instruction.trim() !== ""
+      ? edit.instruction !== undefined && edit.instruction !== instruction
+      : (edit.instruction !== undefined && edit.instruction.trim() !== "") || (edit.name !== undefined && edit.name !== state.agent.name);
+  return rewritten ? "person" : stored;
+}
 
 /** A tarefa agendada com o que o estado dela precisa: o agente, a execucao aberta e a ultima. */
 export interface ScheduledState {
@@ -217,7 +237,8 @@ export class SchedulesRepository {
       } else if ((await activeCountIn(tx, input.userId)) >= input.maxActive) return { outcome: "limit" };
       const meta = input.createdFrom === undefined ? input.meta : { ...input.meta, createdFrom: input.createdFrom };
       const waiting = pending ? { enabled: false, nextRunAt: null } : { enabled: true };
-      return { outcome: "created", schedule: await this.insert(tx, { ...input, ...waiting, meta }) };
+      const origin = pending && input.origin === "person" ? "model" : input.origin;
+      return { outcome: "created", schedule: await this.insert(tx, { ...input, ...waiting, meta, origin }) };
     });
   }
 
@@ -291,7 +312,12 @@ export class SchedulesRepository {
    * que tinha acabado volta a esperar, e entao precisa de vaga entre as `maxActive`. A edicao de um agente numa que ainda
    * vale (ou que o agendamento novo faria valer) a devolve a espera da ativacao; a da pessoa nao ativa a que espera.
    */
-  async edit(agentId: string, userId: string, edit: ScheduleEdit, options: { maxActive: number; author: ScheduleAuthor }): Promise<EditScheduleResult> {
+  async edit(
+    agentId: string,
+    userId: string,
+    edit: ScheduleEdit,
+    options: { maxActive: number; author: ScheduleAuthor; origin: ScheduleOrigin },
+  ): Promise<EditScheduleResult> {
     const { database, now } = this.context;
     return database.transaction(async (tx) => {
       const [state] = await this.statesIn(tx, userId, agentId);
@@ -310,7 +336,7 @@ export class SchedulesRepository {
           sql`UPDATE agents SET name = ${edit.name ?? state.agent.name}, config = ${sql.json(config)}, updated_at = ${at} WHERE id = ${agentId}`,
         );
       }
-      const assignments = [sql`updated_at = ${at}`];
+      const assignments = [sql`updated_at = ${at}`, sql`origin = ${originAfterEdit(state, edit, options)}`];
       if (edit.projectId !== undefined) assignments.push(sql`project_id = ${edit.projectId}`);
       if (edit.reschedule) assignments.push(sql`schedule = ${sql.json(edit.reschedule.schedule)}`);
       if (pauses) assignments.push(sql`enabled = 0`);
@@ -466,8 +492,9 @@ export class SchedulesRepository {
     options: { payload?: Record<string, unknown>; maxAttempts?: number; usage?: UsageReservation },
   ): Promise<EnqueuedRun> {
     const refusal = options.usage ? await freeRefusalIn(tx, schedule.userId, options.usage) : undefined;
-    if (!refusal) return this.enqueue(tx, schedule, entry, now, options);
-    const enqueued = await this.enqueue(tx, schedule, entry, now, { payload: options.payload, maxAttempts: options.maxAttempts, meta: { noRetry: true } });
+    // A que dispara sozinha e do sistema: recusa-la aqui desfaria o claim das outras tarefas.
+    if (!refusal) return this.enqueue(tx, schedule, entry, now, { ...options, systemOwned: true });
+    const enqueued = await this.enqueue(tx, schedule, entry, now, { payload: options.payload, maxAttempts: options.maxAttempts, meta: { noRetry: true }, systemOwned: true });
     return refuseInTransaction(tx, enqueued, `${FREE_LIMIT_CODE}: ${freeLimitMessage(refusal.limit)}`, now);
   }
 
@@ -551,10 +578,11 @@ export class SchedulesRepository {
     schedule: AgentSchedule,
     entry: { trigger: ExecutionTrigger; scheduledFor: Date | null; attempt: number },
     _now: Date,
-    options: { payload?: Record<string, unknown>; maxAttempts?: number; meta?: Record<string, unknown>; usage?: UsageReservation },
+    options: { payload?: Record<string, unknown>; maxAttempts?: number; meta?: Record<string, unknown>; usage?: UsageReservation; systemOwned?: boolean },
   ): Promise<EnqueuedRun> {
     return enqueueInTransaction(tx, this.context, {
       ...(options.usage ? { usage: options.usage } : {}),
+      systemOwned: options.systemOwned,
       userId: schedule.userId,
       agentId: schedule.agentId,
       kind: SCHEDULED_RUN_KIND,
@@ -568,6 +596,8 @@ export class SchedulesRepository {
         attempt: entry.attempt,
       },
       maxAttempts: options.maxAttempts,
+      // A instrucao escrita depois de ler algo de fora faz a execucao nascer `tool` (ADR 0082).
+      origin: schedule.origin === "tool" ? "tool" : undefined,
     });
   }
 
@@ -596,6 +626,7 @@ export class SchedulesRepository {
         nextRunAt: input.nextRunAt ?? null,
         enabled: input.enabled ?? true,
         meta: input.meta ?? {},
+        origin: input.origin ?? "person",
         createdAt: at,
         updatedAt: at,
       }),

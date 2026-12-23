@@ -92,6 +92,6 @@ test("POST /api/artifacts recusa corpo invalido e tarefa que nao e do usuario", 
     headers: session,
     payload: { data: { body: "x" }, taskIds: ["theirs"] },
   });
-  expect(theirs.statusCode).toBe(403);
+  expect(theirs.statusCode).toBe(404);
   await app.close();
 });

@@ -1,0 +1,353 @@
+{
+  "id": "doc-custom",
+  "name": "Escalada de terça",
+  "schemaVersion": 1,
+  "global": false,
+  "derived": false,
+  "tags": [
+    "esporte"
+  ],
+  "revision": 1,
+  "createdAt": "2026-09-10T12:00:00.000Z",
+  "updatedAt": "2026-09-14T12:12:00.000Z",
+  "view": {
+    "version": 1,
+    "hue": 312,
+    "spacing": "loose",
+    "blocks": [
+      {
+        "type": "group",
+        "children": [
+          {
+            "type": "title",
+            "text": "Terça, 2 de março",
+            "size": "md"
+          },
+          {
+            "type": "figures",
+            "size": "md",
+            "main": {
+              "label": "Metros escalados",
+              "amount": [
+                {
+                  "value": "54,5",
+                  "unit": "m"
+                }
+              ]
+            },
+            "side": {
+              "label": "Duração",
+              "amount": [
+                {
+                  "value": "2",
+                  "unit": "h"
+                },
+                {
+                  "value": "15",
+                  "unit": "min"
+                }
+              ],
+              "say": "Duração: 2 h 15"
+            }
+          },
+          {
+            "type": "stats",
+            "items": [
+              {
+                "value": "3",
+                "label": "Vias feitas"
+              },
+              {
+                "value": "Muro",
+                "label": "Local"
+              },
+              {
+                "value": "Sim",
+                "label": "Encadenou"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Sobre o dia",
+        "children": [
+          {
+            "type": "facts",
+            "items": [
+              {
+                "label": "Local",
+                "value": "Muro"
+              },
+              {
+                "label": "Encadenou",
+                "value": "Sim"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Como foi",
+        "children": [
+          {
+            "type": "scale",
+            "max": 5,
+            "items": [
+              {
+                "label": "Esforço",
+                "value": "4",
+                "amount": 4
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Altura por via",
+        "children": [
+          {
+            "items": [
+              {
+                "label": "Aresta",
+                "value": 18,
+                "text": "18 m"
+              },
+              {
+                "label": "Diedro",
+                "value": 12,
+                "text": "12 m"
+              },
+              {
+                "label": "Teto",
+                "value": 24.5,
+                "text": "24,5 m"
+              }
+            ],
+            "goal": {
+              "value": 20,
+              "text": "20 m"
+            },
+            "type": "bars"
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Tempo por via",
+        "children": [
+          {
+            "items": [
+              {
+                "label": "Aresta",
+                "value": 12,
+                "text": "12 min"
+              },
+              {
+                "label": "Diedro",
+                "value": 9,
+                "text": "9 min"
+              },
+              {
+                "label": "Teto",
+                "value": 21,
+                "text": "21 min"
+              }
+            ],
+            "type": "line"
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Estilos",
+        "children": [
+          {
+            "type": "parts",
+            "layout": "rows",
+            "bar": "thin",
+            "items": [
+              {
+                "label": "Guiada",
+                "weight": 42.5,
+                "color": "type",
+                "amount": [
+                  {
+                    "value": "42,5 m"
+                  }
+                ],
+                "share": "78%"
+              },
+              {
+                "label": "Top rope",
+                "weight": 12,
+                "color": "routine",
+                "amount": [
+                  {
+                    "value": "12 m"
+                  }
+                ],
+                "share": "22%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "list",
+        "title": "Vias",
+        "count": 3,
+        "children": [
+          {
+            "type": "rows",
+            "size": "md",
+            "items": [
+              {
+                "title": "Aresta",
+                "note": "Guiada · 12 min",
+                "amount": [
+                  {
+                    "value": "18",
+                    "unit": "m"
+                  }
+                ],
+                "amountSay": "Altura: 18 m"
+              },
+              {
+                "title": "Diedro",
+                "note": "Top rope · 9 min",
+                "amount": [
+                  {
+                    "value": "12",
+                    "unit": "m"
+                  }
+                ],
+                "amountSay": "Altura: 12 m"
+              },
+              {
+                "title": "Teto",
+                "note": "Guiada · 21 min",
+                "amount": [
+                  {
+                    "value": "24,5",
+                    "unit": "m"
+                  }
+                ],
+                "amountSay": "Altura: 24,5 m"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Tabela",
+        "children": [
+          {
+            "type": "table",
+            "roomy": true,
+            "columns": [
+              {
+                "label": "Nome"
+              },
+              {
+                "label": "Altura (m)",
+                "strong": true
+              },
+              {
+                "label": "Tempo"
+              }
+            ],
+            "rows": [
+              {
+                "cells": [
+                  "Aresta",
+                  "18",
+                  "12 min"
+                ],
+                "bar": 73
+              },
+              {
+                "cells": [
+                  "Diedro",
+                  "12",
+                  "9 min"
+                ],
+                "bar": 49
+              },
+              {
+                "cells": [
+                  "Teto",
+                  "24,5",
+                  "21 min"
+                ],
+                "bar": 100
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Anotação",
+        "children": [
+          {
+            "type": "text",
+            "text": "A terceira via pediu duas quedas antes de sair.",
+            "style": "body"
+          }
+        ]
+      }
+    ]
+  },
+  "type": "custom",
+  "data": {
+    "typeId": "type-climb",
+    "values": {
+      "dia": "2027-03-02",
+      "duracao": 135,
+      "vias_feitas": 3,
+      "local": "Muro",
+      "encadenou": true,
+      "esforco": 4,
+      "anotacao": "A terceira via pediu duas quedas antes de sair.",
+      "vias": [
+        {
+          "nome": "Aresta",
+          "estilo": "Guiada",
+          "metros": 18,
+          "tempo": 12
+        },
+        {
+          "nome": "Diedro",
+          "estilo": "Top rope",
+          "metros": 12,
+          "tempo": 9
+        },
+        {
+          "nome": "Teto",
+          "estilo": "Guiada",
+          "metros": 24.5,
+          "tempo": 21
+        }
+      ]
+    }
+  },
+  "customType": {
+    "id": "type-climb",
+    "name": "Escalada",
+    "icon": "mountain",
+    "hue": 312
+  }
+}

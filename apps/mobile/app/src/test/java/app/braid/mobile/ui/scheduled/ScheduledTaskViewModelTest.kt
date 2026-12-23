@@ -243,6 +243,28 @@ class ScheduledTaskViewModelTest {
         }
 
     @Test
+    fun `too many requests under way refuse the run with the text of the server and no shortcut`() =
+        runTest {
+            serve()
+            backend.route("POST", runsPath, fixture("open-run-limit-refusal", 429))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.runNow()
+            val refused = viewModel.until { !it.starting && it.runError != null }
+
+            assertEquals(
+                Fixtures
+                    .json("open-run-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                refused.runError,
+            )
+            assertFalse(refused.freeRefused)
+        }
+
+    @Test
     fun `the end of the free usage shows the text of the server with the shortcut, and the next attempt has a new key`() =
         runTest {
             serve()

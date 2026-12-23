@@ -1,36 +1,24 @@
 /**
  * Fixtures dos Documentos (artefatos): as respostas de `GET /api/artifacts` e
- * `GET /api/artifacts/{id}` validadas pelo schema do contrato e as saídas das
- * funções do web que a lista e a leitura usam (`artifactTypeLabel`,
- * `artifactVisualType`, `artifactCountLabel`, `noteMarkdownOf`, `whenLabel`,
- * `sleepAgendaOfArtifact`, `formatDecimal`, `formatMinutes`, `formatPace`,
- * `groupSetsByExercise`, `pluralize`, `dateLineOf`). `macroShares` mora num
- * componente `"use client"` que o tsx não carrega; a expressão é repetida aqui, igual.
+ * `GET /api/artifacts/{id}` validadas pelo schema do contrato, a leitura de um já com a tela que a API monta
+ * (`view`), e as saídas das funções que a lista e a leitura usam (`artifactTypeLabel`, `artifactVisualType`,
+ * `artifactCountLabel`, `noteMarkdownOf` e `whenLabel` do web; `formatDecimal`, `formatMinutes` e `macroShares`
+ * de `@repo/generative-ui/view`).
  */
+import { formatDecimal, formatMinutes, macroShares, withArtifactView } from "@repo/generative-ui/view";
 import { artifactSchema } from "../../../packages/contracts/src/schemas";
-import { ARTIFACT_TYPE_ORDER, artifactCountLabel, artifactTypeHue, artifactTypeLabel, artifactTypeName, artifactVisualType, sleepAgendaOfArtifact } from "../../../apps/web/src/lib/artifacts/artifact-model";
+import { ARTIFACT_TYPE_ORDER, artifactCountLabel, artifactTypeHue, artifactTypeLabel, artifactTypeName, artifactVisualType } from "../../../apps/web/src/lib/artifacts/artifact-model";
 import { afterBookmark, artifactSwipe } from "../../../apps/web/src/lib/artifacts/artifact-swipe";
 import { noteMarkdownOf, whenLabel } from "../../../apps/web/src/lib/notes/notes-model";
-import { dateLineOf, formatDecimal, formatMinutes, formatPace, groupSetsByExercise, minutesBetween, pluralize } from "../../../apps/web/src/lib/tasks/task-detail-format";
-import { failedMealMessage, pendingMealMessage } from "../../../apps/web/src/lib/notes/meal-generation";
 import { artifactRowFacts, artifactRowLayout } from "../../../apps/web/src/lib/artifacts/artifact-row";
 import { TIMELINE_PROJECT } from "./project";
-
-/** Cópia literal de `macroShares` em `components/notes/NoteBody.tsx`. */
-function macroShares(totals: { totalProteinGrams: number; totalCarbohydrateGrams: number; totalFatGrams: number }): [number, number, number] {
-  const kcal = [totals.totalProteinGrams * 4, totals.totalCarbohydrateGrams * 4, totals.totalFatGrams * 9];
-  const sum = kcal[0] + kcal[1] + kcal[2];
-  if (sum <= 0) return [0, 0, 0];
-  const shares = kcal.map((value) => Math.round((value / sum) * 100));
-  return [shares[0] ?? 0, shares[1] ?? 0, shares[2] ?? 0];
-}
 
 /** 14 de setembro de 2026, 12:00 em São Paulo. */
 export const DOCUMENTS_NOW = "2026-09-14T15:00:00.000Z";
 
 type Input = Record<string, unknown> & { id: string; name: string; type: string; data: unknown };
 
-function artifact(input: Input) {
+export function artifact(input: Input) {
   return artifactSchema.parse({
     schemaVersion: 1,
     global: false,
@@ -45,7 +33,7 @@ function artifact(input: Input) {
 
 const foodTotals = { totalCaloriesKcal: 612.5, totalProteinGrams: 38.2, totalCarbohydrateGrams: 64.05, totalFatGrams: 21.15, totalFiberGrams: 9 };
 
-const food = (id: string, name: string, extra: Record<string, unknown> = {}, data: Record<string, unknown> = {}) =>
+export const food = (id: string, name: string, extra: Record<string, unknown> = {}, data: Record<string, unknown> = {}) =>
   artifact({
     id,
     name,
@@ -71,7 +59,7 @@ const food = (id: string, name: string, extra: Record<string, unknown> = {}, dat
     ...extra,
   });
 
-const pendingData = { items: [], totals: { totalCaloriesKcal: 0, totalProteinGrams: 0, totalCarbohydrateGrams: 0, totalFatGrams: 0, totalFiberGrams: 0 }, recipe: undefined, nutritionSource: undefined, generation: { status: "pending" } };
+export const pendingData = { items: [], totals: { totalCaloriesKcal: 0, totalProteinGrams: 0, totalCarbohydrateGrams: 0, totalFatGrams: 0, totalFiberGrams: 0 }, recipe: undefined, nutritionSource: undefined, generation: { status: "pending" } };
 
 const textNote = artifact({
   id: "doc-text",
@@ -118,6 +106,13 @@ const documents = [
   artifact({ id: "doc-treadmill", name: "Esteira", type: "treadmill", data: { startedAt: "2026-09-13T07:00:00-03:00", durationSeconds: 1800, distanceMeters: 3000 } }),
   artifact({ id: "doc-free-training", name: "Treino livre", type: "free_training", data: { startedAt: "2026-09-14T07:00:00-03:00", durationSeconds: 1500, avgHeartRateBpm: 118 } }),
   artifact({ id: "doc-workout", name: "Corrida", type: "workout", global: true, data: { code: "running", category: "cardio", active: true } }),
+  // O registro de um tipo da pessoa (ADR 0074): o nome, o ícone e a cor vêm do próprio artefato.
+  artifactSchema.parse({
+    ...artifact({ id: "doc-custom-list", name: "Escalada de sábado", type: "text", data: { body: "" } }),
+    type: "custom",
+    customType: { id: "type-climb", name: "Escalada", icon: "mountain", hue: 312 },
+    data: { typeId: "type-climb", values: { dia: "2026-09-12" } },
+  }),
   artifact({ id: "doc-skill", name: "Pesquisar", type: "skill", data: { path: "hermes/skills/pesquisar/SKILL.md", hash: "abc", missing: false, description: "Pesquisa na web" } }),
   artifact({ id: "doc-agent", name: "Planejador", type: "agent", data: { path: "hermes/agents/planejador.md", hash: "def", missing: true } }),
   artifact({ id: "doc-router", name: "Roteador", type: "router", data: { body: "Roteia pedidos" } }),
@@ -139,7 +134,7 @@ const futureWithoutBody = {
 };
 
 /** O artefato de exemplo de um tipo: pelo tipo, e não pela posição, para a lista poder crescer. */
-function documentOf(type: string) {
+export function documentOf(type: string) {
   const found = documents.find((document) => document.type === type);
   if (!found) throw new Error(`sem artefato de exemplo do tipo ${type}`);
   return found;
@@ -158,7 +153,6 @@ const WHEN_INSTANTS = [
 
 const DECIMALS = [0, 1, 0.04, 0.05, 0.15, 0.25, 1.05, 1.15, 1.25, 2.35, 38.2, 64.05, 612.5, 612.55, 999.95, 1234.5, 1234.56, 1000000, 21.15, 62.5, 0.1 + 0.2, 7.0000001, -1.25];
 const MINUTES = [0, 1, 45, 59, 59.6, 60, 61, 90, 450, 452.4, 1440, -5];
-const PACES = [6.25, 6, 5.999, 5.5, 7.1666, 4.99, 8.9999, 0, 10.5];
 const MARKDOWNS = [
   { name: "Ideias", body: "# Ideias\n\nTexto" },
   { name: "Ideias", body: "\n\n  ## Ideias  \nTexto\n" },
@@ -211,8 +205,8 @@ function rowCases(now: Date): unknown {
     // A cor da cápsula: os tipos do contrato, os que a exploração antecipa e dois que ninguém conhece.
     capsules: [...ARTIFACT_TYPE_ORDER, "image", "video", "audio", "pdf", "web_clip", "code", FUTURE_TYPE, "quasar"].map((type) => ({
       type,
-      hue: artifactTypeHue(type),
-      name: artifactTypeName(type),
+      hue: artifactTypeHue({ type }),
+      name: artifactTypeName({ type }),
     })),
   };
 }
@@ -245,10 +239,31 @@ function bookmarkCases(): unknown {
   };
 }
 
+/** A noite comparada com a anterior (#197). */
+export const SLEEP_COMPARED = artifactSchema.parse({
+  ...artifact({
+    id: "doc-sleep-compared",
+    name: "Noite de 02/12",
+    type: "sleep",
+    data: { trackedSleepTime: 195, score: 41, date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01", deepMinutes: 48, lightMinutes: 104, remMinutes: 43, awakeMinutes: 2, restingHeartRateBpm: 75, awakenings: 0 },
+  }),
+  previousNight: {
+    date: "2026-12-01",
+    data: { trackedSleepTime: 199, score: 40, date: "2026-12-01", deepMinutes: 29, lightMinutes: 105, remMinutes: 41, awakeMinutes: 9, restingHeartRateBpm: 72, awakenings: 7 },
+  },
+});
+
+/** A leitura de um artefato (`GET /api/artifacts/{id}`): a API acrescenta a tela ao tipo que é um registro. */
+function withViews(fixtures: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(fixtures).map(([name, value]) => [name, name.startsWith("documents-detail-") ? withArtifactView(value as never) : value]),
+  );
+}
+
 export function documentsFixtures(): Record<string, unknown> {
   const now = new Date(DOCUMENTS_NOW);
   const withTasks = { ...documents[0], tasks: DETAIL_TASKS };
-  return {
+  return withViews({
     "documents-bookmark": bookmarkCases(),
     "documents-list-saved": SAVED_LIST,
     "documents-list-saved-renamed": SAVED_LIST_RENAMED,
@@ -274,8 +289,7 @@ export function documentsFixtures(): Record<string, unknown> {
     "documents-detail-food-pending": food("doc-food-pending", "Prato novo", {}, pendingData),
     "documents-detail-food-done": food("doc-food-pending", "Prato novo"),
     "documents-detail-food-failed": food("doc-food-pending", "Prato novo", {}, { ...pendingData, generation: { status: "failed" } }),
-    "documents-detail-sleep": documentOf("sleep"),
-    // A noite enriquecida (#192): todos os campos opcionais; e a parcial, com zeros informados e campos ausentes.
+    // A noite enriquecida (#192), com todos os campos opcionais.
     "documents-detail-sleep-night": artifact({
       id: "doc-sleep-night",
       name: "Noite de sono",
@@ -284,34 +298,8 @@ export function documentsFixtures(): Record<string, unknown> {
       data: { trackedSleepTime: 447, score: 87, bedtime: "01:44", wakeTime: "09:11", deepMinutes: 90, lightMinutes: 240, remMinutes: 100, awakeMinutes: 20, restingHeartRateBpm: 52, awakenings: 3 },
       tasks: [week("creates", "task-6", "Dormir", "sleep", { startedAt: "2026-09-15T01:00:00.000Z", estimatedFinishAt: "2026-09-15T09:00:00.000Z" })],
     }),
-    "documents-detail-sleep-partial": artifact({
-      id: "doc-sleep-partial",
-      name: "Noite curta",
-      type: "sleep",
-      data: { trackedSleepTime: 300, score: 60, bedtime: "23:30", awakeMinutes: 0, awakenings: 0 },
-    }),
-    // A noite com data e a anterior (#197): `previousNight` presente (ontem), nulo e ausente (a noite antiga e as listas).
-    "documents-detail-sleep-compared": artifactSchema.parse({
-      ...artifact({
-        id: "doc-sleep-compared",
-        name: "Noite de 02/12",
-        type: "sleep",
-        data: { trackedSleepTime: 195, score: 41, date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01", deepMinutes: 48, lightMinutes: 104, remMinutes: 43, awakeMinutes: 2, restingHeartRateBpm: 75, awakenings: 0 },
-      }),
-      previousNight: {
-        date: "2026-12-01",
-        data: { trackedSleepTime: 199, score: 40, date: "2026-12-01", deepMinutes: 29, lightMinutes: 105, remMinutes: 41, awakeMinutes: 9, restingHeartRateBpm: 72, awakenings: 7 },
-      },
-    }),
-    "documents-detail-sleep-no-previous": artifactSchema.parse({
-      ...artifact({
-        id: "doc-sleep-no-previous",
-        name: "Noite de 02/12",
-        type: "sleep",
-        data: { trackedSleepTime: 195, score: 41, date: "2026-12-02", bedtime: "01:44", wakeTime: "05:01" },
-      }),
-      previousNight: null,
-    }),
+    // A noite comparada com a anterior (#197).
+    "documents-detail-sleep-compared": SLEEP_COMPARED,
     "documents-detail-training": documentOf("training"),
     "documents-detail-workout": documentOf("workout"),
     "documents-detail-skill": documentOf("skill"),
@@ -320,41 +308,20 @@ export function documentsFixtures(): Record<string, unknown> {
     "documents-model": {
       now: now.toISOString(),
       typeOrder: ARTIFACT_TYPE_ORDER,
-      labels: ARTIFACT_TYPE_ORDER.map((type) => ({ type, label: artifactTypeLabel(type), visual: artifactVisualType(type) })),
+      labels: ARTIFACT_TYPE_ORDER.map((type) => ({ type, label: artifactTypeLabel(type), visual: artifactVisualType({ type }) })),
       counts: [0, 1, 2, 17].map((count) => ({ count, label: artifactCountLabel(count) })),
       whenLabels: WHEN_INSTANTS.map((instant) => ({ instant, label: whenLabel(instant, now) })),
       markdown: [...MARKDOWNS, ...documents.filter((doc) => doc.type === "text" || doc.type === "router").map((doc) => ({ name: doc.name, body: (doc.data as { body: string }).body }))].map(
         ({ name, body }) => ({ name, body, result: noteMarkdownOf({ type: "text", name, data: { body } } as never) }),
       ),
-      sleepAgenda: [
-        [],
-        [{ taskId: "t", relation: "creates", name: "n", actor: "human", kind: "sleep" }],
-        [{ taskId: "t", relation: "creates", name: "n", actor: "human", kind: "sleep", startedAt: "2026-09-15T01:00:00.000Z", estimatedFinishAt: "2026-09-15T09:00:00.000Z" }],
-        [{ taskId: "t", relation: "creates", name: "n", actor: "human", kind: "sleep", startedAt: "2026-09-14T14:00:00.000Z" }],
-        [{ taskId: "t", relation: "creates", name: "n", actor: "human", kind: "sleep", startedAt: "2026-09-30T23:00:00.000Z", estimatedFinishAt: "2026-10-01T07:00:00.000Z" }],
-        [{ taskId: "t", relation: "creates", name: "n", actor: "human", kind: "sleep", startedAt: "2026-09-30T20:00:00.000Z", estimatedFinishAt: "2026-10-01T20:00:00.000Z" }],
-      ].map((tasks) => ({ tasks, result: sleepAgendaOfArtifact(tasks as never) })),
-      dateLines: [
-        ["2026-09-14T12:00:00.000Z"], ["2026-09-15T01:00:00.000Z", "2026-09-15T09:00:00.000Z"], ["2026-09-14T22:00:00.000Z", "2026-09-15T09:00:00.000Z"],
-        ["2026-09-30T23:00:00.000Z", "2026-10-01T07:00:00.000Z"], ["2026-09-14T12:00:00.000Z", "2026-09-14T13:00:00.000Z"],
-      ].map(([startedAt, finishedAt]) => ({ startedAt, finishedAt: finishedAt ?? null, result: dateLineOf(startedAt as string, finishedAt) })),
-      minutesBetween: [["2026-09-15T01:00:00.000Z", "2026-09-15T09:00:00.000Z"], ["2026-09-15T09:00:00.000Z", "2026-09-15T01:00:00.000Z"]].map(([from, to]) => ({
-        from, to, result: minutesBetween(from as string, to as string),
-      })),
       decimals: DECIMALS.map((value) => ({ value, result: formatDecimal(value) })),
       minutes: MINUTES.map((value) => ({ value, result: formatMinutes(value) })),
-      paces: PACES.map((value) => ({ value, result: formatPace(value) })),
-      plurals: [0, 1, 2].map((count) => ({ count, result: pluralize(count, "série", "séries") })),
       macros: [
         { totalProteinGrams: 38.2, totalCarbohydrateGrams: 64.05, totalFatGrams: 21.15 },
         { totalProteinGrams: 0, totalCarbohydrateGrams: 0, totalFatGrams: 0 },
         { totalProteinGrams: 10, totalCarbohydrateGrams: 0, totalFatGrams: 0 },
         { totalProteinGrams: 25, totalCarbohydrateGrams: 25, totalFatGrams: 10 },
-      ].map((totals) => ({ ...totals, result: macroShares(totals) })),
-      setGroups: (documentOf("training").data as { workouts: Array<{ sets?: never[] }> }).workouts
-        .filter((workout) => workout.sets)
-        .map((workout) => ({ sets: workout.sets, result: groupSetsByExercise(workout.sets as never).map((group) => ({ exercise: group.exercise, setIds: group.sets.map((set) => set.id) })) })),
-      messages: { pending: pendingMealMessage, failed: failedMealMessage },
+      ].map((totals) => ({ ...totals, result: macroShares({ totalCaloriesKcal: 0, totalFiberGrams: 0, ...totals }) })),
     },
-  };
+  });
 }

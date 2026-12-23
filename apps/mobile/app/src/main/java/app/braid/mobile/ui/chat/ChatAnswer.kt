@@ -50,6 +50,8 @@ import app.braid.mobile.domain.chat.plainText
 import app.braid.mobile.domain.chat.polishInline
 import app.braid.mobile.domain.chat.polishParagraph
 import app.braid.mobile.domain.chat.shortUrl
+import app.braid.mobile.domain.generativeui.AnswerPart
+import app.braid.mobile.domain.generativeui.splitAnswer
 import app.braid.mobile.domain.markdown.MarkdownBlock
 import app.braid.mobile.domain.markdown.MarkdownInline
 import app.braid.mobile.domain.markdown.opensOutside
@@ -60,6 +62,7 @@ import app.braid.mobile.domain.markdown.parseMarkdown
  * técnicos em código, endereços encurtados e os passos numerados entre fios. Quando ele pede para dizer uma entre
  * alternativas, elas viram botões: tocar envia a alternativa como a próxima mensagem. Sem [onChoose] os botões ficam
  * desligados (resposta antiga ou pedido em andamento). HTML cru nunca é interpretado e imagens viram o texto alternativo.
+ * O trecho em que ele desenhou uma tela (ADR 0073) vira os componentes do app (`GeneratedScreen`).
  */
 @Composable
 fun ChatAnswer(
@@ -67,9 +70,14 @@ fun ChatAnswer(
     onChoose: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val blocks = remember(text) { parseMarkdown(text) }
+    val parts = remember(text) { splitAnswer(text) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Blocks(blocks, onChoose)
+        for (part in parts) {
+            when (part) {
+                is AnswerPart.Markdown -> Blocks(remember(part) { parseMarkdown(part.source) }, onChoose)
+                is AnswerPart.Screen -> GeneratedScreen(part.source, onSend = onChoose)
+            }
+        }
     }
 }
 

@@ -55,6 +55,11 @@
       "types": "./dist/artifact-types.d.ts",
       "default": "./dist/artifact-types.js"
     },
+    "./data-origin": {
+      "react-native": "./src/data-origin.ts",
+      "types": "./dist/data-origin.d.ts",
+      "default": "./dist/data-origin.js"
+    },
     "./computer-screen": {
       "react-native": "./src/computer-screen.ts",
       "types": "./dist/computer-screen.d.ts",

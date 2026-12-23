@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { clearArtifactCopies } from "@/lib/artifacts/artifact-copies";
 import type { SessionUser } from "./auth-service";
 import { setReadOnly } from "./read-only-store";
 import { refreshSessionOutcome, type RefreshOutcome } from "./refresh-session";
@@ -43,6 +44,7 @@ function setState(next: SessionState): void {
 }
 
 function endSession(reason: "expired" | "signed_out"): void {
+  clearArtifactCopies();
   // Quem abriu um link somente leitura nao tem conta: o link que deixou de valer nao e "sua sessao acabou".
   const ended = state.user ? (reason === "expired" && state.user.readOnly ? "signed_out" : reason) : state.ended;
   setState(ended ? { user: null, ready: true, ended } : { user: null, ready: true });

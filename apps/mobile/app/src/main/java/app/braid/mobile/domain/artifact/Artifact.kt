@@ -29,10 +29,20 @@ data class Artifact(
     val model: ArtifactModel? = null,
     /** O projeto do artefato com dono; ausente no global. */
     val project: Project? = null,
-    /** A noite anterior, só na leitura de um artefato de Sono (as listas e a tarefa não a trazem); nula sem noite próxima. */
-    val previousNight: SleepPreviousNight? = null,
+    /** A tela pronta (ADR 0074): na leitura de um artefato e nos da tarefa aberta; nula nas listas e nos tipos de texto. */
+    val view: ArtifactView? = null,
+    /** Só num registro de um tipo da pessoa: o nome, o desenho e a cor dele, também nas listas. */
+    val customType: CustomArtifactType? = null,
     /** Quando a pessoa o guardou em Salvos; nulo se não está lá. Guardar não é editar: a revisão e [updatedAt] não mudam. */
     val bookmarkedAt: Instant? = null,
+)
+
+/** O tipo da pessoa (ADR 0074): [icon] é um dos nomes de `CustomArtifactIcon` e [hue], o matiz em oklch. */
+data class CustomArtifactType(
+    val id: String,
+    val name: String,
+    val icon: String,
+    val hue: Double,
 )
 
 /** O provedor e o id do modelo no provedor. */
@@ -54,7 +64,7 @@ data class ArtifactTaskLink(
 
 sealed interface ArtifactData
 
-/** O dado de um tipo desconhecido que não traz um `body` em texto: só o nome do artefato aparece. */
+/** O dado sem forma própria no app: o de um tipo desconhecido sem `body` em texto e o de um registro de um tipo da pessoa. */
 data object UnknownData : ArtifactData
 
 data class TextData(
@@ -69,83 +79,19 @@ data class AgentFileData(
     val description: String?,
 ) : ArtifactData
 
-/**
- * O sono de uma noite. [trackedSleepTime] e [score] são sempre lidos; o resto (a noite enriquecida, #192) é opcional e
- * nulo nos registros antigos. Um zero é um valor informado, não ausência.
- */
+/** O sono de uma noite, no que a lista mostra: os minutos, a pontuação e o sono profundo. */
 data class SleepData(
     /** Minutos. */
     val trackedSleepTime: Double,
     val score: Double,
-    /** O dia em que a pessoa acordou (`AAAA-MM-DD`); ausente na noite antiga, que não tem título nem comparativo. */
-    val date: String? = null,
-    /** O horário em que deitou ("01:44"). */
-    val bedtime: String? = null,
-    /** O horário em que acordou ("05:01"). */
-    val wakeTime: String? = null,
     val deepMinutes: Double? = null,
-    val lightMinutes: Double? = null,
-    val remMinutes: Double? = null,
-    val awakeMinutes: Double? = null,
-    val restingHeartRateBpm: Double? = null,
-    val awakenings: Int? = null,
 ) : ArtifactData
 
-/** A noite anterior que a leitura do artefato de Sono traz: a [date] (`AAAA-MM-DD`) e os dados dela. */
-data class SleepPreviousNight(
-    val date: String,
-    val data: SleepData,
-)
-
-/** Uma medida com a média e os extremos da sessão. */
-data class WorkoutRange(
-    val average: Double,
-    val min: Double,
-    val max: Double,
-)
-
-/** Um trecho da sessão (a volta do relógio): em geral 1 km, e o último com o que sobrou. */
-data class WorkoutSplit(
-    val distanceMeters: Double,
-    val durationSeconds: Double,
-    val heartRateBpm: Double? = null,
-    val calories: Double? = null,
-    /** Passos por minuto. */
-    val cadenceSpm: Double? = null,
-)
-
-/**
- * O treino que o relógio registrou (`workout-session-data.ts` do contrato), um por sessão, nos três tipos de
- * [WORKOUT_SESSION_ARTIFACT_TYPES]. Um campo nulo não foi informado; o treino livre não usa os de deslocamento.
- */
+/** O treino que o relógio registrou, nos três tipos de [WORKOUT_SESSION_ARTIFACT_TYPES], no que a lista mostra. */
 data class WorkoutSessionData(
-    val startedAt: Instant,
-    /** Ausente, o fim é o início mais a duração. */
-    val finishedAt: Instant? = null,
     val durationSeconds: Double,
-    val calories: Double? = null,
-    val avgHeartRateBpm: Double? = null,
-    val maxHeartRateBpm: Double? = null,
-    val minHeartRateBpm: Double? = null,
-    /** Segundos por faixa de frequência cardíaca: abaixo da zona 1 e, depois, de Z1 a Z5. */
-    val hrZoneSeconds: List<Double>? = null,
-    /** Efeito do treino, de 0 a 5. */
-    val aerobicTrainingEffect: Double? = null,
-    val anaerobicTrainingEffect: Double? = null,
-    val trainingLoad: Double? = null,
     val distanceMeters: Double? = null,
-    val avgSpeedKmh: Double? = null,
-    val maxSpeedKmh: Double? = null,
-    val cadenceSpm: Double? = null,
-    val maxCadenceSpm: Double? = null,
-    val steps: Double? = null,
-    val strideLengthMeters: Double? = null,
-    val groundContactMs: WorkoutRange? = null,
-    val verticalOscillationCm: WorkoutRange? = null,
-    val verticalRatioPercent: WorkoutRange? = null,
-    val splits: List<WorkoutSplit>? = null,
-    /** O trajeto do GPS como pares latitude e longitude. */
-    val route: List<Pair<Double, Double>>? = null,
+    val avgHeartRateBpm: Double? = null,
 ) : ArtifactData
 
 data class WorkoutCatalogData(
@@ -169,51 +115,15 @@ enum class WorkoutCategory(
     }
 }
 
-data class WorkoutSet(
-    val id: String,
-    val exercise: String,
-    val repetitions: Int,
-    val weight: Double,
-)
-
-/** O treino que um artefato de treino guarda: corrida e caminhada têm ritmo e distância, musculação tem séries. */
-sealed interface WorkoutSnapshot {
-    val id: String
-    val name: String
-    val calories: Double
-
+/** Um treino de um artefato de treino, no que a lista mostra. */
+data class WorkoutSnapshot(
+    val name: String,
     /** Minutos. */
-    val duration: Double
-
-    data class Cardio(
-        override val id: String,
-        override val name: String,
-        override val calories: Double,
-        override val duration: Double,
-        /** Minutos decimais por quilômetro. */
-        val pace: Double,
-        val distance: Double,
-    ) : WorkoutSnapshot
-
-    data class Weightlifting(
-        override val id: String,
-        override val name: String,
-        override val calories: Double,
-        override val duration: Double,
-        val sets: List<WorkoutSet>,
-    ) : WorkoutSnapshot
-
-    data class Free(
-        override val id: String,
-        override val name: String,
-        override val calories: Double,
-        override val duration: Double,
-    ) : WorkoutSnapshot
-}
+    val duration: Double,
+)
 
 data class TrainingData(
     val workouts: List<WorkoutSnapshot>,
-    val caloriesBurned: Double,
 ) : ArtifactData
 
 data class FoodTotals(
@@ -231,20 +141,6 @@ data class FoodItem(
     val calories: Double,
 )
 
-data class RecipeIngredient(
-    val name: String,
-    val quantity: String,
-)
-
-data class FoodRecipe(
-    /** O modelo propôs o preparo: a tela diz "Sugerida". */
-    val suggested: Boolean,
-    val servings: Double?,
-    val prepTimeMinutes: Double?,
-    val ingredients: List<RecipeIngredient>,
-    val steps: List<String>,
-)
-
 /** Onde está o cálculo dos nutrientes que o agente faz; ausente (`null`) num alimento que já nasceu pronto. */
 enum class FoodGeneration { Pending, Completed, Failed }
 
@@ -252,7 +148,6 @@ data class FoodData(
     val description: String,
     val items: List<FoodItem>,
     val totals: FoodTotals,
-    val recipe: FoodRecipe?,
     val generation: FoodGeneration?,
     /** A estimativa nutricional é do modelo. */
     val modelEstimate: Boolean,

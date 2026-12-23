@@ -7,7 +7,7 @@ import { createScheduledTaskInputSchema } from "@repo/contracts/schemas";
 import { nextRuns, scheduleProblem } from "@repo/timeline";
 import { ConflictError } from "../../common/http-errors";
 import { type ProjectQuery, ProjectNotFoundError } from "@repo/domain";
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 import { InvalidInputError } from "../agent/errors/agent.errors";
 import { refuseSensitiveData } from "../requests/sensitive-data";
 import type { ScheduledTaskStore } from "./scheduled-task-store";
@@ -99,6 +99,7 @@ export class CreateScheduledTaskUseCase {
     const result = await this.scheduled.create({
       userId: actor.userId,
       author: authorOf(actor),
+      origin: writerOrigin(actor),
       name,
       instruction: description,
       projectId,

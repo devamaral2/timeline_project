@@ -14,10 +14,18 @@ Rectangle {
     readonly property bool busy: session.state === "signingIn"
     readonly property bool ready: email.text.trim() !== "" && password.text !== "" && !busy
 
+    // A refused address stays in the field to be fixed, with the reason below, and
+    // nothing is sent: not even to the server of before.
+    function useServer() {
+        if (!session.setBaseUrl(server.text))
+            return false;
+        server.text = Qt.binding(() => session.baseUrl);
+        return true;
+    }
+
     function submit() {
-        if (!ready)
+        if (!ready || !useServer())
             return;
-        session.baseUrl = server.text;
         session.login(email.text, password.text);
     }
 
@@ -57,9 +65,8 @@ Rectangle {
             fieldHeight: 34
             text: session.baseUrl
             onAccepted: {
-                session.baseUrl = text;
-                text = Qt.binding(() => session.baseUrl);
-                email.forceActiveFocus();
+                if (root.useServer())
+                    email.forceActiveFocus();
             }
         }
 

@@ -22,7 +22,7 @@ class DefaultDeployRunRepository
             offset: Long,
         ): DeployLogRead = readOrMissing { api.log(runId, stepId, offset).toDomain() }
 
-        // A execução de outro usuário responde 403 e a que não é de deploy 404: a tela diz só que não há execução.
+        // A execução de outro usuário e a que não é de deploy respondem 404: a tela diz só que não há execução.
         private suspend fun <T> readOrMissing(read: suspend () -> T): T =
             try {
                 read()

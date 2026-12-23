@@ -113,7 +113,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
         result = await requestTranscription(url);
       } catch (error) {
         const code = startFailureCode(error);
-        fail(id, code, code === "invalid_input" ? TRANSCRIPTION_TEXTS.invalidLink : undefined);
+        fail(id, code, code === "invalid_input" ? TRANSCRIPTION_TEXTS.invalidLink : refusalText(error));
         return;
       }
       if (disposedRef.current || !followingRef.current.has(id)) return;

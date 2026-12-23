@@ -24,7 +24,7 @@ export function cancelRequestRoute(
 ): ApiRoute {
   return {
     ...cancelRequestOperation,
-    handler: async ({ params, actor }) => {
+    handler: async ({ params, actor, runCancelled }) => {
       const requestId = params.requestId as string;
       if (await scheduled?.get(actor.userId, requestId)) {
         throw new ConflictError("A tarefa agendada não se cancela: cancele a execução em andamento.");
@@ -32,7 +32,7 @@ export function cancelRequestRoute(
       // `view` recusa o pedido de outra pessoa com o mesmo 404 de um id que nao existe.
       const { kind } = await requests.view(requestId, actor);
       if (kind === "save_content_with_transcription") await transcription.execute(requestId, actor);
-      return requests.cancel(requestId, actor);
+      return requests.cancel(requestId, actor, runCancelled);
     },
   };
 }

@@ -25,6 +25,7 @@ import { bindStoredSigningKeys } from "./bootstrap/signing-key-binding";
 import { ensureSigningKeyActive } from "./bootstrap/signing-key-startup";
 import { AuthenticateDeviceKeyUseCase } from "./features/device-keys/usecases/authenticate-device-key.usecase";
 import { SignBoxRequestUseCase } from "./features/user-box/sign-box-request.usecase";
+import { RunRevocations } from "./features/run-token/run-revocations";
 import { IssueRunTokenUseCase } from "./features/run-token/usecases/issue-run-token.usecase";
 import { SECURITY_POLICY } from "./config/security-policy";
 import { readFile } from "node:fs/promises";
@@ -91,6 +92,7 @@ export interface AuthCore {
   readonly manageAccessKeys: ManageAccessKeysUseCase;
   readonly authenticateAccessKey: AuthenticateAccessKeyUseCase;
   readonly issueRunToken: IssueRunTokenUseCase;
+  readonly runRevocations: RunRevocations;
   readonly screenTickets: ScreenTickets;
   readonly issueScreenCredential: IssueScreenCredentialUseCase;
   readonly issueBadge: IssueBadgeUseCase;
@@ -142,6 +144,7 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
   // Os contadores sao marcados com uma chave derivada: a que cifra as chaves de assinatura nao serve a mais nada (ADR 0083).
   const rateLimiter = new PostgresRateLimiter(database, deriveRateLimitKey(env.keyEncryptionKey));
   const accessKeyRepository = new AccessKeyRepository(database);
+  const runRevocations = new RunRevocations(database, clock, SECURITY_POLICY.runTokenTtlSeconds, SECURITY_POLICY.runRevocationRetentionSeconds);
 
   // O hash de comparação é calculado uma única vez por processo: toda tentativa
   // paga exatamente um KDF.
@@ -198,7 +201,8 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
       resolveShareLink: new ResolveShareLinkUseCase(shareLinkRepository, rateLimiter, clock),
       manageAccessKeys: new ManageAccessKeysUseCase(authorizationService, accessKeyRepository, rateLimiter, clock, secrets),
       authenticateAccessKey: new AuthenticateAccessKeyUseCase(accessKeyRepository, rateLimiter, clock),
-      issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds),
+      issueRunToken: new IssueRunTokenUseCase(database, signingKeyService, clock, SECURITY_POLICY.runTokenTtlSeconds, runRevocations),
+      runRevocations,
       screenTickets: new ScreenTickets(clock),
       issueScreenCredential: new IssueScreenCredentialUseCase(database, signingKeyService, clock),
       issueBadge: new IssueBadgeUseCase(database, signingKeyService, clock),
@@ -277,6 +281,8 @@ export async function startAuth(
         accessKeys: core.authenticateAccessKey,
         shareLinks: core.resolveShareLink,
         badges: core.issueBadge,
+        runRevocations: core.runRevocations,
+        logger,
         screenCredential: (userId) => core.issueScreenCredential.execute(userId),
         clock: core.clock,
       },
@@ -360,6 +366,7 @@ export async function startAuth(
     if (internalPort !== undefined) {
       internal = createAuthInternalServer({
         issueRunToken: core.issueRunToken,
+        runRevocations: core.runRevocations,
         accessKeys: core.authenticateAccessKey,
         isAdmin: (userId) => core.authorizationService.isAdmin(userId),
         computers: () => computers,
