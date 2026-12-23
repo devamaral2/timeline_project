@@ -149,6 +149,7 @@ fun TaskDetailPage(
                         entityType = EditEntityType.Task,
                         entityId = content.task.id,
                         onEdited = viewModel::reload,
+                        onOpenModels = onOpenModels,
                     )
                 }
             },

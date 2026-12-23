@@ -16,7 +16,7 @@ import app.braid.mobile.domain.chat.ModelSelectionStore
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.ModelSelectorStatus
 import app.braid.mobile.domain.chat.chatFailureText
-import app.braid.mobile.domain.chat.modelFooter
+import app.braid.mobile.domain.chat.replyFooter
 import app.braid.mobile.domain.chat.start
 import app.braid.mobile.domain.request.FREE_PROVIDER
 import app.braid.mobile.domain.request.FreeUsage
@@ -24,6 +24,7 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.TurnResponder
 import app.braid.mobile.domain.request.sensitiveDataSavedText
 import app.braid.mobile.domain.request.sensitiveDataText
 import app.braid.mobile.domain.task.TaskStatus
@@ -525,8 +526,11 @@ class ChatViewModelTest {
             val answer = done.last() as ChatMessage.Assistant
             assertEquals("Amanhã você tem dentista às 9h.", answer.text)
             // O rodapé vem do pedido: o nome do modelo é o da lista do servidor.
-            assertEquals(sonnet, answer.model)
-            assertEquals("sonnet 5.5 · médio · anthropic", modelFooter(done.model.options, requireNotNull(answer.model)))
+            assertEquals(TurnResponder(sonnet.provider, sonnet.model, sonnet.effort), answer.model)
+            assertEquals(
+                "sonnet 5.5 · médio · anthropic",
+                replyFooter(requireNotNull(done.model.options).companies, requireNotNull(answer.model)),
+            )
             assertEquals(RequestRoute.Model, done.turns.single().route)
             assertEquals(ChatAgent.Model, done.agentMode)
         }

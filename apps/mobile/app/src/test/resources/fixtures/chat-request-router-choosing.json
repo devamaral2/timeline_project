@@ -1,0 +1,65 @@
+{
+  "id": "R00000000000000000000000A1",
+  "kind": "chat",
+  "route": "steps",
+  "status": "running",
+  "title": "Viagem",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T14:48:00.000Z",
+  "updatedAt": "2026-09-14T14:48:00.000Z",
+  "text": "Veja a viagem para Recife",
+  "steps": [],
+  "entities": [],
+  "trace": {
+    "route": "steps",
+    "status": "running",
+    "startedAt": "2026-09-14T14:48:00.000Z",
+    "durationMs": 1,
+    "fields": [],
+    "entries": [
+      {
+        "id": "r",
+        "kind": "routing",
+        "label": "Roteamento do pedido",
+        "status": "running",
+        "startedAt": "2026-09-14T14:48:00.000Z"
+      }
+    ]
+  },
+  "turnId": "t1",
+  "turns": [
+    {
+      "id": "t1",
+      "runId": "run-t1",
+      "route": "steps",
+      "status": "running",
+      "text": "Veja a viagem para Recife",
+      "createdAt": "2026-09-14T14:48:00.000Z",
+      "steps": [],
+      "entities": [],
+      "trace": {
+        "route": "steps",
+        "status": "running",
+        "startedAt": "2026-09-14T14:48:00.000Z",
+        "durationMs": 1,
+        "fields": [],
+        "entries": [
+          {
+            "id": "r",
+            "kind": "routing",
+            "label": "Roteamento do pedido",
+            "status": "running",
+            "startedAt": "2026-09-14T14:48:00.000Z"
+          }
+        ]
+      }
+    }
+  ]
+}

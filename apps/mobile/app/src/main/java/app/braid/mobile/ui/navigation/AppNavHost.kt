@@ -475,6 +475,7 @@ fun AppNavHost(
                         onOpenTask = { navController.navigate(TaskDetailRoute(it)) },
                         onOpenProject = { navController.navigate(ProjectDetailRoute(it)) },
                         onEdit = { navController.navigate(EditDocumentRoute(it)) },
+                        onOpenModels = { navController.navigate(ModelsRoute(fromRun = true)) },
                         // Excluído, o artefato some: volta para a lista, não para a leitura dele.
                         onDeleted = { navController.openTab(MainTab.Documents) },
                     )

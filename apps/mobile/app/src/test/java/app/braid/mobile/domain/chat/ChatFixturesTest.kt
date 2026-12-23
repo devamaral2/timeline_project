@@ -139,14 +139,9 @@ class ChatFixturesTest {
     }
 
     @Test
-    fun `the answer footer, the model name and the provider notices are the web texts`() {
+    fun `the model name and the provider notices are the web texts`() {
         fun optionsOrNull(element: JsonElement) = if (element is JsonNull) null else options(element)
 
-        for (case in cases(
-            "modelFooter",
-        )) {
-            assertEquals(case.toString(), case.resultString, modelFooter(optionsOrNull(case.args[0]), selection(case.args[1])))
-        }
         for (case in cases("modelName")) {
             val json = case.args[1].jsonObject
             val provider = requireNotNull(ModelProvider.fromCodeOrNull(json.getValue("provider").jsonPrimitive.content))

@@ -1,6 +1,7 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.request.AgentRequest
+import app.braid.mobile.domain.request.AnswerTo
 import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
@@ -60,6 +61,14 @@ class ChatRequestException(
     val text: String? = null,
 ) : Exception("Pedido ao assistente falhou: ${failure.code}", cause)
 
+/** Por que a API não aceitou a opção tocada: já respondida (409) ou não é uma pergunta desta conversa (404). */
+enum class AnswerRefusal { Answered, Gone }
+
+class AnswerRefusedException(
+    val refusal: AnswerRefusal,
+    cause: Throwable? = null,
+) : Exception("Resposta à pergunta recusada: $refusal", cause)
+
 interface ChatRepository {
     /**
      * Abre o pedido em texto e devolve o id. O [clientMessageId] estável faz o reenvio devolver o mesmo pedido. Com
@@ -72,6 +81,8 @@ interface ChatRepository {
         sessionId: String?,
         clientMessageId: String,
         selection: ModelSelection?,
+        /** A opção tocada de uma pergunta do Roteador; com ela a recusa da API sobe como [AnswerRefusedException]. */
+        answerTo: AnswerTo? = null,
     ): String
 
     /**

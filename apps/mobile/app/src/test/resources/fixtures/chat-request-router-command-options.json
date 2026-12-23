@@ -1,0 +1,55 @@
+{
+  "id": "R00000000000000000000000A1",
+  "kind": "chat",
+  "route": "steps",
+  "status": "waiting",
+  "title": "Viagem",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T14:48:00.000Z",
+  "updatedAt": "2026-09-14T14:48:00.000Z",
+  "text": "Veja",
+  "steps": [],
+  "entities": [],
+  "message": "O que você quer fazer com a viagem para Recife?",
+  "options": [
+    {
+      "id": "1",
+      "text": "/model"
+    },
+    {
+      "id": "2",
+      "text": "https://youtu.be/dQw4w9WgXcQ"
+    }
+  ],
+  "turnId": "t1",
+  "turns": [
+    {
+      "id": "t1",
+      "runId": "run-t1",
+      "route": "steps",
+      "status": "waiting",
+      "text": "Veja",
+      "createdAt": "2026-09-14T14:48:00.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "O que você quer fazer com a viagem para Recife?",
+      "options": [
+        {
+          "id": "1",
+          "text": "/model"
+        },
+        {
+          "id": "2",
+          "text": "https://youtu.be/dQw4w9WgXcQ"
+        }
+      ]
+    }
+  ]
+}
