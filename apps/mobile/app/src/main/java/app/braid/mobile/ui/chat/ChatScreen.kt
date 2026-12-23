@@ -92,6 +92,7 @@ import app.braid.mobile.domain.chat.commandItems
 import app.braid.mobile.domain.chat.commandSubmit
 import app.braid.mobile.domain.chat.completedClaudeCommand
 import app.braid.mobile.domain.chat.end
+import app.braid.mobile.domain.chat.modelWaiting
 import app.braid.mobile.domain.chat.parseClaudeCommand
 import app.braid.mobile.domain.chat.parseCommand
 import app.braid.mobile.domain.chat.start
@@ -162,7 +163,7 @@ fun ChatOverlay(
         promptEdits = chat.promptEdits,
         onTyped = chat::typed,
         onDraft = chat::syncDraft,
-        model = ModelActions(chat::choose, chat::toggleFavorite, chat.agentActions),
+        model = ModelActions(chat::choose, chat::toggleFavorite, chat.agentActions, chat::loadModels),
         composerActions = {
             if (state.voice.available) {
                 VoiceButton(
@@ -240,13 +241,21 @@ fun ChatScreen(
     val reserved = with(density) { DockReserve.toPx() } + WindowInsets.navigationBars.getBottom(density)
     val bottom = with(density) { maxOf(aboveKeyboard, reserved).toDp() }
 
-    // O seletor de modelo: aberta, a folha sobe por cima da tela inteira. Some no modo Hermes ou sem as opções.
+    // O seletor de modelo: aberta, a folha sobe por cima da tela inteira. Pedida antes de a lista chegar, abre quando ela chega.
     val picker = state.picker
-    var pickerOpen by rememberSaveable { mutableStateOf(false) }
-    val showPicker = picker != null
-    LaunchedEffect(showPicker) { if (!showPicker) pickerOpen = false }
+    var pickerAsked by rememberSaveable { mutableStateOf(false) }
+    val pickerOpen = pickerAsked && picker != null
+    val modelOff = state.model.status == ModelSelectorStatus.Off
+    val modelWaiting = modelWaiting(pickerAsked, picker != null, state.model.status)
+    LaunchedEffect(modelOff) { if (modelOff) pickerAsked = false }
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(pickerOpen) {
+        if (pickerOpen) {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
 
     val status = chatStatus(state)
     val statusInLog = state.isConversation && matches.isEmpty() && state.pane != ChatPane.Process
@@ -269,10 +278,9 @@ fun ChatScreen(
         // troca vale dali em diante. Sem provedor ligado, o campo já explica e leva a Configurações.
         if (isModelCommand(shown)) {
             prompt = ""
-            if (showPicker) {
-                pickerOpen = true
-                focusManager.clearFocus()
-                keyboardController?.hide()
+            if (!modelOff) {
+                pickerAsked = true
+                if (picker == null) model.onLoad()
             }
             return
         }
@@ -334,8 +342,11 @@ fun ChatScreen(
                 status = status.takeUnless { statusInLog },
                 prompt = shown,
                 cutNotice = chatTextCutNotice(written),
+                modelNotice = modelWaiting,
                 onPrompt = {
                     val kept = keepChatText(it)
+                    // Quem voltou a escrever seguiu adiante: a folha que ainda esperava a lista não abre por cima.
+                    if (kept.isNotEmpty() && modelWaiting != null) pickerAsked = false
                     onTyped(kept)
                     prompt = kept
                 },
@@ -353,7 +364,7 @@ fun ChatScreen(
                 composerActions = composerActions,
             )
         }
-        if (picker != null) ModelSheet(picker, pickerOpen, model, onClose = { pickerOpen = false })
+        if (picker != null) ModelSheet(picker, pickerOpen, model, onClose = { pickerAsked = false })
     }
 }
 
@@ -890,6 +901,8 @@ private fun ChatField(
     prompt: String,
     /** O aviso de que o texto passou do limite e foi cortado. */
     cutNotice: String?,
+    /** O seletor pedido que ainda não tem a lista. */
+    modelNotice: String?,
     onPrompt: (String) -> Unit,
     canSend: Boolean,
     onSubmit: () -> Unit,
@@ -926,7 +939,7 @@ private fun ChatField(
                 onOpenProviders?.let { ModelSettingsLink(it) }
             }
         }
-        for (notice in listOfNotNull(state.voice.notice, cutNotice)) {
+        for (notice in listOfNotNull(state.voice.notice, cutNotice, modelNotice)) {
             Text(
                 text = notice,
                 modifier = Modifier.padding(start = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },

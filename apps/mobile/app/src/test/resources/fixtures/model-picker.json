@@ -125,6 +125,10 @@
     "fast": "Modo rápido",
     "fastHint": "Gasta créditos à parte"
   },
+  "waitingTexts": {
+    "loading": "Carregando os modelos...",
+    "failed": "Não foi possível carregar os modelos. Envie /model de novo."
+  },
   "effortLabels": {
     "none": "Nenhum",
     "minimal": "Mínimo",

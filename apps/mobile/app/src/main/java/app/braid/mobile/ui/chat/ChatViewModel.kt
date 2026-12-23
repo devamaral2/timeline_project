@@ -127,9 +127,9 @@ class ChatViewModel
         /**
          * Abrir o chat (e começar uma conversa nova) lê o que o servidor oferece: com as opções, o campo mostra o seletor e
          * cada pedido leva a escolha. Sem elas (modo modelo desligado, rede) o campo fica simples, e a próxima abertura tenta
-         * de novo.
+         * de novo. O `/model` enviado antes de as opções chegarem também pede a leitura.
          */
-        private fun loadModels() {
+        fun loadModels() {
             if (store.userId == null) return
             viewModelScope.launch { models.load() }
         }

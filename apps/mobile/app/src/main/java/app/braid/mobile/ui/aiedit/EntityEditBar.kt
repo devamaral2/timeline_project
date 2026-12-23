@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.braid.mobile.domain.chat.ModelSelectorStatus
+import app.braid.mobile.domain.chat.modelWaiting
 import app.braid.mobile.domain.request.EditEntityType
 import app.braid.mobile.domain.request.editFieldLabel
 import app.braid.mobile.domain.request.editPlaceholder
@@ -64,13 +66,21 @@ fun EntityEditBar(
     MicrophonePermissionEffect(state.voice.askPermission, viewModel::microphoneResult)
     val locked = state.busy || disabledReason != null
 
-    // O seletor de modelo: quem guarda se a folha está aberta é a barra, como o chat. Sem as opções, ele some e fecha.
+    // O seletor de modelo: quem guarda que ele foi pedido é a barra, como o chat.
     val picker = state.picker
-    var pickerOpen by rememberSaveable { mutableStateOf(false) }
-    val showPicker = picker != null
-    LaunchedEffect(showPicker) { if (!showPicker) pickerOpen = false }
+    var pickerAsked by rememberSaveable { mutableStateOf(false) }
+    val pickerOpen = pickerAsked && picker != null
+    val modelOff = state.modelStatus == ModelSelectorStatus.Off
+    val modelWaiting = modelWaiting(pickerAsked, picker != null, state.modelStatus)
+    LaunchedEffect(modelOff) { if (modelOff) pickerAsked = false }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(pickerOpen) {
+        if (pickerOpen) {
+            focusManager.clearFocus()
+            keyboard?.hide()
+        }
+    }
 
     Box(modifier.fillMaxWidth()) {
         if (picker != null) {
@@ -78,7 +88,7 @@ fun EntityEditBar(
                 picker = picker,
                 open = pickerOpen,
                 actions = ModelActions(viewModel::choose, viewModel::toggleFavorite),
-                onClose = { pickerOpen = false },
+                onClose = { pickerAsked = false },
             )
         }
         Box(
@@ -104,20 +114,23 @@ fun EntityEditBar(
                         message = state.message,
                         failed = state.failed,
                         steps = state.request?.steps.orEmpty(),
-                        reason = disabledReason,
+                        reason = disabledReason ?: modelWaiting,
                         voice = state.voice,
                         sectionLabel = editSectionLabel(entityType),
                     ),
                 actions =
                     AiEditBarActions(
-                        onDraftChange = viewModel::onDraftChange,
+                        onDraftChange = {
+                            // Quem voltou a escrever seguiu adiante: a folha que ainda esperava a lista não abre por cima.
+                            if (it.isNotEmpty() && modelWaiting != null) pickerAsked = false
+                            viewModel.onDraftChange(it)
+                        },
                         onSend = {
                             // `/model` abre a folha da escolha do modelo, em vez de virar pedido.
-                            if (showPicker && isModelCommand(state.draft)) {
+                            if (!modelOff && isModelCommand(state.draft)) {
                                 viewModel.onDraftChange("")
-                                pickerOpen = true
-                                focusManager.clearFocus()
-                                keyboard?.hide()
+                                pickerAsked = true
+                                if (picker == null) viewModel.loadModels()
                             } else {
                                 viewModel.submit()
                             }

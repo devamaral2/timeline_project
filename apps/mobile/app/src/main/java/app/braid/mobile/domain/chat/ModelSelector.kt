@@ -40,6 +40,24 @@ enum class SelectionOrigin { Default, Pick, Conversation }
 /** Em que pé está a leitura das opções: `Off` é o 404 de quem ainda não ligou nenhum provedor; `Error`, uma falha de rede. */
 enum class ModelSelectorStatus { Idle, Loading, Ready, Off, Error }
 
+/** O que o campo diz quando o `/model` chegou antes da lista (`MODEL_WAITING_TEXTS` do web). */
+object ModelWaitingTexts {
+    const val LOADING = "Carregando os modelos..."
+    const val FAILED = "Não foi possível carregar os modelos. Envie /model de novo."
+}
+
+/** O aviso de um seletor pedido que ainda não tem a lista; `null` sem pedido, com a lista ou sem nenhum provedor. */
+fun modelWaiting(
+    asked: Boolean,
+    hasPicker: Boolean,
+    status: ModelSelectorStatus,
+): String? =
+    when {
+        !asked || hasPicker || status == ModelSelectorStatus.Off -> null
+        status == ModelSelectorStatus.Error -> ModelWaitingTexts.FAILED
+        else -> ModelWaitingTexts.LOADING
+    }
+
 /** O que o app sabe da escolha de modelo agora. */
 data class ModelSelectorState(
     /** O que o servidor oferece; `null` antes da leitura, sem nenhum provedor ligado ou sem rede. */

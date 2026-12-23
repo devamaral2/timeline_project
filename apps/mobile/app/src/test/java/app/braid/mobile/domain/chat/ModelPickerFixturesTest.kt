@@ -26,6 +26,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -149,6 +150,17 @@ class ModelPickerFixturesTest {
             fixture.getValue("effortLabels").jsonObject.mapValues { it.value.jsonPrimitive.content },
             ModelEffort.entries.associate { it.code to it.label },
         )
+    }
+
+    @Test
+    fun `a picker asked for before the list arrived says why it is not there yet`() {
+        val texts = fixture.getValue("waitingTexts").jsonObject
+        assertEquals(texts.text("loading"), modelWaiting(true, false, ModelSelectorStatus.Loading))
+        assertEquals(texts.text("loading"), modelWaiting(true, false, ModelSelectorStatus.Idle))
+        assertEquals(texts.text("failed"), modelWaiting(true, false, ModelSelectorStatus.Error))
+        assertNull(modelWaiting(true, true, ModelSelectorStatus.Ready))
+        assertNull(modelWaiting(false, false, ModelSelectorStatus.Loading))
+        assertNull(modelWaiting(true, false, ModelSelectorStatus.Off))
     }
 
     @Test

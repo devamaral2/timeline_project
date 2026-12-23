@@ -6,6 +6,7 @@
 import "../css-stub";
 import type { ModelSelection } from "../../../packages/contracts/src/agent/model.dto";
 import { modelOptionsSchema, personAgentsSchema } from "../../../packages/contracts/src/schemas";
+import { MODEL_WAITING_TEXTS } from "../../../apps/web/src/components/hub/model-picker";
 import { companyMark, providerMark } from "../../../apps/web/src/components/marks/brand-mark";
 import { EFFORT_LABELS } from "../../../apps/web/src/lib/agent-chat/model-selection";
 import { readFavoriteIds, toggleFavoriteId } from "../../../apps/web/src/lib/model-picker/favorites";
@@ -275,6 +276,7 @@ export function modelPickerFixtures(): Record<string, unknown> {
     "model-picker-agents": PERSON_AGENTS,
     "model-picker": {
       texts: texts(),
+      waitingTexts: MODEL_WAITING_TEXTS,
       effortLabels: EFFORT_LABELS,
       title: TARGETS.map((target) => ({ target, result: pickerTitle(target) })),
       agentKind: (["receiver", "checker", "helper"] as const).map((kind) => ({ kind, result: agentPickerKind(kind) })),

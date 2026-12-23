@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.chat.ModelSelectorStatus
 import app.braid.mobile.domain.chat.Picked
 import app.braid.mobile.domain.polling.AGENT_POLL_MS
 import app.braid.mobile.domain.request.AgentRequest
@@ -56,6 +57,8 @@ data class EntityEditUiState(
     val voice: VoiceUiState = VoiceUiState(),
     /** O seletor de modelo do campo, o mesmo do chat; `null` sem as opções do servidor (o campo fica simples). */
     val picker: ModelPicker? = null,
+    /** Em que pé está a leitura das opções do seletor. */
+    val modelStatus: ModelSelectorStatus = ModelSelectorStatus.Idle,
 ) {
     val busy: Boolean get() = phase == EditPhase.Sending || phase == EditPhase.Running
     val canDismiss: Boolean get() = phase == EditPhase.Done || phase == EditPhase.Failed
@@ -124,7 +127,11 @@ class EntityEditViewModel
             )
 
         init {
-            viewModelScope.launch { models.state.collect { model -> mutableState.update { it.copy(picker = model.picker) } } }
+            viewModelScope.launch {
+                models.state.collect { model ->
+                    mutableState.update { it.copy(picker = model.picker, modelStatus = model.status) }
+                }
+            }
             // A barra apareceu: lê o que o servidor oferece. Sem as opções o campo fica simples e o pedido vai sem escolha.
             viewModelScope.launch { models.load() }
         }
@@ -140,6 +147,11 @@ class EntityEditViewModel
             visible.value = value
             if (!value) dictation.cancel()
             if (returned) viewModelScope.launch { models.load() }
+        }
+
+        /** Lê de novo o que o seletor oferece; o erro fica no estado. */
+        fun loadModels() {
+            viewModelScope.launch { models.load() }
         }
 
         /** A escolha do seletor vale já, em todas as telas, e vai no próximo pedido (mesmo com um em andamento). */

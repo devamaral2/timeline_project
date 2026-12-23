@@ -41,7 +41,8 @@ import app.braid.mobile.ui.picker.SheetTarget
 import kotlinx.coroutines.flow.StateFlow
 
 // A escolha do modelo (spec #509): o seletor (`ui/picker`) por cima da tela. O campo não mostra o modelo: o chat e a barra de
-// edição dos detalhes abrem a folha quando se envia `/model` (`isModelCommand`), e quem os monta guarda se está aberta.
+// edição dos detalhes pedem a folha quando se envia `/model` (`isModelCommand`), e quem os monta guarda o pedido: pedida antes
+// de a lista chegar, ela abre quando a lista chega, a não ser que a pessoa volte a escrever.
 
 /** O menu dos agentes: o que ler, o que está lido e a escolha num agente ou no Roteador. */
 class AgentActions(
@@ -58,6 +59,8 @@ class ModelActions(
     val onFavorite: (String) -> Unit = {},
     /** Os agentes no menu; sem eles o botão do alvo não abre nada (a edição de um item). */
     val agents: AgentActions? = null,
+    /** Lê as opções de novo, para a folha pedida antes de a lista chegar. */
+    val onLoad: () -> Unit = {},
 )
 
 private const val CONVERSATION_TARGET = "conversation"
