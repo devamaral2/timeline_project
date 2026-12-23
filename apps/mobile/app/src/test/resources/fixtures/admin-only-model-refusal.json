@@ -1,4 +1,4 @@
 {
-  "error": "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Provedores.",
+  "error": "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Modelos e agentes.",
   "code": "admin_only_model"
 }

@@ -17,6 +17,6 @@
   "text": "e amanhã?",
   "steps": [],
   "entities": [],
-  "message": "Falta a chave da Anthropic. Salve a chave em Configurações → Provedores.",
+  "message": "Falta a chave da Anthropic. Salve a chave em Configurações → Modelos e agentes.",
   "errorCode": "model_key_missing"
 }

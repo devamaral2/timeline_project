@@ -23,13 +23,13 @@ interface FreeUsage {
 
 test("conta nova usa, esgota, lê o aviso, salva a própria chave e continua", async ({ page, owner }) => {
   const usage = async () => (await (await page.request.get(webUrl("/api/ai/free-usage"))).json()) as FreeUsage;
-  const providers = page.getByRole("region", { name: "Provedores" });
-  const free = page.getByRole("region", { name: "Uso grátis" });
+  const card = page.getByRole("region", { name: "Em uso agora" });
 
-  // Conta nova: nenhuma chave, e o total inteiro à disposição, dito na tela de Provedores.
+  // Conta nova: nenhuma chave, e o total inteiro à disposição, dito em Modelos e agentes.
   expect(await usage()).toMatchObject({ status: "limited", used: 0, limit: FREE_REQUEST_LIMIT, remaining: FREE_REQUEST_LIMIT });
-  await page.goto(webUrl(`/${owner.id}/provedores`));
-  await expect(free).toContainText(`Você usou 0 de ${FREE_REQUEST_LIMIT} pedidos grátis. Restam ${FREE_REQUEST_LIMIT}.`);
+  await page.goto(webUrl(`/${owner.id}/modelos-e-agentes`));
+  await expect(card).toContainText("Modelo grátis");
+  await expect(page.getByText(`Restam ${FREE_REQUEST_LIMIT} de ${FREE_REQUEST_LIMIT} pedidos grátis.`)).toBeVisible();
 
   // Usa: cada mensagem ao agente conta um pedido, no modelo grátis, sem a pessoa ter escolhido nada.
   await sendChatMessage(page, owner.id, "primeira mensagem sem chave");
@@ -46,22 +46,22 @@ test("conta nova usa, esgota, lê o aviso, salva a própria chave e continua", a
   await textbox.fill("terceira mensagem sem saldo");
   await chat(page).getByRole("button", { name: "Enviar mensagem" }).click();
   await expect(log.getByText(new RegExp(`Você já usou os seus ${FREE_REQUEST_LIMIT} pedidos grátis. Salve a chave`))).toBeVisible({ timeout: 15_000 });
-  await expect(log.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", `/${owner.id}/provedores`);
+  await expect(log.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", `/${owner.id}/modelos-e-agentes`);
   await expect(log.getByText(/free_limit_reached/)).toHaveCount(0);
   expect(await usage()).toMatchObject({ status: "limited", used: FREE_REQUEST_LIMIT, remaining: 0 });
 
-  // Lê o aviso: a tela de Provedores diz que acabou e leva à lista, onde se liga a própria chave.
-  await page.goto(webUrl(`/${owner.id}/provedores`));
-  await expect(free).toContainText("Esgotado");
-  await expect(free.getByRole("alert")).toContainText(`Você usou os seus ${FREE_REQUEST_LIMIT} pedidos grátis. Salve a chave de um provedor abaixo para continuar.`);
+  // Lê o aviso: a página diz que acabou e põe os serviços à mão para ligar a própria chave.
+  await page.goto(webUrl(`/${owner.id}/modelos-e-agentes`));
+  await expect(card).toContainText(`Os seus ${FREE_REQUEST_LIMIT} pedidos grátis acabaram`);
+  await expect(card).toContainText("Ligue um serviço abaixo para continuar.");
 
-  // Salva a própria chave: ela vira o padrão (o primeiro provedor ligado) e o app continua respondendo.
-  const openrouter = providers.getByRole("listitem").filter({ hasText: "OpenRouter" });
-  await expect(openrouter).toBeVisible();
-  await openrouter.getByLabel("Nova chave de OpenRouter").fill(VALID_KEY);
-  await openrouter.getByRole("button", { name: "Salvar chave de OpenRouter" }).click();
-  await expect(openrouter).toContainText("Em uso: Válida", { timeout: 20_000 });
-  await expect(page.getByRole("region", { name: "Modelo padrão" })).toContainText("Em uso:", { timeout: 15_000 });
+  // Salva a própria chave: ela vira o padrão (o primeiro serviço ligado) e o app continua respondendo.
+  await page.getByRole("list", { name: "Para ligar" }).getByRole("button", { name: /^OpenRouter/ }).click();
+  await page.getByRole("button", { name: "Colar a chave do OpenRouter" }).click();
+  await page.getByLabel("Chave do OpenRouter", { exact: true }).fill(VALID_KEY);
+  await page.getByRole("button", { name: "Ligar" }).click();
+  await expect(page.getByRole("list", { name: "Ligados" })).toContainText("OpenRouter", { timeout: 20_000 });
+  await expect(card).toContainText("Pelo OpenRouter", { timeout: 15_000 });
 
   await sendChatMessage(page, owner.id, "mensagem com a minha chave");
   await expect(chat(page).getByRole("log").getByText(AGENT_DEFAULT_ANSWER)).toBeVisible({ timeout: 25_000 });

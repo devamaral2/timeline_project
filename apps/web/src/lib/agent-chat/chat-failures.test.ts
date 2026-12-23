@@ -4,13 +4,13 @@ import { ApiRequestError } from "@/lib/api/client-request";
 import { ERROR_TEXTS, explainedByServer, failedRequestText, isModelSettingsFailure, startFailureCode, startFailureText } from "./chat-failures";
 
 const FREE_CODES = ["free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model"] as const;
-const SERVER_TEXT = "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.";
+const SERVER_TEXT = "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar.";
 
-test.each(FREE_CODES)("o erro do uso grátis %s leva ao atalho de Provedores, como os erros do modelo da pessoa", (code) => {
+test.each(FREE_CODES)("o erro do uso grátis %s leva ao atalho de Modelos e agentes, como os erros do modelo da pessoa", (code) => {
   expect(isModelSettingsFailure(code)).toBe(true);
   expect(explainedByServer(code)).toBe(true);
   // Sem o texto do servidor, o do código ainda diz o motivo e o caminho.
-  expect(ERROR_TEXTS[code]).toContain("Provedores");
+  expect(ERROR_TEXTS[code]).toContain("Modelos e agentes");
   expect(failedRequestText(code, undefined)).toBe(ERROR_TEXTS[code]);
   expect(failedRequestText(code, "texto do servidor")).toBe("texto do servidor");
 });

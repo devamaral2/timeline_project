@@ -260,3 +260,24 @@ test("a recusa do worker no pedido de edição devolve o texto ao campo", async 
   expect(await screen.findByText(sensitiveDataText("card"))).toBeInTheDocument();
   await waitFor(() => expect(input).toHaveValue("anote o cartão"));
 });
+
+test("/model antes de a lista chegar não vira pedido e abre a folha quando ela chega", async () => {
+  serve("on");
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  net.authedFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.includes("/model/options")) await held;
+    return api.authedFetch(url, init);
+  });
+  setup();
+  const input = screen.getByRole("textbox");
+
+  fireEvent.change(input, { target: { value: "/model" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+  expect(input).toHaveValue("");
+  expect(screen.getByRole("status", { name: "Modelos" })).toHaveTextContent("Carregando os modelos...");
+  expect(editCall()).toBeUndefined();
+
+  answer();
+  expect(await screen.findByRole("dialog", { name: "Escolha do modelo" })).toBeInTheDocument();
+});

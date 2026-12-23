@@ -2,11 +2,11 @@
   "agentRunModelError": [
     {
       "args": [
-        "model_key_missing: Falta a chave da Anthropic. Salve a chave em Configurações → Provedores."
+        "model_key_missing: Falta a chave da Anthropic. Salve a chave em Configurações → Modelos e agentes."
       ],
       "result": {
         "code": "model_key_missing",
-        "text": "Falta a chave da Anthropic. Salve a chave em Configurações → Provedores."
+        "text": "Falta a chave da Anthropic. Salve a chave em Configurações → Modelos e agentes."
       }
     },
     {
@@ -29,11 +29,11 @@
     },
     {
       "args": [
-        "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+        "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar."
       ],
       "result": {
         "code": "free_limit_reached",
-        "text": "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+        "text": "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar."
       }
     },
     {
@@ -47,11 +47,11 @@
     },
     {
       "args": [
-        "free_unavailable: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+        "free_unavailable: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Modelos e agentes."
       ],
       "result": {
         "code": "free_unavailable",
-        "text": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+        "text": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Modelos e agentes."
       }
     },
     {
@@ -124,9 +124,9 @@
   "agentRunErrorText": [
     {
       "args": [
-        "model_key_missing: Falta a chave da Anthropic. Salve a chave em Configurações → Provedores."
+        "model_key_missing: Falta a chave da Anthropic. Salve a chave em Configurações → Modelos e agentes."
       ],
-      "result": "Falta a chave da Anthropic. Salve a chave em Configurações → Provedores."
+      "result": "Falta a chave da Anthropic. Salve a chave em Configurações → Modelos e agentes."
     },
     {
       "args": [
@@ -142,9 +142,9 @@
     },
     {
       "args": [
-        "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+        "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar."
       ],
-      "result": "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+      "result": "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar."
     },
     {
       "args": [
@@ -154,9 +154,9 @@
     },
     {
       "args": [
-        "free_unavailable: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+        "free_unavailable: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Modelos e agentes."
       ],
-      "result": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+      "result": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Modelos e agentes."
     },
     {
       "args": [

@@ -1,3 +1,5 @@
+// Da tela "Provedores", que o web não tem mais: quem importa é o gerador de fixtures do Android, até o #522 trocar a tela de lá.
+
 /**
  * Os textos da tela "Provedores". Ficam fora do componente, sem React nem CSS, para o gerador de fixtures do mobile os
  * importar e o Android dizer o mesmo (spec #434, tickets #482 e #484). Os nomes e as situacoes das chaves ficam em

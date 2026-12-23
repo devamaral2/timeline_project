@@ -110,16 +110,16 @@ export function decideModel(input: ModelDecisionInput): ModelDecision {
 export function modelDecisionFailure(decision: ModelDecision): { code: string; message: string } | undefined {
   if (decision.ok) return undefined;
   if (decision.reason === "not_configured") {
-    return { code: MODEL_KEY_MISSING_CODE, message: "Nenhum modelo padrão escolhido. Ligue um provedor em Configurações → Provedores." };
+    return { code: MODEL_KEY_MISSING_CODE, message: "Nenhum modelo padrão escolhido. Ligue um provedor em Configurações → Modelos e agentes." };
   }
   const { providerName, choice } = decision;
   switch (decision.reason) {
     case "missing_key":
-      return { code: MODEL_KEY_MISSING_CODE, message: `Falta a chave do provedor ${providerName}. Salve a chave em Configurações → Provedores.` };
+      return { code: MODEL_KEY_MISSING_CODE, message: `Falta a chave do provedor ${providerName}. Salve a chave em Configurações → Modelos e agentes.` };
     case "refused":
-      return { code: MODEL_KEY_REFUSED_CODE, message: `O provedor ${providerName} recusou a sua chave. Salve outra em Configurações → Provedores.` };
+      return { code: MODEL_KEY_REFUSED_CODE, message: `O provedor ${providerName} recusou a sua chave. Salve outra em Configurações → Modelos e agentes.` };
     case "retired":
-      return { code: MODEL_RETIRED_CODE, message: `O modelo ${choice.model} (${providerName}) não está mais disponível. Escolha outro em Configurações → Provedores.` };
+      return { code: MODEL_RETIRED_CODE, message: `O modelo ${choice.model} (${providerName}) não está mais disponível. Escolha outro em Configurações → Modelos e agentes.` };
   }
 }
 

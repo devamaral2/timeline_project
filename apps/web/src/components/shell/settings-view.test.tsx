@@ -60,12 +60,12 @@ test("Vault aponta para a tela do usuário, e quem veio pelo link da agenda não
   expect(screen.queryByRole("link", { name: /Vault/ })).not.toBeInTheDocument();
 });
 
-test("Provedores aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
+test("Modelos e agentes aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
   const { unmount } = render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
-  expect(screen.getByRole("link", { name: /Provedores/ })).toHaveAttribute("href", "/user-1/provedores");
+  expect(screen.getByRole("link", { name: /Modelos e agentes/ })).toHaveAttribute("href", "/user-1/modelos-e-agentes");
 
   unmount();
   session.readOnly = true;
   render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
-  expect(screen.queryByRole("link", { name: /Provedores/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Modelos e agentes/ })).not.toBeInTheDocument();
 });

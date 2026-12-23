@@ -217,7 +217,7 @@ function useScheduledTask(taskId: string): ScheduledTaskRead & { reload: () => P
 function useRunNow(taskId: string, reloadAfterWrite: () => Promise<void>) {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** O erro é o fim do uso grátis (spec #436): o texto do servidor diz o total, e a tela leva a Provedores. */
+  /** O erro é o fim do uso grátis (spec #436): o texto do servidor diz o total, e a tela leva a Modelos e agentes. */
   const [freeRefused, setFreeRefused] = useState(false);
   const key = useRef<string | null>(null);
 

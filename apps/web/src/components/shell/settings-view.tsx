@@ -4,7 +4,8 @@ import { ChevronRight, KeyRound, LogOut, Monitor, Moon, Plug, Sparkles, Sun, Sun
 import Link from "next/link";
 import { ACCESS_KEY_TEXTS } from "@/lib/access-keys/texts";
 import { COMPUTER_TEXTS } from "@/lib/computer/texts";
-import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
+import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
+import { MODELS_TEXTS } from "@/lib/models-and-agents/texts";
 import { signOut, useCurrentUser } from "@/lib/session/use-session";
 import { VAULT_TEXTS } from "@/lib/vault/texts";
 import { ShareLinkSetting } from "./share-link-setting";
@@ -60,9 +61,9 @@ export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: 
         </Link>
       ) : null}
       {user && !user.readOnly ? (
-        <Link href={`/${user.userId}/provedores`} className={styles.settingsLink} onClick={onNavigate}>
+        <Link href={modelSettingsHref(user.userId)} className={styles.settingsLink} onClick={onNavigate}>
           <Sparkles aria-hidden />
-          <span>{PROVIDERS_TEXTS.title}<small>{PROVIDERS_TEXTS.settingsHint}</small></span>
+          <span>{MODELS_TEXTS.title}<small>{MODELS_TEXTS.settingsHint}</small></span>
           <ChevronRight aria-hidden />
         </Link>
       ) : null}

@@ -264,17 +264,17 @@ describe("o detalhe da tarefa agendada", () => {
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Em execução"));
   });
 
-  it("Executar agora sem pedidos grátis diz o motivo, com o total, e leva a Provedores", async () => {
+  it("Executar agora sem pedidos grátis diz o motivo, com o total, e leva a Modelos e agentes", async () => {
     show();
     await screen.findByText("Dias úteis · 07:00");
-    const text = "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.";
+    const text = "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar.";
     api.failNext("POST", "/api/requests/scheduled/agendada-1/runs", 403, "free_limit_reached", text);
 
     fireEvent.click(screen.getByRole("button", { name: "Executar agora" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(text);
-    expect(within(alert).getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/provedores");
+    expect(within(alert).getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/modelos-e-agentes");
     expect(screen.getByRole("button", { name: "Executar agora" })).toBeEnabled();
   });
 

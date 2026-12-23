@@ -1,0 +1,158 @@
+"use client";
+
+import type { ProviderDto } from "@repo/contracts/providers";
+import { Check, ChevronDown, KeyRound, Monitor, TriangleAlert, UserRound } from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
+import { BrandMark, providerMark } from "@/components/marks/brand-mark";
+import { type BadgeIcon, type KeyWay, rowBadges, type Service, wayStatus } from "@/lib/models-and-agents/services";
+import { MODELS_TEXTS as TEXTS } from "@/lib/models-and-agents/texts";
+import { KeyForm } from "./key-form";
+import styles from "./models-screen.module.css";
+
+const BADGE_ICONS: Record<BadgeIcon, typeof Check> = { alert: TriangleAlert, key: KeyRound, account: UserRound, computer: Monitor };
+
+export interface KeyFormState {
+  provider: string;
+  sent: boolean;
+}
+
+export interface ServiceRowProps {
+  service: Service;
+  open: boolean;
+  /** O formulário de chave aberto nesta linha. */
+  form: KeyFormState | null;
+  /** Sem o vault não há como salvar. */
+  canSave: boolean;
+  onToggle: () => void;
+  onOpenForm: (provider: string) => void;
+  onCloseForm: () => void;
+  onSave: (provider: ProviderDto, value: string) => Promise<string | undefined>;
+  onRemove: (provider: ProviderDto, way: KeyWay) => void;
+}
+
+export function ServiceRow(props: ServiceRowProps) {
+  const { service, open, onToggle } = props;
+  const id = useId();
+  const item = useRef<HTMLLIElement>(null);
+
+  // A linha que abre perto do pé sobe para não ficar atrás da busca.
+  useEffect(() => {
+    if (!open) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    item.current?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+  }, [open]);
+
+  return (
+    <li ref={item} className={styles.service}>
+      <button
+        type="button"
+        className={styles.serviceHead}
+        data-service={service.id}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={onToggle}
+      >
+        <span className={styles.plate} data-connected={service.connected || undefined}>
+          <svg className={styles.frame} viewBox="0 0 40 40" aria-hidden>
+            <rect x=".5" y=".5" width="39" height="39" rx="9.5" />
+          </svg>
+          <BrandMark mark={providerMark(service.local && !service.api ? "claude_code" : service.id)} size={22} />
+        </span>
+        <span className={styles.serviceTexts}>
+          <span className={styles.name}>{service.name}</span>
+          <span className={styles.badges}>
+            {rowBadges(service).map((badge) => {
+              const Icon = badge.icon ? BADGE_ICONS[badge.icon] : null;
+              return (
+                <span key={badge.text} className={styles.badge} data-alert={badge.alert || undefined}>
+                  {Icon ? <Icon aria-hidden /> : null}
+                  {badge.mono ? <span className={styles.srOnly}>Chave que termina em </span> : null}
+                  <span className={badge.mono ? styles.mono : undefined}>{badge.text}</span>
+                </span>
+              );
+            })}
+          </span>
+        </span>
+        <ChevronDown className={styles.chevron} aria-hidden />
+      </button>
+      {open ? (
+        <ul id={id} className={styles.ways}>
+          {service.local ? (
+            <li className={styles.way}>
+              <WayLine icon={<Monitor aria-hidden />} title={TEXTS.localWay} status={TEXTS.localConnected}>
+                <span className={styles.ready}><Check aria-hidden />{TEXTS.ready}</span>
+              </WayLine>
+            </li>
+          ) : null}
+          {service.plan ? <KeyWayItem {...props} way="plan" provider={service.plan} /> : null}
+          {service.api ? <KeyWayItem {...props} way="key" provider={service.api} /> : null}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
+function WayLine({ icon, title, status, alert = false, children }: {
+  icon: ReactNode; title: string; status: string; alert?: boolean; children: ReactNode;
+}) {
+  return (
+    <div className={styles.wayLine}>
+      <span className={styles.wayIcon}>{icon}</span>
+      <span className={styles.wayTexts}>
+        <span className={styles.wayTitle}>{title}</span>
+        <span className={styles.wayStatus} data-alert={alert || undefined}>{status}</span>
+      </span>
+      <span className={styles.wayActions}>{children}</span>
+    </div>
+  );
+}
+
+function KeyWayItem({ service, way, provider, form, canSave, onOpenForm, onCloseForm, onSave, onRemove }: ServiceRowProps & {
+  way: KeyWay;
+  provider: ProviderDto;
+}) {
+  const action = useRef<HTMLButtonElement>(null);
+  const mine = form?.provider === provider.id;
+  const hasKey = Boolean(provider.current || provider.candidate);
+  const of = way === "plan" ? TEXTS.planActionOf : service.of;
+  const verb = hasKey ? TEXTS.replace : TEXTS.paste;
+  const status = wayStatus(way, provider);
+  const Icon = way === "plan" ? UserRound : KeyRound;
+  return (
+    <li className={styles.way}>
+      <WayLine icon={<Icon aria-hidden />} title={way === "plan" ? TEXTS.planWay : TEXTS.keyWay} status={status.text} alert={status.alert}>
+        {mine ? null : (
+          <button
+            ref={action}
+            type="button"
+            className={styles.outline}
+            aria-label={TEXTS.keyAction(verb, of)}
+            disabled={!canSave}
+            onClick={() => onOpenForm(provider.id)}
+          >
+            {verb}
+          </button>
+        )}
+        {hasKey && !mine ? (
+          <button type="button" className={styles.ghost} data-remove={provider.id} aria-label={TEXTS.removeLabel(of)} onClick={() => onRemove(provider, way)}>
+            {TEXTS.remove}
+          </button>
+        ) : null}
+      </WayLine>
+      {mine ? (
+        <KeyForm
+          service={service}
+          way={way}
+          provider={provider}
+          sent={form.sent}
+          onSave={(value) => onSave(provider, value)}
+          onClose={() => {
+            onCloseForm();
+            // O botão que abriu volta junto com o fechar.
+            requestAnimationFrame(() => action.current?.focus());
+          }}
+        />
+      ) : null}
+    </li>
+  );
+}

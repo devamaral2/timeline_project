@@ -12,6 +12,8 @@ import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
 import { vaultStatusLabel, vaultStatusTone, vaultWaitLabel } from "@/lib/vault/labels";
 import { PROVIDERS_TEXTS as TEXTS } from "./texts";
 
+// Da tela "Provedores", que o web não tem mais: quem importa é o gerador de fixtures do Android, até o #522 trocar a tela de lá.
+
 /**
  * Quanto a tela espera para reler os provedores enquanto alguma chave ainda "confere" sem `checkFailed`. Fica em `lib/`
  * para o Android (`#484`) usar o mesmo intervalo.
