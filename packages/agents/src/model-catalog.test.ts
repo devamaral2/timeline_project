@@ -5,6 +5,7 @@ import {
   modelModeEnabled,
   modelOptions,
   selectionProblem,
+  effortsFromThinkingLevels,
   thinkingLevelFor,
   type CatalogHttp,
   type ProviderKeys,
@@ -36,7 +37,7 @@ describe("o catalogo do modo modelo", () => {
     expect(enabledProviders(only)).toEqual(["openai", "openrouter"]);
     const options = await modelOptions(only, routerLists(ok).lists);
     expect(options?.providers.map((provider) => provider.id)).toEqual(["openai", "openrouter"]);
-    expect(options?.efforts).toEqual(["low", "medium", "high", "max"]);
+    expect(options?.efforts).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
     expect(options?.default).toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "medium" });
     for (const provider of options?.providers ?? []) {
       expect(provider.models.map((model) => model.id)).toContain(provider.defaultModel);
@@ -120,12 +121,23 @@ describe("a lista do OpenRouter", () => {
 });
 
 describe("o esforco", () => {
-  it("cada nivel do seletor vira o nivel de raciocinio do pi; o maximo e xhigh no OpenRouter e max nos demais", () => {
-    expect(thinkingLevelFor("low", "anthropic")).toBe("low");
-    expect(thinkingLevelFor("medium", "openai")).toBe("medium");
-    expect(thinkingLevelFor("high", "openrouter")).toBe("high");
-    expect(thinkingLevelFor("max", "anthropic")).toBe("max");
-    expect(thinkingLevelFor("max", "openai")).toBe("max");
-    expect(thinkingLevelFor("max", "openrouter")).toBe("xhigh");
+  const PI_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+
+  it("cada nivel do seletor e um nivel de raciocinio do pi, e o none e o off dele", () => {
+    expect(effortsFromThinkingLevels(PI_LEVELS)).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
+    expect(thinkingLevelFor("none", PI_LEVELS)).toBe("off");
+    expect(thinkingLevelFor("xhigh", PI_LEVELS)).toBe("xhigh");
+    expect(thinkingLevelFor("max", PI_LEVELS)).toBe("max");
+  });
+
+  it("o nivel que o modelo nao aceita vira o maior abaixo dele, ou o menor", () => {
+    expect(thinkingLevelFor("max", ["off", "low", "high", "xhigh"])).toBe("xhigh");
+    expect(thinkingLevelFor("medium", ["off", "high", "max"])).toBe("high");
+    expect(thinkingLevelFor("low", ["high", "max"])).toBe("high");
+  });
+
+  it("um modelo sem raciocinio nao tem o que escolher e nao recebe nivel", () => {
+    expect(effortsFromThinkingLevels(["off"])).toEqual([]);
+    expect(thinkingLevelFor("high", ["off"])).toBe("off");
   });
 });

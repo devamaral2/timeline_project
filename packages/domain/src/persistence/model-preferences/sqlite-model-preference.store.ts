@@ -1,4 +1,4 @@
-import type { ModelEffort } from "@repo/contracts";
+import { MODEL_EFFORTS, type ModelEffort } from "@repo/contracts";
 import { c, rowDecoder, sql, type SqliteDatabase } from "@repo/sqlite";
 import type {
   ModelPreferenceChoice,
@@ -11,12 +11,21 @@ import type {
 const row = rowDecoder({
   provider: c.text,
   model: c.text,
-  effort: c.oneOf(["low", "medium", "high", "max"] as const),
+  effort: c.oneOf(MODEL_EFFORTS),
+  fast: c.boolean,
+  ultracode: c.boolean,
   updatedAt: c.timestamp,
 });
 
+/** As duas chaves so aparecem ligadas: desligada e a falta do campo, como na escolha de um pedido. */
+const toRecord = ({ fast, ultracode, ...record }: ReturnType<typeof row>): ModelPreferenceRecord => ({
+  ...record,
+  ...(fast ? { fast } : {}),
+  ...(ultracode ? { ultracode } : {}),
+});
+
 const SELECT = sql.raw(
-  'default_provider AS "provider", default_model AS "model", default_effort AS "effort", updated_at AS "updatedAt"',
+  'default_provider AS "provider", default_model AS "model", default_effort AS "effort", default_fast AS "fast", default_ultracode AS "ultracode", updated_at AS "updatedAt"',
 );
 
 const routerRow = rowDecoder({ provider: c.text, model: c.text });
@@ -26,25 +35,28 @@ export class SqliteModelPreferenceStore implements ModelPreferenceStore, RouterM
   constructor(private readonly db: SqliteDatabase) {}
 
   async get(userId: string): Promise<ModelPreferenceRecord | undefined> {
-    return this.db.get(sql`SELECT ${SELECT} FROM model_preferences WHERE user_id = ${userId}`, row);
+    const found = await this.db.get(sql`SELECT ${SELECT} FROM model_preferences WHERE user_id = ${userId}`, row);
+    return found && toRecord(found);
   }
 
   async set(userId: string, choice: ModelPreferenceChoice, now: Date = new Date()): Promise<ModelPreferenceRecord> {
     await this.db.execute(sql`
-      INSERT INTO model_preferences (user_id, default_provider, default_model, default_effort, updated_at)
-      VALUES (${userId}, ${choice.provider}, ${choice.model}, ${choice.effort}, ${now})
+      INSERT INTO model_preferences (user_id, default_provider, default_model, default_effort, default_fast, default_ultracode, updated_at)
+      VALUES (${userId}, ${choice.provider}, ${choice.model}, ${choice.effort}, ${choice.fast === true}, ${choice.ultracode === true}, ${now})
       ON CONFLICT (user_id) DO UPDATE SET
         default_provider = excluded.default_provider,
         default_model = excluded.default_model,
         default_effort = excluded.default_effort,
+        default_fast = excluded.default_fast,
+        default_ultracode = excluded.default_ultracode,
         updated_at = excluded.updated_at`);
     return { ...choice, effort: choice.effort as ModelEffort, updatedAt: now };
   }
 
   async setIfAbsent(userId: string, choice: ModelPreferenceChoice, now: Date = new Date()): Promise<ModelPreferenceRecord> {
     await this.db.execute(sql`
-      INSERT INTO model_preferences (user_id, default_provider, default_model, default_effort, updated_at)
-      VALUES (${userId}, ${choice.provider}, ${choice.model}, ${choice.effort}, ${now})
+      INSERT INTO model_preferences (user_id, default_provider, default_model, default_effort, default_fast, default_ultracode, updated_at)
+      VALUES (${userId}, ${choice.provider}, ${choice.model}, ${choice.effort}, ${choice.fast === true}, ${choice.ultracode === true}, ${now})
       ON CONFLICT (user_id) DO NOTHING`);
     return (await this.get(userId)) ?? { ...choice, updatedAt: now };
   }

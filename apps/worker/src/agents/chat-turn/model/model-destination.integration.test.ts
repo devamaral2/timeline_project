@@ -121,7 +121,7 @@ describe("o modo modelo", () => {
     expect(seen?.user).toContain("Mensagem:\\noi");
   });
 
-  test("o esforco escolhido vira o nivel de raciocinio do pi: igual ate o alto, e o maximo muda de nome no OpenRouter", async () => {
+  test("o esforco escolhido vira o mesmo nivel de raciocinio do pi, tambem no OpenRouter", async () => {
     const seen: Record<string, string | undefined> = {};
     for (const [provider, effort] of [["anthropic", "low"], ["openai", "medium"], ["anthropic", "high"], ["anthropic", "max"], ["openrouter", "max"]] as const) {
       const faux = await createFauxProvider(provider);
@@ -138,11 +138,11 @@ describe("o modo modelo", () => {
       "openai/medium": "medium",
       "anthropic/high": "high",
       "anthropic/max": "max",
-      "openrouter/max": "xhigh",
+      "openrouter/max": "max",
     });
   });
 
-  test("um modelo que nao aceita o nivel pedido recebe o mais proximo que ele aceita (o pi limita o esforco)", async () => {
+  test("um modelo que nao aceita o nivel pedido recebe o maior que ele aceita abaixo dele", async () => {
     const faux = await createFauxProvider("anthropic", { topLevels: false });
     let reasoning: string | undefined;
     faux.faux.setResponses([

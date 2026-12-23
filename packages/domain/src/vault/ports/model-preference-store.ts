@@ -5,6 +5,9 @@ export interface ModelPreferenceChoice {
   provider: string;
   model: string;
   effort: ModelEffort;
+  /** O Modo rapido e o Ultracode; ausentes, desligados. */
+  fast?: boolean;
+  ultracode?: boolean;
 }
 
 export interface ModelPreferenceRecord extends ModelPreferenceChoice {

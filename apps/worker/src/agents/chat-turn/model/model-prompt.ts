@@ -6,7 +6,9 @@ export const MODEL_TIME_ZONE = "America/Sao_Paulo";
 
 /** Os nomes dos provedores como o chat os mostra, e o esforco como o modelo o le. */
 const PROVIDER_NAMES: Record<string, string> = { anthropic: "Anthropic", openai: "OpenAI", openrouter: "OpenRouter" };
-const EFFORT_NAMES: Record<ModelEffort, string> = { low: "baixo", medium: "médio", high: "alto", max: "máximo" };
+const EFFORT_NAMES: Record<ModelEffort, string> = {
+  none: "nenhum", minimal: "mínimo", low: "baixo", medium: "médio", high: "alto", xhigh: "alto extra", max: "máximo",
+};
 
 const VOICE = `Você é um assistente de IA conversando com o dono do Braid, o aplicativo pessoal de agenda e tarefas dele, pelo chat do próprio app.
 
