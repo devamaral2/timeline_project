@@ -123,6 +123,16 @@ describe("registrar num tipo que existe", () => {
     expect(await records()).toBe(2);
   });
 
+  it("a ordem das chaves, tambem dentro de uma lista, nao faz do mesmo registro outro", async () => {
+    const { typeId } = await created();
+    const vias = [{ nome: "Sinos", grau: "6sup" }];
+    await call("save_custom_record", { typeId, name: "Pedra Grande", values: { ...values, vias } }, { callId: "call-2" });
+    const reordered = { vias: [{ grau: "6sup", nome: "Sinos" }], duracao: 90, local: "Pedra Grande", data: "2026-12-22" };
+    const { details } = await call("save_custom_record", { typeId, name: "Pedra Grande", values: reordered }, { callId: "call-3" });
+    expect(details.replayed).toBe(true);
+    expect(await records()).toBe(2);
+  });
+
   it("corrige um registro pelo id, sem criar outro", async () => {
     const { artifactId } = await created();
     await call("save_custom_record", { id: artifactId, values }, { callId: "call-2" });

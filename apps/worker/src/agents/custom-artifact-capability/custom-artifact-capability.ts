@@ -52,6 +52,13 @@ function withoutNulls(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== null).map(([key, item]) => [key, withoutNulls(item)]));
 }
 
+/** As chaves em ordem, em qualquer nivel: o modelo que repete um registro pode escreve-las em outra. */
+function sortedKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortedKeys);
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, sortedKeys(item)]));
+}
+
 const valuesIn = (params: Params): CustomValues => parsed(customValuesSchema, withoutNulls(params.values), "values");
 
 /** Todos os erros de uma vez, da definicao e dos valores; e um layout que nao desenha nada com os dados da pessoa nao serve. */
@@ -208,7 +215,7 @@ export function createCustomArtifactCapability(options: CustomArtifactCapability
       const { record, replayed } = await custom.createRecord({
         userId, runId, typeId, values, tags,
         // Pelo conteudo, e nao pela chamada: o modelo que repete o mesmo registro no mesmo pedido nao o duplica.
-        idempotencyKey: agentWriteKey(runId, `${typeId}:${JSON.stringify(values)}`),
+        idempotencyKey: agentWriteKey(runId, `${typeId}:${JSON.stringify(sortedKeys(values))}`),
         projectId: optionalText(params, "projectId", 128) ?? options.projectId,
         name: required(params, "name", NAME_MAX),
         model: options.model,
