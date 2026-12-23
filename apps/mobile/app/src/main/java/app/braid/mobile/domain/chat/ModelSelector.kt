@@ -132,6 +132,20 @@ class ModelSelector
         }
 
         /**
+         * Lê as opções outra vez, depois de ligar, trocar ou remover uma chave: o que uma leitura em curso traz já é velho.
+         * Como [load], não sobe erro.
+         */
+        suspend fun reload() {
+            try {
+                reading.withLock { fetch() }
+            } catch (_: ModelOffException) {
+                // Sem provedor com chave: o campo fica simples.
+            } catch (_: ChatRequestException) {
+                // Rede ou servidor: vale o que já estava lido.
+            }
+        }
+
+        /**
          * O seletor com as opções já lidas, ou lidas agora. Sem provedor com chave sobe [ModelOffException], e isso fica
          * lembrado: só [askAgain] (quem pede o modo modelo quer saber agora se ele existe) ou [load] perguntam de novo.
          */

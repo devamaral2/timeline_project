@@ -57,8 +57,8 @@ fun EntityEditBar(
     onEdited: () -> Unit,
     modifier: Modifier = Modifier,
     disabledReason: String? = null,
-    /** O atalho para a tela de Provedores, no aviso do `/model` sem provedor; nulo onde a tela não o tem. */
-    onOpenProviders: (() -> Unit)? = null,
+    /** O atalho para "Modelos e agentes", no aviso do `/model` sem provedor. */
+    onOpenModels: (() -> Unit)? = null,
     viewModel: EntityEditViewModel =
         hiltViewModel<EntityEditViewModel, EntityEditViewModel.Factory>(key = "${entityType.code}:$entityId") {
             it.create(entityType, entityId)
@@ -117,7 +117,7 @@ fun EntityEditBar(
                         fontSize = 13.sp,
                         lineHeight = 20.sp,
                     )
-                    onOpenProviders?.let { open ->
+                    onOpenModels?.let { open ->
                         ModelSettingsLink({
                             pickerAsked = false
                             open()

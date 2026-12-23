@@ -8,7 +8,7 @@ import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 
 /**
- * O seletor preso a um alvo, sem o menu dos agentes, por cima de quem pede um modelo (a ficha de um agente, o Roteador). Não
+ * O seletor preso a um alvo, sem o menu dos agentes, por cima de quem pede um modelo (a ficha de um agente, o Roteador, o modelo padrão). Não
  * grava: quem o abriu guarda o [EmbeddedPick] e o usa ao fechar.
  */
 @Composable

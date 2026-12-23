@@ -16,6 +16,8 @@ data class VaultKey(
     val status: VaultKeyStatus,
     /** Continua "conferindo" e o worker desistiu: o serviço não respondeu. */
     val checkFailed: Boolean,
+    /** Quando foi gravada: separa uma chave nova de outra com o mesmo final. */
+    val savedAt: String = "",
 )
 
 /** Um serviço do vault; [name] é o do contrato, inclusive um que o app ainda não conhece. */

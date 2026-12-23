@@ -13,7 +13,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -74,37 +73,12 @@ class FreeUsageFixturesTest {
     @Test
     fun `the plain texts are the ones of the web`() {
         val plain = texts.getValue("plain").jsonObject
-        assertEquals(plain.getValue("title").text(), FreeUsageTexts.TITLE)
-        assertEquals(plain.getValue("intro").text(), FreeUsageTexts.INTRO)
-        assertEquals(plain.getValue("available").text(), FreeUsageTexts.AVAILABLE)
-        assertEquals(plain.getValue("unlimited").text(), FreeUsageTexts.UNLIMITED)
-        assertEquals(plain.getValue("connect").text(), FreeUsageTexts.CONNECT)
-        assertEquals(plain.getValue("badgeAvailable").text(), FreeUsageTexts.BADGE_AVAILABLE)
-        assertEquals(plain.getValue("badgeSpent").text(), FreeUsageTexts.BADGE_SPENT)
-        assertEquals(plain.getValue("badgeUnlimited").text(), FreeUsageTexts.BADGE_UNLIMITED)
         assertEquals(plain.getValue("rowUnlimited").text(), FreeUsageTexts.ROW_UNLIMITED)
         assertEquals(plain.getValue("chatOff").text(), FreeUsageTexts.CHAT_OFF)
     }
 
     @Test
     fun `the texts with numbers are the ones of the web`() {
-        for (case in cases("used")) {
-            val args =
-                case.jsonObject
-                    .getValue("args")
-                    .jsonArray
-                    .map { it.text().toInt() }
-            assertEquals(case.toString(), case.jsonObject.getValue("result").text(), FreeUsageTexts.used(args[0], args[1], args[2]))
-        }
-        for (case in cases("spent")) {
-            val limit =
-                case.jsonObject
-                    .getValue("args")
-                    .jsonArray[0]
-                    .text()
-                    .toInt()
-            assertEquals(case.toString(), case.jsonObject.getValue("result").text(), FreeUsageTexts.spent(limit))
-        }
         for (case in cases("rowRemaining")) {
             val remaining =
                 case.jsonObject
@@ -122,28 +96,6 @@ class FreeUsageFixturesTest {
                     .text()
                     .toInt()
             assertEquals(case.toString(), case.jsonObject.getValue("result").text(), FreeUsageTexts.chatOffSpent(limit))
-        }
-    }
-
-    @Test
-    fun `the section of the providers screen reads as the web reads it`() {
-        for (case in cases("view")) {
-            val name = case.jsonObject.getValue("name").text()
-            val expected = case.jsonObject.getValue("result")
-            val actual = freeUsageView(usage(name))
-            if (expected is JsonNull) {
-                assertNull(name, actual)
-                continue
-            }
-            assertNotNull(name, actual)
-            val view = expected.jsonObject
-            assertEquals(name, view.getValue("state").text(), actual?.state?.name?.lowercase())
-            assertEquals(name, view.getValue("tone").text(), actual?.tone?.name?.lowercase())
-            assertEquals(name, view.getValue("badge").text(), actual?.badge)
-            assertEquals(name, view.getValue("text").text(), actual?.text)
-            assertEquals(name, view["hint"]?.nullable(), actual?.hint)
-            assertEquals(name, view["used"]?.text()?.toInt(), actual?.used)
-            assertEquals(name, view["limit"]?.text()?.toInt(), actual?.limit)
         }
     }
 

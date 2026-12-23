@@ -4,7 +4,7 @@ import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.vault.VaultKey
 
-/** De quanto em quanto tempo a tela pergunta pela conferência: o `PROVIDERS_POLL_INTERVAL_MS` de `lib/providers/labels.ts`. */
+/** De quanto em quanto tempo a página pergunta pela conferência de uma chave: o `POLL_MS` do `models-screen.tsx`. */
 const val PROVIDERS_POLL_MS = 1_000L
 
 /** O que o provedor oferece. [efforts] vazio: o modelo não tem o que escolher. */
@@ -56,29 +56,6 @@ data class DefaultModel(
     val status: DefaultModelStatus,
 )
 
-/** O modelo do roteador (`RouterModelSelection` do contrato). */
-data class RouterChoice(
-    val provider: String,
-    val model: String,
-)
-
-enum class RouterModelStatus(
-    val code: String,
-) {
-    App("app"),
-    Ready("ready"),
-    MissingKey("missing_key"),
-    Refused("refused"),
-    Retired("retired"),
-}
-
-data class RouterModel(
-    val choice: RouterChoice?,
-    val status: RouterModelStatus,
-    /** Os provedores que podem atender o roteador. */
-    val providers: List<String>,
-)
-
 /** As leituras e as gravações da tela. Ligar e desligar um provedor é pelo `VaultRepository`, com o id no lugar do nome. */
 interface ProvidersRepository {
     suspend fun catalog(): ProvidersCatalog
@@ -87,25 +64,12 @@ interface ProvidersRepository {
 
     suspend fun setDefaultModel(choice: DefaultChoice): DefaultModel
 
-    suspend fun routerModel(): RouterModel
-
-    suspend fun setRouterModel(choice: RouterChoice): RouterModel
-
-    /** `DELETE`: volta ao modelo do app. */
-    suspend fun clearRouterModel(): RouterModel
-
     /**
-     * O uso grátis da pessoa (spec #436). É um extra da tela: qualquer falha (rede, servidor, sessão) vale `null`, e a tela
-     * segue sem a seção.
+     * O uso grátis da pessoa (spec #436). É um extra da página: qualquer falha (rede, servidor, sessão) vale `null`, e ela
+     * segue sem o saldo.
      */
     suspend fun freeUsage(): FreeUsage?
 }
-
-/** A API recusou a escolha; [code] é o `code` do corpo (`model_key_missing`, `model_retired`…), quando veio. */
-class ProviderChoiceRefusedException(
-    val code: String?,
-    cause: Throwable,
-) : Exception(cause)
 
 class ProvidersSessionExpiredException(
     cause: Throwable,
