@@ -30,8 +30,9 @@ travar o login de outra errando a senha.
    - Um cabeçalho próprio do web não serve: quem fala direto com o auth público o escreveria, e o Traefik, que é confiável, o
      entregaria.
 5. **Login por senha** (`AUTH_PASSWORD_EMAIL_LIMIT` erros, 5) **por e-mail e endereço**; entrar certo apaga a contagem do par.
-   Um balde maior só de e-mail (50 em 15 minutos) pega o ataque espalhado: passado dele, só tenta quem ainda não errou daquele
-   endereço. Só entra nele o que passou pelos limites do par e do endereço, então um endereço sozinho não o enche.
+   A tentativa barrada pelo par não conta no limite do endereço, então quem insiste num e-mail gasta no máximo 5 dele. Um balde
+   maior só de e-mail (50 em 15 minutos) pega o ataque espalhado: passado dele, só tenta quem ainda não errou daquele endereço.
+   Só entra nele o que passou pelos limites do par e do endereço, então um endereço sozinho não o enche.
 6. **Renovação, convite e link da agenda**: 30 tokens recusados em 15 minutos por endereço, depois 429 com `Retry-After`. Só a
    falha conta, como na chave de acesso: um token que vale nunca é barrado por tentativas de outra pessoa (e o app Android,
    que encerra a sessão num 4xx da renovação, só vê 429 para um token que já seria recusado). O link da agenda conta igual na
@@ -43,12 +44,13 @@ travar o login de outra errando a senha.
 
 ## Consequências
 
-- Produção: `AUTH_TRUSTED_PROXIES=10.42.0.0/16` no manifesto. O schema do auth vai para a 16 (migration `0007`).
+- Produção: `AUTH_TRUSTED_PROXIES=10.42.0.0/16` no manifesto. O que identifica o web para o auth é a posição dele nessa
+  rede, não uma credencial. O schema do auth vai para a 16 (migration `0007`).
 - Depende de o tráfego público chegar só pela Cloudflare (o Traefik é interno). Um Traefik exposto deixaria o cabeçalho ser
   forjado.
 - Quem já está dentro do namespace do app (um pod da rede dos pods) pode escrever o cabeçalho ao falar direto com o auth ou com o
   web, e assim escapar dos limites por endereço. Os boxes não alcançam endereços internos. Fechar entre pods é assunto das
   políticas de rede, fora deste ticket.
-- Quem divide um endereço (NAT) divide o limite de 30 por endereço do login.
+- Quem divide um endereço (NAT) divide o limite de 30 por endereço do login; um e-mail sozinho não o esgota.
 - Numa instalação sem Cloudflare, o cabeçalho não vem e os limites voltam a ver o proxy.
 - A extensão muda de id: precisa ser recompilada, recarregada e configurada de novo uma vez.

@@ -53,6 +53,8 @@ export class LoginWithPasswordUseCase {
       windowSeconds: this.limits.passwordEmail.windowSeconds,
       now,
     });
+    // Barrado pelo par nao conta no endereco: quem insiste sozinho nao esgota o limite que outras pessoas dividem com ele.
+    if (!byPair.allowed) throw new RateLimitedError(byPair.retryAfterSeconds, "password login");
     const byIp = await this.limiter.hit({
       scope: "password_ip",
       subject: address,
@@ -60,9 +62,7 @@ export class LoginWithPasswordUseCase {
       windowSeconds: this.limits.passwordIp.windowSeconds,
       now,
     });
-    if (!byPair.allowed || !byIp.allowed) {
-      throw new RateLimitedError(Math.max(byPair.retryAfterSeconds, byIp.retryAfterSeconds), "password login");
-    }
+    if (!byIp.allowed) throw new RateLimitedError(byIp.retryAfterSeconds, "password login");
     // So chega ao balde do e-mail o que passou pelos de cima: um endereco sozinho nao o enche. Cheio, ele barra quem ja
     // tentou deste endereco, e nao quem ainda nao errou.
     const { attempts: limit, windowSeconds } = SECURITY_POLICY.passwordEmailAnyAddressLimit;

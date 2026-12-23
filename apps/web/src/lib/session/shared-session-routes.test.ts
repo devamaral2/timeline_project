@@ -72,6 +72,22 @@ test("a sessão do visitante vem do link; um link que deixou de valer apaga o co
   expect(revoked.cookies.get("braid_share")).toMatchObject({ value: "", maxAge: 0 });
 });
 
+test("o limite de tentativas do link chega ao navegador com o tempo de espera, na troca do segredo e na sessão", async () => {
+  const limited = () => new Response("{}", { status: 429, headers: { "retry-after": "120" } });
+
+  fetchMock.mockResolvedValueOnce(limited());
+  const exchange = await postShare(request("/api/session/share", { body: { token: "segredo" } }));
+  fetchMock.mockResolvedValueOnce(limited());
+  const session = await getSession(request("/api/session", { cookies: { braid_share: "segredo" } }));
+
+  for (const response of [exchange, session]) {
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("120");
+  }
+  // Barrado não é revogado: o cookie continua para depois da espera.
+  expect(session.cookies.get("braid_share")).toBeUndefined();
+});
+
 test("com um refresh guardado, o link não substitui a conta: responde 401 para o cliente renovar", async () => {
   const response = await getSession(request("/api/session", { cookies: { braid_share: "segredo", braid_refresh: "r" } }));
 

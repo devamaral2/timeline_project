@@ -96,6 +96,14 @@ describe("limites do login por senha", () => {
     expect((await login(ana, "192.0.2.2")).status).toBe(201);
   });
 
+  test("quem insiste no proprio e-mail ja barrado nao gasta o limite do endereco, que outras pessoas dividem", async () => {
+    const [ana, bia] = [await person(), await person()];
+    const statuses = await miss(ana, "203.0.113.4", 35);
+    expect(statuses.slice(5)).toEqual(Array(30).fill(429));
+
+    expect((await login(bia, "203.0.113.4")).status).toBe(201);
+  });
+
   test("um IPv6 conta pela rede /64: trocar o fim do endereco nao abre um balde novo", async () => {
     const ana = await person();
     for (let host = 1; host <= 5; host += 1) await miss(ana, `2001:db8:0:1::${host}`, 1);

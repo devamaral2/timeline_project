@@ -58,7 +58,7 @@ export async function getSession(request: NextRequest): Promise<NextResponse> {
 async function getSharedSession(shareToken: string, from: Headers): Promise<NextResponse> {
   const owner = await authService.resolveShareLink(shareToken, from);
   if (!owner.ok) {
-    const response = failure(normalizeStatus(owner.status));
+    const response = failure(normalizeStatus(owner.status), owner.retryAfter);
     if (owner.status === 401) clearShareCookie(response);
     return response;
   }
@@ -78,7 +78,7 @@ export const postShare = sessionChange(async (request, body) => {
   if (typeof token !== "string" || !token || token.length > 1024) return failure(400);
 
   const owner = await authService.resolveShareLink(token, request.headers);
-  if (!owner.ok) return failure(normalizeStatus(owner.status));
+  if (!owner.ok) return failure(normalizeStatus(owner.status), owner.retryAfter);
 
   const response = NextResponse.json(visitorOf(owner.data));
   setShareCookie(response, token);
