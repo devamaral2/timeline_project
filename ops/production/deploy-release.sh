@@ -19,6 +19,15 @@ fi
 bash ops/production/backup.sh
 bash ops/production/check-auth-schema.sh "$ROOT"
 
+# A rede do app (ADR 0086) com os enderecos deste cluster, antes de construir, parar ou aplicar qualquer coisa: sem o endereco
+# dos nos a saida para a internet liberaria o proprio no, e sem o da API do Kubernetes o auth ficaria sem ela.
+source ops/production/network-policies.sh
+if ! NETWORK=$(render_network_policies) || ! NODE_ADDRESSES=$(node_addresses) || [[ -z "$NODE_ADDRESSES" ]]; then
+  echo "::error title=Rede do cluster::Nao deu para ler os enderecos do cluster (mensagem acima). A release parou antes de aplicar qualquer coisa; confira o kubectl get nodes e rode de novo." >&2
+  exit 1
+fi
+printf '%s\n' "$NETWORK" > /opt/braid/k8s/network-policies.yaml
+
 # Só reconstrói o serviço cujas entradas mudaram (ops/production/service-changes.sh). O que não mudou reaproveita a
 # imagem que já roda no cluster, e o manifesto continua apontando para ela: o pod não é recriado. Na dúvida (sem imagem
 # no Docker ou no k3s, commit base fora do clone, serviço novo) constrói. `/opt/braid/force-rebuild` com nomes de
@@ -101,12 +110,15 @@ stop_worker || exit 1
 # ordem que evite a janela: a API e o auth reiniciam juntos, e os pedidos entre um assentar e o outro levam 401 (segundos, o
 # rollout de um dos dois). Nada convive de proposito para esconder isso.
 kubectl apply -f /opt/braid/k8s/apps.yaml
-# As politicas de rede da API e do MCP mudaram de nome (so o auth chega aos dois). O `apply` nao apaga os objetos antigos: sem estas
-# linhas eles ficariam no cluster para sempre. Idempotente: depois da primeira release nao ha mais nada a apagar.
-kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found
-kubectl -n braid delete networkpolicy mcp-from-api-only --ignore-not-found
-kubectl -n braid delete networkpolicy api-from-auth-and-mcp-only --ignore-not-found
-kubectl -n braid delete networkpolicy mcp-from-api-and-auth-only --ignore-not-found
+# A rede logo depois dos manifestos (um manifesto invalido nao chega a por os pods antigos sob ela). O arquivo libera antes de
+# negar: cada politica de um pod vale inteira, e a que nega tudo e a ultima.
+kubectl apply -f /opt/braid/k8s/network-policies.yaml
+# As politicas somam, e o `apply` nao apaga a que saiu do manifesto: as de antes continuariam liberando o que a nova fecha (a 3002
+# do auth para qualquer pod). So depois de as novas existirem. Idempotente.
+for old in auth-internal-from-worker-only api-from-auth-only mcp-from-auth-only box-controller-from-auth-only \
+  mcp-from-hermes-only mcp-from-api-only api-from-auth-and-mcp-only mcp-from-api-and-auth-only; do
+  kubectl -n braid delete networkpolicy "$old" --ignore-not-found
+done
 # Os Ingress tambem vem do checkout: o deploy substitui o dominio e reaplica os tres, sem depender do que estiver na
 # copia manual de /opt/braid/k8s.
 sed "s/REPLACE_DOMAIN/$DOMAIN/g" ops/production/ingress.template.yaml > /opt/braid/k8s/ingresses.yaml
@@ -250,7 +262,7 @@ else
   echo "::warning title=Token do worker::O worker nao conseguiu um token do auth depois de subir: ${REASON}. Confira a credencial projetada e a porta interna (docs/runbook/deploy-k3s.md)." >&2
 fi
 
-# A API so aceita conexao do auth (NetworkPolicy api-from-auth-only), nem o worker, que tem pod proprio. Tenta abrir a porta de dentro de um pod e imprime
+# A API so aceita conexao do auth (NetworkPolicy rede-api, ADR 0086), nem o worker, que tem pod proprio. Tenta abrir a porta de dentro de um pod e imprime
 # ABERTA ou FECHADA; se o proprio `exec` falhar nao imprime nenhuma das duas, e isso nao conta como bloqueio.
 api_port_from() {
   kubectl -n braid exec "deploy/$1" -- node -e '
@@ -269,7 +281,7 @@ expect_api_port() {
     [[ "$state" == "$expected" ]] && return 0
     sleep "${API_PORT_RETRY_DELAY:-3}"
   done
-  echo "Porta da API vista do pod $app: esperado $expected, veio ${state:-nada}. Confira a NetworkPolicy api-from-auth-only." >&2
+  echo "Porta da API vista do pod $app: esperado $expected, veio ${state:-nada}. Confira a NetworkPolicy rede-api." >&2
   return 1
 }
 expect_api_port auth ABERTA
@@ -281,18 +293,8 @@ expect_api_port worker FECHADA
 # estavam. Os manifestos saem deste checkout com a tag de cada imagem. O controlador novo sobe com a AGENT_BOX_IMAGE nova, anuncia
 # outra revisao e o auth reaplica todos: quem dorme continua dormindo, o volume fica. Nada aqui apaga objeto do cluster.
 #
-# Um computador so sai pelo proxy (ADR 0084), e o proxy sai para a internet publica, menos as faixas privadas. O endereco do
-# proprio no pode ser publico, e por ele se chega a API do Kubernetes e ao kubelet: os IPv4 dos nos entram no `except` da regra
-# de saida do proxy.
-NODE_ADDRESSES=$(kubectl get nodes \
-  -o jsonpath='{.items[*].status.addresses[?(@.type=="InternalIP")].address} {.items[*].status.addresses[?(@.type=="ExternalIP")].address}' 2>/dev/null \
-  | tr ' ' '\n' | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}$' | sort -u | sed 's|$|/32, |' | tr -d '\n' || true)
-# Sem nenhum IPv4 a regra de saida liberaria o proprio no ao proxy: a release falha aqui, antes de o manifesto ser
-# escrito e aplicado, e os computadores ficam como estavam (a release nao vira a atual).
-if [[ -z "$NODE_ADDRESSES" ]]; then
-  echo "::error title=Rede dos computadores::Nao deu para ler nenhum IPv4 dos nos do cluster, e sem ele a regra de saida dos computadores liberaria o proprio no. A release parou antes de aplicar a politica dos computadores; confira o kubectl get nodes e rode de novo (ops/production/check-computers.sh confere a rede)." >&2
-  exit 1
-fi
+# Um computador so sai pelo proxy (ADR 0084), e o proxy sai para a internet publica, menos as faixas privadas e os IPv4 dos nos
+# (lidos no comeco desta release, como na rede do app).
 sed "${SED_ARGS[@]}" -e "s/REPLACE_DOMAIN/$DOMAIN/g" -e "s|except: \[|except: [$NODE_ADDRESSES|" ops/production/box-controller.yaml > /opt/braid/k8s/box-controller.yaml
 
 # Como o MCP, o controlador nao trava a release das aplicacoes: avisa e segue. O aviso traz so NOMES de variavel, tirados da

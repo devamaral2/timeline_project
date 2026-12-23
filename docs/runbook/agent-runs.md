@@ -658,7 +658,7 @@ What changes on a machine, once:
    (and `secret/hermes-env`, `pvc/hermes-data` only when the data is not wanted any more: irreversible);
    remove `/opt/braid/bin/hermes-update.sh`, `/etc/systemd/system/hermes-update.{service,timer}`, `/opt/braid/k8s/hermes.yaml` and
    the user units `hermes-api-forward.service` / `hermes-dashboard-forward.service`.
-4. **NetworkPolicy of the MCP**: it is now `mcp-from-api-only` (only the API pod reaches the MCP). `deploy-release.sh` runs
+4. **NetworkPolicy of the MCP**: in that release it was `mcp-from-api-only` (today it is `rede-mcp`, in the [network map](../rede-do-cluster.md)). `deploy-release.sh` runs
    `kubectl -n braid delete networkpolicy mcp-from-hermes-only --ignore-not-found` right after `kubectl apply`, so the old object
    (which also admitted the `hermes` pod) does not stay in the cluster. The rename is on purpose: keeping the old name would
    have left a policy named after a pod that no longer exists.

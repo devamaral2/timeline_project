@@ -40,7 +40,7 @@ servidor a subir no k3s; este roteiro publica a API que ele poderá consumir.
 > versão 6. A `0004_email_otp_mfa.sql` é histórica; a `0009` remove as tabelas
 > MFA inativas. Faça backup e valide as migrations e a readiness no ambiente
 > de destino antes de seguir. A API só é alcançada pelo auth
-> (regra de rede `api-from-auth-only`); não há chave combinada entre eles.
+> (regra de rede `rede-api`, no [mapa da rede](../rede-do-cluster.md)); não há chave combinada entre eles.
 
 ## Como executar este documento
 
@@ -640,6 +640,8 @@ source /opt/braid/release.env
 source /opt/braid/env.sh
 sed -e "s/REPLACE_SHA/$SHA/g" -e "s/REPLACE_DOMAIN/$DOMAIN/g" /opt/braid/k8s/apps.template.yaml > /opt/braid/k8s/apps.yaml
 kubectl apply -f /opt/braid/k8s/apps.yaml
+# A rede do app (ADR 0086), com os endereços deste cluster: sem ela nada está restrito.
+bash /opt/braid/src/ops/production/network-policies.sh | kubectl apply -f -
 kubectl -n braid get pods
 ```
 
@@ -813,8 +815,8 @@ Depois da primeira instalação, os três Ingress são reaplicados a cada deploy
 partir de `ops/production/ingress.template.yaml` (o deploy troca o domínio), para
 que uma cópia manual em `/opt/braid/k8s` não deixe um host apontando para outro
 serviço. O host da API aponta para o **auth** de propósito, e a NetworkPolicy
-`api-from-auth-only` impede qualquer outro pod, inclusive o Traefik, de
-abrir conexão com a API. O deploy prova as duas coisas e falha se alguma não valer.
+`rede-api` impede qualquer outro pod, inclusive o Traefik, de
+abrir conexão com a API. As outras conversas permitidas estão no [mapa da rede](../rede-do-cluster.md). O deploy prova as duas coisas e falha se alguma não valer.
 
 Teste o roteamento **antes** de envolver a Cloudflare:
 
@@ -1253,6 +1255,7 @@ kubectl -n braid get deployment worker --ignore-not-found -o name | xargs -r kub
 # Espera o pod do worker sair (um `kubectl wait` sem pod pode falhar, conforme a versão):
 until [ -z "$(kubectl -n braid get pods -l app=worker -o name)" ]; do sleep 2; done
 kubectl apply -f /opt/braid/k8s/apps.yaml
+bash /opt/braid/src/ops/production/network-policies.sh | kubectl apply -f -
 kubectl -n braid rollout status deployment/api --timeout=300s || exit 1
 kubectl -n braid scale deployment/worker --replicas=1
 for app in worker auth web; do
@@ -1304,9 +1307,11 @@ kubectl -n braid rollout status deployment/mcp --timeout=300s || echo "O MCP nã
 depois `kubectl -n braid delete deployment/worker`), volte o Deployment da API à revisão dela com
 `kubectl -n braid rollout undo deployment/api --to-revision=<N>` (abaixo), que traz o manifesto antigo, com o worker dentro do pod da API.
 
-**Voltar com `braid-deploy` para um commit anterior à NetworkPolicy da API:** aquele checkout aponta o host da API
-direto para ela, e a política, que o `apply` não apaga, bloqueia o Traefik; o deploy falha no teste final. Apague-a
-antes: `kubectl -n braid delete networkpolicy api-from-auth-only`. A volta só da imagem, acima, não precisa disso.
+**Voltar para uma release anterior à ADR 0086** (o mapa da rede), por `set image`, `rollout undo` ou `braid-deploy`: as
+regras de rede ficam no cluster (o `apply` não as apaga) e uma conversa daquela release pode não estar no mapa. Apague-as
+antes: `kubectl -n braid delete networkpolicy -l braid.dev/rede=mapa`. O `braid-deploy` daquele commit cria de novo as
+regras dele; depois de um `set image` ou `rollout undo`, a próxima publicação recoloca o mapa. A volta entre releases que já
+têm o mapa não precisa disso.
 
 O rollback troca só a imagem dos Deployments que já estão no cluster. Ele não renderiza
 template nenhum, nem o do checkout nem a cópia instalada em `/opt/braid/k8s/`: os dois podem
@@ -1425,12 +1430,12 @@ release estar estável.
 Ordem do `deploy-release.sh` (e do deploy manual equivalente), com a conferência de cada passo:
 
 1. **Aplicar `apps.template.yaml`**: cria as ServiceAccounts `braid-worker` e `auth`, o volume projetado `auth-credential`
-   (audiência `braid-auth`, montado só no contêiner `worker`), o Service `auth-internal` na porta 3700, a NetworkPolicy
-   `auth-internal-from-worker-only` e as variáveis novas do worker e do auth. Conferir:
+   (audiência `braid-auth`, montado só no contêiner `worker`), o Service `auth-internal` na porta 3700 (a regra que só
+   deixa o worker chegar a ela está em `rede-auth`) e as variáveis novas do worker e do auth. Conferir:
    ```bash
    kubectl -n braid get service auth auth-internal
    # auth: 3002 (público); auth-internal: 3700 (só o pod app=worker)
-   kubectl -n braid get networkpolicy auth-internal-from-worker-only
+   kubectl -n braid get networkpolicy rede-auth
    kubectl -n braid get pod -l 'app in (api,worker)' -o jsonpath='{range .items[*].spec.containers[*]}{.name}{" "}{range .volumeMounts[*]}{.name}{" "}{end}{"\n"}{end}'
    # api: data; worker: data auth-credential
    ```
@@ -1488,7 +1493,7 @@ para a release anterior depende dos segredos antigos, que o dono só apaga no fi
 1. **A API e o auth reiniciam juntos.** A API nova recusa o que não traz o crachá, e o auth antigo não o assina: entre um assentar e
    o outro os pedidos levam **`401` por alguns segundos** (a tela pede de novo ao recarregar). O script não segura o auth; nenhuma
    ordem evita a janela sem manter um caminho antigo. Escolha um horário calmo.
-2. **O MCP junto com a regra de rede.** `mcp-from-auth-only` e `api-from-auth-only` entram no `apply`; o MCP antigo, que chamava a API
+2. **O MCP junto com a regra de rede.** As regras `rede-mcp` e `rede-api` entram com a publicação; o MCP antigo, que chamava a API
    direto, deixa de alcançá-la na hora. A janela é só a das ferramentas do app, até o MCP novo (que só fala com o auth e só aceita o
    crachá dele) assentar.
 3. **O controlador e os computadores.** O controlador novo só aceita o pedido assinado. O Secret de cada box perde o

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Poe os bancos e a pasta das skills e dos agentes (agent-files.tar) de um pacote ja aberto nos volumes de um cluster novo, antes de o app subir (docs/runbook/restaurar-backup.md).
-# Se um pod do app subisse antes, as migrations criariam bancos vazios. Cria so os volumes do manifesto, entra em cada um
+# Se um pod do app subisse antes, as migrations criariam bancos vazios. Aplica a rede do app, cria so os volumes do manifesto, entra em cada um
 # por um pod auxiliar e grava o arquivo pela entrada padrao. Recusa um cluster em que o app ja existe e nunca substitui um
 # banco: um volume que ja tem outro arquivo para o script, e a pasta so e gravada onde nao ha nenhuma. Pode ser repetido.
 # Uso: restore-data.sh <pasta dos bancos: backups/<carimbo> do pacote aberto>
@@ -24,6 +24,12 @@ done
 EXISTING=$(kubectl -n braid get deployment api worker auth --ignore-not-found -o name)
 [[ -z "$EXISTING" ]] || fail "O app ja existe neste cluster ($EXISTING): este script e so para um cluster novo."
 
+# A rede do app (ADR 0086) antes de qualquer pod: o auxiliar nasce sem rede, e o app ja sobe restrito.
+# Do clone, como o manifesto: este roteiro costuma rodar de uma copia em /opt/braid/bin.
+source "$(dirname "$TEMPLATE")/network-policies.sh"
+NETWORK=$(render_network_policies)
+kubectl apply -f - <<<"$NETWORK"
+
 # Do manifesto, so os volumes: nenhum Deployment.
 awk 'function emit() { if (doc ~ /\nkind: PersistentVolumeClaim\n/) printf "---%s", doc; doc = "\n" }
   BEGIN { doc = "\n" } /^---$/ { emit(); next } { doc = doc $0 "\n" } END { emit() }' "$TEMPLATE" | kubectl apply -f -
@@ -37,7 +43,8 @@ trap remove_helper EXIT
 
 in_volume() { kubectl -n braid exec "pod/$HELPER" -c restore -- sh -c "$1"; }
 
-# Um pod auxiliar monta o volume `<app>-data`, sem rede e sem privilegio, com a imagem da API da release restaurada.
+# Um pod auxiliar monta o volume `<app>-data`, sem rede (nenhuma NetworkPolicy o libera) e sem privilegio, com a imagem da API
+# da release restaurada.
 start_helper() {
   local app=$1
   HELPER="restore-$app"
@@ -53,17 +60,24 @@ spec:
   restartPolicy: Never
   activeDeadlineSeconds: 1800
   automountServiceAccountToken: false
-  securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
+  securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
   volumes:
     - name: data
       persistentVolumeClaim: {claimName: $app-data}
+    - name: tmp
+      emptyDir: {sizeLimit: 1Gi}
   containers:
     - name: restore
       image: "$IMAGE"
       imagePullPolicy: Never
       command: ["sleep", "1800"]
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
       volumeMounts:
         - {name: data, mountPath: /data}
+        - {name: tmp, mountPath: /tmp}
+      resources:
+        requests: {cpu: 50m, memory: 128Mi, ephemeral-storage: 16Mi}
+        limits: {cpu: 500m, memory: 512Mi, ephemeral-storage: 2Gi}
 YAML
   kubectl -n braid wait --for=condition=Ready "pod/$HELPER" --timeout=300s >&2
 }

@@ -130,8 +130,12 @@ export function userBoxManifests(input: UserBoxManifestsInput): KubeObject[] {
               startupProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 1, failureThreshold: 300 },
               readinessProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 2 },
               livenessProbe: { httpGet: { path: "/health", port: USER_BOX_PORT }, periodSeconds: 20 },
-              // A memoria pedida cobre a tela parada (ADR 0065: Xvfb, openbox, Chromium e o box).
-              resources: { requests: { cpu: "100m", memory: "768Mi" }, limits: { cpu: spec.cpuLimit, memory: spec.memoryLimit } },
+              // A memoria pedida cobre a tela parada (ADR 0065: Xvfb, openbox, Chromium e o box). O teto de disco temporario (ADR 0086)
+              // cobre o `/tmp` (4Gi, acima) e os logs: o uso do emptyDir conta nele, e quem passa e despejado.
+              resources: {
+                requests: { cpu: "100m", memory: "768Mi", "ephemeral-storage": "256Mi" },
+                limits: { cpu: spec.cpuLimit, memory: spec.memoryLimit, "ephemeral-storage": "5Gi" },
+              },
             },
           ],
         },
