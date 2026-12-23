@@ -43,7 +43,7 @@ describe("agents.db", () => {
     expect(columnsOf(temp, "agent_runs")).toEqual(
       expect.arrayContaining(["user_id", "kind", "project_id", "payload", "phase", "conversation_id", "external_key", "meta"]),
     );
-    expect(columnsOf(temp, "agent_run_events")).toEqual(["run_id", "seq", "type", "payload", "created_at"]);
+    expect(columnsOf(temp, "agent_run_events")).toEqual(["run_id", "seq", "type", "payload", "created_at", "origin"]);
   });
 
   it("o log de uma execucao so cresce: a linha gravada nao muda", async () => {

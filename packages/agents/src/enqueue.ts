@@ -1,3 +1,4 @@
+import type { RunOrigin } from "./origin";
 import { maskSecrets, sanitizeEntry } from "@repo/sanitizer";
 import { rowDecoder, sql, type Tx } from "@repo/sqlite";
 import { appendInTransaction } from "./events-repository";
@@ -22,6 +23,8 @@ export interface EnqueueRunInput {
   threadId?: string;
   /** A execucao que causou esta (o calculo do alimento que um turno criou): a nova entra na thread dela. */
   originRunId?: string;
+  /** A classe com que a execucao nasce (ADR 0082): a instrucao da tarefa agendada escrita depois de ler algo de fora. */
+  origin?: RunOrigin;
   /** A identidade externa da execucao: unica por usuario e tipo; enfileirar de novo devolve a que ja existe. */
   externalKey?: string;
   /** O estado fino inicial (`awaiting_transcription`...). */
@@ -75,6 +78,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
     conversationId: input.conversationId,
     threadId: input.threadId,
     originRunId: input.originRunId,
+    origin: input.origin,
     externalKey: input.externalKey,
     phase: input.phase,
     payload: input.payload,

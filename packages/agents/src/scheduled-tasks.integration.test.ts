@@ -35,6 +35,7 @@ const input = (extra: Partial<Parameters<AgentsStore["schedules"]["createLimited
   maxActive: 20,
   maxPending: 20,
   author: "person" as const,
+  origin: "person" as const,
   ...extra,
 });
 
@@ -165,13 +166,13 @@ describe("editar", () => {
   it("troca nome, instrucao e projeto sem mexer no agendamento", async () => {
     const id = await createDaily();
 
-    const result = await store.schedules.edit(id, "u1", { name: "novo", instruction: "faca outra coisa", projectId: "p9" }, { maxActive: 20, author: "person" });
+    const result = await store.schedules.edit(id, "u1", { name: "novo", instruction: "faca outra coisa", projectId: "p9" }, { maxActive: 20, author: "person", origin: "person" });
 
     expect(result).toBe("updated");
     expect(await store.agents.get(id, "u1")).toMatchObject({ name: "novo", config: { instruction: "faca outra coisa" } });
     expect(await store.schedules.get(id, "u1")).toMatchObject({ projectId: "p9", nextRunAt: at(HOUR), schedule: daily });
-    expect(await store.schedules.edit(id, "u2", { name: "x" }, { maxActive: 20, author: "person" })).toBe("not_found");
-    expect(await store.schedules.edit("nao-existe", "u1", { name: "x" }, { maxActive: 20, author: "person" })).toBe("not_found");
+    expect(await store.schedules.edit(id, "u2", { name: "x" }, { maxActive: 20, author: "person", origin: "person" })).toBe("not_found");
+    expect(await store.schedules.edit("nao-existe", "u1", { name: "x" }, { maxActive: 20, author: "person", origin: "person" })).toBe("not_found");
   });
 
   it("um agendamento novo limpa a nova tentativa e tira o direito a ela da execucao aberta", async () => {
@@ -180,7 +181,7 @@ describe("editar", () => {
     const [claimed] = await store.schedules.claimDue({ advance: hourly });
     await store.schedules.update(id, "u1", { retryAt: at(HOUR), attempt: 3 });
 
-    const result = await store.schedules.edit(id, "u1", { reschedule: { schedule: { ...daily, time: "09:00" }, nextRunAt: at(5 * HOUR) } }, { maxActive: 20, author: "person" });
+    const result = await store.schedules.edit(id, "u1", { reschedule: { schedule: { ...daily, time: "09:00" }, nextRunAt: at(5 * HOUR) } }, { maxActive: 20, author: "person", origin: "person" });
 
     expect(result).toBe("updated");
     expect(await store.schedules.get(id, "u1")).toMatchObject({
@@ -198,9 +199,9 @@ describe("editar", () => {
     // O teto de uma so: a outra tarefa ocupa a vaga.
     await store.schedules.createLimited(input({ nextRunAt: at(HOUR) }));
 
-    expect(await store.schedules.edit(agentId, "u1", { reschedule: { schedule: once, nextRunAt: at(HOUR) } }, { maxActive: 1, author: "person" })).toBe("limit");
+    expect(await store.schedules.edit(agentId, "u1", { reschedule: { schedule: once, nextRunAt: at(HOUR) } }, { maxActive: 1, author: "person", origin: "person" })).toBe("limit");
     expect((await store.schedules.states("u1"))[0]?.finished).toBe(true);
-    expect(await store.schedules.edit(agentId, "u1", { reschedule: { schedule: once, nextRunAt: at(HOUR) } }, { maxActive: 2, author: "person" })).toBe("updated");
+    expect(await store.schedules.edit(agentId, "u1", { reschedule: { schedule: once, nextRunAt: at(HOUR) } }, { maxActive: 2, author: "person", origin: "person" })).toBe("updated");
     expect((await store.schedules.states("u1")).find((state) => state.schedule.agentId === agentId)?.finished).toBe(false);
   });
 });
@@ -373,12 +374,12 @@ describe("tarefa criada por agente", () => {
     const id = (active as { schedule: AgentSchedule }).schedule.agentId;
     await store.schedules.update(id, "u1", { retryAt: at(HOUR), attempt: 2 });
 
-    expect(await store.schedules.edit(id, "u1", { instruction: "outra coisa" }, { maxActive: 20, author: "agent" })).toBe("updated");
+    expect(await store.schedules.edit(id, "u1", { instruction: "outra coisa" }, { maxActive: 20, author: "agent", origin: "model" })).toBe("updated");
     expect(await store.schedules.get(id, "u1")).toMatchObject({ enabled: false, nextRunAt: null, retryAt: null, attempt: 0 });
     expect(await store.schedules.activeCount("u1")).toBe(0);
 
     const reschedule = { schedule: daily, nextRunAt: at(3 * HOUR) };
-    expect(await store.schedules.edit(id, "u1", { name: "novo nome", reschedule }, { maxActive: 0, author: "person" })).toBe("updated");
+    expect(await store.schedules.edit(id, "u1", { name: "novo nome", reschedule }, { maxActive: 0, author: "person", origin: "person" })).toBe("updated");
     expect(await store.schedules.get(id, "u1")).toMatchObject({ enabled: false, nextRunAt: null });
   });
 
@@ -387,7 +388,7 @@ describe("tarefa criada por agente", () => {
     const id = (active as { schedule: AgentSchedule }).schedule.agentId;
     const run = await store.schedules.startExecution(id, "u1");
 
-    await store.schedules.edit(id, "u1", { instruction: "outra coisa" }, { maxActive: 20, author: "agent" });
+    await store.schedules.edit(id, "u1", { instruction: "outra coisa" }, { maxActive: 20, author: "agent", origin: "model" });
 
     expect((await store.schedules.get(id, "u1"))?.meta.noRetryRunId).toBe(run.outcome === "started" ? run.run.id : "");
   });
@@ -398,10 +399,10 @@ describe("tarefa criada por agente", () => {
     await store.schedules.claimDue({ advance: () => null });
     await finish();
 
-    await store.schedules.edit(id, "u1", { instruction: "outra coisa" }, { maxActive: 20, author: "agent" });
+    await store.schedules.edit(id, "u1", { instruction: "outra coisa" }, { maxActive: 20, author: "agent", origin: "model" });
     expect((await store.schedules.states("u1", id))[0]).toMatchObject({ finished: true, schedule: { enabled: true } });
 
-    await store.schedules.edit(id, "u1", { reschedule: { schedule: once, nextRunAt: at(HOUR) } }, { maxActive: 20, author: "agent" });
+    await store.schedules.edit(id, "u1", { reschedule: { schedule: once, nextRunAt: at(HOUR) } }, { maxActive: 20, author: "agent", origin: "model" });
     expect((await store.schedules.states("u1", id))[0]).toMatchObject({ finished: false, schedule: { enabled: false, nextRunAt: null } });
   });
 });

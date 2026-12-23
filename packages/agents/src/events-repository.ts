@@ -4,7 +4,8 @@ import { LeaseLostError } from "./errors";
 import type { AgentRunEvent, JobFence, NewRunEvent } from "./records";
 import type { CompactionTrigger } from "./loop-update";
 import type { StoreContext } from "./store-context";
-import { eventsTable, runsTable } from "./tables";
+import { eventsInsertTable, eventsTable, runsTable } from "./tables";
+import { runOriginIn } from "./origin";
 
 const projection = eventsTable.select();
 const decoder = rowDecoder(eventsTable.columns);
@@ -41,7 +42,9 @@ export async function appendInTransaction(
     payload: entry.payload ?? null,
     createdAt: at,
   }));
-  await tx.execute(eventsTable.insert(rows));
+  // Cada linha guarda a classe que a execucao tinha quando ela foi gravada (ADR 0082).
+  const origin = (await runOriginIn(tx, runId)) ?? "model";
+  await tx.execute(eventsInsertTable.insert(rows.map((row) => ({ ...row, origin }))));
   return rows.map((row) => ({ ...row }));
 }
 
