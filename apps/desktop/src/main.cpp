@@ -5,7 +5,6 @@
 #include <QIcon>
 #include <QKeySequence>
 #include <QProcess>
-#include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -19,6 +18,7 @@
 #include <QStandardPaths>
 
 #include "agenda.h"
+#include "appengine.h"
 #include "artifactlist.h"
 #include "chat.h"
 #include "claudecode.h"
@@ -203,7 +203,7 @@ int main(int argc, char *argv[]) {
                         QSettings::IniFormat);
     MarkCatalog markCatalog(api.get(), &session, demo ? demoLinks.get() : &markCache);
 
-    QQmlApplicationEngine engine;
+    AppEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);

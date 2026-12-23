@@ -9,7 +9,6 @@
 #include <QObject>
 #include <QString>
 #include <QTcpServer>
-#include <QQmlApplicationEngine>
 #include <QSettings>
 #include <QStringList>
 #include <QTemporaryDir>
@@ -17,6 +16,7 @@
 #include <memory>
 
 #include "agenda.h"
+#include "appengine.h"
 #include "artifactlist.h"
 #include "chat.h"
 #include "claudefake.h"
@@ -144,7 +144,7 @@ public:
     QString warningText() const { return m_warnings.join('\n'); }
 
 private:
-    QQmlApplicationEngine m_engine;
+    AppEngine m_engine;
     QQuickWindow *m_window = nullptr;
     QStringList m_warnings;
 };
