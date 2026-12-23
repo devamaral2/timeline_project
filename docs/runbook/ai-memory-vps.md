@@ -450,7 +450,7 @@ semana como reversão e só então apague-o (seção "Parar e desfazer").
 
 ### D1. Backup cifrado do volume
 
-O `backup.sh` da VPS já inclui o volume do ai-memory no pacote cifrado e autenticado (`ai-memory.tar`), e o `restore-data.sh` o devolve para `ai-memory-data`. O bloco à mão abaixo continua útil só para uma cópia pontual antes de atualizar a versão:
+O `backup.sh` da VPS já inclui o volume do ai-memory no pacote cifrado e autenticado (o retrato do `ai-memory backup`, `ai-memory.tar.gz`, e o `raw/` em `ai-memory-raw.tar`), e o `restore-data.sh` o devolve para `ai-memory-data` pelo `ai-memory restore`. O bloco à mão abaixo continua útil só para uma cópia pontual antes de atualizar a versão:
 
 **Servidor:**
 
@@ -467,7 +467,7 @@ ls -lh /opt/braid/backups/ai-memory-*.enc
 
 Diferente de uma cópia simples do volume, este backup é consistente: o `ai-memory backup`
 usa a API de backup online do SQLite. Copie o arquivo para fora da VPS como os
-demais. Para automatizar, o bloco acima entra no `backup.sh` por PR.
+demais. A automação já está no `backup.sh` (ADR 0085); este bloco é só para a cópia pontual.
 
 ### D2. Atualizar a versão
 
@@ -597,7 +597,7 @@ A chave pode ficar no Secret.
 
 ## O que ainda não está coberto
 
-- **Backup automático** do volume (D1 é manual até o PR no `backup.sh`). O Secret não entra em backup (A4).
+- **O Secret não entra em backup (A4).** O volume entra no backup diário (D1).
 - **Alerta** quando o pod cair. Os hooks guardam as capturas no spool local
   (`~/.local/share/ai-memory/hook-spool`) e reenviam depois. A confirmar
   quanto tempo e quanto volume o spool aguenta.

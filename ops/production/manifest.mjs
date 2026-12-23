@@ -167,5 +167,25 @@ export function probeCommand(container, probe) {
   return [program, flag, script.replaceAll("''", "'")];
 }
 
-/** Os pods auxiliares que um script de operacao cria, do YAML que ele manda ao `kubectl apply` por heredoc. */
-export const helperPods = (script) => [...script.matchAll(/<<YAML[^\n]*\n([\s\S]*?)\nYAML\n/g)].flatMap((match) => parseManifests(match[1]));
+const LIB = readFileSync(join(HERE, "backup-lib.sh"), "utf8");
+const libHeredoc = (fn) => LIB.match(new RegExp(`^${fn}\\(\\) \\{[\\s\\S]*?<<YAML\\n([\\s\\S]*?)\\nYAML\\n`, "m"))[1];
+
+/** A politica que `isolate_memory_helpers` (backup-lib.sh) aplica no namespace do ai-memory antes de criar um auxiliar. */
+export const memoryHelperPolicy = () => parseManifests(libHeredoc("isolate_memory_helpers"))[0];
+
+/** O pod que `helper_pod_yaml` (backup-lib.sh, o molde do backup e da restauracao) gera para `args`, na ordem em que o script o chama. */
+export function renderHelperPod([pod, namespace, label, container, image, pull, claim]) {
+  const values = { pod, namespace, label, container, image, pull, claim, env: "" };
+  return parseManifests(libHeredoc("helper_pod_yaml").replace(/\$(\w+)/g, (match, name) => values[name] ?? match))[0];
+}
+
+/**
+ * Os pods auxiliares que um script de operacao cria: os do YAML que ele manda ao `kubectl apply` por heredoc e os que ele pede
+ * ao molde `helper_pod_yaml`. Do molde, o que o script passa por variavel (o nome do pod, o namespace, a imagem) fica como texto.
+ */
+export const helperPods = (script) => [
+  ...[...script.matchAll(/<<YAML[^\n]*\n([\s\S]*?)\nYAML\n/g)].flatMap((match) => parseManifests(match[1])),
+  ...[...script.matchAll(/^\s*helper_pod_yaml (.*)$/gm)].map(([, call]) =>
+    renderHelperPod((call.split("|")[0].match(/"[^"]*"|[^\s\\]+/g) ?? []).map((token) => token.replace(/^"|"$/g, ""))),
+  ),
+];

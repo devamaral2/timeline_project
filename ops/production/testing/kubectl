@@ -1,0 +1,119 @@
+#!/bin/bash
+# kubectl de mentira dos testes do backup e da restauracao (backup.test.mjs, backup-restauracao.test.mjs): cada volume e uma pasta
+# em $STUB_ROOT/vol/<volume>, e o `exec` roda o MESMO comando que o script mandou, com `/data` trocado pela pasta do volume que o
+# pod monta. O que o teste muda para provocar uma falha esta em $STUB_ROOT/state/<nome>: api, auth, ai-memory (up, down, starting,
+# absent), helper (ok, never-ready, broken, stuck), files (ok, changed, failed), cut (parte do caminho cujo `cat` sai cortado) e
+# networkpolicy (o nome da NetworkPolicy cujo apply falha) e lose-rows (o banco copiado perde as linhas depois de o pod contar o resumo) e cut-input (tudo ou folder: a restauracao chega pela metade).
+set -u
+ROOT=$STUB_ROOT
+echo "$*" | head -n 1 >> "$ROOT/calls.log"
+args="$*"
+state() { local value; value=$(cat "$ROOT/state/$1" 2>/dev/null) || value=""; echo "${value:-$2}"; }
+
+if [[ "$args" == *"get nodes"* ]]; then echo 203.0.113.7; exit 0; fi
+if [[ "$args" == *endpointslices*addresses* ]]; then echo 10.0.0.5; exit 0; fi
+if [[ "$args" == *endpointslices*ports* ]]; then echo 6443; exit 0; fi
+
+if [[ "$args" == *" get deployment api worker auth "* ]]; then
+  [[ ! -e "$ROOT/deployed" ]] || echo "deployment.apps/api"
+  exit 0
+fi
+if [[ "$args" == *" get deployment "* ]]; then
+  app=$(sed -E 's/.* get deployment ([a-z-]+).*/\1/' <<<"$args")
+  current=$(state "$app" up)
+  case "$args" in
+    *"-o name"*) [[ "$current" == absent ]] || echo "deployment.apps/$app" ;;
+    *readyReplicas*) [[ "$current" == down || "$current" == starting ]] || echo 1 ;;
+    *AGENTS_DATABASE_PATH*) echo /data/agents.sqlite ;;
+    *AGENT_FILES_DIR*) echo /data/agent-files ;;
+    *API_DATABASE_PATH* | *AUTH_DATABASE_PATH*) echo "/data/$app.sqlite" ;;
+    *".image}"*) echo "braid-$app:abc123" ;;
+  esac
+  exit 0
+fi
+if [[ "$args" == *" get persistentvolumeclaim "* ]]; then
+  claim=$(sed -E 's/.* get persistentvolumeclaim ([a-z-]+).*/\1/' <<<"$args")
+  [[ ! -d "$ROOT/vol/$claim" ]] || echo "persistentvolumeclaim/$claim"
+  exit 0
+fi
+if [[ "$args" == *" get secret"* ]]; then echo "kind: Secret"; echo "data: {token: ${STUB_SENTINEL:-}}"; exit 0; fi
+
+if [[ "$args" == *"apply -f -"* ]]; then
+  manifest=$(cat)
+  refuse=$(state networkpolicy "")
+  if [[ -n "$refuse" && "$manifest" == *"kind: NetworkPolicy"* && "$manifest" == *"name: $refuse"* ]]; then
+    echo "error: a NetworkPolicy foi recusada" >&2
+    exit 1
+  fi
+  printf '%s\n---\n' "$manifest" >> "$ROOT/manifests.yaml"
+  while read -r kind name; do
+    case "$kind" in
+      Pod)
+        [[ ! -e "$ROOT/pods/$name" ]] || { echo "error: pod ja existe e nao pode ser alterado" >&2; exit 1; }
+        sed -n 's/.*claimName: \([a-z-]*\).*/\1/p' <<<"$manifest" > "$ROOT/pods/$name"
+        ;;
+      PersistentVolumeClaim) mkdir -p "$ROOT/vol/$name" ;;
+    esac
+  done < <(awk '/^---$/ { kind = ""; named = 0; next } /^kind: / { kind = $2 } /^  name: / && !named { named = 1; print kind, $2 }' <<<"$manifest")
+  exit 0
+fi
+if [[ "$args" == *"delete pod"* ]]; then
+  [[ "$(state helper ok)" != stuck ]] || exit 1
+  rm -f "$ROOT/pods/$5"
+  exit 0
+fi
+if [[ "$args" == *" wait "* ]]; then [[ "$(state helper ok)" != never-ready ]] || exit 1; exit 0; fi
+
+if [[ "$args" == *" exec "* ]]; then
+  argv=("$@")
+  exec_at=-1
+  separator=-1
+  for ((i = 0; i < ${#argv[@]}; i++)); do
+    [[ "${argv[i]}" != exec || $exec_at -ge 0 ]] || exec_at=$i
+    if [[ "${argv[i]}" == -- ]]; then separator=$i; break; fi
+  done
+  target=""
+  for ((i = exec_at + 1; i < separator; i++)); do
+    case "${argv[i]}" in -i) ;; -c) i=$((i + 1)) ;; *) target=${argv[i]} ;; esac
+  done
+  cmd=("${argv[@]:separator + 1}")
+  case "$target" in
+    deploy/*)
+      app=${target#deploy/}
+      case "$(state "$app" up)" in down | absent) echo "error: unable to upgrade connection: container not found" >&2; exit 1 ;; esac
+      claim="$app-data"
+      ;;
+    pod/*)
+      [[ "$(state helper ok)" != broken ]] || { echo "error: o pod auxiliar nao responde" >&2; exit 1; }
+      claim=$(cat "$ROOT/pods/${target#pod/}") || exit 1
+      ;;
+  esac
+  vol="$ROOT/vol/$claim"
+  # O /tmp do pod e uma pasta so dele: o teste nao escreve no /tmp de quem o roda.
+  mkdir -p "$ROOT/tmp"
+  for key in "${!cmd[@]}"; do cmd[key]=${cmd[key]//\/tmp\//$ROOT/tmp/}; cmd[key]=${cmd[key]//\/data/$vol}; done
+  text="${cmd[*]}"
+  if [[ "$(state lose-rows no)" == sim && "$text" == *"sha256sum <"*".backup.sqlite"* ]]; then
+    node -e 'const { DatabaseSync } = require("node:sqlite"); const db = new DatabaseSync(process.argv[1]);
+      for (const row of db.prepare("SELECT name FROM sqlite_schema WHERE type = ?").all("table")) db.exec("DELETE FROM " + row.name);
+      db.close();' "$vol/.backup.sqlite"
+  fi
+  files=$(state files ok)
+  if [[ ("$files" == changed || "$files" == failed) && "$text" == *".backup.agent-files.tar"* ]]; then
+    mkdir -p "$ROOT/faketar"
+    [[ "$files" == changed ]] && status=1 || status=2
+    printf '#!/bin/bash\n/usr/bin/tar "$@"\nexit %s\n' "$status" > "$ROOT/faketar/tar"
+    chmod +x "$ROOT/faketar/tar"
+    export PATH="$ROOT/faketar:$PATH"
+  fi
+  cut=$(state cut "")
+  export API_DATABASE_PATH="$vol/api.sqlite" AGENTS_DATABASE_PATH="$vol/agents.sqlite" AUTH_DATABASE_PATH="$vol/auth.sqlite"
+  export AGENT_FILES_DIR="$vol/agent-files" AI_MEMORY_DATA_DIR="$vol"
+  if [[ -n "$cut" && "$text" == "sh -c cat "*"$cut"* ]]; then "${cmd[@]}" | head -c 100; exit 0; fi
+  # A restauracao interrompida no caminho: `tudo` corta o que entra por `cat >` e por `tar -xf`, `folder` so o `tar -xf`.
+  cutin=$(state cut-input "")
+  if [[ -n "$cutin" && ( "$text" == *"tar -xf"* || ( "$cutin" == tudo && "$text" == *"cat >"* ) ) ]]; then head -c 4 | "${cmd[@]}"; exit $?; fi
+  "${cmd[@]}"
+  exit $?
+fi
+exit 0

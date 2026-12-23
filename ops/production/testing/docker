@@ -1,0 +1,10 @@
+#!/bin/bash
+# `docker run ... node -e` da conferencia dos bancos (backup-lib.sh, check_banks), rodado com o node daqui na pasta que ele
+# montaria em /restore. Anota a imagem em $STUB_ROOT/images.log.
+while [[ $# -gt 0 && "$1" != -v ]]; do shift; done
+dir=${2%:/restore}
+echo "$3" >> "$STUB_ROOT/images.log"
+shift 5
+script=$1
+shift
+exec node -e "${script//\/restore\//$dir/}" "$@"
