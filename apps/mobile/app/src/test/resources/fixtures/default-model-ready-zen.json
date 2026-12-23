@@ -1,8 +1,0 @@
-{
-  "default": {
-    "provider": "opencode",
-    "model": "kimi-k3",
-    "effort": "medium"
-  },
-  "status": "ready"
-}

@@ -1,8 +1,0 @@
-{
-  "default": {
-    "provider": "sumiu",
-    "model": "modelo-x",
-    "effort": "low"
-  },
-  "status": "missing_key"
-}

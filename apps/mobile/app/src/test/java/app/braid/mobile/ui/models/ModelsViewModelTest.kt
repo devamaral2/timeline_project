@@ -55,6 +55,7 @@ private const val FREE_USAGE = "/api/ai/free-usage"
 private const val OPTIONS = "/api/requests/model/options"
 private const val AGENTS = "/api/ai/agents"
 private const val GROQ = "/api/ai/vault/groq"
+private const val OPENAI = "/api/ai/vault/openai"
 private const val OPENROUTER = "/api/ai/vault/openrouter"
 private const val KEY = "gsk_0123456789abcdefz9z9"
 
@@ -225,6 +226,56 @@ class ModelsViewModelTest {
                 viewModel.state.value.linked
                     .any { it.id == "groq" },
             )
+        }
+
+    @Test
+    fun `a refused replacement says the previous key stays, and the open row keeps its section`() =
+        runTest {
+            backend.route("PUT", OPENAI, fixture("vault-saved", code = 202))
+            backend.route("GET", PROVIDERS, fixture("providers-mixed"), fixture("providers-mixed-swap-rejected"))
+            val viewModel = newViewModel()
+            viewModel.settled()
+            viewModel.toggle("openai")
+            viewModel.openForm("openai")
+            viewModel.type(KEY)
+            viewModel.save()
+            viewModel.state.first { it.form?.sent == true }
+
+            viewModel.setVisible(true)
+            pass(1_000)
+            val refused = viewModel.state.first { it.announcement.isNotEmpty() }
+
+            assertEquals(KeyFormView(ModelsTexts.REFUSED_KEEPING_NEXT, ModelsTexts.CONNECT, false), viewModel.formView("openai"))
+            assertTrue(refused.linked.any { it.id == "openai" })
+        }
+
+    @Test
+    fun `a new key the service did not answer about says so under the field`() =
+        runTest {
+            val viewModel = newViewModel()
+            viewModel.settled()
+
+            val reading = KeyForm("cerebras", sent = true).view(viewModel.entry("cerebras"), true)
+
+            assertEquals(KeyFormView(ModelsTexts.NO_ANSWER_NEXT, ModelsTexts.CONNECT, false), reading)
+        }
+
+    @Test
+    fun `a server without the vault pair sends no key, and an unpublished catalog keeps the page`() =
+        runTest {
+            backend.route("GET", PROVIDERS, fixture("providers-not-ready"), fixture("providers-unpublished"))
+            val viewModel = newViewModel()
+            viewModel.settled()
+            viewModel.typeGroqKey()
+
+            viewModel.save()
+            assertTrue(backend.requestsTo("PUT", GROQ).isEmpty())
+            viewModel.refresh()
+            val unpublished = viewModel.state.first { !it.refreshing }
+
+            assertTrue(unpublished.loaded)
+            assertFalse(checkNotNull(unpublished.catalog).published)
+            assertTrue(unpublished.linked.none { it.api != null })
         }
 
     @Test

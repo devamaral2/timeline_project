@@ -183,6 +183,9 @@ const DEFAULT_STATES: [string, DefaultModelDto][] = [
   ["retired-provider", defaultModel(choice("sumiu", "modelo-x", "low"), "retired")],
 ];
 
+/** Os estados que os testes de tela servem como resposta do `GET`; os demais só existem nos casos das regras. */
+const SERVED_STATES = ["unset", "missing-key", "retired"];
+
 const limited = (used: number, limit = 20): FreeUsageDto => ({ status: "limited", model: "modelo-gratis", used, limit, remaining: Math.max(0, limit - used) });
 const FREE: [string, FreeUsageDto | null][] = [
   ["unread", null],
@@ -257,8 +260,6 @@ export function modelsAndAgentsFixtures() {
     "providers-mixed-settled": catalog(SETTLED),
     "providers-mixed-swap-rejected": catalog(replace(MIXED, "openai", { candidate: key("rejected", "oa04") })),
     "providers-none-connected": catalog(NO_KEYS),
-    "providers-full": catalog(FULL),
-    "providers-empty": catalog([]),
     "providers-unpublished": catalog([], { published: false }),
     "providers-not-ready": catalog(MIXED, { ready: false }),
     /** A lista logo depois de a pessoa salvar a primeira chave do Groq: a nova ainda confere; e depois de aceita ou recusada. */
@@ -266,7 +267,7 @@ export function modelsAndAgentsFixtures() {
     "providers-groq-connected": catalog(replace(MIXED, "groq", { connected: true, current: key("valid", "z9z9") })),
     "providers-groq-rejected": catalog(replace(MIXED, "groq", { candidate: key("rejected", "z9z9") })),
     "providers-groq-removed": catalog(replace(MIXED, "openrouter", { connected: false, current: null })),
-    ...Object.fromEntries(DEFAULT_STATES.map(([name, value]) => [`default-model-${name}`, value])),
+    ...Object.fromEntries(DEFAULT_STATES.filter(([name]) => SERVED_STATES.includes(name)).map(([name, value]) => [`default-model-${name}`, value])),
     /** O que o `PUT` devolve depois de gravar. */
     "default-model-saved": defaultModel(choice("openrouter", "google/gemini-4-neon", "high"), "ready"),
     "router-model-saved": routerModelSchema.parse({ model: { provider: "openrouter", model: "deepseek/v5-flash" }, status: "ready", providers: ["openrouter"] }),

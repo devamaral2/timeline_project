@@ -1,8 +1,0 @@
-{
-  "default": {
-    "provider": "openrouter",
-    "model": "google/gemini-4-neon",
-    "effort": "medium"
-  },
-  "status": "ready"
-}

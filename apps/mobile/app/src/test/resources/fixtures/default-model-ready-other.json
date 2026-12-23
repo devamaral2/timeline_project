@@ -1,8 +1,0 @@
-{
-  "default": {
-    "provider": "together",
-    "model": "llama-5",
-    "effort": "medium"
-  },
-  "status": "ready"
-}
