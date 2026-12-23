@@ -101,7 +101,9 @@ sanitizador, Roteador, agente. O que o handler chama para escolher o destino (AD
   `config` escolhem o destino; `agente_1`, `agente_2`... vao ao `agent` com o retrato do agente (`agent`) e o acesso dele
   (`role`); `conversa` vai ao `agent` como `researcher`, sem agente. Sem resposta (`reason: "router_no_key"`,
   `router_no_provider`, `router_unavailable`, `router_timeout`, `router_out_of_list`) ou com o agente removido enquanto o
-  Roteador escolhia (`agent_removed`), responde a Conversa: `agent` como `researcher`, nunca codigo;
+  Roteador escolhia (`agent_removed`), responde a Conversa: `agent` como `researcher`, nunca codigo. O `registro` que manda
+  criar ou mudar um tipo de artefato (`asksForArtifactType`, no pedido ou no pedido original de uma pergunta) tambem vai a
+  Conversa (`reason: "artifact_type_request"`): a escrita nao cria tipo;
 - **pergunta** (#514): com agentes, numa conversa e sem pergunta no turno anterior, o rotulo `perguntar` leva ao destino `ask`
   (`destinations/ask.ts`). A decisao guarda a pergunta e as opcoes ja mascaradas; `ctx.ask` as poe em `run.meta.askUser` e
   grava a fala, e a execucao acaba `awaiting_user`, como a do `ask_user`. Se a segunda chamada falhar, responde a Conversa
@@ -128,7 +130,8 @@ tempo. Fora da agenda basta um numero que nao seja horario, o objeto na conversa
 nome de um tipo, pelo radical ("escalei" cita "Escalada"). Num pedido de agenda o numero e o nome sao os do compromisso ("marca
 escalada sabado as 9h" continua virando tarefa): so varios dados que cabem nos campos de um mesmo tipo, ou o nome inteiro com
 uma medida dele, o tiram dali. Sem tipos proprios nada muda, e os nomes dos tipos nao entram em prompt nenhum do caminho rapido.
-Se a conferencia nao respondeu e os tipos ficaram retidos, a escrita nao grava nada num pedido desses que cite um tipo ou traga
+Se a conferencia nao respondeu e os tipos ficaram retidos, a escrita nao grava nada num pedido desses (ou no pedido original,
+quando o turno responde uma pergunta do Roteador) que cite um tipo ou traga
 um dado que cabe nele: responde que nao conseguiu ler os tipos agora. "Comprar 3 livros" segue sendo escrito.
 
 **Caminho rapido do banco (`fast-db/fast-query.ts`, `fast-db/fast-write.ts`).** Os destinos `query` e `write` pedem antes ao
