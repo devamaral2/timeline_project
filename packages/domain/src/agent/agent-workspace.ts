@@ -134,6 +134,11 @@ export class AgentWorkspace {
     this.custom = customTypes && new AgentCustomArtifacts(customTypes, artifacts, projects);
   }
 
+  /** O mesmo espaco sem a busca no mapa: o lugar dito fica como texto, e nada dele sai do app. */
+  withoutPlaces(): AgentWorkspace {
+    return new AgentWorkspace({ ...this.dependencies, places: undefined });
+  }
+
   async createTask(input: AgentTaskInput): Promise<{ task: Task; replayed: boolean }> {
     await this.assertProject(input.userId, input.projectId);
     const fresh = Task.create({

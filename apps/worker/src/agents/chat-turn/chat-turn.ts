@@ -16,6 +16,7 @@ import { askedQuestion } from "./ask-user/ask-user";
 import { parseCompactCommand } from "./commands";
 import { createTurnContext } from "./context";
 import type { ChatTurnPayload, Destination, ProviderTurn } from "./destination";
+import { touchesGmail } from "./gmail";
 import { compactConversation } from "./history";
 import { createDestinationRegistry, createProviderRegistry } from "./registry";
 import { createResolveDestination, recordedDecision, type ResolveDestination } from "./route";
@@ -95,7 +96,7 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
       const ctx = createTurnContext({
         job,
         turn,
-        workspace: options.workspace,
+        workspace: (await touchesGmail({ store: job.store, run: job.run, turn })) ? options.workspace.withoutPlaces() : options.workspace,
         appDatabase: options.appDatabase,
         providers,
         decision,
