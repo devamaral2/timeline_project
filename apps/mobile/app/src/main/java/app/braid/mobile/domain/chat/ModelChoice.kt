@@ -80,10 +80,11 @@ fun pendingLabelOf(
     agent: ChatAgent,
     selection: ModelSelection?,
     options: ModelOptions?,
+    local: LocalResponder? = null,
 ): String =
     when (agent) {
         ChatAgent.Model -> if (selection != null) "Falando com ${modelName(options, selection)}" else "Falando com o modelo"
-        ChatAgent.Local -> "Lendo $LOCAL_ROUTE_NAME"
+        ChatAgent.Local -> "Lendo ${localName(local)}"
     }
 
 /** O modelo de um provedor: o lembrado, se ele ainda o oferece; senão o padrão dele, ou o primeiro. */

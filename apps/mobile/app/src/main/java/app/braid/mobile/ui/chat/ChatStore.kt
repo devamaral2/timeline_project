@@ -122,7 +122,7 @@ internal class ChatStore(
         request: AgentRequest,
     ): String {
         val model = models.state.value
-        return pendingLabelOf(agent, request.model ?: model.selection, model.options)
+        return pendingLabelOf(agent, request.model ?: model.selection, model.options, request.local)
     }
 
     fun upsertTurn(

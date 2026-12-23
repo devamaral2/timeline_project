@@ -84,7 +84,7 @@ test("o turno vira rastro e resposta: pensamento, ferramenta da agenda com o nom
   ]);
   expect(reply.trace.fields).toEqual(expect.arrayContaining([
     { label: "Modelo", value: "claude-haiku-5-5" },
-    { label: "Provedor", value: "Claude Code (assinatura)" },
+    { label: "Provedor", value: "Claude (local)" },
     { label: "Custo estimado (USD)", value: "0.0123" },
   ]));
   expect(traces.length).toBeGreaterThan(0);

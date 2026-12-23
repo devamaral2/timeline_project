@@ -1,0 +1,58 @@
+{
+  "id": "chat-1",
+  "kind": "chat",
+  "route": "local",
+  "status": "completed",
+  "title": "Treinos da semana",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T14:48:00.000Z",
+  "updatedAt": "2026-09-14T14:52:00.000Z",
+  "text": "monte meus treinos da semana",
+  "steps": [],
+  "entities": [],
+  "message": "Criei os três treinos.",
+  "turnId": "t1",
+  "local": {
+    "program": "codex"
+  },
+  "turns": [
+    {
+      "id": "t1",
+      "runId": "run-1",
+      "route": "local",
+      "status": "completed",
+      "text": "monte meus treinos da semana",
+      "createdAt": "2026-09-14T14:53:00.000Z",
+      "finishedAt": "2026-09-14T14:53:40.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "Criei os três treinos.",
+      "trace": {
+        "route": "local",
+        "status": "done",
+        "fields": [],
+        "entries": [
+          {
+            "id": "e1",
+            "kind": "request",
+            "label": "Pedido",
+            "summary": "monte meus treinos da semana",
+            "status": "done",
+            "startedAt": "2026-09-14T14:53:05.000Z"
+          }
+        ]
+      },
+      "answeredBy": {
+        "provider": "openai",
+        "model": "gpt-x"
+      }
+    }
+  ]
+}

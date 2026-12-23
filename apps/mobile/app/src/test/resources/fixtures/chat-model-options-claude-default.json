@@ -92,7 +92,7 @@
     },
     {
       "id": "claude_code",
-      "name": "Claude (assinatura)",
+      "name": "Claude (local)",
       "models": [
         {
           "id": "claude_code/default",
@@ -100,7 +100,7 @@
           "connections": [
             {
               "provider": "claude_code",
-              "name": "Claude (assinatura)",
+              "name": "Claude (local)",
               "model": "default",
               "efforts": [
                 "low",
@@ -120,7 +120,7 @@
           "connections": [
             {
               "provider": "claude_code",
-              "name": "Claude (assinatura)",
+              "name": "Claude (local)",
               "model": "haiku",
               "efforts": [
                 "low",

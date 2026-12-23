@@ -1,5 +1,8 @@
 package app.braid.mobile.domain.thread
 
+import app.braid.mobile.domain.chat.LocalResponder
+import app.braid.mobile.domain.chat.localName
+
 /*
  * A conversa de leitura das threads que não são chat (spec 364, #368). Port de `apps/web/src/lib/threads/thread-conversation.ts`;
  * as saídas das funções do web são conferidas pela fixture `thread-conversation-model`.
@@ -18,10 +21,11 @@ fun opensReading(kind: String): Boolean = kind != "chat"
 fun threadKindLabel(
     kind: String,
     runKinds: List<String>,
+    local: LocalResponder?,
 ): String =
     when (kind) {
         "routine" -> "Rotina"
-        "local" -> "Sessão local"
+        "local" -> localName(local)
         "chat" -> "Chat"
         else -> if (runKinds.contains("deploy")) "Deploy" else "Pedido solto"
     }

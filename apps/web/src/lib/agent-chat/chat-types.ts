@@ -1,6 +1,4 @@
-import type {
-  AgentTraceDto, AnswerToInput, ArtifactType, ModelSelection, RequestScheduledTaskDto, RequestStatus, TurnCacheSummaryDto, TurnResponderDto,
-} from "@repo/contracts";
+import type { AgentTraceDto, AnswerToInput, ArtifactType, LocalResponderDto, ModelSelection, RequestScheduledTaskDto, RequestStatus, TurnCacheSummaryDto, TurnResponderDto } from "@repo/contracts";
 import type { ChatFailureCode } from "./chat-failures";
 import type { ChatAgent } from "./chat-mode-command";
 import type { AgentChatStep } from "./agent-chat-steps";
@@ -106,4 +104,6 @@ export interface AgentChatConversation {
   model?: ModelSelection;
   /** Chat local (rota `local`, ADR 0032): a conversa so se le aqui; o campo fica desligado. */
   local?: true;
+  /** No chat local, o programa do computador que respondeu. */
+  responder?: LocalResponderDto;
 }

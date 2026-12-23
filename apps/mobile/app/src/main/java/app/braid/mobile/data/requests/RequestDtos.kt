@@ -82,6 +82,7 @@ data class RequestDto(
     val turnId: String? = null,
     /** A pergunta do Roteador em que o topo parou: as respostas prontas (spec #509). */
     val options: List<TurnOptionDto> = emptyList(),
+    val local: LocalResponderDto? = null,
 )
 
 /** `PUT /api/requests/{id}/skip-review` com a escolha da conversa: `reviewed`, `bookmarked` ou `to_review`. */
@@ -224,6 +225,7 @@ data class RequestTraceDto(
     val durationMs: Double? = null,
     val fields: List<TraceFieldDto> = emptyList(),
     val entries: List<TraceEntryDto> = emptyList(),
+    val local: LocalResponderDto? = null,
 )
 
 @Serializable
@@ -420,6 +422,7 @@ fun RequestDto.toDomain(): AgentRequest =
         options = options.map { it.toDomain() },
         skipReview = skipReview != false,
         bookmarked = bookmarked == true,
+        local = local?.toDomain(),
     )
 
 fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code, fast.takeIf { it }, ultracode.takeIf { it })
@@ -481,6 +484,7 @@ private fun RequestTraceDto.toDomain() =
             },
         startedAt = startedAt?.let(::instantOrNull),
         durationMs = durationMs,
+        local = local?.toDomain(),
         fields = fields.map { TraceField(it.label, it.value) },
         entries = entries.mapNotNull { it.toDomain() },
     )

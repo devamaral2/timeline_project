@@ -6,6 +6,8 @@
  * Todo rotulo ja vem escrito pelo servidor: o cliente so desenha.
  */
 
+import type { LocalResponderDto } from "../tasks/local-chat-report";
+
 /**
  * - `request`: o pedido que entrou;
  * - `routing`: a escolha de quais agentes o pedido aciona;
@@ -55,6 +57,8 @@ export interface AgentTraceEntryDto {
 
 export interface AgentTraceDto {
   route: "steps" | "model" | "local";
+  /** So na rota `local`: o programa da maquina que respondeu e o modelo do turno. */
+  local?: LocalResponderDto;
   status: "running" | "done" | "failed";
   startedAt?: string;
   durationMs?: number;

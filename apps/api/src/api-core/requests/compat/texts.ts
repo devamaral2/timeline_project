@@ -23,6 +23,8 @@ export const PROVIDER_NAMES: Record<string, string> = {
   openai: "OpenAI",
   openrouter: "OpenRouter",
   claude_code: "Claude Code",
+  opencode: "OpenCode",
+  "local-model": "No seu computador",
 };
 
 /** O destino que a roteadora escolheu, como o rastro o mostra. */

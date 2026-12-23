@@ -1,4 +1,4 @@
-import type { AgentRunStatus, ThreadKind, ThreadSituation } from "@repo/contracts";
+import type { AgentRunStatus, LocalResponderDto, ThreadKind, ThreadSituation } from "@repo/contracts";
 import type { AgentRunRecord } from "../agent-runs/agent-runtime-client";
 
 /** A ultima execucao da thread, so o que a lista mostra. */
@@ -33,6 +33,8 @@ export interface ThreadRecord {
   situation: ThreadSituation;
   /** O agendamento que ainda vale (a rotina, ou a agendada de uma vez que nao terminou); `null` nas demais. */
   schedule: ThreadScheduleRecord | null;
+  /** So na thread local: o programa da maquina que respondeu e o modelo da ultima execucao. */
+  local?: LocalResponderDto;
   lastRun: ThreadLastRunRecord | null;
   runCount: number;
   createdAt: Date;

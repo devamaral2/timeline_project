@@ -120,7 +120,7 @@ class AgentStatusIconTest {
     @Test
     fun `the provider names are the web's`() {
         val known = listOf(ModelProvider.Anthropic, ModelProvider.OpenAi, ModelProvider.OpenRouter, ModelProvider.ClaudeCode)
-        assertEquals(listOf("Anthropic", "OpenAI", "OpenRouter", "Claude (assinatura)"), known.map { it.label })
+        assertEquals(listOf("Anthropic", "OpenAI", "OpenRouter", "Claude (local)"), known.map { it.label })
         // O catálogo é do servidor: um provedor que o app não nomeia mostra o próprio id.
         assertEquals("groq", ModelProvider("groq").label)
     }

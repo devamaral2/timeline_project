@@ -5,9 +5,7 @@ import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.support.Fixtures
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** O detalhe da tarefa `chat` traz o provedor da conversa, que o detalhe de agente de antes não lia. */
@@ -24,15 +22,7 @@ class ChatTaskDetailDtoTest {
     }
 
     @Test
-    fun `a local chat carries the local flag and no model`() {
-        val card = detail("task-detail-chat-local").card
-
-        assertTrue(card.local)
-        assertNull(card.model)
-    }
-
-    @Test
-    fun `a task of another kind is not a local chat`() {
-        assertFalse(detail("task-detail-agent").card.local)
+    fun `a local chat carries no model`() {
+        assertNull(detail("task-detail-chat-local").card.model)
     }
 }

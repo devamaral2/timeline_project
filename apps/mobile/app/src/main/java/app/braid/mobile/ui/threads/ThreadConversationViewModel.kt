@@ -91,7 +91,7 @@ sealed interface ThreadConversationUiState {
 
         val hasEarlier: Boolean = start > 0
 
-        val kindLabel: String = threadKindLabel(detail.thread.kind, detail.runs.map { it.kind })
+        val kindLabel: String = threadKindLabel(detail.thread.kind, detail.runs.map { it.kind }, detail.thread.local)
 
         val blocks: List<ConversationBlock> =
             detail.runs.drop(start).mapIndexed { offset, run ->

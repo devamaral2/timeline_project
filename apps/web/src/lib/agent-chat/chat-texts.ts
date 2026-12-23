@@ -1,6 +1,6 @@
-import { CHAT_TEXT_MAX_LENGTH, type ModelOptionsDto, type ModelSelection } from "@repo/contracts";
+import { CHAT_TEXT_MAX_LENGTH, type LocalResponderDto, type ModelOptionsDto, type ModelSelection } from "@repo/contracts";
 import { FREE_USAGE_TEXTS } from "@/lib/providers/free-usage";
-import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
+import { localName } from "@/lib/tasks/local-chat";
 import type { AnswerAgent } from "./chat-types";
 import { modelName, providerName } from "./model-selection";
 
@@ -15,8 +15,8 @@ export const LEAVE_TEXT = "De volta ao assistente da agenda.";
 export const MODEL_OFF_TEXT = FREE_USAGE_TEXTS.chatOff;
 
 /** "Falando com Sonnet 5.5": o que o chat diz enquanto espera a resposta do agente. */
-export function pendingLabelOf(agent: AnswerAgent, selection: ModelSelection | undefined, options: ModelOptionsDto | null): string {
-  if (agent === "local") return `Lendo ${LOCAL_ROUTE_NAME}`;
+export function pendingLabelOf(agent: AnswerAgent, selection: ModelSelection | undefined, options: ModelOptionsDto | null, local?: LocalResponderDto): string {
+  if (agent === "local") return `Lendo ${localName(local)}`;
   return selection ? `Falando com ${modelName(options, selection)}` : "Falando com o modelo";
 }
 

@@ -26,7 +26,11 @@ test("so a thread de chat nao abre a leitura: ela vai ao chat", () => {
 
 test("o tipo da thread diz de onde ela veio; o pedido solto de deploy se chama Deploy", () => {
   expect(threadKindLabel("routine", [])).toBe("Rotina");
-  expect(threadKindLabel("local", [{ kind: "local-chat-turn" }])).toBe("Sessão local");
+  // A conversa local se chama pelo programa que respondeu; a do modelo do computador, pelo nome dele.
+  expect(threadKindLabel("local", [{ kind: "local-chat-turn" }], { program: "claude" })).toBe("Claude (local)");
+  expect(threadKindLabel("local", [], { program: "opencode", model: "openai/gpt-x" })).toBe("OpenCode (local)");
+  expect(threadKindLabel("local", [], { program: "codex" })).toBe("Codex (local)");
+  expect(threadKindLabel("local", [], { program: "local-model", model: "qwen3-8b" })).toBe("qwen3-8b");
   expect(threadKindLabel("run", [{ kind: "general-agent" }])).toBe("Pedido solto");
   expect(threadKindLabel("run", [{ kind: "deploy" }])).toBe("Deploy");
 });

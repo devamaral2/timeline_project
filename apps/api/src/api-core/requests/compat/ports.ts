@@ -15,7 +15,7 @@ export interface CompatConversation {
   kind: CompatConversationKind;
   title: string | null;
   projectId: string | null;
-  /** O id da sessao local do Claude Code (`kind: "local"`), a chave do relato do desktop. */
+  /** A identidade de quem relata de fora; na conversa local, `programa:sessao`. */
   externalKey: string | null;
   /** Modo e o que mais a conversa guarda (ver `ConversationMeta`). A escolha de revisao e a da thread (`threadSituation`). */
   meta: Record<string, unknown>;

@@ -23,7 +23,7 @@ inteiro de ferramentas do Claude Code. A API de produção roda na VPS, onde o `
 
 ## Decisão
 
-1. **Um provedor do modo modelo, `claude_code`.** Entra no seletor como "Claude (assinatura)", depois dos outros. Os
+1. **Um provedor do modo modelo, `claude_code`.** Entra no seletor como "Claude (local)", depois dos outros. Os
    modelos são os que o próprio `claude` anuncia (o "Padrão do Claude Code" e os apelidos `opus`, `sonnet`, `haiku`...);
    o esforço é o do seletor. `/claude` continua sendo a Anthropic pela chave de API: nenhum comando novo de modo.
 2. **Só em desenvolvimento, por enquanto.** O provedor existe quando `BRAID_CLAUDE_CODE=on`, ou, sem a variável, quando a

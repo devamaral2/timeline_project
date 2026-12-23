@@ -20,7 +20,7 @@ const PROVIDER_NAMES: Partial<Record<string, string>> = {
   anthropic: "Anthropic",
   openai: "OpenAI",
   openrouter: "OpenRouter",
-  claude_code: "Claude (assinatura)",
+  claude_code: "Claude (local)",
 };
 
 /** As linhas "Provedor" e "Modelo" de quem escreveu um artefato. */

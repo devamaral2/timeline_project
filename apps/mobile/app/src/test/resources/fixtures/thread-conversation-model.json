@@ -76,7 +76,22 @@
       "runKinds": [
         "local-chat-turn"
       ],
-      "label": "Sessão local",
+      "local": {
+        "program": "claude"
+      },
+      "label": "Claude (local)",
+      "reads": true
+    },
+    {
+      "kind": "local",
+      "runKinds": [
+        "local-chat-turn"
+      ],
+      "local": {
+        "program": "local-model",
+        "model": "qwen3-8b"
+      },
+      "label": "qwen3-8b",
       "reads": true
     },
     {

@@ -72,6 +72,14 @@ export function currentTurnView(view: RequestDto): ChatTurnView {
 }
 
 /**
+ * Quem a resposta do agente diz que respondeu: o registro do turno ou, sem ele, a escolha do pedido. O chat local e respondido
+ * no computador da pessoa: segue sem o registro, ao abrir e ao terminar na tela.
+ */
+export function answererOf(view: ChatTurnView): RequestDto["model"] | RequestTurnDto["answeredBy"] {
+  return view.route === "local" ? view.model : view.answeredBy ?? view.model;
+}
+
+/**
  * A rota do pedido e a de um agente (de modo ou o Claude local): o pedido nao tem passos gravados e a resposta vem inteira.
  */
 export function agentOf(route: RequestDto["route"]): AnswerAgent | null {

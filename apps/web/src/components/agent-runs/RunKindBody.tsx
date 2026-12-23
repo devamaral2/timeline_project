@@ -5,6 +5,7 @@ import Link from "next/link";
 import { DeployRunBody } from "@/components/deploy-detail/DeployRunBody";
 import { DetailFact, DetailFacts, DetailSection } from "@/components/detail/detail-parts";
 import { runMeta } from "@/lib/agent-runs/run-extras";
+import { localName } from "@/lib/tasks/local-chat";
 import styles from "./agent-runs.module.css";
 
 /**
@@ -30,7 +31,7 @@ export function RunKindBody({ userId, run, status, phase, onChanged }: {
     case "save-content":
       return <SavedContentNote run={run} />;
     case "local-chat-turn":
-      return <LocalChatNote phase={phase} />;
+      return <LocalChatNote run={run} phase={phase} />;
     default:
       return null;
   }
@@ -80,11 +81,14 @@ function SavedContentNote({ run }: { run: AgentRunDetailDto }) {
   );
 }
 
-/** Um turno da conversa com o Claude Code da máquina da pessoa: a API só o registra, quem responde é o desktop. */
-function LocalChatNote({ phase }: { phase: string | null }) {
+/** Um turno da conversa com um programa da máquina da pessoa: a API só o registra, quem responde é o desktop. */
+function LocalChatNote({ run, phase }: { run: AgentRunDetailDto; phase: string | null }) {
+  const program = run.meta.program;
+  // A execução não traz o modelo do turno: o modelo do computador é dito sem o nome.
+  const answered = program && program !== "local-model" ? `o ${localName({ program })}` : "um modelo do seu computador";
   return (
     <DetailSection title="Chat local" labelId="run-local">
-      <p className={styles.aside}>Conversa com o Claude Code do seu computador, registrada pelo aplicativo desktop.{phase ? ` Situação do turno: ${phase}.` : ""}</p>
+      <p className={styles.aside}>Conversa com {answered}, registrada pelo aplicativo desktop.{phase ? ` Situação do turno: ${phase}.` : ""}</p>
     </DetailSection>
   );
 }

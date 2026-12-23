@@ -1,4 +1,5 @@
-import type { AgentRunDto, ThreadKind } from "@repo/contracts";
+import type { AgentRunDto, LocalResponderDto, ThreadKind } from "@repo/contracts";
+import { localName } from "@/lib/tasks/local-chat";
 
 /**
  * A conversa de leitura da thread (spec 364, D2): as threads que nao sao chat abrem uma tela com a Conversa de cada
@@ -46,9 +47,9 @@ export const opensReading = (kind: ThreadKind): boolean => kind !== "chat";
  * O tipo que a linha de status diz. O deploy nao e um tipo de thread (e uma execucao dentro do pedido solto): quando a
  * thread `run` e de deploy, ela se chama Deploy.
  */
-export function threadKindLabel(kind: ThreadKind, runs: ReadonlyArray<Pick<AgentRunDto, "kind">>): string {
+export function threadKindLabel(kind: ThreadKind, runs: ReadonlyArray<Pick<AgentRunDto, "kind">>, local?: LocalResponderDto): string {
   if (kind === "routine") return "Rotina";
-  if (kind === "local") return "Sessão local";
+  if (kind === "local") return localName(local);
   if (kind === "chat") return "Chat";
   return runs.some((run) => run.kind === "deploy") ? "Deploy" : "Pedido solto";
 }

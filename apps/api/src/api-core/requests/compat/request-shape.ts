@@ -104,6 +104,7 @@ export function modelOf(run: Pick<CompatRun, "payload">): ModelSelection | undef
 export interface ConversationMeta {
   model?: ModelSelection;
   sessionId?: string;
+  /** Na conversa local, o id da sessao no programa. */
   localSessionId?: string;
   title?: string;
 }

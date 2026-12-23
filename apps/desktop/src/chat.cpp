@@ -72,7 +72,7 @@ const QStringList kRoutes = {"steps", "model"};
 // The Claude of model mode runs on the server, which cannot touch this computer: the desktop does not
 // offer it there (spec #282, story 20; ADR 0032), the web and Android do. Here Claude is the local one.
 bool isServerClaude(const QString &provider, const QString &model) {
-    return provider == "anthropic" || model.startsWith("anthropic/");
+    return provider == "anthropic" || provider == "claude_code" || model.startsWith("anthropic/");
 }
 
 QString newMessageId() {
@@ -1589,7 +1589,7 @@ LocalTurnReport Chat::localSnapshot(Tab &t, const Turn &turn, const QString &sta
 // session and the folder of its project is here, the session is resumed; else it is only read.
 void Chat::afterRequestRead(const QString &key) {
     Tab *t = tab(key);
-    if (!t || t->isClaude() || t->request.route != "local" || t->request.localSessionId.isEmpty())
+    if (!t || t->isClaude() || t->request.route != "local" || t->request.localProgram != "claude" || t->request.localSessionId.isEmpty())
         return;
     if (!m_store || !m_code || !m_folderLinks || !m_folderLinks->folderExists(t->request.project.id))
         return;

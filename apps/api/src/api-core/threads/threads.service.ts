@@ -57,6 +57,7 @@ export function toThreadDto(thread: ThreadRecord, projectId: string): ThreadDto 
     projectId,
     situation: thread.situation,
     schedule: toListSchedule(thread.schedule),
+    ...(thread.local ? { local: thread.local } : {}),
     status: lastRun?.status ?? null,
     phase: lastRun?.phase ?? null,
     lastRun: lastRun

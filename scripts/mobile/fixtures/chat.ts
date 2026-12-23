@@ -190,7 +190,7 @@ const CLAUDE_CODE_SELECTION = { provider: "claude_code", model: "default", effor
 const WITH_CLAUDE = {
   providers: [
     ...PROVIDERS,
-    { id: "claude_code", name: "Claude (assinatura)", models: [{ id: "default", name: "Padrão do Claude Code" }, { id: "haiku", name: "Haiku" }], defaultModel: "default" },
+    { id: "claude_code", name: "Claude (local)", models: [{ id: "default", name: "Padrão do Claude Code" }, { id: "haiku", name: "Haiku" }], defaultModel: "default" },
   ],
   efforts: ["low", "medium", "high", "max"],
   default: MODEL_SELECTION,
