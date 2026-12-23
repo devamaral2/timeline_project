@@ -6,11 +6,14 @@
  * Padroes, camadas de texto e casos aproveitados do `ai-memory` (https://github.com/akitaonrails/ai-memory), licenca MIT, Copyright (c) 2026
  * Fabio Akita: ver `detectors.ts` e `fixtures/`.
  */
-import { DETECTORS, type Finding, type MaskKind, SENSITIVE_KINDS, type SensitiveKind } from "./detectors";
+import { DETECTORS, type MaskKind, SENSITIVE_KINDS, type SensitiveKind } from "./detectors";
+import { maskOf, maskedSpans } from "./spans";
 import { stripHiddenText } from "./terminal";
-import { jsonEscapeSpans, type View, viewsOf } from "./view";
+import { viewsOf } from "./view";
 
-export { type MaskKind, SENSITIVE_KINDS, type SensitiveKind, stripHiddenText };
+export { type MaskKind, maskOf, SENSITIVE_KINDS, type SensitiveKind, stripHiddenText };
+export { hasSecretMask, maskSecrets, type RecordEntry, type Sanitized, type SanitizedEntry, sanitizeEntries, sanitizeEntry, sanitizeForRecord, textEntry } from "./record";
+export { createSecretStream, type ExactMask, type SecretStream, STREAM_HOLD_MAX_CHARS } from "./stream";
 
 /**
  * O maior texto conferido, em caracteres (`length`). Fica acima do maior que um pedido aceita (20 mil, nos payloads das
@@ -37,50 +40,6 @@ export function sanitize(text: string): SanitizeResult {
   return { ok: true };
 }
 
-export const maskOf = (kind: MaskKind): string => `[REDACTED:${kind}]`;
-
-/** O escape de JSON que cobre a posicao `position` sem comecar nela, ou `undefined`: ali um trecho cortaria o escape ao meio. */
-function escapeAround(escapes: readonly (readonly [number, number])[], position: number): readonly [number, number] | undefined {
-  let low = 0;
-  let high = escapes.length - 1;
-  while (low <= high) {
-    const middle = (low + high) >> 1;
-    const [from, to] = escapes[middle] as readonly [number, number];
-    if (position <= from) high = middle - 1;
-    else if (position >= to) low = middle + 1;
-    else return escapes[middle];
-  }
-  return undefined;
-}
-
-/** Os achados, em todas as vistas, em posicoes do texto original, do primeiro ao ultimo, com os que se cruzam juntados num so. */
-function originalSpans(text: string): Finding[] {
-  const escapes = jsonEscapeSpans(text);
-  const found = viewsOf(text)
-    .flatMap((view: View) =>
-      DETECTORS.flatMap((detector, priority) =>
-        detector.find(view.text).map((item) => ({
-          kind: item.kind,
-          start: escapeAround(escapes, view.start(item.start))?.[0] ?? view.start(item.start),
-          end: escapeAround(escapes, view.end(item.end - 1))?.[1] ?? view.end(item.end - 1),
-          priority,
-        })),
-      ),
-    )
-    .sort((a, b) => a.start - b.start || b.end - a.end);
-  const merged: typeof found = [];
-  for (const item of found) {
-    const last = merged[merged.length - 1];
-    if (!last || item.start >= last.end) {
-      merged.push({ ...item });
-      continue;
-    }
-    last.end = Math.max(last.end, item.end);
-    if (item.priority < last.priority) Object.assign(last, { kind: item.kind, priority: item.priority });
-  }
-  return merged;
-}
-
 /**
  * O texto com cada trecho sensivel trocado por uma marca com o tipo, para registros, e sem o que so serve para esconder
  * texto (sequencias de terminal, controles, sobreposicoes de direcao, etiquetas, operadores invisiveis: `stripHiddenText`).
@@ -90,7 +49,7 @@ function originalSpans(text: string): Finding[] {
 export function maskSensitiveData(text: string): string {
   const parts: string[] = [];
   let copied = 0;
-  for (const { kind, start, end } of originalSpans(text)) {
+  for (const { kind, start, end } of maskedSpans(text, viewsOf(text), DETECTORS)) {
     parts.push(text.slice(copied, start), maskOf(kind));
     copied = end;
   }

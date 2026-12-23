@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AgentsStore } from "./agents-store";
 import { LeaseLostError, RunCancelledError } from "./errors";
@@ -238,7 +239,7 @@ describe("cancelar (excluir)", () => {
     expect(await store.jobs.cancelRequested([fence])).toEqual([fence.jobId]);
     const run = await store.runs.get(claimed?.run.id ?? "");
     expect(run).toMatchObject({ agentId: null, status: "running" });
-    await expect(store.log.append(run?.id ?? "", [{ type: "x" }], { ...fence, fencingToken: fence.fencingToken + 1 })).rejects.toBeInstanceOf(LeaseLostError);
+    await expect(store.log.append(run?.id ?? "", sanitizeEntries([{ type: "x" }]), { ...fence, fencingToken: fence.fencingToken + 1 })).rejects.toBeInstanceOf(LeaseLostError);
     await store.jobs.complete(fence, { status: "cancelled" });
     expect((await store.runs.get(run?.id ?? ""))?.status).toBe("cancelled");
   });
