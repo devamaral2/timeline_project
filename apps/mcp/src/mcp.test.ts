@@ -958,7 +958,7 @@ describe("MCP over HTTP", () => {
 
     await client.callTool({ name: "list_artifacts", arguments: { type: "text", q: "tinta", taskId: "e1" } });
     await client.callTool({ name: "list_recurrences", arguments: {} });
-    for (const type of ["news", "email_summary", "whatsapp_summary", "youtube_transcript"]) await client.callTool({ name: "list_artifacts", arguments: { type } });
+    for (const type of ["news", "email_summary", "whatsapp_summary", "youtube_transcript", "custom"]) await client.callTool({ name: "list_artifacts", arguments: { type } });
 
     const [artifacts, series] = fetchApi.mock.calls.map(([url]) => new URL(url as string));
     expect(artifacts?.pathname).toBe("/api/artifacts");
@@ -966,7 +966,7 @@ describe("MCP over HTTP", () => {
     expect(series?.pathname).toBe("/api/recurrences");
     expect(series?.search).toBe("");
     const filtered = fetchApi.mock.calls.slice(2).map(([url]) => new URL(url as string).searchParams.get("type"));
-    expect(filtered).toEqual(["news", "email_summary", "whatsapp_summary", "youtube_transcript"]);
+    expect(filtered).toEqual(["news", "email_summary", "whatsapp_summary", "youtube_transcript", "custom"]);
     await client.close();
   });
 

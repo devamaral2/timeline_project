@@ -43,7 +43,7 @@ function assertCardBody(type: string, body: string): void {
   }
 }
 /** Os tipos de artefato que o dono cria e edita; os de configuracao do agente ficam de fora. */
-const ARTIFACT_TYPES = [...FREE_TEXT_ARTIFACT_TYPES, "food", "sleep", "training", "walking_running", "treadmill", "free_training"] as const;
+const ARTIFACT_TYPES = [...FREE_TEXT_ARTIFACT_TYPES, "food", "sleep", "training", "walking_running", "treadmill", "free_training", "custom"] as const;
 
 const idempotencyKey = z
   .string()
@@ -559,7 +559,7 @@ export function registerTools(server: McpServer, api: ApiClient): void {
     "list_artifacts",
     {
       description:
-        "List the owner's artifacts (notes, news, e-mail summaries, YouTube transcripts, food, sleep, training, workout sessions), all of them unless filtered. Filters combine with AND. Use taskId to find the artifacts of one task.",
+        "List the owner's artifacts (notes, news, e-mail summaries, YouTube transcripts, food, sleep, training, workout sessions, and 'custom': records of the artifact types the owner created), all of them unless filtered. Filters combine with AND. Use taskId to find the artifacts of one task.",
       inputSchema: {
         type: z.enum(ARTIFACT_TYPES).optional().describe("Only artifacts of this type. Omit for all."),
         tag: z.string().optional().describe("Exact tag, ignoring case."),
