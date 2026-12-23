@@ -602,9 +602,8 @@ docker build -f apps/web/Dockerfile -t "braid-web:$SHA" .
 
 Cada comando precisa terminar com código de sucesso. O ponto final indica
 que o contexto é a raiz do monorepo. Não execute de dentro de `apps/*`.
-O web não precisa de segredo nem de 1Password em build time: os destinos dos
-rewrites (`BACKEND_URL`, `AUTH_SERVICE_URL`) são os `ARG` versionados do
-`apps/web/Dockerfile`.
+O web não precisa de segredo nem de 1Password em build time: o destino do
+rewrite (`BACKEND_URL`) é o `ARG` versionado do `apps/web/Dockerfile`.
 
 Não há passo de migração aqui: a API e o auth guardam tudo em arquivos SQLite
 nos volumes dos próprios pods e aplicam as migrations pendentes ao subir, depois
@@ -1407,7 +1406,7 @@ as imagens, normalmente usando registry.
 Troca só de credencial: atualize o Secret e execute
 `kubectl -n braid rollout restart deployment/NOME` no app afetado.
 Para os Secrets da aplicação, não edite o objeto à mão: troque o valor no 1Password e rode `pnpm secrets:push <serviço>`.
-Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
+Se alterar `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
 
 ### Primeira publicação com a identidade do worker (#469, ADR 0069)
 

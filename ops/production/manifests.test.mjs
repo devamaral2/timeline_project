@@ -76,7 +76,5 @@ test("a imagem do web e construida so com valores versionados: sem 1Password, se
   assert.doesNotMatch(dockerfile, /onepassword|OP_SERVICE_ACCOUNT_TOKEN|OP_ENVIRONMENT_ID|ONEPASSWORD_SCOPE|--mount=type=secret|BUILD_NONCE/i);
   // O build do Next serializa os rewrites: o destino e o Service do auth, o mesmo que o manifesto do web da em runtime.
   const gateway = envOf("apps.template.yaml", "web").AUTH_SERVICE_URL;
-  for (const name of ["BACKEND_URL", "AUTH_SERVICE_URL"]) {
-    assert.match(dockerfile, new RegExp(`^ARG ${name}=${gateway}$`, "m"), name);
-  }
+  assert.match(dockerfile, new RegExp(`^ARG BACKEND_URL=${gateway}$`, "m"));
 });

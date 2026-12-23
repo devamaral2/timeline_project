@@ -91,6 +91,17 @@ export const deleteShare = sessionChange(async () => {
   return response;
 });
 
+/** O aceite de convite, antes de haver conta. Um 422 chega com o motivo, que a tela escreve para a pessoa. */
+function relayInvite(result: authService.AuthResult<unknown>): NextResponse {
+  if (result.ok) return NextResponse.json(result.data, { status: 201 });
+  if (result.status === 422 && result.code) return NextResponse.json({ code: result.code }, { status: 422 });
+  return failure(normalizeStatus(result.status), result.retryAfter);
+}
+
+export const postInviteInspect = sessionChange(async (_request, body) => relayInvite(await authService.inspectInvite(body)));
+
+export const postInviteAccept = sessionChange(async (_request, body) => relayInvite(await authService.acceptInvite(body)));
+
 /** Uma rota do proprio usuario. O 401 sem access token faz o cliente renovar a sessao e repetir. */
 async function withAccessToken<T>(
   request: NextRequest,

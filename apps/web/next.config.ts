@@ -16,23 +16,14 @@ for (const fileName of [".env.local", ".env"]) {
 }
 
 /**
- * O backend Nest nao e exposto para fora do servidor: o browser fala com o Next,
- * que repassa /api/* para o Nest em loopback. O rewrite encaminha os headers,
- * entao o `Authorization: Bearer <idToken>` chega ao guard sem codigo de proxy
- * nosso no meio.
+ * O backend nao e exposto para fora do servidor: o browser fala com o Next, que
+ * repassa /api/* ao gateway (o auth). O rewrite encaminha os headers, entao o
+ * `Authorization` chega a ele sem codigo de proxy nosso no meio.
+ *
+ * `/auth/*` nao tem rewrite de proposito (ADR 0083): o que o navegador pede ao
+ * auth passa pelas rotas de `/api/session/*`, que conferem a origem e o corpo.
  */
 const backendUrl = process.env.BACKEND_URL ?? "http://127.0.0.1:3002";
-
-/**
- * O apps/auth tambem so escuta em loopback. `/auth/*` e repassado a ele pelo
- * mesmo caminho — e a mesma `AUTH_SERVICE_URL` que a API usa para chamar
- * GET /auth/me: e um host so, visto de dentro do servidor.
- *
- * A sessao do navegador nao passa por aqui: login, refresh e logout vivem nos
- * route handlers de `/api/session/*`, que guardam os tokens em cookies
- * httpOnly em vez de devolve-los ao JavaScript da pagina.
- */
-const authServiceUrl = process.env.AUTH_SERVICE_URL ?? "http://127.0.0.1:3002";
 
 const nextConfig: NextConfig = {
   ...(process.env.E2E_NEXT_BUILD_ID
@@ -63,7 +54,6 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: resolve(__dirname, "../.."),
   rewrites: () => [
     { source: "/api/:path*", destination: `${backendUrl}/api/:path*` },
-    { source: "/auth/:path*", destination: `${authServiceUrl}/auth/:path*` },
   ],
 };
 

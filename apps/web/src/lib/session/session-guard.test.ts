@@ -59,6 +59,8 @@ test("as rotas que mudam a sessao estao todas aqui", () => {
       "DELETE /api/session/share",
       "DELETE /api/session/share-link",
       "POST /api/session/access-keys",
+      "POST /api/session/invite/accept",
+      "POST /api/session/invite/inspect",
       "POST /api/session/login",
       "POST /api/session/logout",
       "POST /api/session/refresh",

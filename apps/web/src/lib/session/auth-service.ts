@@ -20,7 +20,8 @@ export interface CreatedShareLink {
   createdAt: string;
 }
 
-export type AuthResult<T> = { ok: true; data: T } | { ok: false; status: number; retryAfter?: string | null };
+/** `code` e o motivo que o apps/auth escreveu numa recusa, quando escreveu um. */
+export type AuthResult<T> = { ok: true; data: T } | { ok: false; status: number; retryAfter?: string | null; code?: string };
 
 function logAuthFailure(failure: {
   path: string;
@@ -70,14 +71,15 @@ async function callAuth<T>(path: string, init: RequestInit, parse: (response: Re
     return { ok: false, status: 503 };
   }
   if (!response.ok) {
+    const code = await safeFailureCode(response);
     logAuthFailure({
       path,
       url,
       status: response.status,
       authCorrelationId: response.headers.get("x-correlation-id") ?? undefined,
-      code: await safeFailureCode(response),
+      code,
     });
-    return { ok: false, status: response.status, retryAfter: response.headers.get("retry-after") };
+    return { ok: false, status: response.status, retryAfter: response.headers.get("retry-after"), code };
   }
   try {
     return { ok: true, data: await parse(response) };
@@ -118,6 +120,15 @@ export function me(accessToken: string): Promise<AuthResult<SessionUser>> {
       return { userId: body.userId, name: body.name, email: body.email };
     },
   );
+}
+
+/** Os corpos do convite vao como a tela os mandou: quem os valida e o auth. */
+export function inspectInvite(body: unknown): Promise<AuthResult<unknown>> {
+  return callAuth("/auth/invites/inspect", jsonBody(body), (response) => response.json());
+}
+
+export function acceptInvite(body: unknown): Promise<AuthResult<unknown>> {
+  return callAuth("/auth/invites/accept", jsonBody(body), (response) => response.json());
 }
 
 const bearer = (accessToken: string) => ({ authorization: `Bearer ${accessToken}` });
