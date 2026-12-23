@@ -1,5 +1,6 @@
 package app.braid.mobile.data.assistant
 
+import app.braid.mobile.domain.agents.PersonAgentsStore
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ModelSelector
@@ -30,6 +31,8 @@ interface AssistantEntryPoint {
     fun polling(): ChatPolling
 
     fun models(): ModelSelector
+
+    fun personAgents(): PersonAgentsStore
 
     /** O link de vídeo do YouTube sozinho no chat vai ao pedido de transcrição. */
     fun transcription(): TranscriptionRepository

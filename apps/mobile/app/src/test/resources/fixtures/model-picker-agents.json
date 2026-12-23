@@ -1,0 +1,62 @@
+{
+  "router": {
+    "model": null,
+    "status": "app",
+    "providers": [
+      "anthropic",
+      "openrouter"
+    ]
+  },
+  "agents": [
+    {
+      "id": "agent-programmer",
+      "kind": "receiver",
+      "origin": "programmer",
+      "name": "Programador",
+      "icon": "code",
+      "when": "Para código",
+      "how": "",
+      "access": "coder",
+      "model": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "high"
+      }
+    },
+    {
+      "id": "agent-nutri",
+      "kind": "receiver",
+      "origin": null,
+      "name": "Nutricionista",
+      "icon": "apple",
+      "when": "Para refeições",
+      "how": "",
+      "access": "coder",
+      "model": null
+    },
+    {
+      "id": "agent-checker",
+      "kind": "checker",
+      "origin": "checker",
+      "name": "Verificador",
+      "icon": "shield",
+      "when": "Confere o que vem de fora",
+      "how": "",
+      "access": null,
+      "model": null
+    },
+    {
+      "id": "agent-helper",
+      "kind": "helper",
+      "origin": "helper",
+      "name": "Subagente",
+      "icon": "bot",
+      "when": "Ajuda os agentes",
+      "how": "",
+      "access": null,
+      "model": null
+    }
+  ],
+  "removed": [],
+  "examples": []
+}

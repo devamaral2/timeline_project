@@ -83,6 +83,7 @@ class ChatOpenConversationTest {
                 polling,
                 ModelSelector(repository, InMemoryModelSelectionStore()),
                 DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+                personAgents = graph.personAgents(),
             ).also { created += it }
         chat.state.first { it.ready }
         return chat

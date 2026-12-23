@@ -99,6 +99,7 @@ class ChatVoiceTest {
             transcription,
             speech,
             microphone,
+            personAgents = graph.personAgents(),
         ).also { created += it }
     }
 

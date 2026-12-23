@@ -12,6 +12,8 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.chooseEffort
+import app.braid.mobile.support.chooseModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -127,7 +129,7 @@ class ModelSelectorTest {
         }
 
     @Test
-    fun `a row of another provider changes provider and model together, and keeps what each provider remembered`() =
+    fun `a choice of another provider changes provider and model together, and keeps what each provider remembered`() =
         runBlocking {
             backend.route("GET", optionsPath, fixture("chat-model-options"))
             selector.load()
@@ -135,18 +137,45 @@ class ModelSelectorTest {
             selector.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
             assertEquals(ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Medium), state().picker?.selection)
 
-            // O modelo da Anthropic que a linha traz vale; o do OpenRouter fica guardado para quando ele voltar.
             selector.chooseModel("claude-opus-5-5", ModelProvider.Anthropic)
             assertEquals(ModelSelection(ModelProvider.Anthropic, "claude-opus-5-5", ModelEffort.Medium), state().picker?.selection)
             assertEquals("google/gemini-4-neon", state().stored?.models?.get(ModelProvider.OpenRouter))
             selector.chooseProvider(ModelProvider.OpenRouter)
             assertEquals("google/gemini-4-neon", state().picker?.selection?.model)
 
-            // Um modelo que o provedor pedido não oferece, ou um provedor que o servidor não oferece, não muda nada.
+            // Um provedor que o servidor não oferece não muda nada.
             val before = state().picker?.selection
-            selector.chooseModel("claude-opus-5-5", ModelProvider.OpenRouter)
-            selector.chooseModel("gpt-6.2-sol", ModelProvider.OpenAi)
+            selector.chooseProvider(ModelProvider.OpenAi)
             assertEquals(before, state().picker?.selection)
+        }
+
+    @Test
+    fun `what the person asked for in the picker stays until the choice goes back to the default`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            selector.load()
+            val asked = sonnet.copy(effort = ModelEffort.XHigh)
+            val memory = PickerMemory(effort = ModelEffort.XHigh)
+
+            selector.choose(Picked(asked, memory))
+
+            assertEquals(SelectionOrigin.Pick, state().origin)
+            assertEquals(memory, state().picker?.memory)
+            assertEquals(sonnet.copy(effort = ModelEffort.High), state().picker?.effective)
+
+            // A conversa devolve o que valeu no pedido: é o que o seletor já leva, e o pedido da pessoa fica.
+            selector.showConversation(sonnet.copy(effort = ModelEffort.High))
+            assertEquals(memory, state().memory)
+            assertEquals(asked, state().selection)
+
+            // Outra conversa, com outro modelo, não herda o pedido.
+            selector.showConversation(sonnet.copy(model = "claude-opus-5-5"))
+            assertEquals(PickerMemory(), state().memory)
+
+            selector.choose(Picked(asked, memory))
+            selector.reset()
+            assertEquals(PickerMemory(), state().memory)
+            assertEquals(sonnet, state().selection)
         }
 
     @Test
@@ -154,11 +183,11 @@ class ModelSelectorTest {
         runBlocking {
             backend.route("GET", optionsPath, fixture("chat-model-options"))
             selector.load()
-            val gemini = ModelFavorite(ModelProvider.OpenRouter, "google/gemini-4-neon")
-            val opus = ModelFavorite(ModelProvider.Anthropic, "claude-opus-5-5")
+            val gemini = "google/gemini-4-neon"
+            val opus = "claude-opus-5-5"
 
-            selector.toggleFavorite(gemini.provider, gemini.model)
-            selector.toggleFavorite(opus.provider, opus.model)
+            selector.toggleFavorite(gemini)
+            selector.toggleFavorite(opus)
 
             assertEquals(listOf(gemini, opus), state().picker?.favorites)
             assertEquals(listOf(gemini, opus), store.favorites)
@@ -168,18 +197,18 @@ class ModelSelectorTest {
             selector.load()
             assertEquals(listOf(gemini, opus), state().picker?.favorites)
 
-            selector.toggleFavorite(gemini.provider, gemini.model)
+            selector.toggleFavorite(gemini)
             assertEquals(listOf(opus), store.favorites)
         }
 
     @Test
     fun `the favorites stored on the device come with the first read`() =
         runBlocking {
-            val kept = listOf(ModelFavorite(ModelProvider.OpenAi, "gpt-6.2-sol"), ModelFavorite(ModelProvider.Anthropic, "claude-opus-5-5"))
+            val kept = listOf("gpt-6.2-sol", "claude-opus-5-5")
             store.favorites = kept
             backend.route("GET", optionsPath, fixture("chat-model-options"))
 
-            // A lista guarda também o que o servidor já não oferece (a OpenAI); quem a mostra é que filtra.
+            // A lista guarda também o que o servidor já não oferece (o da OpenAI); quem a mostra é que filtra.
             assertEquals(kept, selector.picker().favorites)
         }
 
@@ -304,30 +333,6 @@ class ModelSelectorTest {
             // Reler segue com o dela; nada escolhe a Anthropic por ela.
             selector.load()
             assertEquals(gemini, state().picker?.selection)
-        }
-
-    @Test
-    fun `the sheet opens on the first offered provider when the choice is off, and the default is marked only where offered`() =
-        runBlocking {
-            backend.route("GET", optionsPath, fixture("chat-model-options-unavailable-default"))
-            selector.load()
-            val options = requireNotNull(state().options)
-
-            // O padrão da pessoa é do OpenRouter, que não está ligado: a folha abre na Anthropic, a primeira oferecida.
-            assertEquals(ModelTab.OfProvider(ModelProvider.Anthropic), homeTab(options, gemini))
-            assertEquals(ModelTab.OfProvider(ModelProvider.Anthropic), homeTab(options, sonnet))
-            assertTrue(modelRows(options, emptyList(), gemini, ModelTab.OfProvider(ModelProvider.Anthropic), "").none { it.default })
-        }
-
-    @Test
-    fun `the row of the default of the person is marked in its provider`() =
-        runBlocking {
-            backend.route("GET", optionsPath, fixture("chat-model-options"))
-            selector.load()
-            val options = requireNotNull(state().options)
-
-            val rows = modelRows(options, emptyList(), sonnet, ModelTab.OfProvider(ModelProvider.Anthropic), "")
-            assertEquals(listOf("claude-sonnet-5-5"), rows.filter { it.default }.map { it.id })
         }
 
     @Test

@@ -23,6 +23,8 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.chooseEffort
+import app.braid.mobile.support.chooseModel
 import app.braid.mobile.support.resetTestMain
 import app.braid.mobile.support.runTest
 import app.braid.mobile.support.setTestMain
@@ -93,6 +95,9 @@ class EntityEditViewModelTest {
         resetTestMain()
     }
 
+    /** A escolha de modelo da barra montada, por onde o seletor escolhe. */
+    private lateinit var models: ModelSelector
+
     private suspend fun newViewModel(
         type: EditEntityType = EditEntityType.Task,
         id: String = "task-1",
@@ -107,7 +112,7 @@ class EntityEditViewModelTest {
             clock,
             speech,
             microphone,
-            ModelSelector(DefaultChatRepository(api), modelStore),
+            ModelSelector(DefaultChatRepository(api), modelStore).also { models = it },
         ).also(created::add)
     }
 
@@ -447,10 +452,8 @@ class EntityEditViewModelTest {
             // A escolha padrão do servidor, na forma do contrato (`modelSelectionSchema`).
             assertEquals(Fixtures.json("chat-model-options").jsonObject.getValue("default"), edits().single().getValue("model"))
 
-            viewModel.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
-            viewModel.chooseEffort(ModelEffort.Max)
-            // Um modelo que o provedor não tem não vale.
-            viewModel.chooseModel("claude-opus-5-5")
+            models.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
+            models.chooseEffort(ModelEffort.Max)
             val picked = ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Max)
             // O estado da tela espelha o seletor por um coletor, que pode estar rodando em outra thread: espera-se por ele.
             viewModel.until { it.picker?.selection == picked }
@@ -474,9 +477,9 @@ class EntityEditViewModelTest {
             viewModel.submit()
             viewModel.until { it.phase == EditPhase.Running }
 
-            viewModel.chooseEffort(ModelEffort.High)
+            models.chooseEffort(ModelEffort.High)
 
-            val running = viewModel.state.value
+            val running = viewModel.until { it.picker?.selection?.effort == ModelEffort.High }
             assertTrue(running.busy)
             assertEquals(sonnet.copy(effort = ModelEffort.High), running.picker?.selection)
             // O pedido em andamento saiu com a escolha de antes.

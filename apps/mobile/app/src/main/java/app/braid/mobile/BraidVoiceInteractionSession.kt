@@ -82,6 +82,7 @@ class BraidVoiceInteractionSession(
                                 transcription = entry.transcription(),
                                 speech = entry.speech(),
                                 microphone = entry.microphone(),
+                                personAgents = entry.personAgents(),
                             ) as T
                         }
                 },

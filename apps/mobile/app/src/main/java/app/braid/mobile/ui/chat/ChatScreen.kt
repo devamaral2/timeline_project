@@ -162,7 +162,7 @@ fun ChatOverlay(
         promptEdits = chat.promptEdits,
         onTyped = chat::typed,
         onDraft = chat::syncDraft,
-        model = ModelActions({ provider, model -> chat.chooseModel(model, provider) }, chat::chooseEffort, chat::toggleFavorite),
+        model = ModelActions(chat::choose, chat::toggleFavorite, chat.agentActions),
         composerActions = {
             if (state.voice.available) {
                 VoiceButton(

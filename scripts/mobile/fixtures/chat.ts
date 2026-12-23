@@ -14,7 +14,7 @@ import { CHAT_TEXT_CUT_NOTICE } from "../../../apps/web/src/lib/agent-chat/chat-
 import { answerChoices, choiceLabel, remarkAnswer, shortUrl } from "../../../apps/web/src/lib/agent-chat/answer-format";
 import { parseChatCommand } from "../../../apps/web/src/lib/agent-chat/chat-mode-command";
 import {
-  type StoredModelSelection, defaultSelectionState, modelFooter, modelName, providerOffText, resolveSelection, withEffort, withModel, withProvider,
+  type StoredModelSelection, defaultSelectionState, modelFooter, modelName, providerOffText, resolveSelection, withProvider,
 } from "../../../apps/web/src/lib/agent-chat/model-selection";
 import { agentChatStepsOf } from "../../../apps/web/src/lib/agent-chat/agent-chat-steps";
 import { pendingStepLabel } from "../../../apps/web/src/lib/agent-chat/pending-step";
@@ -497,8 +497,6 @@ export function chatFixtures(): Record<string, unknown> {
         [modelOptions, SERVER_OPTIONS].map((options) => ({ args: [options, stored], result: resolveSelection(options, stored) }))),
       withProvider: (["anthropic", "openrouter", "openai"] as const).flatMap((provider) =>
         STORED_CASES.slice(1, 3).map((stored) => ({ args: [modelOptions, stored, provider], result: withProvider(modelOptions, stored as StoredModelSelection, provider) }))),
-      withModel: [{ args: [STORED_CASES[1], "claude-sonnet-5-5"], result: withModel(STORED_CASES[1] as StoredModelSelection, "claude-sonnet-5-5") }],
-      withEffort: [{ args: [STORED_CASES[1], "low"], result: withEffort(STORED_CASES[1] as StoredModelSelection, "low") }],
       modelFooter: [
         { args: [modelOptions, MODEL_SELECTION], result: modelFooter(modelOptions, MODEL_SELECTION) },
         { args: [modelOptions, ANTHROPIC_OPUS], result: modelFooter(modelOptions, ANTHROPIC_OPUS) },

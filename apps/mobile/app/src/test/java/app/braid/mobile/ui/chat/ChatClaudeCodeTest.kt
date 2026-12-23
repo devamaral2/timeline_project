@@ -20,6 +20,7 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.chooseModel
 import app.braid.mobile.support.resetTestMain
 import app.braid.mobile.support.runTest
 import app.braid.mobile.support.setTestMain
@@ -84,6 +85,9 @@ class ChatClaudeCodeTest {
         resetTestMain()
     }
 
+    /** A escolha de modelo do chat montado, por onde o seletor escolhe. */
+    private lateinit var models: ModelSelector
+
     private suspend fun newViewModel(polling: ChatPolling = ChatPolling()): ChatViewModel {
         graph.sessionRepository.restore()
         val repository = DefaultChatRepository(graph.apis.create(RequestsApi::class.java))
@@ -92,8 +96,9 @@ class ChatClaudeCodeTest {
             graph.sessionRepository,
             AppClock { now },
             polling,
-            ModelSelector(repository, InMemoryModelSelectionStore()),
+            ModelSelector(repository, InMemoryModelSelectionStore()).also { models = it },
             DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+            personAgents = graph.personAgents(),
         ).also { created += it }
             .also { it.state.first { state -> state.ready } }
     }
@@ -186,7 +191,7 @@ class ChatClaudeCodeTest {
 
             chat.send("o que tenho hoje?")
             chat.until { it.pending == null && it.messages.size == 2 }
-            chat.chooseModel("default", ModelProvider.ClaudeCode)
+            models.chooseModel("default", ModelProvider.ClaudeCode)
             val switched = chat.until { it.model.selection?.provider == ModelProvider.ClaudeCode }
             // O modelo é o da conversa: a barra "/" não oferece os comandos do Claude Code nela.
             assertFalse(switched.claudeCodeActive)
@@ -446,7 +451,7 @@ class ChatClaudeCodeTest {
             chat.close()
             chat.open()
             chat.until { it.picker != null }
-            chat.chooseModel("default", ModelProvider.ClaudeCode)
+            models.chooseModel("default", ModelProvider.ClaudeCode)
             val switched = chat.until { it.model.selection?.provider == ModelProvider.ClaudeCode }
 
             // A conversa já existe: o seletor não vale para ela, e a mensagem com "/" segue no assistente.
@@ -469,7 +474,7 @@ class ChatClaudeCodeTest {
             chat.until { it.pending == null && it.messages.lastOrNull() is ChatMessage.Assistant }
             chat.send("/app")
             chat.until { it.agentMode == null && it.pending == null }
-            chat.chooseModel("default", ModelProvider.ClaudeCode)
+            models.chooseModel("default", ModelProvider.ClaudeCode)
             chat.until { it.model.selection?.provider == ModelProvider.ClaudeCode }
 
             chat.send("e amanhã?")

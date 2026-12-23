@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.chat.Picked
 import app.braid.mobile.domain.polling.AGENT_POLL_MS
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentRequestRepository
@@ -11,8 +12,6 @@ import app.braid.mobile.domain.request.EDIT_LISTENING_TEXT
 import app.braid.mobile.domain.request.EDIT_LOST_TEXT
 import app.braid.mobile.domain.request.EDIT_TIMEOUT_TEXT
 import app.braid.mobile.domain.request.EditEntityType
-import app.braid.mobile.domain.request.ModelEffort
-import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
 import app.braid.mobile.domain.request.RequestFollow
 import app.braid.mobile.domain.request.SENSITIVE_DATA_CODE
@@ -143,24 +142,12 @@ class EntityEditViewModel
             if (returned) viewModelScope.launch { models.load() }
         }
 
-        /** As trocas do seletor: valem já, em todas as telas, ficam no aparelho e vão no próximo pedido (mesmo com um em andamento). */
-        fun chooseModel(
-            model: String,
-            provider: ModelProvider? = null,
-        ) {
-            viewModelScope.launch { models.chooseModel(model, provider) }
-        }
+        /** A escolha do seletor vale já, em todas as telas, e vai no próximo pedido (mesmo com um em andamento). */
+        fun choose(picked: Picked) = models.choose(picked)
 
-        /** A estrela de uma linha da folha: guarda o modelo nos favoritos ou o tira de lá, sem escolhê-lo. */
-        fun toggleFavorite(
-            provider: ModelProvider,
-            model: String,
-        ) {
-            viewModelScope.launch { models.toggleFavorite(provider, model) }
-        }
-
-        fun chooseEffort(effort: ModelEffort) {
-            viewModelScope.launch { models.chooseEffort(effort) }
+        /** A estrela de uma linha do seletor: guarda o modelo nos favoritos ou o tira de lá, sem escolhê-lo. */
+        fun toggleFavorite(modelId: String) {
+            viewModelScope.launch { models.toggleFavorite(modelId) }
         }
 
         /**

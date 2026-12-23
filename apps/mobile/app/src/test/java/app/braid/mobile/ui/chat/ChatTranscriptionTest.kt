@@ -81,6 +81,7 @@ class ChatTranscriptionTest {
             ChatPolling(),
             ModelSelector(chat, InMemoryModelSelectionStore()),
             transcription,
+            personAgents = graph.personAgents(),
         ).also { created += it }
             .also { it.state.first { state -> state.ready } }
     }

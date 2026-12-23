@@ -130,22 +130,11 @@ class ChatFixturesTest {
     }
 
     @Test
-    fun `switching provider, model and effort follow the web`() {
+    fun `switching provider follows the web`() {
         for (case in cases("withProvider")) {
             val provider = requireNotNull(ModelProvider.fromCodeOrNull(case.string(2)))
             val state = requireNotNull(stored(case.args[1]))
             assertEquals(case.toString(), requireNotNull(stored(case.result)), state.withProvider(options(case.args[0]), provider))
-        }
-        for (case in cases("withModel")) {
-            assertEquals(
-                case.toString(),
-                requireNotNull(stored(case.result)),
-                requireNotNull(stored(case.args[0])).withModel(case.string(1)),
-            )
-        }
-        for (case in cases("withEffort")) {
-            val effort = requireNotNull(ModelEffort.fromCodeOrNull(case.string(1)))
-            assertEquals(case.toString(), requireNotNull(stored(case.result)), requireNotNull(stored(case.args[0])).withEffort(effort))
         }
     }
 

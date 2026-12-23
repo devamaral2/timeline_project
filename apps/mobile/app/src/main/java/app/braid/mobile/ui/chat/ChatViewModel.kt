@@ -4,14 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.agenda.FreeWindow
 import app.braid.mobile.domain.agentrun.RunLog
+import app.braid.mobile.domain.agents.PersonAgentsStore
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.chat.ClaudeCommandCatalog
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.chat.Picked
 import app.braid.mobile.domain.chat.requestWithWindow
-import app.braid.mobile.domain.request.ModelEffort
-import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.domain.speech.GrantedMicrophone
@@ -56,6 +56,7 @@ class ChatViewModel
         private val speech: SpeechRecognizer = NoSpeechRecognizer,
         microphone: MicrophonePermission = GrantedMicrophone,
         runLog: RunLog = RunLog.None,
+        personAgents: PersonAgentsStore,
     ) : ViewModel() {
         private val store = ChatStore(viewModelScope, models, clock)
         private val follower = ChatFollower(store, repository, polling, viewModelScope, runLog)
@@ -63,6 +64,9 @@ class ChatViewModel
         private val conversations = ChatConversations(store, follower, repository, viewModelScope)
         private val voice = ChatVoiceController(store, speech, microphone, viewModelScope, ::sendWithWindow)
         private val claudeCommands = ClaudeCommandCatalog(repository, clock)
+
+        /** Os agentes do menu do seletor de modelo. */
+        val agentActions = AgentActions(personAgents.state, personAgents::load, personAgents::choose)
 
         private val mutableState = store.mutableState
         val state: StateFlow<ChatUiState> = mutableState.asStateFlow()
@@ -95,6 +99,7 @@ class ChatViewModel
                             conversations.reset()
                             // As opções e a escolha são da pessoa: a conta que entra lê as dela.
                             models.forget()
+                            personAgents.forget()
                             follower.stopBackground()
                             mutableState.update { it.copy(claudeCommands = emptyList()) }
                         }
@@ -208,27 +213,12 @@ class ChatViewModel
         /** Tira o pedido que falhou e o erro dele, e manda o texto de novo (com o mesmo id, se a falha foi de rede). */
         fun retry(errorId: String) = sender.retry(errorId)
 
-        /**
-         * Troca o modelo no seletor; com [provider], o provedor junto (a linha escolhida na aba dos favoritos ou de outro
-         * provedor). Vale já e vai nos pedidos seguintes da conversa, sem mudar o padrão da pessoa.
-         */
-        fun chooseModel(
-            model: String,
-            provider: ModelProvider? = null,
-        ) {
-            models.chooseModel(model, provider)
-        }
+        /** A escolha do seletor: vale já e vai nos pedidos seguintes da conversa, sem mudar o padrão da pessoa. */
+        fun choose(picked: Picked) = models.choose(picked)
 
-        /** A estrela de uma linha da folha: guarda o modelo nos favoritos ou o tira de lá, sem escolhê-lo. */
-        fun toggleFavorite(
-            provider: ModelProvider,
-            model: String,
-        ) {
-            viewModelScope.launch { models.toggleFavorite(provider, model) }
-        }
-
-        fun chooseEffort(effort: ModelEffort) {
-            models.chooseEffort(effort)
+        /** A estrela de uma linha do seletor: guarda o modelo nos favoritos ou o tira de lá, sem escolhê-lo. */
+        fun toggleFavorite(modelId: String) {
+            viewModelScope.launch { models.toggleFavorite(modelId) }
         }
 
         /**

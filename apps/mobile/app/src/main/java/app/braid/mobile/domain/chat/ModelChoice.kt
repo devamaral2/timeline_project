@@ -1,13 +1,10 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.request.FreeUsageTexts
-import app.braid.mobile.domain.request.ModelEffort
-import app.braid.mobile.domain.request.ModelOption
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelProviderOption
 import app.braid.mobile.domain.request.ModelSelection
-import app.braid.mobile.domain.request.freeRowText
 import java.util.Locale
 
 /** A escolha da memória do seletor: a atual e o último modelo de cada provedor (a troca de provedor o retoma). */
@@ -17,14 +14,14 @@ data class StoredModelSelection(
 )
 
 /**
- * Onde o aparelho guarda os modelos favoritos da folha (`braid.model-favorites` no web). A escolha de modelo não fica no
+ * Onde o aparelho guarda os modelos favoritos do seletor (`braid.model-favorites` no web). A escolha de modelo não fica no
  * aparelho (spec #434): o padrão é o da pessoa, no servidor, e trocar numa conversa não o muda.
  */
 interface ModelSelectionStore {
-    /** Os favoritos guardados, na ordem em que foram guardados; ausentes ou ilegíveis valem lista vazia. */
-    suspend fun readFavorites(): List<ModelFavorite>
+    /** Os ids favoritos, na ordem em que foram guardados; ausentes ou ilegíveis valem lista vazia. */
+    suspend fun readFavorites(): List<String>
 
-    suspend fun writeFavorites(favorites: List<ModelFavorite>)
+    suspend fun writeFavorites(favorites: List<String>)
 }
 
 /** "A OpenAI não está ligada neste ambiente.": o aviso de um comando de provedor sem chave. */
@@ -126,152 +123,4 @@ fun StoredModelSelection.withProvider(
     val remembered = models[id]
     val model = if (remembered != null && provider.models.any { it.id == remembered }) remembered else provider.defaultModel
     return StoredModelSelection(current.copy(provider = id, model = model), models + (id to model))
-}
-
-fun StoredModelSelection.withModel(model: String): StoredModelSelection =
-    StoredModelSelection(current.copy(model = model), models + (current.provider to model))
-
-fun StoredModelSelection.withEffort(effort: ModelEffort): StoredModelSelection = copy(current = current.copy(effort = effort))
-
-/**
- * Os modelos que a busca acha: cada palavra precisa aparecer no nome ou no id, sem acento e sem caixa ("gemini" acha
- * "Google: Gemini 4 Neon"; "x-ai" acha `x-ai/grok-4.7`). Busca vazia devolve a lista inteira.
- */
-fun filterModels(
-    models: List<ModelOption>,
-    query: String,
-): List<ModelOption> {
-    val words = searchWords(query)
-    return if (words.isEmpty()) models else models.filter { matchesWords(words, it.name, it.id) }
-}
-
-private fun searchWords(query: String): List<String> = searchKey(query).split(Regex("\\s+")).filter { it.isNotEmpty() }
-
-/** Toda palavra da busca precisa aparecer no nome ou no id; sem palavras, tudo vale. */
-private fun matchesWords(
-    words: List<String>,
-    name: String,
-    id: String,
-): Boolean {
-    if (words.isEmpty()) return true
-    val haystack = searchKey("$name $id")
-    return words.all { haystack.contains(it) }
-}
-
-private fun searchKey(text: String): String =
-    java.text.Normalizer
-        .normalize(text, java.text.Normalizer.Form.NFD)
-        .replace(Regex("\\p{M}+"), "")
-        .lowercase(Locale.ROOT)
-
-/** Um modelo favorito: o id dele e o provedor que o atende (o mesmo modelo pode existir em dois provedores). */
-data class ModelFavorite(
-    val provider: ModelProvider,
-    val model: String,
-)
-
-/** A aba aberta na folha da escolha: os favoritos ou os modelos de um provedor. Trocar de aba não troca a escolha. */
-sealed interface ModelTab {
-    data object Favorites : ModelTab
-
-    data class OfProvider(
-        val id: ModelProvider,
-    ) : ModelTab
-}
-
-/**
- * A aba em que a folha abre: a do provedor da escolha atual. A escolha pode ser de um provedor que já não é oferecido (chave
- * apagada), e então a folha abre no primeiro oferecido, ou nos favoritos se não há nenhum: nada a escolhe por outro provedor.
- */
-fun homeTab(
-    options: ModelOptions,
-    selection: ModelSelection,
-): ModelTab =
-    (options.providerOf(selection.provider) ?: options.providers.firstOrNull())?.let { ModelTab.OfProvider(it.id) } ?: ModelTab.Favorites
-
-/**
- * O aviso da lista vazia da folha, como o web: com busca, "sem resultado"; sem busca, nos favoritos, que nada foi guardado
- * e, num provedor, que ele não oferece modelo.
- */
-fun emptyModelListMessage(
-    tab: ModelTab,
-    query: String,
-): String =
-    when {
-        query.isNotBlank() -> "Nenhum modelo com esse nome."
-        tab == ModelTab.Favorites -> "Nenhum favorito ainda. Toque na estrela de um modelo para guardá-lo aqui."
-        else -> "Nenhum modelo neste provedor."
-    }
-
-/** Uma linha da lista de modelos da folha. */
-data class ModelRow(
-    val provider: ModelProvider,
-    val id: String,
-    val name: String,
-    val favorite: Boolean,
-    /** É a escolha atual: o mesmo provedor e o mesmo modelo. */
-    val selected: Boolean,
-    /** É o padrão da pessoa no servidor (`options.default`). */
-    val default: Boolean = false,
-    /** O que a linha diz ao lado do nome no lugar do provedor: "restam 7" no modelo grátis (spec #436); `null` nos demais. */
-    val remainingText: String? = null,
-)
-
-fun isFavorite(
-    favorites: List<ModelFavorite>,
-    provider: ModelProvider,
-    model: String,
-): Boolean = favorites.any { it.provider == provider && it.model == model }
-
-/** Guarda ou tira o favorito. O novo vai para o fim: a aba mostra na ordem em que foram guardados. */
-fun toggleFavorite(
-    favorites: List<ModelFavorite>,
-    provider: ModelProvider,
-    model: String,
-): List<ModelFavorite> =
-    if (isFavorite(favorites, provider, model)) {
-        favorites.filterNot { it.provider == provider && it.model == model }
-    } else {
-        favorites + ModelFavorite(provider, model)
-    }
-
-/**
- * As linhas da aba. Nos favoritos, os guardados que o servidor ainda oferece, na ordem em que foram guardados; num provedor, os
- * modelos dele na ordem do servidor. A busca vale dentro da aba.
- */
-fun modelRows(
-    options: ModelOptions,
-    favorites: List<ModelFavorite>,
-    selection: ModelSelection,
-    tab: ModelTab,
-    query: String,
-): List<ModelRow> {
-    val offered: List<Triple<ModelProvider, String, String>> =
-        when (tab) {
-            ModelTab.Favorites ->
-                favorites.mapNotNull { entry ->
-                    options.providerOf(entry.provider)?.models?.firstOrNull { it.id == entry.model }?.let {
-                        Triple(entry.provider, it.id, it.name)
-                    }
-                }
-            is ModelTab.OfProvider ->
-                options
-                    .providerOf(tab.id)
-                    ?.models
-                    .orEmpty()
-                    .map { Triple(tab.id, it.id, it.name) }
-        }
-    val words = searchWords(query)
-    val kept = offered.filter { (_, id, name) -> matchesWords(words, name, id) }
-    return kept.map { (provider, id, name) ->
-        ModelRow(
-            provider = provider,
-            id = id,
-            name = name,
-            favorite = isFavorite(favorites, provider, id),
-            selected = provider == selection.provider && id == selection.model,
-            default = options.default.provider == provider && options.default.model == id,
-            remainingText = freeRowText(options, provider, id),
-        )
-    }
 }

@@ -32,6 +32,8 @@ import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
 import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
+import app.braid.mobile.support.chooseEffort
+import app.braid.mobile.support.chooseModel
 import app.braid.mobile.support.resetTestMain
 import app.braid.mobile.support.runTest
 import app.braid.mobile.support.setTestMain
@@ -100,6 +102,9 @@ class ChatViewModelTest {
         return chatOf(polling = polling).also { it.state.first { state -> state.ready } }
     }
 
+    /** A escolha de modelo do último chat montado, por onde o seletor escolhe. */
+    private lateinit var models: ModelSelector
+
     /** O chat com a ligação de produção; [selector] é a escolha de modelo do app, que outras telas também usam. */
     private fun chatOf(
         store: ModelSelectionStore = modelStore,
@@ -116,7 +121,9 @@ class ChatViewModelTest {
             polling,
             selector,
             DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+            personAgents = graph.personAgents(),
         ).also {
+            models = selector
             created +=
                 it
         }
@@ -625,10 +632,8 @@ class ChatViewModelTest {
             chat.send("/modelo")
             chat.until { it.agentMode == ChatAgent.Model && it.pending == null && it.messages.size == 2 }
 
-            chat.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
-            chat.chooseEffort(ModelEffort.Max)
-            // Um modelo que o provedor não tem não vale.
-            chat.chooseModel("claude-opus-5-5")
+            models.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
+            models.chooseEffort(ModelEffort.Max)
             val picked = ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Max)
             // O estado da tela espelha o seletor por um coletor, que pode estar rodando em outra thread: espera-se por ele.
             chat.until { it.picker?.selection == picked }
@@ -654,9 +659,9 @@ class ChatViewModelTest {
             awaitOptionsReads(1)
 
             // O padrão do provedor entra no que cada provedor lembra; trocar de provedor e voltar retoma o modelo de cada um.
-            chat.chooseModel("claude-opus-5-5")
-            chat.chooseModel("meta/llama-5", ModelProvider.OpenRouter)
-            chat.chooseModel("claude-opus-5-5", ModelProvider.Anthropic)
+            models.chooseModel("claude-opus-5-5")
+            models.chooseModel("meta/llama-5", ModelProvider.OpenRouter)
+            models.chooseModel("claude-opus-5-5", ModelProvider.Anthropic)
             val after =
                 chat
                     .until {
@@ -690,7 +695,7 @@ class ChatViewModelTest {
             val chat = newViewModel()
             chat.send("/modelo")
             chat.until { it.agentMode == ChatAgent.Model && it.pending == null && it.messages.size == 2 }
-            chat.chooseEffort(ModelEffort.Low)
+            models.chooseEffort(ModelEffort.Low)
             assertEquals(1, backend.requestsTo("GET", optionsPath).size)
 
             chat.startNewConversation()
@@ -767,8 +772,8 @@ class ChatViewModelTest {
             assertEquals(default, bodyOf(backend.requestsTo("POST", requestsPath).single()).getValue("model"))
 
             // A troca no seletor vale dali em diante, na conversa que começou, sem mudar o padrão da pessoa.
-            chat.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
-            chat.chooseEffort(ModelEffort.Max)
+            models.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
+            models.chooseEffort(ModelEffort.Max)
             val picked = ModelSelection(ModelProvider.OpenRouter, "google/gemini-4-neon", ModelEffort.Max)
             // O estado da tela espelha o seletor por um coletor, que pode estar rodando em outra thread: espera-se por ele.
             chat.until { it.picker?.selection == picked }
@@ -1169,8 +1174,8 @@ class ChatViewModelTest {
             val started = chat.until { it.pending == null && it.messages.size == 2 }
             assertEquals(sonnet, started.conversationModel)
 
-            chat.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
-            chat.chooseEffort(ModelEffort.Max)
+            models.chooseModel("google/gemini-4-neon", ModelProvider.OpenRouter)
+            models.chooseEffort(ModelEffort.Max)
             chat.send("segunda")
             val second = chat.until { it.pending == null && it.messages.size == 4 }
 
@@ -1207,7 +1212,7 @@ class ChatViewModelTest {
             assertEquals(sonnet, chat.state.value.conversationModel)
             chat.until { it.pending == null }
 
-            chat.chooseEffort(ModelEffort.Max)
+            models.chooseEffort(ModelEffort.Max)
             // O campo mostra a troca na hora; depois do envio vale o que o servidor devolve (a fixture sempre devolve Medium).
             chat.until { it.picker?.selection?.effort == ModelEffort.Max }
             chat.send("e amanhã?")
