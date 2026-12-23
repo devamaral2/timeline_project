@@ -1,5 +1,5 @@
 import { type ModelStateSources, providerKeyStates, defaultModelProblem, MODEL_PRIVACY_CODE, MODEL_RETIRED_CODE, routerModelProblem } from "@repo/agents/catalog";
-import type { ModelSelection, PersonAgentDto, PersonAgentErrorCode, PersonAgentKind, PersonAgentsDto } from "@repo/contracts";
+import { HELPER_PROVIDER_REFUSAL, helperRunsOn, type ModelSelection, type PersonAgentDto, type PersonAgentErrorCode, type PersonAgentKind, type PersonAgentsDto } from "@repo/contracts";
 import { createPersonAgentInputSchema, updatePersonAgentInputSchema } from "@repo/contracts/schemas";
 import {
   createPersonAgent,
@@ -74,9 +74,8 @@ export class PersonAgentsUseCase {
   private async refuseUnusableModel(userId: string, kind: PersonAgentKind, choice: ModelSelection): Promise<void> {
     // O Verificador le o que vem de fora: so o que o Roteador aceita, pela privacidade.
     const checker = kind === "checker";
-    // O Subagente nao roda no Claude (local): o worker falharia toda delegacao.
-    if (kind === "helper" && choice.provider === "claude_code") {
-      throw new HttpError(400, "O Claude (local) não roda como Subagente. Escolha outro modelo para o agente.", { code: MODEL_RETIRED_CODE });
+    if (kind === "helper" && !helperRunsOn(choice.provider)) {
+      throw new HttpError(400, HELPER_PROVIDER_REFUSAL, { code: MODEL_RETIRED_CODE });
     }
     if (!checker && choice.provider === "claude_code") {
       const problem = await this.claudeLocalProblem(userId, choice);

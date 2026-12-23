@@ -204,7 +204,7 @@
           "effort": "high"
         }
       ],
-      "result": "x-ai/grok-4.7 · alto · openrouter"
+      "result": "x-ai/grok-4.7 · alto"
     },
     {
       "args": [
@@ -386,7 +386,7 @@
           "effort": "xhigh"
         }
       ],
-      "result": "llama-9 · alto extra · groq"
+      "result": "llama-9 · alto extra"
     },
     {
       "args": [

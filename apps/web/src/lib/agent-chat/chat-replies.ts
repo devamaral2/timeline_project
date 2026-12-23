@@ -32,14 +32,14 @@ export function replierOf(turn: { options?: unknown; agent?: TurnAgentDto }): { 
 }
 
 /**
- * O rodapé de uma resposta: "claude haiku 5.5 · médio · anthropic", os nomes como o seletor os mostra (ou os ids, fora da
- * lista). Sem o modelo não há rodapé; sem o esforço, ele só sai.
+ * O rodapé de uma resposta: "claude haiku 5.5 · médio · anthropic", os nomes como o seletor os mostra (fora da lista, o id do
+ * modelo e sem o serviço). Sem o modelo não há rodapé; sem o esforço, ele só sai.
  */
 export function replyFooter(companies: readonly ModelCompanyDto[], responder: TurnResponderDto): string | undefined {
   const { provider, model, effort } = responder;
   if (!model) return undefined;
   const choice = findChoice(companies, { provider, model });
-  const connection = choice?.connection.name ?? (provider === "claude_code" ? "Claude (local)" : provider);
+  const connection = choice?.connection.name ?? (provider === "claude_code" ? "Claude (local)" : undefined);
   return [choice?.model.name ?? model, effort ? EFFORT_LABELS[effort] : undefined, connection].filter(Boolean).join(" · ").toLowerCase();
 }
 

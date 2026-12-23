@@ -69,7 +69,7 @@
         "result": "Trocar o modelo, agora: Opus 5.5"
       }
     ],
-    "modelsUnavailable": "Não deu para abrir os modelos. Confira se há um provedor ligado e tente de novo.",
+    "modelsUnavailable": "Não deu para abrir os modelos. Confira se há um serviço ligado e tente de novo.",
     "remove": "Remover agente",
     "removeTitle": [
       {
@@ -234,8 +234,8 @@
     "helper": "Os outros agentes continuam pedindo ajuda, com o modelo da conversa."
   },
   "modelRefusals": {
-    "model_key_missing": "Falta a chave deste modelo. Ligue o provedor em Modelos e agentes ou escolha outro.",
-    "model_key_refused": "O provedor recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo.",
+    "model_key_missing": "Falta a chave deste modelo. Ligue o serviço em Modelos e agentes ou escolha outro.",
+    "model_key_refused": "O serviço recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo.",
     "model_retired": "Este modelo não está disponível. Escolha outro.",
     "model_privacy_unsupported": "Por privacidade, o Verificador só aceita modelos pelo OpenRouter. Escolha outro.",
     "invalid_input": "Este modelo não aceita essa escolha. Escolha outro."
@@ -4473,14 +4473,14 @@
       "code": "model_key_missing",
       "result": {
         "field": "model",
-        "text": "Falta a chave deste modelo. Ligue o provedor em Modelos e agentes ou escolha outro."
+        "text": "Falta a chave deste modelo. Ligue o serviço em Modelos e agentes ou escolha outro."
       }
     },
     {
       "code": "model_key_refused",
       "result": {
         "field": "model",
-        "text": "O provedor recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo."
+        "text": "O serviço recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo."
       }
     },
     {

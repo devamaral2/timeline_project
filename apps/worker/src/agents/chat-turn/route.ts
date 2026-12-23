@@ -62,20 +62,22 @@ async function modelModeAvailable(ctx: TurnContext): Promise<boolean> {
   }
 }
 
+const withRule = <Request extends { system: string }>(request: Request): Request => ({ ...request, system: `${request.system}\n\n${CONTENT_RULE}` });
+
 /**
- * A roteadora como o worker a chama: com a regra do conteudo de fora no sistema (ADR 0080). `packages/routing` nao importa o
+ * O Roteador como o worker o chama: com a regra do conteudo de fora no sistema (ADR 0080). `packages/routing` nao importa o
  * pacote de agentes, entao quem a poe e o worker (e a avaliacao de modelo, para medir o que roda em producao).
  */
 export const withContentRule =
   (complete: ChoiceCompletion): ChoiceCompletion =>
   (request) =>
-    complete({ ...request, system: `${request.system}\n\n${CONTENT_RULE}` });
+    complete(withRule(request));
 
 /** A mesma regra na segunda chamada do Roteador, a que escreve a pergunta. */
 export const withContentRuleOnQuestion =
   (complete: SchemaCompletion): SchemaCompletion =>
   (request) =>
-    complete({ ...request, system: `${request.system}\n\n${CONTENT_RULE}` });
+    complete(withRule(request));
 
 /** O rotulo do destino do app que atendeu o turno (consulta, registro ou config); no agente geral, a Conversa. */
 function destinationResponder(destination: RecordedDecision["destination"] | undefined): string {
@@ -139,6 +141,12 @@ function answeredQuestion(earlier: EarlierTurn | undefined, agents: readonly Rou
   };
 }
 
+/** A decisao com o agente como esta agora; removido no meio do caminho, responde a Conversa. */
+async function assignAgent(ctx: TurnContext, decision: RoutingDecision, agentId: string): Promise<RoutingDecision> {
+  const current = (await readRoutingAgents(ctx.domain.database, ctx.run.userId)).find((agent) => agent.id === agentId);
+  return current ? { ...decision, role: current.role, agent: portraitOf(current) } : conversationFallback(decision, "agent_removed");
+}
+
 /**
  * A opcao tocada vai direto a quem a atende, sem o Roteador, com o agente como esta agora. A referencia tem de ser de uma
  * pergunta desta conversa e desta pessoa (a API ja conferiu); fora disso o texto segue como uma resposta escrita. Na conversa
@@ -154,17 +162,9 @@ async function chosenOption(ctx: TurnContext): Promise<RoutingDecision | undefin
   if (!option) return undefined;
   const decision: RoutingDecision = { ...forcedDecision("agent"), replyTo: reference };
   if (!option.agent || (await usesGmail(ctx))) return decision;
-  const current = (await readRoutingAgents(ctx.domain.database, run.userId)).find((agent) => agent.id === option.agent?.id);
-  return current ? { ...decision, role: current.role, agent: portraitOf(current) } : conversationFallback(decision, "agent_removed");
+  return assignAgent(ctx, decision, option.agent.id);
 }
 
-/** O agente escolhido como esta agora; removido enquanto o Roteador escolhia, responde a Conversa. */
-async function confirmChoice(ctx: TurnContext, decision: RoutingDecision): Promise<RoutingDecision> {
-  const chosen = decision.agent;
-  if (!chosen) return decision;
-  const current = (await readRoutingAgents(ctx.domain.database, ctx.run.userId)).find((agent) => agent.id === chosen.id);
-  return current ? { ...decision, role: current.role, agent: portraitOf(current) } : conversationFallback(decision, "agent_removed");
-}
 
 async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>): Promise<RoutingDecision> {
   // Antes dos comandos: o texto de uma opcao nunca e lido como um.
@@ -207,7 +207,7 @@ async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>):
   }
   // A configuracao entrega o turno ao modo modelo; sem modelo que de para usar ela vai ao agente geral, que falha dizendo por que.
   if (decision.destination === "config" && !(await modelModeAvailable(ctx))) return conversationFallback(decision, "model_unavailable");
-  return confirmChoice(ctx, decision);
+  return decision.agent ? assignAgent(ctx, decision, decision.agent.id) : decision;
 }
 
 const DECISION_LOG_PAGE = 500;

@@ -70,7 +70,7 @@ export function serviceList(providers: readonly ProviderDto[], claudeLocal: bool
     const local = id === "anthropic" && claudeLocal;
     if (!api && !plan && !local) return [];
     const name = api?.name ?? id;
-    const names = NAMES[id] ?? { name, of: `de ${name}`, who: "o provedor", by: `Por ${name}` };
+    const names = NAMES[id] ?? { name, of: `de ${name}`, who: "o serviço", by: `Por ${name}` };
     return [{ id, ...names, api, plan, local, connected: local || settled(api) || settled(plan) }];
   });
 }
@@ -211,10 +211,10 @@ export function currentModel(
   const model = provider?.models.find((entry) => entry.id === selection.model);
   const name = modelName(selection, providers, companies);
   if (chosen.status === "missing_key") {
-    return { kind: "warning", title: TEXTS.noKeyTitle(name), text: TEXTS.noKeyText(service?.of ?? `de ${selection.provider}`) };
+    return { kind: "warning", title: TEXTS.noKeyTitle(name), text: TEXTS.noKeyText(service?.of ?? "desse serviço") };
   }
   if (chosen.status === "retired") return { kind: "warning", title: TEXTS.retiredTitle(name), text: TEXTS.retiredText };
-  const by = service?.plan?.id === selection.provider ? "Pelo OpenCode Go" : (service?.by ?? `Por ${selection.provider}`);
+  const by = service?.plan?.id === selection.provider ? "Pelo OpenCode Go" : (service?.by ?? "Por outro serviço");
   const efforts = model?.efforts ?? [];
   let level = "";
   if (thinkLevel(efforts)) level = selection.effort === "none" ? PICKER_TEXTS.doesNotThink : PICKER_TEXTS.thinks;

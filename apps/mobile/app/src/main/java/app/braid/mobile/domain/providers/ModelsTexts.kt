@@ -19,7 +19,7 @@ object ModelsTexts {
     const val SIGN_IN_AGAIN = "Entrar de novo"
     const val NOT_READY =
         "Não dá para salvar chaves agora. Avise quem administra o app."
-    const val EMPTY_CATALOG = "O catálogo de serviços ainda não foi publicado neste servidor. Tente de novo em instantes."
+    const val EMPTY_CATALOG = "A lista de serviços ainda não está pronta. Tente de novo em instantes."
 
     const val IN_USE = "Em uso agora"
     const val CHANGE = "Trocar"

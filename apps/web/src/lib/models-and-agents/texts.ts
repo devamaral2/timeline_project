@@ -14,7 +14,7 @@ export const MODELS_TEXTS = {
   sessionExpired: "Sua sessão venceu. Entre de novo para continuar.",
   signInAgain: "Entrar de novo",
   notReady: "Não dá para salvar chaves agora. Avise quem administra o app.",
-  emptyCatalog: "O catálogo de serviços ainda não foi publicado neste servidor. Tente de novo em instantes.",
+  emptyCatalog: "A lista de serviços ainda não está pronta. Tente de novo em instantes.",
 
   inUse: "Em uso agora",
   change: "Trocar",

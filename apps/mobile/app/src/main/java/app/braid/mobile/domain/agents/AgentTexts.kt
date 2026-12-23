@@ -36,7 +36,7 @@ object AgentTexts {
     const val HOW_PLACEHOLDER = "Ex.: responda curto e use o que tenho em casa"
     const val ACCESS = "O que pode usar"
     const val MODEL = "Modelo"
-    const val MODELS_UNAVAILABLE = "Não deu para abrir os modelos. Confira se há um provedor ligado e tente de novo."
+    const val MODELS_UNAVAILABLE = "Não deu para abrir os modelos. Confira se há um serviço ligado e tente de novo."
     const val REMOVE = "Remover agente"
     const val CONFIRM_REMOVE = "Remover"
     const val REMOVING = "Removendo..."

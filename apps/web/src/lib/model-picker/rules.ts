@@ -1,9 +1,11 @@
 import {
-  type CompanyModelDto, connectionOf, effectiveEffort, effectiveSelection, FREE_PROVIDER_ID, MODEL_EFFORTS, type ModelCompanyDto,
+  type CompanyModelDto, effectiveEffort, effectiveSelection, findChoice, FREE_PROVIDER_ID, helperRunsOn, MODEL_EFFORTS, type ModelCompanyDto,
   type ModelConnectionDto, type ModelEffort, type ModelProvider, type ModelSelection, type PersonAgentIcon, type PersonAgentOrigin,
 } from "@repo/contracts";
 import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
 import { PICKER_TEXTS as TEXTS } from "./texts";
+
+export { findChoice };
 
 /**
  * As regras do seletor de modelo (spec #509): o que cada alvo pode escolher, o que vale no pedido, que controle de esforço
@@ -55,7 +57,8 @@ export function allowedCompanies(
   if (kind === "conversation") return companies;
   const allowed = (provider: ModelProvider) => {
     if (isRestricted(kind)) return privateProviders.includes(provider);
-    if ((kind === "default" || kind === "helper") && provider === "claude_code") return false;
+    if (kind === "helper" && !helperRunsOn(provider)) return false;
+    if (kind === "default" && provider === "claude_code") return false;
     return provider !== FREE_PROVIDER_ID;
   };
   return companies.flatMap((company) => {
@@ -70,19 +73,6 @@ export function allowedCompanies(
 export interface ModelEntry {
   company: ModelCompanyDto;
   model: CompanyModelDto;
-}
-
-/** Onde está uma escolha: a empresa, o modelo e a conexão; `undefined` quando a conexão não é oferecida aqui. */
-export function findChoice(
-  companies: readonly ModelCompanyDto[], selection: Pick<ModelSelection, "provider" | "model">,
-): (ModelEntry & { connection: ModelConnectionDto }) | undefined {
-  for (const company of companies) {
-    for (const model of company.models) {
-      const connection = model.connections.find((item) => item.provider === selection.provider && item.model === selection.model);
-      if (connection) return { company, model, connection };
-    }
-  }
-  return undefined;
 }
 
 export function connectionKey({ provider, model }: Pick<ModelSelection, "provider" | "model">): string {
@@ -126,7 +116,7 @@ export interface Picked {
 
 /** Guarda as chaves da escolha atual, para elas voltarem quando a pessoa voltar a este modelo ou conexão. */
 function remember(asked: ModelSelection | null, companies: readonly ModelCompanyDto[], memory: PickerMemory): PickerMemory {
-  const connection = asked && connectionOf(companies, asked);
+  const connection = asked && findChoice(companies, asked)?.connection;
   if (!asked || !connection) return memory;
   return {
     ...memory,
@@ -250,7 +240,7 @@ export interface PickerSwitch {
 
 /** Ultracode e Modo rápido, só onde a conexão os tem e em quem tem modelo próprio e não é restrito. */
 export function pickerSwitches(kind: PickerTargetKind, asked: ModelSelection | null, companies: readonly ModelCompanyDto[]): PickerSwitch[] {
-  const connection = asked && !isRestricted(kind) ? connectionOf(companies, asked) : undefined;
+  const connection = asked && !isRestricted(kind) ? findChoice(companies, asked)?.connection : undefined;
   if (!asked || !connection) return [];
   return [
     ...(connection.ultracode ? [{ id: "ultracode" as const, label: TEXTS.ultracode, hint: TEXTS.ultracodeHint, on: Boolean(asked.ultracode) }] : []),

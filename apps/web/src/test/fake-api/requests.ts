@@ -1,4 +1,4 @@
-import { CHAT_TEXT_MAX_LENGTH, connectionOf, isOpenRequestStatus } from "@repo/contracts";
+import { CHAT_TEXT_MAX_LENGTH, findChoice, isOpenRequestStatus } from "@repo/contracts";
 import type { ClaudeCommandDto, FreeUsageDto, ModelEffort, ModelOptionsDto, ModelProvider, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
 import { answerToSchema, claudeCommandsSchema, freeUsageSchema, modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
@@ -189,7 +189,7 @@ export function requestsArea(options: RequestsAreaOptions = {}): FakeArea {
   const modelOn = options.model === "on";
   const modelOptions = options.modelOptions ?? modelOptionsFixture();
   const claudeCommands = options.claudeCommands ?? claudeCommandsFixture();
-  const claudeCodeOn = modelOn && connectionOf(modelOptions.companies, { provider: "claude_code", model: "default" }) !== undefined;
+  const claudeCodeOn = modelOn && findChoice(modelOptions.companies, { provider: "claude_code", model: "default" }) !== undefined;
   // O que a escolha de um pedido pode ser: com o modo modelo desligado, nenhum provedor tem chave.
   const offered = modelOn ? modelOptions : undefined;
   return {
@@ -376,7 +376,7 @@ function accept(
 /** A escolha de um pedido vale aqui: o provedor tem chave e o modelo esta na lista dele. Sem escolha, sempre vale. */
 function offers(options: ModelOptionsDto | undefined, model: ModelSelection | undefined): boolean {
   if (!model) return true;
-  return options !== undefined && connectionOf(options.companies, model) !== undefined;
+  return options !== undefined && findChoice(options.companies, model) !== undefined;
 }
 
 /** O pedido em texto: com a escolha do campo, ela fica no pedido; provedor sem chave ou modelo fora da lista é 400. */

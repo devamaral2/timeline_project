@@ -5,6 +5,7 @@
  * execucao com o nome dele, em vez de o agente seguir com outro.
  */
 import { type AgentCapability, createSubAgentCapability, MODEL_RETIRED_CODE, RunFailedError, streamAtEffort, type SubAgentModel } from "@repo/agents";
+import { HELPER_PROVIDER_REFUSAL, helperRunsOn } from "@repo/contracts";
 import type { RunKeys, VaultKeyRefusedError } from "../run-keys/run-keys";
 import { cleanForModel } from "../sensitive-data/sensitive-data";
 import { agentModelFailure, namingAgent } from "./agent-model";
@@ -28,8 +29,8 @@ export function createHelper({ models, userId, keys }: { models: PersonModels; u
     const wanted = helper.model;
     if (!wanted) return { model: caller.model, streamFn: caller.streamFn, ...instructions };
     try {
-      if (wanted.provider === "claude_code") {
-        throw namingAgent(new RunFailedError(`${MODEL_RETIRED_CODE}: O Claude (local) não roda como Subagente. Escolha outro modelo para o agente.`, false), helper.name);
+      if (!helperRunsOn(wanted.provider)) {
+        throw namingAgent(new RunFailedError(`${MODEL_RETIRED_CODE}: ${HELPER_PROVIDER_REFUSAL}`, false), helper.name);
       }
       const failure = agentModelFailure(helper.name, await models.decide(userId, undefined, wanted));
       if (failure) throw failure;

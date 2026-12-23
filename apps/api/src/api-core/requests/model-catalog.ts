@@ -113,6 +113,9 @@ function freeProvider({ usage, adminModels = [] }: FreeOffer): OfferedModels | u
   return { id: FREE_PROVIDER, name: FREE_PROVIDER_NAME, defaultModel: usage.model, models: [{ id: usage.model, name: FREE_MODEL_NAME }, ...extra] };
 }
 
+/** Aqui toda conexao diz o modelo padrao dela. */
+type DefaultedConnections = ProviderConnections & { defaultModel: string };
+
 /**
  * `GET /api/requests/model/options`; `undefined` sem nenhum provedor. O Claude Code da assinatura so entra para o dono da
  * maquina (ADR 0037), e a lista dele, que abre o `claude`, nem e consultada para os outros. A escolha padrao e a da pessoa
@@ -127,8 +130,7 @@ export async function modelOptions(
   lists: ModelLists = sharedLists,
   free?: FreeOffer,
 ): Promise<ModelOptionsDto | undefined> {
-  const providers: OfferedModels[] = [...person.providers];
-  const connections: ProviderConnections[] = person.providers.map(({ id, name, defaultModel, models }) => ({
+  const connections: DefaultedConnections[] = person.providers.map(({ id, name, defaultModel, models }) => ({
     provider: id,
     name,
     defaultModel,
@@ -139,33 +141,30 @@ export async function modelOptions(
     // Um provedor sem modelo nenhum (o Claude Code sem login) nao entra no seletor.
     if (models.length > 0) {
       const defaultModel = models.some((model) => model.id === CLAUDE_CODE_DEFAULT_MODEL) ? CLAUDE_CODE_DEFAULT_MODEL : (models[0]?.id ?? CLAUDE_CODE_DEFAULT_MODEL);
-      providers.push({ id: "claude_code", name: CLAUDE_CODE_NAME, defaultModel, models: models.map(({ id, name }) => ({ id, name })) });
       connections.push({ provider: "claude_code", name: CLAUDE_CODE_CONNECTION, defaultModel, models: models.map(claudeCodeConnectionModel) });
     }
   }
   const freeEntry = free && freeProvider(free);
-  if (freeEntry) {
-    providers.push(freeEntry);
-    connections.push({
-      provider: FREE_PROVIDER,
-      name: FREE_PROVIDER_NAME,
-      defaultModel: freeEntry.defaultModel,
-      models: freeEntry.models.map((model) => ({
-        ...connectionModel(model, { efforts: publishedEfforts(person.published, FREE_MODEL_PROVIDER, model.id) }),
-        ...(model.id === freeEntry.defaultModel ? { apart: true } : {}),
-      })),
-    });
-  }
-  const first = providers[0];
+  const freeConnection: DefaultedConnections | undefined = freeEntry && {
+    provider: FREE_PROVIDER,
+    name: FREE_PROVIDER_NAME,
+    defaultModel: freeEntry.defaultModel,
+    models: freeEntry.models.map((model) => ({
+      ...connectionModel(model, { efforts: publishedEfforts(person.published, FREE_MODEL_PROVIDER, model.id) }),
+      ...(model.id === freeEntry.defaultModel ? { apart: true } : {}),
+    })),
+  };
+  if (freeConnection) connections.push(freeConnection);
+  const first = connections[0];
   if (!first) return undefined;
   const chosen = person.default;
-  const usable = chosen && providers.find((provider) => provider.id === chosen.provider)?.models.some((model) => model.id === chosen.model);
+  const usable = chosen && connections.find((item) => item.provider === chosen.provider)?.models.some((model) => model.id === chosen.model);
   // Sem padrao nenhum, o gratis (se ha) e o que vale; com um padrao que nao da para usar, o primeiro provedor ligado.
-  const initial = !chosen && freeEntry ? freeEntry : first;
-  const initialEfforts = connections.find((item) => item.provider === initial.id)?.models.find((model) => model.id === initial.defaultModel)?.efforts ?? [];
+  const initial = (!chosen && freeConnection) || first;
+  const initialEfforts = initial.models.find((model) => model.id === initial.defaultModel)?.efforts ?? [];
   return {
     companies: modelCompanies(connections, person.published ?? []),
-    default: usable ? chosen : { provider: initial.id, model: initial.defaultModel, effort: effectiveEffort(DEFAULT_EFFORT, initialEfforts) },
+    default: usable ? chosen : { provider: initial.provider, model: initial.defaultModel, effort: effectiveEffort(DEFAULT_EFFORT, initialEfforts) },
     ...(chosen && !usable ? { unavailableDefault: chosen } : {}),
     ...(free && free.usage.status !== "off" ? { free: free.usage } : {}),
   };

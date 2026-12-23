@@ -91,7 +91,7 @@ fun serviceList(
         val local = id == "anthropic" && claudeLocal
         if (api == null && plan == null && !local) return@mapNotNull null
         val name = api?.name ?: id
-        val names = NAMES[id] ?: ServiceNames(name, "de $name", "o provedor", "Por $name")
+        val names = NAMES[id] ?: ServiceNames(name, "de $name", "o serviço", "Por $name")
         val connected = local || api?.settled == true || plan?.settled == true
         Service(id, names.name, names.of, names.who, names.by, api, plan, local, connected)
     }
@@ -317,7 +317,7 @@ fun currentModel(
     val service = serviceList(providers, claudeLocal = false).firstOrNull { choice.provider in it.providers.map(Provider::id) }
     val name = modelName(choice.provider, choice.model, providers, companies)
     if (chosen.status == DefaultModelStatus.MissingKey) {
-        return CurrentModel.Warning(ModelsTexts.noKeyTitle(name), ModelsTexts.noKeyText(service?.of ?: "de ${choice.provider}"))
+        return CurrentModel.Warning(ModelsTexts.noKeyTitle(name), ModelsTexts.noKeyText(service?.of ?: "desse serviço"))
     }
     if (chosen.status == DefaultModelStatus.Retired) {
         return CurrentModel.Warning(ModelsTexts.retiredTitle(name), ModelsTexts.RETIRED_TEXT)
@@ -325,7 +325,7 @@ fun currentModel(
     val by =
         when {
             service?.plan?.id == choice.provider -> "Pelo OpenCode Go"
-            else -> service?.by ?: "Por ${choice.provider}"
+            else -> service?.by ?: "Por outro serviço"
         }
     val efforts =
         providers

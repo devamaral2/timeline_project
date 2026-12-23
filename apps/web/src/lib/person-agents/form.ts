@@ -1,5 +1,5 @@
 import {
-  type AgentRole, type CreatePersonAgentInput, MAX_PERSON_AGENT_HOW, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, type ModelCompanyDto,
+  type AgentRole, type CreatePersonAgentInput, helperRunsOn, MAX_PERSON_AGENT_HOW, MAX_PERSON_AGENT_NAME, MAX_PERSON_AGENT_WHEN, type ModelCompanyDto,
   type ModelProvider, type ModelSelection, PERSON_AGENT_ERROR_MESSAGES, type PersonAgentDto, type PersonAgentErrorCode, type PersonAgentIcon,
   type PersonAgentKind, type PersonAgentOrigin, type PersonAgentTemplateDto, personAgentName, personAgentNameKey,
   type RemovedPersonAgentDto, RESERVED_PERSON_AGENT_NAMES, type UpdatePersonAgentInput,
@@ -35,14 +35,14 @@ export function agentDraft({ kind, origin, name, icon, when, how, access, model 
   return { kind, origin, name, icon, when, how, access: access ?? "organizador", model, modelChanged: false };
 }
 
-/** O seletor de cada tipo: o Verificador tem a regra de privacidade e o Subagente não roda no Claude (local). */
+/** O seletor de cada tipo: o Verificador tem a regra de privacidade e o Subagente, a dele (`helperRunsOn`). */
 export function agentPickerKind(kind: PersonAgentKind): PickerTargetKind {
   return kind === "receiver" ? "agent" : kind;
 }
 
 function takesModel(kind: PersonAgentKind, { provider }: ModelSelection, privateProviders: readonly ModelProvider[]): boolean {
   if (kind === "checker") return privateProviders.includes(provider);
-  return !(kind === "helper" && provider === "claude_code");
+  return kind !== "helper" || helperRunsOn(provider);
 }
 
 /** Um exemplo ou um pronto removido sobrescreve a ficha; o modelo já escolhido fica, se o tipo novo o aceita. */
