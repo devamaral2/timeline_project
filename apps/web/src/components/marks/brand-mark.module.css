@@ -1,0 +1,2 @@
+/* No escuro, a cor fixa que sumiria no fundo passa à do texto, e o logo em imagem é invertido. */
+:global(.dark) .mark { --marca-escura: currentColor; --marca-filtro: invert(1); }

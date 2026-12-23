@@ -1,0 +1,128 @@
+"use client";
+
+import type { ModelSelection, PersonAgentsDto } from "@repo/contracts";
+import { useSyncExternalStore } from "react";
+import { listPersonAgents, updatePersonAgent } from "@/lib/api/person-agents";
+import { clearRouterModel, setRouterModel } from "@/lib/api/providers";
+import { EMPTY_MEMORY, type PickerMemory } from "./rules";
+
+/**
+ * Os agentes e o modelo do Roteador que o seletor mostra e grava, e o que a pessoa pediu em cada alvo (nível, conexão,
+ * chaves), que fica só em memória. A escolha aparece na hora; as gravações de um alvo vão em fila e a que falha volta ao
+ * que o servidor tinha, com o aviso ao lado.
+ */
+
+/** A chave do Roteador; a de um agente é o id dele. */
+export const ROUTER_TARGET = "router";
+
+interface State {
+  data: PersonAgentsDto | null;
+  failed: boolean;
+  /** Os alvos cuja última gravação falhou. */
+  unsaved: ReadonlySet<string>;
+  memory: Readonly<Record<string, PickerMemory>>;
+}
+
+const EMPTY: State = { data: null, failed: false, unsaved: new Set(), memory: {} };
+let state = EMPTY;
+const listeners = new Set<() => void>();
+/** A fila de gravações de cada alvo, o número da última e o que o servidor confirmou. */
+const queues = new Map<string, Promise<void>>();
+const latest = new Map<string, number>();
+const confirmed = new Map<string, ModelSelection | null>();
+
+function publish(next: Partial<State>): void {
+  state = { ...state, ...next };
+  for (const listener of listeners) listener();
+}
+
+function routerSelection(data: PersonAgentsDto): ModelSelection | null {
+  return data.router.model ? { ...data.router.model, effort: "medium" } : null;
+}
+
+/** O modelo guardado para o Roteador (que não tem esforço) ou um agente. */
+export function targetModel(data: PersonAgentsDto, key: string): ModelSelection | null {
+  if (key === ROUTER_TARGET) return routerSelection(data);
+  return data.agents.find((agent) => agent.id === key)?.model ?? null;
+}
+
+function withModel(data: PersonAgentsDto, key: string, model: ModelSelection | null): PersonAgentsDto {
+  if (key === ROUTER_TARGET) {
+    return { ...data, router: { ...data.router, model: model && { provider: model.provider, model: model.model } } };
+  }
+  return { ...data, agents: data.agents.map((agent) => (agent.id === key ? { ...agent, model } : agent)) };
+}
+
+export async function loadPersonAgents(): Promise<void> {
+  publish({ failed: false });
+  try {
+    await Promise.all(queues.values());
+    const before = new Map(latest);
+    let data = await listPersonAgents();
+    for (const key of [ROUTER_TARGET, ...data.agents.map((agent) => agent.id)]) {
+      // O que foi escolhido enquanto a leitura andava vale mais que ela.
+      if (latest.get(key) !== before.get(key) && state.data) data = withModel(data, key, targetModel(state.data, key));
+      else confirmed.set(key, targetModel(data, key));
+    }
+    // O aviso de uma gravação que falhou sai com a leitura nova, menos o das que falharam enquanto ela andava.
+    publish({ data, unsaved: new Set([...state.unsaved].filter((key) => latest.get(key) !== before.get(key))) });
+  } catch {
+    publish({ failed: true });
+  }
+}
+
+export function rememberTarget(key: string, memory: PickerMemory): void {
+  publish({ memory: { ...state.memory, [key]: memory } });
+}
+
+export function targetMemory(key: string): PickerMemory {
+  return state.memory[key] ?? EMPTY_MEMORY;
+}
+
+async function write(key: string, model: ModelSelection | null): Promise<void> {
+  if (key !== ROUTER_TARGET) await updatePersonAgent(key, { model });
+  else if (model) await setRouterModel({ provider: model.provider, model: model.model });
+  else await clearRouterModel();
+}
+
+/** Grava o modelo de um agente ou do Roteador; `null` tira o modelo próprio. */
+export function saveTargetModel(key: string, model: ModelSelection | null): void {
+  if (!state.data) return;
+  const unsaved = new Set(state.unsaved);
+  unsaved.delete(key);
+  publish({ data: withModel(state.data, key, model), unsaved });
+  const turn = (latest.get(key) ?? 0) + 1;
+  latest.set(key, turn);
+  queues.set(key, (queues.get(key) ?? Promise.resolve()).then(async () => {
+    if (latest.get(key) !== turn) return;
+    try {
+      await write(key, model);
+      confirmed.set(key, model);
+    } catch {
+      if (latest.get(key) !== turn || !state.data) return;
+      publish({ data: withModel(state.data, key, confirmed.get(key) ?? null), unsaved: new Set([...state.unsaved, key]) });
+    }
+  }));
+}
+
+/** Só para os testes. */
+export function resetPersonAgentsStore(): void {
+  queues.clear();
+  latest.clear();
+  confirmed.clear();
+  publish(EMPTY);
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+const getSnapshot = () => state;
+const getServerSnapshot = () => EMPTY;
+
+export function usePersonAgentsState(): State {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}

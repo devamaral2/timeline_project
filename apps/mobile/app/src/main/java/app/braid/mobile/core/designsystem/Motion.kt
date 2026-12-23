@@ -86,6 +86,12 @@ object Motion {
     /** 200 ms no desenho. */
     const val SHEET_TOGGLE_MS = 50
 
+    /** 180 ms no desenho. */
+    const val AGENT_MENU_MS = 45
+
+    /** 620 ms no desenho. */
+    const val ICON_DRAW_MS = 155
+
     /** 420 ms no desenho. */
     const val DRAWER_GROW_MS = 105
 

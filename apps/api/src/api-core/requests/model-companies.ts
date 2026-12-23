@@ -1,4 +1,4 @@
-import { FREE_PROVIDER, MODEL_COMPANIES, type ModelCompany } from "@repo/agents/catalog";
+import { FREE_MODEL_PROVIDER, FREE_PROVIDER, MODEL_COMPANIES, type ModelCompany } from "@repo/agents/catalog";
 import type { CompanyModelDto, ModelCompanyDto, ModelConnectionDto, ModelEffort, ModelProvider } from "@repo/contracts";
 
 /**
@@ -15,6 +15,8 @@ export interface ConnectionModel {
   ultracode: boolean;
   /** O id completo do modelo, quando `id` e um apelido (Claude local). */
   canonical?: string | undefined;
+  /** O modelo que o app escolheu para o uso gratis: fica no grupo do proprio provedor, com o nome dele. */
+  apart?: boolean;
 }
 
 export interface ProviderConnections {
@@ -92,11 +94,11 @@ export function modelCompanies(connected: readonly ProviderConnections[], catalo
 
   for (const provider of connected) {
     for (const model of provider.models) {
-      const free = provider.provider === FREE_PROVIDER;
-      const key = free ? model.id : model.canonical ? aliasKey(model.canonical) : modelKey(model.id);
-      // O uso gratis e outra credencial e nao se junta aos modelos que a pessoa paga.
-      const company = free ? undefined : (prefixCompany(model.id) ?? directCompany(provider.provider) ?? index.companies.get(key));
-      const group = company ? groupOf(company.id, company.name) : groupOf(provider.provider, MODEL_COMPANIES.find((item) => item.id === provider.provider)?.name ?? provider.name);
+      const key = model.apart ? model.id : model.canonical ? aliasKey(model.canonical) : modelKey(model.id);
+      const company = model.apart ? undefined : (prefixCompany(model.id) ?? directCompany(provider.provider) ?? index.companies.get(key));
+      // Os outros modelos do uso gratis do administrador (#492) sao do OpenRouter: sem empresa conhecida, ficam no grupo dele.
+      const reseller = provider.provider === FREE_PROVIDER && !model.apart ? FREE_MODEL_PROVIDER : provider.provider;
+      const group = company ? groupOf(company.id, company.name) : groupOf(reseller, MODEL_COMPANIES.find((item) => item.id === reseller)?.name ?? provider.name);
       let entry = group.entries.get(key);
       // Dois modelos do mesmo provedor com o mesmo id sem prefixo sao dois modelos.
       if (entry?.connections.some((connection) => connection.provider === provider.provider)) entry = undefined;

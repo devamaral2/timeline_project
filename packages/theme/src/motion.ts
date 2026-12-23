@@ -61,6 +61,9 @@ export const motionDesign = {
   sheetBlockDelay: 100,
   sheetBlockStep: 60,
   sheetToggle: 200,
+  /** O menu dos agentes abrindo e o ícone do agente que se redesenha ao trocar. */
+  agentMenu: 180,
+  iconDraw: 620,
 
   /** A gaveta de execução: crescer, recolher, as linhas que entram e saem e o cabeçalho. */
   drawerGrow: 420,

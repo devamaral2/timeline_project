@@ -1,12 +1,13 @@
 "use client";
 
-import { effectiveSelection, type FreeUsageDto, type ModelEffort, type ModelOptionsDto, type ModelProvider, type ModelSelection } from "@repo/contracts";
+import type { FreeUsageDto, ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
 import { useCallback, useSyncExternalStore } from "react";
 import { getFreeUsage } from "@/lib/api/providers";
 import { ModelOffError, getModelOptions } from "@/lib/api/requests";
-import { type ModelFavorite, readStoredFavorites, toggleFavorite, writeStoredFavorites } from "./model-favorites";
+import { readFavoriteIds, toggleFavoriteId, writeFavoriteIds } from "@/lib/model-picker/favorites";
+import { EMPTY_MEMORY, type Picked, type PickerMemory, sentSelection } from "@/lib/model-picker/rules";
 import {
-  type StoredModelSelection, defaultSelectionState, providerOf, resolveSelection, withEffort, withModel, withProvider,
+  type StoredModelSelection, defaultSelectionState, providerOf, resolveSelection, withProvider,
 } from "./model-selection";
 
 /**
@@ -21,8 +22,10 @@ interface Snapshot {
   options: ModelOptionsDto | null;
   /** A escolha atual e o ultimo modelo de cada provedor, ja conferidos contra `options`. */
   state: StoredModelSelection | null;
-  /** Os modelos favoritos, na ordem em que foram guardados; lidos do aparelho junto com as opcoes. */
-  favorites: readonly ModelFavorite[];
+  /** O que a pessoa pediu além do que vai no pedido (conexão, "Pensar", chaves). Vale só nesta escolha. */
+  memory: PickerMemory;
+  /** Os ids dos modelos favoritos, na ordem em que foram guardados; lidos do aparelho junto com as opcoes. */
+  favorites: readonly string[];
   /** `off` é o 404 de quem ainda não ligou nenhum provedor; `error`, uma falha de rede. */
   status: ModelSelectionStatus;
   /**
@@ -32,7 +35,7 @@ interface Snapshot {
   free: FreeUsageDto | null;
 }
 
-const EMPTY: Snapshot = { options: null, state: null, favorites: [], status: "idle", free: null };
+const EMPTY: Snapshot = { options: null, state: null, memory: EMPTY_MEMORY, favorites: [], status: "idle", free: null };
 
 let snapshot: Snapshot = EMPTY;
 /** A leitura em curso: quem pede as opcoes enquanto ela anda espera a mesma. */
@@ -83,7 +86,7 @@ export function loadModelOptions(fresh = false): Promise<ModelOptionsDto> {
       off = null;
       const state = origin === "conversation" && snapshot.state ? snapshot.state
         : resolveSelection(options, origin === "pick" ? snapshot.state : null);
-      publish({ options, state, favorites: readStoredFavorites(), status: "ready", free: options.free ?? null });
+      publish({ ...snapshot, options, state, favorites: readFavoriteIds(), status: "ready", free: options.free ?? null });
       return options;
     },
     (error: unknown) => {
@@ -116,7 +119,7 @@ export function modelSelectionStatus(): ModelSelectionStatus {
  */
 export function currentModelSelection(): ModelSelection | undefined {
   const { options, state } = snapshot;
-  return options && state ? effectiveSelection(state.current, options.companies) : undefined;
+  return options && state ? sentSelection(state.current, options.companies, snapshot.memory) : undefined;
 }
 
 export function currentModelOptions(): ModelOptionsDto | null {
@@ -144,11 +147,7 @@ export async function modelSelectionForRequest(): Promise<ModelSelection | undef
 /** Volta o seletor ao padrão da pessoa (conversa nova), sem tocar no padrão gravado no servidor. */
 export function resetModelSelection(): void {
   origin = "default";
-  if (!snapshot.options) {
-    publish({ ...snapshot, state: null });
-    return;
-  }
-  publish({ ...snapshot, state: defaultSelectionState(snapshot.options) });
+  publish({ ...snapshot, state: snapshot.options ? defaultSelectionState(snapshot.options) : null, memory: EMPTY_MEMORY });
 }
 
 /** Mostra no seletor o modelo de uma conversa aberta (o que o servidor gravou nela). */
@@ -160,7 +159,7 @@ export function setModelSelection(selection: ModelSelection | null | undefined):
   origin = "conversation";
   // A conversa guarda o que valeu no pedido. Se e o que o seletor ja leva, o nivel e as chaves pedidos ficam.
   if (isCurrent(selection)) return;
-  publish({ ...snapshot, state: { current: selection, models: { [selection.provider]: selection.model } } });
+  publish({ ...snapshot, state: { current: selection, models: { [selection.provider]: selection.model } }, memory: EMPTY_MEMORY });
 }
 
 function isCurrent({ provider, model, effort, fast, ultracode }: ModelSelection): boolean {
@@ -178,27 +177,19 @@ export function chooseModelProvider(provider: ModelProvider): ModelSelection | u
   return currentModelSelection();
 }
 
-/**
- * Troca o modelo. Com `provider`, troca os dois de uma vez: a aba de favoritos e a de outro provedor escolhem um
- * modelo que nao e do provedor atual. Um modelo que o provedor nao oferece nao muda nada.
- */
-export function chooseModel(model: string, provider?: ModelProvider): void {
-  const { options, state } = snapshot;
-  if (!state || !options) return;
-  const target = provider ?? state.current.provider;
-  if (!providerOf(options, target)?.models.some((entry) => entry.id === model)) return;
-  commit(withModel(target === state.current.provider ? state : withProvider(options, state, target), model));
+/** O que a folha escolheu para a conversa: a escolha pedida e o que mais a pessoa pediu. */
+export function chooseInConversation({ asked, memory }: Picked): void {
+  const { state } = snapshot;
+  if (!state) return;
+  publish({ ...snapshot, memory });
+  commit({ current: asked, models: { ...state.models, [asked.provider]: asked.model } });
 }
 
-/** Guarda ou tira um modelo dos favoritos da folha; a lista fica no aparelho. */
-export function toggleModelFavorite(provider: ModelProvider, model: string): void {
-  const favorites = toggleFavorite(snapshot.favorites, provider, model);
+/** Guarda ou tira um modelo dos favoritos do seletor; a lista fica no aparelho. */
+export function toggleModelFavorite(modelId: string): void {
+  const favorites = toggleFavoriteId(snapshot.favorites, modelId);
   publish({ ...snapshot, favorites });
-  writeStoredFavorites(favorites);
-}
-
-export function chooseModelEffort(effort: ModelEffort): void {
-  if (snapshot.state) commit(withEffort(snapshot.state, effort));
+  writeFavoriteIds(favorites);
 }
 
 /** So para os testes: cada um comeca sem opcoes lidas e sem escolha em memoria. */
@@ -214,17 +205,17 @@ export function resetModelSelectionStore(): void {
 export interface ModelSelectionControls {
   options: ModelOptionsDto | null;
   selection: ModelSelection | null;
-  /** Os modelos favoritos da folha da escolha, na ordem em que foram guardados. */
-  favorites: readonly ModelFavorite[];
+  memory: PickerMemory;
+  /** Os ids dos modelos favoritos do seletor, na ordem em que foram guardados. */
+  favorites: readonly string[];
   /** `off` quando a pessoa ainda não ligou nenhum provedor (o campo explica e leva a Configurações). */
   status: ModelSelectionStatus;
   /** O uso grátis (spec #436): o saldo, ou, em `off`, se o total acabou. */
   free?: FreeUsageDto | null;
   chooseProvider: (provider: ModelProvider) => void;
-  /** Troca o modelo; com `provider`, o provedor junto (a escolha feita na aba de favoritos ou de outro provedor). */
-  chooseModel: (model: string, provider?: ModelProvider) => void;
-  chooseEffort: (effort: ModelEffort) => void;
-  toggleFavorite: (provider: ModelProvider, model: string) => void;
+  /** Troca a escolha pela que a folha montou. */
+  choose: (picked: Picked) => void;
+  toggleFavorite: (modelId: string) => void;
   /**
    * Le as opcoes do servidor de novo, por tras: o campo que aparece mostra o que o servidor oferece agora, e ate a
    * resposta chegar vale o que ja foi lido. Nunca rejeita: sem o modo modelo o campo so fica sem o seletor.
@@ -237,7 +228,7 @@ const getServerSnapshot = () => EMPTY;
 
 /** A escolha de modelo para um campo: acompanha as trocas feitas em qualquer outro campo da pagina. */
 export function useModelSelection(): ModelSelectionControls {
-  const { options, state, favorites, status, free } = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const { options, state, memory, favorites, status, free } = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const chooseProvider = useCallback((provider: ModelProvider) => {
     chooseModelProvider(provider);
   }, []);
@@ -245,12 +236,12 @@ export function useModelSelection(): ModelSelectionControls {
   return {
     options,
     selection: options ? (state?.current ?? null) : null,
+    memory,
     favorites,
     status,
     free,
     chooseProvider,
-    chooseModel,
-    chooseEffort: chooseModelEffort,
+    choose: chooseInConversation,
     toggleFavorite: toggleModelFavorite,
     load,
   };

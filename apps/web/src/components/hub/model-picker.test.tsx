@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { RequestDto } from "@repo/contracts";
+import type { ModelEffort, ModelOptionsDto, RequestDto } from "@repo/contracts";
 import { beforeEach, expect, test, vi } from "vitest";
-import { MODEL_FAVORITES_KEY } from "@/lib/agent-chat/model-favorites";
+import { EmbeddedModelPicker } from "@/components/model-picker/embedded-model-picker";
+import { FAVORITES_KEY } from "@/lib/model-picker/favorites";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
+import { personAgentsArea, personAgentsFixture, storedPersonAgents } from "@/test/fake-api/person-agents";
 import { advanceRequest, modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
 import { AgentChatPanel, useAgendaChat } from "./agent-chat-panel";
 
@@ -36,12 +38,24 @@ function ask(text: string) {
 
 const overlay = () => document.querySelector<HTMLElement>("[data-model-sheet]");
 const sheet = () => screen.queryByRole("dialog", { name: "Escolha do modelo" });
-/** As abas da folha (os favoritos e cada provedor), pelo nome. */
-const tabs = () => [...document.querySelectorAll<HTMLElement>("[data-model-tab]")].map((tab) => tab.getAttribute("aria-label"));
-const tab = (name: string) => within(screen.getByRole("group", { name: "Provedor" })).getByRole("button", { name });
-/** As linhas da lista de modelos: o nome (na aba de favoritos, o nome e o provedor). */
-const models = () => [...document.querySelectorAll<HTMLElement>("[data-model-row]")].map((row) => row.getAttribute("aria-label") ?? row.textContent);
-const closeSheet = () => fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+const dialog = () => screen.getByRole("dialog", { name: "Escolha do modelo" });
+const title = () => within(dialog()).getByRole("heading", { level: 2 }).textContent;
+const subtitle = () => within(dialog()).getByRole("heading", { level: 2 }).nextElementSibling?.textContent;
+const block = (name: string) => within(dialog()).getByRole("group", { name });
+const row = (name: string, inBlock: string) => within(block(inBlock)).getByRole("button", { name });
+/** As linhas da lista, cada uma com o bloco dela. */
+const rows = () => [...document.querySelectorAll<HTMLElement>("[data-model-row]")]
+  .map((item) => `${item.closest("[data-block]")?.getAttribute("aria-label") ?? "Resultados"}: ${item.getAttribute("aria-label")}`);
+const marked = () => [...document.querySelectorAll<HTMLElement>('[data-model-row][aria-pressed="true"]')].map((item) => item.getAttribute("aria-label"));
+const strip = () => within(block("Empresa")).getAllByRole("button");
+const levels = () => within(block("Esforço")).getAllByRole("button").map((button) => button.textContent);
+const level = () => within(block("Esforço")).getByRole("button", { pressed: true }).textContent;
+const search = () => screen.getByRole("searchbox", { name: "Buscar modelo" });
+const role = () => within(dialog()).getByRole("button", { name: /^Trocar o agente/ });
+const menu = () => screen.queryByRole("menu", { name: "Agente" });
+const menuItem = (name: string) => screen.getByRole("menuitemradio", { name: new RegExp(`^${name}:`) });
+const press = (key: string, options: { shiftKey?: boolean } = {}) => fireEvent.keyDown(document.activeElement ?? document.body, { key, ...options });
+const closeSheet = () => fireEvent.click(within(dialog()).getByRole("button", { name: "Fechar" }));
 const field = () => screen.getByRole("textbox", { name: "Mensagem para a IA" });
 const form = () => field().closest("form");
 const modeName = () => screen.getByRole("heading", { level: 2 });
@@ -65,26 +79,72 @@ async function enterModelMode(command = "/claude") {
   await choiceReady();
 }
 
+/** Abre o menu dos agentes e troca para o alvo. */
+async function switchTo(name: string) {
+  fireEvent.click(role());
+  await waitFor(() => expect(menuItem(name)).toBeInTheDocument());
+  fireEvent.click(menuItem(name));
+}
+
+function serve(modelOptions?: ModelOptionsDto, agents = personAgentsFixture()) {
+  api = createFakeApi({ areas: [requestsArea({ model: "on", ...(modelOptions ? { modelOptions } : {}) }), personAgentsArea(agents)] });
+  net.authedFetch.mockImplementation(api.authedFetch);
+  return agents;
+}
+
+type Companies = ModelOptionsDto["companies"];
+const connection = (provider: string, name: string, model: string, efforts: ModelEffort[], extra: { fast?: boolean; ultracode?: boolean } = {}) => ({
+  provider, name, model, efforts, fast: false, ultracode: false, ...extra,
+});
+
+/** Duas empresas, com o Claude (local) e os modelos de cada tipo de controle de esforço. */
+function catalog(): ModelOptionsDto {
+  const steps: ModelEffort[] = ["low", "medium", "high"];
+  const companies: Companies = [
+    {
+      id: "openai", name: "OpenAI",
+      models: [{ id: "openai/gpt", name: "GPT 6.2 Sol", connections: [connection("openrouter", "OpenRouter", "openai/gpt", steps)] }],
+    },
+    {
+      id: "anthropic", name: "Anthropic",
+      models: [
+        {
+          id: "anthropic/opus", name: "Opus 5.5",
+          connections: [
+            connection("claude_code", "Claude (local)", "opus", steps, { fast: true, ultracode: true }),
+            connection("anthropic", "Anthropic", "claude-opus-5-5", steps),
+          ],
+        },
+        { id: "anthropic/sonnet", name: "Sonnet 5.5", connections: [connection("anthropic", "Anthropic", "claude-sonnet-5-5", steps)] },
+        { id: "anthropic/toggle", name: "Claude Pensador", connections: [connection("anthropic", "Anthropic", "claude-toggle", ["none", "high"])] },
+        { id: "anthropic/fixed", name: "Claude Fixo", connections: [connection("anthropic", "Anthropic", "claude-fixed", ["high"])] },
+        { id: "anthropic/none", name: "Claude Érico", connections: [connection("anthropic", "Anthropic", "claude-none", [])] },
+      ],
+    },
+  ];
+  return { ...modelOptionsFixture(), companies };
+}
+
 beforeEach(() => {
   window.localStorage.clear();
-  api = createFakeApi({ areas: [requestsArea({ model: "on" })] });
+  serve();
   net.authedFetch.mockReset();
   net.authedFetch.mockImplementation(api.authedFetch);
   session.user = { userId: "user-1" };
 });
 
-test("the field shows nothing of the model; /model opens the choice in the assistant, in the model mode and back", async () => {
+test("the field shows nothing of the model; /model opens the choice and closing gives the focus back to the text", async () => {
   render(<Harness />);
   await choiceReady();
   // O campo e a pilula: o texto, a onda e a seta, sem o modelo, o esforco nem o provedor.
   expect(form()).toHaveAttribute("data-layout", "pill");
-  expect(screen.queryByRole("button", { name: /Trocar$/ })).toBeNull();
-  expect(screen.queryByText("via anthropic")).toBeNull();
   expect(screen.queryByRole("button", { name: "Sonnet 5.5" })).toBeNull();
-  expect(field().parentElement).toContainElement(screen.getByRole("button", { name: "Enviar mensagem" }));
+  expect(sheet()).toBeNull();
+  expect(overlay()).toBeNull();
 
   openPanel();
   expect(field()).toHaveValue("");
+  expect(dialog()).toHaveFocus();
   closeSheet();
   expect(form()).toHaveAttribute("data-model-open", "false");
   expect(sheet()).toBeNull();
@@ -96,33 +156,49 @@ test("the field shows nothing of the model; /model opens the choice in the assis
   ask("/modelo");
   await waitFor(() => expect(modeName()).toHaveTextContent("Modelo"));
   openPanel();
-  closeSheet();
-
-  ask("/app");
-  await waitFor(() => expect(modeName()).toHaveTextContent("Assistente"));
-  openPanel();
 });
 
-test("in a new chat /model opens the panel and the pick goes with the next request to the agenda assistant", async () => {
+test("the sheet shows one list: the model in use, the favorites and the companies, with the strip and the effort", async () => {
+  await enterModelMode();
+  openPanel();
+
+  expect(title()).toBe("Modelo da conversa");
+  expect(subtitle()).toBe("Sonnet 5.5· Anthropic");
+  expect(strip().map((item) => item.getAttribute("aria-label"))).toEqual([
+    "Favoritos, 0 modelos", "Anthropic, 2 modelos", "OpenAI, 2 modelos", "OpenRouter, 1 modelo",
+  ]);
+  expect(rows()).toEqual([
+    "Em uso: Sonnet 5.5", "Anthropic: Opus 5.5", "Anthropic: Sonnet 5.5",
+    "OpenAI: GPT 6.2 Sol", "OpenAI: GPT 6.2 Mini", "OpenRouter: Gemini 4 Neon",
+  ]);
+  expect(marked()).toEqual(["Sonnet 5.5", "Sonnet 5.5"]);
+  expect(levels()).toEqual(["Baixo", "Médio", "Alto", "Máximo"]);
+  expect(level()).toBe("Médio");
+  expect(search()).toHaveAttribute("placeholder", "Buscar em 5 modelos");
+  // Na conversa não há "Igual à conversa".
+  expect(within(dialog()).queryByRole("button", { name: "Igual à conversa" })).toBeNull();
+});
+
+test("in a new chat the pick goes with the next request to the agenda assistant", async () => {
   render(<Harness />);
   await choiceReady();
 
   openPanel();
-  fireEvent.click(screen.getByRole("button", { name: "Opus 5.5" }));
+  fireEvent.click(row("Opus 5.5", "Anthropic"));
   fireEvent.click(screen.getByRole("button", { name: "Alto" }));
+  // Escolher não fecha a folha.
+  expect(sheet()).toBeInTheDocument();
   closeSheet();
 
   ask("o que tenho amanhã?");
 
   const sent = () => api.calls.find((call) => call.method === "POST" && call.pathname === "/api/requests");
   await waitFor(() => expect(sent()).toBeDefined());
-  expect(sent()?.body).toMatchObject({
-    text: "o que tenho amanhã?", model: { provider: "anthropic", model: "claude-opus-5-5", effort: "high" },
-  });
+  expect(sent()?.body).toMatchObject({ text: "o que tenho amanhã?", model: { provider: "anthropic", model: "claude-opus-5-5", effort: "high" } });
   expect(modelPosts()).toHaveLength(0);
 });
 
-test("in a conversation that already started /model opens the sheet and switches only that conversation", async () => {
+test("in a conversation that already started the sheet switches only that conversation and its answer carries the footer", async () => {
   await enterModelMode();
   ask("oi");
   await waitFor(() => expect(modelPosts()).toHaveLength(1));
@@ -130,24 +206,15 @@ test("in a conversation that already started /model opens the sheet and switches
   advanceRequest(api, id as string, { status: "completed", message: "Oi!" });
   await waitFor(() => expect(screen.getByText("Oi!")).toBeInTheDocument());
 
-  ask("/model");
-  expect(sheet()).toBeInTheDocument();
-  expect(form()).toHaveAttribute("data-model-open", "true");
-  // A folha abre na escolha atual da conversa, e o padrão continua marcado nela.
-  expect(tab("Anthropic")).toHaveAttribute("aria-pressed", "true");
-  const sonnet = screen.getByRole("button", { name: "Sonnet 5.5" });
-  expect(sonnet).toHaveAttribute("aria-pressed", "true");
-  expect(within(sonnet.parentElement as HTMLElement).getByText("Padrão")).toBeInTheDocument();
-
-  fireEvent.click(tab("OpenAI"));
-  fireEvent.click(screen.getByRole("button", { name: "GPT 6.2 Mini" }));
+  openPanel();
+  expect(marked()).toEqual(["Sonnet 5.5", "Sonnet 5.5"]);
+  fireEvent.click(row("GPT 6.2 Mini", "OpenAI"));
+  expect(marked()).toEqual(["GPT 6.2 Mini", "GPT 6.2 Mini"]);
   closeSheet();
 
   ask("e amanhã?");
   await waitFor(() => expect(modelPosts()).toHaveLength(2));
-  expect(modelPosts()[1]?.body).toMatchObject({
-    text: "e amanhã?", sessionId: id, model: { provider: "openai", model: "gpt-6.2-mini", effort: "medium" },
-  });
+  expect(modelPosts()[1]?.body).toMatchObject({ text: "e amanhã?", sessionId: id, model: { provider: "openai", model: "gpt-6.2-mini", effort: "medium" } });
 });
 
 test("with no provider key in this environment the chat explains, leads to Settings and /model is not sent as a message", async () => {
@@ -157,7 +224,6 @@ test("with no provider key in this environment the chat explains, leads to Setti
 
   await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/requests/model/options")).toBe(true));
   expect(form()).toHaveAttribute("data-model", "false");
-  expect(field().parentElement).toContainElement(screen.getByRole("button", { name: "Enviar mensagem" }));
   expect(screen.getByText(/Nenhum provedor de modelos está ligado/)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/provedores");
 
@@ -165,70 +231,6 @@ test("with no provider key in this environment the chat explains, leads to Setti
   expect(field()).toHaveValue("");
   expect(sheet()).toBeNull();
   expect(api.calls.some((call) => call.method === "POST")).toBe(false);
-});
-
-test("the sheet starts closed: it is not on the page", async () => {
-  await enterModelMode();
-  expect(sheet()).toBeNull();
-  expect(overlay()).toBeNull();
-  expect(form()).toHaveAttribute("data-model-open", "false");
-});
-
-test("the open sheet shows the provider tabs, the models with the current choice and the effort, with no explanations", async () => {
-  await enterModelMode();
-  openPanel();
-
-  // Os favoritos vêm antes dos provedores; a folha abre na aba do provedor da escolha.
-  expect(tabs()).toEqual(["Favoritos", "Anthropic", "OpenAI", "OpenRouter"]);
-  expect(tab("Anthropic")).toHaveAttribute("aria-pressed", "true");
-  expect(tab("OpenAI")).toHaveAttribute("aria-pressed", "false");
-  expect(tab("Favoritos")).toHaveAttribute("aria-pressed", "false");
-
-  expect(models()).toEqual(["Opus 5.5", "Sonnet 5.5"]);
-  const sonnetRow = screen.getByRole("button", { name: "Sonnet 5.5" }).parentElement as HTMLElement;
-  expect(within(sonnetRow).getByText("Padrão")).toBeInTheDocument();
-  expect(within(screen.getByRole("button", { name: "Opus 5.5" }).parentElement as HTMLElement).queryByText("Padrão")).toBeNull();
-  expect(screen.getByRole("button", { name: "Sonnet 5.5" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("searchbox", { name: "Buscar modelo" })).toHaveValue("");
-
-  const effort = screen.getByRole("group", { name: "Esforço" });
-  expect(within(effort).getAllByRole("button").map((button) => button.textContent)).toEqual(["Baixo", "Médio", "Alto", "Máximo"]);
-  expect(within(effort).getByRole("button", { name: "Médio" })).toHaveAttribute("aria-pressed", "true");
-  // A escolha vale no toque: a folha não tem "Selecionar", título próprio nem descrições.
-  expect(screen.queryByRole("button", { name: "Selecionar" })).toBeNull();
-  expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Provedor", "Modelos", "Esforço"]);
-});
-
-test("a tab only shows its list; the choice changes when a model is tapped, at once, and stays after closing", async () => {
-  await enterModelMode();
-  openPanel();
-
-  fireEvent.click(tab("OpenAI"));
-  expect(tab("OpenAI")).toHaveAttribute("aria-pressed", "true");
-  expect(models()).toEqual(["GPT 6.2 Sol", "GPT 6.2 Mini"]);
-  // Olhar outro provedor não troca nada: nenhuma linha dele está marcada e a escolha segue a mesma.
-  expect(document.querySelector('[data-model-row][aria-pressed="true"]')).toBeNull();
-  fireEvent.click(tab("Anthropic"));
-  expect(screen.getByRole("button", { name: "Sonnet 5.5" })).toHaveAttribute("aria-pressed", "true");
-  fireEvent.click(tab("OpenAI"));
-
-  fireEvent.click(screen.getByRole("button", { name: "GPT 6.2 Mini" }));
-  fireEvent.click(screen.getByRole("button", { name: "Máximo" }));
-  expect(screen.getByRole("button", { name: "GPT 6.2 Mini" })).toHaveAttribute("aria-pressed", "true");
-  expect(within(screen.getByRole("group", { name: "Esforço" })).getByRole("button", { name: "Máximo" })).toHaveAttribute("aria-pressed", "true");
-  // Escolher não fecha a folha.
-  expect(sheet()).toBeInTheDocument();
-
-  closeSheet();
-  expect(form()).toHaveAttribute("data-model-open", "false");
-  expect(field()).toHaveFocus();
-  expect(sheet()).toBeNull();
-
-  // Aberta de novo, a folha começa na aba do provedor escolhido e mostra o que ficou.
-  openPanel();
-  expect(tab("OpenAI")).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("button", { name: "GPT 6.2 Mini" })).toHaveAttribute("aria-pressed", "true");
-  expect(within(screen.getByRole("group", { name: "Esforço" })).getByRole("button", { name: "Máximo" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the effort shows the levels of the chosen model, marks and sends the one in effect, and keeps what was asked", async () => {
@@ -240,30 +242,25 @@ test("the effort shows the levels of the chosen model, marks and sends the one i
     ["gpt-6.2-mini", []],
   ]);
   for (const model of options.companies.flatMap((company) => company.models)) {
-    for (const connection of model.connections) connection.efforts = (accepted.get(connection.model) ?? ["low"]) as typeof connection.efforts;
+    for (const item of model.connections) item.efforts = (accepted.get(item.model) ?? ["low"]) as typeof item.efforts;
   }
-  api = createFakeApi({ areas: [requestsArea({ model: "on", modelOptions: options })] });
-  net.authedFetch.mockImplementation(api.authedFetch);
+  serve(options);
   await enterModelMode();
   openPanel();
-  const effort = () => screen.getByRole("group", { name: "Esforço" });
-  const levels = () => within(effort()).getAllByRole("button").map((button) => button.textContent);
-  const marked = () => within(effort()).getByRole("button", { pressed: true }).textContent;
 
   expect(levels()).toEqual(["Nenhum", "Mínimo", "Baixo", "Médio", "Alto", "Alto extra", "Máximo"]);
-  expect(marked()).toBe("Alto extra");
+  expect(level()).toBe("Alto extra");
 
-  fireEvent.click(screen.getByRole("button", { name: "Sonnet 5.5" }));
+  fireEvent.click(row("Sonnet 5.5", "Anthropic"));
   expect(levels()).toEqual(["Baixo", "Médio", "Alto"]);
-  expect(marked()).toBe("Alto");
+  expect(level()).toBe("Alto");
 
-  fireEvent.click(tab("OpenAI"));
-  fireEvent.click(screen.getByRole("button", { name: "GPT 6.2 Mini" }));
-  expect(screen.queryByRole("group", { name: "Esforço" })).toBeNull();
+  fireEvent.click(row("GPT 6.2 Mini", "OpenAI"));
+  expect(within(dialog()).queryByRole("group", { name: "Esforço" })).toBeNull();
+  expect(within(dialog()).getByText("Este modelo não tem ajuste de esforço.")).toBeInTheDocument();
 
   // O pedido leva o nivel que vale no modelo e nenhuma chave que ele nao tem.
-  fireEvent.click(tab("Anthropic"));
-  fireEvent.click(screen.getByRole("button", { name: "Sonnet 5.5" }));
+  fireEvent.click(row("Sonnet 5.5", "Anthropic"));
   closeSheet();
   ask("oi");
   await waitFor(() => expect(modelPosts()).toHaveLength(1));
@@ -273,98 +270,302 @@ test("the effort shows the levels of the chosen model, marks and sends the one i
   // A conversa guarda o que valeu; o nivel pedido segue no seletor e volta no modelo que o aceita.
   await screen.findByText("Falando com Sonnet 5.5…");
   openPanel();
-  fireEvent.click(screen.getByRole("button", { name: "Opus 5.5" }));
-  expect(marked()).toBe("Alto extra");
+  fireEvent.click(row("Opus 5.5", "Anthropic"));
+  expect(level()).toBe("Alto extra");
 });
 
-test("the star keeps a model in the favorites tab, on the device, and picking there switches provider and model", async () => {
+test("the effort is a switch or a fixed sentence when the model has no steps, and the extra keys only on the local Claude", async () => {
+  serve(catalog());
   await enterModelMode();
   openPanel();
+  const toggle = (name: string) => within(dialog()).queryByRole("switch", { name });
 
-  fireEvent.click(tab("Favoritos"));
-  expect(models()).toEqual([]);
-  expect(screen.getByText("Nenhum favorito ainda. Toque na estrela de um modelo para guardá-lo aqui.")).toBeInTheDocument();
+  fireEvent.click(row("Claude Fixo", "Anthropic"));
+  expect(within(dialog()).getByText("Este modelo trabalha sempre com esforço alto.")).toBeInTheDocument();
+  expect(toggle("Ultracode")).toBeNull();
 
-  fireEvent.click(tab("Anthropic"));
-  fireEvent.click(screen.getByRole("button", { name: "Favoritar: Opus 5.5" }));
-  expect(screen.getByRole("button", { name: "Tirar dos favoritos: Opus 5.5" })).toHaveAttribute("aria-pressed", "true");
-  fireEvent.click(tab("OpenAI"));
-  fireEvent.click(screen.getByRole("button", { name: "Favoritar: GPT 6.2 Mini" }));
+  fireEvent.click(row("Claude Pensador", "Anthropic"));
+  expect(toggle("Pensar antes de responder")).toHaveAttribute("aria-checked", "true");
+  fireEvent.click(toggle("Pensar antes de responder") as HTMLElement);
+  expect(toggle("Pensar antes de responder")).toHaveAttribute("aria-checked", "false");
+
+  fireEvent.click(row("Opus 5.5", "Anthropic"));
+  // O Opus segue pela conexão que a conversa já usava; as duas chaves são do Claude (local).
+  const pills = within(row("Opus 5.5", "Anthropic").closest("[data-row]") as HTMLElement).getByRole("group", { name: "Por qual conexão" });
+  expect(within(pills).getByRole("button", { name: "Anthropic" })).toHaveAttribute("aria-pressed", "true");
+  expect(toggle("Ultracode")).toBeNull();
+  fireEvent.click(within(pills).getByRole("button", { name: "Claude (local)" }));
+  fireEvent.click(toggle("Ultracode") as HTMLElement);
+  fireEvent.click(toggle("Modo rápido") as HTMLElement);
+  expect(toggle("Modo rápido")).toHaveAttribute("aria-checked", "true");
+
+  fireEvent.click(within(pills).getByRole("button", { name: "Anthropic" }));
+  expect(toggle("Ultracode")).toBeNull();
+  expect(toggle("Modo rápido")).toBeNull();
+
+  // Desligar o pensamento vai no pedido como "nenhum".
+  fireEvent.click(row("Claude Pensador", "Anthropic"));
+  expect(toggle("Pensar antes de responder")).toHaveAttribute("aria-checked", "false");
+  closeSheet();
+  ask("oi");
+  await waitFor(() => expect(modelPosts()).toHaveLength(1));
+  expect(modelPosts()[0]?.body).toMatchObject({ model: { provider: "anthropic", model: "claude-toggle", effort: "none" } });
+});
+
+test("the star keeps a model in the favorites block, first and on the device", async () => {
+  await enterModelMode();
+  openPanel();
+  expect(within(block("Favoritos")).getByRole("heading", { level: 3 })).toHaveTextContent("Favoritos0");
+
+  fireEvent.click(within(block("Anthropic")).getByRole("button", { name: "Favoritar: Opus 5.5" }));
+  fireEvent.click(within(block("OpenAI")).getByRole("button", { name: "Favoritar: GPT 6.2 Mini" }));
   // Favoritar não escolhe.
-  expect(document.querySelector('[data-model-row][aria-pressed="true"]')).toBeNull();
-  expect(JSON.parse(window.localStorage.getItem(MODEL_FAVORITES_KEY) ?? "[]")).toEqual([
-    { provider: "anthropic", model: "claude-opus-5-5" },
-    { provider: "openai", model: "gpt-6.2-mini" },
-  ]);
+  expect(marked()).toEqual(["Sonnet 5.5", "Sonnet 5.5"]);
+  expect(rows().slice(0, 3)).toEqual(["Em uso: Sonnet 5.5", "Favoritos: Opus 5.5", "Favoritos: GPT 6.2 Mini"]);
+  expect(JSON.parse(window.localStorage.getItem(FAVORITES_KEY) ?? "[]")).toEqual(["anthropic/claude-opus-5-5", "openai/gpt-6.2-mini"]);
 
-  // A aba de favoritos junta os provedores, na ordem em que foram guardados, e diz de quem é cada modelo.
-  fireEvent.click(tab("Favoritos"));
-  expect(models()).toEqual(["Opus 5.5, Anthropic", "GPT 6.2 Mini, OpenAI"]);
-  fireEvent.click(screen.getByRole("button", { name: "GPT 6.2 Mini, OpenAI" }));
-  expect(screen.getByRole("button", { name: "GPT 6.2 Mini, OpenAI" })).toHaveAttribute("aria-pressed", "true");
+  // O escolhido que é favorito não precisa do "Em uso".
+  fireEvent.click(row("Opus 5.5", "Favoritos"));
+  expect(within(dialog()).queryByRole("group", { name: "Em uso" })).toBeNull();
 
-  fireEvent.click(screen.getByRole("button", { name: "Tirar dos favoritos: GPT 6.2 Mini" }));
-  expect(models()).toEqual(["Opus 5.5, Anthropic"]);
-
-  // Os favoritos ficam no aparelho: fechar e abrir a folha os mantém.
+  fireEvent.click(within(block("Favoritos")).getByRole("button", { name: "Tirar dos favoritos: GPT 6.2 Mini" }));
   closeSheet();
   openPanel();
-  fireEvent.click(tab("Favoritos"));
-  expect(models()).toEqual(["Opus 5.5, Anthropic"]);
+  expect(rows()[0]).toBe("Favoritos: Opus 5.5");
+  expect(rows()[1]).toBe("Anthropic: Opus 5.5");
 });
 
-test("a tap outside and Escape close the sheet, and the focus goes back to the text", async () => {
+test("the strip takes the list to a company, the list scroll moves the mark and the arrows walk both", async () => {
   await enterModelMode();
-
   openPanel();
-  expect(overlay()).toHaveAttribute("data-open", "true");
+  const item = (name: string) => within(block("Empresa")).getByRole("button", { name: new RegExp(`^${name},`) });
+  expect(item("Favoritos")).toHaveAttribute("aria-current", "true");
+
+  fireEvent.click(item("OpenAI"));
+  expect(item("OpenAI")).toHaveAttribute("aria-current", "true");
+  expect(row("GPT 6.2 Sol", "OpenAI")).toHaveFocus();
+  press("ArrowDown");
+  expect(row("GPT 6.2 Mini", "OpenAI")).toHaveFocus();
+  press("End");
+  expect(row("Gemini 4 Neon", "OpenRouter")).toHaveFocus();
+  press("Home");
+  expect(row("Sonnet 5.5", "Em uso")).toHaveFocus();
+
+  // Só a empresa marcada está na ordem do Tab; as setas andam pela faixa.
+  expect(strip().filter((button) => button.tabIndex === 0)).toEqual([item("OpenAI")]);
+  item("OpenAI").focus();
+  press("ArrowRight");
+  expect(item("OpenRouter")).toHaveFocus();
+  press("ArrowRight");
+  expect(item("Favoritos")).toHaveFocus();
+  press("End");
+  expect(item("OpenRouter")).toHaveFocus();
+
+  // Rolada à mão, a lista move a marcação.
+  const list = block("Anthropic").parentElement as HTMLElement;
+  fireEvent.pointerDown(list);
+  for (const [index, element] of [...list.querySelectorAll<HTMLElement>("[data-block]")].entries()) {
+    Object.defineProperty(element, "offsetTop", { value: index * 100, configurable: true });
+  }
+  fireEvent.scroll(list, { target: { scrollTop: 400 } });
+  expect(item("OpenRouter")).toHaveAttribute("aria-current", "true");
+
+  // A busca não perde o lugar: ao limpar, a lista volta aonde estava e a faixa segue com ela.
+  fireEvent.change(search(), { target: { value: "opus" } });
+  list.scrollTop = 0;
+  fireEvent.change(search(), { target: { value: "" } });
+  expect(list.scrollTop).toBe(400);
+  expect(item("OpenRouter")).toHaveAttribute("aria-current", "true");
+});
+
+test("the search ignores accents, puts the best result by the field and Escape undoes one layer at a time", async () => {
+  serve(catalog());
+  await enterModelMode();
+  openPanel();
+  const results = () => rows().map((text) => text.replace("Resultados: ", ""));
+
+  search().focus();
+  fireEvent.change(search(), { target: { value: "erico" } });
+  expect(results()).toEqual(["Claude Érico"]);
+  expect(within(dialog()).queryByRole("group", { name: "Empresa" })).toBeNull();
+  // O esforço segue na folha.
+  expect(block("Esforço")).toBeInTheDocument();
+
+  fireEvent.change(search(), { target: { value: "claude fi" } });
+  expect(results()).toEqual(["Claude Fixo"]);
+  fireEvent.change(search(), { target: { value: "anthropic s" } });
+  expect(results()[0]).toBe("Sonnet 5.5");
+  fireEvent.change(search(), { target: { value: "nada assim" } });
+  expect(screen.getByText("Nenhum modelo com esse nome.")).toBeInTheDocument();
+
+  press("Escape");
+  expect(search()).toHaveValue("");
+  expect(search()).toHaveFocus();
+  press("Escape");
+  expect(dialog()).toHaveFocus();
+
+  fireEvent.change(search(), { target: { value: "opus" } });
+  search().focus();
+  fireEvent.keyDown(search(), { key: "Enter" });
+  expect(search()).toHaveValue("");
+  expect(marked()).toContain("Opus 5.5");
+  expect(document.activeElement).toHaveAttribute("aria-label", "Opus 5.5");
+
+  fireEvent.change(search(), { target: { value: "gpt" } });
+  fireEvent.click(screen.getByRole("button", { name: "Limpar a busca" }));
+  expect(search()).toHaveValue("");
+  expect(search()).toHaveFocus();
+
+  press("Escape");
+  press("Escape");
+  expect(sheet()).toBeNull();
+  expect(field()).toHaveFocus();
+});
+
+test("closing without choosing changes nothing, a tap outside closes and the focus stays inside while open", async () => {
+  await enterModelMode();
+  openPanel();
   fireEvent.pointerDown(overlay() as HTMLElement);
-  expect(form()).toHaveAttribute("data-model-open", "false");
-  // Enquanto desce, a folha segue na página, mas fora da leitura.
-  expect(overlay()).toHaveAttribute("data-open", "false");
   expect(sheet()).toBeNull();
   expect(field()).toHaveFocus();
 
   openPanel();
-  fireEvent.keyDown(window, { key: "Escape" });
-  expect(form()).toHaveAttribute("data-model-open", "false");
-  expect(field()).toHaveFocus();
+  const stops = () => [...dialog().querySelectorAll<HTMLElement>("button, input")].filter((element) => element.tabIndex >= 0);
+  press("Tab", { shiftKey: true });
+  expect(stops().at(-1)).toHaveFocus();
+  press("Tab");
+  expect(stops()[0]).toHaveFocus();
+  (document.activeElement as HTMLElement).blur();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(sheet()).toBeNull();
+
+  ask("oi");
+  await waitFor(() => expect(modelPosts()).toHaveLength(1));
+  expect(modelPosts()[0]?.body).toMatchObject({ model: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" } });
+  expect(api.calls.some((call) => call.method === "PATCH" || call.method === "PUT")).toBe(false);
 });
 
-test("a message goes with the picked model and its answer carries the footer", async () => {
+test("the menu switches between the conversation, the router and the agents: icon, title and model change together", async () => {
+  const agents = serve();
   await enterModelMode();
   openPanel();
-  fireEvent.click(tab("OpenAI"));
-  fireEvent.click(screen.getByRole("button", { name: "GPT 6.2 Sol" }));
+
+  fireEvent.click(role());
+  await waitFor(() => expect(screen.getAllByRole("menuitemradio")).toHaveLength(7));
+  expect(screen.getAllByRole("menuitemradio").map((item) => item.getAttribute("aria-label"))).toEqual([
+    "Conversa: Responde no chat. Sonnet 5.5",
+    "Roteador: Escolhe quem faz cada pedido. Modelo do app",
+    "Programador: Escrever, corrigir e explicar código. Igual à conversa",
+    "Pesquisador: Buscar e comparar na internet. Igual à conversa",
+    "Revisor: Conferir um trabalho pronto. Igual à conversa",
+    "Verificador: Confere o que vem da internet. Modelo do app",
+    "Subagente: Ajuda os outros agentes. Igual à conversa",
+  ]);
+  expect(menuItem("Conversa")).toHaveFocus();
+  press("ArrowUp");
+  expect(menuItem("Subagente")).toHaveFocus();
+  press("Home");
+  expect(menuItem("Conversa")).toHaveFocus();
+  press("Escape");
+  expect(menu()).toBeNull();
+  expect(role()).toHaveFocus();
+  expect(sheet()).toBeInTheDocument();
+  fireEvent.click(role());
+  press("Tab");
+  expect(menu()).toBeNull();
+  expect(role()).toHaveFocus();
+
+  await switchTo("Programador");
+  expect(role()).toHaveAccessibleName("Trocar o agente, agora: Programador");
+  expect(role().querySelector("[data-icon]")).toHaveAttribute("data-icon", "code");
+  expect(title()).toBe("Modelo do programador");
+  expect(subtitle()).toBe("Sonnet 5.5· da conversa");
+  expect(within(dialog()).getByText("Segue a conversa: esforço médio.")).toBeInTheDocument();
+  expect(marked()).toEqual([]);
+
+  fireEvent.click(row("GPT 6.2 Sol", "OpenAI"));
   fireEvent.click(screen.getByRole("button", { name: "Alto" }));
+  expect(subtitle()).toBe("GPT 6.2 Sol· OpenAI");
+  const stored = () => storedPersonAgents(api.store, agents).agents[0]?.model;
+  await waitFor(() => expect(stored()).toEqual({ provider: "openai", model: "gpt-6.2-sol", effort: "high" }));
+
+  // A conversa não mudou.
+  await switchTo("Conversa");
+  expect(subtitle()).toBe("Sonnet 5.5· Anthropic");
+  expect(level()).toBe("Médio");
+
+  // Outra abertura começa na conversa e lê de novo o que o servidor guardou.
   closeSheet();
-
-  ask("o que tenho amanhã?");
-  await waitFor(() => expect(modelPosts()).toHaveLength(1));
-  expect(modelPosts()[0]?.body).toMatchObject({
-    text: "o que tenho amanhã?",
-    model: { provider: "openai", model: "gpt-6.2-sol", effort: "high" },
-  });
-  expect(await screen.findByText("Falando com GPT 6.2 Sol…")).toBeInTheDocument();
-
-  const id = [...api.store.table<RequestDto>("requests").keys()][0] as string;
-  advanceRequest(api, id, { status: "completed", message: "Amanhã você tem dentista." });
-  const log = screen.getByRole("log");
-  await waitFor(() => expect(within(log).getByText("Amanhã você tem dentista.")).toBeInTheDocument());
-  expect(within(log).getByText("gpt 6.2 sol · alto · openai")).toBeInTheDocument();
+  openPanel();
+  expect(title()).toBe("Modelo da conversa");
+  await switchTo("Programador");
+  expect(subtitle()).toBe("GPT 6.2 Sol· OpenAI");
+  fireEvent.click(within(dialog()).getByRole("button", { name: "Igual à conversa" }));
+  await waitFor(() => expect(stored()).toBeNull());
+  expect(subtitle()).toBe("Sonnet 5.5· da conversa");
 });
 
-test("with the person's default without a key the sheet opens on an offered provider, marks nothing and never swaps the provider", async () => {
+test("the router and the checker only list what the privacy rule accepts", async () => {
+  const agents = serve();
+  await enterModelMode();
+  openPanel();
+
+  await switchTo("Roteador");
+  expect(title()).toBe("Modelo do roteador");
+  expect(subtitle()).toBe("Modelo do app");
+  expect(rows()).toEqual(["OpenRouter: Gemini 4 Neon"]);
+  expect(within(dialog()).getByText("Por privacidade, aqui só valem os modelos pelo OpenRouter.")).toBeInTheDocument();
+  fireEvent.click(row("Gemini 4 Neon", "OpenRouter"));
+  await waitFor(() => expect(storedPersonAgents(api.store, agents).router.model).toEqual({ provider: "openrouter", model: "google/gemini-4-neon" }));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "Modelo do app" }));
+  await waitFor(() => expect(storedPersonAgents(api.store, agents).router.model).toBeNull());
+
+  await switchTo("Verificador");
+  expect(title()).toBe("Modelo do verificador");
+  expect(rows()).toEqual(["OpenRouter: Gemini 4 Neon"]);
+  expect(within(dialog()).queryByRole("group", { name: "Esforço" })).toBeNull();
+});
+
+test("a choice that could not be saved goes back and says so next to it", async () => {
+  serve();
+  await enterModelMode();
+  openPanel();
+  await switchTo("Pesquisador");
+  api.failNext("PATCH", "/api/ai/agents/ag-researcher", 500, "internal");
+
+  fireEvent.click(row("Opus 5.5", "Anthropic"));
+
+  expect(await screen.findByText("Não deu para guardar o modelo. Tente de novo.")).toHaveAttribute("role", "alert");
+  expect(subtitle()).toBe("Sonnet 5.5· da conversa");
+  expect(marked()).toEqual([]);
+
+  // O aviso é daquela tentativa: a folha aberta de novo, com os agentes lidos de novo, não o repete.
+  closeSheet();
+  openPanel();
+  await switchTo("Pesquisador");
+  await waitFor(() => expect(screen.queryByText("Não deu para guardar o modelo. Tente de novo.")).toBeNull());
+});
+
+test("when the agents do not load the menu says so and tries again", async () => {
+  await enterModelMode();
+  api.failNext("GET", "/api/ai/agents", 500, "internal");
+  openPanel();
+  fireEvent.click(role());
+  expect(await screen.findByText("Não deu para carregar os agentes.")).toBeInTheDocument();
+  expect(screen.getAllByRole("menuitemradio")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("menuitem", { name: "Tentar de novo" }));
+  await waitFor(() => expect(screen.getAllByRole("menuitemradio")).toHaveLength(7));
+});
+
+test("with the person's default without a key the sheet marks nothing and never swaps the provider", async () => {
   const mine = { provider: "groq", model: "openai/gpt-oss-120b", effort: "medium" } as const;
-  api = createFakeApi({ areas: [requestsArea({ model: "on", modelOptions: modelOptionsFixture({ unavailableDefault: mine }) })] });
-  net.authedFetch.mockImplementation(api.authedFetch);
+  serve(modelOptionsFixture({ unavailableDefault: mine }));
   await enterModelMode("/modelo");
 
   openPanel();
-  expect(tab("Anthropic")).toHaveAttribute("aria-pressed", "true");
-  expect(models()).toEqual(["Opus 5.5", "Sonnet 5.5"]);
-  expect(document.querySelector('[data-model-row][aria-pressed="true"]')).toBeNull();
-  expect(document.querySelector("[data-model-default]")).toBeNull();
+  expect(marked()).toEqual([]);
+  expect(subtitle()).toBe("openai/gpt-oss-120b· groq");
+  expect(within(dialog()).getByText("Este modelo não está disponível agora. Escolha outro.")).toBeInTheDocument();
   closeSheet();
 
   // Vai o padrão dela: é o servidor que responde que falta a chave.
@@ -373,62 +574,33 @@ test("with the person's default without a key the sheet opens on an offered prov
   expect(modelPosts()[0]?.body).toMatchObject({ model: mine });
 });
 
-test("only the providers with a key are offered, and the person's default is marked", async () => {
-  const options = modelOptionsFixture();
-  const modelOptions = {
-    ...options,
-    providers: [options.providers[0], options.providers[2]] as never,
-    default: { provider: "openrouter", model: "google/gemini-4-neon", effort: "low" } as const,
-  };
-  api = createFakeApi({ areas: [requestsArea({ model: "on", modelOptions })] });
-  net.authedFetch.mockImplementation(api.authedFetch);
-  await enterModelMode("/modelo");
-  openPanel();
+test("embedded, the picker stays on one target and hands the choice back to who opened it", async () => {
+  const onClose = vi.fn();
+  const target = { key: "new", kind: "agent", name: "", icon: "lightbulb" } as const;
+  const opener = document.body.appendChild(document.createElement("button"));
+  opener.focus();
+  const { unmount } = render(<EmbeddedModelPicker target={target} value={null} onClose={onClose} />);
+  await waitFor(() => expect(sheet()).toBeInTheDocument());
 
-  expect(tabs()).toEqual(["Favoritos", "Anthropic", "OpenRouter"]);
-  expect(tab("OpenRouter")).toHaveAttribute("aria-pressed", "true");
-  const gemini = within(screen.getByRole("group", { name: "Modelos" })).getByRole("button", { name: "Gemini 4 Neon" });
-  expect(gemini).toHaveAttribute("aria-pressed", "true");
-  expect(within(gemini.parentElement as HTMLElement).getByText("Padrão")).toBeInTheDocument();
-  expect(within(screen.getByRole("group", { name: "Esforço" })).getByRole("button", { name: "Baixo" })).toHaveAttribute("aria-pressed", "true");
-});
+  expect(title()).toBe("Modelo do novo agente");
+  expect(within(dialog()).getByRole("button", { name: "Novo agente" })).toBeDisabled();
+  closeSheet();
+  // Nada escolhido: nada volta.
+  expect(onClose).toHaveBeenLastCalledWith();
 
-test("the search matches the name or the id inside the open tab, without accents or case", async () => {
-  const router = [
-    "google/gemini-4-neon:Google: Gemini 4 Neon", "x-ai/grok-4.7:SpaceXAI: Grok 4.7",
-    "anthropic/claude-sonnet-5.5:Anthropic: Claude Sonnet 5.5", "anthropic/claude-opus-5.5:Anthropic: Claude Opus 5.5",
-    "deepseek/deepseek-v4-pro:DeepSeek: DeepSeek V4 Pro", "qwen/qwen4-max:Qwen: Qwen4 Max",
-    "z-ai/glm-5.3:Z.ai: GLM 5.3", "baidu/ernie-5.5:Baidu: ERNIÊ 5.5",
-  ].map((entry) => {
-    const [id, ...name] = entry.split(":");
-    return { id: id as string, name: name.join(":").trim() };
-  });
-  const options = modelOptionsFixture();
-  api = createFakeApi({ areas: [requestsArea({
-    model: "on",
-    modelOptions: { ...options, providers: options.providers.map((provider) => (provider.id === "openrouter" ? { ...provider, models: router } : provider)) },
-  })] });
-  net.authedFetch.mockImplementation(api.authedFetch);
-  await enterModelMode("/openrouter");
-  openPanel();
-
-  const search = screen.getByRole("searchbox", { name: "Buscar modelo" });
-
-  fireEvent.change(search, { target: { value: "CLAUDE" } });
-  expect(models()).toEqual(["Anthropic: Claude Sonnet 5.5", "Anthropic: Claude Opus 5.5"]);
-  fireEvent.change(search, { target: { value: "x-ai" } });
-  expect(models()).toEqual(["SpaceXAI: Grok 4.7"]);
-  fireEvent.change(search, { target: { value: "ernie" } });
-  expect(models()).toEqual(["Baidu: ERNIÊ 5.5"]);
-  fireEvent.change(search, { target: { value: "nada assim" } });
-  expect(screen.getByText("Nenhum modelo com esse nome.")).toBeInTheDocument();
-
-  // O "x" do campo limpa a busca, e trocar de aba também; a busca fica mesmo numa lista curta.
-  fireEvent.click(screen.getByRole("button", { name: "Limpar a busca" }));
-  expect(search).toHaveValue("");
-  expect(models()).toHaveLength(8);
-  fireEvent.change(search, { target: { value: "grok" } });
-  fireEvent.click(tab("Anthropic"));
-  expect(screen.getByRole("searchbox", { name: "Buscar modelo" })).toHaveValue("");
-  expect(models()).toEqual(["Opus 5.5", "Sonnet 5.5"]);
+  fireEvent.click(row("Opus 5.5", "Anthropic"));
+  fireEvent.click(screen.getByRole("button", { name: "Alto" }));
+  press("Escape");
+  expect(onClose).toHaveBeenLastCalledWith({ model: { provider: "anthropic", model: "claude-opus-5-5", effort: "high" } });
+  // Não grava nada sozinho.
+  expect(api.calls.some((call) => call.method !== "GET")).toBe(false);
+  unmount();
+  // O padrão da pessoa não tem como ficar sem modelo: a folha dele não oferece tirar.
+  const { unmount: closeDefault } = render(<EmbeddedModelPicker target={{ key: "default", kind: "default", name: "", icon: "conversation" }} value={null} onClose={onClose} />);
+  await waitFor(() => expect(sheet()).toBeInTheDocument());
+  expect(title()).toBe("Modelo padrão");
+  expect(within(dialog()).queryByRole("button", { name: /^(Modelo do app|Igual à conversa)$/ })).toBeNull();
+  closeDefault();
+  expect(opener).toHaveFocus();
+  opener.remove();
 });

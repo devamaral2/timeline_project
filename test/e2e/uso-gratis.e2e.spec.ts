@@ -97,6 +97,5 @@ test("com a chave salva, ela é o padrão e o grátis segue no seletor enquanto 
   await textbox.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Escolha do modelo" });
   await expect(sheet).toBeVisible();
-  await sheet.getByRole("button", { name: "Grátis", exact: true }).click();
-  await expect(sheet.locator("[data-model-free]")).toHaveText("resta 1");
+  await expect(sheet.getByRole("group", { name: "Grátis", exact: true }).locator("[data-model-free]")).toHaveText("resta 1");
 });

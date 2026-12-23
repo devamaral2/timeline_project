@@ -6,6 +6,7 @@ import { agentRunsRoutes, agentRunStreamRoute, pendingAgentRunRoutes, agentRunSt
 import { getThread, listThreads, setThreadSituation, threadsRoutes } from "./threads";
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, setArtifactBookmark, artifactsRoutes } from "./artifacts";
+import { createPersonAgent, listPersonAgents, personAgentsRoutes, removePersonAgent, updatePersonAgent } from "./person-agents";
 import { placesRoutes, searchPlaces } from "./places";
 import { computerRoutes, getComputerScreenState } from "./computer";
 import { connectionsRoutes, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
@@ -55,6 +56,7 @@ const declaredRoutes: string[] = [
   ...Object.values(transcriptionRoutes),
   ...Object.values(vaultRoutes),
   ...Object.values(providersRoutes),
+  ...Object.values(personAgentsRoutes),
 ];
 
 /**
@@ -253,6 +255,12 @@ const cases: Case[] = [
     getRouterModel: () => getRouterModel(),
     setRouterModel: () => setRouterModel({ provider: "openrouter", model: "ID" }),
     clearRouterModel: () => clearRouterModel(),
+  }),
+  ...casesOf("agentes da pessoa", personAgentsRoutes, {
+    listPersonAgents: () => listPersonAgents(),
+    createPersonAgent: () => createPersonAgent(anyBody()),
+    updatePersonAgent: () => updatePersonAgent("ID", anyBody()),
+    removePersonAgent: () => removePersonAgent("ID"),
   }),
 ];
 

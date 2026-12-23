@@ -2,7 +2,7 @@
 
 import type { ModelProvider } from "@repo/contracts";
 import { useEffect } from "react";
-import { ProviderMark, providerNames } from "@/components/hub/provider-marks";
+import { BrandMark, providerMark } from "@/components/marks/brand-mark";
 import { modelName } from "@/lib/agent-chat/model-selection";
 import { loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
 import { useReadOnly } from "@/lib/session/read-only-store";
@@ -15,14 +15,22 @@ interface ModelFactsProps {
   model?: string;
 }
 
+/** O nome de cada provedor mais comum; sem ele aqui, o próprio id. */
+const PROVIDER_NAMES: Partial<Record<string, string>> = {
+  anthropic: "Anthropic",
+  openai: "OpenAI",
+  openrouter: "OpenRouter",
+  claude_code: "Claude (assinatura)",
+};
+
 /** As linhas "Provedor" e "Modelo" de quem escreveu um artefato. */
 export function ModelFacts({ provider, model }: ModelFactsProps) {
   return (
     <>
       <DetailFact label="Provedor">
         <span className={styles.provider}>
-          <ProviderMark provider={provider} aria-hidden />
-          {providerNames[provider] ?? provider}
+          <BrandMark mark={providerMark(provider)} />
+          {PROVIDER_NAMES[provider] ?? provider}
         </span>
       </DetailFact>
       {model ? <DetailFact label="Modelo"><ModelName provider={provider} model={model} /></DetailFact> : null}

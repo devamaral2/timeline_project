@@ -200,8 +200,8 @@ test("o pedido de edicao vai com a escolha, e a troca feita pelo /model vale no 
   const form = screen.getByRole("textbox").closest("form");
   command("/MODEL", "enter");
   expect(form).toHaveAttribute("data-model-open", "true");
-  // A aba do provedor so mostra a lista: a escolha troca ao tocar no modelo.
-  fireEvent.click(screen.getByRole("button", { name: "OpenAI" }));
+  // A edição de um item roda sem agentes: a folha não tem o menu.
+  expect(screen.queryByRole("button", { name: /^Trocar o agente/ })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "GPT 6.2 Sol" }));
   fireEvent.click(screen.getByRole("button", { name: "Máximo" }));
   fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
@@ -220,14 +220,13 @@ test("o toque fora e o Escape fecham a folha e devolvem o foco ao texto", async 
   const overlay = () => document.querySelector<HTMLElement>("[data-model-sheet]");
 
   command("/model");
-  expect(overlay()).toHaveAttribute("data-open", "true");
   fireEvent.pointerDown(overlay() as HTMLElement);
   expect(form).toHaveAttribute("data-model-open", "false");
   expect(screen.getByRole("textbox")).toHaveFocus();
 
   command("/model");
   expect(form).toHaveAttribute("data-model-open", "true");
-  fireEvent.keyDown(window, { key: "Escape" });
+  fireEvent.keyDown(screen.getByRole("dialog", { name: "Escolha do modelo" }), { key: "Escape" });
   expect(form).toHaveAttribute("data-model-open", "false");
   expect(screen.getByRole("textbox")).toHaveFocus();
 });
