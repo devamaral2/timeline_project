@@ -22,6 +22,7 @@ import app.braid.mobile.domain.timeline.nextRuns
 import app.braid.mobile.domain.timeline.scheduleProblem
 import app.braid.mobile.ui.taskdetail.DeleteDialog
 import app.braid.mobile.ui.taskedit.ScheduledAction
+import app.braid.mobile.ui.taskedit.activation
 import app.braid.mobile.ui.taskedit.scheduledTaskFailure
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -73,6 +74,9 @@ sealed interface ScheduledTaskUiState {
         /** O "Executar agora" está em voo. */
         val starting: Boolean = false,
         val runError: String? = null,
+        /** O "Ativar" está em voo, e por que a última tentativa não passou. */
+        val activating: Boolean = false,
+        val activationError: String? = null,
         /** O erro é o fim do uso grátis (spec #436): o texto do servidor diz o total, e a tela leva a Provedores. */
         val freeRefused: Boolean = false,
         val refreshing: Boolean = false,
@@ -105,10 +109,14 @@ sealed interface ScheduledTaskUiState {
         val running: Boolean get() = status == TaskStatus.Running || runs.any { isOpenAgentStatus(it.status) }
 
         /**
-         * Nada em execução, mas ela espera um horário ou uma nova tentativa (que a de uma única vez aguarda sem próximo
-         * horário marcado): pode disparar a qualquer momento.
+         * Nada em execução, mas ela espera um horário, uma nova tentativa (que a de uma única vez aguarda sem próximo
+         * horário marcado) ou a ativação, que pode vir de outro lugar.
          */
-        val awaitsSchedule: Boolean get() = !running && (status == TaskStatus.Preparing || status == TaskStatus.Queued)
+        val awaitsSchedule: Boolean
+            get() = !running && (status == TaskStatus.Preparing || status == TaskStatus.Queued || awaitingActivation)
+
+        /** Um agente criou ou alterou a tarefa e ela só roda depois de ativada (ADR 0081). */
+        val awaitingActivation: Boolean get() = status == TaskStatus.AwaitingActivation
 
         /** "Executar agora" desligado e escrito "Executando…". */
         val busy: Boolean get() = running || starting
@@ -116,7 +124,12 @@ sealed interface ScheduledTaskUiState {
         val outdatedNotice: String? get() = SCHEDULE_OUTDATED_TEXT.takeIf { outdated }
 
         val nextRuns: List<Instant>
-            get() = if (editProblem != null) emptyList() else shownSchedule?.let { nextRuns(it, now, NEXT_RUNS) }.orEmpty()
+            get() =
+                if (awaitingActivation || editProblem != null) {
+                    emptyList()
+                } else {
+                    shownSchedule?.let { nextRuns(it, now, NEXT_RUNS) }.orEmpty()
+                }
     }
 }
 
@@ -236,6 +249,18 @@ class ScheduledTaskViewModel
                 }
                 readAfterAction()
                 updateContent { it.copy(starting = false) }
+            }
+        }
+
+        /** "Ativar": uma vez por toque; aceito, a tela relê a tarefa. */
+        fun activate() {
+            val content = current() ?: return
+            if (!content.awaitingActivation || content.activating) return
+            updateContent { it.copy(activating = true, activationError = null) }
+            viewModelScope.launch {
+                val activation = scheduledTasks.activation(taskId)
+                if (activation.activated) readAfterAction()
+                updateContent { it.copy(activating = false, activationError = activation.failure) }
             }
         }
 

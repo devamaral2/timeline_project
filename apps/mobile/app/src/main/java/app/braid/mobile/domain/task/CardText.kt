@@ -131,7 +131,11 @@ private fun agentWhenLabel(
     now: Instant,
 ): String {
     // A agendada diz em que estado do agendamento está; terminada de vez (falhou, cancelada), segue a regra comum.
-    if (card.kind == TaskKind.Cron && isOpenAgentStatus(card.status)) return scheduledTaskStatusName(card.status)
+    if (card.kind == TaskKind.Cron &&
+        (isOpenAgentStatus(card.status) || card.status == TaskStatus.AwaitingActivation)
+    ) {
+        return scheduledTaskStatusName(card.status)
+    }
     if (card.status == TaskStatus.Waiting) return "aguarda sua resposta"
     if (card.status == TaskStatus.AwaitingTranscription) return "aguarda a transcrição"
     val startedAt = card.startedAt

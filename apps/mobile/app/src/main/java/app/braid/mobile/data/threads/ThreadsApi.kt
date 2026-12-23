@@ -61,6 +61,7 @@ data class ThreadLastRunDto(
 data class ThreadScheduleDto(
     val mode: String,
     val nextRunAt: String? = null,
+    val awaitingActivation: Boolean,
 )
 
 /** `threadScheduleDetailSchema`: `description` é a instrução da rotina, e `rule` a regra de quando ela dispara. */
@@ -71,6 +72,7 @@ data class ThreadScheduleDetailDto(
     val rule: ScheduleDto? = null,
     val description: String = "",
     val agentName: String = "",
+    val awaitingActivation: Boolean,
 )
 
 /** `threadSchema`. */
@@ -124,7 +126,14 @@ fun ThreadDto.toDomain() =
         title = title,
         projectId = projectId,
         situation = ThreadSituation.fromCode(situation),
-        schedule = schedule?.let { ThreadSchedule(ThreadScheduleMode.fromCode(it.mode), it.nextRunAt?.let(::parseInstant)) },
+        schedule =
+            schedule?.let {
+                ThreadSchedule(
+                    ThreadScheduleMode.fromCode(it.mode),
+                    it.nextRunAt?.let(::parseInstant),
+                    it.awaitingActivation,
+                )
+            },
         status = status?.let(AgentRunStatus::fromCode),
         phase = phase?.takeIf { it.isNotEmpty() },
         lastRunKind = lastRun?.kind,
@@ -145,7 +154,7 @@ fun ThreadDetailDto.toDomain(): ThreadDetail {
             title = title,
             projectId = projectId,
             situation = situation,
-            schedule = schedule?.let { ThreadScheduleDto(it.mode, it.nextRunAt) },
+            schedule = schedule?.let { ThreadScheduleDto(it.mode, it.nextRunAt, it.awaitingActivation) },
             status = status,
             phase = phase,
             lastRun = lastRun,
@@ -164,6 +173,7 @@ fun ThreadDetailDto.toDomain(): ThreadDetail {
                     rule = it.rule?.toDomain(),
                     instruction = it.description,
                     agentName = it.agentName,
+                    awaitingActivation = it.awaitingActivation,
                 )
             },
     )

@@ -7,6 +7,7 @@ import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.domain.task.ScheduleMode
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.domain.task.scheduledRunAttemptLabel
+import app.braid.mobile.domain.task.scheduledTaskStatusName
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.scheduleLabel
 import app.braid.mobile.support.Fixtures
@@ -30,6 +31,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
@@ -726,5 +730,89 @@ class ScheduledTaskViewModelTest {
             val content = viewModel.until { !it.refreshing && it.runs.isEmpty() }
 
             assertNull(content.pullNotice)
+        }
+
+    private val activationPath = "/api/requests/scheduled/task-cron/activation"
+
+    @Test
+    fun `a task an agent created waits for the activation, with no next run to promise`() =
+        runTest {
+            serve("scheduled-task-awaiting")
+
+            val content = newViewModel().loaded()
+
+            assertEquals(TaskStatus.AwaitingActivation, content.status)
+            assertEquals("Aguardando sua ativação", scheduledTaskStatusName(content.status))
+            assertTrue(content.awaitingActivation)
+            assertEquals(emptyList<Instant>(), content.nextRuns)
+            // "Executar agora" continua: roda uma vez, sem ativar.
+            assertFalse(content.busy)
+            // Ativada em outro lugar, a tela nota na releitura sem pressa.
+            assertTrue(content.awaitsSchedule)
+        }
+
+    @Test
+    fun `a run now on a waiting task shows as running and the task keeps waiting`() =
+        runTest {
+            serve("scheduled-task-awaiting-running")
+
+            val content = newViewModel().loaded()
+
+            assertTrue(content.awaitingActivation)
+            assertTrue(content.busy)
+            assertFalse(content.awaitsSchedule)
+        }
+
+    @Test
+    fun `activating sends the activation once, without a body, and reads the task again`() =
+        runTest {
+            backend.route("GET", schedulePath, fixture("scheduled-task-awaiting"), fixture("scheduled-task"))
+            backend.route("POST", activationPath, status(204))
+            val viewModel = newViewModel()
+            viewModel.loaded()
+
+            viewModel.activate()
+            viewModel.activate()
+            val active = viewModel.until { !it.awaitingActivation && !it.activating }
+
+            assertEquals(TaskStatus.Queued, active.status)
+            assertEquals(3, active.nextRuns.size)
+            assertNull(active.activationError)
+            assertEquals(0L, backend.requestsTo("POST", activationPath).single().bodySize)
+        }
+
+    @Test
+    fun `each refusal of an activation shows the web's sentence and the task keeps waiting`() =
+        runTest {
+            val cases =
+                Fixtures
+                    .json("scheduled-failures")
+                    .jsonObject
+                    .getValue("cases")
+                    .jsonArray
+                    .map { it.jsonObject }
+            for (case in cases) {
+                val code = case.getValue("status").jsonPrimitive.int
+                serve("scheduled-task-awaiting")
+                backend.route(
+                    "POST",
+                    activationPath,
+                    when {
+                        case.getValue("code") !is JsonNull -> fixture("scheduled-limit-conflict", code)
+                        code == 409 -> fixture("scheduled-pending-conflict", code)
+                        else -> status(code)
+                    },
+                )
+                val viewModel = newViewModel()
+                viewModel.loaded()
+
+                viewModel.activate()
+                val refused = viewModel.until { it.activationError != null }
+
+                val name = case.getValue("name").jsonPrimitive.content
+                assertEquals(name, case.getValue("activate").jsonPrimitive.content, refused.activationError)
+                assertTrue(name, refused.awaitingActivation)
+                assertFalse(name, refused.activating)
+            }
         }
 }

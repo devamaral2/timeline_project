@@ -119,6 +119,9 @@ fun runDurationLabel(
 }
 
 interface ScheduledTaskRepository {
+    /** Ativa a tarefa agendada que um agente criou ou alterou (ADR 0081); só a sessão da pessoa ativa. */
+    suspend fun activate(taskId: String)
+
     /** A tarefa agendada pelo id. Sem agendamento (404) sobe como [ScheduleNotFoundException]. */
     suspend fun scheduled(taskId: String): ScheduledTask
 

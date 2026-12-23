@@ -3,6 +3,8 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
+import app.braid.mobile.data.tasks.DefaultScheduledTaskRepository
+import app.braid.mobile.data.tasks.ScheduledTasksApi
 import app.braid.mobile.data.transcription.DefaultTranscriptionRepository
 import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.agenda.FreeWindow
@@ -116,6 +118,7 @@ class ChatViewModelTest {
             polling,
             selector,
             DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
+            DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
         ).also {
             created +=
                 it
@@ -1486,5 +1489,22 @@ class ChatViewModelTest {
             val off = chat.until { it.pending == null && it.messages.size == 2 }
 
             assertEquals(MODEL_OFF_TEXT, (off.last() as ChatMessage.Assistant).text)
+        }
+
+    @Test
+    fun `an answer followed live that created a scheduled task brings its card`() =
+        runTest {
+            serveModel()
+            backend.route("GET", firstPath, fixture("chat-model-accepted"), fixture("chat-model-done-scheduled"))
+            val chat = newViewModel()
+            chat.send("/modelo")
+            chat.until { it.agentMode == ChatAgent.Model && it.pending == null && it.messages.size == 2 }
+
+            chat.send("O que tenho amanhã?")
+            val done = chat.until { it.pending == null && it.messages.any { m -> m is ChatMessage.Assistant && m.id.endsWith("-answer") } }
+
+            val answer = done.last() as ChatMessage.Assistant
+            assertEquals(listOf("Resumo dos e-mails"), answer.scheduledTasks.map { it.name })
+            assertTrue(answer.scheduledTasks.single().awaitingActivation)
         }
 }

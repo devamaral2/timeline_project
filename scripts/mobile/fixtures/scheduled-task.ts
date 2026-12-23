@@ -13,6 +13,7 @@ import {
   MAX_ACTIVE_SCHEDULED_TASKS,
   SCHEDULED_LIMIT_CODE,
   SCHEDULED_RUN_MAX_ATTEMPTS,
+  type ScheduledRunStatus,
 } from "../../../packages/contracts/src/tasks/schedule";
 import { agentCard } from "./agent-card";
 import { defaultSchedule, nextRuns, scheduleError, scheduleLabel, scheduleProblem } from "../../../packages/timeline/src/schedule";
@@ -174,7 +175,7 @@ const durationCases = [
 const refusal = (kind: ApiFailureKind, status: number, code?: string) =>
   new ApiRequestError(kind, status, "POST", "/api/requests/scheduled", code);
 
-/** Cada recusa da API ao gravar e a frase que o web mostra, na criação e na edição. */
+/** Cada recusa da API ao gravar ou ativar e a frase que o web mostra, na criação, na edição e na ativação. */
 const failureCases = (
   [
     { name: "teto de 20", status: 409, code: SCHEDULED_LIMIT_CODE, cause: refusal("conflict", 409, SCHEDULED_LIMIT_CODE) },
@@ -191,18 +192,20 @@ const failureCases = (
   code,
   create: scheduledTaskFailure(cause, "create"),
   edit: scheduledTaskFailure(cause, "edit"),
+  activate: scheduledTaskFailure(cause, "activate"),
 }));
 
 /** O que o detalhe escreve como tipo da agendada e da execução. */
 const KIND_CODES = (["cron"] as const).map((kind) => ({ kind, code: taskKindCode(kind) }));
 
 /** Os status da tarefa agendada (`ScheduledTaskStatus`) e os da execução (`ScheduledRunStatus`), unidos. */
-const ALL_STATUSES = ["preparing", "queued", "running", "waiting", "completed", "failed", "cancelled", "interrupted"] as const;
+const ALL_STATUSES = ["awaiting_activation", "preparing", "queued", "running", "waiting", "completed", "failed", "cancelled", "interrupted"] as const;
 
 const STATUS_NAMES = ALL_STATUSES.map((status) => ({
   status,
   task: scheduledTaskStatusName(status),
-  run: scheduledRunStatusName(status),
+  // "awaiting_activation" é só da tarefa: não há execução assim, e as duas plataformas caem no nome de agente.
+  run: scheduledRunStatusName(status as ScheduledRunStatus),
 }));
 
 type CardInput = Record<string, unknown> & { id: string; name: string };
@@ -225,7 +228,7 @@ const shape = {
 const card = (input: CardInput) => agentCard({ kind: "cron", ...input });
 
 /** Um cartão de tarefa agendada por status, com e sem início, e o "quando" que o web escreve nele. */
-const cards = (["preparing", "queued", "running", "completed", "failed"] as const).flatMap((status) => [
+const cards = (["awaiting_activation", "preparing", "queued", "running", "completed", "failed"] as const).flatMap((status) => [
   card({ id: `agendada-${status}`, name: `Agendada ${status}`, status, schedule: base }),
   card({ id: `agendada-${status}-rodou`, name: `Agendada ${status}`, status, schedule: base, startedAt: "2026-09-14T14:48:00.000Z" }),
 ]);
@@ -278,6 +281,9 @@ export function scheduledTaskFixtures(): Record<string, unknown> {
       scheduled({ id: "task-once", name: "Lembrete de uma vez", status: "completed", schedule: { ...base, mode: "once" }, nextRunAt: undefined, runs: [] }),
     ],
     "scheduled-tasks-empty": [],
+    // A que um agente criou ou editou (ADR 0081): aguarda a ativação, sem próximo horário; a segunda roda um "Executar agora".
+    "scheduled-task-awaiting": scheduled({ status: "awaiting_activation", nextRunAt: undefined }),
+    "scheduled-task-awaiting-running": scheduled({ status: "awaiting_activation", nextRunAt: undefined, runs: [OPEN_RUN, ...runs] }),
     "scheduled-task-running": scheduled({ status: "running", runs: [OPEN_RUN, ...runs] }),
     // A de uma única vez que já disparou: sem próximo horário.
     "scheduled-task-ended": scheduled({ status: "completed", schedule: { ...base, mode: "once" }, nextRunAt: undefined }),

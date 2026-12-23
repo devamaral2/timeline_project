@@ -19,6 +19,7 @@ import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.RequestScheduledTask
 import app.braid.mobile.domain.request.RequestStep
 import app.braid.mobile.domain.request.RequestTurn
 import app.braid.mobile.domain.request.TraceEntry
@@ -73,6 +74,7 @@ data class RequestDto(
     val skipReview: Boolean? = null,
     /** Só na conversa (`kind: "chat"`): "Guardada"; ausente vale desligada. */
     val bookmarked: Boolean? = null,
+    val scheduledTasks: List<RequestScheduledTaskDto> = emptyList(),
 )
 
 /** `PUT /api/requests/{id}/skip-review` com a escolha da conversa: `reviewed`, `bookmarked` ou `to_review`. */
@@ -98,6 +100,16 @@ data class TurnResponderDto(
     val model: String? = null,
 )
 
+/** `requestScheduledTaskSchema`; a lista some do contrato quando o pedido não criou nenhuma. */
+@Serializable
+data class RequestScheduledTaskDto(
+    val id: String,
+    val name: String,
+    val awaitingActivation: Boolean,
+) {
+    fun toDomain(): RequestScheduledTask = RequestScheduledTask(id, name, awaitingActivation)
+}
+
 /** `requestTurnSchema`: um turno da conversa, com o que ele fez; o topo do pedido espelha o último. */
 @Serializable
 data class RequestTurnDto(
@@ -118,6 +130,7 @@ data class RequestTurnDto(
     val trace: RequestTraceDto? = null,
     val answeredBy: TurnResponderDto? = null,
     val cache: TurnCacheSummaryDto? = null,
+    val scheduledTasks: List<RequestScheduledTaskDto> = emptyList(),
 )
 
 @Serializable
@@ -335,6 +348,7 @@ fun RequestDto.toDomain(): AgentRequest =
         message = message,
         errorCode = errorCode,
         steps = steps.map { RequestStep(it.id, it.agent, it.label, TaskStatus.fromCode(it.status), it.result?.toDomain()) },
+        scheduledTasks = scheduledTasks.map { it.toDomain() },
         entities = entities.map { it.toDomain() },
         // Um tipo de entrada que este app não conhece some da lista em vez de derrubar o pedido.
         entries = trace?.entries.orEmpty().mapNotNull { it.toDomain() },
@@ -420,6 +434,7 @@ private fun RequestTurnDto.toDomain() =
         route = RequestRoute.fromCode(route),
         status = TaskStatus.fromCode(status),
         steps = steps.map { RequestStep(it.id, it.agent, it.label, TaskStatus.fromCode(it.status), it.result?.toDomain()) },
+        scheduledTasks = scheduledTasks.map { it.toDomain() },
         entities = entities.map { it.toDomain() },
         message = message,
         errorCode = errorCode,

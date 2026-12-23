@@ -5,12 +5,13 @@ import app.braid.mobile.domain.task.TaskStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** O nome acessível de cada um dos oito status de agente, no padrão "Agente, concluído" do web. */
+/** O nome acessível de cada um dos nove status de agente, no padrão "Agente, concluído" do web. */
 class AgentStatusNamesTest {
     @Test
     fun `each agent status has its accessible name`() {
         val names =
             mapOf(
+                TaskStatus.AwaitingActivation to "Agente, aguardando sua ativação",
                 TaskStatus.Preparing to "Agente, preparando",
                 TaskStatus.Queued to "Agente, na fila",
                 TaskStatus.Running to "Agente, trabalhando",

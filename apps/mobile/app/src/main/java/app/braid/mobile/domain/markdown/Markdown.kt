@@ -325,6 +325,13 @@ private class BlockParser(
 /** O endereço é `http` ou `https`: o único que o leitor busca. */
 fun isRemoteUrl(href: String): Boolean = href.startsWith("http://", true) || href.startsWith("https://", true)
 
+/**
+ * O único filtro do que o app abre fora dele, para notas, chat e vídeo: só `https`, `http` e `mailto`. O endereço vem de
+ * texto de agente ou de fora; qualquer outro esquema (`intent`, `file`, `javascript`…) e o caminho relativo do web ficam
+ * como texto.
+ */
+fun opensOutside(href: String): Boolean = isRemoteUrl(href) || href.startsWith("mailto:", true)
+
 private val angleAutolink = Regex("^<(https?://[^\\s<>]+)>")
 
 private val escapable = "\\`*_{}[]()#+-.!|~<>\"'$%&,/:;=?@^"
