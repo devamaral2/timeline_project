@@ -139,7 +139,10 @@ export async function modelOptions(
     connections.push({
       provider: FREE_PROVIDER,
       name: FREE_PROVIDER_NAME,
-      models: freeEntry.models.map((model) => connectionModel(model, { efforts: publishedEfforts(person.published, FREE_MODEL_PROVIDER, model.id) })),
+      models: freeEntry.models.map((model) => ({
+        ...connectionModel(model, { efforts: publishedEfforts(person.published, FREE_MODEL_PROVIDER, model.id) }),
+        ...(model.id === freeEntry.defaultModel ? { apart: true } : {}),
+      })),
     });
   }
   const first = providers[0];
