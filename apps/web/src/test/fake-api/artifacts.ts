@@ -375,7 +375,7 @@ function read(request: FakeRequest, store: FakeStore): FakeResult {
 function update(request: FakeRequest, store: FakeStore): FakeResult {
   const current = visibleOne(store, request.params.artifactId ?? "");
   if (!current) return { status: 404 };
-  if (current.global) return { status: 403 };
+  if (current.global) return { status: 404 };
   if (FOLLOWS_FILES.has(current.type)) return { status: 400 };
 
   const input = request.body as {
@@ -425,7 +425,7 @@ function update(request: FakeRequest, store: FakeStore): FakeResult {
 function setBookmark(request: FakeRequest, store: FakeStore): FakeResult {
   const current = visibleOne(store, request.params.artifactId ?? "");
   if (!current) return { status: 404 };
-  if (current.global) return { status: 403 };
+  if (current.global) return { status: 404 };
   const { bookmarked } = request.body as SetArtifactBookmarkInput;
   const { bookmarkedAt: _before, ...rest } = current;
   table(store).set(current.id, bookmarked ? { ...rest, bookmarkedAt: current.bookmarkedAt ?? new Date().toISOString() } : rest);
@@ -436,7 +436,7 @@ function setBookmark(request: FakeRequest, store: FakeStore): FakeResult {
 function remove(request: FakeRequest, store: FakeStore): FakeResult {
   const current = visibleOne(store, request.params.artifactId ?? "");
   if (!current) return { status: 404 };
-  if (current.global) return { status: 403 };
+  if (current.global) return { status: 404 };
   if (FOLLOWS_FILES.has(current.type)) return { status: 400 };
   table(store).set(current.id, { ...current, deleted: true });
   return { status: 204 };

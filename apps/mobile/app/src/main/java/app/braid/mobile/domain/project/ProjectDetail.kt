@@ -34,7 +34,7 @@ data class ProjectDetail(
     val artifacts: ProjectItems<Artifact>,
 )
 
-/** O projeto não existe ou é de outro usuário (404 e 403 não se distinguem na tela). */
+/** O projeto não existe ou é de outro usuário: a API responde o mesmo 404. */
 class ProjectNotFoundException(
     cause: Throwable? = null,
 ) : Exception("Projeto não encontrado.", cause)

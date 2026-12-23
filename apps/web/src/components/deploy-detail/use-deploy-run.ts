@@ -80,7 +80,7 @@ export function useDeployRun(
   return { run, load, reload };
 }
 
-/** A execução de outro usuário responde 404 (ou 403) e a que não é de deploy 404: a tela diz só que não há execução. */
+/** A execução de outro usuário e a que não é de deploy respondem 404 (o 403 é a credencial que não a alcança): a tela diz só que não há execução. */
 function isMissing(error: unknown): boolean {
   return error instanceof ApiRequestError && (error.kind === "not_found" || error.kind === "forbidden");
 }

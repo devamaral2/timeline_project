@@ -101,7 +101,7 @@ data class DeployRun(
     val sessions: List<DeploySession>,
 )
 
-/** A execução de deploy não existe, é de outro usuário (403) ou a tarefa não é de deploy (404). */
+/** A execução de deploy não existe, é de outro usuário ou a tarefa não é de deploy: sempre 404. */
 class DeployRunNotFoundException(
     cause: Throwable? = null,
 ) : Exception("Execução de deploy não encontrada.", cause)
