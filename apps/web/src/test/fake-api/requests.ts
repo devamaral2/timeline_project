@@ -110,9 +110,27 @@ export const FREE_MODEL_FIXTURE = "~deepseek/deepseek-flash-latest";
  * As opções de quem só tem o uso grátis, sem chave nenhuma: o modelo grátis é o único provedor e o padrão, com `used` pedidos
  * gastos de `limit`.
  */
+/**
+ * As opções por empresa como a API as monta para estes provedores: aqui cada provedor é um grupo, e cada modelo dele tem os
+ * níveis de `efforts`. O agrupamento de verdade é da API; o que a tela lê daqui é o que se pode escolher em cada modelo.
+ */
+export function companiesOf(providers: ModelOptionsDto["providers"], efforts: ModelOptionsDto["efforts"]): ModelOptionsDto["companies"] {
+  return providers.map((provider) => ({
+    id: provider.id,
+    name: provider.name,
+    models: provider.models.map((model) => ({
+      id: `${provider.id}/${model.id}`,
+      name: model.name,
+      connections: [{ provider: provider.id, name: provider.name, model: model.id, efforts: [...efforts], fast: false, ultracode: false }],
+    })),
+  }));
+}
+
 export function freeOptionsFixture({ used = 0, limit = 10, admin = false }: { used?: number; limit?: number; admin?: boolean } = {}): ModelOptionsDto {
+  const providers = [{ id: "free", name: "Grátis", defaultModel: FREE_MODEL_FIXTURE, models: [{ id: FREE_MODEL_FIXTURE, name: "Modelo grátis" }] }];
   return {
-    providers: [{ id: "free", name: "Grátis", defaultModel: FREE_MODEL_FIXTURE, models: [{ id: FREE_MODEL_FIXTURE, name: "Modelo grátis" }] }],
+    providers,
+    companies: companiesOf(providers, ["low", "medium", "high", "max"]),
     efforts: ["low", "medium", "high", "max"],
     default: { provider: "free", model: FREE_MODEL_FIXTURE, effort: "medium" },
     free: admin ? { status: "unlimited", model: FREE_MODEL_FIXTURE } : { status: "limited", model: FREE_MODEL_FIXTURE, used, limit, remaining: Math.max(0, limit - used) },
@@ -121,7 +139,7 @@ export function freeOptionsFixture({ used = 0, limit = 10, admin = false }: { us
 
 /** As opções do modo modelo para semear a API falsa: três provedores, o padrão no Anthropic. */
 export function modelOptionsFixture(overrides: Partial<ModelOptionsDto> = {}): ModelOptionsDto {
-  return {
+  const options: Omit<ModelOptionsDto, "companies"> = {
     providers: [
       {
         id: "anthropic",
@@ -152,6 +170,7 @@ export function modelOptionsFixture(overrides: Partial<ModelOptionsDto> = {}): M
     default: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" },
     ...overrides,
   };
+  return { companies: companiesOf(options.providers, options.efforts), ...options };
 }
 
 export function requestsArea(options: RequestsAreaOptions = {}): FakeArea {

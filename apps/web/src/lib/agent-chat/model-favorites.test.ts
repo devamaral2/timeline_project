@@ -23,6 +23,7 @@ const OPTIONS: ModelOptionsDto = {
       defaultModel: "google/gemini-4-neon",
     },
   ],
+  companies: [],
   efforts: ["low", "medium", "high", "max"],
   default: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" },
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ModelOptionsDto, ModelSelection } from "@repo/contracts";
+import { connectionOf, effectiveEffort, type ModelOptionsDto, type ModelSelection } from "@repo/contracts";
 import { Search, Star, X } from "lucide-react";
 import { type CSSProperties, type KeyboardEvent, type RefObject, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -111,8 +111,10 @@ function Sheet({ picker, options, selection }: { picker: ModelPickerState; optio
   const homeTab: ModelTab = providerOf(options, selection.provider)?.id ?? options.providers[0]?.id ?? "favorites";
   const [tab, setTab] = useState<ModelTab>(homeTab);
   const [query, setQuery] = useState("");
-  const efforts = options.efforts;
-  const level = Math.max(0, efforts.indexOf(selection.effort));
+  // Os niveis do modelo escolhido, e marcado o que vai valer nele; um modelo sem niveis nao tem o que escolher.
+  const efforts = connectionOf(options.companies, selection)?.efforts ?? [];
+  const effort = effectiveEffort(selection.effort, efforts);
+  const level = Math.max(0, efforts.indexOf(effort));
   const step = 100 / Math.max(1, efforts.length);
   const { favorites } = controls;
   const rows = useMemo(() => modelRows(options, favorites, selection, tab, query), [options, favorites, selection, tab, query]);
@@ -281,27 +283,33 @@ function Sheet({ picker, options, selection }: { picker: ModelPickerState; optio
           </div>
         </div>
 
-        <fieldset className={styles.block} data-block="effort" aria-labelledby={`${titles}-effort`}>
-          <h3 id={`${titles}-effort`} className={styles.title}>Esforço</h3>
-          <div className={styles.effort} style={{ "--step": `${step}%`, "--level": level, "--last": Math.max(1, efforts.length - 1) } as CSSProperties}>
-            <span className={styles.track} aria-hidden>
-              <span className={styles.fill} />
-            </span>
-            {efforts.map((effort, index) => (
-              <button
-                key={effort}
-                type="button"
-                className={styles.stop}
-                aria-pressed={effort === selection.effort}
-                data-passed={index <= level}
-                onClick={() => controls.chooseEffort(effort)}
-              >
-                <span className={styles.dot} aria-hidden />
-                <span className={styles.stopLabel}>{EFFORT_LABELS[effort]}</span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        {efforts.length > 0 ? (
+          <fieldset className={styles.block} data-block="effort" aria-labelledby={`${titles}-effort`}>
+            <h3 id={`${titles}-effort`} className={styles.title}>Esforço</h3>
+            <div
+              className={styles.effort}
+              data-many={efforts.length > 5}
+              style={{ "--count": efforts.length, "--step": `${step}%`, "--level": level, "--last": Math.max(1, efforts.length - 1) } as CSSProperties}
+            >
+              <span className={styles.track} aria-hidden>
+                <span className={styles.fill} />
+              </span>
+              {efforts.map((stop, index) => (
+                <button
+                  key={stop}
+                  type="button"
+                  className={styles.stop}
+                  aria-pressed={stop === effort}
+                  data-passed={index <= level}
+                  onClick={() => controls.chooseEffort(stop)}
+                >
+                  <span className={styles.dot} aria-hidden />
+                  <span className={styles.stopLabel}>{EFFORT_LABELS[stop]}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
       </div>
     </div>,
     document.body,

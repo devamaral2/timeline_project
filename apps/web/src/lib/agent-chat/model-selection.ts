@@ -1,6 +1,8 @@
 import type { ModelEffort, ModelOptionsDto, ModelProvider, ModelProviderOptionDto, ModelSelection } from "@repo/contracts";
 
-export const EFFORT_LABELS: Record<ModelEffort, string> = { low: "Baixo", medium: "Médio", high: "Alto", max: "Máximo" };
+export const EFFORT_LABELS: Record<ModelEffort, string> = {
+  none: "Nenhum", minimal: "Mínimo", low: "Baixo", medium: "Médio", high: "Alto", xhigh: "Alto extra", max: "Máximo",
+};
 
 /** A escolha em memória do seletor: a atual e o último modelo de cada provedor (a troca de provedor o retoma). */
 export interface StoredModelSelection {
@@ -58,7 +60,7 @@ export function resolveSelection(options: ModelOptionsDto, stored: StoredModelSe
   if (!current || !provider) return { current: options.default, models: { ...models, [options.default.provider]: options.default.model } };
   const model = provider.models.some((entry) => entry.id === current.model) ? current.model : provider.defaultModel;
   const effort = options.efforts.includes(current.effort) ? current.effort : options.default.effort;
-  return { current: { provider: current.provider, model, effort }, models: { ...models, [current.provider]: model } };
+  return { current: { ...current, model, effort }, models: { ...models, [current.provider]: model } };
 }
 
 /** Troca de provedor: usa o modelo que ele tinha na ultima vez (se ainda existe) ou o padrao dele. */

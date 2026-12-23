@@ -1,6 +1,6 @@
 "use client";
 
-import type { FreeUsageDto, ModelEffort, ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
+import { effectiveSelection, type FreeUsageDto, type ModelEffort, type ModelOptionsDto, type ModelProvider, type ModelSelection } from "@repo/contracts";
 import { useCallback, useSyncExternalStore } from "react";
 import { getFreeUsage } from "@/lib/api/providers";
 import { ModelOffError, getModelOptions } from "@/lib/api/requests";
@@ -110,9 +110,13 @@ export function modelSelectionStatus(): ModelSelectionStatus {
   return snapshot.status;
 }
 
-/** A escolha de agora, sem ler nada: `undefined` enquanto as opcoes nao chegaram ou quando nao ha provedor. */
+/**
+ * A escolha de agora, sem ler nada: `undefined` enquanto as opcoes nao chegaram ou quando nao ha provedor. E a que um
+ * pedido leva: o nivel e as chaves que o modelo aceita (o que a pessoa pediu segue guardado, e volta noutro modelo).
+ */
 export function currentModelSelection(): ModelSelection | undefined {
-  return snapshot.options ? snapshot.state?.current : undefined;
+  const { options, state } = snapshot;
+  return options && state ? effectiveSelection(state.current, options.companies) : undefined;
 }
 
 export function currentModelOptions(): ModelOptionsDto | null {
@@ -163,7 +167,7 @@ export function chooseModelProvider(provider: ModelProvider): ModelSelection | u
   if (!options || !providerOf(options, provider)) return undefined;
   const next = withProvider(options, state ?? resolveSelection(options, null), provider);
   commit(next);
-  return next.current;
+  return currentModelSelection();
 }
 
 /**

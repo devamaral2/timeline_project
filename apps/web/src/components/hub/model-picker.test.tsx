@@ -231,6 +231,45 @@ test("a tab only shows its list; the choice changes when a model is tapped, at o
   expect(within(screen.getByRole("group", { name: "Esforço" })).getByRole("button", { name: "Máximo" })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("the effort shows the levels of the chosen model, marks and sends the one in effect, and keeps what was asked", async () => {
+  // O Opus com os sete niveis, o Sonnet so ate o alto e o Mini sem nenhum.
+  const options = modelOptionsFixture({ default: { provider: "anthropic", model: "claude-opus-5-5", effort: "xhigh", fast: true } });
+  const accepted = new Map<string, string[]>([
+    ["claude-opus-5-5", ["none", "minimal", "low", "medium", "high", "xhigh", "max"]],
+    ["claude-sonnet-5-5", ["low", "medium", "high"]],
+    ["gpt-6.2-mini", []],
+  ]);
+  for (const model of options.companies.flatMap((company) => company.models)) {
+    for (const connection of model.connections) connection.efforts = (accepted.get(connection.model) ?? ["low"]) as typeof connection.efforts;
+  }
+  api = createFakeApi({ areas: [requestsArea({ model: "on", modelOptions: options })] });
+  net.authedFetch.mockImplementation(api.authedFetch);
+  await enterModelMode();
+  openPanel();
+  const effort = () => screen.getByRole("group", { name: "Esforço" });
+  const levels = () => within(effort()).getAllByRole("button").map((button) => button.textContent);
+  const marked = () => within(effort()).getByRole("button", { pressed: true }).textContent;
+
+  expect(levels()).toEqual(["Nenhum", "Mínimo", "Baixo", "Médio", "Alto", "Alto extra", "Máximo"]);
+  expect(marked()).toBe("Alto extra");
+
+  fireEvent.click(screen.getByRole("button", { name: "Sonnet 5.5" }));
+  expect(levels()).toEqual(["Baixo", "Médio", "Alto"]);
+  expect(marked()).toBe("Alto");
+
+  fireEvent.click(tab("OpenAI"));
+  fireEvent.click(screen.getByRole("button", { name: "GPT 6.2 Mini" }));
+  expect(screen.queryByRole("group", { name: "Esforço" })).toBeNull();
+
+  // O pedido leva o nivel que vale no modelo e nenhuma chave que ele nao tem.
+  fireEvent.click(tab("Anthropic"));
+  fireEvent.click(screen.getByRole("button", { name: "Sonnet 5.5" }));
+  closeSheet();
+  ask("oi");
+  await waitFor(() => expect(modelPosts()).toHaveLength(1));
+  expect((modelPosts()[0]?.body as { model: unknown }).model).toEqual({ provider: "anthropic", model: "claude-sonnet-5-5", effort: "high" });
+});
+
 test("the star keeps a model in the favorites tab, on the device, and picking there switches provider and model", async () => {
   await enterModelMode();
   openPanel();
