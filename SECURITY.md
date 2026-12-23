@@ -98,8 +98,8 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   git (eles nunca foram autenticados). Cópias antigas não são apagadas por esta mudança; a retenção só age nas pastas
   `YYYYMMDDTHHMMSSZ` da rotina diária. O destino de fora e o webhook de aviso são configuração do dono e ficam sem
   proteção extra própria. A mesma passphrase cifra e assina: quem a tem forja um pacote. As linhas são comparadas com as do
-  momento da cópia, e cada banco é consistente em si, não com os outros. O ensaio de ponta a ponta usa bancos e cifra de
-  verdade com um cluster de mentira; a restauração num k3s real não foi ensaiada.
+  momento da cópia, e cada banco é consistente em si, não com os outros. O backup, a volta dos bancos e a
+  restauração foram ensaiados num k3s descartável (`ops/rehearsal/network.mjs`), não na VPS.
 - **Limites de uso são por pessoa e best-effort na borda.** Até 10 execuções abertas e 10 transcrições pendentes por
   pessoa; tarefas agendadas têm limite de 20 ativas e 20 aguardando ativação, com intervalos mínimos de 15 minutos;
   scripts do agente têm teto de tempo e passos [0081, ADR 0060/0083]. Um ataque distribuído a partir de muitos

@@ -10,7 +10,7 @@
 //   node ops/rehearsal/network.mjs [--antes <commit com os manifestos que estao no cluster>] [--manter]
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { chmodSync, cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createRehearsal, docker, IDLE, nodeWorkload, probe, probeUntil, proveNetworkPolicyEnforced, sleep, startCluster } from "./k3s.mjs";
 
@@ -451,16 +451,16 @@ stringData: {AI_MEMORY_AUTH_TOKEN: ${randomBytes(18).toString("base64url")}, ANT
     writeFileSync(path, readFileSync(join("ops/production", name), "utf8").replaceAll("/opt/braid/src", ROOT).replaceAll("/opt/braid", BOX));
     return path;
   };
+  // O que os roteiros carregam ou chamam na pasta onde estao, como em /opt/braid/bin.
+  for (const name of ["backup-lib.sh", "backup.sh"]) script(name);
   const run = (name, args = [], env = {}) =>
-    spawnSync("bash", [script(name), ...args], { encoding: "utf8", env: { ...process.env, PATH: shimPath, ...env }, maxBuffer: 64 * 1024 * 1024 });
+    spawnSync("bash", [script(name), ...args], { encoding: "utf8", env: { ...process.env, PATH: shimPath, BACKUP_CHECK_IMAGE: tagged("api"), ...env }, maxBuffer: 64 * 1024 * 1024 });
+  const lastStamp = () => readdirSync(join(BOX, "backups")).filter((name) => /^\d{8}T\d{6}Z$/.test(name)).sort().pop();
   const openBundle = () => {
-    const stamp = readdirSync(join(BOX, "backups")).sort().pop();
+    const stamp = lastStamp();
     const out = join(rehearsal.folder, `pacote-${stamp}`);
     mkdirSync(out, { recursive: true });
-    const opened = bash(
-      'openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$BOX/private/backup-passphrase" -in "$BOX/backups/$STAMP/bundle.tar.gz.enc" | tar -xzf - -C "$OUT"',
-      { BOX, STAMP: stamp, OUT: out },
-    );
+    const opened = run("restore-open.sh", [join(BOX, "backups", stamp), out]);
     if (opened.status !== 0) throw new Error(opened.stderr);
     return join(out, "backups", stamp);
   };
@@ -470,11 +470,21 @@ stringData: {AI_MEMORY_AUTH_TOKEN: ${randomBytes(18).toString("base64url")}, ANT
   const gone = async (deployments) => cluster.until("os pods sairem", () => cluster.kubectl(["-n", "braid", "get", "pods", "-l", `app in (${deployments.join(",")})`, "-o", "name"]) === "");
 
   title("Backup: com o app no ar (exec) e com a API fora (pod auxiliar sem rede)");
-  const live = run("backup.sh");
-  check(live.status === 0, "backup com o app no ar", live.stderr.slice(-600));
+  // Uma pagina da memoria e um registro de sessao, para saber depois que voltaram.
+  const inMemory = (command) => cluster.exec("ai-memory", "ai-memory", ["sh", "-c", command]).stdout.trim();
+  inMemory("mkdir -p /data/wiki /data/raw && echo pagina-do-ensaio > /data/wiki/ensaio.md && echo registro-do-ensaio > /data/raw/ensaio.txt");
+  const outside = join(rehearsal.folder, "fora-da-vps");
+  mkdirSync(outside);
+  const live = run("backup-daily.sh", [], { BACKUP_OFFSITE_DIR: outside });
+  check(live.status === 0 && /iguais as da origem/.test(live.stdout), "rotina diaria com o app no ar: pacote conferido por ela mesma", `${live.stdout.trim().split("\n").slice(-9).join("\n")}\n${live.status === 0 ? "" : live.stderr.slice(-600)}`);
+  check(existsSync(join(outside, lastStamp() ?? "", "bundle.tar.gz.enc.hmac")), "a copia de fora chegou, com a assinatura");
+  const rehearsed = run("restore-check.sh", [join(outside, lastStamp())], { RESTORE_CHECK_IMAGE: tagged("api") });
+  check(rehearsed.status === 0, "restore-check.sh sobre a copia de fora", rehearsed.status === 0 ? "" : rehearsed.stderr.slice(-600));
   await sleep(1100);
   scale(0, ["worker", "api"]);
   await gone(["worker", "api"]);
+  cluster.kubectl(["-n", "ai-memory", "scale", "deployment/ai-memory", "--replicas=0"]);
+  await cluster.until("o pod do ai-memory sair", () => cluster.kubectl(["-n", "ai-memory", "get", "pods", "-l", "app=ai-memory", "-o", "name"]) === "");
   const helper = run("backup.sh");
   check(helper.status === 0 && helper.stderr.includes("copiando o volume por um pod auxiliar"), "backup pelo pod auxiliar, com as regras aplicadas", helper.stderr.slice(-600));
 
@@ -492,6 +502,8 @@ stringData: {AI_MEMORY_AUTH_TOKEN: ${randomBytes(18).toString("base64url")}, ANT
   check(after.status === 200, `login depois da volta dos bancos: ${after.status}`);
 
   title("Restauracao num namespace sem o app (restore-data.sh): a rede entra antes dos volumes");
+  cluster.kubectl(["-n", "ai-memory", "delete", "deployment", "ai-memory"]);
+  cluster.kubectl(["-n", "ai-memory", "delete", "pvc", "ai-memory-data"]);
   cluster.kubectl(["-n", "braid", "delete", "deployment", ...workloads, "estranho", "box-controller"]);
   cluster.kubectl(["-n", "braid", "delete", "pvc", "api-data", "auth-data"]);
   cluster.kubectl(["-n", "braid", "delete", "networkpolicy", "--all"]);
@@ -508,6 +520,13 @@ stringData: {AI_MEMORY_AUTH_TOKEN: ${randomBytes(18).toString("base64url")}, ANT
     await sleep(3000);
   }
   check(back.status === 200 && web("/api/tasks").status === 200, `com os bancos restaurados a pessoa entra com a mesma senha: ${back.status}`);
+
+  cluster.apply(readFileSync("ops/production/ai-memory.yaml", "utf8"));
+  cluster.rollout("ai-memory", "ai-memory", 600);
+  const remembered = inMemory("cat /data/wiki/ensaio.md /data/raw/ensaio.txt");
+  check(remembered === "pagina-do-ensaio\nregistro-do-ensaio", "o ai-memory sobe com a memoria restaurada", remembered);
+  const repeated = run("restore-data.sh", [banks], { RESTORE_TEMPLATE: join(ROOT, "ops/production/apps.template.yaml") });
+  check(repeated.status !== 0 && repeated.stderr.includes("so para um cluster novo"), "com o app no ar, restore-data.sh recusa");
 
   if (process.argv.includes("--manter")) {
     console.log(`\ncluster mantido: docker exec -it ${cluster.name} sh   (Ctrl+C limpa)`);
