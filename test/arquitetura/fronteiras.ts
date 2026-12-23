@@ -194,19 +194,7 @@ const REGRAS: readonly Regra[] = [
   // Node, nem React.
   {
     area: "packages/generative-ui",
-    areas: [
-      "packages/domain",
-      "packages/agents",
-      "packages/sqlite",
-      "packages/routing",
-      "packages/voice",
-      "packages/claude-code",
-      "packages/agent-files",
-      "packages/connections",
-      "packages/runtime",
-      "apps/api",
-      "apps/worker",
-    ],
+    areas: Object.keys(NOMES).filter((area) => !["packages/contracts", "packages/timeline", "packages/generative-ui"].includes(area)),
     modulos: [PI, "react", "@openuidev/react-lang", "better-sqlite3", "sqlite3", ...builtinModules],
     semNode: true,
   },
