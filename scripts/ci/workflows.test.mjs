@@ -3,7 +3,7 @@
 // da varredura de segredos.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,6 +62,23 @@ test("o check `validate` exige as checagens de seguranca no pull request", () =>
     assert.ok(needs.includes(nome), `validate nao espera ${nome}`);
     assert.match(validate, new RegExp(`\\$\\{\\{ needs\\.${nome}\\.result \\}\\}`), `validate nao confere ${nome}`);
   }
+});
+
+test("o script do `validate` so deixa passar `skipped` fora do pull request", () => {
+  const validate = jobs(read(".github/workflows/ci.yml")).get("validate");
+  const script = validate.slice(validate.indexOf("run: |\n") + "run: |\n".length).replace(/^ {10}/gm, "");
+  const rodar = (EVENT, resultados) =>
+    spawnSync("bash", ["-e", "-c", script], {
+      env: { PATH: process.env.PATH, EVENT, CHECKS_RESULT: "success", SECRETS_RESULT: "success", MIGRATIONS_RESULT: "success", DEPENDENCIES_RESULT: "success", ...resultados },
+    }).status;
+  const puladas = { SECRETS_RESULT: "skipped", MIGRATIONS_RESULT: "skipped", DEPENDENCIES_RESULT: "skipped" };
+
+  assert.equal(rodar("pull_request", {}), 0);
+  for (const nome of ["CHECKS_RESULT", "SECRETS_RESULT", "MIGRATIONS_RESULT", "DEPENDENCIES_RESULT"]) {
+    for (const resultado of ["failure", "cancelled", "skipped"]) assert.equal(rodar("pull_request", { [nome]: resultado }), 1, `${nome}=${resultado}`);
+  }
+  assert.equal(rodar("workflow_dispatch", puladas), 0);
+  assert.equal(rodar("workflow_dispatch", { ...puladas, CHECKS_RESULT: "failure" }), 1);
 });
 
 test("os jobs de seguranca rodam as checagens do repositorio", () => {
