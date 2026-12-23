@@ -1,3 +1,4 @@
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import type { TaskArtifactRelationKind, TaskKind } from "../../sets";
 
 /** Uma tarefa viva em que o artefato aparece, com o necessario para listar. */
@@ -8,6 +9,8 @@ export interface ArtifactTaskLink {
   kind: TaskKind;
   startedAt?: Date;
   estimatedFinishAt?: Date;
+  /** De onde veio o nome da tarefa (ADR 0082). */
+  origin: DataOrigin;
 }
 
 export interface ArtifactTaskLinkQuery {

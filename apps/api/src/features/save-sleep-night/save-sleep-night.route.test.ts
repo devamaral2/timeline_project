@@ -53,7 +53,7 @@ test("os cabeçalhos do modelo viram o modelo que escreveu a noite", async () =>
 
   await post(app, night, { "x-braid-model-provider": "openai", "x-braid-model": "gpt-6.2-sol" }, as("owner-1", { credential: "run-token", runId: "run-1" }));
 
-  expect(execute).toHaveBeenCalledWith(night, { userId: "owner-1", credential: "run-token", runId: "run-1" }, { provider: "openai", model: "gpt-6.2-sol" }, "run-1");
+  expect(execute).toHaveBeenCalledWith(night, { userId: "owner-1", credential: "run-token", runId: "run-1", origin: "tool" }, { provider: "openai", model: "gpt-6.2-sol" }, "run-1");
   await app.close();
 });
 

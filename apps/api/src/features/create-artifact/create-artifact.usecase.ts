@@ -1,4 +1,4 @@
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 import type { ArtifactModel } from "@repo/domain";
 import type { ArtifactRepository, EntityBatchWriter, TaskRepository } from "@repo/domain";
 import type { CreateArtifactRequest } from "@repo/contracts";
@@ -36,9 +36,9 @@ export class CreateArtifactUseCase {
       // O documento do vídeo nasce na Leitura diária, como pela extensão; as tarefas pedidas também o mostram.
       const { artifactId } = await this.transcribe.execute({ url: video.url }, actor);
       // Escolhido o projeto, o documento sai do da Leitura diaria e vai para ele.
-      if (artifactInput.projectId) await this.moveToProject(artifactId, artifactInput.projectId, actor.userId);
+      if (artifactInput.projectId) await this.moveToProject(artifactId, artifactInput.projectId, actor);
       const tasks = await planArtifactLinks(artifactId, [], uniqueIds(taskIds), this.taskRepository, actor.userId, "creates");
-      if (tasks.length > 0) await this.batchWriter.commit({ userId: actor.userId, tasks, artifacts: [] });
+      if (tasks.length > 0) await this.batchWriter.commit({ userId: actor.userId, origin: writerOrigin(actor), tasks, artifacts: [] });
       return { artifactId };
     }
     const built = await this.artifactBuilder.fromCreateInput(artifactInput, actor.userId, this.clock());
@@ -47,15 +47,16 @@ export class CreateArtifactUseCase {
     // A tarefa em que o artefato nasce e o que o cria.
     const tasks = await planArtifactLinks(artifact.id, [], uniqueIds(taskIds), this.taskRepository, actor.userId, "creates");
 
-    await this.batchWriter.commit({ userId: actor.userId, tasks: tasks, artifacts: [{ op: "create", entity: artifact }] });
+    await this.batchWriter.commit({ userId: actor.userId, origin: writerOrigin(actor), tasks: tasks, artifacts: [{ op: "create", entity: artifact }] });
     return { artifactId: artifact.id };
   }
 
-  private async moveToProject(artifactId: string, projectId: string, userId: string): Promise<void> {
+  private async moveToProject(artifactId: string, projectId: string, actor: AuthenticatedUser): Promise<void> {
     const stored = await this.artifacts?.findById(artifactId);
     if (!stored || stored.projectId === projectId) return;
     await this.batchWriter.commit({
-      userId,
+      userId: actor.userId,
+      origin: writerOrigin(actor),
       tasks: [],
       artifacts: [{ op: "update", entity: stored.revise({ projectId }), expectedRevision: stored.revision }],
     });

@@ -1,3 +1,4 @@
+import { DATA_ORIGINS } from "@repo/contracts/data-origin";
 import { TASK_ARTIFACT_RELATIONS, TASK_KINDS } from "../../../sets";
 import type { ArtifactTaskLink, ArtifactTaskLinkQuery } from "../../../ports";
 import { c, rowDecoder, sql } from "@repo/sqlite";
@@ -11,6 +12,7 @@ const linkRow = rowDecoder({
   kind: c.oneOf(TASK_KINDS),
   startedAt: c.timestamp.nullable(),
   estimatedFinishAt: c.timestamp.nullable(),
+  origin: c.oneOf(DATA_ORIGINS),
 });
 
 export class SqliteArtifactTaskLinkQuery implements ArtifactTaskLinkQuery {
@@ -23,7 +25,7 @@ export class SqliteArtifactTaskLinkQuery implements ArtifactTaskLinkQuery {
     const rows = await this.db.all(
       sql`
         SELECT r.artifact_id AS "artifactId", e.id AS "taskId", r.relation AS "relation", e.name AS "name",
-          e.kind AS "kind", e.started_at AS "startedAt", e.estimated_finish_at AS "estimatedFinishAt"
+          e.kind AS "kind", e.started_at AS "startedAt", e.estimated_finish_at AS "estimatedFinishAt", e.origin AS "origin"
         FROM task_artifact_relation r
         JOIN tasks e ON e.id = r.task_id
         WHERE r.artifact_id IN ${sql.in(artifactIds)} AND e.deleted_at IS NULL
@@ -39,6 +41,7 @@ export class SqliteArtifactTaskLinkQuery implements ArtifactTaskLinkQuery {
         kind: row.kind,
         startedAt: row.startedAt ?? undefined,
         estimatedFinishAt: row.estimatedFinishAt ?? undefined,
+        origin: row.origin,
       };
       const bucket = links.get(row.artifactId);
       if (bucket) bucket.push(link);
