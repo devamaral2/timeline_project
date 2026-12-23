@@ -69,6 +69,14 @@ function isQueryResult(value: unknown): value is QueryResult {
   return Array.isArray(candidate?.columns) && Array.isArray(candidate?.rows) && typeof candidate?.truncated === "boolean";
 }
 
+/** O modelo chegou a chamar `query_sql`, com ou sem sucesso. */
+export function queryAttempted(messages: readonly unknown[]): boolean {
+  return messages.some((entry) => {
+    const message = entry as { role?: string; toolName?: string };
+    return message?.role === "toolResult" && message.toolName === QUERY_SQL_TOOL;
+  });
+}
+
 /**
  * O resultado da ultima consulta que deu certo na conversa do agente. Le a transcricao (nao uma variavel da ferramenta)
  * porque numa retomada a tentativa anterior ja pode ter rodado a consulta: a ferramenta nao roda de novo, mas o resultado

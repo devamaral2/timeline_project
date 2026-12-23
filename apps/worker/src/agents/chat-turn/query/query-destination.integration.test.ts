@@ -193,6 +193,19 @@ describe("o destino query", () => {
     ]);
   });
 
+  test("o modelo responde sem tentar consultar (a pergunta nao e sobre os dados): a resposta vale e o passo fecha sem linhas", async () => {
+    faux.faux.setResponses([faux.ai.fauxAssistantMessage("Aqui eu so consulto a sua agenda.")]);
+
+    const run = await runTurn("estamos usando o PI harness?");
+
+    expect(run.status).toBe("succeeded");
+    expect(run.result).toMatchObject({ text: "Aqui eu so consulto a sua agenda." });
+    expect(await steps(run.id)).toEqual([
+      ["step.started", expect.objectContaining({ id: "query", status: "running" })],
+      ["step.finished", expect.not.objectContaining({ result: expect.anything() })],
+    ]);
+  });
+
   test("uma linha guardada com ordens ao agente (a pagina salva pela extensao) para a execucao antes de o modelo ler", async () => {
     app.database.handle.exec(`
       INSERT INTO tasks (id, project_id, user_id, kind, status, name, started_at) VALUES

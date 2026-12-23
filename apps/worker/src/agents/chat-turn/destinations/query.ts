@@ -4,7 +4,7 @@ import type { Destination } from "../destination";
 import { fastQuery } from "../fast-db/fast-query";
 import { streamAtEffort } from "../model/reasoning";
 import { queryInstructions, queryPrompt } from "../query/query-prompt";
-import { createQuerySqlCapability, lastQueryResult } from "../query/query-sql";
+import { createQuerySqlCapability, lastQueryResult, queryAttempted } from "../query/query-sql";
 
 /** O passo que a consulta mostra na caixa do pedido (o `label` e o texto predefinido do pipeline antigo). */
 const QUERY_STEP = { id: "query", agent: "query", label: "Consultando dados" } as const;
@@ -17,8 +17,9 @@ const MAX_TURNS = 8;
  * pronto, e a resposta sai das linhas. O que nao cabe num comando segue o agente de consulta: o modelo recebe a ferramenta
  * `query_sql` (um SELECT somente-leitura sobre a copia das linhas do usuario) e
  * responde em texto; o passo `query` fecha com `result {columns, rows, truncated}` da ultima consulta que deu certo
- * (o `RequestStepDto.result`). Nao escreve em `app.db`: a capability de dominio nem e ligada. Sem consulta que tenha dado
- * certo, o passo e a execucao falham com `query_rejected`, como o passo do pipeline antigo.
+ * (o `RequestStepDto.result`). Nao escreve em `app.db`: a capability de dominio nem e ligada. Quando o modelo tentou
+ * consultar e nada deu certo, o passo e a execucao falham com `query_rejected`. Quando ele nem tentou (a pergunta nao e
+ * sobre os dados), a resposta dele vale e o passo fecha sem linhas.
  */
 export const queryDestination: Destination = {
   name: "query",
@@ -46,12 +47,13 @@ async function modelQuery(ctx: Parameters<Destination["run"]>[0]) {
       maxTurns: MAX_TURNS,
     });
     // A transcricao, nao uma variavel: numa retomada a consulta ja pode ter rodado na tentativa anterior.
-    const result = lastQueryResult(await ctx.store.log.transcript(ctx.run.id));
-    if (!result) {
+    const transcript = await ctx.store.log.transcript(ctx.run.id);
+    const result = lastQueryResult(transcript);
+    if (!result && (queryAttempted(transcript) || !answer.text.trim())) {
       await step.finish("failed", { errorCode: "query_rejected" });
       throw new RunFailedError("query_rejected: no query ran successfully", false);
     }
-    await step.finish("completed", { result });
+    await step.finish("completed", result ? { result } : {});
     return { text: answer.text };
   });
 }
