@@ -59,6 +59,7 @@ pelo kubelet.
 
 - O **kubelet** (as sondas, o `exec`, o `logs`) e o que sai do próprio nó não passam pelas `NetworkPolicy`.
 - O **ai-memory** só restringe quem entra; a saída dele (a API da Anthropic) não tem regra.
+- Os pods auxiliares do `backup.sh` e do `restore-data.sh` que montam o volume do ai-memory nascem no namespace `ai-memory`, onde não há negação por padrão: a política `auxiliares-sem-rede` (rótulos `braid-backup` e `braid-restore`, entrada e saída negadas, sem regra) é aplicada por esses dois scripts antes de criar o pod (ADR 0085).
 - O `cloudflared` (namespace `edge`) entrega tudo ao Traefik, nunca direto a um pod do app.
 - Uma `NetworkPolicy` filtra por endereço: os pods que saem na 443 alcançam **qualquer** endereço público nessa porta. Só os
   computadores têm lista de nomes.

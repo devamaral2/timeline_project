@@ -441,6 +441,7 @@ GitHub Actions:
 ```bash
 sudo install -m 0750 -o root -g root ops/production/check-auth-schema.sh /opt/braid/bin/check-auth-schema.sh
 sudo install -m 0750 -o root -g root ops/production/backup.sh /opt/braid/bin/backup.sh
+sudo install -m 0640 -o root -g root ops/production/backup-lib.sh /opt/braid/bin/backup-lib.sh
 sudo install -m 0750 -o root -g root ops/production/braid-deploy-wrapper.sh /opt/braid/bin/braid-deploy
 sudo install -m 0755 -o root -g root ops/production/ssh-deploy-entry.sh /opt/braid/bin/ssh-deploy-entry
 sudo install -m 0644 -o root -g root ops/production/apps.template.yaml /opt/braid/k8s/apps.template.yaml
@@ -1122,8 +1123,10 @@ conjunta entre eles. O pacote é autenticado (`.hmac`); um pacote antigo, sem
 
 ```bash
 cp /opt/braid/src/ops/production/backup.sh /opt/braid/bin/backup.sh
+cp /opt/braid/src/ops/production/backup-lib.sh /opt/braid/bin/backup-lib.sh
 cp /opt/braid/src/ops/production/backup-daily.sh /opt/braid/bin/backup-daily.sh
 chmod 700 /opt/braid/bin/backup.sh /opt/braid/bin/backup-daily.sh
+chmod 600 /opt/braid/bin/backup-lib.sh
 /opt/braid/bin/backup.sh
 
 # Rotina diária (systemd do servidor): copie as unidades e ative o timer.
@@ -1139,7 +1142,7 @@ sudoedit /opt/braid/backup.env
 chmod 600 /opt/braid/backup.env
 ```
 
-A cópia instalada não se atualiza sozinha: repita o `cp` quando o `backup.sh` mudar no repositório.
+A cópia instalada não se atualiza sozinha: repita o `cp` quando o `backup.sh`, o `backup-lib.sh` ou o `backup-daily.sh` mudarem no repositório (o `backup.sh` carrega o `backup-lib.sh` da pasta dele; sem ele, a rotina diária falha no primeiro `source`).
 O script usa a passphrase root-only criada no passo 9. Guarde uma cópia dela no
 gerenciador de senhas: sem ela não há recuperação, e ela não vai dentro do pacote.
 
@@ -1159,6 +1162,7 @@ $LocalBackup = Join-Path $env:USERPROFILE ("timeline-backup-" + (Get-Date -Forma
 New-Item -ItemType Directory -Path $LocalBackup
 scp -i $SshKey "${SshUser}@179.199.138.185:${RemoteBackup}/bundle.tar.gz.enc" $LocalBackup
 scp -i $SshKey "${SshUser}@179.199.138.185:${RemoteBackup}/bundle.tar.gz.enc.sha256" $LocalBackup
+scp -i $SshKey "${SshUser}@179.199.138.185:${RemoteBackup}/bundle.tar.gz.enc.hmac" $LocalBackup
 Get-FileHash (Join-Path $LocalBackup "bundle.tar.gz.enc") -Algorithm SHA256
 Get-Content (Join-Path $LocalBackup "bundle.tar.gz.enc.sha256")
 ```

@@ -14,6 +14,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MAP = join(HERE, "..", "..", "docs", "rede-do-cluster.md");
 const POLICIES = "network-policies.template.yaml";
 const HELPER_SCRIPTS = ["backup.sh", "restore-data.sh", "rollback-data.sh"];
+const HELPER_LIB = "backup-lib.sh";
 
 const read = (file) => readFileSync(join(HERE, file), "utf8");
 const objects = readdirSync(HERE).filter((file) => file.endsWith(".yaml")).flatMap((file) => parseManifests(read(file)));
@@ -27,6 +28,17 @@ const workloads = [
     .map((object) => ({ name: object.metadata.name, namespace: object.metadata.namespace, labels: object.spec.template.metadata.labels })),
   BOX,
 ];
+// Os auxiliares do backup e da restauracao saem de um molde so (`helper_pod_yaml`, em backup-lib.sh): cada chamada diz o rotulo, e
+// o namespace vem de quem chama (`braid` para a API e o auth, `ai-memory` para o ai-memory). A politica que cobre o do
+// `ai-memory` e aplicada pelo proprio script (`isolate_memory_helpers`), nao esta num YAML de `ops/production`.
+const LIB = read(HELPER_LIB);
+const HELPER_TEMPLATE = LIB.match(/^helper_pod_yaml\(\) \{[\s\S]*?<<YAML\n([\s\S]*?)\nYAML\n/m)[1];
+const MEMORY_POLICY = parseManifests(LIB.match(/^isolate_memory_helpers\(\) \{[\s\S]*?<<YAML\n([\s\S]*?)\nYAML\n/m)[1])[0];
+const renderHelper = (namespace, label) =>
+  parseManifests(
+    HELPER_TEMPLATE.replace("$pod", "auxiliar").replace("$namespace", namespace).replace("$label", label).replace("$container", "c").replace("$image", "imagem").replace("$pull", "Never").replace("$claim", "volume").replace("$env", ""),
+  )[0];
+const templateLabels = [...new Set(["backup.sh", "restore-data.sh"].flatMap((script) => [...read(script).matchAll(/helper_pod_yaml "[^"]+" "[^"]+" (\S+) /g)].map((match) => match[1])))];
 const helpers = HELPER_SCRIPTS.flatMap((script) => helperPods(read(script)));
 
 /** Se o seletor de uma politica ou de um par pega um pod com esses rotulos. */
@@ -148,12 +160,37 @@ describe("negado por padrao no namespace do app", () => {
   });
 
   test("os auxiliares de backup, restauracao e volta de versao ficam sem rede", () => {
-    const labels = [...new Set(helpers.map((pod) => pod.metadata.labels.app))].sort();
+    const labels = [...new Set([...helpers.map((pod) => pod.metadata.labels.app), ...templateLabels])].sort();
     assert.deepEqual(labels, ["braid-backup", "braid-restore", "braid-rollback"]);
     assert.deepEqual(documentedMap().isolated.sort(), labels);
     for (const pod of helpers) {
       const rules = policies.filter((policy) => policy.metadata.namespace === "braid" && selects(policy.spec.podSelector, pod.metadata.labels));
       assert.deepEqual(rules.map((policy) => policy.metadata.name), ["rede-nega-tudo"], pod.metadata.labels.app);
+    }
+    for (const label of templateLabels) {
+      const inApp = policies.filter((policy) => policy.metadata.namespace === "braid" && selects(policy.spec.podSelector, renderHelper("braid", label).metadata.labels));
+      assert.deepEqual(inApp.map((policy) => policy.metadata.name), ["rede-nega-tudo"], label);
+    }
+  });
+
+  test("os auxiliares que montam o volume do ai-memory ficam sem rede por uma politica que os dois scripts aplicam antes do pod (D4)", () => {
+    assert.deepEqual(templateLabels.sort(), ["braid-backup", "braid-restore"]);
+    assert.equal(MEMORY_POLICY.metadata.namespace, "ai-memory");
+    assert.deepEqual(MEMORY_POLICY.spec.policyTypes, ["Ingress", "Egress"]);
+    assert.equal(MEMORY_POLICY.spec.ingress, undefined);
+    assert.equal(MEMORY_POLICY.spec.egress, undefined);
+    for (const label of templateLabels) {
+      const pod = renderHelper("ai-memory", label);
+      assert.equal(pod.metadata.namespace, "ai-memory");
+      assert.ok(selects(MEMORY_POLICY.spec.podSelector, pod.metadata.labels), label);
+    }
+    // O ai-memory em si nao pode cair na politica: ele precisa de rede.
+    const memory = objects.find((object) => object.kind === "Deployment" && object.metadata.name === "ai-memory");
+    assert.ok(!selects(MEMORY_POLICY.spec.podSelector, memory.spec.template.metadata.labels));
+    for (const script of ["backup.sh", "restore-data.sh"]) {
+      const text = read(script);
+      assert.ok(text.includes("isolate_memory_helpers"), `${script} nao isola o auxiliar do ai-memory`);
+      assert.ok(text.indexOf("isolate_memory_helpers ||") < text.search(/start_helper (ai-memory|aimemory) /), `${script}: a politica vem antes do pod`);
     }
   });
 

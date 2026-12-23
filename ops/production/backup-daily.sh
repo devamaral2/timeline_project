@@ -69,6 +69,8 @@ echo "Backup local: ok $STAMP_DIR"
 # Leva os tres arquivos e confere, byte a byte, o que chegou. Sem destino, nada a fazer.
 copy_offsite() {
   local file
+  # O destino ja tem de existir: um ponto de montagem que sumiu nao pode virar uma pasta comum no disco da VPS.
+  [[ -d "$OFFSITE" ]] || return 1
   mkdir -p "$OFFSITE/$STAMP" || return 1
   for file in "${PACKAGE_FILES[@]}"; do
     cp -- "$STAMP_DIR/$file" "$OFFSITE/$STAMP/$file" || return 1

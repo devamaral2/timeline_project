@@ -1,6 +1,6 @@
 # Restaurar um backup: do cluster vazio ao app no ar
 
-O pacote do `ops/production/backup.sh` leva os bancos, a pasta das skills e dos agentes (`agent-files.tar`), os manifests e a configuração. **Não leva segredo nenhum**: nem Secret
+O pacote do `ops/production/backup.sh` leva os bancos, a pasta das skills e dos agentes (`agent-files.tar`), a memória do ai-memory (`ai-memory.tar.gz` e `ai-memory-raw.tar`), os manifests e a configuração. **Não leva segredo nenhum**: nem Secret
 do cluster, nem `/opt/braid/private`. Este roteiro monta o cluster de novo, põe os bancos no lugar e repõe cada segredo.
 
 Os blocos marcados **servidor** rodam no servidor novo, com o seu usuário; os marcados **seu computador**, numa cópia do
@@ -11,8 +11,8 @@ volumes (`restore-data.sh`) foi provado num k3s descartável (1.34).
 
 ## O que ter em mãos
 
-- o `bundle.tar.gz.enc` e o `.sha256` dele, copiados para fora do servidor antigo ([passo 20](./deploy-k3s.md));
-- a **passphrase do backup**, do seu gerenciador de senhas. Sem ela o pacote não abre;
+- o `bundle.tar.gz.enc`, o `.sha256` e o **`.hmac`** dele (a assinatura: [ADR 0085](../adr/0085-backup-autenticado-conferido-completo-e-diario.md)), copiados para fora do servidor antigo ([passo 20](./deploy-k3s.md)). A rotina diária já os leva para o destino que o dono configurou;
+- a **passphrase do backup**, do seu gerenciador de senhas. Sem ela o pacote não abre nem se confere: a mesma passphrase cifra e assina;
 - o 1Password no seu computador, com `auth_prod`, `api_prod` e `worker_prod` ([a troca](./troca-segredos-por-servico.md) feita): nenhum
   valor sai do servidor antigo, e o servidor novo não lê o 1Password;
 - acesso ao GitHub e à conta da Cloudflare.
@@ -20,7 +20,7 @@ volumes (`restore-data.sh`) foi provado num k3s descartável (1.34).
 ## O que não volta
 
 - os arquivos dos computadores das pessoas (os volumes de `braid-boxes`): cada computador é recriado vazio;
-- o volume do ai-memory (`ai-memory-data`) entra no pacote como `ai-memory.tar` e volta pelo `restore-data.sh`; o Secret `ai-memory-env` continua reposto à mão ([runbook do ai-memory](./ai-memory-vps.md)).
+- o Secret `ai-memory-env` e o `auth-tokens/` do ai-memory, que são credenciais: o volume dele (`ai-memory-data`) entra no pacote (`ai-memory.tar.gz` e `ai-memory-raw.tar`) e volta pelo `restore-data.sh`, mas o Secret é reposto à mão ([runbook do ai-memory](./ai-memory-vps.md)).
 - os volumes do Prometheus e do Grafana.
 
 ## Os segredos, e de onde cada um volta
@@ -58,36 +58,57 @@ chmod 755 /opt/braid/bin
 
 ## 2. Levar o pacote e abri-lo
 
-**Seu computador:**
+**Seu computador**, na cópia do repositório. Os dois scripts abrem o pacote só com bash, openssl e tar, antes de haver código ou Docker
+no servidor novo:
 
 ```bash
-scp bundle.tar.gz.enc bundle.tar.gz.enc.sha256 usuario@vps-nova:/opt/braid/backups/restaurar/
+scp bundle.tar.gz.enc bundle.tar.gz.enc.sha256 bundle.tar.gz.enc.hmac usuario@vps-nova:/opt/braid/backups/restaurar/
+scp ops/production/restore-open.sh ops/production/backup-lib.sh usuario@vps-nova:/opt/braid/bin/
 ```
 
-**Servidor.** Grave a passphrase (o terminal pergunta; ela não aparece), confira o pacote e abra:
+**Servidor.** Grave a passphrase (o terminal pergunta; ela não aparece) e abra o pacote:
 
 ```bash
 umask 077
 read -rsp 'Passphrase do backup: ' P; echo
 printf '%s' "$P" > /opt/braid/private/backup-passphrase; unset P
 
-cd /opt/braid/backups/restaurar
-test "$(sha256sum < bundle.tar.gz.enc | cut -d' ' -f1)" = "$(cut -d' ' -f1 bundle.tar.gz.enc.sha256)" && echo confere
-# O HMAC-SHA256 (ADR 0085) é conferido antes de decifrar; o pacote alterado é recusado aqui.
-test "$(openssl dgst -sha256 -mac HMAC -macopt key:file:/opt/braid/private/backup-passphrase bundle.tar.gz.enc | awk '{print $NF}')" \
-  = "$(awk 'NF {print $NF}' bundle.tar.gz.enc.hmac)" && echo autenticado
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/opt/braid/private/backup-passphrase \
-  -in bundle.tar.gz.enc | tar -xzf - -C /opt/braid/restore
-
+bash /opt/braid/bin/restore-open.sh /opt/braid/backups/restaurar /opt/braid/restore
 cd /opt/braid/restore
 cp -r env.sh k8s k3s-version.txt monitoring-version.txt /opt/braid/
 [ ! -f release.env ] || cp release.env /opt/braid/
 ls backups/
 ```
 
-A pasta que o `ls` mostra é o `<CARIMBO>` do pacote. **Cópias antigas, sem `bundle.tar.gz.enc.hmac`:** abra com o script antigo do histórico do git (o `backup.sh`/`restore-check.sh` de antes da ADR 0085), conferindo só o `.sha256`; o `restore-check.sh` novo avisa que o pacote é antigo. Um pacote feito antes de o backup deixar de levar segredos traz também
+O `restore-open.sh` confere o `.sha256` e a assinatura (HMAC-SHA256, com uma chave que sai da passphrase) **antes de decifrar**;
+um byte mudado, uma assinatura que falta ou outra passphrase param ali, sem decifrar nada, e dizem por quê. Ele só abre numa pasta
+vazia.
+
+A pasta que o `ls` mostra é o `<CARIMBO>` do pacote. Um pacote feito antes de o backup deixar de levar segredos traz também
 `private/` e YAML de Secrets (depois de um `pnpm secrets:push`, com `auth-secrets` e `worker-secrets` dentro; o
 `api-config` não): não os copie; os passos abaixo repõem tudo.
+
+### Uma cópia antiga, sem `.hmac`
+
+O `restore-open.sh` **recusa** um pacote sem assinatura: não há opção para abri-lo mesmo assim, porque ninguém garante de quem
+ele é. Uma cópia feita antes da ADR 0085 abre com o script de antes dela, que está no histórico do git. **Seu computador**:
+
+```bash
+ANTES="$(git log --diff-filter=A --format=%H -- docs/adr/0085-backup-autenticado-conferido-completo-e-diario.md | tail -1)^"
+git show "$ANTES:ops/production/restore-check.sh" > restore-check-antigo.sh
+git show "$ANTES:ops/production/backup.sh" > backup-antigo.sh   # só para ler como o pacote foi feito
+```
+
+Ele só confere o `.sha256` (que prova que o arquivo é o mesmo que saiu, e não de quem ele é). Para abrir à mão, sabendo disso:
+
+```bash
+cd /opt/braid/backups/restaurar
+test "$(sha256sum < bundle.tar.gz.enc | cut -d' ' -f1)" = "$(cut -d' ' -f1 bundle.tar.gz.enc.sha256)" && echo confere
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/opt/braid/private/backup-passphrase \
+  -in bundle.tar.gz.enc | tar -xzf - -C /opt/braid/restore
+```
+
+Depois da restauração, faça um backup novo: ele já nasce assinado.
 
 Ajuste o `/opt/braid/env.sh` ao servidor novo (`PUB_IFACE` e `PUBLIC_IP`; o `DOMAIN` fica):
 
@@ -110,7 +131,7 @@ Com o clone ainda na `main`, guarde os dois scripts da restauração e só entã
 que os bancos conhecem:
 
 ```bash
-cp /opt/braid/src/ops/production/restore-check.sh /opt/braid/src/ops/production/restore-data.sh /opt/braid/bin/
+cp /opt/braid/src/ops/production/restore-check.sh /opt/braid/src/ops/production/restore-data.sh /opt/braid/src/ops/production/backup-lib.sh /opt/braid/bin/
 source /opt/braid/release.env
 git -C /opt/braid/src checkout --detach "$SHA"
 ```
@@ -179,11 +200,17 @@ RESTORE_CHECK_IMAGE="braid-api:$SHA" bash /opt/braid/bin/restore-check.sh /opt/b
 bash /opt/braid/bin/restore-data.sh "/opt/braid/restore/backups/<CARIMBO>"
 ```
 
-O primeiro abre o pacote numa pasta temporária, confere a integridade e a contagem de linhas dos três bancos, lista a pasta das skills e dos agentes
-(`agent-files.tar: N arquivo(s)`) e o volume do ai-memory (`ai-memory.tar: N arquivo(s)`; pacotes de antes de cada um só avisam). O segundo cria os
-volumes (inclusive o `ai-memory-data`, se o tar existir), grava os arquivos e confere que chegaram idênticos, e devolve a pasta `agent-files` ao volume da API. Ele recusa um cluster onde o app já
-existe, nunca substitui um banco e só grava a pasta onde não há nenhuma: um `agent-files.tar` com entrada fora da pasta ou com
-atalho (link) é recusado.
+O primeiro abre o pacote numa pasta temporária (recusando-o antes de decifrar se a assinatura não confere), confere a integridade e a
+contagem de linhas dos três bancos contra as da origem, lista a pasta das skills e dos agentes (`agent-files.tar: N arquivo(s)`) e a
+memória do ai-memory (`ai-memory.tar.gz: N arquivo(s)` e o banco dela; pacotes de antes de cada um só avisam). O segundo cria os
+volumes (inclusive o `ai-memory-data`, com o namespace `ai-memory`, se o pacote tiver a memória), grava os arquivos e confere que
+chegaram idênticos, e devolve a pasta `agent-files` ao volume da API. Ele recusa um cluster onde o app já existe, nunca substitui
+um banco e só grava a pasta onde não há nenhuma: um `agent-files.tar` com entrada fora da pasta ou com atalho (link) é recusado.
+
+A memória do ai-memory volta pelo `ai-memory restore` do próprio programa, num pod auxiliar com a imagem fixada no `ai-memory.yaml` (o
+cluster a baixa na primeira vez) e **sem rede**: antes dele o script aplica a política `auxiliares-sem-rede` ao namespace. O programa
+não copia o que o git do wiki executaria e deixa o `config.toml` do pacote ao lado (`config.toml.from-backup`), sem adotá-lo: confira-o
+antes de usar. O `raw/` volta depois, e o volume só é gravado se estiver vazio.
 
 ## 8. Subir o app e enviar os segredos
 
@@ -254,7 +281,7 @@ kubectl -n edge rollout status deployment/cloudflared --timeout=300s
 
 As rotas e o Access ficam na Cloudflare e não mudam. Para as métricas, faça o
 [passo 14](./deploy-k3s.md#14-instalar-prometheus-e-grafana) com o `monitoring-values.yaml` e o `monitoring-version.txt` que
-o pacote trouxe. O ai-memory, se você o usa, sobe pelo [runbook dele](./ai-memory-vps.md) (A4 e A5); se o pacote trouxe `ai-memory.tar`, o `restore-data.sh` já criou o namespace, o PVC e o volume com a memória, e o A5 só sobe o Deployment com o Secret. Para um pacote antigo sem `ai-memory.tar`, siga o backup próprio do runbook dele.
+o pacote trouxe. O ai-memory, se você o usa, sobe pelo [runbook dele](./ai-memory-vps.md) (A4 e A5); se o pacote trouxe `ai-memory.tar.gz`, o `restore-data.sh` já criou o namespace, o PVC e o volume com a memória, e o A5 só sobe o Deployment com o Secret. Para um pacote sem ele, siga o backup próprio do runbook dele.
 
 ## 10. Fechar com um deploy e religar o acesso de fora
 
@@ -296,5 +323,19 @@ Para saber se um backup abre e os bancos estão íntegros, no servidor em uso:
 sudo bash /opt/braid/src/ops/production/restore-check.sh /opt/braid/backups/<CARIMBO>
 ```
 
-Ele abre o pacote numa pasta temporária, confere os três bancos com a imagem da API que está no ar, apaga tudo e não toca no
-cluster. Faça depois de cada mudança no backup e, de tempos em tempos, com uma cópia que já saiu do servidor.
+Ele confere o `.sha256` e a assinatura, abre o pacote numa pasta temporária, confere os bancos (integridade e linhas contra as da
+origem, inclusive o do ai-memory) com a imagem da API que está no ar, apaga tudo e não toca no cluster. O `backup.sh` já faz esta
+conferência no fim e só diz que deu certo depois dela; repita-a de tempos em tempos com uma cópia que já saiu do servidor (a do destino de
+fora), que é a que prova que o que saiu é o que se lê.
+
+## O que só o dono preenche
+
+Nada disto está no repositório, e o backup local funciona sem os dois primeiros (o resultado do dia, `/opt/braid/backups/ultimo-resultado.txt`,
+diz o que falta):
+
+| Valor | Onde | Para quê |
+| --- | --- | --- |
+| `BACKUP_OFFSITE_DIR` | `/opt/braid/backup.env` (`chmod 600`; modelo em `ops/production/backup.env.example`) | uma pasta **fora da VPS** (rclone mount, sshfs, disco externo), montada e já existente, onde a rotina copia os três arquivos do pacote e os confere byte a byte |
+| `BACKUP_ALERT_WEBHOOK` | o mesmo arquivo | endereço que aceita `POST` JSON `{"text": "..."}` (Slack, Mattermost, ntfy...), chamado quando o backup ou a cópia de fora falha |
+| A passphrase do backup | `/opt/braid/private/backup-passphrase` e **uma cópia no seu gerenciador de senhas** | cifra e assina; sem ela nada abre. Não vai dentro do pacote |
+| A unidade do systemd | `sudo systemctl enable --now braid-backup.timer`, depois de copiar `backup.sh`, `backup-daily.sh` e `backup-lib.sh` para `/opt/braid/bin` ([passo 20](./deploy-k3s.md)) | liga a rotina diária (03:30 UTC) |

@@ -42,6 +42,8 @@ describe("backup-daily.sh", () => {
     rmSync(join(root, "offsite"), { recursive: true, force: true });
     rmSync(join(root, "curl.log"), { force: true });
     mkdirSync(join(box, "backups"), { recursive: true });
+    // O destino de fora e uma pasta montada: ja existe quando a rotina chega.
+    mkdirSync(join(root, "offsite"), { recursive: true });
   };
   const stamps = (name = "backups") => readdirSync(join(box, name)).filter((entry) => /^\d{8}T\d{6}Z$/.test(entry)).sort();
   const run = (env = {}) => {
@@ -195,6 +197,15 @@ echo "Backup para copiar: $dest"
     assert.notEqual(result.status, 0);
     assert.match(result.text, /Copia externa: falhou/);
     assert.match(result.saved, /copia externa FALHOU/);
+    assert.match(readFileSync(join(root, "curl.log"), "utf8"), /copia externa do backup falhou/);
+  });
+
+  test("destino externo que nao existe (ponto de montagem que sumiu): falha e nao cria a pasta no disco local", () => {
+    reset();
+    const result = run({ STUB_STAMP: at(0), BACKUP_OFFSITE_DIR: join(root, "montagem", "sumida"), BACKUP_ALERT_WEBHOOK: "https://aviso.test/hook" });
+    assert.notEqual(result.status, 0);
+    assert.match(result.text, /Copia externa: falhou/);
+    assert.equal(existsSync(join(root, "montagem")), false);
     assert.match(readFileSync(join(root, "curl.log"), "utf8"), /copia externa do backup falhou/);
   });
 
