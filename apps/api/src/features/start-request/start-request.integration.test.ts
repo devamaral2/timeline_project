@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { requestSchema } from "@repo/contracts/schemas";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { toAgentRunDto } from "../../api-core/agent-runs/agent-run.dto";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { ChatCreationKit, asUser } from "../../api-core/requests/testing/chat-creation-kit";
 import { createFastifyInstance } from "../../server/route-registrar";
@@ -138,4 +140,110 @@ test("outro usuario no corpo e 403; sessao de outro usuario e 404; projeto que n
   expect((await post(app, { ...body, projectId: "01ARZ3NDEKTSV4RRFFQ69G5FAW" })).status).toBe(404);
   expect(await kit.store.runs.list("owner-1", {})).toEqual([]);
   await app.close();
+});
+
+describe("a pergunta do Roteador", () => {
+  const QUESTION = "O que voce quer fazer com a viagem?";
+  const OPTIONS = [
+    { id: "1", text: "Pesquisar voos", agent: { id: "a1", name: "Pesquisador", icon: "search" } },
+    { id: "2", text: "Marcar na agenda" },
+  ];
+
+  /** O pedido que o worker acabou numa pergunta: a fala no log e a pergunta com as opcoes nos metadados. */
+  async function asked(app: ReturnType<typeof setup>) {
+    const first = await post(app, { ...body, text: "veja a viagem", clientMessageId: "m1" });
+    const worker = kit.worker();
+    const [job] = await worker.jobs.claim(["chat-turn"], 1);
+    if (!job) throw new Error("no job");
+    const fence = { jobId: job.id, fencingToken: job.fencingToken };
+    await worker.runs.setMeta(job.runId, { askUser: { question: QUESTION, options: OPTIONS } }, { userId: "owner-1" });
+    await worker.log.append(
+      job.runId,
+      [
+        {
+          type: "routing.decision",
+          payload: {
+            destination: "ask", source: "router", label: "perguntar", confidence: 1, answers: {}, latencyMs: 1, model: "roteador-teste",
+            question: { text: QUESTION, options: OPTIONS },
+          },
+        },
+        { type: "message", payload: { message: { role: "assistant", content: [{ type: "text", text: QUESTION }] } } },
+      ],
+      fence,
+    );
+    await worker.jobs.complete(fence, { status: "succeeded", result: { text: QUESTION }, awaitingUser: true });
+    return { sessionId: first.body.requestId as string, runId: job.runId };
+  }
+
+  const read = async (id: string) => {
+    const found = await kit.readModel.get("owner-1", id);
+    if (!found.found) throw new Error("missing");
+    return found.request;
+  };
+  const turns = () => kit.store.runs.list("owner-1", {});
+  const tap = (sessionId: string, answerTo: { runId: string; optionId: string }, extra: Record<string, unknown> = {}) => ({
+    ...body, text: "Marcar na agenda", sessionId, clientMessageId: "m2", answerTo, ...extra,
+  });
+
+  test("a leitura do pedido e a da execucao trazem a pergunta e as opcoes", async () => {
+    const app = setup();
+    const { sessionId, runId } = await asked(app);
+
+    const request = await read(sessionId);
+
+    expect(requestSchema.parse(request)).toEqual(request);
+    expect(request).toMatchObject({ message: QUESTION, options: OPTIONS });
+    expect(request.turns?.at(-1)).toMatchObject({ message: QUESTION, options: OPTIONS });
+    const run = await kit.runtime.getRun("owner-1", runId);
+    expect(run && toAgentRunDto(run)).toMatchObject({ status: "awaiting_user", meta: { askUser: { question: QUESTION, options: OPTIONS } } });
+    await app.close();
+  });
+
+  test("a opcao tocada vira o proximo turno, com o texto gravado da opcao e a referencia; reenviar devolve o mesmo", async () => {
+    const app = setup();
+    const { sessionId, runId } = await asked(app);
+    const answer = tap(sessionId, { runId, optionId: "2" }, { text: "outro texto qualquer" });
+
+    const [sent, again] = [await post(app, answer), await post(app, answer)];
+
+    expect([sent.status, again.status]).toEqual([202, 202]);
+    expect(sent.body).toEqual({ requestId: sessionId });
+    const runs = await turns();
+    expect(runs).toHaveLength(2);
+    expect(runs.map((run) => run.payload)).toContainEqual(
+      expect.objectContaining({ text: "Marcar na agenda", route: "steps", answerTo: { runId, optionId: "2" } }),
+    );
+    await app.close();
+  });
+
+  test("a resposta escrita e um turno como outro, e depois dela a opcao nao vale mais", async () => {
+    const app = setup();
+    const { sessionId, runId } = await asked(app);
+
+    expect((await post(app, { ...body, text: "so os hoteis", sessionId, clientMessageId: "m2" })).status).toBe(202);
+    const late = await post(app, tap(sessionId, { runId, optionId: "2" }, { clientMessageId: "m3" }));
+
+    expect(late.status).toBe(409);
+    expect(await turns()).toHaveLength(2);
+    await app.close();
+  });
+
+  test("a referencia tem de ser daquela pergunta, daquela conversa e daquela pessoa", async () => {
+    const app = setup();
+    const { sessionId, runId } = await asked(app);
+    const other = await post(app, { ...body, clientMessageId: "o1" });
+    const foreign = await post(app, { ...body, userId: "owner-2", clientMessageId: "f1" }, "owner-2");
+
+    const refused = [
+      await post(app, tap(sessionId, { runId, optionId: "3" })),
+      await post(app, tap(sessionId, { runId: sessionId, optionId: "2" })),
+      await post(app, tap(other.body.requestId, { runId, optionId: "2" })),
+      await post(app, { ...tap(foreign.body.requestId, { runId, optionId: "2" }), userId: "owner-2" }, "owner-2"),
+      await post(app, { ...tap(sessionId, { runId, optionId: "2" }), sessionId: undefined }),
+    ];
+
+    expect(refused.map((response) => response.status)).toEqual([404, 404, 404, 404, 400]);
+    expect((await kit.store.runs.list("owner-1", {})).filter((run) => (run.payload as { answerTo?: unknown }).answerTo)).toEqual([]);
+    await app.close();
+  });
 });

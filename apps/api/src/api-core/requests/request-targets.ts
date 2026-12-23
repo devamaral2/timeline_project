@@ -26,6 +26,11 @@ export class RequestTargets {
     }
     return { kind: "run", run };
   }
+
+  /** A conversa ja tem o turno desta mensagem (`clientMessageId`)? */
+  async hasTurn(userId: string, conversationId: string, turnId: string): Promise<boolean> {
+    return (await this.source.turnsOf(userId, conversationId)).some((turn) => turn.turnId === turnId);
+  }
 }
 
 /** A fonte de quando a API nao abriu o `agents.db`: nao conhece nada, e todo id responde 404. */

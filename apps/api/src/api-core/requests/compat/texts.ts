@@ -31,6 +31,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   write: "criar ou atualizar registros",
   config: "configuração do app (modo modelo)",
   agent: "agente geral",
+  ask: "pergunta à pessoa",
 };
 
 /** Por que o destino nao veio da roteadora. */
