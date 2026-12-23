@@ -288,7 +288,9 @@ describe("a pessoa no controle", () => {
     await me.take();
     await me.release();
 
-    expect(await readdir(join(home, ".agent-desktop"))).toEqual([]);
+    // A pagina sabe que devolveu antes de o box acabar de arrumar a volta (o agente so entra depois): com a maquina cheia a leitura
+    // ainda esta la nesse instante.
+    await vi.waitFor(async () => expect(await readdir(join(home, ".agent-desktop"))).toEqual([]), { timeout: 20_000 });
   });
 
   it("a chamada que esperou acontece uma vez so: a repeticao (o worker que reiniciou) pega o mesmo resultado", { timeout: TEST_TIMEOUT_MS }, async () => {

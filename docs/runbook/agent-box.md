@@ -48,8 +48,8 @@ and starts only with `BOX_CONTROLLER_AUTH_JWKS_URL`.
 | `GET /health` | `{ "ok": true }`, no credential; with a screen also `"screen": "starting"` or `"ready"` |
 | `POST /mcp` | the MCP: `tools/list`, `tools/call`. One `tools/call` per request when `idempotency-key` is sent |
 | `GET /v1/screen` | the screen (ADR 0065): a WebSocket (RFB, and control messages in text frames) or, without upgrade, `{ "screen": "starting" \| "ready" }`. Takes the **screen credential**, not a run token. See "Ver a tela pelo app" |
-| `POST /v1/runs/self/cancel` | kills the commands in flight of the run in the token and releases its workspace |
-| `POST /v1/runs/self/release` | only releases the workspace (the run ended) |
+| `POST /v1/runs/self/cancel` | kills everything the run in the token has running (commands, what they left in the background, browser) and releases its workspace |
+| `POST /v1/runs/self/release` | the run ended: the same end of its processes, and the workspace is released |
 | `GET /v1/runs/self/screen` | `{ "waiting": boolean }`: a screen tool of the run is waiting for the person to give the screen back |
 | `GET /v1/workspace/instructions` | `{ text, files, truncated }` for the `AGENTS.md` (or `CLAUDE.md`) of the repository in the project workspace, or `204` |
 
@@ -70,6 +70,35 @@ work. One run at a time owns the box (whatever the project). The state of the bo
 goes to `AGENT_BOX_STATE_DIR` (default `$XDG_STATE_HOME/braid-agent-box` or `~/.local/state/braid-agent-box`), outside the owner's
 files. The destructive-command gate still applies. Local mode turns the tools on outside a container: choosing it is the consent.
 
+## The terminal of a run
+
+**A home folder per run** (`src/workspace/run-home.ts`). `bash` gets `HOME=<state>/home/<hash of the run id>`, mode `0700`, without
+`XDG_CONFIG_HOME` and `XDG_STATE_HOME`: what one run writes in a configuration (git, npm, gh, the shell) is not inherited by another.
+It stays while the run may come back (an `ask_user` answered later, a box restart) and goes with the journal sweep. The browser
+profile and the screen programs are not affected: they use the person's `HOME`. In local mode the run keeps the owner's caches and
+program data (`XDG_CACHE_HOME`, `XDG_DATA_HOME`), and its `.gitconfig` only includes the owner's, so a commit has an author and a
+run cannot change the owner's file. The rest of the owner's configuration (`.npmrc`, `.ssh`, `gh`) is not in the run's `HOME`; the
+files are still on the machine, at their full path.
+
+**What a run leaves running ends with the run** (`src/workspace/run-processes.ts`): at `release`, at `cancel` and when the workspace
+ownership expires, the box kills the commands in flight, the process groups of the finished ones and every process with the run's mark
+in its environment (`BRAID_BOX_RUN`, inherited by children, even after `setsid` or `nohup`, and found again after a box restart). The
+processes of another active run are not touched. When the worker only shuts down or loses the lease it calls nothing, and the command
+goes on. A process that clears its environment **and** leaves the shell's group escapes: the mark is hygiene, not a boundary.
+
+**Process limits.** Local mode: each command starts with `ulimit -u` = what the owner's user already runs plus 4096 (the kernel counts
+per user on the whole machine). Container: `pids_limit: 4096` in `compose.yaml` (the screen uses about 220 processes and threads in
+the smoke run). In k3s a pod has no field for this; it is a kubelet setting, a step of the owner on the VPS:
+
+```yaml
+# /etc/rancher/k3s/config.yaml, then: sudo systemctl restart k3s
+kubelet-arg:
+  - "pod-max-pids=4096"
+```
+
+It applies to every pod of the node. To check: `kubectl -n braid-boxes exec deploy/box-<hash> -- cat /sys/fs/cgroup/pids.max`.
+The box does not set `ulimit -u` in the container: the count is per user id on the whole node, and every computer runs as 1000.
+
 ## The browser
 
 This section is the box **without a screen** (local mode, the tests). With the screen (the cloud image) the browser is the person's:
@@ -81,14 +110,15 @@ The `tools/list` of the box also has the `browser_*` tools (`browser_navigate`, 
 over HTTP. 0.0.87 can serve streamable HTTP (`--port`, one browser context per HTTP client, default `localhost` bind), but that port
 would have no token, no project, no journal, no ownership and no cap: wrapping gets all of them from the box.
 
-- One `@playwright/mcp` process (stdio, `--headless --isolated --no-sandbox`, `--executable-path` = `AGENT_BOX_CHROMIUM_PATH`) **per
+- One `@playwright/mcp` process (stdio, `--headless --isolated --sandbox`, behind the filter proxy, `--executable-path` = `AGENT_BOX_CHROMIUM_PATH`) **per
   run that owns the workspace**, started at the first call of a `browser_*` tool. `--isolated` keeps the profile in memory: tabs,
   cookies and storage belong to that run, and the next run of the same project starts clean.
 - It works in the project folder (its `cwd` is the workspace root; it reads and writes nowhere else) and writes what it saves in
   `WORKSPACE_ROOT/<projectId>/.browser/`: screenshots (`page-<timestamp>.png`) and page snapshots (`.yml`). The result text names the
   file with a path relative to the project, and `--image-responses omit` keeps the image out of the result: the model looks at a
   screenshot with `read` (it returns the image), not twice.
-- Only `http(s)` pages. `file://` and paths outside the project are blocked by the Playwright MCP. `browser_run_code_unsafe` (it runs
+- Only **public** `http(s)` pages (see "What the browser cannot open"). `file://` and paths outside the project are blocked by the
+  Playwright MCP. `browser_run_code_unsafe` (it runs
   code in the Playwright process) is not offered; `bash` is the tool for that.
 - The process dies at `release`, at `cancel`, when the ownership expires (`startSweeper`: every minute the box checks the ownership
   of each browser, so a run that went quiet does not keep Chromium forever) and when the box shuts down (`SIGTERM`). Chromium and its
@@ -103,6 +133,27 @@ would have no token, no project, no journal, no ownership and no cap: wrapping g
 host set it to yours (`/usr/bin/chromium`); without it the Playwright looks for its own build, which `playwright install` of another
 version may not have.
 
+### What the browser cannot open
+
+Both browsers (per run and the screen's) go out through a filter proxy the box starts on a loopback port
+(`@repo/runtime/filter-proxy`, over the same address check as the web reading of the agent, `@repo/runtime/ssrf-guard`): loopback,
+private, link-local, metadata and other reserved addresses are refused, and so are the machine's own addresses, for a navigation, a
+redirect or a resource of a page, by address or by a name that resolves to one. The proxy resolves the name once and connects to the
+address it checked. Chromium is started with `--proxy-bypass-list=<-loopback>` (otherwise it reaches loopback and link-local without
+the proxy), WebRTC without UDP outside the proxy and QUIC off. A refusal is a `403` page ("Endereço recusado") for `http` and a
+browser error for `https`, with `[agent-box] navegador: recusado <host>:<port>` in the log.
+
+So the browser does not open a development server of the box or of the owner's computer (`localhost` included). `bash` is not behind
+the proxy (ADR 0057): a `curl` reaches what the machine reaches.
+
+### The sandbox of Chromium
+
+On in local mode (and outside a container). Off in the container (`browserSandbox` in `src/config.ts`): the image as the pod runs it
+(non-root, no capabilities, no new privileges, default seccomp and AppArmor) cannot create a user namespace, and Chromium does not
+start ("No usable sandbox!"). The smoke test runs exactly that and fails the day it starts working. The pod is not loosened for it.
+The local mode on a machine that forbids unprivileged user namespaces (Ubuntu 23.10+ with the AppArmor restriction, for a Chromium
+without its own profile) makes the browser fail to start, with the same message: use the distribution's Chromium or Chrome.
+
 ## A sessão gráfica
 
 No modo `container` a imagem liga a tela do computador (`AGENT_BOX_SCREEN=1`, ADR 0065). No modo `local` ela não existe.
@@ -114,7 +165,7 @@ No modo `container` a imagem liga a tela do computador (`AGENT_BOX_SCREEN=1`, AD
 | `Xvfb :99` | o servidor gráfico, 1440x900, só soquete local (`-nolisten tcp`) | os outros saem e sobem de novo depois dele |
 | `dbus-daemon` | o barramento da sessão (`/tmp/agent-box-screen/bus`); por ele sobe a árvore de acessibilidade (AT-SPI) | o Chromium sai e sobe de novo depois dele |
 | `openbox` | o gerenciador de janelas | só ele volta |
-| `chromium` | o navegador da pessoa, visível, com a depuração (CDP) em `127.0.0.1:9222` e a acessibilidade ligada | só ele volta, com o mesmo perfil |
+| `chromium` | o navegador da pessoa, visível, com a depuração (CDP) em `127.0.0.1:9222` e a acessibilidade ligada; sai pelo proxy de filtragem (acima), sem o sandbox no contêiner | só ele volta, com o mesmo perfil |
 | `x11vnc` | mostra o `:99` num soquete unix em `/tmp/agent-box-screen`, sem porta TCP; quem filtra mouse e teclado é o box | só ele volta; quem olhava reconecta. Não conta para o `"screen": "ready"` |
 
 Comandos do `bash` em andamento e o diário não são tocados. O `/health` responde `200` durante a volta, com `"screen": "starting"`.
@@ -140,7 +191,8 @@ processos, que leem as mesmas refs em disco: o com `--headed` (teclado e ponteir
 `desktop_find`, `desktop_get`, `desktop_screenshot`, `desktop_wait`, listas de apps e janelas, `desktop_skills_get`) e agir (foco,
 abrir e fechar app, cliques, texto, teclas, seleção, rolagem, arraste). Sem sandbox, sessões, traces, notificações, clipboard e
 teclas presas. Seguem o mesmo caminho das outras (token, `idempotency-key` e diário, posse da tela, teto de saída), e o processo
-morre no `release`, no `cancel` e quando a posse vence (os dois); os programas abertos na tela ficam. `desktop_screenshot` grava o PNG da
+morre no `release`, no `cancel` e quando a posse vence (os dois); os programas abertos na tela ficam (com o `desktop_launch`
+inclusive: a marca da execução é só dos comandos do `bash`). `desktop_screenshot` grava o PNG da
 tela inteira em `.browser/screen-<data>.png` (quem escolhe o arquivo é o box) e o modelo o vê com `read`. `desktop_launch` passa
 pela mesma trava de comando destrutivo do `bash`. As leituras da tela ficam em `$HOME/.agent-desktop` (modo `0700`), no volume.
 
@@ -245,7 +297,7 @@ One file per `idempotency-key: <runId>:<toolCallId>` in `.box/journal`: `running
   journal. Without a key the call runs with no journal (a repeat is another call), and it also goes on if the client leaves; only
   `POST /v1/runs/self/cancel` stops a command.
 
-Folders older than `AGENT_BOX_JOURNAL_TTL_MS` (7 days) in `.box/journal` and `.box/spill` are removed when the box starts.
+Folders older than `AGENT_BOX_JOURNAL_TTL_MS` (7 days) in `.box/journal`, `.box/spill` and `.box/home` are removed when the box starts.
 
 ## Ownership
 
@@ -253,7 +305,8 @@ One run per project. The `runId` of the token takes the workspace at its first c
 `AGENT_BOX_IDLE_MS` (30 min) without a call, on `release` or on `cancel`. A run with a command in flight never loses it. Another run
 in the same project gets the tool error "O workspace deste projeto está ocupado pela execução <runId>; tente de novo quando ela
 acabar." `AGENT_BOX_MAX_RUNS` (4) caps the runs that own a workspace at once; above it, a tool error. The state is in
-`.box/posses`, so it survives a restart.
+`.box/posses`, so it survives a restart. Every minute the box ends what belongs to a run whose ownership expired (its commands and its
+browser).
 
 ## Running it
 
@@ -486,12 +539,14 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 - **Local mode has no screen at all.** The web has no on-screen keyboard: on a phone browser one can click, drag and scroll, not
   type (the Android app can, ticket #443). The clipboard of the device is not sent.
 - **`bash` is not confined to the project folder.** Only the file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are; a
-  command can reach another project or `.box`. The boundary is the container, plus the destructive-command gate.
+  command can reach another project, `.box`, another run's home and internal addresses. The boundary is the container, plus the
+  destructive-command gate. A separate user for the terminal was left out (spec #534).
 - **A cancel that arrives after the job's lease expired does not reach the box.** If the owner cancels a run whose job lease already
   expired, `jobs.recover` closes the job as cancelled and the worker never calls `POST /v1/runs/self/cancel`: the command keeps
   running until its own `timeout`, and the ownership expires on its own (`AGENT_BOX_IDLE_MS`, never with a command in flight).
-- **The journal and the spill are swept at start.** Folders older than `AGENT_BOX_JOURNAL_TTL_MS` (7 days) in `.box/journal` and
-  `.box/spill` go when the box starts, not while it runs: a box that stays up for weeks keeps them until the next restart.
+- **The journal, the spill and the run homes are swept at start.** Folders older than `AGENT_BOX_JOURNAL_TTL_MS` (7 days) in
+  `.box/journal`, `.box/spill` and `.box/home` go when the box starts, not while it runs: a box that stays up for weeks keeps them
+  until the next restart.
 
 ## Tests
 
@@ -520,10 +575,14 @@ shared cookies between runs, and the browser (Chromium included) dying at releas
 `apps/agent-box/src/server.screen.test.ts` covers the box with a screen (one browser, screen ownership, restart, login kept) with a real
 Chromium and a fake X server; `apps/agent-box/src/server.desktop.test.ts` covers the `desktop_*` tools (the list of the pinned
 `agent-desktop`, and a fake one for ownership, journal, cancel, environment and the screenshot);
-`src/screen/supervisor.test.ts` covers the restarts.
+`src/screen/supervisor.test.ts` covers the restarts. The guard and the sandbox of the browser are checked with a real Chromium in
+`server.browser.test.ts` and `server.screen.test.ts`, the proxy and the address check in `packages/runtime/src/filter-proxy.test.ts`
+and `ssrf-guard.test.ts`, and the end of a run's processes, its home and the local process limit in `server.test.ts`.
 
 The image is proven by `node apps/agent-box/scripts/smoke-image.mjs [image]` (it needs Docker, the image built with
 `docker build -f apps/agent-box/Dockerfile -t braid-agent-box:dev .` and `@repo/runtime` built). It runs the container with the
 restrictions and writable volumes of the pod (read-only root, no capabilities, no new privileges, empty `/tmp`, the volume on
 `/workspace`, a temporary host folder) and checks the whole screen, the one browser, the ownership, the restarts, the environment of
-the screen processes, the listening ports and what survives a replaced container.
+the screen processes, the listening ports, what survives a replaced container, the refused internal addresses, the end of a run's
+processes, the home per run and why the Chromium sandbox is off. The test page runs in a second container on a Docker network with a
+non-reserved subnet, which the script creates and removes.
