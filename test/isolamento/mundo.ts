@@ -130,6 +130,7 @@ export async function montarMundo(): Promise<Mundo> {
   trust.follow(auth.url);
   const interno = createAuthInternalServer({
     issueRunToken: auth.core.issueRunToken,
+    runRevocations: auth.core.runRevocations,
     accessKeys: auth.core.authenticateAccessKey,
     isAdmin: (userId) => auth.core.authorizationService.isAdmin(userId),
     logger: auth.logger,

@@ -1,4 +1,5 @@
 import { FALLBACK_ROLE } from "@repo/contracts/agent-runs";
+import { asksForArtifactType } from "./artifact-type-request";
 import type { ChoiceCompletion } from "./choice";
 import { type AgentTools, ROUTER_LABEL_NAMES, ROUTER_LABELS, ROUTER_SYSTEM_PROMPT, ROUTING_CONFIG, type RouterLabel, routerUserText } from "./config";
 import type { Clock } from "./ports";
@@ -63,7 +64,8 @@ function isLabel(text: string): text is RouterLabel {
 /**
  * Decide o que fazer com o pedido, nesta ordem:
  * 1. o rotulo `SENSIVEL` lanca `SensitiveDataError`; quem chama transforma em erro da execucao;
- * 2. `consulta`, `registro` e `config` escolhem o destino do banco ou da configuracao;
+ * 2. `consulta`, `registro` e `config` escolhem o destino do banco ou da configuracao; o `registro` que manda criar ou mudar
+ *    um tipo de artefato vai ao agente geral (`asksForArtifactType`);
  * 3. o resto vai ao agente geral, com as ferramentas que a roteadora escolheu (`tools`) e o papel delas (`role`).
  * Sem resposta do modelo (ou com um rotulo que nao existe), o pedido vai ao agente geral como `researcher`, com o motivo
  * (`router_<motivo>`). O sanitizador ja rodou em quem chama (#446), mas o que so o rotulo pega passa nesse caso. Cancelado
@@ -90,6 +92,10 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
   const meaning = ROUTER_LABELS[label];
   if ("sensitive" in meaning) throw new SensitiveDataError();
   const base: Omit<RoutingDecision, "destination"> = { confidence: 1, answers: {}, latencyMs, model: result.model, source: "router", label };
+  // Criar ou mudar um tipo de artefato e do agente geral, mesmo quando a roteadora ve so os dados que vieram junto.
+  if (label === "registro" && asksForArtifactType(input.message)) {
+    return { ...base, reason: "artifact_type_request", destination: "agent", tools: "nenhuma", role: roleForTools("nenhuma"), roleSource: "router" };
+  }
   if (meaning.destination !== "agent") return { ...base, destination: meaning.destination };
   return { ...base, destination: "agent", tools: meaning.tools, role: roleForTools(meaning.tools), roleSource: "router" };
 }

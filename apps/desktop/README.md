@@ -151,6 +151,10 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   `chooseClaudeEffort` and `ClaudeModelChips.qml` are the chips (each opens a list: `ClaudeModelMenu`, `ClaudeEffortMenu`) (also `/model`, `/effort <level>`): a running process is
   asked (`set_model`, `apply_flag_settings`); when it refuses, `ClaudeLiveSession` closes it, waits for it to leave and
   starts a new one resuming the same session. `/clear` swaps the session id inside the process: the tab follows it.
+- `ViewBlocks.qml`, `ViewBlock.qml`: the screen of an artifact (ADR 0074). The server sends it ready in JSON blocks (`view`)
+  when an artifact is read, `viewBlocks` in `domain` turns them into the model, and one `ViewBlock` draws each: this app
+  computes nothing and formats nothing. A color is the name of a token, resolved by the live theme; a block this build
+  does not know shows its `say` text. A new block of the contract needs a case here, in the web and on Android.
 - `filementions`, `imageattach`: the composer of a local chat. `@` lists the files and folders of the session's
   folder (`git ls-files --cached --others --exclude-standard` on the `LocalRunner`, so .gitignore is respected; a folder that
   is not a repository is walked, honouring its root `.gitignore`), narrows as the word grows and writes `@path` (`@"a path"` with spaces), which is how Claude Code

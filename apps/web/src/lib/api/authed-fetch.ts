@@ -53,8 +53,9 @@ async function refusalBody(response: Response): Promise<{ code?: string; userTex
  * Uma chamada a API do Nest. O cookie httpOnly é convertido em bearer pelo
  * proxy do Next; em caso de expiração, a sessão é renovada uma vez.
  */
-export async function authedFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function authedFetch<T>(path: string, init: RequestInit = {}, onHeaders?: (headers: Headers) => void): Promise<T> {
   const response = await sendWithSession(path, init);
+  onHeaders?.(response.headers);
 
   // 304 so chega a quem mandou `If-None-Match`: nada mudou, e nao ha corpo.
   if (response.status === 304) return undefined as T;

@@ -1,10 +1,14 @@
 import { type IncomingMessage, type Server, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { frameContent } from "@repo/runtime/content-frame";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { RunFailedError } from "@repo/agents";
+import { fetchWithRunCredential } from "../../run-token/run-credential";
 import { APP_CAPABILITY, createAppCapability, idempotencyKeyOf } from "./app";
+import type { TouchedEntity } from "./touched";
 
 /** Um servidor MCP de mentira, sem estado como o `apps/mcp`, que anota o que chegou de cada chamada. */
 interface Seen {
@@ -15,7 +19,7 @@ interface Seen {
 let server: Server;
 let url: string;
 let seen: Seen[];
-let tools: "ok" | "broken";
+let tools: "ok" | "broken" | "refused" | "framed";
 
 function buildServer(): McpServer {
   const mcp = new McpServer({ name: "braid", version: "0.0.0" });
@@ -33,6 +37,11 @@ function buildServer(): McpServer {
     isError: true,
     content: [{ type: "text", text: "API 404: Task not found" }],
   }));
+  if (tools === "framed") {
+    mcp.registerTool("update_task", { description: "Edit a task", inputSchema: { taskId: z.string() } }, () => ({
+      content: [{ type: "text", text: frameContent("registro do app de origem externa", '{"taskId":"t-1","origin":"tool"}') }],
+    }));
+  }
   return mcp;
 }
 
@@ -51,6 +60,8 @@ beforeEach(async () => {
       method: body.method,
     });
     if (tools === "broken") return void res.writeHead(500).end();
+    // O auth que deixou de aceitar o token no meio da execucao: recusa a chamada, mesmo com o token novo.
+    if (tools === "refused" && body.method === "tools/call") return void res.writeHead(401).end();
     const mcp = buildServer();
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => void mcp.close());
@@ -65,6 +76,18 @@ afterEach(() => new Promise((resolve) => server.close(resolve)));
 const options = () => ({ url, token: "run-token", runId: "run-1" });
 
 describe("a capability `app`", () => {
+  it("tira a moldura que o MCP pos num registro 'tool': o montador emoldura de novo, e o rastro e o codemode leem o JSON", async () => {
+    tools = "framed";
+    const touched: TouchedEntity[] = [];
+    const capability = await createAppCapability({ ...options(), onTouched: (entities) => void touched.push(...entities) });
+    const update = capability.tools?.find((tool) => tool.name === "update_task");
+
+    const result = await update?.execute("call-1", { taskId: "t-1" });
+
+    expect(result?.content).toEqual([{ type: "text", text: '{"taskId":"t-1","origin":"tool"}' }]);
+    expect(touched).toMatchObject([{ kind: "task", id: "t-1", operation: "update" }]);
+  });
+
   it("poe as tools do MCP do app como tools do agente, sem prefixo e com o esquema delas", async () => {
     const capability = await createAppCapability(options());
 
@@ -126,6 +149,19 @@ describe("a capability `app`", () => {
     const capability = await createAppCapability(options());
 
     await expect(capability.tools?.[2]?.execute("call-1", {})).rejects.toThrow("API 404: Task not found");
+  });
+
+  it("o token cortado no meio (ADR 0087) e erro da tool, e nao falha da execucao: quem a encerra e o pedido de cancelamento", async () => {
+    let renewals = 0;
+    const credential = { token: async () => "run-token", renew: async () => void renewals++, refused: new AbortController().signal, close: () => undefined };
+    const app = await createAppCapability({ url, runId: "run-1", fetch: fetchWithRunCredential(credential) });
+    tools = "refused";
+
+    const failure = await app.tools?.find((tool) => tool.name === "create_task")?.execute("call-1", { name: "x" }, undefined).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(Error);
+    expect(failure).not.toBeInstanceOf(RunFailedError);
+    expect(renewals).toBe(1);
   });
 
   it("recusa o MCP fora do ar em vez de seguir sem as tools do app", async () => {

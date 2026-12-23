@@ -591,3 +591,72 @@ describe("segredos de formato conhecido no registro", () => {
     hang.resolve();
   });
 });
+
+describe("a origem da execucao (ADR 0082)", () => {
+  const originsSeen = (runId: string, seen: string[], name: string) =>
+    tool(name, async () => {
+      seen.push(`${name}:${await store.runs.originOf(runId)}`);
+      return text("ok");
+    });
+
+  async function callOnce(runId: string, fence: { jobId: string; fencingToken: number }, toolName: string, capability: AgentCapability) {
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxToolCall(toolName, { text: "x" }, { id: "call-1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("pronto"),
+    ]);
+    await runAgent({ store, runId, fence, prompt: "vai", model, streamFn, capabilities: [capability] });
+  }
+
+  it("as ferramentas do proprio app nao mudam a classe", async () => {
+    const { run, fence } = await startRun();
+    const seen: string[] = [];
+
+    await callOnce(run.id, fence, "create_task", capabilityOf(originsSeen(run.id, seen, "create_task")));
+
+    expect(seen).toEqual(["create_task:model"]);
+    expect(await store.runs.originOf(run.id)).toBe("model");
+  });
+
+  it("a ferramenta que le de fora grava 'tool' antes de rodar", async () => {
+    const { run, fence } = await startRun();
+    const seen: string[] = [];
+
+    await callOnce(run.id, fence, "web_search", capabilityOf(originsSeen(run.id, seen, "web_search")));
+
+    expect(seen).toEqual(["web_search:tool"]);
+    expect(await store.runs.originOf(run.id)).toBe("tool");
+  });
+
+  it("a ferramenta de um servidor de terceiro e de fora ainda que tenha o nome de uma do app", async () => {
+    const { run, fence } = await startRun();
+    const seen: string[] = [];
+
+    await callOnce(run.id, fence, "get_task", { ...capabilityOf(originsSeen(run.id, seen, "get_task")), external: true });
+
+    expect(seen).toEqual(["get_task:tool"]);
+  });
+
+  it("a queda no meio da leitura nao esquece a classe, nem quando a retomada nao a le de novo", async () => {
+    const { run, fence } = await startRun();
+    const first = await createFauxModel();
+    const reading = deferred();
+    const hung = tool("web_fetch", async () => {
+      reading.resolve();
+      return new Promise<never>(() => undefined);
+    }, { replay: "never" });
+    first.faux.setResponses([first.ai.fauxAssistantMessage([first.ai.fauxToolCall("web_fetch", { text: "x" }, { id: "call-1" })], { stopReason: "toolUse" })]);
+    void runAgent({ store, runId: run.id, fence, prompt: "leia", model: first.model, streamFn: first.streamFn, capabilities: [capabilityOf(hung)] }).catch(() => undefined);
+    await reading.promise;
+
+    const second = await takeOver();
+    const after = await createFauxModel();
+    after.faux.setResponses([after.ai.fauxAssistantMessage("terminei")]);
+    const result = await runAgent({
+      store, runId: run.id, fence: second.fence, prompt: "leia", model: after.model, streamFn: after.streamFn, capabilities: [capabilityOf(hung)],
+    });
+
+    expect(result).toMatchObject({ resumed: true });
+    expect(await store.runs.originOf(run.id)).toBe("tool");
+  });
+});

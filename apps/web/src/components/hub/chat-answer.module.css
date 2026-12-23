@@ -1,5 +1,6 @@
 /* A resposta do agente no chat (canvas "Resposta do Hermes — formatação", opção A): prosa com termos tecnicos em
    codigo, enderecos em mono e passos numerados entre fios. Os nomes de cor sao os do shell (--ink, --muted, --line). */
+.parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; text-wrap: pretty; overflow-wrap: anywhere; }
 .answer p { margin: 0; white-space: pre-line; }
 .answer strong { font-weight: 600; }

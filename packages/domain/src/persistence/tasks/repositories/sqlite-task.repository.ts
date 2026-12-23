@@ -10,7 +10,9 @@ import {
 import type { TaskRepository } from "../../../ports";
 import { recurrenceExceptions, tasks, taskTags } from "../../database/tables";
 import { c, NOW, rowDecoder, sql } from "@repo/sqlite";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import { resolveProjectId } from "../../projects/resolve-project";
+import { insertedOrigin, updatedOrigin } from "../../shared/origin";
 import { inheritTaskProject, writeArtifacts } from "../../artifacts/repositories/sqlite-artifact.repository";
 import { occurrenceColumnsOf } from "../../recurrences/mappers/occurrence-columns";
 import { classifyUpdateFailure } from "../../shared/classify-update-failure";
@@ -44,6 +46,7 @@ export async function insertTaskAggregate(
   tx: Tx,
   task: Task,
   artifacts?: ArtifactWrites,
+  author: DataOrigin = task.origin,
 ): Promise<boolean> {
   const projectId = await resolveProjectId(tx, {
     userId: task.userId,
@@ -72,13 +75,14 @@ export async function insertTaskAggregate(
       updatedAt: task.updatedAt,
       createdByRunId: task.createdByRunId ?? null,
       idempotencyKey: task.idempotencyKey ?? null,
+      origin: insertedOrigin(task.origin, author),
       ...occurrenceColumnsOf(task.occurrence),
     })}
     ON CONFLICT (recurrence_id, occurrence_on) WHERE recurrence_id IS NOT NULL DO NOTHING
     RETURNING id`);
 
   if (inserted.rows.length === 0) return false;
-  await writeArtifacts(tx, artifacts);
+  await writeArtifacts(tx, artifacts, author);
   await insertChildren(tx, task);
   await inheritTaskProject(tx, artifacts?.created ?? []);
   return true;
@@ -112,6 +116,7 @@ export async function updateTaskAggregate(
   actorUserId: string,
   expectedRevision: number,
   artifacts?: ArtifactWrites,
+  author: DataOrigin = task.origin,
 ): Promise<void> {
   // A tarefa lida sempre traz o projeto; `null` e a edicao que a devolve a `diario`. Quem nao tem projeto no
   // agregado (testes que montam a tarefa a mao) deixa a coluna como esta.
@@ -133,6 +138,7 @@ export async function updateTaskAggregate(
         long_running = ${task.longRunning},
         recurrence_detached = ${task.occurrence?.detached ?? false},
         revision = ${task.revision},
+        origin = ${updatedOrigin(author, task)},
         updated_at = ${task.updatedAt}
     WHERE id = ${task.id}
       AND user_id = ${actorUserId}
@@ -152,7 +158,7 @@ export async function updateTaskAggregate(
     });
   }
 
-  await writeArtifacts(tx, artifacts);
+  await writeArtifacts(tx, artifacts, author);
   await deleteTaskRelations(tx, task.id);
   await tx.execute(sql`DELETE FROM task_tags WHERE task_id = ${task.id}`);
 

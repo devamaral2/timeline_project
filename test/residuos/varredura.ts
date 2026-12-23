@@ -40,6 +40,8 @@ export const RAIZES = [
   "packages/agent-files",
   // O Claude Code da assinatura (#352): usa "update", nunca "event".
   "packages/claude-code",
+  // As telas que o agente desenha (ADR 0073).
+  "packages/generative-ui",
   "packages/contracts",
   "packages/timeline",
   "packages/theme",
@@ -152,9 +154,9 @@ export const EXCECOES_DE_LINHA: { motivo: string; linha: RegExp; palavras: RegEx
     palavras: /^(Event|CustomEvent)$/,
   },
   {
-    motivo: "eventos de protocolos externos e da plataforma: campo `event` de streams de execucao de protocolos externos (`tool.started`, `run.failed`), a rota `/v1/runs/{id}/events`, os `events` do Kubernetes (`kubectl get events`), o modulo `node:events` do Node e o campo `hookEventName` da resposta de um hook do Claude Code",
-    linha: /(^|[^\w])"?event"?:\s*(["'`][a-z]+\.[a-z_]+["'`]|\$\{)|\/v1\/runs\/\S*\/events|kubectl\b.*\bget events\b|\bEvents do pod\b|\bfrom\s+["']node:events["']|\bhookEventName:\s*["'][A-Z][A-Za-z]+["']/,
-    palavras: /^(event|events|Events|hookEventName)$/,
+    motivo: "eventos de protocolos externos e da plataforma: campo `event` de streams de execucao de protocolos externos (`tool.started`, `run.failed`), a rota `/v1/runs/{id}/events`, os `events` do Kubernetes (`kubectl get events`), o modulo `node:events` do Node e o campo `hookEventName`/`hook_event_name` da resposta e da entrada de um hook do Claude Code",
+    linha: /(^|[^\w])"?event"?:\s*(["'`][a-z]+\.[a-z_]+["'`]|\$\{)|\/v1\/runs\/\S*\/events|kubectl\b.*\bget events\b|\bEvents do pod\b|\bfrom\s+["']node:events["']|\bhookEventName:\s*["'][A-Z][A-Za-z]+["']|\bhook_event_name\b/,
+    palavras: /^(event|events|Events|hookEventName|hook_event_name)$/,
   },
   {
     motivo: "constante de teste da rota antiga: o teste prova que `/api/events` deixou de existir (404 na API, recusa no gateway)",

@@ -6,6 +6,7 @@ import { createDomainCapability } from "../../domain-capability/domain-capabilit
 import { loadWriteContext, WRITE_CONTEXT_LIMITS } from "./write-context";
 
 /** O contexto curto do agente de escrita sobre o `app.db` de verdade: o que entra, o que fica de fora e o dono. */
+const origins = { current: async () => "model" as const, markOutsideRead: async () => {} };
 let app: SqliteTestContext;
 let workspace: AgentWorkspace;
 
@@ -94,7 +95,7 @@ describe("loadWriteContext", () => {
   });
 
   test("a serie que existe chega com o id e a cadencia no vocabulario da ferramenta (weekdays, timeOfDay)", async () => {
-    const capability = createDomainCapability({ workspace, userId: "user-a", runId: "run-1" });
+    const capability = createDomainCapability({ workspace, userId: "user-a", runId: "run-1", origins });
     const apply = capability.tools?.find((tool) => tool.name === "apply_changes");
     await apply?.execute(
       "call-1",

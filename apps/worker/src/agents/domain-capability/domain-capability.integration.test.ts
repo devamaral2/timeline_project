@@ -58,6 +58,7 @@ const capabilityFor = (options: { runId?: string; userId?: string; projectId?: s
     runId: options.runId ?? "run-1",
     projectId: options.projectId,
     updates: options.updates,
+    origins: { current: async () => "model" as const, markOutsideRead: async () => {} },
   });
 /** A porta de atualizacoes na memoria: guarda o que cada chamada tocou, uma entrada por `(runId, toolCallId)`. */
 const recordingPort = () => {

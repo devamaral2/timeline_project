@@ -1,5 +1,7 @@
-import { type HistoryEntry, historyBlock, type ModelChoice } from "@repo/agents";
+import { type AgentCapability, type HistoryEntry, historyBlock, type ModelChoice } from "@repo/agents";
 import type { AgentRole } from "@repo/contracts/agent-runs";
+import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
+import { screenedCustomArtifacts } from "../../custom-artifact-capability/custom-artifact-capability";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
 import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
@@ -14,6 +16,15 @@ import { formatNow, isoNow, TIME_ZONE } from "../time";
 
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
 export const AGENT_PROGRESS = "Analisando o pedido";
+
+/** O prompt do agente geral no chat: o dele e o das telas. A tarefa agendada usa so o primeiro (o resultado dela e lido em texto). */
+const CHAT_AGENT_INSTRUCTIONS = `${GENERAL_AGENT_INSTRUCTIONS}\n\n${GENERATIVE_UI_INSTRUCTIONS}`;
+
+/** Os tipos de artefato da pessoa (ADR 0074), nos dois caminhos do agente, sob a conferencia de conteudo. */
+function customTypeCapabilities(ctx: TurnContext): AgentCapability[] {
+  const custom = ctx.domain.customArtifacts();
+  return custom ? [screenedCustomArtifacts(custom, ctx)] : [];
+}
 
 /** A mensagem deste turno: a conversa anterior num bloco proprio (`context`) e, no outro, o agora e o pedido. */
 function agentMessage(input: { text: string; history: readonly HistoryEntry[]; now: Date }): { context?: string; prompt: string } {
@@ -80,7 +91,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
     ...(box ? { box } : {}),
     // So o turno de uma conversa tem para quem perguntar: sem conversa a capability nao existe e o papel segue sem ela.
     askUser: chat.find((capability) => capability.name === ASK_USER_CAPABILITY),
-    extras: chat.filter((capability) => capability.name !== ASK_USER_CAPABILITY),
+    extras: [...customTypeCapabilities(ctx), ...chat.filter((capability) => capability.name !== ASK_USER_CAPABILITY)],
     model: { model: resolved.model, streamFn },
     run: ctx.run,
     keys: ctx.keys,
@@ -103,6 +114,8 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
     const result = await ctx.runAgent(
       {
         ...mounted.setup,
+        // As telas sao so do turno de conversa, logo depois do papel: posicao fixa, para o cache de prompt.
+        instructions: `${mounted.setup.instructions}\n\n${GENERATIVE_UI_INSTRUCTIONS}`,
         ...agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
         sessionId: ctx.run.conversationId ?? ctx.run.id,
         ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
@@ -138,7 +151,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
 
   const history = await ctx.history();
   // O Gmail traz conteudo de fora: passa pela conferencia de conteudo antes do modelo.
-  const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx)).map((capability) => ctx.guardInternet(capability, "gmail"))];
+  const extras = [...customTypeCapabilities(ctx), ...chatCapabilities(ctx), ...(await gmailCapabilities(ctx)).map((capability) => ctx.guardInternet(capability, "gmail"))];
   const usageRecorder = choice ? createTurnUsageRecorder(ctx, choice, resolved.model) : undefined;
   if (choice) await recordAnsweredBy(ctx, choice);
 
@@ -147,7 +160,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
       model: resolved.model,
       streamFn,
       // Prompt de sistema fixo para manter o cache de prompt valido entre rodadas e turnos.
-      instructions: GENERAL_AGENT_INSTRUCTIONS,
+      instructions: CHAT_AGENT_INSTRUCTIONS,
       capabilities: [domain, ...extras],
       active: [domain.name, ...extras.map((capability) => capability.name)],
       ...agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),

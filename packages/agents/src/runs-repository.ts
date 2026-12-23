@@ -2,6 +2,7 @@ import { maskSecrets, type RecordEntry, sanitizeEntries, sanitizeEntry, sanitize
 import { jsonMerge, rowDecoder, sql, type SqlFragment, type Tx } from "@repo/sqlite";
 import { RunDrivenByJobError } from "./errors";
 import { appendInTransaction } from "./events-repository";
+import { markOutsideReadIn, type RunOrigin, runOriginIn } from "./origin";
 import type { AgentRun } from "./records";
 import { findRunByExternalKeyIn, getRunIn, insertRun, isTerminal } from "./run-insert";
 import type { StoreContext } from "./store-context";
@@ -153,6 +154,19 @@ export class RunsRepository {
         ORDER BY updated_at, id LIMIT ${filter.limit ?? 200}`,
       decoder,
     );
+  }
+
+  /** A classe da execucao agora (ADR 0082): ver `runOriginIn`. `undefined`: nao existe, ou e de outro usuario. */
+  async originOf(runId: string, userId?: string): Promise<RunOrigin | undefined> {
+    return runOriginIn(this.context.database, runId, userId);
+  }
+
+  /**
+   * A execucao leu algo de fora. Gravado antes de ela usar o que leu: uma queda depois disso nao o esquece. Sem posse de job:
+   * marcar a mais nunca da poder a ninguem.
+   */
+  async markOutsideRead(runId: string): Promise<void> {
+    await markOutsideReadIn(this.context.database, runId);
   }
 
   /** A execucao pela identidade que o relator escolheu. */

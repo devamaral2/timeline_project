@@ -1,3 +1,5 @@
+import type { DataOrigin } from "@repo/contracts/data-origin";
+import { originAfter } from "../provenance";
 import { Artifact } from "../artifacts/entities/artifact.entity";
 import { ArtifactNotFoundError } from "../artifacts/errors/artifact.errors";
 import type { WorkoutCatalog } from "../artifacts/ports/workout-catalog";
@@ -110,6 +112,8 @@ export interface AgentChangesInput {
   userId: string;
   /** A execucao que escreve, gravada em `created_by_run_id`. */
   runId?: string;
+  /** A classe dela (ADR 0082): tudo o que a chamada grava a herda. */
+  origin: DataOrigin;
   writeKey: (slot: number) => string;
   /** O projeto da execucao: o padrao do que o agente cria sem dizer um. */
   projectId?: string;
@@ -135,6 +139,8 @@ export interface AgentTouched {
   name: string;
   artifactType?: string;
   operation: "create" | "update";
+  /** De onde veio o conteudo, depois desta chamada (ADR 0082). */
+  origin: DataOrigin;
   /** A outra ponta de cada ligacao feita nesta chamada: o alimento da refeicao, a nota da tarefa. */
   linkedTo: { kind: "task" | "artifact"; id: string }[];
 }
@@ -258,6 +264,7 @@ export class AgentChangeStager {
     const tasks = this.createdTasks.map(({ entity }) => ({ op: "create" as const, entity: Task.create(entity) }));
     return {
       userId: this.input.userId,
+      origin: this.input.origin,
       projects: (this.projectPlan?.created ?? []).map(({ id, name }) => ({ id, name, createdByRunId: this.input.runId })),
       artifacts: [
         ...this.createdArtifacts.map(({ entity }) => ({ op: "create" as const, entity })),
@@ -318,6 +325,10 @@ export class AgentChangeStager {
     const seriesId = (series: { recurrence: Recurrence; key: string }) =>
       taskByKey.get(series.key)?.occurrence?.recurrenceId ?? series.recurrence.id;
     const id = (staged: string) => finalId.get(staged) ?? staged;
+    // O que ja existia (a repeticao) volta com a classe gravada; o que nasce agora, com a de quem grava.
+    const createdOrigin = (key: string) =>
+      (taskByKey.get(key) ?? artifactByKey.get(key))?.origin ??
+      originAfter(this.input.origin, { origin: "model", contentRewritten: true });
 
     const linkedTo = (kind: "task" | "artifact", stagedId: string) =>
       this.links
@@ -325,23 +336,26 @@ export class AgentChangeStager {
         .map((link) => (kind === "task" ? { kind: "artifact" as const, id: id(link.artifactId) } : { kind: "task" as const, id: id(link.taskId) }));
 
     const touched: AgentTouched[] = [
-      ...this.createdTasks.map(({ entity }): AgentTouched => ({
-        kind: "task", id: id(entity.id), name: names.get(entity.id) ?? entity.name, operation: "create", linkedTo: linkedTo("task", entity.id),
+      ...this.createdTasks.map(({ entity, key }): AgentTouched => ({
+        kind: "task", id: id(entity.id), name: names.get(entity.id) ?? entity.name, operation: "create", origin: createdOrigin(key),
+        linkedTo: linkedTo("task", entity.id),
       })),
       ...this.videoTouched,
-      ...this.createdOccurrences.map(({ entity }): AgentTouched => ({
-        kind: "task", id: id(entity.id), name: names.get(entity.id) ?? entity.name, operation: "create", linkedTo: [],
+      ...this.createdOccurrences.map(({ entity, key }): AgentTouched => ({
+        kind: "task", id: id(entity.id), name: names.get(entity.id) ?? entity.name, operation: "create",
+        origin: taskByKey.get(key)?.origin ?? entity.signedBy(this.input.origin).origin, linkedTo: [],
       })),
-      ...this.createdArtifacts.map(({ entity }): AgentTouched => ({
+      ...this.createdArtifacts.map(({ entity, key }): AgentTouched => ({
         kind: "artifact", id: id(entity.id), name: names.get(entity.id) ?? entity.name, artifactType: entity.type,
-        operation: "create", linkedTo: linkedTo("artifact", entity.id),
+        operation: "create", origin: createdOrigin(key), linkedTo: linkedTo("artifact", entity.id),
       })),
-      ...[...this.updatedTasks.values()].map(({ entity }): AgentTouched => ({
-        kind: "task", id: entity.id, name: entity.name, operation: "update", linkedTo: linkedTo("task", entity.id),
+      ...[...this.updatedTasks.values()].map(({ entity, changed }): AgentTouched => ({
+        kind: "task", id: entity.id, name: entity.name, operation: "update",
+        origin: changed ? entity.signedBy(this.input.origin).origin : entity.origin, linkedTo: linkedTo("task", entity.id),
       })),
-      ...[...this.updatedArtifacts.values()].map(({ entity }): AgentTouched => ({
+      ...[...this.updatedArtifacts.values()].map(({ entity, changed }): AgentTouched => ({
         kind: "artifact", id: entity.id, name: entity.name, artifactType: entity.type, operation: "update",
-        linkedTo: linkedTo("artifact", entity.id),
+        origin: changed ? entity.signedBy(this.input.origin).origin : entity.origin, linkedTo: linkedTo("artifact", entity.id),
       })),
     ];
     return {
@@ -547,7 +561,9 @@ export class AgentChangeStager {
       this.createdArtifacts.push({ entity: artifact, key: artifactKey });
     } else {
       this.videoTouched.push({
-        kind: "artifact", id: plan.artifactId, name: plan.artifactName, artifactType: "youtube_transcript", operation: "update", linkedTo: [],
+        kind: "artifact", id: plan.artifactId, name: plan.artifactName, artifactType: "youtube_transcript", operation: "update",
+        // O documento que ja existia guarda o que o servico de transcricao escreveu.
+        origin: "tool", linkedTo: [],
       });
     }
     return artifact ?? ({ id: plan.artifactId } as Artifact);

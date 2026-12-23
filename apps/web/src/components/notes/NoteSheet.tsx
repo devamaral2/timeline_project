@@ -1,4 +1,8 @@
-import { FileText, type LucideIcon } from "lucide-react";
+import type { CustomArtifactIcon } from "@repo/contracts";
+import {
+  Activity, BookOpen, Calendar, Camera, Car, ChartColumn, Coffee, Dumbbell, FileText, Flag, Heart, House, Leaf, type LucideIcon,
+  MapPin, Mountain, Music, PawPrint, Star, Wallet,
+} from "lucide-react";
 import { visualForItemType } from "@/components/tasks/task-visuals";
 import { AgentIcon, CameraIcon, ChatIcon, CodeIcon, CompassIcon, LetterIcon, MovementIcon, NewspaperIcon, PdfIcon, PictureIcon, PulseIcon, RouteIcon, SkillIcon, SoundWaveIcon, TranscriptIcon, TreadmillIcon, WebClipIcon } from "@/components/ui/type-icons";
 import styles from "./note-sheet.module.css";
@@ -27,6 +31,12 @@ const OWN_ICONS: Record<string, LucideIcon> = {
   code: CodeIcon,
 };
 
+/** Os desenhos que um tipo da pessoa pode ter. */
+const CUSTOM_ICONS: Record<CustomArtifactIcon, LucideIcon> = {
+  activity: Activity, book: BookOpen, calendar: Calendar, camera: Camera, car: Car, chart: ChartColumn, coffee: Coffee, dumbbell: Dumbbell,
+  flag: Flag, heart: Heart, home: House, leaf: Leaf, map: MapPin, mountain: Mountain, music: Music, paw: PawPrint, star: Star, wallet: Wallet,
+};
+
 /**
  * O ícone de um tipo de artefato, pelo tipo visual (`artifactVisualType`): o do tipo de tarefa na refeição, no
  * treino e no sono, o desenho próprio nas notícias, no resumo de e-mail, na transcrição, no exercício e nos arquivos do
@@ -34,6 +44,7 @@ const OWN_ICONS: Record<string, LucideIcon> = {
  */
 export function noteTypeIcon(type: string): LucideIcon {
   if (type === "meal" || type === "training" || type === "sleep") return visualForItemType(type).Icon;
+  if (type.startsWith("custom")) return CUSTOM_ICONS[type.slice("custom:".length) as CustomArtifactIcon] ?? Star;
   return OWN_ICONS[type] ?? FileText;
 }
 

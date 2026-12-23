@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import { RunsNavIcon } from "@/components/ui/nav-icons";
 import { formatTime } from "@repo/timeline";
+import { CHAT_TEXT_MAX_LENGTH } from "@repo/contracts";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import field from "@/components/detail/entity-ai-edit-bar.module.css";
 import { HermesComposer } from "@/components/ui/hermes-composer";
@@ -31,6 +32,7 @@ import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
 import { isModelSettingsFailure } from "@/lib/agent-chat/chat-failures";
 import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { chatOffText } from "@/lib/providers/free-usage";
+import { CHAT_TEXT_CUT_NOTICE } from "@/lib/agent-chat/chat-texts";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
 import type { ClaudeCommandDto, ModelOptionsDto, RequestScreenContext, TaskSituation } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
@@ -44,7 +46,7 @@ import { AgentTrace } from "./agent-trace";
 import { ChatAnswer } from "./chat-answer";
 import { ModelFooter, useModelPicker } from "./model-picker";
 import { OtherConversations } from "./other-conversations";
-import { CHANGE_LABELS, EntityRows } from "./entity-rows";
+import { EntityRows, entityChangeLabel } from "./entity-rows";
 import { ProcessAnswer } from "./process-answer";
 import { ScheduledTaskCards } from "./scheduled-task-cards";
 import {
@@ -70,7 +72,7 @@ const SILENCE_SEND_MS = 1800;
 const AGENDA_CONTEXT: RequestScreenContext = { screen: "agenda" };
 
 export function entityChipText(entity: AgentChatEntityRef): string {
-  const change = CHANGE_LABELS[entity.kind][entity.change];
+  const change = entityChangeLabel(entity);
   return entity.label ? `${change} · ${entity.label}` : change;
 }
 
@@ -213,14 +215,14 @@ export function AgentChatPanel({
     const refused = chat.refused;
     if (!refused) return;
     const typed = sentRef.current?.sent === refused.sent ? sentRef.current.typed : refused.sent;
-    setPrompt((current) => (current.trim() ? `${typed}\n${current}` : typed).slice(0, 4000));
+    setPrompt((current) => (current.trim() ? `${typed}\n${current}` : typed));
   }, [chat.refused]);
   const commandsId = useId();
   // Aberto pela pessoa, o chat ja monta ouvindo (se da para falar com a IA agora).
   const listensOnOpen = listenOnOpen && chat.ready && !chat.pending;
   const { supported: voiceSupported, listening, heard, error: voiceError, start, stop, cancel } = useSpeechRecognition({
     // Parar a onda com um toque transcreve para o campo; quem envia e a pessoa.
-    onFinalTranscript: (transcript) => setPrompt((current) => (current ? `${current} ${transcript}` : transcript).slice(0, 4000)),
+    onFinalTranscript: (transcript) => setPrompt((current) => (current ? `${current} ${transcript}` : transcript)),
     // Se a voz parar sozinha, o que foi dito segue para a IA.
     silenceMs: SILENCE_SEND_MS,
     onSilenceTranscript: (transcript) => sendSpokenRef.current(transcript),
@@ -295,7 +297,12 @@ export function AgentChatPanel({
     picked: picker.choice?.selection,
   });
   const claudeCommands = useClaudeCommands(chat.userId, claudeActive, prompt.trimStart().startsWith("/"));
-  const command = onCommand && !listening ? parseCommand(prompt) : null;
+  // O que esta no campo: o texto digitado e, enquanto o microfone esta aberto, o que ja foi ouvido. O corte no limite e
+  // feito aqui, e nao por `maxLength` nem ao guardar, para a tela saber que cortou e dizer.
+  const written = listening && heard ? `${prompt ? `${prompt} ` : ""}${heard}` : prompt;
+  const draft = written.slice(0, CHAT_TEXT_MAX_LENGTH);
+  const cut = written.length > CHAT_TEXT_MAX_LENGTH;
+  const command = onCommand && !listening ? parseCommand(draft) : null;
   const commandMatches = listening ? [] : commandItems(prompt, command?.matches ?? [], claudeActive ? parseClaudeCommand(prompt, claudeCommands) : []);
   const highlighted = commandMatches[Math.min(activeCommand, commandMatches.length - 1)];
   const highlightedKey = highlighted?.key;
@@ -303,8 +310,6 @@ export function AgentChatPanel({
   useEffect(() => {
     if (highlightedKey) document.getElementById(`${commandsId}-${highlightedKey}`)?.scrollIntoView?.({ block: "nearest" });
   }, [commandsId, highlightedKey]);
-  // O que esta no campo: o texto digitado e, enquanto o microfone esta aberto, o que ja foi ouvido.
-  const draft = (listening && heard ? `${prompt ? `${prompt} ` : ""}${heard}` : prompt).slice(0, 4000);
   const hasText = Boolean(draft.trim());
   const lastRole = chat.messages.at(-1)?.role;
   // Os icones de situacao so existem numa conversa que ja e tarefa `chat`, embaixo da ultima resposta e com o turno fechado.
@@ -394,8 +399,9 @@ export function AgentChatPanel({
   sendSpokenRef.current = (transcript) => {
     // "para", "chega": a fala que manda parar nao vira pedido.
     if (isStopSpeech(transcript)) return;
-    const text = (prompt ? `${prompt} ${transcript}` : transcript).slice(0, 4000);
-    if (!parseCommand(text) && sendDraft(text)) {
+    const text = prompt ? `${prompt} ${transcript}` : transcript;
+    // Cortado, o que foi dito nao vai sozinho: cai no campo, com o aviso.
+    if (text.length <= CHAT_TEXT_MAX_LENGTH && !parseCommand(text) && sendDraft(text)) {
       updatePrompt("");
       onClearFreeWindow?.();
       return;
@@ -408,7 +414,7 @@ export function AgentChatPanel({
     // texto, para a tecla chegar ao campo em vez de se perder com a fala.
     userTypedRef.current = true;
     if (listening) {
-      updatePrompt((heard ? `${prompt ? `${prompt} ` : ""}${heard}` : prompt).slice(0, 4000));
+      updatePrompt(heard ? `${prompt ? `${prompt} ` : ""}${heard}` : prompt);
       cancel();
     }
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -591,6 +597,7 @@ export function AgentChatPanel({
 
       <div className={styles.chatField}>
         {voiceError && !quietVoice && <p className={styles.hubComposerHint}>{voiceError}</p>}
+        {cut ? <p className={styles.hubComposerHint} role="alert">{CHAT_TEXT_CUT_NOTICE}</p> : null}
         {chat.readOnly ? <p className={styles.hubComposerHint}>{LOCAL_READ_ONLY_TEXT}</p> : null}
         {chat.model.status === "off" && chat.userId && !chat.readOnly ? (
           <p className={styles.hubComposerHint} data-model-off>
@@ -631,11 +638,10 @@ export function AgentChatPanel({
               // e o que ja estava escrito (ouvido ou nao) fica como texto.
               userTypedRef.current = true;
               if (listening) cancel();
-              updatePrompt(event.target.value.slice(0, 4000));
+              updatePrompt(event.target.value);
             }}
             onKeyDown={onKeyDown}
             placeholder={chat.readOnly ? "Conversa só para leitura" : freeWindow ? "Diga o que quer fazer nesse tempo" : "Diga ou escreva o que precisa"}
-            maxLength={4000}
             autoComplete="off"
             enterKeyHint="send"
             disabled={!chat.ready || chat.readOnly}

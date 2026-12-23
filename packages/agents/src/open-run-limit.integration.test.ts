@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AgentsStore } from "./agents-store";
-import { MAX_OPEN_RUNS_PER_USER, OpenRunLimitError } from "./open-run-limit";
+import { MAX_OPEN_RUNS_PER_USER, MAX_PENDING_TRANSCRIPTIONS_PER_USER, OpenRunLimitError } from "./open-run-limit";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "./testing/temp-database";
+import { openTranscriptionRun, TRANSCRIPTION_RUN_KIND } from "./transcription-run";
 
 let temp: TempAgentsDatabase;
 let store: AgentsStore;
@@ -106,5 +107,39 @@ describe("teto de execucoes abertas por pessoa", () => {
       ),
     ).resolves.toMatchObject({ status: "succeeded" });
     expect((await store.runs.list("u1", { kind: "depois" }))).toHaveLength(1);
+  });
+});
+
+describe("as transcricoes que esperam o computador de casa tem contagem propria", () => {
+  const video = (index: number) => ({ url: "https://youtu.be/x", videoId: `v${String(index).padStart(10, "0")}`, day: "2026-12-23" });
+  const askVideos = async () => {
+    for (let index = 0; index < MAX_PENDING_TRANSCRIPTIONS_PER_USER; index++) await openTranscriptionRun(store, "u1", video(index));
+  };
+
+  it("o teto delas e de 10", () => {
+    expect(MAX_PENDING_TRANSCRIPTIONS_PER_USER).toBe(10);
+  });
+
+  it("dez transcricoes pendentes nao impedem conversar, e a decima primeira e recusada dizendo que sao videos", async () => {
+    await askVideos();
+
+    await expect(fill()).resolves.toBeUndefined();
+    await expect(openTranscriptionRun(store, "u1", video(10))).rejects.toThrow("10 vídeos esperando transcrição");
+    await expect(openTranscriptionRun(store, "u1", video(10))).rejects.toThrow(OpenRunLimitError);
+    expect(await store.runs.list("u1", { kind: TRANSCRIPTION_RUN_KIND })).toHaveLength(10);
+    await expect(openTranscriptionRun(store, "u2", video(10))).resolves.toMatchObject({ created: true });
+  });
+
+  it("dez execucoes abertas nao impedem pedir uma transcricao", async () => {
+    await fill();
+
+    await expect(openTranscriptionRun(store, "u1", video(0))).resolves.toMatchObject({ created: true });
+    await expect(enqueue()).rejects.toThrow("10 pedidos em andamento");
+  });
+
+  it("o mesmo video, ainda pendente, devolve o que existe mesmo no teto", async () => {
+    await askVideos();
+
+    await expect(openTranscriptionRun(store, "u1", video(0))).resolves.toMatchObject({ created: false });
   });
 });

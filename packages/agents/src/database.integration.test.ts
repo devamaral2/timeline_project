@@ -43,7 +43,7 @@ describe("agents.db", () => {
     expect(columnsOf(temp, "agent_runs")).toEqual(
       expect.arrayContaining(["user_id", "kind", "project_id", "payload", "phase", "conversation_id", "external_key", "meta"]),
     );
-    expect(columnsOf(temp, "agent_run_events")).toEqual(["run_id", "seq", "type", "payload", "created_at"]);
+    expect(columnsOf(temp, "agent_run_events")).toEqual(["run_id", "seq", "type", "payload", "created_at", "origin"]);
   });
 
   it("o log de uma execucao so cresce: a linha gravada nao muda", async () => {
@@ -113,6 +113,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
         "0014_oferta_gratis.sql",
         "0015_retencao_conteudo_de_fora.sql",
         "0016_teto_e_vez_por_pessoa.sql",
+        "0017_origem_do_conteudo.sql",
       ]);
 
       const old = openMigratedDatabase(path, { migrations: [initial as NonNullable<typeof initial>] });
@@ -147,6 +148,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
           "0014_oferta_gratis.sql",
           "0015_retencao_conteudo_de_fora.sql",
           "0016_teto_e_vez_por_pessoa.sql",
+          "0017_origem_do_conteudo.sql",
         ]);
         // O banco de volta aberto como "em dia": nao ha migration pendente.
         upgraded.close();
@@ -274,11 +276,12 @@ describe("a migration 0003 (Aguardando resposta) sobre um agents.db que ja tem a
         const after = upgraded.handle
           .prepare("SELECT name, type FROM sqlite_schema WHERE tbl_name = 'agent_runs' AND type IN ('index', 'trigger') AND name NOT LIKE 'sqlite_%' ORDER BY name")
           .all();
-        expect(after).toEqual(before);
+        // A 0017 acrescenta o gatilho da origem; os de antes continuam.
+        expect(after.filter((entry) => (entry as { name: string }).name !== "agent_runs_origin_only_rises")).toEqual(before);
         const columns = (upgraded.handle.prepare("PRAGMA table_info(agent_runs)").all() as { name: string }[]).map((row) => row.name);
         expect(columns).toEqual([
           "id", "user_id", "agent_id", "kind", "project_id", "status", "payload", "result", "error", "created_at", "updated_at",
-          "started_at", "finished_at", "phase", "conversation_id", "external_key", "meta", "thread_id", "outside_content_removed_at",
+          "started_at", "finished_at", "phase", "conversation_id", "external_key", "meta", "thread_id", "outside_content_removed_at", "origin",
         ]);
         expect(await upgraded.get(sql`SELECT * FROM agent_runs WHERE id = 'r1'`)).toMatchObject({
           status: "succeeded", conversation_id: "c1", thread_id: "c1", external_key: "k1", meta: '{"title":"Um"}', phase: "done",

@@ -1,4 +1,5 @@
 import { RunFailedError } from "@repo/agents";
+import { runOriginPort } from "@repo/agents/store";
 import { SqliteScopedSqlQuery } from "@repo/domain/persistence";
 import type { Destination } from "../destination";
 import { fastQuery } from "../fast-db/fast-query";
@@ -34,7 +35,11 @@ async function modelQuery(ctx: Parameters<Destination["run"]>[0]) {
   const streamFn = await streamAtEffort(resolved);
   const history = await ctx.history();
   // As linhas que a consulta devolve sao conteudo guardado no app (titulos, notas, paginas salvas): passam pela conferencia.
-  const capability = ctx.guardInternet(createQuerySqlCapability({ sql: new SqliteScopedSqlQuery(ctx.domain.database), userId: ctx.run.userId }), "app");
+  const capability = ctx.guardInternet(createQuerySqlCapability({
+    sql: new SqliteScopedSqlQuery(ctx.domain.database),
+    userId: ctx.run.userId,
+    origins: runOriginPort(ctx.store.runs, ctx.run.id, ctx.run.userId),
+  }), "app");
 
   return ctx.updates.withStep(QUERY_STEP, async (step) => {
     const answer = await ctx.runAgent({

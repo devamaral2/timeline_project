@@ -1,7 +1,7 @@
 import { Recurrence, type Artifact } from "@repo/domain";
 import type { CreateRecurrenceInput } from "@repo/contracts";
 import type { TaskRepository } from "@repo/domain";
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 import type { CreateTaskUseCase, PrepareTaskOptions } from "../tasks/create-task.usecase";
 import { prepareTemplate } from "./recurrence-templates";
 
@@ -39,6 +39,7 @@ export async function prepareRecurrence(
     userId: actor.userId,
     rule: draft.rule,
     template: { ...prepared.template },
+    origin: writerOrigin(actor),
   });
   return { recurrence, artifacts: prepared.artifacts, derivations: prepared.derivations };
 }

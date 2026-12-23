@@ -1,7 +1,7 @@
 export * from "./store";
 export * from "./assemble-agent";
 export * from "./capability";
-export { CONTENT_RULE, frameContent } from "./content-frame";
+export { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 export { loadPi, type Pi } from "./pi";
 export * from "./run-agent";
 export * from "./agent-run-handler";

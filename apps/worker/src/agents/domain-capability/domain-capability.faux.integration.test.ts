@@ -24,6 +24,7 @@ import type { RunUpdatesPort, TouchedEntity } from "./run-updates-port";
  * id da chamada que o provedor escolhe e a retomada por outro worker.
  */
 const LEASE_MS = 1000;
+const origins = { current: async () => "model" as const, markOutsideRead: async () => {} };
 let app: SqliteTestContext;
 let temp: TempAgentsDatabase;
 let store: AgentsStore;
@@ -88,7 +89,7 @@ describe("a capability de dominio com o modelo roteirizado", () => {
     const { faux, model, streamFn, ai } = await createFauxModel();
     const recorded: { toolCallId: string; entities: readonly TouchedEntity[] }[] = [];
     const updates: RunUpdatesPort = { recordTouched: async ({ toolCallId, entities }) => void recorded.push({ toolCallId, entities }) };
-    const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id, updates });
+    const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id, updates, origins });
     faux.setResponses([
       ai.fauxAssistantMessage(
         [
@@ -121,8 +122,8 @@ describe("a capability de dominio com o modelo roteirizado", () => {
   it("o modelo que pede para apagar nao apaga: nao ha ferramenta, e o campo que apagaria e recusado pelo esquema e volta como erro para ele", async () => {
     const { run, fence } = await startRun();
     const { faux, model, streamFn, ai } = await createFauxModel();
-    const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id });
-    await workspace.createTask({ userId: "u1", runId: "outra", idempotencyKey: "k0", name: "Manter" });
+    const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id, origins });
+    await workspace.createTask({ userId: "u1", runId: "outra", idempotencyKey: "k0", name: "Manter", origin: "model" });
     const seen: string[] = [];
     faux.setResponses([
       ai.fauxAssistantMessage(
@@ -157,7 +158,7 @@ describe("a capability de dominio com o modelo roteirizado", () => {
         recorded.push({ toolCallId, entities });
       },
     };
-    const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id, updates });
+    const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id, updates, origins });
     faux.setResponses([
       ai.fauxAssistantMessage(
         [ai.fauxToolCall("apply_changes", { tasks: [{ name: "Almoco", kind: "meal", foods: "arroz" }] }, { id: "call-1" })],
@@ -192,7 +193,7 @@ describe("a capability de dominio com o modelo roteirizado", () => {
         if (attempts === 1) await new Promise(() => undefined);
       },
     };
-    const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id, updates });
+    const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id, updates, origins });
     faux.setResponses([ai.fauxAssistantMessage([ai.fauxToolCall(toolCall.name, toolCall.args as never, { id: "call-1" })], { stopReason: "toolUse" })]);
     const workerA = runAgent({ store, runId: run.id, fence: fenceA, prompt: userPrompt, model, streamFn, capabilities: [domain] });
     workerA.catch(() => undefined);
@@ -254,7 +255,7 @@ describe("a capability de dominio com o modelo roteirizado", () => {
     );
     const { run, fence } = await startRun();
     const { faux, model, streamFn, ai } = await createFauxModel();
-    const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id });
+    const domain = createDomainCapability({ workspace, userId: "u1", runId: run.id, origins });
     const edit = { id: training.id, workouts: [{ workoutCode: "running", duration: 30, calories: 300, pace: 5, distance: 6 }, { workoutCode: "free", duration: 10, calories: 50 }] };
     faux.setResponses([
       ai.fauxAssistantMessage([ai.fauxToolCall("update_artifact", edit as never, { id: "call-1" })], { stopReason: "toolUse" }),

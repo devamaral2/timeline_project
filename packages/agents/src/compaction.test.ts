@@ -12,7 +12,7 @@ import {
   serializeConversation,
   shouldCompact,
 } from "./compaction";
-import { frameContent } from "./content-frame";
+import { frameContent } from "@repo/runtime/content-frame";
 import type { AgentMessage } from "./pi";
 
 /** 400 caracteres = 100 tokens pela estimativa de 4 caracteres por token. */

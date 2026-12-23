@@ -36,6 +36,7 @@ export function mapTaskRow(row: TaskRow, parts: TaskRowParts = {}): Task {
     projectId: row.projectId,
     createdByRunId: row.createdByRunId ?? undefined,
     idempotencyKey: row.idempotencyKey ?? undefined,
+    origin: row.origin,
     revision: row.revision,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

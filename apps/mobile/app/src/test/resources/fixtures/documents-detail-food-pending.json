@@ -24,5 +24,21 @@
     "generation": {
       "status": "pending"
     }
+  },
+  "view": {
+    "version": 1,
+    "spacing": "regular",
+    "blocks": [
+      {
+        "type": "text",
+        "style": "body",
+        "text": "Arroz, feijão e frango grelhado"
+      },
+      {
+        "type": "status",
+        "tone": "pending",
+        "text": "Preparando informações nutricionais e receita…"
+      }
+    ]
   }
 }

@@ -112,3 +112,11 @@ test.each([
   expect(await kit.store.runs.list("owner-1", {})).toHaveLength(0);
   await app.close();
 });
+
+test("a edicao por IA segue em 4.000 caracteres: o limite do chat nao vale aqui", async () => {
+  const app = setup();
+
+  expect((await post(app, { ...body, text: "a".repeat(4000) })).status).toBe(202);
+  expect((await post(app, { ...body, text: "a".repeat(4001) })).status).toBe(400);
+  await app.close();
+});

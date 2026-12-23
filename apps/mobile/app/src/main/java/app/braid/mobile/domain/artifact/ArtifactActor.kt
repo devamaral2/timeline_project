@@ -18,6 +18,9 @@ enum class ArtifactType(
     Treadmill("treadmill"),
     FreeTraining("free_training"),
     Workout("workout"),
+
+    /** O registro de um tipo da pessoa (ADR 0074): o nome, o desenho e a cor vêm em [Artifact.customType]. Só leitura no app. */
+    Custom("custom"),
     Skill("skill"),
     Agent("agent"),
     Router("router"),

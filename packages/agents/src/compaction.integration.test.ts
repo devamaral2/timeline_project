@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AgentsStore } from "./agents-store";
 import type { AgentCapability } from "./capability";
 import type { CompactionSettings } from "./compaction";
-import { CONTENT_RULE, frameContent, PAST_PERSON_ORIGIN } from "./content-frame";
+import { CONTENT_RULE, frameContent, PAST_PERSON_ORIGIN } from "@repo/runtime/content-frame";
 import { RunFailedError } from "./errors";
 import type { AnyAgentTool, Usage } from "./pi";
 import { runAgent } from "./run-agent";

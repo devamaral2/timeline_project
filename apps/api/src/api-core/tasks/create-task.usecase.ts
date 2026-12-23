@@ -1,6 +1,7 @@
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 import type { ArtifactRepository, EntityBatch, EntityBatchWriter, TaskRepository, SubtaskChange } from "@repo/domain";
 import type { CreateTaskArtifactInput, CreateTaskInput } from "@repo/contracts";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import {
   ArtifactNotFoundError,
   ArtifactOwnershipError,
@@ -23,6 +24,8 @@ export const TASK_TIME_ZONE = "America/Sao_Paulo";
 
 /** A tarefa montada e o que nasce ou muda com ela. Nada gravado ainda. */
 export interface PreparedTask {
+  /** A classe de quem cria (ADR 0082). */
+  origin: DataOrigin;
   task: Task;
   /** Os artefatos novos, na ordem em que aparecem na tarefa. */
   artifacts: Artifact[];
@@ -71,6 +74,7 @@ const KIND_BY_ARTIFACT_TYPE: Readonly<Record<string, HumanTaskKind>> = {
 export function toEntityBatch(prepared: PreparedTask): EntityBatch {
   return {
     userId: prepared.task.userId,
+    origin: prepared.origin,
     artifacts: prepared.artifacts.map((entity) => ({ op: "create", entity })),
     derivations: prepared.derivations,
     tasks: [{ op: "create", entity: prepared.task }],
@@ -197,7 +201,13 @@ export class CreateTaskUseCase {
     );
     // O que nasce junto com a tarefa (o alimento, a noite de sono) guarda a mesma execucao.
     const runId = options.createdByRunId;
-    return { task, artifacts: runId ? created.map((artifact) => artifact.createdBy(runId)) : created, derivations, subtasks };
+    return {
+      origin: writerOrigin(actor),
+      task,
+      artifacts: runId ? created.map((artifact) => artifact.createdBy(runId)) : created,
+      derivations,
+      subtasks,
+    };
   }
 
   /** Um artefato que ja existe so entra na tarefa se for do usuario ou global. */

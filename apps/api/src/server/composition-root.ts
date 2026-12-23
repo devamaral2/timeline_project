@@ -584,6 +584,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       idempotencyStore,
       logger: options.logger,
       onAdmin: (userId) => agentFilesBootstrap.adopt(userId),
+      runOrigins: agents?.runs,
     });
     // Em producao a API nao se descreve (#545): o caminho passa a ser 404, como qualquer outro que nao existe.
     if (serverEnv.NODE_ENV !== "production") await registerDocumentation(fastify, routes);

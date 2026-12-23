@@ -53,9 +53,9 @@ export function ArtifactRow({ artifact, now, userId, swipe, onSwipe, onSwipeChan
               </span>
             ) : null}
             {showSaved && artifact.bookmarkedAt ? <Bookmark className={styles.artifactSaved} role="img" aria-label="Salvo" /> : null}
-            <span className={styles.artifactTypeName}>{artifactTypeName(artifact.type)}</span>
+            <span className={styles.artifactTypeName}>{artifactTypeName(artifact)}</span>
             {/* O nome do tipo já está escrito ao lado: a cápsula só desenha. */}
-            <span aria-hidden className={styles.artifactCapsule}><ArtifactTypeCapsule type={artifact.type} /></span>
+            <span aria-hidden className={styles.artifactCapsule}><ArtifactTypeCapsule artifact={artifact} /></span>
           </span>
         </span>
         <span className={styles.artifactLine2}>

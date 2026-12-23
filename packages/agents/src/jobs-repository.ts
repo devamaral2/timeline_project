@@ -228,11 +228,11 @@ export class JobsRepository {
   /**
    * O job que roda volta a fila para daqui a `delayMs`, sem culpa de ninguem: a tentativa e devolvida e nenhuma interrupcao e
    * somada. A execucao volta a `queued`, sem linha no log (quem adiou diz por que). Com cancelamento pedido, termina cancelado.
-   * `LeaseLostError` se o job nao e mais dele.
+   * Devolve o estado em que ficou. `LeaseLostError` se o job nao e mais dele.
    */
-  async defer(fence: JobFence, delayMs: number): Promise<void> {
+  async defer(fence: JobFence, delayMs: number): Promise<"queued" | "cancelled"> {
     const { database, now } = this.context;
-    await database.transaction(async (tx) => {
+    return database.transaction(async (tx) => {
       const at = now();
       const current = await tx.get(
         sql`SELECT ${projection} FROM agent_jobs
@@ -254,6 +254,7 @@ export class JobsRepository {
         await promoteFinishedOnceOfRunIn(tx, current.runId, at);
         await refundFreeSlotIn(tx, this.context, current.runId, { status: "cancelled" }, at);
       }
+      return status;
     });
   }
 

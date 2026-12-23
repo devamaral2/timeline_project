@@ -1,4 +1,4 @@
-import { isOpenRequestStatus } from "@repo/contracts";
+import { CHAT_TEXT_MAX_LENGTH, isOpenRequestStatus } from "@repo/contracts";
 import type { ClaudeCommandDto, FreeUsageDto, ModelOptionsDto, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
 import { claudeCommandsSchema, freeUsageSchema, modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
@@ -22,12 +22,13 @@ const MODES = "conversationModes";
 
 const requestId = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/);
 const clientMessageId = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
-const text = z.string().trim().min(1).max(4000);
+const chatText = z.string().trim().min(1).max(CHAT_TEXT_MAX_LENGTH);
+const editText = z.string().trim().min(1).max(4000);
 const userId = z.string().min(1).max(128);
 
 const startRequestBody = z.object({
   userId,
-  text,
+  text: chatText,
   context: z.object({
     screen: z.string().regex(/^[a-z0-9_-]{1,64}$/),
     entityId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).optional(),
@@ -39,7 +40,7 @@ const startRequestBody = z.object({
 
 const startEditBody = z.object({
   userId,
-  text,
+  text: editText,
   entityType: z.enum(["task", "artifact", "food_artifact", "sleep_artifact", "training_artifact", "skill_artifact", "agent_artifact"]),
   entityId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
   model: modelSelectionSchema.optional(),
@@ -47,7 +48,7 @@ const startEditBody = z.object({
 
 const startModelBody = z.object({
   userId,
-  text,
+  text: chatText,
   sessionId: requestId.optional(),
   clientMessageId,
   model: modelSelectionSchema,

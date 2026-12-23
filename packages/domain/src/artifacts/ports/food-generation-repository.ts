@@ -1,3 +1,4 @@
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import type { Artifact } from "../entities/artifact.entity";
 import type { ArtifactModel } from "../value-objects/artifact-model";
 import type { FoodData } from "../types/food-data";
@@ -23,6 +24,8 @@ export interface FoodGenerationRepository {
     data: FoodData | null,
     /** A IA que calculou; sem ela, fica a que o alimento ja tinha. */
     model?: ArtifactModel,
+    /** A classe da execucao que calculou (ADR 0082). Ausente, `model`. */
+    origin?: DataOrigin,
   ): Promise<boolean>;
 }
 

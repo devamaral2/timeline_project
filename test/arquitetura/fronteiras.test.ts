@@ -32,6 +32,7 @@ describe("fronteiras do monorepo", () => {
     expect(codigoDe(repositorio, "packages/agent-files").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/connections").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "packages/vault").length).toBeGreaterThan(0);
+    expect(codigoDe(repositorio, "packages/generative-ui").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/agent-box").length).toBeGreaterThan(0);
     expect(codigoDe(repositorio, "apps/worker/src/agents").length).toBeGreaterThan(0);
@@ -73,6 +74,12 @@ describe("regras de fronteira", () => {
     escrever(`${area}/src/b.ts`, `import type { X } from "${proibido}/sub/caminho";`);
 
     expect(atravessadas()).toEqual([`${area}/src/a.ts -> ${proibido}`, `${area}/src/b.ts -> ${proibido}/sub/caminho`]);
+  });
+
+  it("packages/generative-ui importa do repositorio so os contratos e as datas", () => {
+    escrever("packages/generative-ui/src/a.ts", `import { a } from "@repo/contracts"; import { b } from "@repo/timeline"; import { c } from "@repo/theme"; import { d } from "@repo/sanitizer";`);
+
+    expect(atravessadas()).toEqual(["packages/generative-ui/src/a.ts -> @repo/theme", "packages/generative-ui/src/a.ts -> @repo/sanitizer"]);
   });
 
   it.each([

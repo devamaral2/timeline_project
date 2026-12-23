@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assembleAgent } from "./assemble-agent";
 import type { AgentCapability } from "./capability";
-import { CONTENT_RULE, frameContent } from "./content-frame";
+import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 import type { AnyAgentTool } from "./pi";
 import { createFauxModel, systemSeenBy } from "./testing/faux";
 

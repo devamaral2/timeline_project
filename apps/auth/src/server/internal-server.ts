@@ -9,6 +9,7 @@ import type { AuthLogger } from "../common/logger";
 import { resolveRequestContext } from "../common/request-context";
 import { looksLikeAccessKey } from "../domain/access-keys/access-key";
 import type { AuthenticateAccessKeyUseCase } from "../features/access-keys/usecases/access-keys.usecases";
+import type { RunRevocations } from "../features/run-token/run-revocations";
 import { RunTokenRefusedError, type IssueRunTokenUseCase } from "../features/run-token/usecases/issue-run-token.usecase";
 import { SECURITY_POLICY } from "../config/security-policy";
 import { toAuthErrorResponse } from "../http/auth-error-response";
@@ -21,6 +22,8 @@ import { type ComputerSource, useComputer } from "../features/computer-power/com
  * nome dela; em producao escuta no Service interno `auth-internal` e exige a credencial de conta de servico do worker.
  */
 export const RUN_TOKEN_PATH = "/internal/run-tokens";
+/** O worker avisa que a execucao parou, e o token dela deixa de valer (ADR 0087). */
+export const RUN_TOKEN_REVOKE_PATH = "/internal/run-tokens/revoke";
 /** O worker pede o computador da pessoa de uma execucao, renova o uso e o encerra (ADR 0064). */
 export const COMPUTER_LEASE_PATH = "/internal/computers/uses";
 export const COMPUTER_RELEASE_PATH = "/internal/computers/uses/release";
@@ -51,6 +54,7 @@ const runTokenRequest = z.strictObject({
   role: z.enum(ROLES),
   destination: z.enum(RUN_TOKEN_DESTINATIONS),
 });
+const runRevocationRequest = z.strictObject({ userId: id, runId: id, resumable: z.boolean() });
 
 /** So a chave de acesso (`bak_`): a sessao e a chave de dispositivo nao tem dono para perguntar aqui. */
 const accessKeyOwnerRequest = z.strictObject({ key: z.string().min(1).max(256).refine(looksLikeAccessKey) });
@@ -62,6 +66,7 @@ export interface AuthInternalServerDependencies {
   /** O ciclo de vida do computador de cada pessoa; sem ele o pedido responde `unmanaged`. */
   readonly computers?: ComputerSource;
   readonly issueRunToken: Pick<IssueRunTokenUseCase, "execute">;
+  readonly runRevocations: Pick<RunRevocations, "revoke">;
   /** De quem e uma chave de acesso (ADR 0037); sem ele a pergunta nao existe. */
   readonly accessKeys?: Pick<AuthenticateAccessKeyUseCase, "execute">;
   /** O papel de administrador pelo que o banco diz agora (#492); sem ele, ninguem e administrador. */
@@ -125,6 +130,13 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
       if (error instanceof RunTokenRefusedError) return reply.code(403).send({ code: "user_inactive" });
       throw error;
     }
+  });
+
+  fastify.post(RUN_TOKEN_REVOKE_PATH, async (request, reply) => {
+    const body = runRevocationRequest.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ code: "invalid_request" });
+    await dependencies.runRevocations.revoke(body.data);
+    return reply.code(204).send();
   });
 
   // So o papel, nada da conta: a duvida (pessoa que nao existe, sem fonte do papel) e "nao".

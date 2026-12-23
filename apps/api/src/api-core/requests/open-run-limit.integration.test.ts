@@ -1,4 +1,4 @@
-import { MAX_OPEN_RUNS_PER_USER } from "@repo/agents/store";
+import { MAX_OPEN_RUNS_PER_USER, MAX_PENDING_TRANSCRIPTIONS_PER_USER } from "@repo/agents/store";
 import { OPEN_RUN_LIMIT_CODE } from "@repo/contracts";
 import { sql } from "@repo/sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -71,7 +71,6 @@ const standalone: [string, () => Promise<unknown>][] = [
       return kit.runtime.createTurn({ userId: "ana", conversationId: conversation.id, prompt: "oi", usage: { credential: "own" } });
     },
   ],
-  ["a transcricao pedida pela API", () => new AgentsStoreTranscriptionRuns(kit.store, reserve).open("ana", VIDEO)],
   ["o 'Executar agora'", async () => {
     const tasks = new AgentsStoreScheduledTasks(kit.store, reserve);
     const schedule = await kit.store.schedules.create({ userId: "ana", agent: { name: "t", config: { instruction: "faca" } }, schedule: { type: "daily", time: "08:00" }, nextRunAt: null });
@@ -110,10 +109,46 @@ describe.each(chatRequests)("%s", (_name, create) => {
   });
 });
 
-it("a transcricao pedida pelo agente leva o mesmo texto ao modelo", async () => {
-  await fill(kit.store);
+describe("os videos esperando transcricao tem contagem propria", () => {
+  const byApi = () => new AgentsStoreTranscriptionRuns(kit.store, reserve).open("ana", VIDEO);
+  const askVideos = async () => {
+    const runs = new AgentsStoreTranscriptionRuns(kit.store, reserve);
+    for (let index = 0; index < MAX_PENDING_TRANSCRIPTIONS_PER_USER; index++) {
+      await runs.open("ana", { ...VIDEO, videoId: `v${String(index).padStart(10, "0")}` });
+    }
+  };
 
-  await expect(createTranscriptionRunsPort(kit.store, reserve).open("ana", VIDEO)).rejects.toThrow("pedidos em andamento");
+  it("o video a mais responde 429 dizendo que sao videos esperando transcricao, e nada e criado", async () => {
+    await askVideos();
+
+    expect(await overHttp(byApi)).toEqual({
+      status: 429,
+      body: {
+        error: expect.stringContaining(`${MAX_PENDING_TRANSCRIPTIONS_PER_USER} vídeos esperando transcrição`),
+        code: OPEN_RUN_LIMIT_CODE,
+        limit: MAX_PENDING_TRANSCRIPTIONS_PER_USER,
+      },
+    });
+    expect(await rows(kit.store)).toBe(MAX_PENDING_TRANSCRIPTIONS_PER_USER);
+  });
+
+  it("os videos pendentes nao seguram a conversa", async () => {
+    await askVideos();
+
+    expect((await overHttp(standalone[0]?.[1] as () => Promise<unknown>)).status).toBe(202);
+  });
+
+  it("as execucoes abertas nao seguram o video", async () => {
+    await fill(kit.store);
+
+    expect((await overHttp(byApi)).status).toBe(202);
+  });
+
+  it("o pedido feito pelo agente leva o mesmo texto ao modelo", async () => {
+    await askVideos();
+
+    await expect(createTranscriptionRunsPort(kit.store, reserve).open("ana", VIDEO)).rejects.toThrow("vídeos esperando transcrição");
+  });
 });
 
 it("o teto de uma pessoa nao segura a outra", async () => {

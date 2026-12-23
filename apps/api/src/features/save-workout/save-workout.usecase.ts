@@ -4,7 +4,7 @@ import { Artifact, Task, type ArtifactModel } from "@repo/domain";
 import type { ArtifactRepository, ArtifactTaskLinkQuery, EntityBatchWriter, ProjectQuery, ProjectRepository, TaskRepository } from "@repo/domain";
 import { ProjectNameTakenError } from "@repo/domain";
 import { TASK_TIME_ZONE } from "../../api-core/tasks/create-task.usecase";
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 
 /** O projeto onde os treinos nascem. Achado sem diferenciar maiusculas nem acentos; criado quando falta. */
 export const WORKOUT_PROJECT_NAME = "Saúde";
@@ -85,6 +85,7 @@ export class SaveWorkoutUseCase {
     if (task) {
       await this.batchWriter.commit({
         userId: actor.userId,
+        origin: writerOrigin(actor),
         artifacts: [artifactWrite],
         tasks: [{ op: "update", entity: task.revise({ name: renamed(task.name, workoutTaskName), startedAt, estimatedFinishAt }), expectedRevision: task.revision }],
       });
@@ -104,7 +105,7 @@ export class SaveWorkoutUseCase {
       projectId: await this.healthProjectId(actor.userId, createdByRunId),
       ...(createdByRunId ? { createdByRunId } : {}),
     });
-    await this.batchWriter.commit({ userId: actor.userId, artifacts: [artifactWrite], tasks: [{ op: "create", entity: created }] });
+    await this.batchWriter.commit({ userId: actor.userId, origin: writerOrigin(actor), artifacts: [artifactWrite], tasks: [{ op: "create", entity: created }] });
     return { taskId: created.id, artifactId: artifact.id, taskCreated: true, artifactCreated: !existing };
   }
 

@@ -9,6 +9,8 @@ packages:
 allowBuilds:
   '@firebase/util': true
   "@openrouter/sdk": true
+  # O postinstall da OpenUI so manda telemetria da instalacao (ADR 0073).
+  '@openuidev/lang-core': false
   '@scarf/scarf': false
   # O postinstall poe o ajudante do clipboard ao lado do binario nativo que o pacote ja traz; nada e baixado (#440).
   agent-desktop: true
@@ -35,6 +37,11 @@ overrides:
 # mais nova). O Dependabot espera o mesmo prazo (.github/dependabot.yml). Uma correcao de falha grave que nao possa esperar
 # entra com `minimumReleaseAgeExclude: ["<pacote>@<versao>"]`, com o motivo e a data ao lado.
 minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  # 2026-12-23: entraram com as telas geradas (#502) antes desta regra; publicados em 2026-12-17 com procedencia do GitHub do
+  # projeto. Completam o prazo em 2026-12-24: as duas linhas saem na proxima mudanca deste arquivo.
+  - "@openuidev/lang-core@1.3.1"
+  - "@openuidev/react-lang@1.3.1"
 
 # Auditoria de dependencias (#553): o job `audit` (.github/workflows/ci.yml) roda `pnpm audit` e reprova o PR com falha alta
 # ou critica. Uma excecao so entra com a data e o motivo na linha de cima, e sai quando o motivo deixar de valer. Falha em

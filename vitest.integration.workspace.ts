@@ -19,6 +19,7 @@ export const packageAliases = {
   "@repo/contracts/vault": resolve("./packages/contracts/src/vault.ts"),
   "@repo/contracts/providers": resolve("./packages/contracts/src/providers.ts"),
   "@repo/contracts/artifact-types": resolve("./packages/contracts/src/artifact-types.ts"),
+  "@repo/contracts/data-origin": resolve("./packages/contracts/src/data-origin.ts"),
   "@repo/contracts/computer-screen": resolve("./packages/contracts/src/computer-screen.ts"),
   "@repo/contracts/computer-power": resolve("./packages/contracts/src/computer-power.ts"),
   "@repo/contracts": resolve("./packages/contracts/src/index.ts"),
@@ -30,6 +31,7 @@ export const packageAliases = {
   "@repo/runtime/auth-badge": resolve("./packages/runtime/src/auth-badge.ts"),
   "@repo/runtime/auth-box-request": resolve("./packages/runtime/src/auth-box-request.ts"),
   "@repo/runtime/auth-run-token": resolve("./packages/runtime/src/auth-run-token.ts"),
+  "@repo/runtime/content-frame": resolve("./packages/runtime/src/content-frame.ts"),
   "@repo/runtime/machine-owner": resolve("./packages/runtime/src/machine-owner.ts"),
   "@repo/runtime/user-box": resolve("./packages/runtime/src/user-box.ts"),
   "@repo/runtime/screen-token": resolve("./packages/runtime/src/screen-token.ts"),
@@ -63,6 +65,10 @@ export const packageAliases = {
   "@repo/vault/keygen": resolve("./packages/vault/src/keygen.ts"),
   // Conexoes externas e Composio (ADR 0049), usado pela API e pelo worker: so o SDK @composio/core e os contratos.
   "@repo/connections": resolve("./packages/connections/src/index.ts"),
+  // As telas que o agente desenha (ADR 0073): o subcaminho do texto vem antes do pacote, que e prefixo dele.
+  "@repo/generative-ui/view": resolve("./packages/generative-ui/src/view/index.ts"),
+  "@repo/generative-ui/answer": resolve("./packages/generative-ui/src/answer.ts"),
+  "@repo/generative-ui": resolve("./packages/generative-ui/src/index.ts"),
 };
 
 export default defineWorkspace([

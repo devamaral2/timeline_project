@@ -6,6 +6,7 @@ import { ApiClient, type RunCaller } from "./api-client";
 import type { McpConfig } from "./config";
 import { type AuthBadgeClaims, BADGE_HEADER, verifyAuthBadge } from "@repo/runtime/auth-badge";
 import { AUTH_RUN_TOKEN_TYPE, type AuthPublicKeys, createAuthPublicKeys, jwksFetcher, verifyAuthRunToken } from "@repo/runtime/auth-run-token";
+import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import { registerTools } from "./tools";
 
 
@@ -121,7 +122,7 @@ export function createMcpHttpServer(config: McpConfig, api = new ApiClient(confi
         if (calls > 1) return reply(res, 400, { error: "one_tool_call_per_request" });
         run = { ...caller.run, ...(valid ? { idempotencyKey: key } : {}) };
       }
-      const server = new McpServer({ name: "braid", version: "0.1.0" });
+      const server = new McpServer({ name: "braid", version: "0.1.0" }, { instructions: CONTENT_RULE });
       registerTools(server, api.forCaller(req.headers, run, caller.relayed));
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => {

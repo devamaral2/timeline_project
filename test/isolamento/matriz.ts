@@ -259,6 +259,7 @@ export const AUTH: Matriz = {
 /** A porta interna do auth: so o worker, com a credencial de conta de servico dele. */
 export const INTERNO: Matriz = {
   "POST /internal/run-tokens": linha(um("401 401 401 401 401 401 401 200", (_, meus) => ({ caminho: "/internal/run-tokens", corpo: { userId: meus.userId, runId: "r", projectId: null, role: "researcher", destination: "app-mcp" } }))),
+  "POST /internal/run-tokens/revoke": linha(um("401 401 401 401 401 401 401 204", (_, meus) => ({ caminho: "/internal/run-tokens/revoke", corpo: { userId: meus.userId, runId: "r", resumable: false } }))),
   "POST /internal/admin": linha(um("401 401 401 401 401 401 401 200", (_, meus) => ({ caminho: "/internal/admin", corpo: { userId: meus.userId } }))),
   "POST /internal/access-keys/owner": linha(um("401 401 401 401 401 401 401 200", (_, meus) => ({ caminho: "/internal/access-keys/owner", corpo: { key: meus.chave } }))),
   "POST /internal/computers/uses": linha(um("401 401 401 401 401 401 401 200", (_, meus) => ({ caminho: "/internal/computers/uses", corpo: { userId: meus.userId, useId: "u" } }))),

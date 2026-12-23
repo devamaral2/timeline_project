@@ -142,6 +142,7 @@ describe("a chave de idempotencia na criacao", () => {
         newNote,
         batch: {
           userId: USER,
+          origin: "person" as const,
           tasks: [{ op: "create" as const, entity: newTask }],
           artifacts: [{ op: "create" as const, entity: newNote }],
         },

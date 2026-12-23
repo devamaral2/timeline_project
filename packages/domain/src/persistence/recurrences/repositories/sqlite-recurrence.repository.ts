@@ -9,7 +9,9 @@ import {
 } from "../../..";
 import type { RecurrenceRepository } from "../../../ports";
 import { recurrenceExceptions, recurrences, taskTaskRelation } from "../../database/tables";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import { sql } from "@repo/sqlite";
+import { insertedOrigin, updatedOrigin } from "../../shared/origin";
 import { inheritRecurrenceProject, writeArtifacts } from "../../artifacts/repositories/sqlite-artifact.repository";
 import { resolveProjectId } from "../../projects/resolve-project";
 import { insertTaskAggregate } from "../../tasks/repositories/sqlite-task.repository";
@@ -33,10 +35,10 @@ function projectOfTemplate(recurrence: Recurrence): string | undefined {
 }
 
 /** A regra. Os artefatos que o template aponta ja precisam estar gravados. */
-export async function insertRecurrenceAggregate(tx: Tx, recurrence: Recurrence): Promise<void> {
+export async function insertRecurrenceAggregate(tx: Tx, recurrence: Recurrence, author: DataOrigin = recurrence.origin): Promise<void> {
   // O projeto que o modelo escolheu vale; sem escolha, o `diario`.
   const projectId = await resolveProjectId(tx, { userId: recurrence.userId, projectId: projectOfTemplate(recurrence) });
-  await tx.execute(recurrences.insert({ ...recurrenceColumnsOf(recurrence), projectId }));
+  await tx.execute(recurrences.insert({ ...recurrenceColumnsOf(recurrence), projectId, origin: insertedOrigin(recurrence.origin, author) }));
 }
 
 /**
@@ -50,18 +52,20 @@ export async function updateRecurrenceAggregate(
   actorUserId: string,
   expectedRevision: number,
   fromDay: string,
-  artifacts?: ArtifactWrites,
+  artifacts: ArtifactWrites | undefined,
+  author: DataOrigin,
 ): Promise<void> {
-  await writeArtifacts(tx, artifacts);
+  await writeArtifacts(tx, artifacts, author);
 
-  const { id: _id, userId: _userId, createdAt: _createdAt, ...columns } = recurrenceColumnsOf(recurrence);
+  const { id: _id, userId: _userId, createdAt: _createdAt, origin: _origin, ...columns } = recurrenceColumnsOf(recurrence);
   // O modelo escolheu um projeto: a serie passa a ele. Sem `projectId` no modelo o projeto da serie nao muda (ela pode
   // ter nascido no projeto de um pedido, que o modelo nao guarda); para voltar a `diario`, o modelo leva o id dele.
   const chosen = projectOfTemplate(recurrence);
   const projectId = chosen === undefined ? undefined : await resolveProjectId(tx, { userId: actorUserId, projectId: chosen });
   const updated = await tx.execute(sql`
     UPDATE recurrences
-    SET ${recurrences.set(projectId === undefined ? columns : { ...columns, projectId })}
+    SET ${recurrences.set(projectId === undefined ? columns : { ...columns, projectId })},
+        origin = ${updatedOrigin(author, recurrence)}
     WHERE id = ${recurrence.id} AND user_id = ${actorUserId} AND revision = ${expectedRevision}
     RETURNING id`);
 
@@ -111,7 +115,7 @@ export class SqliteRecurrenceRepository implements RecurrenceRepository {
   async save(recurrence: Recurrence, artifacts?: ArtifactWrites): Promise<void> {
     await this.db.transaction(async (tx) => {
       // Os artefatos antes: o template da serie aponta para eles.
-      await writeArtifacts(tx, artifacts);
+      await writeArtifacts(tx, artifacts, recurrence.origin);
       await insertRecurrenceAggregate(tx, recurrence);
       await inheritRecurrenceProject(tx, recurrence.id, artifacts?.created ?? []);
     });
@@ -122,10 +126,11 @@ export class SqliteRecurrenceRepository implements RecurrenceRepository {
     actorUserId: string,
     expectedRevision: number,
     fromDay: string,
-    artifacts?: ArtifactWrites,
+    artifacts: ArtifactWrites | undefined,
+    author: DataOrigin,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
-      await updateRecurrenceAggregate(tx, recurrence, actorUserId, expectedRevision, fromDay, artifacts);
+      await updateRecurrenceAggregate(tx, recurrence, actorUserId, expectedRevision, fromDay, artifacts, author);
     });
   }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { completeStructured, StructuredCompletionError } from "./complete-structured";
-import { CONTENT_RULE } from "./content-frame";
+import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import { RunCancelledError } from "./errors";
 import type { Model, Api } from "./pi";
 import { createFauxModel, systemSeenBy } from "./testing/faux";

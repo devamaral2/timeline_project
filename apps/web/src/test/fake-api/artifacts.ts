@@ -17,6 +17,7 @@ import {
   setArtifactBookmarkInputSchema,
   updateArtifactRequestSchema,
 } from "@repo/contracts/schemas";
+import { withArtifactView } from "@repo/generative-ui/view";
 import { z } from "zod";
 import type { FakeArea, FakeRequest, FakeResult, FakeStore } from ".";
 import { FAKE_PERSONAL_PROJECT, fakeProjectById } from "./projects";
@@ -191,7 +192,7 @@ export function artifactsOfTask(store: FakeStore, taskId: string): TaskArtifactD
   // `Array.prototype.sort` é estável: sem posição, a ordem da tabela é a que fica.
   found.sort((a, b) => (a.link.position ?? Number.MAX_SAFE_INTEGER) - (b.link.position ?? Number.MAX_SAFE_INTEGER));
   // A API falsa não guarda a série que criou o vínculo, então nenhum vínculo vem dela.
-  return found.map(({ link, artifact }) => ({ relation: link.relation, fromRecurrence: false, artifact: toDto(artifact) }));
+  return found.map(({ link, artifact }) => ({ relation: link.relation, fromRecurrence: false, artifact: withArtifactView(toDto(artifact)) }));
 }
 
 /** Uma entrada da lista de artefatos do `PATCH` da tarefa: um artefato ligado, ou uma cópia nova de um alimento. */
@@ -369,7 +370,7 @@ function read(request: FakeRequest, store: FakeStore): FakeResult {
   if (!artifact) return { status: 404 };
   // Só a leitura de um artefato de Sono traz a noite anterior (as listas não); a API falsa devolve a que o seed guardou.
   const previousNight = artifact.type === "sleep" ? { previousNight: artifact.previousNight ?? null } : {};
-  return { status: 200, body: { ...toDto(artifact, store), ...previousNight } };
+  return { status: 200, body: withArtifactView({ ...toDto(artifact, store), ...previousNight } as ArtifactDto) };
 }
 
 function update(request: FakeRequest, store: FakeStore): FakeResult {

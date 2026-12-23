@@ -1,4 +1,4 @@
-import type { AuthenticatedUser } from "../../http/request-identity/authenticated-user";
+import { type AuthenticatedUser, writerOrigin } from "../../http/request-identity/authenticated-user";
 import { RecurrenceNotFoundError, RecurrenceOwnershipError } from "@repo/domain";
 import type { TaskRepository, RecurrenceRepository } from "@repo/domain";
 import type { UpdateRecurrenceInput } from "@repo/contracts";
@@ -32,6 +32,6 @@ export class UpdateRecurrenceUseCase {
       this.clock(),
     );
 
-    await this.recurrences.update(recurrence, actor.userId, expectedRevision, fromDay, { created: artifacts, derivations });
+    await this.recurrences.update(recurrence, actor.userId, expectedRevision, fromDay, { created: artifacts, derivations }, writerOrigin(actor));
   }
 }

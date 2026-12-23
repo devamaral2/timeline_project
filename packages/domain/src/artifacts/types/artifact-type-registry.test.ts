@@ -51,6 +51,7 @@ const validByType: Record<(typeof ARTIFACT_TYPES)[number], unknown> = {
   walking_running: { startedAt: "2027-03-02T07:00:00-03:00", durationSeconds: 2400, activity: "walking", route: [[0, 0], [0.01, 0.01]] },
   treadmill: { startedAt: "2027-03-02T19:00:00-03:00", durationSeconds: 1500, groundContactMs: { average: 300, min: 200, max: 400 } },
   free_training: { startedAt: "2027-03-01T06:30:00-03:00", durationSeconds: 3600, hrZoneSeconds: [0, 60, 300, 2400, 600, 240] },
+  custom: { typeId: "01KDVDNA0000000000000000T1", values: { vias: 5 } },
   skill: validAgentFile,
   agent: { ...validAgentFile, path: "hermes/agents/planner.md" },
   router: { body: "Rota por passos" },
