@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { BoxSpec } from "./config";
 import { BOX_ID_LABEL, BOX_OWNER_ANNOTATION, type KubeObject, userBoxManifests } from "./manifests";
 
-const spec: BoxSpec = { namespace: "braid-boxes", image: "braid-agent-box:abc", imagePullPolicy: "Never", storage: "5Gi", memoryLimit: "3Gi", cpuLimit: "2" };
+const spec: BoxSpec = { namespace: "braid-boxes", image: "braid-agent-box:abc", imagePullPolicy: "Never", storage: "5Gi", memoryLimit: "3Gi", cpuLimit: "2", egressProxy: "http://10.43.0.200:3128" };
 const of = (objects: KubeObject[], kind: string) => objects.find((object) => object.kind === kind) as KubeObject & Record<string, any>;
 
 describe("os objetos do box de um usuario (ADR 0057)", () => {
@@ -55,7 +55,7 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
     expect(pod.enableServiceLinks).toBe(false);
     expect(pod.securityContext.runAsNonRoot).toBe(true);
     expect(container.securityContext).toMatchObject({ runAsNonRoot: true, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } });
-    expect(container.env).toEqual([{ name: "AGENT_BOX_MODE", value: "container" }]);
+    expect(container.env.map((entry: any) => entry.name)).toEqual(["AGENT_BOX_MODE", "AGENT_BOX_EGRESS_PROXY", "HTTPS_PROXY", "NO_PROXY", "NODE_USE_ENV_PROXY"]);
     expect(container.image).toBe("braid-agent-box:abc");
     expect(pod.volumes.some((volume: any) => volume.hostPath)).toBe(false);
   });
@@ -79,6 +79,18 @@ describe("os objetos do box de um usuario (ADR 0057)", () => {
 
     expect(container.startupProbe).toMatchObject({ periodSeconds: 1, failureThreshold: 300 });
     expect(container.readinessProbe.periodSeconds).toBeLessThanOrEqual(2);
+  });
+
+  it("o box sai so pelo proxy, por endereco, e nao consulta nome nenhum: um nome consultado tambem e uma saida (ADR 0084)", () => {
+    const pod = of(userBoxManifests({ userId: "user-a", spec, power: "on" }), "Deployment").spec.template.spec;
+
+    expect(pod.dnsPolicy).toBe("None");
+    expect(pod.dnsConfig).toEqual({ nameservers: ["127.0.0.1"] });
+    expect(pod.containers[0].env).toContainEqual({ name: "AGENT_BOX_EGRESS_PROXY", value: "http://10.43.0.200:3128" });
+    // O proprio processo do box (o JWKS do auth) sai pelo mesmo proxy.
+    expect(pod.containers[0].env).toContainEqual({ name: "HTTPS_PROXY", value: "http://10.43.0.200:3128" });
+    expect(pod.containers[0].env).toContainEqual({ name: "NODE_USE_ENV_PROXY", value: "1" });
+    expect(pod.containers[0].env).toContainEqual({ name: "NO_PROXY", value: "localhost,127.0.0.1,::1" });
   });
 
   it("um id hostil nao vira outro nome, outro namespace nem outro caminho", () => {
