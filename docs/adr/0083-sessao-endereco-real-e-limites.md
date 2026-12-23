@@ -1,0 +1,54 @@
+---
+status: accepted
+date: 2026-12-23
+---
+
+# Sessão do web só muda por pedido do próprio app; endereço real e limites por pessoa
+
+Ticket #544, spec #534. Muda a forma como os limites da [ADR 0060](./0060-chave-de-acesso-da-pessoa.md) contam a origem.
+
+## Contexto
+
+Várias rotas de `/api/session/*` mudavam a sessão sem conferir de onde vinha o pedido nem o tipo do corpo, e o rewrite
+`/auth/*` do web levava o navegador direto ao auth, por fora delas. O auth via como "endereço" o socket: o do web ou o do
+Traefik. O limite por endereço era, na prática, um só para a instalação inteira, e o limite por e-mail deixava qualquer pessoa
+travar o login de outra errando a senha.
+
+## Decisão
+
+1. **Toda mudança em `/api/session/*` passa por uma guarda** (`apps/web/src/lib/session/session-guard.ts`): origem conhecida
+   (senão 403) e corpo JSON (senão 400), antes de olhar cookie. Origem conhecida é a do próprio app, comparando o `Origin` com o
+   `Host` que o navegador usou, sem variável de endereço. Pedido sem `Origin` é recusado; os roteiros que postam na sessão
+   (`login-link.mjs`, `provision-env.sh`, o e2e) passam a mandá-lo. Um teste lê a pasta das rotas, então uma rota nova entra nele.
+2. **A extensão tem origem na lista, e só para renovar.** O `manifest.json` dela ganha a chave pública (`key`), que fixa o id em
+   qualquer máquina. A metade privada não foi guardada: a extensão é carregada sem compactação.
+3. **O rewrite `/auth/*` sai.** Quem o usava era o aceite de convite, que passa por `/api/session/invite/{inspect,accept}`.
+4. **O endereço de quem chamou vem no `cf-connecting-ip`**, que a Cloudflare escreve na borda. O auth só o lê quando o socket
+   está em `AUTH_TRUSTED_PROXIES` (endereços ou redes) e o valor é um único endereço; sem a variável, vale o socket. O web copia o
+   cabeçalho que recebeu em cada chamada ao auth, e o rewrite de `/api/*` já o leva.
+   - `X-Forwarded-For` não serve: o Traefik do k3s descarta o que chega e escreve o endereço do `cloudflared`.
+   - Um cabeçalho próprio do web não serve: quem fala direto com o auth público o escreveria, e o Traefik, que é confiável, o
+     entregaria.
+5. **Login por senha** (`AUTH_PASSWORD_EMAIL_LIMIT` erros, 5) **por e-mail e endereço**; entrar certo apaga a contagem do par.
+   Um balde maior só de e-mail (50 em 15 minutos) pega o ataque espalhado: passado dele, só tenta quem ainda não errou daquele
+   endereço. Só entra nele o que passou pelos limites do par e do endereço, então um endereço sozinho não o enche.
+6. **Renovação, convite e link da agenda**: 30 tokens recusados em 15 minutos por endereço, depois 429 com `Retry-After`. Só a
+   falha conta, como na chave de acesso: um token que vale nunca é barrado por tentativas de outra pessoa (e o app Android,
+   que encerra a sessão num 4xx da renovação, só vê 429 para um token que já seria recusado). O link da agenda conta igual na
+   tela dele e nas leituras pelo gateway. O aceite de convite tem também 30 tentativas por convite, porque cada uma consulta a
+   lista de senhas vazadas e deriva a senha.
+7. **IPv6 conta pela rede /64** em todos os limites por endereço.
+8. **A chave do limitador é derivada** (HKDF) da que cifra as chaves de assinatura. Os contadores antigos deixam de ser achados e
+   somem na limpeza.
+
+## Consequências
+
+- Produção: `AUTH_TRUSTED_PROXIES=10.42.0.0/16` no manifesto. O schema do auth vai para a 16 (migration `0007`).
+- Depende de o tráfego público chegar só pela Cloudflare (o Traefik é interno). Um Traefik exposto deixaria o cabeçalho ser
+  forjado.
+- Quem já está dentro do namespace do app (um pod da rede dos pods) pode escrever o cabeçalho ao falar direto com o auth ou com o
+  web, e assim escapar dos limites por endereço. Os boxes não alcançam endereços internos. Fechar entre pods é assunto das
+  políticas de rede, fora deste ticket.
+- Quem divide um endereço (NAT) divide o limite de 30 por endereço do login.
+- Numa instalação sem Cloudflare, o cabeçalho não vem e os limites voltam a ver o proxy.
+- A extensão muda de id: precisa ser recompilada, recarregada e configurada de novo uma vez.

@@ -41,6 +41,7 @@ const EXPECTED = {
       AUTH_PASSWORD_EMAIL_LIMIT: "5",
       AUTH_PASSWORD_IP_LIMIT: "30",
       AUTH_PASSWORD_WINDOW_SECONDS: "900",
+      AUTH_TRUSTED_PROXIES: "10.42.0.0/16",
       AUTH_INTERNAL_PORT: "3700",
       AUTH_WORKER_TOKEN_ISSUER: "https://kubernetes.default.svc.cluster.local",
       AUTH_WORKER_TOKEN_JWKS_URL: "https://kubernetes.default.svc.cluster.local/openid/v1/jwks",
