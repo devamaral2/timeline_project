@@ -91,7 +91,7 @@ private slots:
                                  "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR"};
         const QStringList stays{"GH_TOKEN", "STRIPE_SECRET_KEY", "AWS_SECRET_ACCESS_KEY", "BRAID_OWNER_ACCESS_KEY",
                                 "NODE_OPTIONS", "DBUS_SESSION_BUS_ADDRESS", "DISPLAY", "WAYLAND_DISPLAY",
-                                "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT",
+                                "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT",
                                 "CLAUDE_CODE_MESSAGING_SOCKET", "CANDEIA_URL", "PATHX", "MY_LC_ALL",
                                 "A_KEY_NOBODY_THOUGHT_OF"};
         QProcessEnvironment inherited;
