@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -30,12 +31,26 @@ class ScheduledTaskTextTest {
                 .jsonArray
                 .map { it.jsonObject }
 
-        assertEquals(8, names.size)
+        assertEquals(9, names.size)
         for (entry in names) {
             val status = TaskStatus.fromCode(entry.getValue("status").jsonPrimitive.content)
             assertEquals(status.code, entry.getValue("task").jsonPrimitive.content, scheduledTaskStatusName(status))
             assertEquals(status.code, entry.getValue("run").jsonPrimitive.content, scheduledRunStatusName(status))
         }
+    }
+
+    @Test
+    fun `waiting for the activation is not an open request, it only waits like a schedule`() {
+        val card =
+            BraidJson
+                .decodeFromJsonElement(
+                    ListSerializer(TaskCardDto.serializer()),
+                    Fixtures.json("schedule-cards").jsonObject.getValue("cards"),
+                ).map(TaskCardDto::toDomain)
+                .first { it.status == TaskStatus.AwaitingActivation }
+
+        assertFalse(isOpenAgentStatus(card.status))
+        assertTrue(isAwaitingSchedule(card))
     }
 
     @Test

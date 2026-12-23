@@ -154,6 +154,8 @@ class DefaultScheduledTaskRepository
 
         override suspend fun list(): List<ScheduledTask> = api.list().map { it.toDomain() }
 
+        override suspend fun activate(taskId: String) = write { api.activate(taskId) }
+
         override suspend fun runNow(
             taskId: String,
             idempotencyKey: String,

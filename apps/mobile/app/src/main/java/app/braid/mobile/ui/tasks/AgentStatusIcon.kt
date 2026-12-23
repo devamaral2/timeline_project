@@ -180,6 +180,8 @@ fun agentStatusIcon(status: TaskStatus?): AgentStatusIconSpec {
         vararg inside: AgentIconShape,
     ) = AgentStatusIconSpec(tone, frame, inside.toList())
     return when (status) {
+        TaskStatus.AwaitingActivation ->
+            icon(AgentIconTone.Warning, AgentIconFrame.Plain, line(7.8f, 6.8f, 7.8f, 13.2f), line(12.2f, 6.8f, 12.2f, 13.2f))
         TaskStatus.Preparing -> icon(AgentIconTone.Muted, AgentIconFrame.Dashed)
         TaskStatus.Queued -> icon(AgentIconTone.Muted, AgentIconFrame.Plain, AgentIconShape.Dot(10f, 10f, 1.75f))
         TaskStatus.Starting -> icon(AgentIconTone.Accent, AgentIconFrame.Dim, AgentIconShape.Ring(10f, 10f, 4.25f))

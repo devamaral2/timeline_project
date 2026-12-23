@@ -410,6 +410,8 @@ export function chatFixtures(): Record<string, unknown> {
     "chat-request-asks-user": asksUser,
     "chat-model-accepted": modelAccepted,
     "chat-model-done": modelDone,
+    // A resposta que criou uma tarefa agendada, como chega pelo acompanhamento (o cartão com "Ativar").
+    "chat-model-done-scheduled": requestSchema.parse({ ...modelDone, scheduledTasks: [{ id: "routine-diaria", name: "Resumo dos e-mails", awaitingActivation: true }] }),
     "chat-model-options": modelOptions,
     "chat-model-options-claude": modelOptionsWithClaude,
     "chat-model-options-claude-default": modelOptionsClaudeDefault,

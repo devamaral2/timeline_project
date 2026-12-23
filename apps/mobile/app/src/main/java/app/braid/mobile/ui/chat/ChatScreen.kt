@@ -148,6 +148,7 @@ fun ChatOverlay(
         onChoose = { chat.send(it) },
         onRetry = chat::retry,
         onToggleReview = chat::toggleReview,
+        onActivate = chat::activateScheduledTask,
         onConsumeOpenTarget = chat::consumeOpenTarget,
         onConsumeRefusedText = chat::consumeRefusedText,
         onNewConversation = chat::startNewConversation,
@@ -201,6 +202,7 @@ fun ChatScreen(
     model: ModelActions = ModelActions(),
     /** Um toque em Revisada ou Guardada, embaixo da última resposta. */
     onToggleReview: (TaskSituation) -> Unit = {},
+    onActivate: (String) -> Unit = {},
     /** A conversa cumpriu o pedido de turno e de foco (`state.openTarget`): a tela o tira, para o destaque e o foco valerem uma vez. */
     onConsumeOpenTarget: () -> Unit = {},
     /** O texto recusado (`state.refusedText`) voltou ao campo. */
@@ -317,6 +319,7 @@ fun ChatScreen(
                             onChoose,
                             onRetry,
                             onToggleReview,
+                            onActivate = onActivate,
                             onClose,
                             onFocusField = { runCatching { fieldFocus.requestFocus() } },
                             onConsumeOpenTarget = onConsumeOpenTarget,
@@ -736,6 +739,7 @@ private fun Conversation(
     onChoose: (String) -> Unit,
     onRetry: (String) -> Unit,
     onToggleReview: (TaskSituation) -> Unit,
+    onActivate: (String) -> Unit,
     onClose: () -> Unit,
     /** Põe o foco no campo de mensagem ("Responder"). */
     onFocusField: () -> Unit,
@@ -802,12 +806,20 @@ private fun Conversation(
                         val choosable = message.id == lastId && state.ready && !state.readOnly && free
                         ChatAnswer(message.text, onChoose = if (choosable) onChoose else null)
                         EntityRows(message.entities, links, onClose)
+                        ScheduledTaskCards(message.scheduledTasks, state.activations, links, onClose, onActivate)
                         message.model?.let { ModelFooter(state.model.options, it) }
                     }
                 is ChatMessage.Process ->
                     message.request?.let {
                         val choosable = message.id == lastId && state.ready && !state.readOnly && free
-                        ProcessAnswer(it, links, onClose, onChoose = if (choosable) onChoose else null)
+                        ProcessAnswer(
+                            it,
+                            links,
+                            onClose,
+                            onChoose = if (choosable) onChoose else null,
+                            activations = state.activations,
+                            onActivate = onActivate,
+                        )
                     }
                 is ChatMessage.AgentSteps -> Unit
                 is ChatMessage.Error ->

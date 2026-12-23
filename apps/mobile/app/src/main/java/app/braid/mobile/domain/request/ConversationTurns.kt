@@ -44,6 +44,7 @@ fun AgentRequest.asTurn(turn: RequestTurn): AgentRequest =
         text = turn.text,
         steps = turn.steps,
         entities = turn.entities,
+        scheduledTasks = turn.scheduledTasks,
         message = turn.message,
         errorCode = turn.errorCode,
         progress = turn.progress,

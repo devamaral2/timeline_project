@@ -18,10 +18,13 @@ import app.braid.mobile.domain.speech.GrantedMicrophone
 import app.braid.mobile.domain.speech.MicrophonePermission
 import app.braid.mobile.domain.speech.NoSpeechRecognizer
 import app.braid.mobile.domain.speech.SpeechRecognizer
+import app.braid.mobile.domain.task.ScheduledTaskRepository
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.timeline.dayKeyOf
 import app.braid.mobile.domain.transcription.TranscriptionRepository
+import app.braid.mobile.ui.taskedit.ScheduledActivation
+import app.braid.mobile.ui.taskedit.activation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,6 +56,7 @@ class ChatViewModel
         polling: ChatPolling,
         private val models: ModelSelector,
         transcription: TranscriptionRepository,
+        private val scheduledTasks: ScheduledTaskRepository,
         private val speech: SpeechRecognizer = NoSpeechRecognizer,
         microphone: MicrophonePermission = GrantedMicrophone,
         runLog: RunLog = RunLog.None,
@@ -182,6 +186,17 @@ class ChatViewModel
         }
 
         // endregion
+
+        /** "Ativar" do cartão de uma tarefa agendada. O pedido em voo ou já aceito não se repete. */
+        fun activateScheduledTask(taskId: String) {
+            val current = mutableState.value.activations[taskId]
+            if (current?.activating == true || current?.activated == true) return
+            mutableState.update { it.copy(activations = it.activations + (taskId to ScheduledActivation(activating = true))) }
+            viewModelScope.launch {
+                val activation = scheduledTasks.activation(taskId)
+                mutableState.update { it.copy(activations = it.activations + (taskId to activation)) }
+            }
+        }
 
         // region Enviar
 

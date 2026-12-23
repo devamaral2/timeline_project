@@ -153,7 +153,13 @@ internal class ChatConversations(
             if (success &&
                 agent != null
             ) {
-                opened += ChatMessage.Assistant("${turn.id}-answer", turn.message.orEmpty(), model = view.model)
+                opened +=
+                    ChatMessage.Assistant(
+                        "${turn.id}-answer",
+                        turn.message.orEmpty(),
+                        model = view.model,
+                        scheduledTasks = turn.scheduledTasks,
+                    )
             }
             if (code != null) {
                 val refused = code == ChatFailureCode.SensitiveData
@@ -182,6 +188,8 @@ internal class ChatConversations(
         store.commit {
             it.copy(
                 messages = opened,
+                // A conversa relida diz o que ainda aguarda.
+                activations = emptyMap(),
                 turns =
                     turns.map { turn ->
                         ChatTurn(
@@ -270,6 +278,7 @@ internal class ChatConversations(
             it.copy(
                 openTarget = null,
                 messages = emptyList(),
+                activations = emptyMap(),
                 turns = emptyList(),
                 pending = null,
                 agentMode = null,

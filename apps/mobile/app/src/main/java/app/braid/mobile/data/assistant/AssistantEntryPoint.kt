@@ -7,6 +7,7 @@ import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.settings.ThemeRepository
 import app.braid.mobile.domain.speech.MicrophonePermission
 import app.braid.mobile.domain.speech.SpeechRecognizer
+import app.braid.mobile.domain.task.ScheduledTaskRepository
 import app.braid.mobile.domain.task.TaskDetailRepository
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.transcription.TranscriptionRepository
@@ -38,6 +39,9 @@ interface AssistantEntryPoint {
     fun speech(): SpeechRecognizer
 
     fun microphone(): MicrophonePermission
+
+    /** O "Ativar" do chat, que o painel não mostra; o `ChatViewModel` é o mesmo do app. */
+    fun scheduledTasks(): ScheduledTaskRepository
 
     fun themes(): ThemeRepository
 
