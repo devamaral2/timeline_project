@@ -5,7 +5,7 @@ import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
 import type { Destination, TurnContext } from "../destination";
 import { fastWrite } from "../fast-db/fast-write";
-import { mayBeOwnRecord } from "../fast-db/own-types";
+import { mayBeOwnRecord, speaksOfOwnType } from "../fast-db/own-types";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
 import { APPLY_CHANGES_TOOL, appliedCalls, createWriteCapability, SAVING_TOOLS, WRITE_CAPABILITY } from "../write/write-capability";
@@ -38,7 +38,8 @@ async function run(ctx: TurnContext) {
   // Sem os tipos, um registro viraria nota ou tarefa: o pedido que pode ser um para aqui. Com a transcricao ja comecada (uma
   // retomada) o laco segue, porque a gravacao pode ter acontecido na tentativa anterior.
   const started = (await ctx.store.log.transcript(ctx.run.id)).length > 0;
-  if (withheld !== undefined && !started && mayBeOwnRecord(promptOf(ctx.turn.text), loaded.types)) return { text: TYPES_UNREAD };
+  const request = promptOf(ctx.turn.text);
+  if (withheld !== undefined && !started && mayBeOwnRecord(request, loaded.types) && speaksOfOwnType(request, loaded.types)) return { text: TYPES_UNREAD };
   const history = await ctx.history();
   // Marca os artefatos com o modelo que de fato escreve (nao com a escolha crua da conversa, que pode ser `claude_code`).
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;

@@ -102,3 +102,12 @@ export function mayBeOwnRecord(message: string, types: readonly Pick<CustomTypeC
     return data.size >= 2 || (named(said, fold(type.name)) && [...data].some((found) => !WHEN.includes(found)));
   });
 }
+
+/**
+ * Se o pedido fala mesmo de um dos tipos: cita o nome, ou traz um dado que cabe nos campos dele. `mayBeOwnRecord` aceita
+ * qualquer numero, porque ali errar so custa tempo; aqui a resposta e uma recusa, e "comprar 3 livros" nao pode cair nela.
+ */
+export function speaksOfOwnType(message: string, types: readonly Pick<CustomTypeCandidate, "name" | "fields">[]): boolean {
+  const said = fold(message).replace(CLOCK, " ");
+  return types.length > 0 && (SAME_AS_BEFORE.test(said) || types.some((type) => cites(said, fold(type.name)) || (/\d/.test(said) && dataSaid(said, type.fields).size > 0)));
+}

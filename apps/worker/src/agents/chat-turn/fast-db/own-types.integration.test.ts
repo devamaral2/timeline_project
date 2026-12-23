@@ -166,10 +166,10 @@ describe("a conferencia nao responde", () => {
     expect(model.faux.state.callCount).toBe(0);
   });
 
-  test("o pedido que nao e registro continua sendo escrito", async () => {
+  test.each(["anota: ideia de app", "comprar 3 livros"])("o pedido que nao fala de um tipo continua sendo escrito: %s", async (text) => {
     await seedType();
 
-    const run = await writeTurn("anota: ideia de app", await noteAgent(), undefined, silent);
+    const run = await writeTurn(text, await noteAgent(), undefined, silent);
 
     expect(run.result).toEqual({ text: "Anotei." });
     expect((await saved()).notes).toEqual(["Conta de dezembro"]);
