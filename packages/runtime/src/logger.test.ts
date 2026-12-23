@@ -50,6 +50,12 @@ test("a mascara por padroes passa na linha, nos textos e no que o console imprim
     expect(failure.message).toBe("falhou com abc123");
     expect(untouched).toBe(clean);
     expect(number).toBe(7);
+    // Um texto de varias linhas dentro de um objeto e conferido inteiro, e nao nos pedacos em que o console o quebraria.
+    const stopLines = maskLogPatterns((text) => text.replace(/inicio(?:\s|\\n)+segredo/g, "***"));
+    new Logger("x").error("bloco", { chave: `${"a".repeat(80)}\ninicio\nsegredo\n${"b".repeat(80)}` });
+    stopLines();
+    expect(log.mock.calls[1]?.[1]).toContain("***");
+    expect(log.mock.calls[1]?.[1]).not.toContain("segredo");
   } finally {
     stop();
     log.mockRestore();

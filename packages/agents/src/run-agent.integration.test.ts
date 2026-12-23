@@ -525,6 +525,36 @@ describe("segredos de formato conhecido no registro", () => {
     expect(seen).not.toContain(TOKEN);
   });
 
+  it("na retomada, o raciocinio posterior ao primeiro trecho trocado nao volta ao provedor; o anterior fica", async () => {
+    const { run, fence: fenceA } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const lookup = tool("lookup", async () => text(`token ${TOKEN}`));
+    faux.setResponses([
+      ai.fauxAssistantMessage([ai.fauxThinking("antes de ler"), ai.fauxToolCall("lookup", { text: "a" }, { id: "c1" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage([ai.fauxThinking(`li ${TOKEN}`), ai.fauxToolCall("lookup", { text: "b" }, { id: "c2" })], { stopReason: "toolUse" }),
+      ai.fauxAssistantMessage("", { stopReason: "error", errorMessage: "queda de rede" }),
+    ]);
+    await expect(
+      runAgent({ store, runId: run.id, fence: fenceA, prompt: "va", model, streamFn, capabilities: [capabilityOf(lookup)] }),
+    ).rejects.toBeInstanceOf(RunFailedError);
+
+    const { fence: fenceB } = await takeOver();
+    let seen = "";
+    faux.setResponses([
+      (context) => {
+        seen = JSON.stringify(context.messages);
+        return ai.fauxAssistantMessage("Tudo certo.");
+      },
+    ]);
+    const result = await runAgent({ store, runId: run.id, fence: fenceB, prompt: "va", model, streamFn, capabilities: [capabilityOf(lookup)] });
+
+    expect(result).toMatchObject({ text: "Tudo certo.", resumed: true });
+    expect(seen).toContain("antes de ler");
+    expect(seen).not.toContain('"type":"thinking","thinking":"li ');
+    expect(seen).toContain('"id":"c2"');
+    expect(seen).not.toContain(TOKEN);
+  });
+
   it("a chamada sem resposta cujos argumentos foram trocados no registro nao roda de novo: o modelo recebe o aviso", async () => {
     const { run, fence: fenceA } = await startRun();
     const { faux, model, streamFn, ai } = await createFauxModel();

@@ -68,9 +68,17 @@ describe("sanitizeForRecord", () => {
     expect(sanitizeForRecord([image, call, thinking])).toEqual([image, call, thinking]);
   });
 
-  it("o raciocinio alterado perde a assinatura, que ja nao vale", () => {
+  it("o raciocinio alterado perde a assinatura opaca, que ja nao vale", () => {
     const clean = sanitizeForRecord({ type: "thinking", thinking: `vi ${GH}`, thinkingSignature: "assinatura" });
     expect(clean).toEqual({ type: "thinking", thinking: "vi [REDACTED:api_key]" });
+  });
+
+  it("a assinatura que e o item de raciocinio em JSON fica: so o texto legivel dela muda, e o cifrado nao", () => {
+    const item = { type: "reasoning", id: "rs_1", summary: [{ type: "summary_text", text: `vi ${GH}` }], encrypted_content: `/${GH}` };
+    const clean = sanitizeForRecord({ type: "thinking", thinking: `vi ${GH}`, thinkingSignature: JSON.stringify(item) }) as { thinkingSignature: string };
+    expect(JSON.parse(clean.thinkingSignature)).toEqual({ ...item, summary: [{ type: "summary_text", text: "vi [REDACTED:api_key]" }] });
+    const untouched = { type: "thinking", thinking: "penso", thinkingSignature: JSON.stringify({ id: "rs_2", summary: [] }) };
+    expect(sanitizeForRecord(untouched)).toBe(untouched);
   });
 
   it("uma linha do log sai com o tipo e a carga limpa", () => {

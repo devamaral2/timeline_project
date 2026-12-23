@@ -38,14 +38,16 @@ const PARTIAL_KEY_HEADER = /-----BEGIN [A-Z0-9 ]{0,60}-{0,4}$/;
 
 /** Onde comeca o ultimo cabecalho de chave privada ainda sem o fim; -1 se nao ha. */
 function openKeyAt(text: string): number {
-  let open = text.slice(-80).search(PARTIAL_KEY_HEADER);
-  if (open !== -1) return Math.max(0, text.length - 80) + open;
+  const found = text.slice(-80).search(PARTIAL_KEY_HEADER);
+  const partial = found === -1 ? -1 : Math.max(0, text.length - 80) + found;
+  let open = -1;
   for (const header of text.matchAll(KEY_HEADER)) open = header.index;
-  if (open === -1) return -1;
+  if (open === -1) return partial;
   KEY_FOOTER.lastIndex = open;
   const closed = KEY_FOOTER.test(text);
   KEY_FOOTER.lastIndex = 0;
-  return closed ? -1 : open;
+  // O mais antigo dos dois: a chave aberta segura tudo o que vem depois dela.
+  return closed ? partial : open;
 }
 
 export function createSecretStream(exact?: ExactMask): SecretStream {

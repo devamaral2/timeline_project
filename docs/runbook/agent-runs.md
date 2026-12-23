@@ -220,6 +220,9 @@ numbers, paths and phrases ("a senha é ...") stay: the app shows them. The exac
   chunk, at most `STREAM_HOLD_MAX_CHARS`; the end of the text releases everything.
 - The model of the running attempt still sees the raw tool result. A resumed run reads the masked transcript. An unanswered
   tool call whose recorded arguments were masked is **not** run again: the model gets the "outcome unknown" notice.
+- A provider binds each thinking block to what came before it, so a resumed run drops the thinking blocks after the first
+  masked place (`withoutStaleThinking`). The `responses` APIs of OpenAI keep them: the reasoning item is the pair of the tool
+  call, and only its readable summary is masked.
 - Rows written before this existed are not rewritten.
 
 **Retention.** The worker's reported-runs sweep also takes, 50 runs at a time, the agent runs finished more than 30 days ago

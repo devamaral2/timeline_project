@@ -31,7 +31,8 @@ export function maskLogPatterns(pattern: LogPattern): () => void {
 function patterned(pattern: LogPattern, item: unknown): unknown {
   if (typeof item === "string") return pattern(item);
   if (typeof item !== "object" || item === null) return item;
-  const printed = inspect(item);
+  // Sem quebrar linha: um texto longo partido em pedacos esconderia do padrao o que atravessa dois deles.
+  const printed = inspect(item, { breakLength: Number.POSITIVE_INFINITY });
   const masked = pattern(printed);
   return masked === printed ? item : masked;
 }

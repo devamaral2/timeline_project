@@ -38,6 +38,13 @@ describe("createSecretStream", () => {
     expect(released([...text]).join(""), "um caractere por vez").toBe(whole);
   });
 
+  it("duas chaves privadas seguidas, um caractere por vez: nenhuma linha de nenhuma sai", () => {
+    const text = `${PEM}\n${PEM.replaceAll("Q7mZ", "W3rT")}\nfim`;
+    const out = released([...text]);
+    expect(out.join("")).toBe(maskSecrets(text));
+    for (const piece of out) expect(piece).not.toMatch(/Q7mZ|W3rT|MIIEvQ/);
+  });
+
   it("nenhum pedaco do segredo sai antes da hora", () => {
     for (const out of released([...`token ${GH} fim`])) expect(out).not.toContain("Q7mZ");
   });

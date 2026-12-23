@@ -1,12 +1,10 @@
-import { SECRET_PLACEHOLDER } from "@repo/runtime";
-import { hasSecretMask } from "@repo/sanitizer";
 import { assembleAgent, type AssembleAgentOptions } from "./assemble-agent";
 import { type CompactionSettings, resolveCompactionSettings } from "./compaction";
 import { type CompactionInfo, type CompactionSeed, createContextCompactor } from "./context-compactor";
 import { RunFailedError } from "./errors";
 import { type AgentMessage, type AgentToolResult, type AssistantMessage, loadPi, type ToolCall } from "./pi";
 import type { LoopUpdate } from "./loop-update";
-import { abortReason, errorText, findUnansweredToolCalls } from "./transcript";
+import { abortReason, errorText, findUnansweredToolCalls, isMasked, withoutStaleThinking } from "./transcript";
 
 /**
  * O laco do agente sem banco (ADR 0050): as chamadas ao modelo e a execucao das ferramentas, entregando a transcricao e o
@@ -127,7 +125,7 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
 
   const assembled = await assembleAgent({
     ...options,
-    messages: resumed ? stored : undefined,
+    messages: resumed ? withoutStaleThinking(stored) : undefined,
     maxTurns,
     transformContext: async (messages, turnSignal) => {
       try {
@@ -221,7 +219,7 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
       let isError: boolean;
       // O aviso de chamada interrompida e texto do sistema, e nao conteudo de fora: o modelo o le sem a moldura.
       // O registro guarda os argumentos sem os segredos: repeti-los agiria com a marca no lugar do valor.
-      const redacted = hasSecretMask(call.arguments) || JSON.stringify(call.arguments).includes(SECRET_PLACEHOLDER);
+      const redacted = isMasked(call.arguments);
       const notice = tool?.replay === "never" || redacted;
       if (notice) {
         const why = redacted ? " A secret value was redacted from its recorded arguments, so it cannot be run again as recorded." : "";
