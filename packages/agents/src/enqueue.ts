@@ -36,7 +36,7 @@ export interface EnqueueRunInput {
   concurrencyKey?: string;
   maxAttempts?: number;
   /** A execucao que o proprio sistema cria: nao e recusada pelo teto de execucoes abertas nem conta nele. */
-  system?: boolean;
+  systemOwned?: boolean;
   /** O teto de interrupcoes de infraestrutura do job (padrao do banco: 10). */
   maxInterruptions?: number;
   /**
@@ -62,7 +62,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
   const at = context.now();
   const existing = await findExisting(tx, input);
   if (existing) return { ...existing, created: false };
-  if (!input.system) await assertOpenRunSlotIn(tx, input.userId);
+  if (!input.systemOwned) await assertOpenRunSlotIn(tx, input.userId);
   const runId = context.newId();
   const jobId = context.newId();
   if (input.usage) {
@@ -93,7 +93,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
       payload: { runId },
       dedupeKey: input.dedupeKey ?? null,
       concurrencyKey: input.concurrencyKey ?? null,
-      system: input.system ?? false,
+      systemOwned: input.systemOwned ?? false,
       maxAttempts: input.maxAttempts,
       maxInterruptions: input.maxInterruptions,
       availableAt: at,

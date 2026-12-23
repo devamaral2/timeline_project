@@ -78,7 +78,7 @@ export const jobsTable = defineTable("agent_jobs", {
   leaseUntil: c.timestamp.nullable(),
   availableAt: c.timestamp,
   cancelRequested: c.boolean,
-  system: c.boolean,
+  systemOwned: c.boolean,
   claimedAt: c.timestamp.nullable(),
   error: c.text.nullable(),
   createdAt: c.timestamp,

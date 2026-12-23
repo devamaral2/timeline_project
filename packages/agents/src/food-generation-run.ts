@@ -34,7 +34,7 @@ export async function startFoodGenerationRun(store: AgentsStore, food: FoodGener
     payload: { artifactId: food.id, expectedRevision: food.revision, name: food.name, description: food.description },
     dedupeKey: food.id,
     // O alimento ja esta gravado quando isto roda, e a varredura repete: e do sistema, fora do teto.
-    system: true,
+    systemOwned: true,
     ...(food.projectId ? { projectId: food.projectId } : {}),
     ...(food.createdByRunId ? { originRunId: food.createdByRunId } : {}),
   });

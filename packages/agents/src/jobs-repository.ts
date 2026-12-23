@@ -218,7 +218,7 @@ export class JobsRepository {
         }
         // O proximo passo e da mesma thread: a execucao que acabou o causou (a de formatacao da transcricao entregue).
         // E passo de um fluxo ja aceito, e do sistema: uma recusa aqui desfaria o fim do job que acabou.
-        if (options.followUp) await enqueueInTransaction(tx, this.context, { originRunId: current.runId, ...options.followUp, system: true });
+        if (options.followUp) await enqueueInTransaction(tx, this.context, { originRunId: current.runId, ...options.followUp, systemOwned: true });
       }
       return { ...current, status: jobStatus, error, leaseUntil: null, updatedAt: at, finishedAt: finished };
     });

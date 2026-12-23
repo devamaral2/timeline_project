@@ -78,7 +78,7 @@ export interface AgentJob {
   availableAt: Date;
   cancelRequested: boolean;
   /** Do proprio sistema: fora do teto de execucoes abertas (`MAX_OPEN_RUNS_PER_USER`). */
-  system: boolean;
+  systemOwned: boolean;
   /** Quando um worker o pegou pela ultima vez: a vez de cada pessoa na fila sai daqui. */
   claimedAt: Date | null;
   error: string | null;

@@ -50,9 +50,9 @@ describe("teto de execucoes abertas por pessoa", () => {
   });
 
   it("a do proprio sistema nao e recusada nem conta", async () => {
-    await fill({ system: true });
+    await fill({ systemOwned: true });
     await expect(fill()).resolves.toBeUndefined();
-    await expect(enqueue({ system: true })).resolves.toMatchObject({ created: true });
+    await expect(enqueue({ systemOwned: true })).resolves.toMatchObject({ created: true });
   });
 
   it("o turno recusado nao deixa conversa vazia nem gasta vaga gratis", async () => {
@@ -93,7 +93,7 @@ describe("teto de execucoes abertas por pessoa", () => {
   });
 
   it("o passo seguinte que o fim de um job cria nao e recusado", async () => {
-    await enqueue({ system: true });
+    await enqueue({ systemOwned: true });
     clock += 1;
     await fill();
     const [job] = await store.jobs.claim(["agent"], 1);

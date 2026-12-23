@@ -397,8 +397,8 @@ export class SchedulesRepository {
   ): Promise<EnqueuedRun> {
     const refusal = options.usage ? await freeRefusalIn(tx, schedule.userId, options.usage) : undefined;
     // A que dispara sozinha e do sistema: recusa-la aqui desfaria o claim das outras tarefas.
-    if (!refusal) return this.enqueue(tx, schedule, entry, now, { ...options, system: true });
-    const enqueued = await this.enqueue(tx, schedule, entry, now, { payload: options.payload, maxAttempts: options.maxAttempts, meta: { noRetry: true }, system: true });
+    if (!refusal) return this.enqueue(tx, schedule, entry, now, { ...options, systemOwned: true });
+    const enqueued = await this.enqueue(tx, schedule, entry, now, { payload: options.payload, maxAttempts: options.maxAttempts, meta: { noRetry: true }, systemOwned: true });
     return refuseInTransaction(tx, enqueued, `${FREE_LIMIT_CODE}: ${freeLimitMessage(refusal.limit)}`, now);
   }
 
@@ -482,11 +482,11 @@ export class SchedulesRepository {
     schedule: AgentSchedule,
     entry: { trigger: ExecutionTrigger; scheduledFor: Date | null; attempt: number },
     _now: Date,
-    options: { payload?: Record<string, unknown>; maxAttempts?: number; meta?: Record<string, unknown>; usage?: UsageReservation; system?: boolean },
+    options: { payload?: Record<string, unknown>; maxAttempts?: number; meta?: Record<string, unknown>; usage?: UsageReservation; systemOwned?: boolean },
   ): Promise<EnqueuedRun> {
     return enqueueInTransaction(tx, this.context, {
       ...(options.usage ? { usage: options.usage } : {}),
-      system: options.system,
+      systemOwned: options.systemOwned,
       userId: schedule.userId,
       agentId: schedule.agentId,
       kind: SCHEDULED_RUN_KIND,

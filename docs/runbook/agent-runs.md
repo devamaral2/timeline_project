@@ -174,7 +174,7 @@ artifacts created by the run (`CreatedByRunQuery` on `app.db`) turned into cards
 
 A person has at most `MAX_OPEN_RUNS_PER_USER` (10, `packages/agents/src/open-run-limit.ts`) jobs `queued` or `running`. It is
 checked inside `enqueueInTransaction`, so every way of creating a run goes through it; past it the API answers `429` with
-`code: "open_run_limit"` and a text for the person. Runs the system opens by itself (`system: true`: a schedule firing and its
+`code: "open_run_limit"` and a text for the person. Runs the system opens by itself (`systemOwned: true`: a schedule firing and its
 retries, the transcription format follow-up, food generation, the first-visit toolkit guide) are neither counted nor refused.
 Runs without a job (reported runs) and runs `awaiting_user` hold no slot. A transcription waiting for the home computer does.
 
