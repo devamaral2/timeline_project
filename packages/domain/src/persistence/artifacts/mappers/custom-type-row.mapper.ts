@@ -16,5 +16,6 @@ export function customTypeOf(row: ArtifactTypeRow): CustomType {
     updatedAt: row.updatedAt,
     createdByRunId: row.createdByRunId ?? undefined,
     idempotencyKey: row.idempotencyKey ?? undefined,
+    origin: row.origin,
   });
 }

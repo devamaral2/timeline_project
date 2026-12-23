@@ -55,7 +55,7 @@ const BILL = {
 async function seedType(definition: Record<string, unknown> = BILL, values: Record<string, unknown> = { vencimento: "2026-12-10", valor: 301.2, consumo: 320 }) {
   const custom = host.workspace.custom;
   if (!custom) throw new Error("sem tipos");
-  const { type } = await custom.createType({ userId: USER, runId: "seed", idempotencyKey: `seed-${String(definition.name)}`, definition: definition as never, values: values as never, name: "Conta de novembro" });
+  const { type } = await custom.createType({ userId: USER, runId: "seed", idempotencyKey: `seed-${String(definition.name)}`, definition: definition as never, values: values as never, name: "Conta de novembro", origin: "model" });
   return type.id;
 }
 

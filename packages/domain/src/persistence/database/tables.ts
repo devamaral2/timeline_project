@@ -156,6 +156,8 @@ export const artifactTypes = defineTable("artifact_types", {
   updatedAt: c.timestamp,
   createdByRunId: c.text.nullable(),
   idempotencyKey: c.text.nullable(),
+  /** De onde veio o tipo (ADR 0082). */
+  origin: c.oneOf(DATA_ORIGINS),
 });
 
 export const tags = defineTable("tags", {

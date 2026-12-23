@@ -4,6 +4,7 @@ import type { DataOrigin } from "@repo/contracts/data-origin";
 import { AgentWorkspace, Artifact, EMPTY_FOOD_TOTALS, Recurrence, Task } from "../..";
 import { SqliteEntityBatchWriter } from "../agent-batch/sqlite-entity-batch-writer";
 import { SqliteArtifactRepository } from "../artifacts/repositories/sqlite-artifact.repository";
+import { SqliteCustomTypeRepository } from "../artifacts/repositories/sqlite-custom-type.repository";
 import { APP_MIGRATIONS_DIR } from "../database/app-database";
 import { SqliteProjectQuery } from "../projects/sqlite-project.query";
 import { SqliteRecurrenceRepository } from "../recurrences/repositories/sqlite-recurrence.repository";
@@ -19,6 +20,7 @@ describe("a origem do conteudo em app.db", () => {
   let tasks: SqliteTaskRepository;
   let artifacts: SqliteArtifactRepository;
   let recurrences: SqliteRecurrenceRepository;
+  let customTypes: SqliteCustomTypeRepository;
   let writer: SqliteEntityBatchWriter;
   let workspace: AgentWorkspace;
 
@@ -27,6 +29,7 @@ describe("a origem do conteudo em app.db", () => {
     tasks = new SqliteTaskRepository(ctx.db);
     artifacts = new SqliteArtifactRepository(ctx.db);
     recurrences = new SqliteRecurrenceRepository(ctx.db);
+    customTypes = new SqliteCustomTypeRepository(ctx.db);
     writer = new SqliteEntityBatchWriter(ctx.db);
     workspace = new AgentWorkspace({
       tasks,
@@ -34,6 +37,7 @@ describe("a origem do conteudo em app.db", () => {
       taskCards: new SqliteTaskCardQuery(ctx.db),
       projects: new SqliteProjectQuery(ctx.db),
       recurrences,
+      customTypes,
       batchWriter: writer,
     });
   }, 60000);
@@ -140,6 +144,25 @@ describe("a origem do conteudo em app.db", () => {
     expect(await originOf("artifacts", batch.noteIds[0] as string)).toBe("tool");
     expect(batch.touched.map((entry) => entry.origin)).toEqual(["tool", "tool"]);
   });
+
+  test("os tipos e registros da pessoa seguem a mesma origem, e a leitura os devolve", async () => {
+    const definition = { name: "Escalada", icon: "mountain" as const, hue: 28, fields: [{ key: "data", label: "Data", type: "date" as const }], layout: [{ type: "facts" as const, items: ["data"] }] };
+    const created = await workspace.custom!.createType({ userId: USER, runId: "r1", idempotencyKey: "t1", name: "Inicio", values: { data: "2026-12-20" }, definition, origin: "model" });
+    const typeOrigin = async (id: string) => (await ctx.query<{ origin: DataOrigin }>("SELECT origin FROM artifact_types WHERE id = $1", [id])).rows[0]?.origin;
+    expect(await typeOrigin(created.type.id)).toBe("model");
+    expect(await originOf("artifacts", created.record.id)).toBe("model");
+
+    await workspace.custom!.updateType({ userId: USER, id: created.type.id, changes: { hue: 30 }, origin: "tool" });
+    expect(await typeOrigin(created.type.id)).toBe("tool");
+    await workspace.custom!.updateType({ userId: USER, id: created.type.id, changes: { hue: 31 }, origin: "model" });
+    expect(await typeOrigin(created.type.id)).toBe("tool");
+
+    const saved = await workspace.custom!.createRecord({ userId: USER, runId: "r1", idempotencyKey: "t2", typeId: created.type.id, name: "Outro", values: { data: "2026-12-21" }, origin: "tool" });
+    expect(await originOf("artifacts", saved.record.id)).toBe("tool");
+    await workspace.custom!.updateRecord({ userId: USER, id: saved.record.id, values: { data: "2026-12-22" }, origin: "model" });
+    expect(await originOf("artifacts", saved.record.id)).toBe("tool");
+    expect((await customTypes.find(USER, created.type.id))?.origin).toBe("tool");
+  });
 });
 
 describe("a migration da origem", () => {
@@ -166,5 +189,20 @@ describe("a migration da origem", () => {
     expect(origins("SELECT id, origin FROM tasks")).toEqual({ "t-agente": "model", "t-pessoa": "person", o1: "model", o2: "model" });
     expect(origins("SELECT id, origin FROM artifacts WHERE id LIKE 'a-%'")).toEqual({ "a-agente": "model", "a-pessoa": "person" });
     expect(origins("SELECT id, origin FROM recurrences")).toEqual({ "s-agente": "model", "s-pessoa": "person" });
+  });
+
+  test("os tipos da pessoa que ja existem recebem 'model' quando tem execucao de criacao", () => {
+    const db = new DatabaseSync(":memory:");
+    const customIndex = migrations.findIndex((migration) => migration.name === "0030_tipos_de_artefato_da_pessoa.sql");
+    const lastIndex = migrations.findIndex((migration) => migration.name === "0032_origem_dos_tipos_da_pessoa.sql");
+    migrateDatabase(db, { migrations: migrations.slice(0, lastIndex) });
+    db.exec(`
+      INSERT INTO artifact_types (id, user_id, name, icon, hue, fields, layout, created_by_run_id) VALUES
+        ('tipo-agente', 'u', 'Escalada', 'star', 20, '[]', '[]', 'run-1'),
+        ('tipo-pessoa', 'u', 'Contas', 'star', 40, '[]', '[]', NULL);`);
+    migrateDatabase(db, { migrations });
+    const origins = Object.fromEntries((db.prepare("SELECT id, origin FROM artifact_types").all() as { id: string; origin: string }[]).map((row) => [row.id, row.origin]));
+    expect(origins).toEqual({ "tipo-agente": "model", "tipo-pessoa": "person" });
+    expect(customIndex).toBeGreaterThan(0);
   });
 });
