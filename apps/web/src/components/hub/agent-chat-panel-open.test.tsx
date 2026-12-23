@@ -204,8 +204,7 @@ test("o titulo e o nome de quem responde: o assistente, ou o modelo", async () =
   seed({ route: "model", model: selection, turns: TURNS.map((item) => ({ ...item, route: "model" as const })) }, { model: "on", modelOptions: options });
   render(<Harness />);
   await act(async () => { await open(CHAT); });
-  const name = options.providers.find((provider) => provider.id === "anthropic")?.models.find((model) => model.id === selection.model)?.name;
-  await waitFor(() => expect(screen.getByRole("heading", { name: name ?? selection.model })).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Sonnet 5.5" })).toBeInTheDocument());
 });
 
 test("o campo continua a conversa: a mensagem vira um turno da mesma tarefa", async () => {

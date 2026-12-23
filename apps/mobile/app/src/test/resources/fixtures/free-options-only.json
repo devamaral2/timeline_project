@@ -1,17 +1,4 @@
 {
-  "providers": [
-    {
-      "id": "free",
-      "name": "Grátis",
-      "models": [
-        {
-          "id": "~deepseek/deepseek-flash-latest",
-          "name": "Modelo grátis"
-        }
-      ],
-      "defaultModel": "~deepseek/deepseek-flash-latest"
-    }
-  ],
   "companies": [
     {
       "id": "free",
@@ -32,18 +19,13 @@
                 "max"
               ],
               "fast": false,
-              "ultracode": false
+              "ultracode": false,
+              "providerDefault": true
             }
           ]
         }
       ]
     }
-  ],
-  "efforts": [
-    "low",
-    "medium",
-    "high",
-    "max"
   ],
   "default": {
     "provider": "free",

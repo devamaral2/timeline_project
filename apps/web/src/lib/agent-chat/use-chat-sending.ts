@@ -13,7 +13,7 @@ import {
   LEAVE_TEXT, modelEnterText, pendingLabelOf,
 } from "./chat-texts";
 import { chatOffText } from "@/lib/providers/free-usage";
-import { isClaudeCode, providerOf, providerOffText } from "./model-selection";
+import { isClaudeCode, connectionsOf, providerOffText } from "./model-selection";
 import {
   chooseModelProvider, currentFreeUsage, currentModelOptions, currentModelSelection, loadModelOptions, modelSelectionForRequest,
 } from "./model-selection-store";
@@ -212,7 +212,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
         return;
       }
       if (disposedRef.current || !followingRef.current.has(id)) return;
-      if (provider && !providerOf(options, provider)) {
+      if (provider && connectionsOf(options, provider).length === 0) {
         followingRef.current.delete(id);
         commitPending(null);
         commitMessages((current) => [...current, { id: `${id}-notice`, role: "assistant", text: providerOffText(provider), entities: [] }]);

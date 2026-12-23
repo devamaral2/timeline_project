@@ -160,7 +160,8 @@ Since the cutover (S22b) there is no `requestCreation` switch and no legacy rout
 - `/model` and `/api/requests` check a chosen model against the published provider catalog only (400, `code: model_retired`):
   a provider without the person's key is accepted and the run fails with `model_key_missing`. 403 on `/model` only for
   `claude_code` from whoever is not the machine owner, checked before the `claude` probe. `GET /api/requests/model/options`
-  lists the providers the person connected (404 when none), plus `claude_code` for that owner.
+  lists, by company, the models of the providers the person connected (404 when none), plus `claude_code` for that owner;
+  `providerDefault` marks the connection `/claude`, `/openai` and `/openrouter` pick.
 - The person's default model: `GET`/`PUT /api/ai/default-model` (session only). The worker decides each call's model with
   `decideModel` (`@repo/agents/catalog`): the conversation's choice, then the person's default. A run without a usable model
   fails, without retry, with `model_key_missing`, `model_key_refused` or `model_retired` at the start of its error.

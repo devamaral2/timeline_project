@@ -1,28 +1,4 @@
 {
-  "providers": [
-    {
-      "id": "anthropic",
-      "name": "Anthropic",
-      "models": [
-        {
-          "id": "claude-sonnet-5-5",
-          "name": "Sonnet 5.5"
-        }
-      ],
-      "defaultModel": "claude-sonnet-5-5"
-    },
-    {
-      "id": "free",
-      "name": "Grátis",
-      "models": [
-        {
-          "id": "~deepseek/deepseek-flash-latest",
-          "name": "Modelo grátis"
-        }
-      ],
-      "defaultModel": "~deepseek/deepseek-flash-latest"
-    }
-  ],
   "companies": [
     {
       "id": "anthropic",
@@ -43,7 +19,8 @@
                 "max"
               ],
               "fast": false,
-              "ultracode": false
+              "ultracode": false,
+              "providerDefault": true
             }
           ]
         }
@@ -68,18 +45,13 @@
                 "max"
               ],
               "fast": false,
-              "ultracode": false
+              "ultracode": false,
+              "providerDefault": true
             }
           ]
         }
       ]
     }
-  ],
-  "efforts": [
-    "low",
-    "medium",
-    "high",
-    "max"
   ],
   "default": {
     "provider": "anthropic",

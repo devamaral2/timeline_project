@@ -1,5 +1,5 @@
-import { CHAT_TEXT_MAX_LENGTH, isOpenRequestStatus } from "@repo/contracts";
-import type { ClaudeCommandDto, FreeUsageDto, ModelOptionsDto, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
+import { CHAT_TEXT_MAX_LENGTH, connectionOf, isOpenRequestStatus } from "@repo/contracts";
+import type { ClaudeCommandDto, FreeUsageDto, ModelEffort, ModelOptionsDto, ModelProvider, ModelSelection, RequestDto, RequestTurnDto } from "@repo/contracts";
 import { claudeCommandsSchema, freeUsageSchema, modelOptionsSchema, modelSelectionSchema, requestSchema } from "@repo/contracts/schemas";
 import { z } from "zod";
 import { FAKE_PERSONAL_PROJECT } from "./projects";
@@ -93,8 +93,16 @@ export function claudeCommandsFixture(): ClaudeCommandDto[] {
   ];
 }
 
+/** Um provedor ligado, de onde as opções falsas saem: os modelos dele e o padrão. */
+export interface FakeProvider {
+  id: ModelProvider;
+  name: string;
+  models: { id: string; name: string }[];
+  defaultModel: string;
+}
+
 /** O provedor da assinatura do Claude, como a API o oferece quando o `claude` desta maquina tem login. */
-export const CLAUDE_CODE_PROVIDER: ModelOptionsDto["providers"][number] = {
+export const CLAUDE_CODE_PROVIDER: FakeProvider = {
   id: "claude_code",
   name: "Claude (assinatura)",
   models: [
@@ -108,77 +116,77 @@ export const CLAUDE_CODE_PROVIDER: ModelOptionsDto["providers"][number] = {
 export const FREE_MODEL_FIXTURE = "~deepseek/deepseek-flash-latest";
 
 /**
- * As opções de quem só tem o uso grátis, sem chave nenhuma: o modelo grátis é o único provedor e o padrão, com `used` pedidos
- * gastos de `limit`.
+ * As opções como a API as monta para estes provedores: aqui cada provedor é um grupo, e cada modelo dele tem os níveis de
+ * `efforts`. O agrupamento de verdade é da API; o que a tela lê daqui é o que se pode escolher em cada modelo.
  */
-/**
- * As opções por empresa como a API as monta para estes provedores: aqui cada provedor é um grupo, e cada modelo dele tem os
- * níveis de `efforts`. O agrupamento de verdade é da API; o que a tela lê daqui é o que se pode escolher em cada modelo.
- */
-export function companiesOf(providers: ModelOptionsDto["providers"], efforts: ModelOptionsDto["efforts"]): ModelOptionsDto["companies"] {
+export function companiesOf(providers: readonly FakeProvider[], efforts: readonly ModelEffort[] = ["low", "medium", "high", "max"]): ModelOptionsDto["companies"] {
   return providers.map((provider) => ({
     id: provider.id,
     name: provider.name,
     models: provider.models.map((model) => ({
       id: `${provider.id}/${model.id}`,
       name: model.name,
-      connections: [{ provider: provider.id, name: provider.name, model: model.id, efforts: [...efforts], fast: false, ultracode: false }],
+      connections: [{
+        provider: provider.id, name: provider.name, model: model.id, efforts: [...efforts], fast: false, ultracode: false,
+        ...(model.id === provider.defaultModel ? { providerDefault: true as const } : {}),
+      }],
     })),
   }));
 }
 
+/**
+ * As opções de quem só tem o uso grátis, sem chave nenhuma: o modelo grátis é o único provedor e o padrão, com `used` pedidos
+ * gastos de `limit`.
+ */
 export function freeOptionsFixture({ used = 0, limit = 10, admin = false }: { used?: number; limit?: number; admin?: boolean } = {}): ModelOptionsDto {
   const providers = [{ id: "free", name: "Grátis", defaultModel: FREE_MODEL_FIXTURE, models: [{ id: FREE_MODEL_FIXTURE, name: "Modelo grátis" }] }];
   return {
-    providers,
-    companies: companiesOf(providers, ["low", "medium", "high", "max"]),
-    efforts: ["low", "medium", "high", "max"],
+    companies: companiesOf(providers),
     default: { provider: "free", model: FREE_MODEL_FIXTURE, effort: "medium" },
     free: admin ? { status: "unlimited", model: FREE_MODEL_FIXTURE } : { status: "limited", model: FREE_MODEL_FIXTURE, used, limit, remaining: Math.max(0, limit - used) },
   };
 }
 
-/** As opções do modo modelo para semear a API falsa: três provedores, o padrão no Anthropic. */
-export function modelOptionsFixture(overrides: Partial<ModelOptionsDto> = {}): ModelOptionsDto {
-  const options: Omit<ModelOptionsDto, "companies"> = {
-    providers: [
-      {
-        id: "anthropic",
-        name: "Anthropic",
-        models: [
-          { id: "claude-opus-5-5", name: "Opus 5.5" },
-          { id: "claude-sonnet-5-5", name: "Sonnet 5.5" },
-        ],
-        defaultModel: "claude-sonnet-5-5",
-      },
-      {
-        id: "openai",
-        name: "OpenAI",
-        models: [
-          { id: "gpt-6.2-sol", name: "GPT 6.2 Sol" },
-          { id: "gpt-6.2-mini", name: "GPT 6.2 Mini" },
-        ],
-        defaultModel: "gpt-6.2-sol",
-      },
-      {
-        id: "openrouter",
-        name: "OpenRouter",
-        models: [{ id: "google/gemini-4-neon", name: "Gemini 4 Neon" }],
-        defaultModel: "google/gemini-4-neon",
-      },
+/** Os três provedores ligados das opções falsas. */
+export const PROVIDERS_FIXTURE: readonly FakeProvider[] = [
+  {
+    id: "anthropic",
+    name: "Anthropic",
+    models: [
+      { id: "claude-opus-5-5", name: "Opus 5.5" },
+      { id: "claude-sonnet-5-5", name: "Sonnet 5.5" },
     ],
-    efforts: ["low", "medium", "high", "max"],
-    default: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" },
-    ...overrides,
-  };
-  return { companies: companiesOf(options.providers, options.efforts), ...options };
+    defaultModel: "claude-sonnet-5-5",
+  },
+  {
+    id: "openai",
+    name: "OpenAI",
+    models: [
+      { id: "gpt-6.2-sol", name: "GPT 6.2 Sol" },
+      { id: "gpt-6.2-mini", name: "GPT 6.2 Mini" },
+    ],
+    defaultModel: "gpt-6.2-sol",
+  },
+  {
+    id: "openrouter",
+    name: "OpenRouter",
+    models: [{ id: "google/gemini-4-neon", name: "Gemini 4 Neon" }],
+    defaultModel: "google/gemini-4-neon",
+  },
+];
+
+/** As opções do modo modelo para semear a API falsa: três provedores (ou os de `providers`), o padrão no Anthropic. */
+export function modelOptionsFixture(
+  { providers = PROVIDERS_FIXTURE, ...overrides }: Partial<ModelOptionsDto> & { providers?: readonly FakeProvider[] } = {},
+): ModelOptionsDto {
+  return { companies: companiesOf(providers), default: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" }, ...overrides };
 }
 
 export function requestsArea(options: RequestsAreaOptions = {}): FakeArea {
   const modelOn = options.model === "on";
   const modelOptions = options.modelOptions ?? modelOptionsFixture();
   const claudeCommands = options.claudeCommands ?? claudeCommandsFixture();
-  const claudeCodeOn = modelOn && modelOptions.providers.some((provider) => provider.id === "claude_code");
+  const claudeCodeOn = modelOn && connectionOf(modelOptions.companies, { provider: "claude_code", model: "default" }) !== undefined;
   // O que a escolha de um pedido pode ser: com o modo modelo desligado, nenhum provedor tem chave.
   const offered = modelOn ? modelOptions : undefined;
   return {
@@ -341,7 +349,7 @@ function accept(
 /** A escolha de um pedido vale aqui: o provedor tem chave e o modelo esta na lista dele. Sem escolha, sempre vale. */
 function offers(options: ModelOptionsDto | undefined, model: ModelSelection | undefined): boolean {
   if (!model) return true;
-  return Boolean(options?.providers.find((entry) => entry.id === model.provider)?.models.some((entry) => entry.id === model.model));
+  return options !== undefined && connectionOf(options.companies, model) !== undefined;
 }
 
 /** O pedido em texto: com a escolha do campo, ela fica no pedido; provedor sem chave ou modelo fora da lista é 400. */

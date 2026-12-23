@@ -436,7 +436,7 @@ class EntityEditViewModelTest {
             val picker = requireNotNull(viewModel.until { it.picker != null }.picker)
 
             assertEquals(sonnet, picker.selection)
-            assertEquals(listOf("Anthropic", "OpenRouter"), picker.options.providers.map { it.name })
+            assertEquals(listOf("Anthropic", "OpenRouter"), picker.options.companies.map { it.name })
             assertEquals("Bearer access", backend.requestsTo("GET", optionsPath).single().getHeader("Authorization"))
         }
 

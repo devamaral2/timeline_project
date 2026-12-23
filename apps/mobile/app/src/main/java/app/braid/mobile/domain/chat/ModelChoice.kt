@@ -1,9 +1,9 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.request.FreeUsageTexts
+import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
-import app.braid.mobile.domain.request.ModelProviderOption
 import app.braid.mobile.domain.request.ModelSelection
 import java.util.Locale
 
@@ -48,28 +48,30 @@ fun modelEnterText(
     "Agora você está falando com ${modelName(options, selection)} (${providerName(options, selection.provider)}). " +
         "Escreva /app para voltar ao assistente da agenda."
 
-fun ModelOptions.providerOf(id: ModelProvider): ModelProviderOption? = providers.firstOrNull { it.id == id }
+/** As conexões de um provedor nas opções; vazio quando a pessoa não o tem. */
+fun ModelOptions.connectionsOf(provider: ModelProvider): List<ModelConnection> =
+    companies.flatMap { company -> company.models.flatMap { model -> model.connections.filter { it.provider == provider } } }
 
 /** A escolha inicial é o padrão da pessoa (`options.default`), não uma guardada no aparelho. */
 fun defaultSelectionState(options: ModelOptions): StoredModelSelection =
     StoredModelSelection(options.default, mapOf(options.default.provider to options.default.model))
 
-/** O nome curto do modelo ("Sonnet 5.5"); sem ele na lista, o próprio id. */
+/** O nome do modelo ("Claude Sonnet 5.5"); sem ele na lista, o próprio id. */
 fun modelName(
     options: ModelOptions?,
     selection: ModelSelection,
-): String =
-    options
-        ?.providerOf(selection.provider)
-        ?.models
-        ?.firstOrNull { it.id == selection.model }
-        ?.name ?: selection.model
+): String = options?.let { findChoice(it.companies, selection) }?.model?.name ?: selection.model
 
-/** O nome do provedor ("Anthropic"); sem ele na lista, o próprio id. */
+/** O nome da conexão de um provedor ("Anthropic"); sem ele na lista, o próprio id. */
 fun providerName(
     options: ModelOptions?,
     id: ModelProvider,
-): String = options?.providerOf(id)?.name?.takeIf { it.isNotEmpty() } ?: id.code
+): String =
+    options
+        ?.connectionsOf(id)
+        ?.firstOrNull()
+        ?.name
+        ?.takeIf { it.isNotEmpty() } ?: id.code
 
 /** O rodapé de uma resposta: "sonnet 5.5 · médio · anthropic"; no Claude Code da assinatura, "… · claude code". */
 fun modelFooter(
@@ -94,10 +96,22 @@ fun pendingLabelOf(
         ChatAgent.Local -> "Lendo $LOCAL_ROUTE_NAME"
     }
 
+/** O modelo de um provedor: o lembrado, se ele ainda o oferece; senão o padrão dele, ou o primeiro. */
+private fun providerModel(
+    connections: List<ModelConnection>,
+    remembered: String?,
+): String? {
+    val chosen =
+        connections.firstOrNull { it.model == remembered }
+            ?: connections.firstOrNull { it.providerDefault }
+            ?: connections.firstOrNull()
+    return chosen?.model
+}
+
 /**
  * A escolha inicial é o padrão da pessoa (`options.default`). Confere a escolha da pessoa contra o que o servidor oferece:
- * provedor desconhecido volta ao padrão do servidor; modelo desconhecido vira o padrão do provedor; esforço desconhecido, o do
- * padrão. Sem escolha, o padrão.
+ * provedor desconhecido volta ao padrão do servidor; modelo desconhecido vira o padrão do provedor. O nível pedido segue:
+ * quem o ajusta ao modelo é `effectiveSelection`, no envio. Sem escolha, o padrão.
  */
 fun resolveSelection(
     options: ModelOptions,
@@ -105,13 +119,11 @@ fun resolveSelection(
 ): StoredModelSelection {
     val models = stored?.models.orEmpty()
     val current = stored?.current
-    val provider = current?.let { options.providerOf(it.provider) }
-    if (current == null || provider == null) {
+    val model = current?.let { providerModel(options.connectionsOf(it.provider), it.model) }
+    if (current == null || model == null) {
         return StoredModelSelection(options.default, models + (options.default.provider to options.default.model))
     }
-    val model = if (provider.models.any { it.id == current.model }) current.model else provider.defaultModel
-    val effort = if (current.effort in options.efforts) current.effort else options.default.effort
-    return StoredModelSelection(current.copy(model = model, effort = effort), models + (current.provider to model))
+    return StoredModelSelection(current.copy(model = model), models + (current.provider to model))
 }
 
 /** Troca de provedor: usa o modelo que ele tinha na última vez (se ainda existe) ou o padrão dele. */
@@ -119,8 +131,6 @@ fun StoredModelSelection.withProvider(
     options: ModelOptions,
     id: ModelProvider,
 ): StoredModelSelection {
-    val provider = options.providerOf(id) ?: return this
-    val remembered = models[id]
-    val model = if (remembered != null && provider.models.any { it.id == remembered }) remembered else provider.defaultModel
+    val model = providerModel(options.connectionsOf(id), models[id]) ?: return this
     return StoredModelSelection(current.copy(provider = id, model = model), models + (id to model))
 }

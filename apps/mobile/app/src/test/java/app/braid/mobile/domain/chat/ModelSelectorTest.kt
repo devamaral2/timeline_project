@@ -342,7 +342,7 @@ class ModelSelectorTest {
 
             val picker = selector.picker()
 
-            assertEquals(listOf("anthropic", "openrouter", "groq"), picker.options.providers.map { it.id.code })
+            assertEquals(listOf("anthropic", "openrouter", "groq"), picker.options.companies.map { it.id })
             assertEquals("Groq", providerName(picker.options, ModelProvider("groq")))
             assertEquals(groq, picker.selection)
             selector.chooseModel("llama-5-70b", ModelProvider("groq"))

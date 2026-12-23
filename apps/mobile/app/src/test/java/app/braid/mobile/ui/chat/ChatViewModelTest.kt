@@ -733,7 +733,7 @@ class ChatViewModelTest {
 
             assertNull(shown.agentMode)
             assertEquals(sonnet, picker.selection)
-            assertEquals(listOf("Anthropic", "OpenRouter"), picker.options.providers.map { it.name })
+            assertEquals(listOf("Anthropic", "OpenRouter"), picker.options.companies.map { it.name })
             assertEquals("Bearer access", backend.requestsTo("GET", optionsPath).single().getHeader("Authorization"))
             // A escolha inicial é o padrão da pessoa, que vem do servidor: nada dela fica no aparelho.
             assertEquals(ModelSelectorStatus.Ready, shown.model.status)

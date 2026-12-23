@@ -13,10 +13,8 @@ import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelEffort
-import app.braid.mobile.domain.request.ModelOption
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
-import app.braid.mobile.domain.request.ModelProviderOption
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestEntity
@@ -258,8 +256,6 @@ data class ModelSelectionDto(
 /** `modelOptionsSchema` (`GET /api/requests/model/options`). */
 @Serializable
 data class ModelOptionsDto(
-    val providers: List<ModelProviderOptionDto> = emptyList(),
-    val efforts: List<String> = emptyList(),
     val default: ModelSelectionDto,
     /** O padrão gravado da pessoa quando não dá para usá-lo agora; o app o usa no lugar de [default] (spec #434). */
     val unavailableDefault: ModelSelectionDto? = null,
@@ -291,6 +287,8 @@ data class ModelConnectionDto(
     val efforts: List<String> = emptyList(),
     val fast: Boolean = false,
     val ultracode: Boolean = false,
+    /** Só no fio quando é o caso. */
+    val providerDefault: Boolean = false,
 )
 
 /**
@@ -304,20 +302,6 @@ data class FreeUsageDto(
     val used: Int? = null,
     val limit: Int? = null,
     val remaining: Int? = null,
-)
-
-@Serializable
-data class ModelProviderOptionDto(
-    val id: String,
-    val name: String,
-    val models: List<ModelOptionDto> = emptyList(),
-    val defaultModel: String,
-)
-
-@Serializable
-data class ModelOptionDto(
-    val id: String,
-    val name: String,
 )
 
 /** `claudeCommandsSchema` (`GET /api/requests/model/claude-code/commands`). */
@@ -392,23 +376,12 @@ fun ModelSelectionDto.toDomain(): ModelSelection? {
 }
 
 /**
- * As opções do servidor; um esforço que este app não conhece some da lista. O padrão é o `unavailableDefault`, quando o
+ * As opções do servidor; um esforço que este app não conhece some da conexão. O padrão é o `unavailableDefault`, quando o
  * servidor o manda: a escolha da pessoa vale mesmo sem a chave, e o erro dela chega no pedido. Sem padrão legível, `null`.
  */
 fun ModelOptionsDto.toDomain(): ModelOptions? {
-    val providers =
-        providers.mapNotNull { option ->
-            val id = ModelProvider.fromCodeOrNull(option.id) ?: return@mapNotNull null
-            ModelProviderOption(id, option.name, option.models.map { ModelOption(it.id, it.name) }, option.defaultModel)
-        }
     val default = (unavailableDefault ?: default).toDomain() ?: return null
-    return ModelOptions(
-        providers,
-        efforts.mapNotNull(ModelEffort::fromCodeOrNull),
-        default,
-        free?.toDomain(),
-        companies.map { it.toDomain() },
-    )
+    return ModelOptions(companies.map { it.toDomain() }, default, free?.toDomain())
 }
 
 fun ModelCompanyDto.toDomain() =
@@ -416,7 +389,7 @@ fun ModelCompanyDto.toDomain() =
 
 private fun ModelConnectionDto.toDomain(): ModelConnection? {
     val provider = ModelProvider.fromCodeOrNull(provider) ?: return null
-    return ModelConnection(provider, name, model, efforts.mapNotNull(ModelEffort::fromCodeOrNull), fast, ultracode)
+    return ModelConnection(provider, name, model, efforts.mapNotNull(ModelEffort::fromCodeOrNull), fast, ultracode, providerDefault)
 }
 
 /** O uso grátis lido do corpo; `limited` sem os números, ou um status desconhecido, valem como sem uso grátis. */

@@ -842,8 +842,8 @@ export const documentedOperations: Record<string, OperationDoc> = {
   },
   "GET /api/requests/model/options": {
     tag: "Pedidos ao agente",
-    summary: "Lista os provedores e modelos do modo modelo",
-    description: "Os provedores com chave neste servidor, os modelos que cada um oferece, os níveis de esforço e a escolha padrão (ADR 0019). O modelo grátis do app entra como o provedor `free` enquanto a pessoa tem saldo (sempre, para o administrador, com os outros modelos do OpenRouter), e `free` diz quanto resta.",
+    summary: "Lista os modelos do modo modelo, por empresa",
+    description: "Os modelos que os provedores da pessoa oferecem, por empresa, cada um com as conexões e o que se pode escolher nelas, e a escolha padrão (ADR 0019). O modelo grátis do app entra pela conexão `free` enquanto a pessoa tem saldo (sempre, para o administrador, com os outros modelos do OpenRouter), e `free` diz quanto resta.",
     success: { status: 200, description: "As opções do seletor.", schema: "ModelOptions" },
     errors: { 404: modelOff },
   },

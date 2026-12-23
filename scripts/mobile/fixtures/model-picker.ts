@@ -112,11 +112,7 @@ const select = (provider: string, model: string, effort: Effort, extra: { fast?:
 });
 
 const OPTIONS = modelOptionsSchema.parse({
-  providers: [
-    { id: "anthropic", name: "Anthropic", models: [{ id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6" }], defaultModel: "claude-sonnet-5-6" },
-  ],
   companies: COMPANIES,
-  efforts: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
   default: select("anthropic", "claude-sonnet-5-6", "medium"),
 });
 

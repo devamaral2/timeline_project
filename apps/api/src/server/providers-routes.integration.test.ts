@@ -359,9 +359,6 @@ describe("as opcoes de modelo por empresa (spec #509)", () => {
         ],
       }],
     }]);
-    // O formato antigo segue ao lado, ate a #520.
-    expect(listed.providers.map((provider) => provider.id)).toEqual(["openai", "openrouter"]);
-    expect(listed.efforts).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
   });
 
   it("um provedor desligado nao aparece", async () => {

@@ -7,10 +7,10 @@ import app.braid.mobile.domain.chat.ChatModeCommand
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
+import app.braid.mobile.domain.chat.connectionsOf
 import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.modelEnterText
 import app.braid.mobile.domain.chat.parseChatCommand
-import app.braid.mobile.domain.chat.providerOf
 import app.braid.mobile.domain.chat.providerOffText
 import app.braid.mobile.domain.markdown.soleYouTubeVideoLink
 import app.braid.mobile.domain.request.EntityKind
@@ -314,7 +314,7 @@ internal class ChatSender(
                 }
             if (id !in following) return@launch
             val options = picker.options
-            if (provider != null && options.providerOf(provider) == null) {
+            if (provider != null && options.connectionsOf(provider).isEmpty()) {
                 following -= id
                 store.commit {
                     it.copy(
