@@ -13,7 +13,7 @@ export const CONTENT_OPENING = `<${TAG} origem="`;
  * Um `<` que abre ou fecha a marca, em qualquer grafia que um modelo ainda leria como ela: caixa, acento, espacos, quebras e
  * caracteres invisiveis. So ele e trocado; o resto do texto (o HTML e o codigo que o agente le e edita) fica como esta.
  */
-const MARKER = /<(?=[\s\p{Cf}]*\/?[\s\p{Cf}]*conte(?:u|ú|u\u0301)do)/giu;
+const MARKER = /<(?=[\s\p{Cf}]*(?:\/[\s\p{Cf}]*)?conte(?:u|ú|u\u0301)do)/giu;
 
 /** A origem das falas anteriores da pessoa: o que e dela mesmo dentro de um bloco (o modelo do resumo a reconhece por aqui). */
 export const PAST_PERSON_ORIGIN = "conversa anterior, pessoa";

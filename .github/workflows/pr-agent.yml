@@ -9,10 +9,7 @@ on:
   issue_comment:
     types: [created]
 
-permissions:
-  contents: read
-  issues: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: pr-agent-${{ github.event.pull_request.number || github.event.issue.number }}
@@ -30,6 +27,10 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     steps:
       - name: Chave do modelo
         id: chave

@@ -211,7 +211,8 @@ O `ci.yml` **não roda mais testes**: só lint (biome), typecheck, build, e no m
 verde só passou em lint, tipos e build. Para testar o PR antes de mesclar, rode na pasta dele (a worktree):
 `pnpm test:unit`, `pnpm test:integration`, `pnpm test:e2e` e, se mexeu em mobile, contratos, timeline ou theme,
 `pnpm --filter @repo/mobile run test`. Depois do merge, o pipeline testa o commit na `main` antes de implantar e o
-marca como falho se um teste quebrar. O job `validate` mantém o nome exigido pela proteção da branch `main`.
+marca como falho se um teste quebrar. O job `validate` mantém o nome exigido pela proteção da branch `main`; no pull
+request ele também exige as checagens de segurança ([checagens-de-seguranca.md](checagens-de-seguranca.md)).
 
 O disparo manual do `deploy-production.yml` também não testa nada: antes de disparar, rode os mesmos comandos no
 checkout do commit que vai implantar.
