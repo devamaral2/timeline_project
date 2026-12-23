@@ -518,6 +518,8 @@
    e o nome. Enquanto o pedido roda a conversa nao ganha nada:
    o passo em que o agente esta aparece na linha de status do campo e o resto fica na aba "Processo". */
 .chatStatus { flex-shrink: 0; }
+/* Enquanto o Roteador escolhe, o icone dele fica na coluna do cabecalho das respostas. */
+.chatStatus.chatStatus[data-choosing] { padding-left: 0; }
 /* Com a conversa parada a linha fica vazia e nao ocupa espaco (segue montada para o leitor de tela anunciar o proximo passo). */
 .chatStatus:empty { min-height: 0; }
 .chatField > .chatStatus:empty { margin-bottom: -10px; }

@@ -22,6 +22,8 @@ interface ProcessAnswerProps {
   companies?: readonly ModelCompanyDto[];
   /** Na pergunta do Roteador: o texto com que ela foi respondida; `undefined` enquanto espera. */
   reply?: string;
+  /** Na pergunta do Roteador: ela ainda pode ser respondida nesta conversa. */
+  awaiting?: boolean;
   /** Na pergunta do Roteador: toca numa opção; ausente quando ela não pode ser tocada. */
   onAnswer?: (option: TurnOptionDto) => void;
 }
@@ -34,7 +36,7 @@ interface ProcessAnswerProps {
  * Embaixo, o modelo, o esforço e a conexão com que o turno respondeu.
  * Um pedido que falhou ou foi cancelado deixa só o que gravou antes de parar; o aviso é a mensagem de erro da conversa.
  */
-export function ProcessAnswer({ request, entityHref, onOpenEntity, onChoose, companies = [], reply, onAnswer }: ProcessAnswerProps) {
+export function ProcessAnswer({ request, entityHref, onOpenEntity, onChoose, companies = [], reply, awaiting, onAnswer }: ProcessAnswerProps) {
   // Só a resposta que chega com a conversa à vista entra animada.
   const [fresh] = useState(() => !request || turnRunning(request));
   if (!request || turnRunning(request)) return null;
@@ -52,7 +54,7 @@ export function ProcessAnswer({ request, entityHref, onOpenEntity, onChoose, com
       {text && !options ? <ChatAnswer text={text} onChoose={onChoose} /> : null}
       {result && <QueryResult result={result} />}
       <EntityRows entities={entities} entityHref={entityHref} onOpenEntity={onOpenEntity} />
-      {options && reply === undefined && request.status === "waiting" ? <ModelFooter text={REPLY_TEXTS.awaiting} /> : null}
+      {options && awaiting ? <ModelFooter text={REPLY_TEXTS.awaiting} /> : null}
       {footer ? <ModelFooter text={footer} /> : null}
     </li>
   );

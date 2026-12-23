@@ -267,6 +267,20 @@ describe("a pergunta do Roteador", () => {
     expect(within(log()).queryByText("aguardando resposta")).not.toBeInTheDocument();
   });
 
+  test("escrita no modo modelo, a mensagem vai para outra conversa: a pergunta fica so como historico", async () => {
+    const group = await askedByRouter();
+
+    ask("/openai Quero só o hotel");
+    await waitFor(() => expect(requests().size).toBe(2));
+    const other = [...requests().keys()][1] as string;
+    advanceTurn(api, other, { status: "completed", message: "Separei três hotéis." });
+
+    expect(await within(log()).findByText("Separei três hotéis.")).toBeInTheDocument();
+    expect(within(log()).queryByText("aguardando resposta")).not.toBeInTheDocument();
+    for (const button of optionsIn(group)) expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(field()).not.toHaveAttribute("placeholder", "Ou escreva do seu jeito");
+  });
+
   test("o texto de uma opcao que parece comando ou link vai como resposta a pergunta", async () => {
     render(<Harness />);
     ask("guarde isto");

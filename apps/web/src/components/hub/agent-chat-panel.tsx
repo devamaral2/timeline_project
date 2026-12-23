@@ -354,7 +354,7 @@ export function AgentChatPanel({
   // aba "Processo" ela volta para cima do campo.
   const statusInLog = view === "conversation" && commandMatches.length === 0 && shownPane === "chat";
   const statusLine = (
-    <p className={`${field.status} ${styles.chatStatus}`} data-state={state} role="status" aria-live="polite">
+    <p className={`${field.status} ${styles.chatStatus}`} data-state={state} data-choosing={choosing || undefined} role="status" aria-live="polite">
       {choosing ? <ChoosingAgent /> : statusText ? (
         <>
           <HermesMark state={state} plain />
@@ -597,6 +597,7 @@ export function AgentChatPanel({
                 <ChatBubble
                   key={message.id}
                   reply={questions[index]?.reply}
+                  awaiting={questions[index]?.waiting}
                   onAnswer={questions[index]?.onAnswer}
                   message={message}
                   flashed={message.id === flashedTurn}
@@ -728,8 +729,9 @@ interface ChatBubbleProps {
   onOpenEntity?: () => void;
   /** Os modelos por empresa: dão os nomes no rodapé da resposta. */
   companies: readonly ModelCompanyDto[];
-  /** Na pergunta do Roteador: o texto com que foi respondida e, enquanto espera, o toque numa opção. */
+  /** Na pergunta do Roteador: o texto com que foi respondida, se ainda espera aqui e o toque numa opção. */
   reply?: string;
+  awaiting?: boolean;
   onAnswer?: (option: TurnOptionDto) => void;
   /** Para onde leva o atalho de Configurações nos erros do modelo da pessoa. */
   settingsHref?: string;
@@ -742,7 +744,7 @@ interface ChatBubbleProps {
  * robô e o nome sobre ela, sem copiar e sem o atalho dos passos embaixo. Os passos do Hermes e do modelo
  * (`agent-steps`) e o andamento de um pedido por passos não entram aqui: ficam na aba "Processo".
  */
-function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, companies, reply, onAnswer, settingsHref, flashed = false }: ChatBubbleProps) {
+function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, companies, reply, awaiting, onAnswer, settingsHref, flashed = false }: ChatBubbleProps) {
   if (message.role === "user") {
     return (
       // O id da fala da pessoa e o `clientMessageId` do turno: e por ele que a thread leva a execucao ao ponto da conversa.
@@ -772,6 +774,7 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, comp
         onChoose={onChoose}
         companies={companies}
         reply={reply}
+        awaiting={awaiting}
         onAnswer={onAnswer}
       />
     );
