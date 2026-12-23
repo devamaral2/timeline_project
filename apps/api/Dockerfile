@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
 
 # Imagem da API (Fastify) e do worker (apps/worker): a mesma imagem, com comandos diferentes (ADR 0058). No pod da API de
 # producao ela roda tres containers: o `initContainer` das migrations (scripts/db/migrate.cjs), a API (o CMD daqui) e o
