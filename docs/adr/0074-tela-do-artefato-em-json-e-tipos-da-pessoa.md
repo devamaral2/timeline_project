@@ -32,7 +32,7 @@ do chat (ADR 0073) tinha um terceiro desenho, que não era o dos artefatos.
 6. **O tipo da pessoa** mora em `artifact_types`: campos (`fields`) e um layout que aponta para eles. O registro é um artefato
    `custom`, com `{ typeId, values }`. O domínio confere os dois (`custom-rules.ts`) e recusa em frases que o modelo consegue
    corrigir. O tipo nasce com o primeiro registro, na mesma transação, e só muda para uma forma em que os registros que
-   existem continuam válidos. O nome de um número diz o que se mede: a unidade sozinha ("kWh") é recusada, e onde o nome
+   existem continuam válidos, e um campo que já tem valor não muda de tipo nem de unidade (só ganha unidade quem não tinha). O nome de um número diz o que se mede: a unidade sozinha ("kWh") é recusada, e onde o nome
    não aparece ao lado, como nas partes, um número sem unidade o leva junto. As partes não repetem cor: a fixa parecida com
    a do tipo sai, em qualquer tema, e a do texto entra de reserva. As tabelas dos tipos e do chat vêm com `roomy`, que
    afasta as colunas; as dos artefatos do app, não.
@@ -51,8 +51,9 @@ do chat (ADR 0073) tinha um terceiro desenho, que não era o dos artefatos.
    os nomes, os campos, os layouts e os valores que `list_custom_types` lê, no agente e na escrita, e a recusa de quem grava,
    que repete nomes guardados. Ordens escondidas param o turno; sem resposta do modelo de conferência, o conteúdo fica retido. Na escrita, um pedido que
    pode ser um registro para aí: a resposta diz que não deu para ler os tipos, e nada vira nota nem tarefa no lugar.
-   O recibo de criar, alterar e registrar não é conferido: é o que prova que a gravação aconteceu. Repetir a execução não grava
-   um segundo tipo nem um segundo registro (a chave é a da execução e da chamada de ferramenta).
+   O recibo de criar, alterar e registrar não é conferido: é o que prova que a gravação aconteceu, e por isso só repete o nome
+   que a chamada mandou. Repetir a execução não grava um segundo tipo nem um segundo registro (a chave do tipo é a da execução
+   e da chamada; a do registro, a da execução com o tipo, o nome e os valores).
 
 ## Consequências
 
