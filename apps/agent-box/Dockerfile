@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
 
 # Imagem do box do coder (apps/agent-box, ADR 0050 e ADR 0057): o servidor MCP das ferramentas de arquivo, shell e navegador, um
 # container por usuario. Contexto de build na raiz do monorepo. Nenhum segredo entra na imagem, e o box NAO roda o loader do
