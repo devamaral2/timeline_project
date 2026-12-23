@@ -2,6 +2,8 @@ import type { ModelSelection } from "../agent/model.dto";
 import type { DataOrigin } from "../data-origin";
 import type { ProjectDto } from "../tasks/task.dto";
 import type { TaskActor, TaskArtifactRelation, TaskKind } from "../tasks/task-types";
+import type { ArtifactView } from "./artifact-view";
+import type { CustomArtifactData, CustomArtifactTypeRef } from "./custom-artifact";
 import type { AgentFileData } from "./types/agent-file-data";
 import type { FoodData } from "./types/food-data";
 import type { SleepData, SleepPreviousNight } from "./types/sleep-data";
@@ -23,6 +25,7 @@ export type ArtifactType =
   | "walking_running"
   | "treadmill"
   | "free_training"
+  | "custom"
   | "skill"
   | "agent"
   | "router";
@@ -79,6 +82,11 @@ export interface ArtifactDtoOf<TType extends ArtifactType, TData> {
   bookmarkedAt?: string;
   /** De onde veio o conteudo (ADR 0082): a pessoa, o modelo ou o modelo depois de ler algo de fora (`tool`). */
   origin?: DataOrigin;
+  /**
+   * A tela do artefato em JSON (ADR 0074), montada pelo servidor na leitura e nunca guardada. Vem no artefato aberto e
+   * nos de uma tarefa aberta, quando o tipo e um registro; ausente nas listas e nos tipos de texto ou de arquivo.
+   */
+  view?: ArtifactView;
 }
 
 /** Um artefato: `type` + `schemaVersion` dizem que forma o `data` tem. */
@@ -102,6 +110,10 @@ export type ArtifactDto =
   | ArtifactDtoOf<"walking_running", WalkingRunningData>
   | ArtifactDtoOf<"treadmill", TreadmillData>
   | ArtifactDtoOf<"free_training", FreeTrainingData>
+  | (ArtifactDtoOf<"custom", CustomArtifactData> & {
+      /** O tipo criado pela pessoa: o nome, o icone e o matiz da capsula. Vem tambem nas listas. */
+      customType: CustomArtifactTypeRef;
+    })
   | ArtifactDtoOf<"skill", AgentFileData>
   | ArtifactDtoOf<"agent", AgentFileData>
   | ArtifactDtoOf<"router", TextData>;

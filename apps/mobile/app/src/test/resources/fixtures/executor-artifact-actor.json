@@ -49,6 +49,10 @@
       "actor": "human"
     },
     {
+      "type": "custom",
+      "actor": "human"
+    },
+    {
       "type": "skill",
       "actor": "agent"
     },

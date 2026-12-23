@@ -7,7 +7,7 @@ import { assertWithinLimits } from "../http/input-limits";
 import { BadRequestError, ConflictError, HttpError } from "../common/http-errors";
 import { httpStatusFor } from "../common/http-status";
 import { Logger, type LogSink } from "@repo/runtime";
-import type { AuthBadgeClaims, AuthPublicKeys } from "@repo/runtime/auth-badge";
+import { type AuthBadgeClaims, type AuthPublicKeys, RUN_CANCELLED_HEADER } from "@repo/runtime/auth-badge";
 import type { IdempotencyStore } from "@repo/domain";
 import { isStreamRoute, type ApiDeclaredRoute, type ApiRoute, type ApiRouteOperation, type ApiStreamFrame, type ApiStreamRoute } from "../http/api-route";
 import { IDEMPOTENCY_KEY_FORMAT, idempotencyRequestHash } from "../http/idempotency/idempotency-key";
@@ -256,6 +256,7 @@ async function handleRoute(
       body: request.body,
       headers: request.headers,
       actor,
+      runCancelled: (runId) => void reply.header(RUN_CANCELLED_HEADER, runId),
     });
 
   const result = route.idempotent
@@ -269,8 +270,8 @@ async function handleRoute(
 
   if (route.entityTag) {
     const etag = `"${route.entityTag(result)}"`;
-    // `no-cache` guarda a copia, mas manda revalidar a cada leitura.
-    reply.header("etag", etag).header("cache-control", "private, no-cache");
+    // `no-cache` guarda a copia, mas manda revalidar a cada leitura; com `no-store` quem guarda a copia e so o app, em memoria.
+    reply.header("etag", etag).header("cache-control", route.noStore ? "private, no-store" : "private, no-cache");
     if (matchesEntityTag(header(request, "if-none-match"), etag)) return reply.code(304).send();
   }
 
@@ -369,6 +370,7 @@ async function handleStream(
         body: request.body,
         headers: request.headers,
         actor,
+        runCancelled: (runId) => void reply.header(RUN_CANCELLED_HEADER, runId),
       },
       controller.signal,
     );

@@ -3,18 +3,17 @@
 import { ChevronDown, Sparkles } from "lucide-react";
 import { useId, useState } from "react";
 import type { FoodData } from "@repo/contracts";
+import { formatDecimal, macroShares, recipeBlocks } from "@repo/generative-ui/view";
+import { ViewBlocks } from "@/components/artifact-view/ArtifactViewBlocks";
 import { MealGenerationStatus } from "@/components/notes/MealGenerationStatus";
-import { MealRecipeView } from "@/components/notes/MealRecipeView";
-import { macroShares } from "@/components/notes/NoteBody";
 import { ICON_STROKE_WIDTH } from "@/components/tasks/task-visuals";
-import { formatDecimal } from "@/lib/tasks/task-detail-format";
 import styles from "./task-artifacts.module.css";
 
 /**
  * O alimento (ou a refeição) dentro do cartão do artefato, no detalhe da tarefa: em cima, as calorias à
  * esquerda e os macros em lista à direita, com a barra de proporção embaixo; depois os alimentos, que
  * recolhem pela linha "Alimentos"; a receita, quando há; e, no rodapé do cartão, o aviso de que os números
- * são estimativa da IA. O detalhe do artefato continua com o `MealNote`, que tem a página inteira.
+ * são estimativa da IA. O detalhe do artefato continua com a tela do `artifact.view`, que tem a página inteira.
  */
 export function TaskMealContent({ data }: { data: FoodData }) {
   const [foodsOpen, setFoodsOpen] = useState(true);
@@ -95,7 +94,7 @@ export function TaskMealContent({ data }: { data: FoodData }) {
           </ul>
         </>
       ) : null}
-      {data.recipe ? <div className={styles.band}><MealRecipeView recipe={data.recipe} /></div> : null}
+      {data.recipe ? <div className={styles.band}><ViewBlocks blocks={recipeBlocks(data.recipe)} /></div> : null}
       {data.nutritionSource === "model-estimate" ? (
         <p className={styles.footnote}><Sparkles size={14} strokeWidth={ICON_STROKE_WIDTH} aria-hidden />Estimativa nutricional da IA</p>
       ) : null}

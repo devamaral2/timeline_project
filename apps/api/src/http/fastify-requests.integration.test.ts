@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openAgentsDatabase } from "@repo/agents/store";
+import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, type ApiTestApp } from "../testing/create-api-test-app";
@@ -19,6 +19,7 @@ const ORIGIN = "https://app.example.com";
 let ctx: SqliteTestContext;
 let app: ApiTestApp;
 let agentsDir: string;
+let agentsPath: string;
 
 const session = (userId: string): Record<string, string> => ({
   ...as(userId, { sessionId: `session-${userId}` }),
@@ -55,7 +56,7 @@ async function call(
 beforeAll(async () => {
   ctx = await createSqliteTestContext();
   agentsDir = mkdtempSync(join(tmpdir(), "fastify-requests-"));
-  const agentsPath = join(agentsDir, "agents.sqlite");
+  agentsPath = join(agentsDir, "agents.sqlite");
   openAgentsDatabase(agentsPath).close();
   app = await createApiTestApp({
     API_DATABASE_PATH: ctx.path,
@@ -132,6 +133,56 @@ describe("pedidos pelo Fastify", () => {
     const missing = await call("POST", "/api/requests/01ARZ3NDEKTSV4RRFFQ69G5FAV/cancel", { headers });
     expect(missing.status).toBe(404);
     expect(missing.json).toEqual({ error: "Request not found" });
+  });
+
+  test("o cancelamento diz ao auth, na resposta, qual execucao parou (ADR 0087)", async () => {
+    const user = newUser();
+    const headers = session(user);
+    const open = async (text: string) => {
+      const started = await call("POST", "/api/requests", { headers, body: { userId: user, text } });
+      const requestId = (started.json as { requestId: string }).requestId;
+      const runs = (await call("GET", "/api/agent-runs", { headers })).json as { id: string; status: string }[];
+      return { requestId, runId: runs.find((run) => run.status === "queued")?.id as string };
+    };
+
+    const request = await open("almocei feijao");
+    const cancelled = await call("POST", `/api/requests/${request.requestId}/cancel`, { headers });
+    expect(cancelled.headers.get("x-braid-run-cancelled")).toBe(request.runId);
+    // Nada mais aberto: o segundo pedido nao cancela nada.
+    const again = await call("POST", `/api/requests/${request.requestId}/cancel`, { headers });
+    expect(again.headers.get("x-braid-run-cancelled")).toBeNull();
+
+    const run = await open("jantei sopa");
+    const stranger = await call("POST", `/api/agent-runs/${run.runId}/cancel`, { headers: session(newUser()) });
+    expect([stranger.status, stranger.headers.get("x-braid-run-cancelled")]).toEqual([404, null]);
+    const stopped = await call("POST", `/api/agent-runs/${run.runId}/cancel`, { headers });
+    expect(stopped.headers.get("x-braid-run-cancelled")).toBe(run.runId);
+  });
+
+  test.each([
+    ["do pedido", (ids: { requestId: string; runId: string }) => `/api/requests/${ids.requestId}/cancel`],
+    ["da execucao", (ids: { requestId: string; runId: string }) => `/api/agent-runs/${ids.runId}/cancel`],
+  ])("o cancelamento %s avisa o auth da que roda no worker, e nao da que ja acabou (ADR 0087)", async (_, path) => {
+    const user = newUser();
+    const headers = session(user);
+    const started = await call("POST", "/api/requests", { headers, body: { userId: user, text: "caminhei" } });
+    const requestId = (started.json as { requestId: string }).requestId;
+    // O worker de mentira: pega o job do usuario, e depois o fecha.
+    const database = openAgentsDatabase(agentsPath);
+    try {
+      const store = new AgentsStore(database, { leaseMs: 60_000 });
+      const [job] = await store.jobs.claim(["chat-turn"], 1, { userId: user });
+      const ids = { requestId, runId: job?.runId as string };
+
+      const running = await call("POST", path(ids), { headers });
+      expect(running.headers.get("x-braid-run-cancelled")).toBe(ids.runId);
+
+      await store.jobs.complete({ jobId: job?.id as string, fencingToken: job?.fencingToken as number }, { status: "cancelled" });
+      const finished = await call("POST", path(ids), { headers });
+      expect([finished.status, finished.headers.get("x-braid-run-cancelled")]).toEqual([200, null]);
+    } finally {
+      database.close();
+    }
   });
 
   test("sem provedor ligado as opcoes do modo modelo sao 404, e a rota do modelo so recusa o corpo torto", async () => {

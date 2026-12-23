@@ -1,6 +1,7 @@
 import { FREE_TEXT_ARTIFACT_TYPES } from "@repo/contracts/artifact-types";
 import { WEEKDAYS } from "@repo/domain";
-import { artifacts, recurrences, SqliteProjectQuery, tasks } from "@repo/domain/persistence";
+import type { CustomField } from "@repo/contracts";
+import { artifacts, recurrences, SqliteCustomTypeRepository, SqliteProjectQuery, tasks } from "@repo/domain/persistence";
 import { c, type Db, rowDecoder, sql } from "@repo/sqlite";
 import { dayKeyOf } from "@repo/timeline";
 import { isoNow } from "../time";
@@ -51,7 +52,15 @@ export interface SeriesCandidate {
   endsOn?: string;
 }
 
+/** Um tipo de artefato da pessoa: o que `save_custom_record` precisa para gravar um registro nele. */
+export interface CustomTypeCandidate {
+  id: string;
+  name: string;
+  fields: CustomField[];
+}
+
 export interface WriteContext {
+  types: CustomTypeCandidate[];
   projects: string[];
   tasks: TaskCandidate[];
   artifacts: ArtifactCandidate[];
@@ -187,13 +196,15 @@ async function artifactCandidates(database: Db, userId: string): Promise<Candida
 /** O contexto do pedido de escrita: os projetos da pessoa e o que ja existe (tarefas de ontem a amanha, acompanhadas, artefatos, series). */
 export async function loadWriteContext(input: { database: Db; userId: string; now: Date }): Promise<WriteContext> {
   const { database, userId, now } = input;
-  const [projects, taskList, artifactList, seriesList] = await Promise.all([
+  const [projects, taskList, artifactList, seriesList, types] = await Promise.all([
     new SqliteProjectQuery(database).list(userId),
     taskCandidates(database, userId, now),
     artifactCandidates(database, userId),
     seriesCandidates(database, userId),
+    new SqliteCustomTypeRepository(database).listByUserId(userId),
   ]);
   return {
+    types: types.map(({ id, name, fields }) => ({ id, name, fields })),
     projects: projects.map((project) => project.name),
     tasks: taskList.items,
     artifacts: artifactList.items,

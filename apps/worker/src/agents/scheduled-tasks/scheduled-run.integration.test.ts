@@ -123,6 +123,9 @@ test("a execucao roda a instrucao da tarefa com o agente geral: o que ele cria f
   expect(seen?.tools.filter((name) => /schedul|cron|mcp/i.test(name))).toEqual([]);
   // So a thread de chat pergunta (ADR 0046): a execucao agendada nao tem a quem, e nao fica Aguardando resposta.
   expect(seen?.tools).not.toContain("ask_user");
+  // O resultado dela e lido em texto: sem as instrucoes das telas geradas e sem as ferramentas dos tipos da pessoa (ADR 0073, 0074).
+  expect(seen?.text).not.toContain("# Telas na resposta");
+  expect(seen?.tools.filter((name) => /custom/.test(name))).toEqual([]);
   const tasks = await app.query<{ name: string; created_by_run_id: string; user_id: string }>("SELECT name, created_by_run_id, user_id FROM tasks");
   expect(tasks.rows).toEqual([{ name: "Resumo do dia", created_by_run_id: run.id, user_id: "u1" }]);
   const touched = (await store.log.read(run.id, { afterSeq: 0, limit: 100 })).filter((entry) => entry.type === "entity.touched");

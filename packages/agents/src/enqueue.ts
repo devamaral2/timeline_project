@@ -66,7 +66,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
   const at = context.now();
   const existing = await findExisting(tx, input);
   if (existing) return { ...existing, created: false };
-  if (!input.systemOwned) await assertOpenRunSlotIn(tx, input.userId);
+  if (!input.systemOwned) await assertOpenRunSlotIn(tx, input.userId, input.kind);
   const runId = context.newId();
   const jobId = context.newId();
   if (input.usage) {

@@ -1,9 +1,12 @@
+import type { CustomArtifactData } from "@repo/contracts";
 import { isWorkoutSessionArtifact } from "@repo/contracts/artifact-types";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import { ArtifactId } from "../value-objects/artifact-id";
 import type { ArtifactModel } from "../value-objects/artifact-model";
 import { ArtifactValidationError } from "../errors/artifact.errors";
-import type { DataOrigin } from "@repo/contracts/data-origin";
 import { assertProvenanceText, originAfter, sameContent } from "../../provenance";
+import type { CustomType } from "./custom-type.entity";
+import { customValuesErrors } from "../types/custom-rules";
 import { TagList } from "../../tasks/value-objects/tag-list";
 import {
   DEFAULT_ARTIFACT_TYPE,
@@ -48,6 +51,8 @@ export interface ArtifactCreateProps {
    * confiavel das duas.
    */
   origin?: DataOrigin;
+  /** O tipo da pessoa de um artefato `custom` (ADR 0074): os campos e o layout dele. */
+  customType?: CustomType;
 }
 
 export interface ArtifactRehydrateProps extends ArtifactCreateProps {
@@ -85,6 +90,7 @@ interface ArtifactBuildProps {
   bookmarkedAt: Date | undefined;
   origin: DataOrigin;
   contentRewritten: boolean;
+  customType: CustomType | undefined;
   revision: number;
   createdAt: Date;
   updatedAt: Date;
@@ -128,6 +134,8 @@ export class Artifact {
   readonly origin: DataOrigin;
   /** Uma revisao ainda nao gravada escreveu o conteudo de novo: so assim a escrita da pessoa devolve a classe a `person`. */
   readonly contentRewritten: boolean;
+  /** O tipo da pessoa; so no artefato `custom`. */
+  readonly customType: CustomType | undefined;
   readonly revision: number;
   readonly createdAt: Date;
   readonly updatedAt: Date;
@@ -150,6 +158,7 @@ export class Artifact {
     this.bookmarkedAt = props.bookmarkedAt;
     this.origin = props.origin;
     this.contentRewritten = props.contentRewritten;
+    this.customType = props.customType;
     this.revision = props.revision;
     this.createdAt = props.createdAt;
     this.updatedAt = props.updatedAt;
@@ -177,6 +186,9 @@ export class Artifact {
       throw new ArtifactValidationError("A global artifact has no idempotency key: the key is unique per user");
     }
     const { schemaVersion, data } = registry.parse(props.type, props.data, props.schemaVersion);
+    if (props.type === "custom" && props.customType?.id !== (data as CustomArtifactData).typeId) {
+      throw new ArtifactValidationError("A custom artifact needs the type its data points to");
+    }
     const name = props.name ?? deriveArtifactName(props.type, data);
     if (!name.trim()) throw new ArtifactValidationError("Artifact name cannot be empty");
 
@@ -193,6 +205,7 @@ export class Artifact {
   }
 
   static create(props: ArtifactCreateProps, registry: ArtifactTypeRegistry = defaultArtifactTypeRegistry): Artifact {
+    assertCustomValues(props.customType, props.data);
     const now = new Date();
     return Artifact.build(
       {
@@ -211,6 +224,7 @@ export class Artifact {
         bookmarkedAt: undefined,
         origin: props.origin ?? "person",
         contentRewritten: false,
+        customType: props.customType,
         revision: 1,
         createdAt: now,
         updatedAt: now,
@@ -240,6 +254,7 @@ export class Artifact {
         bookmarkedAt: props.bookmarkedAt,
         origin: props.origin ?? "person",
         contentRewritten: false,
+        customType: props.customType,
         revision: props.revision,
         createdAt: props.createdAt,
         updatedAt: props.updatedAt,
@@ -290,6 +305,10 @@ export class Artifact {
     if (isWorkoutSessionArtifact(this) && !isWorkoutSessionArtifact({ type: changes.type ?? this.type })) {
       throw new ArtifactValidationError("A watch workout cannot become another kind of artifact");
     }
+    if ((this.type === "custom") !== ((changes.type ?? this.type) === "custom")) {
+      throw new ArtifactValidationError("A custom artifact cannot become another kind, nor the other way around");
+    }
+    if (changes.data !== undefined) assertCustomValues(this.customType, changes.data);
     let data = changes.data !== undefined ? changes.data : this.data;
     if ((changes.type ?? this.type) === "food" && changes.data !== undefined) {
       const previous = this.type === "food" ? (this.data as Record<string, unknown>) : {};
@@ -344,7 +363,7 @@ export class Artifact {
         data: this.data, tags: this.tags, derived: this.derived, model: this.model,
         projectId: this.projectId, createdByRunId: this.createdByRunId, idempotencyKey: this.idempotencyKey,
         bookmarkedAt: this.bookmarkedAt, origin: this.origin, contentRewritten: this.contentRewritten,
-        revision: this.revision, createdAt: this.createdAt, updatedAt: this.updatedAt,
+        customType: this.customType, revision: this.revision, createdAt: this.createdAt, updatedAt: this.updatedAt,
         ...changes,
       },
       this.registry,
@@ -374,6 +393,7 @@ export class Artifact {
         bookmarkedAt: this.bookmarkedAt,
         origin: this.origin,
         contentRewritten: this.contentRewritten,
+        customType: this.customType,
         revision: this.revision + 1,
         createdAt: this.createdAt,
         updatedAt: new Date(),
@@ -383,6 +403,13 @@ export class Artifact {
     // Compara o dado ja validado: e o que sera gravado.
     return sameContent(this.data, next.data) ? next : next.copy({ contentRewritten: true });
   }
+}
+
+/** Os valores contra os campos do tipo, em frases que o agente consegue corrigir. */
+function assertCustomValues(type: CustomType | undefined, data: unknown): void {
+  if (!type) return;
+  const errors = customValuesErrors(type.fields, (data as CustomArtifactData).values);
+  if (errors.length > 0) throw new ArtifactValidationError(errors.join("\n"));
 }
 
 /** O titulo que o artefato ganha quando ninguem deu um: o que o proprio tipo sugere. */

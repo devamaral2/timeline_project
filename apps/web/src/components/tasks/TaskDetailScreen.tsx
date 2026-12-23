@@ -10,13 +10,14 @@ import {
   compactDate, dayKeyOf, elapsedSecondsOf, formatStopwatch,
   formatTime, longDate, type TaskPosition,
 } from "@repo/timeline";
+import { recipeBlocks } from "@repo/generative-ui/view";
 import type { FoodRecipe, SleepData, TaskCardDto, TaskPriority, TextData, TrainingData } from "@repo/contracts";
 import { isFreeTextArtifact } from "@repo/contracts/artifact-types";
 import { positionOf } from "@/lib/tasks/task-window";
 import { useNow } from "@/lib/tasks/use-now";
 import { ICON_STROKE_WIDTH, missedLabel, notificationOffsetLabel, visualForItemType } from "./task-visuals";
 import { MarkdownView } from "@/components/notes/MarkdownView";
-import { MealRecipeView } from "@/components/notes/MealRecipeView";
+import { ViewBlocks } from "@/components/artifact-view/ArtifactViewBlocks";
 import { MealGenerationStatus } from "@/components/notes/MealGenerationStatus";
 import styles from "./task-detail-screen.module.css";
 
@@ -372,7 +373,7 @@ function NoteSection({ note }: { note: PreviewNote }) {
       <p className={styles.prose}>{note.data.name}</p>
       {note.data.description ? <p className={styles.secondary}>{note.data.description}</p> : null}
       <Nutrition data={note.data} />
-      {note.data.recipe ? <MealRecipeView recipe={note.data.recipe} /> : null}
+      {note.data.recipe ? <ViewBlocks blocks={recipeBlocks(note.data.recipe)} /> : null}
     </Section>
   );
 

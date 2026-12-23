@@ -89,7 +89,7 @@ export function ArtifactEditView({ existing, initialName, onSaved, onLeave }: Ar
 
   const food = kind === "food" && !existing;
   const type = existing?.type ?? kind;
-  const TypeIcon = noteTypeIcon(artifactVisualType(type));
+  const TypeIcon = noteTypeIcon(artifactVisualType({ type }));
   const taskIds = tasks.map((link) => link.taskId);
   const tasksChanged = taskIds.join(",") !== initialTasks.map((link) => link.taskId).join(",");
 

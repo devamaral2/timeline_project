@@ -106,5 +106,352 @@
         0.0002
       ]
     ]
+  },
+  "view": {
+    "version": 1,
+    "spacing": "loose",
+    "hue": 134.8,
+    "blocks": [
+      {
+        "type": "group",
+        "children": [
+          {
+            "type": "title",
+            "size": "md",
+            "text": "Terça, 2 de março · 07:00 → 07:40"
+          },
+          {
+            "type": "figures",
+            "size": "md",
+            "main": {
+              "label": "Distância",
+              "amount": [
+                {
+                  "value": "2,50",
+                  "unit": "km"
+                }
+              ]
+            },
+            "side": {
+              "label": "Duração",
+              "amount": [
+                {
+                  "value": "40:00"
+                }
+              ]
+            }
+          },
+          {
+            "type": "stats",
+            "items": [
+              {
+                "value": "16:00",
+                "label": "ritmo médio /km"
+              },
+              {
+                "value": "120",
+                "label": "FC média, bpm"
+              },
+              {
+                "value": "200",
+                "label": "kcal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Trajeto",
+        "children": [
+          {
+            "type": "route",
+            "width": 356,
+            "height": 170,
+            "points": [
+              [
+                98.1,
+                137.9
+              ],
+              [
+                107.5,
+                88.5
+              ],
+              [
+                142.7,
+                36.8
+              ],
+              [
+                208.6,
+                18
+              ],
+              [
+                257.9,
+                62.7
+              ],
+              [
+                227.4,
+                119.1
+              ],
+              [
+                152.1,
+                152
+              ],
+              [
+                102.8,
+                135.5
+              ]
+            ],
+            "say": "Trajeto do GPS, da largada à chegada"
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Parciais",
+        "children": [
+          {
+            "type": "table",
+            "columns": [
+              {
+                "label": "Trecho"
+              },
+              {
+                "label": "Ritmo",
+                "strong": true
+              },
+              {
+                "label": "FC"
+              },
+              {
+                "label": "kcal"
+              },
+              {
+                "label": "Cad.",
+                "hint": "Cadência, passos por minuto"
+              }
+            ],
+            "rows": [
+              {
+                "cells": [
+                  "km 1",
+                  "16:40",
+                  "111",
+                  "80",
+                  "103"
+                ],
+                "bar": 90
+              },
+              {
+                "cells": [
+                  "km 2",
+                  "15:05",
+                  null,
+                  null,
+                  null
+                ],
+                "bar": 100
+              },
+              {
+                "cells": [
+                  "0,51 km",
+                  "16:30",
+                  "128",
+                  null,
+                  null
+                ],
+                "bar": 91,
+                "faded": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Forma da corrida",
+        "children": [
+          {
+            "type": "ranges",
+            "items": [
+              {
+                "label": "Contato com o solo",
+                "value": "300 ms",
+                "min": "200",
+                "max": "600",
+                "position": 25
+              },
+              {
+                "label": "Oscilação vertical",
+                "value": "6,3 cm",
+                "min": "4,1",
+                "max": "9,2",
+                "position": 43
+              },
+              {
+                "label": "Razão vertical",
+                "value": "8,5 %",
+                "min": "8,5",
+                "max": "8,5",
+                "position": 50
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Zonas de FC",
+        "children": [
+          {
+            "type": "parts",
+            "layout": "rows",
+            "dense": true,
+            "bar": "thin",
+            "items": [
+              {
+                "label": "< Z1",
+                "weight": 600,
+                "color": "faint",
+                "amount": [
+                  {
+                    "value": "10:00"
+                  }
+                ],
+                "share": "25,0%"
+              },
+              {
+                "label": "Z1",
+                "weight": 1200,
+                "color": "routine",
+                "amount": [
+                  {
+                    "value": "20:00"
+                  }
+                ],
+                "share": "50,0%"
+              },
+              {
+                "label": "Z2",
+                "weight": 600,
+                "color": "brand",
+                "amount": [
+                  {
+                    "value": "10:00"
+                  }
+                ],
+                "share": "25,0%"
+              },
+              {
+                "label": "Z3",
+                "weight": 0,
+                "color": "warning",
+                "amount": [
+                  {
+                    "value": "—"
+                  }
+                ]
+              },
+              {
+                "label": "Z4",
+                "weight": 0,
+                "color": "danger",
+                "amount": [
+                  {
+                    "value": "—"
+                  }
+                ]
+              },
+              {
+                "label": "Z5",
+                "weight": 0,
+                "color": "sleep",
+                "amount": [
+                  {
+                    "value": "—"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Sinais do treino",
+        "children": [
+          {
+            "type": "facts",
+            "dense": true,
+            "items": [
+              {
+                "label": "FC máxima",
+                "value": "150 bpm",
+                "aside": "mín 90",
+                "asideFirst": true
+              },
+              {
+                "label": "Velocidade média",
+                "value": "3,75 km/h",
+                "aside": "máx 5,13",
+                "asideFirst": true
+              },
+              {
+                "label": "Cadência",
+                "value": "105 passos/min",
+                "aside": "máx 121",
+                "asideFirst": true
+              },
+              {
+                "label": "Passos",
+                "value": "4.120"
+              },
+              {
+                "label": "Passada média",
+                "value": "0,61 m"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Efeito do treino",
+        "children": [
+          {
+            "type": "scale",
+            "max": 5,
+            "items": [
+              {
+                "label": "Aeróbico",
+                "value": "2,4",
+                "amount": 2.4
+              },
+              {
+                "label": "Anaeróbico",
+                "value": "0,3",
+                "amount": 0.3
+              }
+            ]
+          },
+          {
+            "type": "facts",
+            "dense": true,
+            "items": [
+              {
+                "label": "Carga do treino",
+                "value": "42"
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

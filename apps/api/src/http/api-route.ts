@@ -23,6 +23,10 @@ export interface ApiRequest {
   body: unknown;
   headers: Readonly<Record<string, string | string[] | undefined>>;
   actor: AuthenticatedUser;
+  /**
+   * O pedido cancelou esta execucao: a resposta o diz ao auth, que deixa de aceitar o token dela na hora (ADR 0087).
+   */
+  runCancelled(runId: string): void;
 }
 
 /**
@@ -66,6 +70,8 @@ export interface ApiRoute<Result = unknown> extends ApiRouteOperation {
    * `If-None-Match` recebe 304 sem corpo.
    */
   entityTag?(result: Result): string;
+  /** O corpo nao pode ficar no cache em disco do navegador (ADR 0074): a resposta sai `no-store`, e o `ETag` continua valendo. */
+  noStore?: boolean;
 }
 
 /**

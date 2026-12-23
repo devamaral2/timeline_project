@@ -70,8 +70,8 @@ describe("composition root", () => {
         expect(keys, key).toContain(key);
       }
       // A leitura condicional e declarada na rota (`entityTag`) e no documento (`conditional`): as mesmas operacoes.
-      expect(runtime.routes.filter((route) => "entityTag" in route && route.entityTag).map(declaredOperationKey)).toEqual(
-        Object.entries(documentedOperations).filter(([, doc]) => doc.conditional).map(([key]) => key),
+      expect(runtime.routes.filter((route) => "entityTag" in route && route.entityTag).map(declaredOperationKey).sort()).toEqual(
+        Object.entries(documentedOperations).filter(([, doc]) => doc.conditional).map(([key]) => key).sort(),
       );
       expect(keys.indexOf("GET /api/projects/mark-catalog")).toBeLessThan(keys.indexOf("GET /api/projects/{projectId}"));
       expect(keys.indexOf("GET /api/requests/model/options")).toBeLessThan(keys.indexOf("GET /api/requests/{requestId}"));

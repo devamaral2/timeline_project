@@ -21,12 +21,14 @@ export function toArtifactTaskLinkDto(link: ArtifactTaskLink): ArtifactTaskLinkD
  * uma tarefa ou da resposta do agente; o global nao tem projeto.
  */
 export function toArtifactDto(artifact: Artifact, tasks?: readonly ArtifactTaskLink[], project?: ProjectRef): ArtifactDto {
+  const type = artifact.customType;
   return {
     id: artifact.id,
     name: artifact.name,
     type: artifact.type,
     schemaVersion: artifact.schemaVersion,
     data: artifact.data,
+    ...(type ? { customType: { id: type.id, name: type.name, icon: type.icon, hue: type.hue } } : {}),
     ...(artifact.model ? { model: { ...artifact.model } } : {}),
     ...(artifact.createdByRunId ? { createdByRunId: artifact.createdByRunId } : {}),
     global: artifact.isGlobal,

@@ -56,11 +56,12 @@ const ARTIFACT_DATA_DESCRIPTION = [
   "avgHeartRateBpm?, maxHeartRateBpm?, minHeartRateBpm?, hrZoneSeconds?: [6 valores em segundos: abaixo da zona 1, Z1, Z2, Z3, Z4, Z5], aerobicTrainingEffect?: 0-5, anaerobicTrainingEffect?: 0-5, trainingLoad?, sourceFile?};",
   "walking_running e treadmill tambem tem {distanceMeters?, avgSpeedKmh?, maxSpeedKmh?, cadenceSpm?: passos/min, maxCadenceSpm?, steps?, strideLengthMeters?,",
   "groundContactMs?, verticalOscillationCm?, verticalRatioPercent? (cada um {average, min, max}), splits?: [{distanceMeters, durationSeconds, heartRateBpm?, calories?, cadenceSpm?}]};",
-  "walking_running tem ainda {activity: walking|running, route?: [[latitude, longitude]]}",
+  "walking_running tem ainda {activity: walking|running, route?: [[latitude, longitude]]};",
+  "custom → {typeId: id em artifact_types, values: {chave do campo: valor}}, um registro de um tipo criado pela pessoa; os campos, com o nome e a unidade de cada chave, estao em artifact_types.fields",
 ].join(" ");
 
 /** Os tipos de artefato que guardam conteudo do usuario. Os arquivos do agente ficam de fora. */
-const VISIBLE_ARTIFACT_TYPES = sql.list([...FREE_TEXT_ARTIFACT_TYPES, "food", "sleep", "training", "workout", "walking_running", "treadmill", "free_training"]);
+const VISIBLE_ARTIFACT_TYPES = sql.list([...FREE_TEXT_ARTIFACT_TYPES, "food", "sleep", "training", "workout", "walking_running", "treadmill", "free_training", "custom"]);
 const visibleArtifact = (userId: string) =>
   sql`a.deleted_at IS NULL AND (a.user_id = ${userId} OR a.user_id IS NULL) AND a.type IN (${VISIBLE_ARTIFACT_TYPES})`;
 const ORIGIN_COLUMN: LogicalColumn = {
@@ -207,11 +208,11 @@ const TABLES: readonly LogicalTable[] = [
   {
     name: "artifacts",
     description:
-      "Artefatos: objetos que guardam conteudo (uma nota de texto, noticias, um resumo de e-mail, um resumo de conversas do WhatsApp, a transcricao de um video, um alimento, um sono, um treino, um exercicio). Podem estar soltos ou ligados a tarefas (task_artifacts); o conteudo fica em data, conforme type.",
+      "Artefatos: objetos que guardam conteudo (uma nota de texto, noticias, um resumo de e-mail, um resumo de conversas do WhatsApp, a transcricao de um video, um alimento, um sono, um treino, um exercicio, um registro de um tipo criado pela pessoa). Podem estar soltos ou ligados a tarefas (task_artifacts); o conteudo fica em data, conforme type.",
     columns: [
       { name: "id", type: "text" },
       { name: "name", type: "text" },
-      { name: "type", type: "text", description: "text | news | email_summary | whatsapp_summary | youtube_transcript | food | sleep | training | workout | walking_running | treadmill | free_training" },
+      { name: "type", type: "text", description: "text | news | email_summary | whatsapp_summary | youtube_transcript | food | sleep | training | workout | walking_running | treadmill | free_training | custom" },
       { name: "data", type: "json", description: ARTIFACT_DATA_DESCRIPTION },
       { name: "project", type: "text", description: "nome do projeto do artefato; nulo no global" },
       { name: "global", type: "boolean", description: "sem dono: alimento ou exercicio que todos leem" },
@@ -231,6 +232,16 @@ const TABLES: readonly LogicalTable[] = [
              a.updated_at, a.created_by_run_id, a.origin, a.origin = 'tool' AS outside
       FROM artifacts a LEFT JOIN projects pr ON pr.id = a.project_id
       WHERE ${visibleArtifact(userId)}`,
+  },
+  {
+    name: "artifact_types",
+    description: "Tipos de artefato que a pessoa criou (escalada, leitura...). Cada registro de um deles e um artefato type = custom com data->>'typeId' = id.",
+    columns: [
+      { name: "id", type: "text" },
+      { name: "name", type: "text" },
+      { name: "fields", type: "json", description: "[{key, label, type: text|number|duration (minutos)|date (AAAA-MM-DD)|choice|boolean|list, unit?, options?, fields? (de uma list)}]" },
+    ],
+    select: (userId) => sql`SELECT t.id, t.name, t.fields FROM artifact_types t WHERE t.user_id = ${userId}`,
   },
   {
     name: "artifact_tags",

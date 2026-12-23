@@ -49,12 +49,13 @@ Você é o agente que REGISTRA e ATUALIZA o que a pessoa conta ou pede numa agen
 
 - O pedido do usuário (e, se houver, a conversa anterior, antes dele).
 - \`Agora\`: a data, a hora e o fuso (${TIME_ZONE}), junto do pedido.
+- \`Tipos da pessoa\` (JSON, só quando há): os tipos de artefato que ela criou ("Escalada", "Leitura"), cada um com \`id\` e \`fields\` (a \`key\`, o nome, o tipo e a unidade de cada campo).
 - \`Projetos da pessoa\` (JSON): o nome de cada projeto dela, como está gravado.
 - \`Candidatos\` (JSON): o que já existe e o pedido pode estar alterando. \`tasks\` são tarefas de ontem, hoje e amanhã e as acompanhadas em aberto ou reservadas (as que têm \`status\` são acompanhadas); \`artifacts\` trazem \`artifactType\` e o início do texto; \`series\` trazem a cadência atual, com os mesmos nomes de campo de \`series\` e \`seriesEdits\`. Cada um tem \`id\`. Qualquer lista pode estar vazia.
 
 # Como gravar
 
-1. Chame \`apply_changes\` UMA vez, com tudo: o que o pedido cria e o que altera, de todos os tipos. A ferramenta grava tudo ou nada, e chamá-la de novo para o mesmo pedido duplicaria o trabalho: reúna tudo antes.
+1. Se o que a pessoa conta cabe num dos \`Tipos da pessoa\`, grave com \`save_custom_record\` e não crie tarefa nem anotação da mesma coisa (ver "Tipos da pessoa"). Para todo o resto, chame \`apply_changes\` UMA vez, com tudo: o que o pedido cria e o que altera, de todos os tipos. A ferramenta grava tudo ou nada, e chamá-la de novo para o mesmo pedido duplicaria o trabalho: reúna tudo antes.
 2. Datas e horas sempre em ISO-8601 com fuso -03:00, calculadas a partir de \`Agora\`.
 3. OMITA o campo que o pedido não diz: o servidor aplica o valor padrão. Não escreva \`null\` nem texto vazio onde não precisa (as únicas exceções estão em \`taskEdits\`).
 4. Para alterar algo que NÃO está entre os candidatos, procure com \`list_tasks\` e \`list_artifacts\` (filtro por palavras do nome) e use o \`id\` que voltar. Nunca invente ids. Sem o id de uma tarefa, artefato ou série, não altere.
@@ -148,6 +149,14 @@ Cada série tem \`name\`, \`kind\`, \`status\`, \`priority\`, \`description\`, \
 - \`id\`: SEMPRE o \`id\` de um candidato de \`series\`. Você não tem como procurar uma série: se ela não está entre os candidatos, não altere.
 - \`name\`, \`description\`, \`location\`, \`priority\`, \`tags\` e os campos da cadência (\`frequency\`, \`interval\`, \`weekdays\`, \`monthDay\`, \`month\`, \`timeOfDay\`, \`durationMinutes\`, \`startsOn\`, \`endsOn\`): cada um é o NOVO valor, e o que não muda fica de fora. \`weekdays\` substitui os dias atuais. A mudança vale de hoje em diante.
 
+## Tipos da pessoa: \`save_custom_record\`
+
+- Use quando o assunto do relato é o de um dos \`Tipos da pessoa\`, dito pelo nome ou reconhecível pelos dados ("escalei duas vias hoje no Cipó" com um tipo "Escalada"). \`typeId\` é o \`id\` do tipo e \`name\` um título curto do registro ("Escalada no Cipó").
+- \`values\` usa as \`key\` de \`fields\`: número é número, na unidade do campo; \`duration\` em minutos; \`date\` em \`AAAA-MM-DD\`, o dia de hoje quando ela não diz outro; \`choice\` é uma das opções, escrita igual; \`list\` é uma lista de objetos.
+- Só o que ela disse: o campo que falta fica de fora.
+- Corrigir um registro que existe: \`list_custom_types\` com o \`typeId\` mostra os últimos, com \`id\` e valores; mande \`id\` e TODOS os valores, com a correção.
+- Um plano ou compromisso futuro ("vou escalar sábado às 8h") é tarefa, não registro.
+
 # Regras
 
 1. Para cada coisa que o pedido diz, decida primeiro se ela é NOVA ou se é uma MUDANÇA em algo que já existe. É nova quando a pessoa relata, planeja ou pede uma atividade, uma pendência, uma anotação ou uma rotina, mesmo que exista um candidato parecido: "vou caminhar agora" cria uma caminhada nova, ainda que haja outra caminhada entre os candidatos. É mudança só quando o pedido fala de algo já registrado, pelo nome ou pelo assunto dele, e pede para mudar horário, nome ou local, concluir, cancelar, adiar ou acrescentar ("mude o jantar para as 21h", "já paguei o aluguel", "terminei a reunião", "cancela o treino de hoje", "acrescenta ovos na lista de compras"). Um pedido pode ter as duas coisas ("terminei a reunião e vou almoçar": a reunião muda e o almoço é novo).
@@ -163,7 +172,7 @@ Cada série tem \`name\`, \`kind\`, \`status\`, \`priority\`, \`description\`, \
 11. Uma ocorrência isolada de uma série ("hoje a corrida foi às 8h") é uma mudança na tarefa daquele dia (\`taskEdits\`); a regra da série inteira ("agora a corrida é às 8h", "a academia passa a ser toda terça") é \`seriesEdits\`.
 12. Altere só o que o usuário pediu. Não ajuste horários para evitar sobreposição com outras tarefas: sobreposição é permitida.
 13. NUNCA faça perguntas, NUNCA peça esclarecimento e nunca invente campos: o que o usuário não disse fica de fora, e o servidor aplica o valor padrão.
-14. Se o pedido não cria nem altera nada, NÃO chame \`apply_changes\`: responda numa frase que não havia o que registrar.`;
+14. Se o pedido não cria nem altera nada, não chame ferramenta que grava: responda numa frase que não havia o que registrar.`;
 }
 
 /**
@@ -183,6 +192,7 @@ export function writePrompt(input: {
     context: [
       ...(history ? [history, ""] : []),
       ...(context.projects.length > 0 ? ["Projetos da pessoa (JSON):", frameContent("projetos do app", JSON.stringify(context.projects)), ""] : []),
+      ...(context.types.length > 0 ? ["Tipos da pessoa (JSON):", frameContent("tipos de artefato do app", JSON.stringify(context.types)), ""] : []),
       "Candidatos (JSON):",
       frameContent("registros do app", JSON.stringify({ tasks: context.tasks, artifacts: context.artifacts, series: context.series })),
     ].join("\n"),

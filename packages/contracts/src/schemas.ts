@@ -1,6 +1,12 @@
 import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
 import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
+import { artifactViewSchema } from "./artifact-view-schema";
+import { customDataSchema, customTypeRefSchema } from "./custom-artifact-schema";
+
+export { artifactViewSchema } from "./artifact-view-schema";
+export { CUSTOM_ARTIFACT_ICONS } from "./artifacts/custom-artifact";
+export { customArtifactDefinitionSchema, customArtifactIconSchema, customValuesSchema } from "./custom-artifact-schema";
 
 /**
  * Os contratos como esquemas, para os testes de contrato dos clientes. A forma
@@ -17,7 +23,7 @@ const taskPrioritySchema = z.enum(["urgent", "high", "medium", "low"]);
 const taskArtifactRelationSchema = z.enum(["creates", "updates", "uses", "deletes"]);
 export const artifactTypeSchema = z.enum([
   "text", "news", "email_summary", "whatsapp_summary", "youtube_transcript", "food", "sleep", "training", "workout",
-  "walking_running", "treadmill", "free_training", "skill", "agent", "router",
+  "walking_running", "treadmill", "free_training", "custom", "skill", "agent", "router",
 ]);
 /** Os tipos de texto livre que precisam ser ditos na criacao (sem `type`, o artefato nasce `text`). */
 const namedFreeTextTypeSchema = z.enum(["news", "email_summary", "whatsapp_summary", "youtube_transcript"]);
@@ -244,6 +250,8 @@ const artifactBase = {
   bookmarkedAt: z.string().optional(),
   /** De onde veio o conteudo (ADR 0082). */
   origin: z.enum(DATA_ORIGINS).optional(),
+  /** A tela em JSON (ADR 0074): so no artefato aberto e nos de uma tarefa aberta. */
+  view: artifactViewSchema.optional(),
 };
 
 /** `PUT /api/artifacts/:artifactId/bookmark` (`SetArtifactBookmarkInput`). */
@@ -259,6 +267,7 @@ export const artifactSchema = z.discriminatedUnion("type", [
   z.object({ ...artifactBase, type: z.literal("walking_running"), data: walkingRunningDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("treadmill"), data: treadmillDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("free_training"), data: freeTrainingDataSchema }).strict(),
+  z.object({ ...artifactBase, type: z.literal("custom"), data: customDataSchema, customType: customTypeRefSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("skill"), data: agentFileDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("agent"), data: agentFileDataSchema }).strict(),
   z.object({ ...artifactBase, type: z.literal("router"), data: textDataSchema }).strict(),

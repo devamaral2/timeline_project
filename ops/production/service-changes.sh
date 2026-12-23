@@ -21,11 +21,11 @@ SHARED_INPUTS=(
 
 declare -A SERVICE_INPUTS=(
   # A imagem da API leva o worker e o passo de migrations (ADR 0071): os pods da API e do worker usam a mesma.
-  [api]="apps/api apps/worker packages/agent-files packages/agents packages/claude-code packages/connections packages/contracts packages/domain packages/normalization packages/routing packages/runtime packages/sanitizer packages/sqlite packages/timeline packages/vault packages/voice scripts/db"
+  [api]="apps/api apps/worker packages/agent-files packages/agents packages/claude-code packages/connections packages/contracts packages/domain packages/generative-ui packages/normalization packages/routing packages/runtime packages/sanitizer packages/sqlite packages/timeline packages/vault packages/voice scripts/db"
   [auth]="apps/auth packages/contracts packages/normalization packages/runtime packages/sqlite"
   # O MCP confere o token por execucao do auth e fala com a API pelo auth (a imagem leva o dist do runtime).
   [mcp]="apps/mcp packages/contracts packages/normalization packages/runtime"
-  [web]="apps/web packages/contracts packages/normalization packages/theme packages/timeline"
+  [web]="apps/web packages/contracts packages/generative-ui packages/normalization packages/theme packages/timeline"
   # O computador de cada pessoa e o controlador que o cria (#444). O `.dockerignore`, o lockfile e o resto do comum valem para os
   # dois: na duvida, constroi, e a imagem nova chega a todos os computadores.
   [agent-box]="apps/agent-box packages/normalization packages/runtime"

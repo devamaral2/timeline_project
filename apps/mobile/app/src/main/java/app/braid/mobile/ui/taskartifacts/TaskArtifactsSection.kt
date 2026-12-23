@@ -120,7 +120,7 @@ private fun ArtifactCard(
     Column(Modifier.fillMaxWidth().border(1.dp, hairline, RoundedCornerShape(CARD_RADIUS.dp)).clip(RoundedCornerShape(CARD_RADIUS.dp))) {
         // A cápsula do tipo, o nome e a seta partem da primeira linha.
         Row(Modifier.fillMaxWidth().padding(start = 14.dp), verticalAlignment = Alignment.Top) {
-            ArtifactTypeCapsule(artifact.typeCode, Modifier.padding(top = 12.dp))
+            ArtifactTypeCapsule(artifact, Modifier.padding(top = 12.dp))
             Column(
                 Modifier
                     .weight(1f)
@@ -182,7 +182,7 @@ private const val CHEVRON_OPEN = 180f
 private fun ArtifactBody(artifact: Artifact) {
     val food = artifact.data as? FoodData
     if (food != null) {
-        TaskMealContent(food)
+        TaskMealContent(food, artifact.view)
     } else {
         ArtifactContent(artifact, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), embedded = true)
     }

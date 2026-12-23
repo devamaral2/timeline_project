@@ -379,7 +379,9 @@ void Inspector::selectArtifact(const QString &id) {
                                 {"projectName", artifact.projectName},
                                 {"personal", artifact.personal},
                                 {"projectGlyph", artifact.projectGlyph},
-                                {"projectHue", artifact.projectHue}};
+                                {"projectHue", artifact.projectHue},
+                                {"viewBlocks", artifact.viewBlocks},
+                                {"viewHue", artifact.viewHue}};
             self->m_artifactState = "ready";
         } else {
             self->m_artifact.clear();
