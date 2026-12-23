@@ -25,7 +25,7 @@ const PUBLISHED = [
 const names = (services: readonly { name: string }[]) => services.map((service) => service.name);
 
 describe("os serviços", () => {
-  test("seguem a ordem do desenho, com OpenCode Zen e Go num serviço só e um desconhecido no fim", () => {
+  test("seguem a ordem do desenho, os demais na ordem de nome, com OpenCode Zen e Go num serviço só", () => {
     const services = serviceList(PUBLISHED, false);
     expect(names(services)).toEqual(["Anthropic", "OpenCode", "OpenRouter", "Groq", "OpenAI", "xAI", "Google", "Ant Ling", "Zeta"]);
     const opencode = services[1]!;

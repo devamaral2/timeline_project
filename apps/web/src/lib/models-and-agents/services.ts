@@ -25,12 +25,8 @@ interface ServiceNames {
   by: string;
 }
 
-/** A ordem do desenho, que é a de "Ligados" e a do resto de "Para ligar". */
-const ORDER = [
-  "anthropic", "opencode", "openrouter", "groq", "openai", "xai", "google", "ant-ling", "baseten", "cerebras", "deepseek",
-  "fireworks", "huggingface", "meta", "minimax", "minimax-cn", "mistral", "moonshotai", "moonshotai-cn", "nvidia", "radius",
-  "together", "vercel-ai-gateway", "xiaomi",
-];
+/** Os que o desenho põe na frente; os demais vêm depois, na ordem de nome em que o catálogo é publicado. */
+const ORDER = ["anthropic", "opencode", "openrouter", "groq", "openai", "xai", "google"];
 
 const NAMES: Readonly<Record<string, ServiceNames>> = {
   anthropic: { name: "Anthropic", of: "da Anthropic", who: "a Anthropic", by: "Pela Anthropic" },
@@ -67,9 +63,8 @@ const settled = (provider: ProviderDto | undefined) =>
 
 export function serviceList(providers: readonly ProviderDto[], claudeLocal: boolean): Service[] {
   const byId = new Map(providers.map((provider) => [provider.id, provider]));
-  // Um provedor que o desenho não conhece entra no fim, na ordem de nome do catálogo.
-  const unknown = providers.map((provider) => provider.id).filter((id) => id !== PLAN_PROVIDER && !ORDER.includes(id));
-  return [...ORDER, ...unknown].flatMap((id) => {
+  const others = providers.map((provider) => provider.id).filter((id) => id !== PLAN_PROVIDER && !ORDER.includes(id));
+  return [...ORDER, ...others].flatMap((id) => {
     const api = byId.get(id);
     const plan = id === OPENCODE_PROVIDER ? byId.get(PLAN_PROVIDER) : undefined;
     const local = id === "anthropic" && claudeLocal;
