@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { Box } from "./box/box";
 import { CANCELLED_WHILE_WAITING_MESSAGE, STALE_SCREEN_MESSAGE } from "./box/screen-reading";
-import { findChromium } from "./browser/testing";
+import { findChromium, startTestGuard, type TestGuard } from "./browser/testing";
 import { ComputerScreen } from "./screen/computer";
 import { type FakeVnc, startFakeVnc } from "./screen/testing";
 import { type AgentBox, createAgentBox } from "./server";
@@ -43,6 +43,8 @@ let root: string;
 let home: string;
 let page: Server;
 let pageUrl: string;
+/** O filtro de saida de verdade sobre a internet de mentira: a pagina do teste mora em `pagina.test`. */
+let guard: TestGuard;
 let vnc: FakeVnc;
 let fakes: { xvfb: string; openbox: string; dbus: string };
 const screens: ComputerScreen[] = [];
@@ -69,6 +71,7 @@ async function startScreen(): Promise<ComputerScreen> {
   const screen = new ComputerScreen({
     env: { PATH: process.env.PATH, HOME: home },
     chromiumPath: CHROMIUM,
+    proxyUrl: guard.url,
     xvfbPath: fakes.xvfb,
     openboxPath: fakes.openbox,
     dbusPath: fakes.dbus,
@@ -120,7 +123,8 @@ beforeEach(async () => {
     response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>Pagina do teste</title><input id=\"senha\" type=\"password\" aria-label=\"Senha\"><button onclick=\"document.title='clicado'\">Entrar</button>");
   });
   await new Promise<void>((resolve) => page.listen(0, "127.0.0.1", resolve));
-  pageUrl = `http://127.0.0.1:${(page.address() as AddressInfo).port}/`;
+  pageUrl = `http://pagina.test:${(page.address() as AddressInfo).port}/`;
+  guard = await startTestGuard();
 });
 
 afterEach(async () => {
@@ -135,6 +139,7 @@ afterEach(async () => {
     page.close(() => resolve());
     page.closeAllConnections();
   });
+  await guard.close();
   await rm(base, { recursive: true, force: true });
 });
 
