@@ -1,0 +1,48 @@
+/* A única parte que rola; a barra de rolagem não aparece. */
+.list { position: relative; flex: 1; min-height: 0; overflow: hidden auto; overflow-anchor: none; overscroll-behavior: contain; padding: 0 20px; scrollbar-width: none; }
+.list::-webkit-scrollbar { display: none; }
+.block + .block { margin-top: 12px; }
+.head { display: flex; height: 44px; box-sizing: border-box; align-items: flex-end; justify-content: space-between; gap: 8px; margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--hairline); font-size: 14px; font-weight: 600; line-height: 20px; }
+.count { color: var(--muted-foreground); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.row { border-bottom: 1px solid var(--border); }
+.line { display: flex; align-items: center; min-height: 48px; }
+.pick { display: flex; flex: 1; min-width: 0; min-height: 48px; align-items: center; gap: 12px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font: inherit; font-size: 16px; line-height: 24px; text-align: left; cursor: pointer; }
+.pick svg { flex: none; }
+.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick[aria-pressed="true"] .name { font-weight: 600; }
+.note { flex: none; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 11px; line-height: 16px; }
+.check { flex: none; width: 20px; height: 20px; margin-left: auto; }
+.star { display: grid; flex: none; width: 44px; height: 44px; margin-right: -10px; place-items: center; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted-foreground); cursor: pointer; }
+.star svg { width: 18px; height: 18px; stroke-width: 1.6; }
+.star[aria-pressed="true"] { color: var(--foreground); }
+.star[aria-pressed="true"] svg { fill: currentColor; }
+
+.connections { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: none; animation: open var(--duration-slow) var(--ease-out) both; }
+.connections::-webkit-scrollbar { display: none; }
+.row[data-logo="true"] .connections { padding-left: 34px; }
+.connection { display: inline-flex; flex: none; height: 44px; box-sizing: border-box; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--border); border-radius: 22px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.connection[aria-pressed="true"] { border-color: var(--foreground); color: var(--foreground); }
+
+.follow { display: flex; width: 100%; min-height: 52px; align-items: center; gap: 12px; padding: 0; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--foreground); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.follow svg { flex: none; width: 20px; height: 20px; }
+.follow[aria-pressed="true"] span { font-weight: 600; }
+
+/* Os resultados sobem a partir do campo, o melhor junto dele. */
+.list[data-results] { display: flex; flex-direction: column-reverse; }
+.results { display: flex; flex-direction: column-reverse; }
+.results .row { min-height: 52px; }
+.results .line { min-height: 52px; }
+.results .row[data-first] { border-radius: 12px; background: var(--muted); }
+.results .row[data-first] .pick { padding-left: 8px; }
+.results .row[data-first] .line { padding-right: 8px; }
+.empty { margin: 0; padding: 16px 0; color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
+
+.pick:active, .connection:active, .star:active, .follow:active { transform: scale(.97); }
+.pick:focus-visible, .star:focus-visible, .follow:focus-visible, .connection:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+@keyframes open { from { opacity: 0; transform: translateY(-6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .connections { animation: none; }
+}

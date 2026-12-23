@@ -1,0 +1,30 @@
+.panel { flex: none; padding: 0 20px; border-top: 1px solid var(--hairline); }
+.panel:empty { display: none; }
+.text { display: flex; align-items: center; min-height: 60px; margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
+
+.effort { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; }
+.label { color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
+.steps { display: flex; gap: 4px; }
+.step { display: flex; flex: 1; min-width: 0; min-height: 64px; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 0 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--foreground); font: inherit; cursor: pointer; }
+.bar { display: block; height: var(--height); border-radius: 4px; background: var(--border); transition: height var(--duration-slow) var(--ease-out), background-color var(--duration-fast); }
+.step[data-filled="true"] .bar { background: var(--foreground); }
+.stepLabel { align-self: center; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--muted-foreground); }
+.step[aria-pressed="true"] .stepLabel { color: var(--foreground); font-weight: 600; }
+/* Com os sete níveis o rótulo comprido avança sobre o vizinho em vez de quebrar. */
+.steps[data-many="true"] .step[data-level="xhigh"] .stepLabel { position: relative; left: -4px; }
+
+.switch { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 12px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
+.switch + .switch, .effort + .switch { border-top: 1px solid var(--hairline); border-radius: 0; }
+.switchName { flex: none; font-size: 16px; font-weight: 500; line-height: 24px; }
+.hint { flex: 1; min-width: 0; color: var(--muted-foreground); font-size: 14px; line-height: 20px; text-align: right; }
+.track { position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px; background: var(--input); transition: background-color var(--duration-fast); }
+.knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--card); transition: transform var(--motion-sheet-toggle) var(--ease-out); }
+.switch[aria-checked="true"] .track { background: var(--foreground); }
+.switch[aria-checked="true"] .knob { transform: translateX(18px); }
+
+.step:active, .switch:active { transform: scale(.97); }
+.step:focus-visible, .switch:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar, .track, .knob { transition: none; }
+}

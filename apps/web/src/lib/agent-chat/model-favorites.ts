@@ -1,3 +1,7 @@
+/**
+ * Os favoritos e a lista do seletor por provedor, que o app Android ainda tem: só o gerador de fixtures dele os importa (o
+ * web usa `lib/model-picker`). Sai quando o Android ganhar o seletor novo (#520).
+ */
 import type { ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
 import { providerOf } from "./model-selection";
 

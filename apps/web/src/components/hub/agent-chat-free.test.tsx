@@ -125,18 +125,17 @@ test("sem provedor e com o total grátis gasto, o aviso do campo diz que o grát
 test("o seletor oferece o modelo grátis com o que resta, ao lado das chaves da pessoa", async () => {
   const withKey = modelOptionsFixture();
   const free = freeOptionsFixture({ used: 3 });
-  serve({ model: "on", modelOptions: { ...withKey, providers: [...withKey.providers, ...free.providers], ...(free.free ? { free: free.free } : {}) } });
+  const companies = [...withKey.companies, ...free.companies];
+  serve({ model: "on", modelOptions: { ...withKey, providers: [...withKey.providers, ...free.providers], companies, ...(free.free ? { free: free.free } : {}) } });
   render(<Harness />);
   await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" }).closest("form")).toHaveAttribute("data-model", "true"));
 
   ask("/model");
   const sheet = await screen.findByRole("dialog", { name: "Escolha do modelo" });
-  // O padrão é o da chave salva; o grátis é mais uma aba, com o que resta.
-  fireEvent.click(within(within(sheet).getByRole("group", { name: "Provedor" })).getByRole("button", { name: "Grátis" }));
-
-  expect(within(sheet).getByRole("button", { name: "Modelo grátis" })).toBeInTheDocument();
-  expect(sheet.querySelector("[data-model-free]")).toHaveTextContent("restam 7");
-  // A aba de uma chave não leva a nota.
-  fireEvent.click(within(within(sheet).getByRole("group", { name: "Provedor" })).getByRole("button", { name: "Anthropic" }));
-  expect(sheet.querySelector("[data-model-free]")).toBeNull();
+  // O padrão é o da chave salva; o grátis é mais um grupo da lista, com o que resta.
+  const group = within(sheet).getByRole("group", { name: "Grátis" });
+  expect(within(group).getByRole("button", { name: "Modelo grátis" })).toBeInTheDocument();
+  expect(group.querySelector("[data-model-free]")).toHaveTextContent("restam 7");
+  // O modelo de uma chave não leva a nota.
+  expect(sheet.querySelectorAll("[data-model-free]")).toHaveLength(1);
 });
