@@ -2,7 +2,7 @@ import { AgentWorker, type JobHandler } from "@repo/agents";
 import { AgentsStore, type AgentRun } from "@repo/agents/store";
 import { openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace } from "@repo/domain";
-import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
+import { SqliteArtifactRepository, SqliteCustomTypeRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { createChatTurnHandler, type ChatTurnHandlerOptions } from "../chat-turn";
@@ -39,6 +39,7 @@ beforeAll(async () => {
     artifacts: new SqliteArtifactRepository(app.db),
     taskCards: new SqliteTaskCardQuery(app.db),
     projects: new SqliteProjectQuery(app.db),
+    customTypes: new SqliteCustomTypeRepository(app.db),
     batchWriter: new SqliteEntityBatchWriter(app.db),
   });
 }, 60_000);
@@ -119,6 +120,23 @@ describe("o modo modelo", () => {
     expect(seen?.user).toContain(`Você é o modelo faux-model, servido por`);
     expect(seen?.user).toContain("esforço alto");
     expect(seen?.user).toContain("Mensagem:\\noi");
+  });
+
+  test("um tipo de artefato pedido no modo modelo: o turno responde sem erro, com as telas no prompt e sem as ferramentas de tipos", async () => {
+    const faux = await createFauxProvider("anthropic");
+    let seen: ReturnType<typeof systemSeenBy> | undefined;
+    faux.faux.setResponses([
+      (context) => {
+        seen = systemSeenBy(context);
+        return faux.ai.fauxAssistantMessage("Aqui eu não crio tipos: peça ao assistente do app.");
+      },
+    ]);
+
+    const run = await runTurn(faux, modelTurn("anthropic", "cria um tipo de artefato para as minhas escaladas"));
+
+    expect(run.status).toBe("succeeded");
+    expect(seen?.text).toContain("# Telas na resposta");
+    expect(seen?.tools.filter((name) => /custom/.test(name))).toEqual([]);
   });
 
   test("o esforco escolhido vira o nivel de raciocinio do pi: igual ate o alto, e o maximo muda de nome no OpenRouter", async () => {

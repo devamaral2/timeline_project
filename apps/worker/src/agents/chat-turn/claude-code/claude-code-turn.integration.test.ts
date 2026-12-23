@@ -209,6 +209,17 @@ test("a entrada do consumo soma o cache lido e gravado, como no ramo do pi", asy
   });
 });
 
+test("um tipo de artefato pedido no claude_code: o turno responde sem erro, com as telas no prompt e sem as ferramentas de tipos", async () => {
+  const claude = fakeClaude(async () => reply("Por aqui eu não crio tipos."));
+  const { ctx } = await turn("cria um tipo de artefato para as minhas escaladas");
+
+  const outcome = await claude.provider().run(ctx, REQUEST("cria um tipo de artefato para as minhas escaladas"));
+
+  expect(outcome).toEqual({ text: "Por aqui eu não crio tipos." });
+  expect(claude.configs[0]?.system).toContain("# Telas na resposta");
+  expect(claude.configs[0]?.system).not.toContain("create_custom_type");
+});
+
 describe("a agenda (MCP)", () => {
   test("com o emissor do auth, o Claude Code ve a agenda por um repasse local com o token da execucao", async () => {
     const claude = fakeClaude(async () => reply("ok"));

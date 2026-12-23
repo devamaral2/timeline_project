@@ -1,3 +1,6 @@
+import { runAgent } from "@repo/agents";
+import { AgentsStore } from "@repo/agents/store";
+import { createFauxModel, openTempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace, customValuesOf } from "@repo/domain";
 import {
   SqliteArtifactRepository, SqliteCustomTypeRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteRecurrenceRepository,
@@ -153,5 +156,74 @@ describe("alterar um tipo", () => {
     const fields = example().fields.filter((field) => field.key !== "local");
     await expect(call("update_custom_type", { id: details.typeId, fields, layout: [{ type: "figures", main: "duracao" }] }, { callId: "call-2" })).rejects.toThrow(/Escalada no Cipó/);
     expect((await types.listByUserId("u1"))[0]?.revision).toBe(1);
+  });
+});
+
+describe("a execucao repetida", () => {
+  const LEASE_MS = 1000;
+
+  /**
+   * O worker cai depois de a ferramenta gravar em `app.db` e antes de registrar o que tocou; o que assume retoma a transcricao e
+   * repete a chamada com o mesmo `toolCallId`.
+   */
+  async function crashAndResume(name: string, args: Record<string, unknown>) {
+    const temp = openTempAgentsDatabase();
+    try {
+      let clock = Date.UTC(2026, 11, 20, 12, 0, 0);
+      const store = new AgentsStore(temp.database, { now: () => new Date(clock), leaseMs: LEASE_MS, retryDelayMs: () => 0 });
+      const { run } = await store.enqueueRun({ userId: "u1", kind: "agent", payload: { prompt: "oi" } });
+      const claim = async () => {
+        const [job] = await store.jobs.claim(["agent"], 1);
+        if (!job) throw new Error("no job");
+        return { jobId: job.id, fencingToken: job.fencingToken };
+      };
+      const { faux, model, streamFn, ai } = await createFauxModel();
+      const touched: TouchedEntity[] = [];
+      let attempts = 0;
+      const capability = createCustomArtifactCapability({
+        workspace, userId: "u1", runId: run.id,
+        updates: {
+          recordTouched: async ({ entities }) => {
+            attempts += 1;
+            if (attempts === 1) await new Promise(() => undefined);
+            touched.push(...entities);
+          },
+        },
+      });
+      if (!capability) throw new Error("sem tipos");
+      const input = { store, runId: run.id, prompt: "guarda", model, streamFn, capabilities: [capability] };
+      faux.setResponses([ai.fauxAssistantMessage([ai.fauxToolCall(name, args as never, { id: "call-1" })], { stopReason: "toolUse" })]);
+      runAgent({ ...input, fence: await claim() }).catch(() => undefined);
+      for (let waited = 0; attempts === 0; waited += 5) {
+        if (waited > 5000) throw new Error("a ferramenta nao rodou");
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+      clock += LEASE_MS + 1;
+      await store.jobs.recover();
+      faux.setResponses([ai.fauxAssistantMessage("Pronto.")]);
+      const result = await runAgent({ ...input, fence: await claim() });
+      expect(result).toMatchObject({ text: "Pronto.", resumed: true });
+      return { touched, attempts };
+    } finally {
+      temp.cleanup();
+    }
+  }
+
+  it("criar um tipo: um tipo e um registro, e o que tocou e registrado", async () => {
+    const { touched, attempts } = await crashAndResume("create_custom_type", example());
+
+    expect(attempts).toBe(2);
+    expect(await count("artifact_types")).toBe(1);
+    expect(await records()).toBe(1);
+    expect(touched).toMatchObject([{ kind: "artifact", artifactType: "custom", operation: "create" }]);
+  });
+
+  it("registrar num tipo: um registro so", async () => {
+    const { details } = await call("create_custom_type", example());
+
+    const { touched } = await crashAndResume("save_custom_record", { typeId: details.typeId, name: "Pedra Grande", values: { data: "2026-12-22" } });
+
+    expect(await records()).toBe(2);
+    expect(touched).toMatchObject([{ kind: "artifact", artifactType: "custom", operation: "create" }]);
   });
 });

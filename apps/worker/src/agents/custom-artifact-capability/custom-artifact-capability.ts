@@ -1,16 +1,18 @@
 import type { AgentCapability, AnyAgentTool } from "@repo/agents";
-import type { CustomArtifactDefinition, CustomValues } from "@repo/contracts";
+import type { ContentOrigin, CustomArtifactDefinition, CustomValues } from "@repo/contracts";
 import { customArtifactDefinitionSchema, customValuesSchema } from "@repo/contracts/schemas";
 import { type AgentWorkspace, type Artifact, type ArtifactModel, type CustomType, customDefinitionErrors, customValuesErrors, customValuesOf } from "@repo/domain";
 import { customArtifactView } from "@repo/generative-ui/view";
 import { z } from "zod";
 import { agentWriteKey } from "../domain-capability/domain-capability";
 import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
+import { type InternetSource, UNVERIFIED_ERROR_MESSAGE } from "../injection-guard/guard";
 import { NAME_MAX, onlyKeys, optionalTags, optionalText, type Params, required } from "../domain-capability/tool-arguments";
 import { CUSTOM_ARTIFACT_INSTRUCTION } from "./instruction";
 
 export const CUSTOM_ARTIFACT_CAPABILITY = "custom-artifacts";
 export const SAVE_CUSTOM_RECORD_TOOL = "save_custom_record";
+export const LIST_CUSTOM_TYPES_TOOL = "list_custom_types";
 
 /** Quantos registros a leitura de um tipo traz: o bastante para comparar sem encher o contexto. */
 const RECORDS_READ = 10;
@@ -64,6 +66,38 @@ function assertDrawn(definition: CustomArtifactDefinition, values: CustomValues)
 const describeType = ({ id, name, icon, hue, fields, layout }: CustomType) => JSON.stringify({ id, name, icon, hue, fields, layout });
 const describeRecord = (record: Artifact) => JSON.stringify({ id: record.id, name: record.name, values: customValuesOf(record) });
 
+/** A conferencia de conteudo de um turno, como o `TurnContext` a entrega. */
+export interface ContentScreen {
+  guardInternet(capability: AgentCapability, source: InternetSource, only?: (tool: AnyAgentTool) => boolean): AgentCapability;
+  screenContent(text: string, origin: ContentOrigin): Promise<string | undefined>;
+}
+
+/** A recusa de quem grava cita o que esta guardado (o registro que deixaria de valer, o nome do tipo): passa pela conferencia. */
+const screenedRefusal = (tool: AnyAgentTool, screen: ContentScreen["screenContent"]): AnyAgentTool => ({
+  ...tool,
+  execute: async (toolCallId, params, signal) => {
+    try {
+      return await tool.execute(toolCallId, params, signal);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const withheld = await screen(message, { source: "app", tool: tool.name });
+      if (withheld) throw new Error(`${UNVERIFIED_ERROR_MESSAGE} ${withheld}`);
+      throw error;
+    }
+  },
+});
+
+/**
+ * A capability sob a conferencia de conteudo (spec #432). Nomes, campos e valores sao conteudo guardado no app: o que
+ * `list_custom_types` le passa por ela. O recibo de criar, alterar e registrar nao (e o eco do que o proprio agente acabou de
+ * gravar, e retido ele contaria como nada gravado); a recusa dessas ferramentas passa.
+ */
+export function screenedCustomArtifacts(capability: AgentCapability, check: ContentScreen): AgentCapability {
+  const reading = (tool: AnyAgentTool) => tool.name === LIST_CUSTOM_TYPES_TOOL;
+  const guarded = check.guardInternet(capability, "app", reading);
+  return { ...guarded, tools: (guarded.tools ?? []).map((tool) => (reading(tool) ? tool : screenedRefusal(tool, check.screenContent))) };
+}
+
 /** A capability dos tipos de artefato da pessoa (ADR 0074): ver, criar e alterar um tipo, e gravar um registro nele. */
 export function createCustomArtifactCapability(options: CustomArtifactCapabilityOptions): AgentCapability | undefined {
   const { userId, runId } = options;
@@ -74,7 +108,7 @@ export function createCustomArtifactCapability(options: CustomArtifactCapability
     options.updates?.recordTouched({ runId, toolCallId, entities: [{ kind: "artifact", id, artifactType: "custom", operation, linkedTo: [] }] });
 
   const listTypes: AnyAgentTool = {
-    name: "list_custom_types",
+    name: LIST_CUSTOM_TYPES_TOOL,
     label: "List artifact types",
     description: `Lists the artifact types the user created, with fields and layout. With typeId, only that type and its latest ${RECORDS_READ} records with their values.`,
     parameters: { type: "object", properties: { typeId: { type: "string" } }, additionalProperties: false },

@@ -1,12 +1,13 @@
 import { RunFailedError } from "@repo/agents";
 import { artifactModelOf } from "@repo/domain";
+import { screenedCustomArtifacts } from "../../custom-artifact-capability/custom-artifact-capability";
 import { chatCapabilities } from "../capabilities";
 import { promptOf } from "../commands";
 import type { Destination, TurnContext } from "../destination";
 import { fastWrite } from "../fast-db/fast-write";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
-import { appliedCalls, createWriteCapability, SAVING_TOOLS, WRITE_CAPABILITY } from "../write/write-capability";
+import { APPLY_CHANGES_TOOL, appliedCalls, createWriteCapability, SAVING_TOOLS, WRITE_CAPABILITY } from "../write/write-capability";
 import { loadWriteContext, type WriteContext } from "../write/write-context";
 import { writeInstructions, writePrompt } from "../write/write-prompt";
 
@@ -35,10 +36,11 @@ async function run(ctx: TurnContext) {
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;
   const already = appliedCalls(await ctx.store.log.transcript(ctx.run.id));
   // O que as ferramentas de leitura devolvem (a lista do que existe, os tipos da pessoa) e conteudo guardado no app: passa pela
-  // conferencia. O recibo de quem grava (`SAVING_TOOLS`) fica de fora: e o eco do que o proprio agente acabou de gravar, e um
-  // resultado retido contaria como "nada gravado" (`appliedCalls` le a transcricao) numa gravacao que de fato aconteceu.
-  const writing = createWriteCapability(ctx.domain.capability({ model: writer }), already, ctx.domain.customArtifacts({ model: writer }));
-  const capability = ctx.guardInternet(writing, "app", (tool) => !SAVING_TOOLS.includes(tool.name));
+  // conferencia. O recibo de quem grava fica de fora: e o eco do que o proprio agente acabou de gravar, e um resultado retido
+  // contaria como "nada gravado" (`appliedCalls` le a transcricao) numa gravacao que de fato aconteceu.
+  const domain = ctx.guardInternet(ctx.domain.capability({ model: writer }), "app", (tool) => tool.name !== APPLY_CHANGES_TOOL);
+  const custom = ctx.domain.customArtifacts({ model: writer });
+  const capability = createWriteCapability(domain, already, custom ? screenedCustomArtifacts(custom, ctx) : undefined);
   const extras = chatCapabilities(ctx, { scheduling: false });
 
   return ctx.updates.withStep(WRITE_STEP, async (step) => {
