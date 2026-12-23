@@ -61,7 +61,7 @@ describe("teto de execucoes abertas por pessoa", () => {
     await expect(
       store.openTurn(
         { userId: "u1", kind: "chat", externalKey: "primeira" },
-        { userId: "u1", turnId: "t1", payload: { text: "oi" }, usage: { credential: "free", limit: 5 } },
+        { userId: "u1", turnId: "t1", payload: { text: "oi" }, usage: { credential: "free", provider: "groq", model: "gpt-oss", limit: 5 } },
       ),
     ).rejects.toThrow(OpenRunLimitError);
 

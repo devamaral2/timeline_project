@@ -576,7 +576,9 @@ describe("o teto de tempo e a vez dos scripts (#546)", () => {
   function gate() {
     const release: (() => void)[] = [];
     const tool = fake("hold", () => new Promise<string>((resolve) => release.push(() => resolve("solto"))));
-    return { tool, started: () => release.length, releaseAll: () => release.forEach((open) => open()), releaseOne: (index: number) => release[index]?.() };
+    return { tool, started: () => release.length, releaseAll: () => {
+      for (const open of release) open();
+    }, releaseOne: (index: number) => release[index]?.() };
   }
   const HOLD = "return await tools.hold({});";
 
