@@ -1,5 +1,5 @@
-# O pacote do backup (ADR 0085): assinar, conferir e abrir, num lugar so. Quem carrega: backup.sh, backup-daily.sh, restore-open.sh
-# e restore-check.sh. So precisa de bash, coreutils, openssl, tar e gzip: abre um pacote num servidor novo, antes de haver Docker.
+# O pacote do backup (ADR 0085): assinar, conferir e abrir, num lugar so. Quem carrega: backup.sh, restore-open.sh,
+# restore-check.sh e restore-data.sh. So precisa de bash, coreutils, openssl, tar e gzip: abre um pacote num servidor novo, antes de haver Docker.
 #
 # Encrypt-then-MAC. A chave da assinatura sai do CONTEUDO da primeira linha do arquivo da passphrase (a mesma linha que o
 # `-pass file:` da cifra le) por PBKDF2-SHA512 com um sal proprio, gravado no .hmac: e outra chave que a da cifra, e testar um

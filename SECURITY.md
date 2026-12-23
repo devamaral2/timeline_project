@@ -42,10 +42,11 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   lido por ferramentas sai do registro de execuções encerradas há mais de 30 dias [0080, 0082, ADR 0062]. O CI roda
   `gitleaks`, `pnpm audit` com exceções datadas, checagem de licenças e de migration imutável, e fixa actions e imagens por
   commit/digest (spec #553; `.github/workflows/ci.yml` e `scripts/ci/`).
-- **Da perda de dados:** o backup é cifrado **e autenticado** (encrypt-then-MAC, conferido antes de decifrar), só conta
-  como feito depois de aberto e conferido pelo próprio roteiro, leva os três bancos, a pasta de skills/agentes e o volume
-  do ai-memory, e a rotina diária copia para fora da VPS, aplica retenção (7 diários, 4 semanais, 3 mensais) e avisa numa
-  falha [0085].
+- **Da perda de dados:** o backup é cifrado **e autenticado** (HMAC com chave derivada da passphrase, conferido antes de
+  decifrar; pacote sem assinatura é recusado). Só conta como feito depois que o próprio roteiro o abre, passa o
+  `integrity_check` em cada banco e compara as linhas com as da origem. Leva os três bancos, a pasta de skills/agentes e o
+  retrato do ai-memory. A rotina diária aplica a retenção (7 diários, 4 semanais, 3 mensais) e, quando o dono configura o
+  destino e o aviso, copia para fora da VPS e avisa numa falha [0085].
 
 ## Limites aceitos (o que fica de fora, com o motivo)
 
@@ -96,7 +97,9 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   deploy (schema 18) [0085, 0087 e runbook]. Pacotes antigos, sem `.hmac`, só abrem com o script antigo do histórico do
   git (eles nunca foram autenticados). Cópias antigas não são apagadas por esta mudança; a retenção só age nas pastas
   `YYYYMMDDTHHMMSSZ` da rotina diária. O destino de fora e o webhook de aviso são configuração do dono e ficam sem
-  proteção extra própria.
+  proteção extra própria. A mesma passphrase cifra e assina: quem a tem forja um pacote. As linhas são comparadas com as do
+  momento da cópia, e cada banco é consistente em si, não com os outros. O ensaio de ponta a ponta usa bancos e cifra de
+  verdade com um cluster de mentira; a restauração num k3s real não foi ensaiada.
 - **Limites de uso são por pessoa e best-effort na borda.** Até 10 execuções abertas e 10 transcrições pendentes por
   pessoa; tarefas agendadas têm limite de 20 ativas e 20 aguardando ativação, com intervalos mínimos de 15 minutos;
   scripts do agente têm teto de tempo e passos [0081, ADR 0060/0083]. Um ataque distribuído a partir de muitos
