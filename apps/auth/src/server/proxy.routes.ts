@@ -77,7 +77,7 @@ function targetUserIdOf(body: unknown): string | undefined {
   return typeof value === "string" && value.length >= 1 && value.length <= 128 ? value : undefined;
 }
 
-type ProxyHandler = AuthRoute["handler"];
+type ProxyDoor = ReturnType<typeof door>;
 
 const bearerOf = (request: FastifyRequest): string | undefined =>
   /^Bearer ([^\s]+)$/.exec(firstHeader(request.headers.authorization) ?? "")?.[1];
@@ -109,38 +109,32 @@ async function authorizeOwnRoute(deps: ApiProxyDependencies, userId: string, req
   }
 }
 
-/**
- * A chave de acesso (ADR 0060), em qualquer porta do proxy: confere a chave e depois o alcance dela. Ela age sempre como a dona.
- */
-async function accessKeyForward(
-  deps: ApiProxyDependencies,
-  key: string,
-  request: FastifyRequest,
-  reply: FastifyReply,
-): Promise<void> {
-  const identity = await deps.accessKeys.execute(key, request.authContext);
-  await authorizeOwnRoute(deps, identity.userId, request);
+/** A chave de acesso (ADR 0060) age sempre como a dona. */
+async function accessKeyCaller(deps: ApiProxyDependencies, key: string, request: FastifyRequest): Promise<BadgeIdentity> {
+  return { userId: (await deps.accessKeys.execute(key, request.authContext)).userId, credential: "access-key" };
+}
 
-  await forwardToApi(deps.env, deps.badges, request, reply, { userId: identity.userId, credential: "access-key" });
+/** O token por execucao (ADR 0061). A execucao que a API registra e a do token, que vai no cracha. */
+async function runTokenCaller(deps: ApiProxyDependencies, token: string): Promise<BadgeIdentity> {
+  const run = await verifiedRun(deps, token);
+  return { userId: run.userId, credential: "run-token", runId: run.runId };
 }
 
 /**
- * O token por execucao (ADR 0061), com o mesmo alcance da chave de acesso. A execucao que a API registra e a do token, que vai no
- * cracha, e toda escrita leva a chave de idempotencia dessa execucao: a de outra, ou nenhuma, e recusada.
+ * Uma porta do proxy: quem chama e conferido no `onRequest`, uma vez so e antes de o corpo ser lido, e a politica fica para o
+ * handler, que ja o tem. `identify` confere primeiro o caminho: um pedido que o `URL` normalizaria diferente e 400.
  */
-async function runTokenForward(
-  deps: ApiProxyDependencies,
-  token: string,
-  request: FastifyRequest,
-  reply: FastifyReply,
-): Promise<void> {
-  const run = await verifiedRun(deps, token);
-  await authorizeOwnRoute(deps, run.userId, request);
-  if (request.method !== "GET" && !firstHeader(request.headers["idempotency-key"])?.startsWith(`${run.runId}:`)) {
-    throw new AccessDeniedError("the idempotency key does not belong to the run of the token");
-  }
-
-  await forwardToApi(deps.env, deps.badges, request, reply, { userId: run.userId, credential: "run-token", runId: run.runId });
+function door<Caller>(
+  identify: (request: FastifyRequest) => Promise<Caller>,
+  forward: (caller: Caller, request: FastifyRequest, reply: FastifyReply) => Promise<void>,
+): Required<Pick<AuthRoute, "identify" | "handler">> {
+  const callers = new WeakMap<FastifyRequest, Caller>();
+  return {
+    identify: async (request) => {
+      callers.set(request, await identify(request));
+    },
+    handler: (request, reply) => forward(callers.get(request) as Caller, request, reply),
+  };
 }
 
 /**
@@ -148,118 +142,139 @@ async function runTokenForward(
  * cada pedido, inclusive se a pessoa segue ativa. Sessao, link da agenda e chave de dispositivo sao 401. As rotas e o papel sao
  * conferidos quando o MCP chama a API de volta, por este mesmo proxy, com a mesma credencial.
  */
-const mcpForward = (deps: ApiProxyDependencies): ProxyHandler =>
-  async (request: FastifyRequest, reply: FastifyReply) => {
-    gatewayUrlOf(request.url, deps.env.mcpServiceUrl);
-    const accessKey = accessKeyOf(request);
-    const runToken = runTokenOf(request);
-    let identity: BadgeIdentity;
-    if (accessKey) identity = { userId: (await deps.accessKeys.execute(accessKey, request.authContext)).userId, credential: "access-key" };
-    else if (runToken) {
-      const run = await verifiedRun(deps, runToken);
-      await deps.authorization.requireActiveUser(run.userId);
-      identity = { userId: run.userId, credential: "run-token", runId: run.runId };
-    } else throw new AuthenticationFailedError("the MCP only takes an access key or a run token");
-    await forwardToMcp(deps.env, deps.badges, request, reply, identity);
-  };
+const mcpDoor = (deps: ApiProxyDependencies) =>
+  door(
+    async (request) => {
+      gatewayUrlOf(request.url, deps.env.mcpServiceUrl);
+      const accessKey = accessKeyOf(request);
+      if (accessKey) return accessKeyCaller(deps, accessKey, request);
+      const runToken = runTokenOf(request);
+      if (!runToken) throw new AuthenticationFailedError("the MCP only takes an access key or a run token");
+      const identity = await runTokenCaller(deps, runToken);
+      await deps.authorization.requireActiveUser(identity.userId);
+      return identity;
+    },
+    (identity, request, reply) => forwardToMcp(deps.env, deps.badges, request, reply, identity),
+  );
+
+/** A chave de acesso, em qualquer porta que leva a API: o alcance dela e o papel da dona. */
+async function accessKeyForward(deps: ApiProxyDependencies, identity: BadgeIdentity, request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  await authorizeOwnRoute(deps, identity.userId, request);
+  await forwardToApi(deps.env, deps.badges, request, reply, identity);
+}
+
+/**
+ * O token por execucao tem o mesmo alcance da chave de acesso, e toda escrita leva a chave de idempotencia da execucao dele:
+ * a de outra, ou nenhuma, e recusada.
+ */
+async function runTokenForward(deps: ApiProxyDependencies, identity: BadgeIdentity, request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  await authorizeOwnRoute(deps, identity.userId, request);
+  if (request.method !== "GET" && !firstHeader(request.headers["idempotency-key"])?.startsWith(`${identity.runId}:`)) {
+    throw new AccessDeniedError("the idempotency key does not belong to the run of the token");
+  }
+  await forwardToApi(deps.env, deps.badges, request, reply, identity);
+}
 
 /**
  * O visitante com o link da agenda: so leitura, so da lista fechada e com a identidade do dono marcada como visitante.
  * O caminho conferido e o mesmo que `forwardToApi` encaminha (`gatewayUrlOf`).
  */
-async function sharedForward(
-  deps: ApiProxyDependencies,
-  token: string,
-  request: FastifyRequest,
-  reply: FastifyReply,
-): Promise<void> {
+async function sharedForward(deps: ApiProxyDependencies, identity: BadgeIdentity, request: FastifyRequest, reply: FastifyReply): Promise<void> {
   const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
-  const owner = await deps.shareLinks.execute(token, request.authContext);
   const resource = sharedReadResourceFor(request.method, pathname);
   if (!resource) throw new AccessDeniedError("shared link only reads the agenda");
-  await deps.authorization.executeSharedRead({ userId: owner.userId, resource });
-
-  await forwardToApi(deps.env, deps.badges, request, reply, { userId: owner.userId, credential: "share-link" });
+  await deps.authorization.executeSharedRead({ userId: identity.userId, resource });
+  await forwardToApi(deps.env, deps.badges, request, reply, identity);
 }
 
-const bearerForward = (deps: ApiProxyDependencies): ProxyHandler =>
-  async (request: FastifyRequest, reply: FastifyReply) => {
-    // O caminho e conferido antes de qualquer credencial: um pedido que o `URL` normalizaria diferente nao chega a politica.
-    const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
-    // O link so entra sem `Authorization`: um bearer vencido continua 401, para o cliente renovar a sessao em vez
-    // de cair calado na leitura de visitante.
-    const shareToken = firstHeader(request.headers[SHARE_TOKEN_HEADER]);
-    if (shareToken && request.headers.authorization === undefined) {
-      await sharedForward(deps, shareToken, request, reply);
-      return;
-    }
+/** A sessao de uma pessoa: as permissoes dela, por metodo e caminho, e a sessao e a conta conferidas no banco. */
+async function sessionForward(deps: ApiProxyDependencies, identity: BadgeIdentity, request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
+  const sessionId = identity.sessionId as string;
+  let admin = false;
+  for (const policy of policiesFor(request.method, pathname)) {
+    ({ admin } = await deps.authorization.execute({
+      userId: identity.userId,
+      sessionId,
+      resource: policy.resource,
+      action: policy.action,
+      targetUserId: policy.resource === "agent" ? targetUserIdOf(request.body) : undefined,
+    }));
+  }
 
-    const accessKey = accessKeyOf(request);
-    if (accessKey) {
-      await accessKeyForward(deps, accessKey, request, reply);
-      return;
-    }
+  // `GET /api/computer/screen` diz como a tela esta, perguntando ao box: a API leva a credencial que o auth assina aqui.
+  const asksScreen = request.method === "GET" && pathname === COMPUTER_SCREEN_PATH;
 
-    const runToken = runTokenOf(request);
-    if (runToken) {
-      await runTokenForward(deps, runToken, request, reply);
-      return;
-    }
+  await forwardToApi(
+    deps.env,
+    deps.badges,
+    request,
+    reply,
+    // So a sessao leva o papel: as outras credenciais sao sempre pessoa comum para a API.
+    { ...identity, admin },
+    asksScreen ? { [SCREEN_CREDENTIAL_HEADER]: await deps.screenCredential(identity.userId) } : {},
+  );
+}
 
-    const actor = await authenticateBearer(headerCarrier(request), {
-      keys: deps.signingKeyService,
-      issuer: deps.env.issuer,
-      audience: deps.env.audience,
-    });
-    let admin = false;
-    for (const policy of policiesFor(request.method, pathname)) {
-      ({ admin } = await deps.authorization.execute({
-        userId: actor.userId,
-        sessionId: actor.sessionId,
-        resource: policy.resource,
-        action: policy.action,
-        targetUserId: policy.resource === "agent" ? targetUserIdOf(request.body) : undefined,
-      }));
-    }
+/** A porta das operacoes de sessao, que tambem atende a chave de acesso, o token por execucao e o link da agenda. */
+const bearerDoor = (deps: ApiProxyDependencies) => {
+  const forwards = {
+    "access-key": accessKeyForward,
+    "run-token": runTokenForward,
+    "share-link": sharedForward,
+    session: sessionForward,
+  } as const;
+  return door(
+    async (request): Promise<BadgeIdentity> => {
+      gatewayUrlOf(request.url, deps.env.apiServiceUrl);
+      // O link so entra sem `Authorization`: um bearer vencido continua 401, para o cliente renovar a sessao em vez
+      // de cair calado na leitura de visitante.
+      const shareToken = firstHeader(request.headers[SHARE_TOKEN_HEADER]);
+      if (shareToken && request.headers.authorization === undefined) {
+        return { userId: (await deps.shareLinks.execute(shareToken, request.authContext)).userId, credential: "share-link" };
+      }
+      const accessKey = accessKeyOf(request);
+      if (accessKey) return accessKeyCaller(deps, accessKey, request);
+      const runToken = runTokenOf(request);
+      if (runToken) return runTokenCaller(deps, runToken);
+      const actor = await authenticateBearer(headerCarrier(request), {
+        keys: deps.signingKeyService,
+        issuer: deps.env.issuer,
+        audience: deps.env.audience,
+      });
+      return { userId: actor.userId, credential: "session", sessionId: actor.sessionId };
+    },
+    (identity, request, reply) => forwards[identity.credential as keyof typeof forwards](deps, identity, request, reply),
+  );
+};
 
-    // `GET /api/computer/screen` diz como a tela esta, perguntando ao box: a API leva a credencial que o auth assina aqui.
-    const asksScreen = request.method === "GET" && pathname === COMPUTER_SCREEN_PATH;
-
-    await forwardToApi(
-      deps.env,
-      deps.badges,
-      request,
-      reply,
-      // So a sessao leva o papel: as outras credenciais sao sempre pessoa comum para a API.
-      { userId: actor.userId, credential: "session", sessionId: actor.sessionId, admin },
-      asksScreen ? { [SCREEN_CREDENTIAL_HEADER]: await deps.screenCredential(actor.userId) } : {},
-    );
-  };
-
-const deviceForward = (deps: ApiProxyDependencies): ProxyHandler =>
-  async (request: FastifyRequest, reply: FastifyReply) => {
-    const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
-    const accessKey = accessKeyOf(request);
-    if (accessKey) {
-      await accessKeyForward(deps, accessKey, request, reply);
-      return;
-    }
-
-    const key: DeviceKeyIdentity = await authenticateDeviceKey(headerCarrier(request), deps.deviceKeyAuthenticator);
-    // A chave vale só no prefixo da permissão dela, conferido no caminho que a API vai receber.
-    if (!permissionAllowsPath(key.permission, pathname)) {
-      throw new AccessDeniedError("device key does not open this route");
-    }
-    await forwardToApi(deps.env, deps.badges, request, reply, { userId: key.userId, credential: "device-key", permission: key.permission });
-  };
+const deviceDoor = (deps: ApiProxyDependencies) =>
+  door(
+    async (request): Promise<BadgeIdentity> => {
+      gatewayUrlOf(request.url, deps.env.apiServiceUrl);
+      const accessKey = accessKeyOf(request);
+      if (accessKey) return accessKeyCaller(deps, accessKey, request);
+      const key: DeviceKeyIdentity = await authenticateDeviceKey(headerCarrier(request), deps.deviceKeyAuthenticator);
+      return { userId: key.userId, credential: "device-key", permission: key.permission };
+    },
+    async (identity, request, reply) => {
+      if (identity.credential === "access-key") return accessKeyForward(deps, identity, request, reply);
+      const { pathname } = gatewayUrlOf(request.url, deps.env.apiServiceUrl);
+      // A chave vale só no prefixo da permissão dela, conferido no caminho que a API vai receber.
+      if (!permissionAllowsPath(identity.permission as DeviceKeyIdentity["permission"], pathname)) {
+        throw new AccessDeniedError("device key does not open this route");
+      }
+      await forwardToApi(deps.env, deps.badges, request, reply, identity);
+    },
+  );
 
 /**
  * As escritas que as ferramentas do MCP fazem, com o teto do MCP: o que coube na ida ao `/mcp` cabe na volta a API, e a
- * sessao edita depois o que o agente escreveu. O Fastify le o corpo antes de autenticar, entao o teto e da rota, qualquer que
- * seja a credencial. Uma rota nova na lista da chave de acesso ganha o mesmo teto.
+ * sessao edita depois o que o agente escreveu. O teto e da rota, qualquer que seja a credencial. Uma rota nova na lista da
+ * chave de acesso ganha o mesmo teto.
  */
-const toolWriteRoutes = (handler: ProxyHandler): AuthRoute[] =>
-  ACCESS_KEY_ROUTES.flatMap(({ method, path }) => (method === "GET" ? [] : [{ method, path, bodyLimit: MCP_BODY_LIMIT_BYTES, handler }]));
+const toolWriteRoutes = (door: ProxyDoor): AuthRoute[] =>
+  ACCESS_KEY_ROUTES.flatMap(({ method, path }) => (method === "GET" ? [] : [{ method, path, bodyLimit: MCP_BODY_LIMIT_BYTES, ...door }]));
 
 /**
  * As rotas do proxy declaradas para o Fastify. A ordem reflete a precedência do
@@ -267,57 +282,57 @@ const toolWriteRoutes = (handler: ProxyHandler): AuthRoute[] =>
  * porta da chave de dispositivo existe separada da porta da sessão.
  */
 export function apiProxyRoutes(deps: ApiProxyDependencies): AuthRoute[] {
-  const bearer = bearerForward(deps);
-  const device = deviceForward(deps);
+  const bearer = bearerDoor(deps);
+  const device = deviceDoor(deps);
   return [
     {
       method: "ALL",
       path: MCP_PATH,
       bodyLimit: MCP_BODY_LIMIT_BYTES,
-      handler: mcpForward(deps),
+      ...mcpDoor(deps),
     },
     {
       method: "ALL",
       path: DAILY_READING_PROXY_PATH,
       bodyLimit: SECURITY_POLICY.maxLargeRequestBodyBytes,
-      handler: bearer,
+      ...bearer,
     },
     {
       method: "ALL",
       path: LOCAL_CHAT_REPORT_PROXY_PATH,
       bodyLimit: SECURITY_POLICY.maxLocalChatReportBodyBytes,
-      handler: bearer,
+      ...bearer,
     },
     {
       method: "ALL",
       path: DELIVERY_PROXY_PATH,
       bodyLimit: SECURITY_POLICY.maxDeliveryBodyBytes,
-      handler: device,
+      ...device,
     },
     {
       method: "ALL",
       path: DEPLOY_LOG_PROXY_PATH,
       bodyLimit: SECURITY_POLICY.maxDeployLogBodyBytes,
-      handler: device,
+      ...device,
     },
     {
       method: "ALL",
       path: DEPLOY_REPORT_PROXY_PATH,
       bodyLimit: SECURITY_POLICY.maxDeployReportBodyBytes,
-      handler: device,
+      ...device,
     },
     {
       method: "ALL",
       path: DEVICE_PROXY_PATH,
       bodyLimit: SECURITY_POLICY.maxRequestBodyBytes,
-      handler: device,
+      ...device,
     },
     ...toolWriteRoutes(bearer),
     {
       method: "ALL",
       path: API_PROXY_PATH,
       bodyLimit: SECURITY_POLICY.maxRequestBodyBytes,
-      handler: bearer,
+      ...bearer,
     },
   ];
 }

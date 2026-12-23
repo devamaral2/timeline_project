@@ -33,7 +33,8 @@ em mais de um lugar. As tickets 2/9 a 8/9 puseram o caminho novo ao lado do anti
    sem passar pelo auth ainda precisa do crachá (seção abaixo).
 3. **A chave antiga não existe mais.** A API não lê `x-auth-gateway-key` nem o recusa por nome: ela só olha o crachá. O esquema
    `gateway-key` e o `user-id` saem do `openapi.json`, que descreve só o esquema `badge`, e o `scripts/mobile/release.sh`
-   reconhece a API interna pelo `401` que ela dá ao `/openapi.json` (o do auth é aberto).
+   reconhece a API interna pelo `401` que ela dá ao `/openapi.json` (o do auth é aberto). Desde o #545 a documentação não é
+   publicada em produção e o roteiro usa o JWKS ([ADR 0083](./0083-sessao-endereco-real-e-limites.md)).
 4. **A identidade vem só do crachá.** O auth apaga todo `x-auth-*` que o cliente mandar (o `x-auth-badge` também), assina o crachá e
    é só dele que a API tira pessoa, credencial, papel, permissão e execução. Nenhum cabeçalho solto (`x-auth-user-id`,
    `x-auth-credential`, `x-auth-admin`, `x-auth-permissions`, `x-auth-access`, `x-braid-run-id`) é lido: os constantes

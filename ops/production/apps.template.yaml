@@ -361,6 +361,9 @@ spec:
             - {name: MCP_SERVICE_URL, value: http://mcp.braid.svc.cluster.local:3003}
             # O endereco publico do web: o deploy troca REPLACE_DOMAIN pelo dominio da instalacao, como nos Ingress.
             - {name: AUTH_WEB_APP_URL, value: https://web.REPLACE_DOMAIN}
+            # Os nomes publicos por que o auth responde (ADR 0083): os hosts dos Ingress que apontam para ele. Os nomes do
+            # Service no cluster e as sondas de saude valem sempre. Outro nome e 421.
+            - {name: AUTH_PUBLIC_HOSTS, value: "auth.REPLACE_DOMAIN,api.REPLACE_DOMAIN"}
             # Limites do login por senha.
             - {name: AUTH_PASSWORD_BLOCKLIST_TIMEOUT_MS, value: "2000"}
             - {name: AUTH_PASSWORD_EMAIL_LIMIT, value: "5"}

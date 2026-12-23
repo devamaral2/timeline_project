@@ -181,6 +181,14 @@ curl -fsS "${SMOKE_RETRY[@]}" -H "Host: api.$DOMAIN" "http://$TRAEFIK_IP/health/
   echo "api.$DOMAIN nao chega ao auth: confira o Ingress api" >&2
   exit 1
 }
+# O auth so atende pelos nomes de `AUTH_PUBLIC_HOSTS` (#545). A sonda de saude passa com qualquer nome, entao quem prova a lista
+# e o JWKS, nos dois hosts publicos: sem isto, um nome errado derrubaria o login sem falhar a release.
+for host in "auth.$DOMAIN" "api.$DOMAIN"; do
+  curl -fsS "${SMOKE_RETRY[@]}" -H "Host: $host" "http://$TRAEFIK_IP/.well-known/jwks.json" >/dev/null || {
+    echo "O auth nao atende por $host: confira AUTH_PUBLIC_HOSTS no Deployment auth" >&2
+    exit 1
+  }
+done
 # Uma identidade inventada pelo cliente nao vale nada sem sessao.
 API_STATUS=$(curl -sS "${SMOKE_RETRY[@]}" -o /dev/null -w '%{http_code}' -H "Host: api.$DOMAIN" -H "x-auth-user-id: smoke" "http://$TRAEFIK_IP/api/tasks")
 test "$API_STATUS" = 401 || { echo "api.$DOMAIN/api/tasks sem sessao devolveu $API_STATUS, e nao 401" >&2; exit 1; }

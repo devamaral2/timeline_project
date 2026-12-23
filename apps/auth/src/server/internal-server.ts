@@ -10,6 +10,7 @@ import { resolveRequestContext } from "../common/request-context";
 import { looksLikeAccessKey } from "../domain/access-keys/access-key";
 import type { AuthenticateAccessKeyUseCase } from "../features/access-keys/usecases/access-keys.usecases";
 import { RunTokenRefusedError, type IssueRunTokenUseCase } from "../features/run-token/usecases/issue-run-token.usecase";
+import { SECURITY_POLICY } from "../config/security-policy";
 import { toAuthErrorResponse } from "../http/auth-error-response";
 import { type ComputerSource, useComputer } from "../features/computer-power/computer-power";
 
@@ -75,11 +76,13 @@ export interface AuthInternalServer {
 }
 
 export function createAuthInternalServer(dependencies: AuthInternalServerDependencies): AuthInternalServer {
-  const fastify = Fastify({ logger: false, bodyLimit: 4 * 1024 });
+  const fastify = Fastify({ logger: false, bodyLimit: 4 * 1024, requestTimeout: SECURITY_POLICY.requestReceiveTimeoutMs });
   // So JSON: um `text/plain` de uma pagina aberta no navegador (que dispensa o preflight) nao chega a rota.
   fastify.removeContentTypeParser("text/plain");
 
   fastify.addHook("onRequest", async (request: FastifyRequest, reply) => {
+    // Daqui sai credencial: nada se guarda, na resposta boa e na recusa.
+    reply.header("Cache-Control", "no-store").header("X-Content-Type-Options", "nosniff");
     const verifier = dependencies.workerCredential;
     if (!verifier) {
       if (!isLocalCaller({ remoteAddress: request.socket.remoteAddress, host: request.headers.host })) {
@@ -89,15 +92,15 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
     }
     const header = request.headers.authorization;
     const credential = typeof header === "string" && header.startsWith("Bearer ") ? header.slice("Bearer ".length).trim() : "";
-    if (!credential) return reply.header("Cache-Control", "no-store").code(401).send();
+    if (!credential) return reply.code(401).send();
     let accepted = false;
     try {
       accepted = await verifier.verify(credential);
     } catch {
       // O JWKS do Kubernetes nao respondeu: falha passageira, distinta de uma credencial invalida.
-      return reply.header("Cache-Control", "no-store").code(503).send({ code: "verifier_unavailable" });
+      return reply.code(503).send({ code: "verifier_unavailable" });
     }
-    if (!accepted) return reply.header("Cache-Control", "no-store").code(401).send();
+    if (!accepted) return reply.code(401).send();
   });
 
   fastify.setErrorHandler((error: { statusCode?: number }, _request, reply) => {
@@ -111,7 +114,6 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
   fastify.post(RUN_TOKEN_PATH, async (request, reply) => {
     const body = runTokenRequest.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ code: "invalid_request" });
-    reply.header("Cache-Control", "no-store");
     try {
       return await dependencies.issueRunToken.execute(body.data);
     } catch (error) {
@@ -125,7 +127,6 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
   fastify.post(ADMIN_CHECK_PATH, async (request, reply) => {
     const body = adminCheckRequest.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ code: "invalid_request" });
-    reply.header("Cache-Control", "no-store");
     return { admin: (await dependencies.isAdmin?.(body.data.userId)) === true };
   });
 
@@ -135,8 +136,7 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
     fastify.post(ACCESS_KEY_OWNER_PATH, async (request, reply) => {
       const body = accessKeyOwnerRequest.safeParse(request.body);
       if (!body.success) return reply.code(400).send({ code: "invalid_request" });
-      reply.header("Cache-Control", "no-store");
-      const identity = await accessKeys.execute(body.data.key, resolveRequestContext({ ipAddress: request.ip }));
+        const identity = await accessKeys.execute(body.data.key, resolveRequestContext({ ipAddress: request.ip }));
       return { userId: identity.userId };
     });
   }
@@ -145,7 +145,6 @@ export function createAuthInternalServer(dependencies: AuthInternalServerDepende
   fastify.post(COMPUTER_LEASE_PATH, async (request, reply) => {
     const body = computerUseRequest.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ code: "invalid_request" });
-    reply.header("Cache-Control", "no-store");
     return useComputer(computers, { ...body.data, kind: "run" });
   });
   fastify.post(COMPUTER_RELEASE_PATH, async (request, reply) => {

@@ -114,6 +114,17 @@ describe("Auth Fastify server", () => {
     }
   });
 
+  it("asks for https forever only when the public request came over https", async () => {
+    const base = await start([]);
+    const hsts = async (headers: Record<string, string>) => (await fetch(`${base}/health/live`, { headers })).headers.get("strict-transport-security");
+
+    expect(await hsts({ "cf-visitor": '{"scheme":"https"}' })).toBe("max-age=31536000");
+
+    expect(await hsts({})).toBeNull();
+    expect(await hsts({ "cf-visitor": '{"scheme":"http"}' })).toBeNull();
+    expect(await hsts({ "x-forwarded-proto": "https" })).toBeNull();
+  });
+
   it("preserves correlation id, IP and user agent in the request context", async () => {
     const route: AuthRoute = {
       method: "GET",
