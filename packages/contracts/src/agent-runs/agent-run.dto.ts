@@ -1,3 +1,4 @@
+import type { LocalProgram } from "../tasks/local-chat-report";
 import type { ArtifactDto } from "../artifacts/artifact.dto";
 import type { TurnOptionDto } from "../agent/request.dto";
 import type { ProjectDto, TaskCardDto } from "../tasks/task.dto";
@@ -33,6 +34,8 @@ export interface AgentRunMeta {
    * opcoes prontas.
    */
   askUser?: { question: string; options?: TurnOptionDto[] };
+  /** No turno da conversa local, o programa da maquina que respondeu. */
+  program?: LocalProgram;
 }
 
 /** Uma execucao de agente (`agent_runs`): o que foi pedido, onde esta e como acabou. */

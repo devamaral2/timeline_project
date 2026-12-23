@@ -609,7 +609,13 @@ export const LOCAL_CHAT_LIMITS = {
   effortChars: 32,
 } as const;
 
-/** O id da sessao do Claude Code (e o do turno): o que cabe num caminho de URL, sem barra. */
+/** Os programas da maquina da pessoa (`LocalProgram`). */
+export const LOCAL_PROGRAMS = ["claude", "opencode", "codex", "local-model"] as const;
+export const localProgramSchema = z.enum(LOCAL_PROGRAMS);
+/** `LocalResponderDto`. */
+const localResponderSchema = z.object({ program: localProgramSchema, model: z.string().optional() }).strict();
+
+/** O id da sessao no programa (e o do turno): o que cabe num caminho de URL, sem barra. */
 export const LOCAL_CHAT_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 
 export const localChatTurnStatusSchema = z.enum(["preparing", "running", "waiting", "completed", "failed", "cancelled", "interrupted"]);
@@ -632,10 +638,17 @@ export const localChatTurnReportSchema = z.object({
 }).strict();
 
 export const localChatReportSchema = z.object({
+  program: localProgramSchema,
   projectId: z.string().min(1).optional(),
   title: z.string().max(LOCAL_CHAT_LIMITS.titleChars).optional(),
   turns: z.array(localChatTurnReportSchema).min(1).max(LOCAL_CHAT_LIMITS.turnsPerReport),
-}).strict();
+}).strict().superRefine((report, context) => {
+  // O modelo do computador nao tem outro nome: sem ele, a conversa nao teria como ser chamada na tela.
+  if (report.program !== "local-model") return;
+  report.turns.forEach((turn, index) => {
+    if (!turn.model) context.addIssue({ code: "custom", path: ["turns", index, "model"], message: "model is required for a local model" });
+  });
+});
 
 export const localChatReportResultSchema = z.object({
   taskId: z.string(), created: z.boolean(), turns: z.array(z.object({ id: z.string(), status: localChatTurnStatusSchema }).strict()),
@@ -806,6 +819,7 @@ export const turnCacheSummarySchema = z.object({
 
 export const agentTraceSchema = z.object({
   route: z.enum(["steps", "model", "local"]),
+  local: localResponderSchema.optional(),
   status: z.enum(["running", "done", "failed"]),
   startedAt: z.string().optional(),
   durationMs: z.number().optional(),
@@ -954,6 +968,7 @@ export const requestSchema = z.object({
   model: modelSelectionSchema.optional(),
   turnId: z.string().optional(),
   localSessionId: z.string().optional(),
+  local: localResponderSchema.optional(),
   skipReview: z.boolean().optional(),
   bookmarked: z.boolean().optional(),
   turns: z.array(requestTurnSchema).optional(),
@@ -974,6 +989,8 @@ export const agentRunMetaSchema = z.object({
   attempt: z.number().int().min(0).optional(),
   /** A pergunta em que a execucao parou (ADR 0046), com as opcoes da do Roteador; o id da chamada do agente fica no banco. */
   askUser: z.object({ question: z.string(), options: z.array(turnOptionSchema).optional() }).optional(),
+  /** No turno da conversa local, o programa da maquina que respondeu. */
+  program: localProgramSchema.optional(),
 });
 
 /** `AgentRunDto`. */
@@ -1046,6 +1063,7 @@ export const threadSchema = z.object({
   projectId: z.string(),
   situation: threadSituationSchema,
   schedule: threadScheduleSchema.nullable(),
+  local: localResponderSchema.optional(),
   status: agentRunStatusSchema.nullable(),
   phase: z.string().nullable(),
   lastRun: threadLastRunSchema.nullable(),

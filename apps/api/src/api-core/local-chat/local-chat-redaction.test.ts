@@ -19,7 +19,7 @@ describe("redactSecrets", () => {
 });
 
 describe("redactLocalChatReport", () => {
-  const masked = (message: string) => redactLocalChatReport({ turns: [{ id: "t1", status: "running", message }] }).turns[0]?.message;
+  const masked = (message: string) => redactLocalChatReport({ program: "claude", turns: [{ id: "t1", status: "running", message }] }).turns[0]?.message;
 
   // Os casos compartilhados com o desktop seguem validos com a mascara do sanitizador por cima.
   test.each(cases.map((item) => [item.input.join(""), item.expected.join("")]))("caso compartilhado %j", (input, expected) => {
@@ -29,6 +29,7 @@ describe("redactLocalChatReport", () => {
   test("a mascara do sanitizador esconde o que as regras do desktop nao pegam", () => {
     const cpf = ["529.982", ".247-25"].join("");
     const report = redactLocalChatReport({
+      program: "claude",
       title: `CPF ${cpf}`,
       turns: [{
         id: "t1", status: "completed", message: `meu CPF é ${cpf}`, answer: `o PIN é ${["48", "21"].join("")}`,
@@ -43,6 +44,6 @@ describe("redactLocalChatReport", () => {
   test("a marca nunca passa o teto do campo", () => {
     const cpf = ["529.982", ".247-25"].join("");
     const title = `${"a".repeat(LOCAL_CHAT_LIMITS.titleChars - cpf.length - 1)} ${cpf}`;
-    expect(redactLocalChatReport({ title, turns: [] }).title?.length).toBeLessThanOrEqual(LOCAL_CHAT_LIMITS.titleChars);
+    expect(redactLocalChatReport({ program: "claude", title, turns: [] }).title?.length).toBeLessThanOrEqual(LOCAL_CHAT_LIMITS.titleChars);
   });
 });
