@@ -309,3 +309,60 @@ describe("release: o worker devolve o job a fila ao desligar", () => {
     expect(await store.jobs.get(job?.id ?? "")).toMatchObject({ status: "cancelled", interruptions: 0 });
   });
 });
+
+describe("a vez e de uma pessoa de cada vez", () => {
+  /** Enfileira um por milissegundo, para a ordem de chegada ser a do teste. */
+  const arrive = async (userId: string, extra: Partial<Parameters<AgentsStore["enqueueRun"]>[0]> = {}) => {
+    advance(1);
+    return (await enqueue({ userId, ...extra })).job.id;
+  };
+  const done = (job: { id: string; fencingToken: number }) =>
+    store.jobs.complete({ jobId: job.id, fencingToken: job.fencingToken }, { status: "succeeded" });
+
+  it("com muitas de uma pessoa na fila, a de outra e a proxima, um job por vez", async () => {
+    const mine = [await arrive("u1"), await arrive("u1"), await arrive("u1")];
+    const theirs = await arrive("u2");
+
+    const [first] = await store.jobs.claim(["agent"], 1);
+    expect(first?.id).toBe(mine[0]);
+    await done(first as NonNullable<typeof first>);
+    // Empatadas em zero rodando: quem espera a vez ha mais tempo e quem ainda nao foi atendido.
+    const [second] = await store.jobs.claim(["agent"], 1);
+    expect(second?.id).toBe(theirs);
+    await done(second as NonNullable<typeof second>);
+    const [third] = await store.jobs.claim(["agent"], 1);
+    expect(third?.id).toBe(mine[1]);
+  });
+
+  it("um claim de varios divide as vagas entre as pessoas, e leva quem tem menos rodando", async () => {
+    const mine = [await arrive("u1"), await arrive("u1"), await arrive("u1"), await arrive("u1")];
+    const theirs = [await arrive("u2"), await arrive("u2")];
+
+    const batch = await store.jobs.claim(["agent"], 4);
+    expect(batch.map((job) => job.id).sort()).toEqual([mine[0], mine[1], theirs[0], theirs[1]].sort());
+
+    const third = await arrive("u3");
+    const [next] = await store.jobs.claim(["agent"], 1);
+    expect(next?.id).toBe(third);
+  });
+
+  it("o job de quem e reservado por fora nao conta como rodando na vez do worker", async () => {
+    await arrive("u1", { kind: "transcription" });
+    await store.jobs.claim(["transcription"], 1);
+    const mine = await arrive("u1");
+    await arrive("u2");
+
+    const [next] = await store.jobs.claim(["agent"], 1);
+    expect(next?.id).toBe(mine);
+  });
+
+  it("dentro da conversa a ordem continua, mesmo com a vez dividida", async () => {
+    const first = await arrive("u1", { concurrencyKey: "conversa" });
+    await arrive("u1", { concurrencyKey: "conversa" });
+    const loose = await arrive("u1");
+    const theirs = await arrive("u2");
+
+    const batch = await store.jobs.claim(["agent"], 10);
+    expect(batch.map((job) => job.id).sort()).toEqual([first, loose, theirs].sort());
+  });
+});
