@@ -63,6 +63,9 @@ export function ModelPickerSheet({
   /** A linha tocada e onde ela estava: o que cresce acima dela não a tira de debaixo do dedo. */
   const anchor = useRef<{ row: string; top: number } | null>(null);
   const focusChosen = useRef(false);
+  /** Onde a lista estava quando a busca começou, e se ela está na tela agora. */
+  const beforeSearch = useRef(0);
+  const wasSearching = useRef(false);
   /** Enquanto a lista rola até a empresa tocada na faixa, a rolagem não move a marcação. */
   const holdUntil = useRef(0);
 
@@ -107,12 +110,22 @@ export function ModelPickerSheet({
       if (row) list.scrollTop = row.offsetTop - anchor.current.top;
       anchor.current = null;
     }
-    if (focusChosen.current && !searching) {
+    if (searching) {
+      wasSearching.current = true;
+      return;
+    }
+    if (!wasSearching.current) return;
+    // De volta da busca: a lista retoma o lugar dela e a faixa marca o que está no alto.
+    wasSearching.current = false;
+    list.scrollTop = beforeSearch.current;
+    if (focusChosen.current) {
       focusChosen.current = false;
       const row = list.querySelector<HTMLElement>('[data-model-row][aria-pressed="true"]');
       row?.focus({ preventScroll: true });
       row?.scrollIntoView?.({ block: "nearest" });
     }
+    holdUntil.current = 0;
+    markBlockAt(list.scrollTop);
   });
 
   const closeMenu = useCallback(() => {
@@ -170,7 +183,14 @@ export function ModelPickerSheet({
 
   const apply = (picked: Picked | undefined) => {
     if (picked) onChange(picked.asked, picked.memory);
+    // Nada mudou: a linha guardada não pode puxar a rolagem num desenho futuro.
+    else anchor.current = null;
   };
+
+  function changeQuery(next: string) {
+    if (!searching && next.trim() && listRef.current) beforeSearch.current = listRef.current.scrollTop;
+    setQuery(next);
+  }
 
   function pick(model: CompanyModelDto) {
     apply(chooseEntry(asked, model, companies, memory));
@@ -186,23 +206,30 @@ export function ModelPickerSheet({
     if (!list || !block) return;
     holdUntil.current = Date.now() + 700;
     const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (list.scrollTo) list.scrollTo({ top: block.offsetTop, behavior: smooth ? "smooth" : "auto" });
-    else list.scrollTop = block.offsetTop;
+    // Os favoritos são o alto da lista, com "Igual à conversa" e "Em uso".
+    const top = blockId === FAVORITES_BLOCK ? 0 : block.offsetTop;
+    if (list.scrollTo) list.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
+    else list.scrollTop = top;
     block.querySelector<HTMLElement>("[data-model-row]")?.focus({ preventScroll: true });
   }
 
-  function followScroll(scrollTop: number) {
-    if (Date.now() < holdUntil.current) return;
+  function markBlockAt(scrollTop: number) {
     const tops = [...(listRef.current?.querySelectorAll<HTMLElement>("[data-block]") ?? [])]
       .map((block) => ({ id: block.dataset.block ?? "", top: block.offsetTop }));
     const at = blockAtScroll(tops, scrollTop);
     if (at) setAtBlock(at === IN_USE_BLOCK ? FAVORITES_BLOCK : at);
   }
 
+  function followScroll(scrollTop: number) {
+    anchor.current = null;
+    if (Date.now() >= holdUntil.current) markBlockAt(scrollTop);
+  }
+
   function selectTarget(key: string) {
     closeMenu();
     if (key === target.key) return;
     setQuery("");
+    wasSearching.current = false;
     setAtBlock(FAVORITES_BLOCK);
     setSwitched(true);
     if (listRef.current) listRef.current.scrollTop = 0;
@@ -304,7 +331,7 @@ export function ModelPickerSheet({
               ref={searchRef}
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => changeQuery(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key !== "Enter") return;
                 event.preventDefault();

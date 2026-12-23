@@ -1,5 +1,5 @@
 /* A única parte que rola; a barra de rolagem não aparece. */
-.list { position: relative; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 0 20px; scrollbar-width: none; }
+.list { position: relative; flex: 1; min-height: 0; overflow: hidden auto; overflow-anchor: none; overscroll-behavior: contain; padding: 0 20px; scrollbar-width: none; }
 .list::-webkit-scrollbar { display: none; }
 .block + .block { margin-top: 12px; }
 .head { display: flex; height: 44px; box-sizing: border-box; align-items: flex-end; justify-content: space-between; gap: 8px; margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--hairline); font-size: 14px; font-weight: 600; line-height: 20px; }
@@ -18,7 +18,7 @@
 .star[aria-pressed="true"] { color: var(--foreground); }
 .star[aria-pressed="true"] svg { fill: currentColor; }
 
-.connections { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: none; animation: open var(--duration-slow) var(--ease-out) both; }
+.connections { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: none; animation: open var(--duration-slow) var(--ease-out) both; }
 .connections::-webkit-scrollbar { display: none; }
 .row[data-logo="true"] .connections { padding-left: 34px; }
 .connection { display: inline-flex; flex: none; height: 44px; box-sizing: border-box; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--border); border-radius: 22px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }

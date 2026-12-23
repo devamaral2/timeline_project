@@ -4,7 +4,7 @@ import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
 import { freeRowNote } from "@/lib/providers/free-usage";
 import type { CompanyModelDto, ModelConnectionDto, ModelOptionsDto, ModelSelection } from "@repo/contracts";
 import { Check, Link2, Star } from "lucide-react";
-import { type KeyboardEvent, type RefObject, useState } from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 import styles from "./model-list.module.css";
 
 interface RowActions {
@@ -106,6 +106,14 @@ function Row({ rowKey, entry, logo, first, tabbable, onFocus, options, asked, ch
   const selected = model.id === chosen;
   const favorite = favorites.includes(model.id);
   const note = model.connections.map((item) => freeRowNote(options, item.provider, item.model)).find(Boolean);
+  const pillsRef = useRef<HTMLDivElement>(null);
+  // A faixa de conexões rola até a escolhida.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a conexão escolhida muda o que o efeito acha no DOM.
+  useEffect(() => {
+    const pills = pillsRef.current;
+    const pill = pills?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (pills && pill && selected) pills.scrollLeft = pill.offsetLeft - (pills.clientWidth - pill.offsetWidth) / 2;
+  }, [selected, asked?.provider]);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: só anota qual linha recebeu o foco.
     <div className={styles.row} data-row={rowKey} data-first={first || undefined} data-logo={logo} onFocus={onFocus}>
@@ -129,7 +137,7 @@ function Row({ rowKey, entry, logo, first, tabbable, onFocus, options, asked, ch
       </div>
       {selected && model.connections.length > 1 ? (
         // biome-ignore lint/a11y/useSemanticElements: pílulas de um modelo, não um formulário.
-        <div role="group" aria-label={TEXTS.connections} className={styles.connections}>
+        <div ref={pillsRef} role="group" aria-label={TEXTS.connections} className={styles.connections}>
           {model.connections.map((connection) => (
             <button
               key={connection.provider}

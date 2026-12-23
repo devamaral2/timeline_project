@@ -369,6 +369,13 @@ test("the strip takes the list to a company, the list scroll moves the mark and 
   }
   fireEvent.scroll(list, { target: { scrollTop: 400 } });
   expect(item("OpenRouter")).toHaveAttribute("aria-current", "true");
+
+  // A busca não perde o lugar: ao limpar, a lista volta aonde estava e a faixa segue com ela.
+  fireEvent.change(search(), { target: { value: "opus" } });
+  list.scrollTop = 0;
+  fireEvent.change(search(), { target: { value: "" } });
+  expect(list.scrollTop).toBe(400);
+  expect(item("OpenRouter")).toHaveAttribute("aria-current", "true");
 });
 
 test("the search ignores accents, puts the best result by the field and Escape undoes one layer at a time", async () => {
@@ -531,6 +538,12 @@ test("a choice that could not be saved goes back and says so next to it", async 
   expect(await screen.findByText("Não deu para guardar o modelo. Tente de novo.")).toHaveAttribute("role", "alert");
   expect(subtitle()).toBe("Sonnet 5.5· da conversa");
   expect(marked()).toEqual([]);
+
+  // O aviso é daquela tentativa: a folha aberta de novo, com os agentes lidos de novo, não o repete.
+  closeSheet();
+  openPanel();
+  await switchTo("Pesquisador");
+  await waitFor(() => expect(screen.queryByText("Não deu para guardar o modelo. Tente de novo.")).toBeNull());
 });
 
 test("when the agents do not load the menu says so and tries again", async () => {

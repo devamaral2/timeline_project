@@ -10,7 +10,7 @@
 .stepLabel { font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--muted-foreground); }
 .step[aria-pressed="true"] .stepLabel { color: var(--foreground); font-weight: 600; }
 /* Com os sete níveis o rótulo comprido avança sobre o vizinho em vez de quebrar. */
-.steps[data-many="true"] .step[data-level="xhigh"] .stepLabel { margin: 0 -4px; }
+.steps[data-many="true"] .step[data-level="xhigh"] .stepLabel { position: relative; left: -4px; }
 
 .switch { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 12px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
 .switch + .switch, .effort + .switch { border-top: 1px solid var(--hairline); border-radius: 0; }

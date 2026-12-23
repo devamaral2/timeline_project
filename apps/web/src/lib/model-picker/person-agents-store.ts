@@ -64,7 +64,8 @@ export async function loadPersonAgents(): Promise<void> {
       if (latest.get(key) !== before.get(key) && state.data) data = withModel(data, key, targetModel(state.data, key));
       else confirmed.set(key, targetModel(data, key));
     }
-    publish({ data });
+    // O aviso de uma gravação que falhou sai com a leitura nova, menos o das que falharam enquanto ela andava.
+    publish({ data, unsaved: new Set([...state.unsaved].filter((key) => latest.get(key) !== before.get(key))) });
   } catch {
     publish({ failed: true });
   }
