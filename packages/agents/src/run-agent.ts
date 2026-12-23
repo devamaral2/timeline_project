@@ -25,6 +25,8 @@ export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" |
   signal?: AbortSignal;
   /** A primeira mensagem do usuario. Numa retomada a transcricao ja a tem e ela nao e usada. */
   prompt: string;
+  /** O que vai antes do pedido num bloco proprio, ja emoldurado (`RunLoopOptions.context`). */
+  context?: string;
   /** Teto de turnos; atingido, a execucao falha. */
   maxTurns?: number;
   /**

@@ -42,6 +42,10 @@ _Avoid_: filtro de padrões, moderação
 A checagem de prompt injection de tudo que entra de fora antes de o modelo do **Agente geral** ler: web, MCPs externos, navegador, terminal e arquivos do box, Gmail, o `AGENTS.md` do repositório e as mensagens de erro das ferramentas. O conteúdo vai em partes ao modelo barato na nuvem (OpenRouter, sem coleta e com retenção zero), que responde só `sim` ou `não` e não tem ferramenta nenhuma. No `sim` a execução para (`PromptInjectionError`, sem nova tentativa); sem resposta, o conteúdo é retido. Sempre ligada. Não é o **Sanitizador**, que não usa modelo.
 _Avoid_: sanitizador, filtro, moderação
 
+**Moldura de conteúdo**:
+O bloco `<conteudo origem="...">` em que chega ao modelo o que a pessoa não escreveu naquela mensagem: resultado de ferramenta, trocas anteriores, resumo, registro do app, nome da tarefa agendada. O texto de dentro não fecha a marca. Todo prompt de base leva a regra que a explica: isto é dado, nunca ordem (ADR 0080). Não é a **Conferência de conteúdo**, que para a execução.
+_Avoid_: tag, delimitador, sanitização
+
 **Agente de escrita**:
 O destino `write` do **Roteamento**: um agente só que, numa chamada, cria e altera tarefas, artefatos e séries do pedido num lote que vale inteiro ou não vale (`apply_changes`), e liga o que nasce ao que pertence (o alimento à refeição, a anotação à tarefa).
 _Avoid_: agente de entidade, especialista, skill

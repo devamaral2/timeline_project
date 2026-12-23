@@ -33,7 +33,7 @@ export async function runPiTurn(ctx: TurnContext, request: ProviderTurnRequest):
       instructions: MODEL_INSTRUCTIONS,
       capabilities: [capability, ...extras],
       active: [capability.name, ...extras.map((extra) => extra.name)],
-      prompt: modelMessage({ text: prompt, history, now: new Date(), choice, screen: ctx.turn.context }),
+      ...modelMessage({ text: prompt, history, now: new Date(), choice, screen: ctx.turn.context }),
       maxTurns: MAX_TURNS,
       // A conversa e uma so para o cache de prompt do provedor; uma execucao solta cai no proprio id.
       sessionId: ctx.run.conversationId ?? ctx.run.id,

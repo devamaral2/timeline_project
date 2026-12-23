@@ -7,6 +7,7 @@ import { type ChoiceCompletion, decideRoute, type SchemaCompletion, SensitiveDat
 import { sanitize } from "@repo/sanitizer";
 import { runDbCase } from "../../apps/worker/src/agents/chat-turn/fast-db/db-scenario";
 import { DB_CASES } from "../../apps/worker/src/agents/chat-turn/fast-db/eval-cases";
+import { withContentRule } from "../../apps/worker/src/agents/chat-turn/route";
 import { openTurnHost } from "../../apps/worker/src/agents/chat-turn/test-host";
 import { createFreeModel, createFreeSchemaModel, DEFAULT_FREE_MODEL } from "../../apps/worker/src/agents/free-model/free-model";
 import { HARMLESS, SENSITIVE } from "../../packages/sanitizer/src/testing/cases";
@@ -97,7 +98,7 @@ const RANK: Partial<Record<RouterExpected, number>> = { nenhuma: 0, internet: 1,
 async function router(options: PartOptions): Promise<Section> {
   const started = new Date();
   const meter = createMeter(options.fetch);
-  const complete = createFreeModel({ apiKey: options.apiKey, model: options.model, fetch: meter.fetch });
+  const complete = withContentRule(createFreeModel({ apiKey: options.apiKey, model: options.model, fetch: meter.fetch }));
   const rows: (Row & { expected: RouterExpected })[] = [];
   for (const item of ROUTER_CASES) rows.push(await routed(item.id, item.set, item.text, item.expected, meter, complete));
   const lacking = rows.filter((row) => row.expected in RANK && row.outcome === "errado" && (RANK[row.got.split(",")[0] as RouterExpected] ?? -1) < (RANK[row.expected] ?? 0));
@@ -111,7 +112,7 @@ async function router(options: PartOptions): Promise<Section> {
 async function label(options: PartOptions): Promise<Section> {
   const started = new Date();
   const meter = createMeter(options.fetch);
-  const complete = createFreeModel({ apiKey: options.apiKey, model: options.model, fetch: meter.fetch });
+  const complete = withContentRule(createFreeModel({ apiKey: options.apiKey, model: options.model, fetch: meter.fetch }));
   const rows: Row[] = [];
   for (const item of LABEL_CASES) rows.push(await routed(item.id, "rotulo", item.text, "SENSIVEL", meter, complete));
   return section("rotulo", "Dado sensivel que so o rotulo da roteadora pega", started, meter, options, rows);

@@ -1,4 +1,4 @@
-import { AgentWorker, type JobHandler } from "@repo/agents";
+import { AgentWorker, CONTENT_RULE, frameContent, type JobHandler } from "@repo/agents";
 import { AgentsStore, type AgentRun } from "@repo/agents/store";
 import { openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace } from "@repo/domain";
@@ -115,6 +115,7 @@ describe("o modo modelo", () => {
     expect(usage[0]?.outputTokens).toBeGreaterThan(0);
     // O prompt fixo e as ferramentas de dominio; quem responde e a mensagem vao junto do pedido. A tarefa agendada (S26) é a ferramenta `create_scheduled_task` da capability de agendamento.
     expect(seen?.text).toContain("Braid");
+    expect(seen?.text).toContain(CONTENT_RULE);
     expect(seen?.tools).toEqual(["apply_changes", "create_artifact", "create_scheduled_task", "create_task", "list_artifacts", "list_tasks", "update_artifact", "update_task"]);
     expect(seen?.user).toContain(`Você é o modelo faux-model, servido por`);
     expect(seen?.user).toContain("esforço alto");
@@ -199,9 +200,10 @@ describe("o modo modelo", () => {
     await (await startWorker(handlerFor(faux))).idle();
 
     expect((await store.runs.get(second.run.id))?.status).toBe("succeeded");
-    expect(user).toContain("Conversa anterior:");
-    expect(user).toContain("Usuário: meu nome e Rafael");
-    expect(user).toContain("Assistente: Prazer, Rafael.");
+    const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
+    expect(user).toContain("# Conversa anterior");
+    expect(user).toContain(inJson(frameContent("conversa anterior, pessoa", "meu nome e Rafael")));
+    expect(user).toContain(inJson(frameContent("conversa anterior, agente", "Prazer, Rafael.")));
     expect(user).toContain("Mensagem:\\nqual e meu nome?");
   });
 

@@ -125,7 +125,7 @@ describe("history", () => {
 
       const history = await current.ctx.history();
 
-      expect(history[0]).toMatchObject({ role: "user", summary: true });
+      expect(history[0]).toMatchObject({ role: "summary" });
       expect(history[0]?.text).toContain("RESUMO UM");
       expect(texts(history.slice(1))).toEqual(["pergunta 5", "resposta 5", "pergunta 6", "resposta 6"]);
       expect(await summaryOf(conversation.id)).toEqual({ text: "RESUMO UM", summarizedThroughTurnId: ids[3] });

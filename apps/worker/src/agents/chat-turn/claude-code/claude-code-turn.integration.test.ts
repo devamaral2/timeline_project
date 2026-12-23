@@ -1,3 +1,4 @@
+import { CONTENT_RULE } from "@repo/agents";
 import { LeaseLostError, RunCancelledError, RunFailedError } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
@@ -238,6 +239,7 @@ describe("a agenda (MCP)", () => {
     expect(claude.configs[0]?.agenda?.token).toBeTruthy();
     expect(claude.configs[0]?.agenda?.token).not.toBe("token-da-execucao");
     expect(claude.configs[0]?.system).toContain("Você tem ferramentas que leem, criam e editam");
+    expect(claude.configs[0]?.system).toContain(CONTENT_RULE);
   });
 
   test("sem o emissor do auth, ele nao ve a agenda e o prompt avisa", async () => {
@@ -248,6 +250,7 @@ describe("a agenda (MCP)", () => {
 
     expect(claude.configs[0]?.agenda).toBeUndefined();
     expect(claude.configs[0]?.system).toContain("Neste ambiente você não tem acesso à agenda");
+    expect(claude.configs[0]?.system).toContain(CONTENT_RULE);
   });
 });
 
