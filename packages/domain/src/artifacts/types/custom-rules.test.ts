@@ -1,6 +1,6 @@
 import type { CustomArtifactDefinition } from "@repo/contracts";
 import { describe, expect, test } from "vitest";
-import { customDefinitionErrors } from "./custom-rules";
+import { customDefinitionErrors, customValuesErrors } from "./custom-rules";
 
 const definition = (label: string, account: string): CustomArtifactDefinition => ({
   name: "Conta de luz",
@@ -37,5 +37,35 @@ describe("o nome de um número num tipo da pessoa", () => {
 
   test("um texto pode ter parênteses no nome", () => {
     expect(customDefinitionErrors(definition("Consumo", "Maior"))).toEqual([]);
+  });
+});
+
+describe("os valores de uma tabela colada", () => {
+  const { fields } = definition("Consumo", "Maior");
+  const rows = (count: number, kwh: unknown = 1.5) => Array.from({ length: count }, (_, index) => ({ nome: `linha ${index + 1}`, kwh: kwh as number }));
+
+  test("até 200 linhas cabem numa lista", () => {
+    expect(customValuesErrors(fields, { aparelhos: rows(200) })).toEqual([]);
+  });
+
+  test("acima disso a recusa diz o limite, quantas vieram e o que fazer com o resto", () => {
+    expect(customValuesErrors(fields, { aparelhos: rows(230) })).toEqual([
+      "aparelhos: no máximo 200 linhas e vieram 230: grave as primeiras 200 e diga à pessoa quantas ficaram de fora (30)",
+    ]);
+  });
+
+  test("um número escrito em texto, com vírgula, volta com o número a mandar", () => {
+    for (const [written, number] of [["1.287,40", 1287.4], ["R$ 1.287,40", 1287.4], ["-92,10", -92.1], ["14,5", 14.5]] as const) {
+      expect(customValuesErrors(fields, { consumo: written })).toEqual([`consumo: precisa ser um número, sem aspas: "${written}" vai como ${number}`]);
+    }
+    // Sem a virgula, o ponto pode ser milhar ou decimal: a frase nao adivinha.
+    for (const written of ["1.287", "doze", "12 kWh"]) expect(customValuesErrors(fields, { consumo: written })).toEqual(["consumo: precisa ser um número"]);
+  });
+
+  test("uma tabela inteira errada volta numa recusa curta, que diz quantos erros ficaram de fora", () => {
+    const errors = customValuesErrors(fields, { aparelhos: rows(200, "1,5") });
+    expect(errors).toHaveLength(21);
+    expect(errors[0]).toBe('aparelhos[0].kwh: precisa ser um número, sem aspas: "1,5" vai como 1.5');
+    expect(errors.at(-1)).toBe("há mais erros como estes (180): corrija todos");
   });
 });
