@@ -1,0 +1,461 @@
+"use client";
+
+import { AgentIcon } from "@/components/marks/agent-icon";
+import { BrandMark, companyMark, providerMark } from "@/components/marks/brand-mark";
+import { EmbeddedModelPicker } from "@/components/model-picker/embedded-model-picker";
+import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
+import { currentModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
+import { ApiError } from "@/lib/api/authed-fetch";
+import { ApiRequestError } from "@/lib/api/client-request";
+import { createAgent, deleteAgent, rememberTarget, saveAgent, targetMemory } from "@/lib/model-picker/person-agents-store";
+import {
+  AGENT_FIELDS, agentDraft, type AgentDraft, type AgentErrors, type AgentField, agentPickerKind, createInput, draftErrors, limitName,
+  modelSummary, NEW_DRAFT, refusal, updateInput, withTemplate,
+} from "@/lib/person-agents/form";
+import { ACCESS_OPTIONS, AGENT_TEXTS as TEXTS, BEHIND_NOTES, ICON_LABELS, REMOVE_NOTES } from "@/lib/person-agents/texts";
+import { PERSON_AGENT_ICONS, type PersonAgentDto, type PersonAgentsDto, type PersonAgentTemplateDto, type RemovedPersonAgentDto } from "@repo/contracts";
+import { ChevronDown, ChevronRight, Link2, Trash2, X } from "lucide-react";
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import styles from "./agent-form.module.css";
+
+export interface AgentFormProps {
+  /** O agente em edição; `null` cria um. Lido só na abertura: a ficha é um rascunho. */
+  agent: PersonAgentDto | null;
+  data: PersonAgentsDto;
+  /** A ficha aberta de dentro do seletor não tem o bloco "Modelo": o seletor já é a escolha. */
+  withModel?: boolean;
+  /** Fechou sem salvar: nada muda. */
+  onClose: () => void;
+  onSaved: (agent: PersonAgentDto, created: boolean) => void;
+  onRemoved: (agent: PersonAgentDto) => void;
+}
+
+/** O que a pessoa pede no seletor vale no rascunho desta abertura, e só chega ao agente quando a ficha é salva. */
+let drafts = 0;
+
+/** A ficha de um agente (spec #509): cria, edita e remove. */
+export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onRemoved }: AgentFormProps) {
+  const [draft, setDraft] = useState<AgentDraft>(() => (agent ? agentDraft(agent) : NEW_DRAFT));
+  const [draftKey] = useState(() => `agent-form:${++drafts}`);
+  const [errors, setErrors] = useState<AgentErrors>({});
+  const [icons, setIcons] = useState(false);
+  const [drawn, setDrawn] = useState(0);
+  const [picking, setPicking] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState<"saving" | "removing" | null>(null);
+  const [removeFailed, setRemoveFailed] = useState(false);
+  const controls = useModelSelection();
+  const { load, options } = controls;
+  const ids = useId();
+
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const removeRef = useRef<HTMLButtonElement>(null);
+  const iconRef = useRef<HTMLButtonElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const whenRef = useRef<HTMLTextAreaElement>(null);
+  const howRef = useRef<HTMLTextAreaElement>(null);
+  const modelRef = useRef<HTMLButtonElement>(null);
+  const busyRef = useRef(false);
+  const focusField = useRef<AgentField | null>(null);
+  const confirmed = useRef(false);
+  const alive = useRef(true);
+  /** Quem salvou ou removeu diz onde o foco fica; descartando, ele volta a quem abriu a ficha. */
+  const restore = useRef(true);
+
+  useKeyboardViewport(overlayRef, true);
+
+  useEffect(() => {
+    if (withModel) void load();
+  }, [withModel, load]);
+
+  useEffect(() => {
+    if (agent) rememberTarget(draftKey, targetMemory(agent.id));
+  }, [agent, draftKey]);
+
+  useEffect(() => {
+    alive.current = true;
+    const opener = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    sheetRef.current?.focus({ preventScroll: true });
+    return () => {
+      alive.current = false;
+      document.body.style.overflow = overflow;
+      if (restore.current) opener?.focus({ preventScroll: true });
+    };
+  }, []);
+
+  useEffect(() => {
+    const field = focusField.current;
+    focusField.current = null;
+    if (!field || !errors[field]) return;
+    ({ name: nameRef, when: whenRef, how: howRef, model: modelRef, form: null })[field]?.current?.focus();
+  }, [errors]);
+
+  // A confirmação começa em "Cancelar" e, fechada, devolve o foco a "Remover agente".
+  useEffect(() => {
+    if (confirming) cancelRef.current?.focus();
+    else if (confirmed.current) removeRef.current?.focus();
+    confirmed.current = confirming;
+  }, [confirming]);
+
+  const receiver = draft.kind === "receiver";
+  const pickerKind = agentPickerKind(draft.kind);
+  const model = modelSummary(pickerKind, draft.model, options?.companies ?? []);
+  const templates: readonly (PersonAgentTemplateDto | RemovedPersonAgentDto)[] = agent ? [] : [...data.removed, ...data.examples];
+
+  function change(patch: Partial<AgentDraft>, field?: AgentField) {
+    setDraft((current) => ({ ...current, ...patch }));
+    if (field) setErrors(({ [field]: _gone, ...rest }) => rest);
+  }
+
+  function fail(next: AgentErrors) {
+    focusField.current = AGENT_FIELDS.find((field) => next[field]) ?? null;
+    setErrors(next);
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    // A ficha é um portal: sem isto o envio subiria até um formulário de quem a abriu.
+    event.stopPropagation();
+    if (busyRef.current) return;
+    const problems = draftErrors(draft, agent?.id ?? null, data.agents);
+    if (Object.keys(problems).length > 0) return fail(problems);
+    busyRef.current = true;
+    setBusy("saving");
+    setErrors({});
+    try {
+      const saved = agent ? await saveAgent(agent.id, updateInput(draft)) : await createAgent(createInput(draft));
+      rememberTarget(saved.id, targetMemory(draftKey));
+      if (!alive.current) return;
+      restore.current = false;
+      onSaved(saved, !agent);
+    } catch (error) {
+      const known = error instanceof ApiRequestError || error instanceof ApiError ? error : undefined;
+      const at = refusal(known?.code);
+      fail(at ? { [at.field]: at.text } : { form: known?.userText ?? TEXTS.saveFailed });
+    } finally {
+      busyRef.current = false;
+      if (alive.current) setBusy(null);
+    }
+  }
+
+  async function remove() {
+    if (!agent || busyRef.current) return;
+    busyRef.current = true;
+    setBusy("removing");
+    setRemoveFailed(false);
+    try {
+      await deleteAgent(agent.id);
+      if (!alive.current) return;
+      restore.current = false;
+      onRemoved(agent);
+    } catch {
+      if (alive.current) setRemoveFailed(true);
+    } finally {
+      busyRef.current = false;
+      if (alive.current) setBusy(null);
+    }
+  }
+
+  function toggleIcons(open: boolean) {
+    setIcons(open);
+    if (!open) iconRef.current?.focus();
+  }
+
+  /** O Escape fecha só a camada de cima: a confirmação, a grade de ícones, a ficha. */
+  const closeTopLayer = useCallback(() => {
+    if (busyRef.current) return;
+    if (confirming) setConfirming(false);
+    else if (icons) {
+      setIcons(false);
+      iconRef.current?.focus();
+    } else onClose();
+  }, [confirming, icons, onClose]);
+
+  // Com o foco perdido no corpo, o Escape ainda chega. Com o seletor por cima, quem responde é ele.
+  useEffect(() => {
+    if (picking) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || event.target !== document.body) return;
+      event.preventDefault();
+      closeTopLayer();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [picking, closeTopLayer]);
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // A ficha é modal: o que se tecla nela não chega a quem está atrás.
+    event.stopPropagation();
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeTopLayer();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const layer = confirming ? confirmRef.current : sheetRef.current;
+    const stops = [...(layer?.querySelectorAll<HTMLElement>("button, input, textarea") ?? [])]
+      .filter((element) => !(element instanceof HTMLInputElement && element.type === "radio" && !element.checked));
+    const first = stops[0];
+    const last = stops.at(-1);
+    if (!first || !last) return;
+    const at = document.activeElement;
+    if (event.shiftKey && (at === first || at === layer)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && at === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  const describedBy = (field: AgentField, ...others: string[]) => [...others, ...(errors[field] ? [`${ids}-${field}-error`] : [])].join(" ") || undefined;
+  const fieldError = (field: AgentField) => (errors[field] ? <p id={`${ids}-${field}-error`} className={styles.error}>{errors[field]}</p> : null);
+
+  return createPortal(
+    // Tocar no véu não fecha: o que foi escrito não se perde num toque fora.
+    // biome-ignore lint/a11y/noStaticElementInteractions: o teclado do diálogo sobe até aqui.
+    <div ref={overlayRef} className={styles.overlay} onKeyDown={onKeyDown}>
+      <div ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby={`${ids}-title`} tabIndex={-1} className={styles.sheet}>
+        <form className={styles.form} noValidate onSubmit={(event) => void submit(event)} inert={confirming || undefined}>
+          <span className={styles.handle} aria-hidden />
+          <header className={styles.header}>
+            <h2 id={`${ids}-title`} className={styles.title}>{agent ? TEXTS.editTitle : TEXTS.newTitle}</h2>
+            <button type="button" className={styles.close} aria-label={TEXTS.close} aria-disabled={busy !== null || undefined} onClick={closeTopLayer}>
+              <X aria-hidden />
+            </button>
+          </header>
+
+          <div className={styles.body}>
+            {agent ? null : templates.length === 0 ? null : (
+              <div>
+                <p className={styles.label}>{TEXTS.examples}</p>
+                <div className={styles.templates}>
+                  {templates.map((template) => (
+                    <button
+                      key={template.name}
+                      type="button"
+                      className={styles.template}
+                      aria-pressed={draft.name === template.name}
+                      onClick={() => {
+                        change(withTemplate(draft, template, data.router.providers));
+                        setErrors({});
+                        setDrawn((turn) => turn + 1);
+                      }}
+                    >
+                      <AgentIcon icon={template.icon} size={20} />
+                      {template.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor={`${ids}-name`} className={styles.label}>{TEXTS.name}</label>
+              <div className={styles.nameRow}>
+                <button
+                  ref={iconRef}
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label={TEXTS.changeIcon(ICON_LABELS[draft.icon])}
+                  aria-expanded={icons}
+                  onClick={() => toggleIcons(!icons)}
+                >
+                  <span key={drawn} className={styles.icon} data-draw={drawn > 0 || undefined}>
+                    <AgentIcon icon={draft.icon} size={26} />
+                  </span>
+                  <ChevronDown className={styles.chevron} aria-hidden />
+                </button>
+                <input
+                  ref={nameRef}
+                  id={`${ids}-name`}
+                  type="text"
+                  className={styles.field}
+                  value={draft.name}
+                  onChange={(event) => change({ name: limitName(event.target.value) }, "name")}
+                  placeholder={TEXTS.namePlaceholder}
+                  autoComplete="off"
+                  aria-invalid={errors.name ? true : undefined}
+                  aria-describedby={describedBy("name")}
+                />
+              </div>
+              {fieldError("name")}
+              {icons ? (
+                // biome-ignore lint/a11y/useSemanticElements: grade de botões, não um grupo de campos.
+                <div role="group" aria-label={TEXTS.iconGroup} className={styles.icons}>
+                  {PERSON_AGENT_ICONS.map((icon) => (
+                    <button
+                      key={icon}
+                      type="button"
+                      aria-label={ICON_LABELS[icon]}
+                      aria-pressed={icon === draft.icon}
+                      onClick={() => {
+                        change({ icon });
+                        setDrawn((turn) => turn + 1);
+                        toggleIcons(false);
+                      }}
+                    >
+                      <AgentIcon icon={icon} />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            {draft.kind === "receiver" ? (
+              <div>
+                <label htmlFor={`${ids}-when`} className={styles.label}>{TEXTS.when}</label>
+                <p id={`${ids}-when-help`} className={styles.help}>{TEXTS.whenHelp}</p>
+                <textarea
+                  ref={whenRef}
+                  id={`${ids}-when`}
+                  rows={2}
+                  className={styles.area}
+                  value={draft.when}
+                  onChange={(event) => change({ when: event.target.value }, "when")}
+                  placeholder={TEXTS.whenPlaceholder}
+                  aria-invalid={errors.when ? true : undefined}
+                  aria-describedby={describedBy("when", `${ids}-when-help`)}
+                />
+                {fieldError("when")}
+              </div>
+            ) : (
+              <p className={styles.note}>{`${BEHIND_NOTES[draft.kind]} ${TEXTS.notChosen}`}</p>
+            )}
+
+            {draft.kind === "checker" ? null : (
+              <div>
+                <label htmlFor={`${ids}-how`} className={styles.label}>
+                  {TEXTS.how} <span className={styles.optional}>{TEXTS.optional}</span>
+                </label>
+                <textarea
+                  ref={howRef}
+                  id={`${ids}-how`}
+                  rows={2}
+                  className={styles.area}
+                  value={draft.how}
+                  onChange={(event) => change({ how: event.target.value }, "how")}
+                  placeholder={TEXTS.howPlaceholder}
+                  aria-invalid={errors.how ? true : undefined}
+                  aria-describedby={describedBy("how")}
+                />
+                {fieldError("how")}
+              </div>
+            )}
+
+            {receiver ? (
+              <fieldset className={styles.fieldset}>
+                <legend className={styles.label}>{TEXTS.access}</legend>
+                <div className={styles.options}>
+                  {ACCESS_OPTIONS.map(({ access, label, hint }) => (
+                    <label key={access} className={styles.option}>
+                      <input
+                        type="radio"
+                        name={`${ids}-access`}
+                        checked={draft.access === access}
+                        onChange={() => change({ access })}
+                        aria-labelledby={`${ids}-${access}`}
+                        aria-describedby={`${ids}-${access}-hint`}
+                      />
+                      <span className={styles.optionTexts}>
+                        <span id={`${ids}-${access}`} className={styles.optionName}>{label}</span>
+                        <span id={`${ids}-${access}-hint`} className={styles.optionHint}>{hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
+
+            {withModel ? (
+              <div>
+                <p className={styles.label}>{TEXTS.model}</p>
+                <button
+                  ref={modelRef}
+                  type="button"
+                  className={styles.model}
+                  aria-label={TEXTS.changeModel(model.name)}
+                  aria-describedby={describedBy("model")}
+                  onClick={() => {
+                    setErrors(({ model: _gone, ...rest }) => rest);
+                    setPicking(true);
+                  }}
+                >
+                  {model.logo ? (
+                    <BrandMark mark={model.logo.company ? companyMark(model.logo.company) : providerMark(model.logo.provider)} size={20} />
+                  ) : (
+                    <Link2 className={styles.link} aria-hidden />
+                  )}
+                  <span className={styles.modelName}>{model.name}</span>
+                  <span className={styles.via}>{model.via ? `· ${model.via}` : ""}</span>
+                  <ChevronRight className={styles.go} aria-hidden />
+                </button>
+                {fieldError("model")}
+              </div>
+            ) : null}
+
+            {agent ? (
+              <button ref={removeRef} type="button" className={styles.remove} onClick={() => { setRemoveFailed(false); setConfirming(true); }}>
+                <Trash2 aria-hidden />
+                {TEXTS.remove}
+              </button>
+            ) : null}
+          </div>
+
+          <div className={styles.footer}>
+            {errors.form ? <p className={styles.error} role="alert">{errors.form}</p> : null}
+            {/* Sem `disabled`: o botão que tem o foco não o perde enquanto grava. */}
+            <button type="submit" className={styles.primary} aria-disabled={busy !== null || undefined}>
+              {busy === "saving" ? (agent ? TEXTS.saving : TEXTS.creating) : agent ? TEXTS.submitEdit : TEXTS.submitNew}
+            </button>
+          </div>
+        </form>
+
+        {confirming && agent ? (
+          <>
+            <div className={styles.confirmVeil} aria-hidden />
+            <div
+              ref={confirmRef}
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby={`${ids}-remove-title`}
+              aria-describedby={`${ids}-remove-note`}
+              className={styles.confirm}
+            >
+              <h3 id={`${ids}-remove-title`} className={styles.confirmTitle}>{TEXTS.removeTitle(agent.name)}</h3>
+              <p id={`${ids}-remove-note`} className={styles.confirmNote}>{REMOVE_NOTES[agent.kind]}</p>
+              {removeFailed ? <p className={styles.error} role="alert">{TEXTS.removeFailed}</p> : null}
+              <button type="button" className={styles.destructive} aria-disabled={busy !== null || undefined} onClick={() => void remove()}>
+                {busy === "removing" ? TEXTS.removing : TEXTS.confirmRemove}
+              </button>
+              <button ref={cancelRef} type="button" className={styles.ghost} aria-disabled={busy !== null || undefined} onClick={closeTopLayer}>
+                {TEXTS.cancel}
+              </button>
+            </div>
+          </>
+        ) : null}
+      </div>
+
+      {/* Fora do <form>: o Enter na busca do seletor não salva a ficha. */}
+      {picking ? (
+        <EmbeddedModelPicker
+          target={{ key: draftKey, kind: pickerKind, name: draft.name.trim(), icon: draft.icon, origin: draft.origin }}
+          value={draft.model}
+          privateProviders={data.router.providers}
+          onClose={(result) => {
+            setPicking(false);
+            if (result) change({ model: result.model, modelChanged: true }, "model");
+            else if (!currentModelOptions()) setErrors((current) => ({ ...current, model: TEXTS.modelsUnavailable }));
+          }}
+        />
+      ) : null}
+    </div>,
+    document.body,
+  );
+}

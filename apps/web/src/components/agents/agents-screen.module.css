@@ -1,0 +1,59 @@
+/* A tela "Agentes": uma coluna no meio, com o Roteador ligado por um fio a quem recebe os pedidos e "Criar agente" fixo no
+   pé. Cor só por token; os tempos vêm de packages/theme. */
+.page { display: flex; width: 100%; max-width: var(--app-width); min-height: 100dvh; flex-direction: column; margin: 0 auto; color: var(--foreground); font-size: 16px; line-height: 24px; }
+.content { flex: 1; padding: 14px 20px 24px; }
+.header { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 20px; }
+.title { margin: 0; font-family: var(--font-display); font-size: 32px; font-weight: 400; line-height: 36px; letter-spacing: -.015em; text-wrap: balance; }
+.intro { margin: 0; color: var(--muted-foreground); text-wrap: pretty; }
+.message { margin: 0; color: var(--muted-foreground); }
+.retry { min-height: 44px; margin-top: 8px; padding: 0 16px; border: 1px solid var(--input); border-radius: 8px; background: transparent; color: var(--foreground); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.error { margin: 0; color: var(--destructive); font-size: 14px; line-height: 20px; }
+
+.router { position: relative; }
+.router[data-linked]::after { content: ""; position: absolute; bottom: 0; left: 19px; width: 1px; height: 14px; background: var(--input); }
+.tree, .list { margin: 0; padding: 0; list-style: none; }
+.branch { position: relative; padding-left: 38px; }
+.branch::before { content: ""; position: absolute; top: 0; left: 19px; box-sizing: border-box; width: 19px; height: 34px; border: solid var(--input); border-width: 0 0 1px 1px; border-bottom-left-radius: 12px; }
+.branch:not(:last-child)::after { content: ""; position: absolute; top: 0; bottom: 0; left: 19px; width: 1px; background: var(--input); }
+.none { margin: 0; padding: 4px 0 12px 52px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
+.behind { padding-top: 28px; }
+.behindTitle { margin: 0; padding-bottom: 4px; color: var(--muted-foreground); font-size: 14px; font-weight: 600; line-height: 20px; }
+
+.row { display: flex; width: 100%; min-height: 68px; align-items: center; gap: 12px; padding: 10px 0; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.row:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.row:hover .name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.plate { display: flex; flex: none; box-sizing: border-box; width: 40px; height: 40px; align-items: center; justify-content: center; border: 1px solid var(--input); border-radius: 10px; background: var(--card); }
+.plate[data-root] { border-color: var(--foreground); }
+.texts { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.who { display: flex; min-width: 0; align-items: center; gap: 6px; }
+.name { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.lock { flex: none; width: 14px; height: 14px; color: var(--muted-foreground); }
+.model { display: flex; flex: none; max-width: 62%; align-items: center; gap: 6px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
+.model svg { flex: none; }
+.model span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.when { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted-foreground); font-size: 14px; line-height: 20px; text-wrap: pretty; }
+
+/* A linha que acabou de ser salva chega de cima e redesenha o ícone; os dois nomes iguais refazem a animação. */
+.row[data-arrived="0"] { animation: arriveA var(--duration-screen) var(--ease-out) both; }
+.row[data-arrived="1"] { animation: arriveB var(--duration-screen) var(--ease-out) both; }
+.row[data-arrived="0"] .plate svg * { stroke-dasharray: 1; animation: drawA var(--motion-icon-draw) cubic-bezier(.4, 0, .2, 1) both; }
+.row[data-arrived="1"] .plate svg * { stroke-dasharray: 1; animation: drawB var(--motion-icon-draw) cubic-bezier(.4, 0, .2, 1) both; }
+
+.footer { position: sticky; z-index: var(--z-sticky); bottom: 0; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); background: var(--background); }
+.create { display: flex; width: 100%; height: 48px; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-weight: 600; cursor: pointer; transition: transform var(--duration-fast) var(--ease-out); }
+.create svg { width: 20px; height: 20px; }
+.create:active { transform: scale(.97); }
+.create:focus-visible, .retry:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.srOnly { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@keyframes arriveA { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes arriveB { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes drawA { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes drawB { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .row[data-arrived], .row[data-arrived] .plate svg * { animation: none; }
+  .create { transition: none; }
+}
