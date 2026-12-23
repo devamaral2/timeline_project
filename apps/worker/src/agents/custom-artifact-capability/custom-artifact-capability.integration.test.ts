@@ -123,6 +123,22 @@ describe("registrar num tipo que existe", () => {
     expect(await records()).toBe(2);
   });
 
+  it("duas sessoes iguais com nomes diferentes sao dois registros", async () => {
+    const { typeId } = await created();
+    await call("save_custom_record", { typeId, name: "Sessao 1", values }, { callId: "call-2" });
+    const { details } = await call("save_custom_record", { typeId, name: "Sessao 2", values }, { callId: "call-3" });
+    expect(details.replayed).toBe(false);
+    expect(await records()).toBe(3);
+  });
+
+  it("a resposta de um registro que ja existia diz como gravar outro igual de proposito", async () => {
+    const { typeId } = await created();
+    await call("save_custom_record", { typeId, name: "Pedra Grande", values }, { callId: "call-2" });
+    const again = await call("save_custom_record", { typeId, name: "Pedra Grande", values }, { callId: "call-3" });
+    expect(again.content[0]?.text).toMatch(/^The record already existed: .* different name/);
+    expect(await records()).toBe(2);
+  });
+
   it("a ordem das chaves, tambem dentro de uma lista, nao faz do mesmo registro outro", async () => {
     const { typeId } = await created();
     const vias = [{ nome: "Sinos", grau: "6sup" }];
@@ -149,6 +165,35 @@ describe("registrar num tipo que existe", () => {
     await expect(call("save_custom_record", { typeId, name: "x", values }, other)).rejects.toThrow();
     await expect(call("save_custom_record", { id: artifactId, values }, other)).rejects.toThrow();
     await expect(call("update_custom_type", { id: typeId, name: "Meu" }, other)).rejects.toThrow();
+  });
+});
+
+describe("o recibo so repete o que a chamada mandou", () => {
+  const textOf = async (name: string, params: Record<string, unknown>) => (await call(name, params, { callId: "call-2" })).content[0]?.text ?? "";
+
+  it("mudar so o matiz ou um registro sem nome nao devolve o nome guardado", async () => {
+    const { details } = await call("create_custom_type", example());
+
+    expect(await textOf("update_custom_type", { id: details.typeId, hue: 200 })).toBe(`Type updated: ${details.typeId}`);
+    expect(await textOf("save_custom_record", { id: details.artifactId, values: { data: "2026-12-22" } })).toBe(`Record updated: ${details.artifactId}`);
+  });
+
+  it("com o nome na chamada, o recibo o repete", async () => {
+    const { details } = await call("create_custom_type", example());
+
+    expect(await textOf("update_custom_type", { id: details.typeId, name: "Boulder" })).toBe(`Type updated: ${details.typeId} | Boulder`);
+    expect(await textOf("save_custom_record", { id: details.artifactId, name: "Cipo", values: { data: "2026-12-22" } })).toBe(`Record updated: ${details.artifactId} | Cipo`);
+  });
+
+  it("a criacao repetida nao devolve os nomes que mudaram depois", async () => {
+    const first = await call("create_custom_type", example());
+    await call("update_custom_type", { id: first.details.typeId, name: "Guardado no banco" }, { callId: "call-2" });
+    await call("save_custom_record", { id: first.details.artifactId, name: "Registro guardado", values: { data: "2026-12-22" } }, { callId: "call-3" });
+
+    const again = await call("create_custom_type", example());
+
+    expect(again.content[0]?.text).not.toContain("guardado");
+    expect(again.content[0]?.text).not.toContain("Guardado");
   });
 });
 

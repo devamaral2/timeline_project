@@ -70,6 +70,12 @@ function assertDrawn(definition: CustomArtifactDefinition, values: CustomValues)
   if (drawn.length === 0) throw new Error("layout: no block draws anything with these values; point the blocks to fields the record has");
 }
 
+/**
+ * O recibo de quem grava vai ao modelo sem a conferencia: so repete o nome que a chamada mandou. O que veio do banco fica de
+ * fora, e o id basta (o cartao da pessoa le o nome por conta propria).
+ */
+const receipt = (id: string, sent: string | undefined) => (sent === undefined ? id : `${id} | ${sent}`);
+
 const describeType = ({ id, name, icon, hue, fields, layout }: CustomType) => JSON.stringify({ id, name, icon, hue, fields, layout });
 const describeRecord = (record: Artifact) => JSON.stringify({ id: record.id, name: record.name, values: customValuesOf(record) });
 
@@ -150,15 +156,16 @@ export function createCustomArtifactCapability(options: CustomArtifactCapability
       const definition = parsed(customArtifactDefinitionSchema, withoutNulls(rest), "type");
       const values = valuesIn(params);
       assertDrawn(definition, values);
+      const recordName = required(params, "recordName", NAME_MAX);
       const created = await custom.createType({
         userId, runId, definition, values,
         idempotencyKey: agentWriteKey(runId, toolCallId),
         projectId: optionalText(params, "projectId", 128) ?? options.projectId,
-        name: required(params, "recordName", NAME_MAX),
+        name: recordName,
         model: options.model,
       });
       await touched(toolCallId, created.record.id, "create");
-      return text(`Type created: ${created.type.id} | ${created.type.name}\nFirst record: ${created.record.id} | ${created.record.name}`, {
+      return text(`Type created: ${receipt(created.type.id, definition.name)}\nFirst record: ${receipt(created.record.id, recordName)}`, {
         typeId: created.type.id, artifactId: created.record.id, replayed: created.replayed,
       });
     },
@@ -180,14 +187,15 @@ export function createCustomArtifactCapability(options: CustomArtifactCapability
       const changes = parsed(customArtifactDefinitionSchema.partial(), withoutNulls(rest), "type");
       if (Object.keys(changes).length === 0) throw new Error("update_custom_type: nothing to change");
       const type = await custom.updateType({ userId, id: required(params, "id", 128), changes });
-      return text(`Type updated: ${type.id} | ${type.name}`, { typeId: type.id });
+      return text(`Type updated: ${receipt(type.id, changes.name)}`, { typeId: type.id });
     },
   };
 
   const saveRecord: AnyAgentTool = {
     name: SAVE_CUSTOM_RECORD_TOOL,
     label: "Save record",
-    description: "Saves a record in one of the user's own artifact types. With id, replaces the values of that record (send all of them, not only what changed).",
+    description:
+      "Saves a record in one of the user's own artifact types. The same name and values in the same request are one record: two identical ones need different names. With id, replaces the values of that record (send all of them, not only what changed).",
     parameters: {
       type: "object",
       properties: {
@@ -207,21 +215,25 @@ export function createCustomArtifactCapability(options: CustomArtifactCapability
       const id = optionalText(params, "id", 128);
       const tags = optionalTags(params);
       if (id) {
-        const record = await custom.updateRecord({ userId, id, values, tags, name: optionalText(params, "name", NAME_MAX) });
+        const sent = optionalText(params, "name", NAME_MAX);
+        const record = await custom.updateRecord({ userId, id, values, tags, name: sent });
         await touched(toolCallId, record.id, "update");
-        return text(`Record updated: ${record.id} | ${record.name}`, { artifactId: record.id });
+        return text(`Record updated: ${receipt(record.id, sent)}`, { artifactId: record.id });
       }
       const typeId = required(params, "typeId", 128);
+      const name = required(params, "name", NAME_MAX);
       const { record, replayed } = await custom.createRecord({
         userId, runId, typeId, values, tags,
-        // Pelo conteudo, e nao pela chamada: o modelo que repete o mesmo registro no mesmo pedido nao o duplica.
-        idempotencyKey: agentWriteKey(runId, `${typeId}:${JSON.stringify(sortedKeys(values))}`),
+        // Pelo conteudo, e nao pela chamada: o modelo que repete o mesmo registro no mesmo pedido nao o duplica. O nome entra:
+        // duas sessoes iguais da pessoa sao gravadas com nomes diferentes.
+        idempotencyKey: agentWriteKey(runId, JSON.stringify([typeId, name, sortedKeys(values)])),
         projectId: optionalText(params, "projectId", 128) ?? options.projectId,
-        name: required(params, "name", NAME_MAX),
+        name,
         model: options.model,
       });
       await touched(toolCallId, record.id, "create");
-      return text(`${replayed ? "The record already existed" : "Record saved"}: ${record.id} | ${record.name}`, { artifactId: record.id, replayed });
+      const again = replayed ? ". Only if the user really has two identical ones, save the other with a different name." : "";
+      return text(`${replayed ? "The record already existed" : "Record saved"}: ${receipt(record.id, name)}${again}`, { artifactId: record.id, replayed });
     },
   };
 
