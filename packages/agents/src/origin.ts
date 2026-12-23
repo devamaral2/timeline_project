@@ -27,3 +27,21 @@ export async function runOriginIn(executor: SqlExecutor, runId: string, userId?:
 export async function markOutsideReadIn(executor: SqlExecutor, runId: string): Promise<void> {
   await executor.execute(sql`UPDATE agent_runs SET origin = 'tool' WHERE id = ${runId} AND origin <> 'tool'`);
 }
+
+/** A classe de uma execucao em andamento, como quem escreve e rele registros a usa. */
+export interface RunOriginPort {
+  /** A classe agora; a execucao que o `agents.db` nao conhece e `tool`. */
+  current(): Promise<RunOrigin>;
+  markOutsideRead(): Promise<void>;
+}
+
+export function runOriginPort(
+  runs: { originOf(runId: string, userId?: string): Promise<RunOrigin | undefined>; markOutsideRead(runId: string): Promise<void> },
+  runId: string,
+  userId?: string,
+): RunOriginPort {
+  return {
+    current: async () => (await runs.originOf(runId, userId)) ?? "tool",
+    markOutsideRead: () => runs.markOutsideRead(runId),
+  };
+}

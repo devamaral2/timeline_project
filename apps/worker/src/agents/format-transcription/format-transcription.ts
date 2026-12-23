@@ -85,6 +85,8 @@ export function createFormatTranscriptionHandler(options: FormatTranscriptionOpt
       await update("progress", { text: "A transcrição ainda não foi entregue: nada a formatar" });
       return skipped("not_delivered");
     }
+    // Daqui em diante a execucao le a fala e o titulo do video: conteudo de fora (ADR 0082).
+    await store.runs.markOutsideRead(run.id);
     const parsed = transcriptionResultSchema.safeParse(source.result);
     const link = youtubeVideoLinkOf(String((source.payload as { url?: unknown } | null)?.url ?? ""));
     if (!parsed.success || !link) throw new RunFailedError("The transcription run carries no valid result or video link", false);

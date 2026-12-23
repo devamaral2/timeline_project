@@ -158,7 +158,7 @@ async function delivered(result: TranscriptionResult = RESULT, options: { userId
     userId, name: "Leitura diária", status: "todo", startedAt: zonedTimeAt("2026-08-17", "18:00"),
     artifactLinks: [{ artifactId: artifact.id, relation: "creates", fromRecurrence: false }],
   });
-  await new SqliteEntityBatchWriter(app.db).commit({ userId, artifacts: [{ op: "create", entity: artifact }], tasks: [{ op: "create", entity: reading }] });
+  await new SqliteEntityBatchWriter(app.db).commit({ userId, origin: "person", artifacts: [{ op: "create", entity: artifact }], tasks: [{ op: "create", entity: reading }] });
   // A execucao do pedido nasceu no dia 17/08: o relogio do store que a grava e o desse dia.
   const past = open(agentsPath, { now: () => REQUESTED_AT });
   const { run } = await past.recordRun({ userId, kind: "transcription", status: options.status ?? "succeeded", payload: { url: VIDEO }, result });

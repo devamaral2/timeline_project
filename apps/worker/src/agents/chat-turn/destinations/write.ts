@@ -29,7 +29,9 @@ async function run(ctx: TurnContext) {
   // pelas ferramentas, que tambem passam por ela.
   const isEmpty = loaded.projects.length + loaded.tasks.length + loaded.artifacts.length + loaded.series.length === 0;
   const withheld = isEmpty ? undefined : await ctx.screenContent(JSON.stringify(loaded), { source: "app", tool: "write-context" });
-  const context: WriteContext = withheld === undefined ? loaded : { projects: [], tasks: [], artifacts: [], series: [] };
+  const context: WriteContext = withheld === undefined ? loaded : { projects: [], tasks: [], artifacts: [], series: [], fromOutside: false };
+  // A lista vai no prompt: um registro `tool` nela marca a execucao antes de o modelo a ler (ADR 0082).
+  if (context.fromOutside) await ctx.store.runs.markOutsideRead(ctx.run.id);
   const history = await ctx.history();
   // Marca os artefatos com o modelo que de fato escreve (nao com a escolha crua da conversa, que pode ser `claude_code`).
   const writer = choice ? artifactModelOf(choice.provider, choice.model) : undefined;

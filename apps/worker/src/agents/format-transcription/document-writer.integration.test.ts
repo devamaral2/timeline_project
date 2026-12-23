@@ -46,7 +46,7 @@ async function seedRequest(options: { readingStatus?: "todo" | "done" } = {}) {
     finishedAt: options.readingStatus === "done" ? NOW : undefined,
     artifactLinks: [{ artifactId: artifact.id, relation: "creates", fromRecurrence: false }],
   });
-  await batch().commit({ userId: USER, artifacts: [{ op: "create", entity: artifact }], tasks: [{ op: "create", entity: reading }] });
+  await batch().commit({ userId: USER, origin: "person", artifacts: [{ op: "create", entity: artifact }], tasks: [{ op: "create", entity: reading }] });
   return { artifactId: artifact.id, readingId: reading.id };
 }
 

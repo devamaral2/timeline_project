@@ -16,7 +16,7 @@ export * from "./food-generation-run";
 export * from "./free-offer-repository";
 export * from "./events-repository";
 export * from "./jobs-repository";
-export type { RunOrigin, ScheduleOrigin } from "./origin";
+export { type RunOrigin, type RunOriginPort, runOriginPort, type ScheduleOrigin } from "./origin";
 export * from "./provider-catalog-repository";
 export * from "./records";
 export * from "./run-logs-repository";

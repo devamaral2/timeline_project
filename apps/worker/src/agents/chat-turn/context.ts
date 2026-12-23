@@ -11,6 +11,7 @@ import {
   RunFailedError,
   runAgent,
 } from "@repo/agents";
+import { runOriginPort } from "@repo/agents/store";
 import { type AgentWorkspace, artifactModelOf } from "@repo/domain";
 import type { ChoiceCompletion, SchemaCompletion } from "@repo/routing";
 import type { SqliteDatabase } from "@repo/sqlite";
@@ -125,6 +126,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
           projectId: run.projectId ?? undefined,
           model: marked,
           updates,
+          origins: runOriginPort(store.runs, run.id, run.userId),
         });
       },
     },

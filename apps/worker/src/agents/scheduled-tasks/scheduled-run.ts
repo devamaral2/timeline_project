@@ -12,7 +12,7 @@ import {
   runAgent,
   streamAtEffort,
 } from "@repo/agents";
-import { SCHEDULED_RUN_KIND } from "@repo/agents/store";
+import { runOriginPort, SCHEDULED_RUN_KIND } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { scheduleSchema } from "@repo/contracts/schemas";
 import { type AgentWorkspace, artifactModelOf, TIME_ZONE } from "@repo/domain";
@@ -104,6 +104,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
               projectId: run.projectId ?? undefined,
               model: artifactModelOf(choice.provider, choice.model),
               updates: storeRunUpdates({ store, runId: run.id, fence }),
+              origins: runOriginPort(store.runs, run.id, run.userId),
             }),
             keys.mask,
           ),

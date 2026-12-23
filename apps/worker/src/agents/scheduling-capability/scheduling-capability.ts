@@ -183,6 +183,8 @@ export function createSchedulingCapability(options: SchedulingCapabilityOptions)
         maxActive: MAX_ACTIVE_SCHEDULED_TASKS,
         maxPending: MAX_PENDING_SCHEDULED_TASKS,
         meta: { createdByRunId: runId },
+        // A instrucao herda o que a execucao leu ate aqui (ADR 0082).
+        origin: (await store.runs.originOf(runId, userId)) ?? "tool",
         // Repetir a chamada (o retry do turno, o worker que retoma) devolve a tarefa que ela ja criou, mesmo com o teto cheio.
         createdFrom: `${runId}:${toolCallId}`,
         guard: { runId, fence },
