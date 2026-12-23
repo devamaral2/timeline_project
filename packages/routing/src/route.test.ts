@@ -53,6 +53,12 @@ describe("decideRoute", () => {
     expect(decision).toMatchObject({ destination: "agent", tools, role, roleSource: "router", source: "router" });
   });
 
+  it("registro que manda criar um tipo de artefato, com os dados junto, vai ao agente geral", async () => {
+    const message = "cria um modelo para minhas leituras. hoje: Duna, ficção, 40 páginas";
+    const decision = await decideRoute({ message }, { complete: router("registro").port, clock });
+    expect(decision).toMatchObject({ destination: "agent", tools: "nenhuma", role: "organizador", label: "registro", reason: "artifact_type_request" });
+  });
+
   it("o rotulo SENSIVEL vira SensitiveDataError, sem destino", async () => {
     await expect(decideRoute({ message: "a senha é Tigre#2024" }, { complete: router("SENSIVEL").port, clock })).rejects.toMatchObject({
       name: "SensitiveDataError",

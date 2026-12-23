@@ -100,6 +100,8 @@ const ajuste2: [string, RouterExpected][] = [
   ["Cria um modelo novo para eu guardar as sessões de fisioterapia.", "nenhuma"],
   ["Guarda a conta de luz de dezembro: 341,95 reais, 358 kWh, vence 10/01/2027.", "registro"],
   ["Guarda a de dezembro: 341,95 reais e 358 kWh.", "registro"],
+  ["cria um modelo para minhas leituras, com páginas em destaque e a divisão por gênero. hoje: Duna, ficção, 40 páginas; Sapiens, história, 15", "nenhuma"],
+  ["Quero um layout para o consumo do carro: ontem 42 litros, 236 reais, 510 km.", "nenhuma"],
 ];
 
 const novos: [string, RouterExpected][] = [
