@@ -223,7 +223,7 @@ describe("o dado sensivel e o Roteador", () => {
   it("o que o sanitizador recusa nao chega ao Roteador, e o relatorio separa os grupos", async () => {
     const wrong = ROUTER_CASES.find((item) => item.id === "rot-res-04");
     const send = fakeFetch((user, request) => {
-      if (request.messages[0]?.content === ASK_SYSTEM_PROMPT) return reply(QUESTION);
+      if (String(request.messages[0]?.content).startsWith(ASK_SYSTEM_PROMPT)) return reply(QUESTION);
       const item = caseOf(user);
       return reply({ answer: item === wrong ? agentLabel(0) : labelOf(item?.expected ?? "conversa", item) });
     });
