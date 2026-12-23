@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { AgentFileNotFoundError, AgentFilesService } from "@repo/agent-files";
 import {
   isCatalogProvider,
@@ -164,7 +165,7 @@ function updatesWriter({ store, run, fence }: JobContext) {
     async once<T extends AgentRunUpdateType>(type: T, data: unknown): Promise<void> {
       const parsed = agentRunUpdateDataSchemas[type].safeParse(data);
       if (!parsed.success) throw new Error(`Invalid "${type}" update: ${parsed.error.message}`);
-      if (!(await hasUpdate(store, run.id, type))) await store.log.append(run.id, [{ type, payload: parsed.data }], fence);
+      if (!(await hasUpdate(store, run.id, type))) await store.log.append(run.id, sanitizeEntries([{ type, payload: parsed.data }]), fence);
     },
   };
 }

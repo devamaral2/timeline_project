@@ -1,3 +1,4 @@
+import { maskSecrets } from "@repo/sanitizer";
 import type { AssembleAgentOptions } from "./assemble-agent";
 import type { AgentsStore } from "./agents-store";
 import { RunFailedError } from "./errors";
@@ -47,7 +48,10 @@ export interface RunAgentOptions extends Omit<AssembleAgentOptions, "messages" |
   /** O gasto da chamada que fez o resumo de uma compactacao: conta em `usage` com `purpose: "compaction"`. */
   onCompactionUsage?: (usage: Usage) => Promise<void> | void;
   log?: (message: string, error?: unknown) => void;
-  /** Esconde os segredos da execucao no log, na transcricao e no resultado (ver `SecretRedactor`). */
+  /**
+   * Esconde os segredos carregados pela execucao no log, na transcricao e no resultado (ver `SecretRedactor`). Os de formato
+   * conhecido saem sempre, com ou sem ele.
+   */
   redact?: SecretRedactor;
 }
 
@@ -63,7 +67,7 @@ export async function runAgent(options: RunAgentOptions): Promise<RunAgentResult
   const writer = createRunLogWriter({ store, runId, fence, deltaFlushChars: options.deltaFlushChars, redact });
   const resultOf = (messages: readonly AgentMessage[], wasResumed: boolean): RunAgentResult => {
     const result = summarizeTranscript(messages, wasResumed);
-    return redact ? { ...result, text: redact.text(result.text) } : result;
+    return { ...result, text: maskSecrets(redact ? redact.text(result.text) : result.text) };
   };
 
   const stored = (await store.log.transcript(runId)) as AgentMessage[];

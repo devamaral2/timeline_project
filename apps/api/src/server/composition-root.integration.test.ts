@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { Logger } from "@repo/runtime";
 import { documentedOperations } from "../common/openapi-operations";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { as, testAuthKeys } from "../testing/auth-badges";
@@ -29,6 +30,21 @@ afterAll(async () => {
 });
 
 describe("composition root", () => {
+  test("o log do processo sai sem os segredos de formato conhecido", async () => {
+    const runtime = await newRuntime();
+    // Inventado; o prefixo vai montado para nao parecer uma chave de verdade a quem varre o repositorio.
+    const token = ["gh", "p_", "Q7mZ2vK9pL4xT8wR3nB6yH1cJ5dS0aG2eUfV"].join("");
+    const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      new Logger("Teste").warn(`falhou com ${token}`, new Error(token));
+      expect(JSON.stringify(log.mock.calls)).not.toContain(token.slice(4));
+      expect(log.mock.calls[0]?.[0]).toBe("[Teste] falhou com [REDACTED:api_key]");
+    } finally {
+      log.mockRestore();
+      await runtime.close();
+    }
+  });
+
   test("serve as operacoes dos pedidos, com as estaticas antes das parametrizadas", async () => {
     const runtime = await newRuntime();
     try {

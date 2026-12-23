@@ -1,7 +1,8 @@
+import { maskSecrets, type RecordEntry, sanitizeEntries, sanitizeEntry, sanitizeForRecord } from "@repo/sanitizer";
 import { jsonMerge, rowDecoder, sql, type SqlFragment, type Tx } from "@repo/sqlite";
 import { RunDrivenByJobError } from "./errors";
 import { appendInTransaction } from "./events-repository";
-import type { AgentRun, NewRunEvent } from "./records";
+import type { AgentRun } from "./records";
 import { findRunByExternalKeyIn, getRunIn, insertRun, isTerminal } from "./run-insert";
 import type { StoreContext } from "./store-context";
 import { runsTable, type RunStatus } from "./tables";
@@ -181,9 +182,9 @@ export class RunsRepository {
         startedAt: input.startedAt ?? (status === "queued" ? undefined : at),
         finishedAt: isTerminal(status) ? (input.finishedAt ?? at) : undefined,
       });
-      const entries: NewRunEvent[] = [{ type: "run.queued", payload: { kind: input.kind } }];
+      const entries: RecordEntry[] = [{ type: "run.queued", payload: { kind: input.kind } }];
       if (isTerminal(status)) entries.push({ type: "run.finished", payload: { status, error: input.error ?? null } });
-      await appendInTransaction(tx, id, entries, at);
+      await appendInTransaction(tx, id, sanitizeEntries(entries), at);
       const run = await getRunIn(tx, id);
       if (!run) throw new Error(`Run ${id} vanished after insert`);
       return { run, created: true };
@@ -208,10 +209,11 @@ export class RunsRepository {
 
       const at = now();
       const finishedAt = input.finishedAt ?? at;
+      const error = input.error == null ? null : maskSecrets(input.error);
       const assignments: SqlFragment[] = [
         sql`status = ${input.status}`,
-        sql`error = ${input.error ?? null}`,
-        sql`result = ${input.result === undefined ? null : sql.json(input.result)}`,
+        sql`error = ${error}`,
+        sql`result = ${input.result === undefined ? null : sql.json(sanitizeForRecord(input.result))}`,
         sql`updated_at = ${at}`,
         sql`finished_at = ${finishedAt}`,
         sql`started_at = coalesce(started_at, ${finishedAt})`,
@@ -220,7 +222,7 @@ export class RunsRepository {
       if (input.payload !== undefined) assignments.push(sql`payload = ${sql.json(input.payload)}`);
       if (input.meta !== undefined) assignments.push(sql`meta = ${jsonMerge(sql.raw("meta"), input.meta)}`);
       await tx.execute(sql`UPDATE agent_runs SET ${sql.join(assignments)} WHERE id = ${runId}`);
-      await appendInTransaction(tx, runId, [{ type: "run.finished", payload: { status: input.status, error: input.error ?? null } }], at);
+      await appendInTransaction(tx, runId, [sanitizeEntry({ type: "run.finished", payload: { status: input.status, error } })], at);
       // Quem fecha pelo silencio passa `ifIdleSince`: a falha e nossa.
       await refundFreeSlotIn(tx, this.context, runId, { status: input.status, error: input.error, exhausted: input.ifIdleSince !== undefined }, at);
       const run = await getRunIn(tx, runId);

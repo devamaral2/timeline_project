@@ -5,7 +5,7 @@ import { type ContentOrigin, type ContentSource, promptInjectionMessage } from "
 import { agentRunUpdateDataSchemas } from "@repo/contracts/agent-runs";
 import type { ChoiceCompletion, ChoiceImage, NoAnswerReason } from "@repo/routing";
 import { Logger, type LogSink, type SecretMask } from "@repo/runtime";
-import { maskSensitiveData } from "@repo/sanitizer";
+import { maskSensitiveData, sanitizeEntries } from "@repo/sanitizer";
 import { BoxNoticeError } from "../general-agent/capabilities/box-notice";
 import type { CapabilityWithWrites } from "../general-agent/capabilities/write-tools";
 
@@ -240,7 +240,7 @@ export type ContentUpdate =
 export function contentRecorder({ store, runId, fence, mask }: { store: AgentsStore; runId: string; fence: JobFence; mask?: SecretMask }) {
   return async ({ type, data }: ContentUpdate): Promise<void> => {
     const payload = agentRunUpdateDataSchemas[type].parse(mask ? mask.deep(data) : data);
-    await store.log.append(runId, [{ type, payload }], fence);
+    await store.log.append(runId, sanitizeEntries([{ type, payload }]), fence);
   };
 }
 

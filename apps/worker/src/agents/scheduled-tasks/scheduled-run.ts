@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { lookup } from "node:dns/promises";
 import {
   type AgentCapability,
@@ -137,7 +138,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
           outputTokens: result.usage.output,
           costUsd: result.usage.cost,
         });
-        await store.log.append(run.id, [{ type: "usage", payload: usage }], fence);
+        await store.log.append(run.id, sanitizeEntries([{ type: "usage", payload: usage }]), fence);
         return { text: result.text, attempt };
       });
     } catch (error) {

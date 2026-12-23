@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { LeaseLostError, RunCancelledError, RunFailedError, WorkerShutdownError } from "@repo/agents";
 import {
   ClaudeCodeAgent,
@@ -164,7 +165,7 @@ export function createClaudeCodeProviderTurn(options: ClaudeCodeProviderTurnOpti
         const model = choice.model;
 
         // A marca de "ja entregue" vai antes da mensagem sair daqui.
-        await ctx.store.log.append(ctx.run.id, [{ type: "answered.by", payload: { provider: PROVIDER, model, effort: choice.effort } }], fence);
+        await ctx.store.log.append(ctx.run.id, sanitizeEntries([{ type: "answered.by", payload: { provider: PROVIDER, model, effort: choice.effort } }]), fence);
 
         let lastAnswer: string | undefined;
         try {

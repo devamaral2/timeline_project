@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import {
   LeaseLostError,
   RunCancelledError,
@@ -30,7 +31,7 @@ export function createTurnUpdates(options: TurnUpdatesOptions): TurnUpdates & To
     }
     const parsed = agentRunUpdateDataSchemas[type].safeParse(masked(data));
     if (!parsed.success) throw new Error(`Invalid "${type}" update: ${parsed.error.message}`);
-    await store.log.append(runId, [{ type, payload: parsed.data }], fence);
+    await store.log.append(runId, sanitizeEntries([{ type, payload: parsed.data }]), fence);
   }
 
   async function startStep(init: StepInit): Promise<TurnStep> {

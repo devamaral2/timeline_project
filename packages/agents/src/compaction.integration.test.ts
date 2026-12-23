@@ -335,3 +335,34 @@ describe("estouro de contexto do provedor", () => {
     await expect(runAgent({ store, runId: run.id, fence, prompt: "pesquise", model, streamFn })).rejects.toThrow(OVERFLOW);
   });
 });
+
+describe("o resumo nao leva segredos", () => {
+  // Inventado; o prefixo vai montado para nao parecer uma chave de verdade a quem varre o repositorio.
+  const TOKEN = ["gh", "p_", "Q7mZ2vK9pL4xT8wR3nB6yH1cJ5dS0aG2eUfV"].join("");
+
+  it("o pedido de resumo sai sem o token, tambem o que o corte do resultado longo partiria, e o resumo devolvido tambem", async () => {
+    const { run, fence } = await startRun();
+    const { faux, model, streamFn, ai } = await createFauxModel();
+    const small = { ...model, contextWindow: 2000 };
+    // O corte de 2000 caracteres do resultado no pedido do resumo cai no meio do segundo token.
+    const lookup = tool("lookup", async () => text(`${TOKEN} ${"a ".repeat(970)}${TOKEN} ${BIG}`));
+    let asked = "";
+    const call = (id: string) => () => ai.fauxAssistantMessage([ai.fauxToolCall("lookup", { text: `${id} ${TOKEN}` }, { id })], { stopReason: "toolUse" });
+    faux.setResponses([
+      call("c1"),
+      call("c2"),
+      (context) => {
+        asked = seenOf(context).map((message) => message.text).join("\n");
+        return ai.fauxAssistantMessage(`RESUMO com ${TOKEN}`);
+      },
+      ai.fauxAssistantMessage("pronto"),
+    ]);
+
+    await runAgent({ store, runId: run.id, fence, prompt: "pesquise", model: small, streamFn, capabilities: [capabilityOf(lookup)], compaction: SMALL });
+
+    expect(asked).toContain("[REDACTED:api_key]");
+    expect(asked).not.toContain(TOKEN.slice(0, 12));
+    const compaction = (await store.log.read(run.id)).find((event) => event.type === "compaction");
+    expect(compaction?.payload).toMatchObject({ summary: "RESUMO com [REDACTED:api_key]" });
+  });
+});
