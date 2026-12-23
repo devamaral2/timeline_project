@@ -74,6 +74,10 @@ export class PersonAgentsUseCase {
   private async refuseUnusableModel(userId: string, kind: PersonAgentKind, choice: ModelSelection): Promise<void> {
     // O Verificador le o que vem de fora: so o que o Roteador aceita, pela privacidade.
     const checker = kind === "checker";
+    // O Subagente nao roda no Claude (local): o worker falharia toda delegacao.
+    if (kind === "helper" && choice.provider === "claude_code") {
+      throw new HttpError(400, "O Claude (local) não roda como Subagente. Escolha outro modelo para o agente.", { code: MODEL_RETIRED_CODE });
+    }
     if (!checker && choice.provider === "claude_code") {
       const problem = await this.claudeLocalProblem(userId, choice);
       if (problem) throw new HttpError(400, problem.message, { code: problem.code ?? MODEL_RETIRED_CODE });
