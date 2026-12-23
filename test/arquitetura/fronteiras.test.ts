@@ -317,7 +317,7 @@ describe("regras de fronteira", () => {
         `${area}/src/a.ts`,
         `import { Server } from "@modelcontextprotocol/sdk/server/index.js";\nimport { verifyAuthRunToken } from "@repo/runtime/auth-run-token";\nimport { z } from "zod";\nimport { createServer } from "node:http";\nimport "./b";`,
       );
-      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@modelcontextprotocol/sdk": "^1.32.2", "@repo/runtime": "workspace:*", zod: "4.4.3" } }));
+      escrever(`${area}/package.json`, JSON.stringify({ dependencies: { "@modelcontextprotocol/sdk": "^1.32.2", "@repo/runtime": "workspace:*", zod: "4.6.7" } }));
 
       expect(violacoes(raiz)).toEqual([]);
     });
