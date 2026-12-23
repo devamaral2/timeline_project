@@ -74,24 +74,69 @@ function splitTags(value: string): string[] {
  * As tags de uso no cabecalho `---` do arquivo: a chave `tags` em qualquer nivel (`tags:` solta ou
  * `metadata.hermes.tags`), como lista `[a, b]`, lista com `- a` ou texto separado por virgulas.
  */
+const isSpace = (char: string | undefined): boolean =>
+  char === " " || char === "\t" || char === "\n" || char === "\r" || char === "\f" || char === "\v";
+
+function indentOf(line: string): number {
+  let index = 0;
+  while (index < line.length && isSpace(line[index])) index += 1;
+  return index;
+}
+
+/** Tira o comentario ` # ...` de um valor YAML numa passada linear. */
+function withoutComment(value: string): string {
+  for (let index = 1; index < value.length; index += 1) {
+    if (value[index] === "#" && isSpace(value[index - 1])) {
+      let end = index;
+      while (end > 0 && isSpace(value[end - 1])) end -= 1;
+      return value.slice(0, end);
+    }
+  }
+  return value;
+}
+
+function afterKey(line: string, key: string): string | undefined {
+  if (!line.startsWith(key)) return undefined;
+  const rest = line.slice(key.length);
+  let index = 0;
+  while (index < rest.length && isSpace(rest[index])) index += 1;
+  return rest[index] === ":" ? rest.slice(index + 1) : undefined;
+}
+
+function descriptionValue(line: string): string | undefined {
+  const rest = afterKey(line, "description");
+  return rest === undefined ? undefined : rest.trim();
+}
+
 export function parseFrontmatterTags(text: string): string[] {
   const match = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
   if (!match) return [];
   const lines = (match[1] ?? "").split(/\r?\n/);
   const tags: string[] = [];
   for (let index = 0; index < lines.length; index += 1) {
-    const key = /^(\s*)tags\s*:\s*(.*)$/.exec(lines[index] ?? "");
-    if (!key) continue;
-    const indent = key[1]?.length ?? 0;
-    const inline = (key[2] ?? "").replace(/\s+#.*$/, "").trim();
+    const line = lines[index] ?? "";
+    const indent = indentOf(line);
+    const rest = line.slice(indent);
+    if (!rest.startsWith("tags")) continue;
+    const after = rest.slice(4);
+    let colon = 0;
+    while (colon < after.length && isSpace(after[colon])) colon += 1;
+    if (after[colon] !== ":") continue;
+    const inline = withoutComment(after.slice(colon + 1)).trim();
     if (inline) {
       tags.push(...splitTags(inline.replace(/^\[/, "").replace(/\]$/, "")));
       continue;
     }
     for (let next = index + 1; next < lines.length; next += 1) {
-      const item = /^(\s*)-\s+(.*)$/.exec(lines[next] ?? "");
-      if (!item || (item[1]?.length ?? 0) < indent) break;
-      tags.push(...splitTags((item[2] ?? "").replace(/\s+#.*$/, "")));
+      const nextLine = lines[next] ?? "";
+      const itemIndent = indentOf(nextLine);
+      if (itemIndent < indent) break;
+      const itemRest = nextLine.slice(itemIndent);
+      if (!itemRest.startsWith("-")) break;
+      let start = 1;
+      while (start < itemRest.length && isSpace(itemRest[start])) start += 1;
+      if (start === 1) break;
+      tags.push(...splitTags(withoutComment(itemRest.slice(start))));
     }
   }
   return [...new Set(tags.map((tag) => tag.toLowerCase()))];
@@ -102,13 +147,13 @@ export function parseFrontmatterDescription(text: string): string {
   const match = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
   if (!match) return "";
   const lines = (match[1] ?? "").split(/\r?\n/);
-  const index = lines.findIndex((line) => /^description\s*:/.test(line));
+  const index = lines.findIndex((line) => descriptionValue(line) !== undefined);
   if (index < 0) return "";
-  const inline = (lines[index] ?? "").replace(/^description\s*:\s*/, "").trim();
+  const inline = descriptionValue(lines[index] ?? "") ?? "";
   if (inline && !/^[>|][+-]?$/.test(inline)) return inline.replace(/^(["'])([\s\S]*)\1$/, "$2").trim();
   const parts: string[] = [];
   for (const line of lines.slice(index + 1)) {
-    if (line.trim() && !/^\s/.test(line)) break;
+    if (line.trim() && indentOf(line) === 0) break;
     if (line.trim()) parts.push(line.trim());
   }
   return parts.join(" ");

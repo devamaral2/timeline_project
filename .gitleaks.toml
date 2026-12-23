@@ -45,6 +45,7 @@ regexes = [
   '''^Senha-''',
   '''0123456789|AbCdEfGhIj|abcdef123456|^abc123''',
   '''que-nao-sai$''',
+  '''^SEGREDO-''',
 ]
 
 # Valores que so fazem sentido naquele arquivo.

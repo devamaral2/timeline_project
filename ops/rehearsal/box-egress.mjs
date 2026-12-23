@@ -49,7 +49,7 @@ const signed = (typ, claims, seconds, key = privateKey) => {
 };
 const boxRequest = (userId, op) => signed("box-request+jwt", { sub: userId, op, aud: "box-controller" }, 60);
 const runToken = (userId, key) => signed("run+jwt", { sub: userId, run: "ensaio", role: "coder", prj: "ensaio", aud: "computer" }, 3600, key);
-const serveJwks = `(request, response) => { response.setHeader("content-type", "application/json"); response.end(${JSON.stringify(JWKS)}); }`;
+const serveJwks = `(request, response) => { response.setHeader("content-type", "application/json"); response.end(require("node:fs").readFileSync("/tls/jwks.json", "utf8")); }`;
 
 const rehearsal = createRehearsal("ensaio-box");
 const file = (name, content) => {
@@ -85,6 +85,7 @@ try {
   check(true, `sem regra ${control.before}, com a regra ${control.after}`);
 
   title("A internet de mentira do auth publico e o DNS dela");
+  file("jwks.json", JWKS);
   const network = rehearsal.network("publica", ["--subnet", SUBNET]);
   const tls = `require("node:https").createServer({ key: require("node:fs").readFileSync("/tls/auth.key"), cert: require("node:fs").readFileSync("/tls/auth.pem") }, ${serveJwks}).listen(443, "0.0.0.0")`;
   spawnSync("chmod", ["-R", "a+rX", rehearsal.folder]);
@@ -107,10 +108,10 @@ data:
 
   title("Os manifestos de producao, com as trocas do deploy-release.sh");
   cluster.apply("apiVersion: v1\nkind: Namespace\nmetadata: {name: braid}\n");
-  const jwksServer = `require("node:http").createServer(${serveJwks}).listen(3002)`;
+  const jwksServer = `const body = process.env.JWKS; require("node:http").createServer((request, response) => { response.setHeader("content-type", "application/json"); response.end(body); }).listen(3002)`;
   cluster.apply(
     [
-      nodeWorkload("braid", "auth", controllerImage, jwksServer, { port: 3002 }),
+      nodeWorkload("braid", "auth", controllerImage, jwksServer, { port: 3002, env: { JWKS } }),
       nodeWorkload("braid", "api", controllerImage, listener(3001), { port: 3001 }),
       nodeWorkload("braid", "mcp", controllerImage, listener(3003), { port: 3003 }),
       nodeWorkload("braid", "web", controllerImage, listener(3000), { port: 3000 }),
