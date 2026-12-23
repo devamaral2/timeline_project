@@ -334,7 +334,7 @@ private fun DocumentRowBody(
                 }
                 layout.agentStatus?.let { status -> AgentStatusIcon(status, size = 16.dp) }
                 Text(
-                    text = artifactTypeName(artifact.typeCode),
+                    text = artifactTypeName(artifact),
                     color = muted,
                     fontFamily = BraidMonoFont,
                     fontSize = 11.5.sp,
@@ -343,9 +343,9 @@ private fun DocumentRowBody(
                 )
                 // O nome do tipo já está escrito ao lado: a cápsula só desenha.
                 TypeCapsule(
-                    hue = artifactTypeHue(artifact.typeCode),
-                    label = artifactTypeName(artifact.typeCode),
-                    glyph = DocumentIcons.capsuleGlyph(artifact.typeCode),
+                    hue = artifactTypeHue(artifact),
+                    label = artifactTypeName(artifact),
+                    glyph = DocumentIcons.capsuleGlyph(artifact),
                     modifier = Modifier.clearAndSetSemantics {},
                 )
             }

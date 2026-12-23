@@ -5,6 +5,7 @@ import { type StoredArtifact, artifactFixture, artifactsArea } from "@/test/fake
 import { taskFixture, tasksArea } from "@/test/fake-api/tasks";
 import { requestsArea } from "@/test/fake-api/requests";
 import { PullToRefresh } from "@/components/shell/pull-to-refresh";
+import { clearArtifactCopies } from "@/lib/artifacts/artifact-copies";
 import { pullDown } from "@/test/pull-down";
 
 const replace = vi.fn();
@@ -47,6 +48,7 @@ const FOOD = {
 };
 
 beforeEach(() => {
+  clearArtifactCopies();
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.setSystemTime(new Date("2026-09-14T10:00:00-03:00"));
   net.authedFetch.mockReset();
@@ -583,4 +585,28 @@ test("Editar e Excluir moram só no menu de três pontos, sem lápis solto no to
   fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
   expect(await screen.findByRole("menuitem", { name: "Editar" })).toBeInTheDocument();
   expect(screen.getByRole("menuitem", { name: "Excluir" })).toBeInTheDocument();
+});
+
+test("reabrir um artefato o mostra na hora, e a leitura do servidor troca o que mudou", async () => {
+  install({ artifacts: [artifactFixture({ id: "art-1", name: "Primeira versão" })] });
+  const { unmount } = render(<NoteDetailScreen userId="user-1" noteId="art-1" />);
+  await screen.findByRole("heading", { level: 1, name: "Primeira versão" });
+  unmount();
+
+  install({ artifacts: [artifactFixture({ id: "art-1", name: "Segunda versão", revision: 2 })] });
+  renderArtifact("art-1");
+  expect(screen.getByRole("heading", { level: 1, name: "Primeira versão" })).toBeInTheDocument();
+  expect(screen.queryByText("Carregando artefato…")).not.toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 1, name: "Segunda versão" })).toBeInTheDocument();
+});
+
+test("a cópia de um artefato que deixou de existir não fica na tela", async () => {
+  install({ artifacts: [artifactFixture({ id: "art-1", name: "Vai sumir" })] });
+  const { unmount } = render(<NoteDetailScreen userId="user-1" noteId="art-1" />);
+  await screen.findByRole("heading", { level: 1, name: "Vai sumir" });
+  unmount();
+
+  install({ artifacts: [] });
+  renderArtifact("art-1");
+  expect(await screen.findByText("Artefato não encontrado.")).toBeInTheDocument();
 });

@@ -1,4 +1,5 @@
 import type { ModelChoice, ModelEffort } from "@repo/agents";
+import { GENERATIVE_UI_INSTRUCTIONS } from "@repo/generative-ui";
 import type { HistoryEntry } from "../destination";
 
 /** O fuso do produto: o dia de "hoje" e "amanha" para quem conversa. */
@@ -36,7 +37,7 @@ Você tem ferramentas que leem, criam e editam as tarefas e os artefatos (notas,
  * O prompt fixo do modo modelo (ADR 0019), o mesmo para todo provedor. Nao muda por pedido: o que muda (a hora, quem
  * responde, a conversa anterior) vai junto da mensagem, para o cache de prompt valer entre turnos.
  */
-export const MODEL_INSTRUCTIONS = `${VOICE}\n\n${AGENDA}`;
+export const MODEL_INSTRUCTIONS = `${VOICE}\n\n${AGENDA}\n\n${GENERATIVE_UI_INSTRUCTIONS}`;
 
 /** O agora, por extenso no fuso do produto e em ISO 8601 (UTC). */
 export function describeNow(now: Date): string {

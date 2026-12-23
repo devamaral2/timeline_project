@@ -34,6 +34,7 @@ const TABLES = [
   "tasks",
   "recurrences",
   "tags",
+  "artifact_types",
   "projects",
 ] as const;
 

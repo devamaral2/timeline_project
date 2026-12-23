@@ -2,7 +2,7 @@ import { AgentWorker } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace } from "@repo/domain";
-import { SqliteArtifactRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
+import { SqliteArtifactRepository, SqliteCustomTypeRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -40,7 +40,8 @@ export interface RoleHarness {
   close(): Promise<void>;
 }
 
-export async function openRoleHarness(): Promise<RoleHarness> {
+/** `customTypes` liga os tipos da pessoa (ADR 0074): as ferramentas deles crescem o prompt, e so quem as confere as liga. */
+export async function openRoleHarness({ customTypes = false }: { customTypes?: boolean } = {}): Promise<RoleHarness> {
   const app = await createSqliteTestContext();
   const workspace = new AgentWorkspace({
     tasks: new SqliteTaskRepository(app.db),
@@ -48,6 +49,7 @@ export async function openRoleHarness(): Promise<RoleHarness> {
     taskCards: new SqliteTaskCardQuery(app.db),
     projects: new SqliteProjectQuery(app.db),
     batchWriter: new SqliteEntityBatchWriter(app.db),
+    ...(customTypes ? { customTypes: new SqliteCustomTypeRepository(app.db) } : {}),
   });
   const clock = { now: Date.UTC(2026, 11, 11, 12, 0, 0) };
   const temp = openTempAgentsDatabase();

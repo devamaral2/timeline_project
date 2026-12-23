@@ -1434,6 +1434,66 @@
         "label": "Reunião antiga",
         "text": "Tarefa apagada"
       }
+    },
+    {
+      "args": [
+        {
+          "kind": "artifact",
+          "id": "record-create",
+          "name": "Conta de luz",
+          "artifactType": "custom",
+          "operation": "create",
+          "linkedTo": []
+        }
+      ],
+      "result": {
+        "kind": "note",
+        "id": "record-create",
+        "change": "created",
+        "label": "Conta de luz",
+        "artifactType": "custom",
+        "text": "Registro criado"
+      }
+    },
+    {
+      "args": [
+        {
+          "kind": "artifact",
+          "id": "record-update",
+          "name": "Conta de luz",
+          "artifactType": "custom",
+          "operation": "update",
+          "linkedTo": []
+        }
+      ],
+      "result": {
+        "kind": "note",
+        "id": "record-update",
+        "change": "updated",
+        "label": "Conta de luz",
+        "artifactType": "custom",
+        "text": "Registro alterado"
+      }
+    },
+    {
+      "args": [
+        {
+          "kind": "artifact",
+          "id": "record-delete",
+          "name": "Conta de luz",
+          "artifactType": "custom",
+          "operation": "delete",
+          "linkedTo": []
+        }
+      ],
+      "result": {
+        "kind": "note",
+        "id": "record-delete",
+        "change": "deleted",
+        "label": "Conta de luz",
+        "artifactType": "custom",
+        "text": "Registro apagado"
+      }
     }
   ],
   "effectiveEffort": [

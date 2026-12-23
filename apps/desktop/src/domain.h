@@ -368,6 +368,10 @@ struct Artifact {
     bool personal = false;
     QString projectGlyph; // the project's mark in use, as in Project
     int projectHue = -1;
+    // The screen the server built (ADR 0074), only when one artifact is read:
+    // the blocks as they came (ViewBlock.qml draws them) and the hue.
+    QVariantList viewBlocks;
+    double viewHue = -1;
 
     static Artifact fromJson(const QJsonObject &object);
 };

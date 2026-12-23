@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { useAgentChat } from "@/lib/agent-chat/use-agent-chat";
 import { AgentChatPanel } from "./agent-chat-panel";
@@ -7,11 +7,14 @@ const { start, stop, cancel, speech } = vi.hoisted(() => ({
   start: vi.fn(),
   stop: vi.fn(),
   cancel: vi.fn(),
-  speech: { listening: false, heard: "" },
+  speech: { listening: false, heard: "", onSilence: (_transcript: string) => {} },
 }));
 
 vi.mock("@/lib/speech/use-speech-recognition", () => ({
-  useSpeechRecognition: () => ({ supported: true, listening: speech.listening, interim: "", heard: speech.heard, error: null, start, stop, cancel }),
+  useSpeechRecognition: (options: { onSilenceTranscript: (transcript: string) => void }) => {
+    speech.onSilence = options.onSilenceTranscript;
+    return { supported: true, listening: speech.listening, interim: "", heard: speech.heard, error: null, start, stop, cancel };
+  },
 }));
 
 type Chat = ReturnType<typeof useAgentChat>;
@@ -86,4 +89,18 @@ test("the first key stops listening and keeps what was already heard in the fiel
   expect(cancel).toHaveBeenCalledTimes(1);
   expect(textbox).toHaveValue("almoço às sete");
   expect(start).toHaveBeenCalledTimes(1);
+});
+
+test("o que a voz poe alem do limite nao e enviado sozinho: fica no campo, com o aviso do corte", () => {
+  const send = vi.fn(() => true);
+  const { rerender } = render(<AgentChatPanel chat={chat({ send })} signedOut={false} listenOnOpen />);
+  const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });
+  fireEvent.change(textbox, { target: { value: "a".repeat(11_990) } });
+
+  act(() => speech.onSilence("e mais esta frase que nao cabe"));
+  rerender(<AgentChatPanel chat={chat({ send })} signedOut={false} listenOnOpen />);
+
+  expect(send).not.toHaveBeenCalled();
+  expect((textbox as HTMLTextAreaElement).value).toHaveLength(12_000);
+  expect(screen.getByRole("alert")).toHaveTextContent("O texto foi cortado: o limite é de 12.000 caracteres.");
 });

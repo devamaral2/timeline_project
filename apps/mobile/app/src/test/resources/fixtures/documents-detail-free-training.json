@@ -27,5 +27,158 @@
       49
     ],
     "aerobicTrainingEffect": 2.5
+  },
+  "view": {
+    "version": 1,
+    "spacing": "loose",
+    "hue": 38,
+    "blocks": [
+      {
+        "type": "group",
+        "children": [
+          {
+            "type": "title",
+            "size": "md",
+            "text": "Terça, 2 de março · 18:00 → 19:02"
+          },
+          {
+            "type": "figures",
+            "size": "md",
+            "main": {
+              "label": "Duração",
+              "amount": [
+                {
+                  "value": "1:02:05"
+                }
+              ]
+            },
+            "side": {
+              "label": "Calorias",
+              "amount": [
+                {
+                  "value": "300 kcal"
+                }
+              ]
+            }
+          },
+          {
+            "type": "stats",
+            "items": [
+              {
+                "value": "130",
+                "label": "FC média, bpm"
+              },
+              {
+                "value": "170",
+                "label": "FC máxima"
+              },
+              {
+                "value": "80",
+                "label": "FC mínima"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Zonas de FC",
+        "children": [
+          {
+            "type": "parts",
+            "layout": "rows",
+            "dense": true,
+            "bar": "thick",
+            "items": [
+              {
+                "label": "< Z1",
+                "weight": 1,
+                "color": "faint",
+                "amount": [
+                  {
+                    "value": "0:01"
+                  }
+                ],
+                "share": "0,0%"
+              },
+              {
+                "label": "Z1",
+                "weight": 725,
+                "color": "routine",
+                "amount": [
+                  {
+                    "value": "12:05"
+                  }
+                ],
+                "share": "19,5%"
+              },
+              {
+                "label": "Z2",
+                "weight": 1500,
+                "color": "brand",
+                "amount": [
+                  {
+                    "value": "25:00"
+                  }
+                ],
+                "share": "40,3%"
+              },
+              {
+                "label": "Z3",
+                "weight": 1000,
+                "color": "warning",
+                "amount": [
+                  {
+                    "value": "16:40"
+                  }
+                ],
+                "share": "26,8%"
+              },
+              {
+                "label": "Z4",
+                "weight": 450,
+                "color": "danger",
+                "amount": [
+                  {
+                    "value": "7:30"
+                  }
+                ],
+                "share": "12,1%"
+              },
+              {
+                "label": "Z5",
+                "weight": 49,
+                "color": "sleep",
+                "amount": [
+                  {
+                    "value": "0:49"
+                  }
+                ],
+                "share": "1,3%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Efeito do treino",
+        "children": [
+          {
+            "type": "scale",
+            "max": 5,
+            "items": [
+              {
+                "label": "Aeróbico",
+                "value": "2,5",
+                "amount": 2.5
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

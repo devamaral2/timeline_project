@@ -330,6 +330,24 @@ class ChatVoiceTest {
             assertEquals(1, speech.starts)
         }
 
+    @Test
+    fun `what the voice puts beyond the limit is not sent alone and falls whole into the field`() =
+        runTest {
+            val chat = newViewModel()
+            val edits = mutableListOf<String>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { chat.promptEdits.collect { edits += it } }
+            val typed = "a".repeat(11_990)
+            chat.syncDraft(typed)
+            chat.open()
+
+            speech.hear("e mais esta frase que nao cabe" to true)
+            pass(1_800)
+
+            assertTrue(posts().isEmpty())
+            // O campo é quem corta e avisa: recebe o texto inteiro.
+            assertEquals(listOf("$typed e mais esta frase que nao cabe"), edits)
+        }
+
     // endregion
 
     // region Depois da resposta

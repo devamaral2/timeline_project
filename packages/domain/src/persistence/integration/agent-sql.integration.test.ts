@@ -55,6 +55,10 @@ describe("SqliteScopedSqlQuery (SQLite)", () => {
         ('${A_TRACKED}', '${id("PA", 1)}', 'user-a', 'common', 'todo', 'Tarefa do A', NULL);
       UPDATE tasks SET deleted_at = '2026-09-16T00:00:00.000Z' WHERE id = '${A_DELETED}';
 
+      INSERT INTO artifact_types (id, user_id, name, icon, hue, fields, layout) VALUES
+        ('${id("BT", 1)}', 'user-b', 'Tipo do B', 'star', 10, '[]', '[]'),
+        ('${id("AT", 1)}', 'user-a', 'Escalada', 'mountain', 28, '[]', '[]');
+
       INSERT INTO artifacts (id, user_id, name, type, data) VALUES
         ('${B_SLEEP}', 'user-b', 'Sono do B', 'sleep', '{"trackedSleepTime": 999, "score": 1}'),
         ('${B_TEXT}', 'user-b', 'nota do B', 'text', '{"body": "nota do B"}'),

@@ -38,7 +38,7 @@ Item {
 
     function errorText(code) {
         switch (code) {
-        case "tooLong": return qsTr("Messages are limited to 4000 characters");
+        case "tooLong": return qsTr("Messages are limited to %1 characters").arg(chat.maxTextLength);
         case "modelOff": return qsTr("Model mode is not available on this server");
         case "forbidden": return qsTr("Model mode is not allowed for this account");
         case "invalid": return qsTr("The server refused this message");

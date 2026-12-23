@@ -1,8 +1,11 @@
-import type { ModelOptionsDto, ModelSelection } from "@repo/contracts";
+import { CHAT_TEXT_MAX_LENGTH, type ModelOptionsDto, type ModelSelection } from "@repo/contracts";
 import { FREE_USAGE_TEXTS } from "@/lib/providers/free-usage";
 import { LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
 import type { AnswerAgent } from "./chat-types";
 import { modelName, providerName } from "./model-selection";
+
+/** O aviso do campo quando o texto passa do limite: o que coube fica, o resto foi cortado. */
+export const CHAT_TEXT_CUT_NOTICE = `O texto foi cortado: o limite é de ${CHAT_TEXT_MAX_LENGTH.toLocaleString("pt-BR")} caracteres.`;
 
 export const LEAVE_TEXT = "De volta ao assistente da agenda.";
 /**

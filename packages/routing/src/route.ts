@@ -1,4 +1,5 @@
 import { type AgentRole, FALLBACK_ROLE, type RoutedAgent } from "@repo/contracts/agent-runs";
+import { asksForArtifactType } from "./artifact-type-request";
 import { askPerson, type RouterQuestion } from "./ask";
 import type { ChoiceCompletion, SchemaCompletion } from "./choice";
 import {
@@ -97,7 +98,8 @@ export function portraitOf({ id, name, icon, role, how, model }: RoutingAgent): 
 /**
  * Decide o que fazer com o pedido, nesta ordem:
  * 1. o rotulo `SENSIVEL` lanca `SensitiveDataError`; quem chama transforma em erro da execucao;
- * 2. `consulta`, `registro` e `config` escolhem o destino do banco ou da configuracao;
+ * 2. `consulta`, `registro` e `config` escolhem o destino do banco ou da configuracao; o `registro` que manda criar ou mudar
+ *    um tipo de artefato vai a Conversa, que tem as ferramentas dos tipos (`asksForArtifactType`);
  * 3. o rotulo de um agente vai ao agente geral com o acesso (`role`) e o retrato dele (`agent`);
  * 4. `conversa` vai ao agente geral com acesso ao app e a internet, sem agente;
  * 5. `perguntar`, oferecido so com agentes, com quem escreva a pergunta (`deps.ask`) e fora da resposta de uma pergunta, chama o
@@ -142,6 +144,11 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
   if (!isFixedLabel(label)) return conversationFallback(unanswered, "router_out_of_list");
   const meaning = ROUTER_LABELS[label];
   if ("sensitive" in meaning) throw new SensitiveDataError();
+  // Criar ou mudar um tipo de artefato e do agente geral, mesmo quando o Roteador ve so os dados que vieram junto. Na resposta
+  // de uma pergunta dele, o que se pediu esta no pedido original.
+  if (label === "registro" && [input.message, input.answering?.request ?? ""].some(asksForArtifactType)) {
+    return { ...answered, reason: "artifact_type_request", destination: "agent", role: FALLBACK_ROLE, roleSource: "router" };
+  }
   if (meaning.destination !== "agent") return { ...answered, destination: meaning.destination };
   return { ...answered, destination: "agent", role: FALLBACK_ROLE, roleSource: "router" };
 }

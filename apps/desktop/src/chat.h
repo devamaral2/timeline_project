@@ -126,6 +126,7 @@ class Chat : public QObject {
     Q_PROPERTY(bool sending READ sending NOTIFY composerChanged)
     // "" | "tooLong" | "modelOff" | "forbidden" | "invalid" | "unavailable"
     Q_PROPERTY(QString sendError READ sendError NOTIFY composerChanged)
+    Q_PROPERTY(int maxTextLength READ maxTextLength CONSTANT)
     Q_PROPERTY(QVariantList attachChoices READ attachChoices NOTIFY attachChoicesChanged)
     Q_PROPERTY(bool attachLoading READ attachLoading NOTIFY attachChoicesChanged)
     // Ticket 275: the `/` list of the Claude tab in front: {active, loading, query,
@@ -145,7 +146,9 @@ class Chat : public QObject {
     Q_PROPERTY(QString imageError READ imageError NOTIFY composerChanged)
 
 public:
-    static constexpr int kMaxTextLength = 4000;
+    // The server's limit of a chat message (CHAT_TEXT_MAX_LENGTH in packages/contracts).
+    static constexpr int kMaxTextLength = 12000;
+    int maxTextLength() const { return kMaxTextLength; }
 
     Chat(ApiClient *api, Session *session, Workspace *workspace, QObject *parent = nullptr);
 
