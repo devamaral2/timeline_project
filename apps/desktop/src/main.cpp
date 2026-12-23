@@ -37,6 +37,7 @@
 #include "localchatreporter.h"
 #include "markcatalog.h"
 #include "preview.h"
+#include "privatefiles.h"
 #include "processclaudecode.h"
 #include "processrunner.h"
 #include "session.h"
@@ -99,6 +100,9 @@ int main(int argc, char *argv[]) {
     // The server address is CANDEIA_URL, else the last one used, else the main
     // checkout's gateway. `--demo` swaps the server and the keyring for fakes.
     QSettings settings;
+    // The folders linked to projects and the chat text not yet sent are in it: the user's alone.
+    if (!keepPrivate(settings.fileName()))
+        qWarning("Could not make the settings private: %s", qUtf8Printable(settings.fileName()));
     std::unique_ptr<ApiClient> api;
     std::unique_ptr<SessionStore> store;
     QString url = qEnvironmentVariable("CANDEIA_URL");
@@ -200,8 +204,10 @@ int main(int argc, char *argv[]) {
     FileMentions fileMentions(runner.get());
     // Ticket 298: the drawings of the project mark, from the server, with a copy in the cache folder
     // for the next start. `--demo` keeps its copy in the file that is thrown away.
-    QSettings markCache(QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/mark-catalog.ini",
-                        QSettings::IniFormat);
+    const QString markCacheFile = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/mark-catalog.ini";
+    if (!demo && !keepPrivate(markCacheFile))
+        qWarning("Could not make the cached catalog private: %s", qUtf8Printable(markCacheFile));
+    QSettings markCache(markCacheFile, QSettings::IniFormat);
     MarkCatalog markCatalog(api.get(), &session, demo ? demoLinks.get() : &markCache);
 
     Links links; // the only way a link of a text reaches the system
