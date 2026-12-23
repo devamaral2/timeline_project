@@ -96,9 +96,10 @@ const ALLOWED = new Set([
   "TEMP",
   // A conta escolhida continua valendo: e ela que diz qual login o `claude` usa.
   "CLAUDE_CONFIG_DIR",
-  // O agente de chaves do dono (git por ssh). O barramento da sessao (D-Bus, cofre de senhas do sistema) e as variaveis da
-  // sessao grafica (`DISPLAY`, `WAYLAND_DISPLAY`) ficam de fora: o login do `claude` esta em `~/.claude`, e os comandos que ele
-  // roda nao devem alcançar o cofre nem a tela do dono.
+  // O agente de chaves do dono (git por ssh). O barramento da sessao (D-Bus, cofre de senhas do sistema), o `XDG_RUNTIME_DIR`
+  // (onde vivem o barramento e os soquetes da sessao grafica) e as variaveis da sessao grafica (`DISPLAY`, `WAYLAND_DISPLAY`)
+  // ficam de fora: o login do `claude` esta em `~/.claude`, e os comandos que ele roda nao devem alcançar o cofre nem a tela
+  // do dono.
   "SSH_AUTH_SOCK",
   // A rede: proxy e certificados da maquina.
   "HTTP_PROXY",
@@ -115,6 +116,8 @@ const ALLOWED = new Set([
 ]);
 /** Familias inteiras que nao guardam segredo: a localidade (`LC_*`) e as pastas da sessao (`XDG_*`). */
 const ALLOWED_PREFIXES = ["LC_", "XDG_"];
+/** `XDG_*` que nao passam: o barramento e a tela da sessao. */
+const DENIED_NAMES = new Set(["XDG_RUNTIME_DIR"]);
 
 /**
  * O ambiente do `claude` que a API abre: so a lista de permissao acima, tirada do ambiente do processo. Por isso ficam de fora a
@@ -126,6 +129,7 @@ export function claudeChildEnv(source: NodeJS.ProcessEnv = process.env): Record<
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(source)) {
     if (value === undefined) continue;
+    if (DENIED_NAMES.has(key)) continue;
     if (ALLOWED.has(key) || ALLOWED_PREFIXES.some((prefix) => key.startsWith(prefix))) env[key] = value;
   }
   return env;

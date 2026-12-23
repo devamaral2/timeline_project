@@ -74,8 +74,9 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   prompt como instrução do repositório (passa pela conferência de conteúdo, mas continua sendo um arquivo que o dono do
   repositório controla). O Chromium do box em contêiner roda sem sandbox onde o seccomp do pod não permite ligá-lo.
   O app do computador recusa `http://` remoto, mas no `localhost` sem protocolo assume `https://` (escreva `http://` para
-  desenvolvimento); não mostra imagem remota em notas; o Claude Code aberto pelo app não recebe `GH_TOKEN`, D-Bus nem
-  `DISPLAY`, e algumas variáveis do ambiente ainda passam (ex.: `XDG_RUNTIME_DIR`). O markdown com `file:` não foi
+  desenvolvimento); não mostra imagem remota em notas; o Claude Code aberto pelo app não recebe `GH_TOKEN`, D-Bus,
+  `DISPLAY`, nem `XDG_RUNTIME_DIR`. Isso não é isolamento: ele roda com o usuário
+  da pessoa e pode achar esses caminhos sozinho. O markdown com `file:` não foi
   testado no app real.
 - **Retenção e sanitização têm limites.** Conteúdo de fora pode sobreviver mais de 30 dias em texto de resposta,
   raciocínio, argumentos de chamada ou result de ferramenta de app; linhas antigas não são remascaradas retroativamente; os
