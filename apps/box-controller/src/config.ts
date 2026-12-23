@@ -12,8 +12,8 @@ const schema = z.object({
   /** O JWKS do auth por dentro do cluster, com o qual o controlador confere o pedido assinado. */
   BOX_CONTROLLER_AUTH_JWKS_URL: HTTP_URL.optional(),
   /**
-   * O JWKS do auth pelo endereco **publico** dele, que cada computador le para conferir o token por execucao: um box so alcanca a
-   * internet publica (ADR 0057). Sem ele o box nao tem como conferir a credencial e nao sobe.
+   * O JWKS do auth pelo endereco **publico** dele, que cada computador le para conferir o token por execucao, pelo proxy de saida
+   * (ADR 0084), que so chega a enderecos publicos. Sem ele o box nao tem como conferir a credencial e nao sobe.
    */
   AGENT_BOX_AUTH_JWKS_URL: HTTP_URL.optional(),
   /** O namespace dos boxes (o mesmo `AGENT_BOX_NAMESPACE` do worker). */

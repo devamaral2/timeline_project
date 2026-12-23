@@ -595,8 +595,12 @@ of the project workspace. In `pnpm dev` of a worktree `AGENT_LOCAL_BOX_URL` come
 - **Local mode has no screen at all.** The web has no on-screen keyboard: on a phone browser one can click, drag and scroll, not
   type (the Android app can, ticket #443). The clipboard of the device is not sent.
 - **`bash` is not confined to the project folder.** Only the file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are; a
-  command can reach another project, `.box`, another run's home and internal addresses. The boundary is the container, plus the
-  destructive-command gate. A separate user for the terminal was left out (spec #534).
+  command can reach another project, `.box`, another run's home and, in local mode and the compose box, internal addresses (a
+  cloud box reaches only the egress proxy, ADR 0084). The boundary is the container, plus the destructive-command gate. A separate
+  user for the terminal was left out (spec #534).
+- **A cloud box reaches only the list** (ADR 0084). `ssh` to a repository, plain `http`, other ports and tools that ignore the proxy
+  variables do not get out; a native module that downloads headers from `nodejs.org` fails to build until that name is on the list.
+  The listed destinations can themselves receive data, and one proxy serves every box.
 - **Expired ownership after a box restart.** The minute sweep only knows the runs this box process served: after a restart of the
   local box, what a run left running is killed at its `release` or `cancel`, not by expiry. In the container a restart ends every
   process.
