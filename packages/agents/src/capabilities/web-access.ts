@@ -1,7 +1,7 @@
 import type { AgentCapability } from "../capability";
 import type { AnyAgentTool } from "../pi";
 import type { HttpPort } from "./http-port";
-import { createUrlGuard, type DnsLookup } from "./ssrf-guard";
+import { createUrlGuard, type DnsLookup } from "@repo/runtime/ssrf-guard";
 
 export interface SearchResult {
   title: string;
