@@ -31,19 +31,21 @@ if [[ -d "${OLD[0]}" || ${#OLD[@]} -gt 1 ]]; then
   echo "AVISO: este e um pacote antigo, com credenciais dentro. Faca um backup novo e decida o que fazer com este." >&2
 fi
 
-docker run --rm --user "$(id -u):$(id -g)" -v "${BANKS[0]}:/restore" "$IMAGE" node -e '
-  const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
-  for (const name of process.argv.slice(1)) {
-    const db = new DatabaseSync("/restore/" + name, { readOnly: true });
-    const check = db.prepare("PRAGMA integrity_check").get().integrity_check;
-    const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type = ?").all("table").map((row) => row.name);
-    let rows = 0;
-    for (const table of tables) rows += db.prepare(`SELECT count(*) AS n FROM "${table.replaceAll("\"", "\"\"")}"`).get().n;
-    db.close();
-    console.log(`${name}: ${check}, ${tables.length} ${tables.length === 1 ? "tabela" : "tabelas"}, ${rows} ${rows === 1 ? "linha" : "linhas"}`);
-    if (check !== "ok" || tables.length === 0) process.exitCode = 1;
-  }
-' api.sqlite agents.sqlite auth.sqlite || fail "Um banco do pacote nao passou"
+FOUND=(api.sqlite agents.sqlite auth.sqlite)
+# O volume do ai-memory (ADR 0085): o retrato do programa, com o banco dele conferido como os outros.
+if [[ -f "${BANKS[0]}/ai-memory.tar.gz" ]]; then
+  open_memory_snapshot "${BANKS[0]}" || exit 1
+  FOUND+=(ai-memory/db/memory.sqlite)
+  echo "ai-memory.tar.gz: $(tar -tzf "${BANKS[0]}/ai-memory.tar.gz" | grep -vc '/$') arquivo(s)"
+  if [[ -f "${BANKS[0]}/ai-memory-raw.tar" ]]; then
+    LISTING=$(tar -tf "${BANKS[0]}/ai-memory-raw.tar") || fail "O ai-memory-raw.tar do pacote nao abre"
+    echo "ai-memory-raw.tar: $(grep -vc '/$' <<<"$LISTING" || true) arquivo(s)"
+  fi
+else
+  echo "AVISO: o pacote nao tem o ai-memory (ai-memory.tar.gz): ele nao estava instalado, ou o pacote e anterior a ele entrar no backup." >&2
+fi
+[[ -f "${BANKS[0]}/linhas.jsonl" ]] || echo "AVISO: o pacote nao traz a contagem de linhas da origem; as linhas abaixo nao sao comparadas." >&2
+check_banks "$IMAGE" "${BANKS[0]}" "${FOUND[@]}" || fail "Um banco do pacote nao passou"
 
 # A pasta das skills e dos agentes (agent-files.tar). Um pacote de antes de ela entrar no backup nao a tem: so avisa.
 if [[ -f "${BANKS[0]}/agent-files.tar" ]]; then
@@ -59,14 +61,6 @@ if [[ -f "${BANKS[0]}/agent-files.tar" ]]; then
   echo "agent-files.tar: ${FILES:-0} arquivo(s)"
 else
   echo "AVISO: o pacote nao tem a pasta das skills e dos agentes (agent-files.tar): foi feito antes de ela entrar no backup, ou a pasta ainda nao existia." >&2
-fi
-
-# O volume do ai-memory (ADR 0085): um pacote novo o leva como ai-memory.tar.
-if [[ -f "${BANKS[0]}/ai-memory.tar" ]]; then
-  LISTING=$(tar -tf "${BANKS[0]}/ai-memory.tar") || fail "O ai-memory.tar do pacote nao abre"
-  ! grep -qE '(^|/)\.\.(/|$)' <<<"$LISTING" || fail "O ai-memory.tar tem entradas com .."
-  FILES=$(grep -vc '/$' <<<"$LISTING" || true)
-  echo "ai-memory.tar: ${FILES:-0} arquivo(s)"
 fi
 
 if [[ -f "$WORK/release.env" ]]; then
