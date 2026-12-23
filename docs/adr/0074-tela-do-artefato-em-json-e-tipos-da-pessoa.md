@@ -35,7 +35,9 @@ do chat (ADR 0073) tinha um terceiro desenho, que não era o dos artefatos.
    existem continuam válidos.
 7. **Quem cria é o chat.** Criar e mudar um tipo é do agente geral, com qualquer **Papel** (ADR 0051) e também na conversa com
    o Gmail ligado; registrar num tipo que existe também é do destino `write`. São ferramentas do worker, não do MCP do app. O
-   modo modelo, o Claude Code e a execução agendada não as têm.
+   modo modelo, o Claude Code e a execução agendada não as têm. O caminho rápido da escrita (spec #432) não grava registro:
+   antes de qualquer modelo, o código olha o texto do pedido e os tipos da pessoa (`fast-db/own-types.ts`) e deixa com o agente
+   de escrita o que pode ser um registro. A regra erra de propósito para esse lado, porque o agente também cria tarefa e nota.
 8. **O cache tem duas camadas.** A leitura de um artefato leva `ETag`, o resumo do corpo inteiro: mudar o layout de um tipo muda
    a tela sem mexer na revisão do registro. No web, os 50 últimos artefatos abertos na aba reaparecem na hora, e a leitura
    confirma ou troca. A cópia fica só na memória (sono e saúde não são gravados no computador), sai com a conta e não existe
