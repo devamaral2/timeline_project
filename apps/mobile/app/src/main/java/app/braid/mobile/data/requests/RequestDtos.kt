@@ -7,9 +7,9 @@ import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
 import app.braid.mobile.domain.request.CacheTtlKind
+import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.EntityKind
 import app.braid.mobile.domain.request.FreeUsage
-import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelEffort
