@@ -18,10 +18,11 @@ const run = async (extra: Partial<Parameters<AgentsStore["enqueueRun"]>[0]> = {}
   (await store.enqueueRun({ userId: "u1", kind: "general-agent", payload: {}, ...extra })).run.id;
 /** Abre uma conversa e devolve o primeiro turno dela. */
 const open = async () => {
-  const { run } = await store.openTurn({ userId: "u1", kind: "chat" }, { userId: "u1", payload: {} });
+  const { run } = await store.openTurn({ userId: "u1", kind: "chat" }, { userId: "u1", turnId: `t${++turns}`, payload: {} });
   return { first: run.id, conversationId: run.conversationId as string };
 };
-const next = async (conversationId: string) => (await store.enqueueTurn(conversationId, { userId: "u1", payload: {} })).run.id;
+let turns = 0;
+const next = async (conversationId: string) => (await store.enqueueTurn(conversationId, { userId: "u1", turnId: `t${++turns}`, payload: {} })).run.id;
 
 describe("a classe da execucao", () => {
   it("nasce 'model', sobe a 'tool' quando le algo de fora, fica depois de uma queda e nao desce", async () => {

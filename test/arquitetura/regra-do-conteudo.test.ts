@@ -19,6 +19,7 @@ const APLICA = {
   "claude-code": "apps/worker/src/agents/chat-turn/claude-code/prompt.ts",
   roteador: "apps/worker/src/agents/chat-turn/route.ts",
   "escrita-rapida": "apps/worker/src/agents/chat-turn/fast-db/fast-write.ts",
+  "mcp-do-app": "apps/mcp/src/server.ts",
 } as const;
 
 type Caminho = keyof typeof APLICA | { isento: string };
@@ -27,6 +28,7 @@ const SO_O_PEDIDO = { isento: "lê só o pedido da pessoa e responde num esquema
 const INSTRUCAO_DO_COMPACT = { isento: "é a instrução que a pessoa deu ao /compact, não um prompt de sistema" };
 
 const PROMPTS: Record<string, Caminho> = {
+  "apps/mcp/src/server.ts": "mcp-do-app",
   "apps/agent-box/src/server.ts": { isento: "instruções do servidor MCP do box: chegam ao modelo dentro do montador" },
   "apps/worker/src/agents/agent-file-edit/agent-file-edit.ts": "montador",
   "apps/worker/src/agents/chat-turn/claude-code/claude-code-turn.ts": "claude-code",

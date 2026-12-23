@@ -1,6 +1,6 @@
 import { APP_OWN_TOOLS } from "./app-own-tools";
 import type { AgentCapability } from "./capability";
-import { CONTENT_RULE, frameContent } from "./content-frame";
+import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 import { loadPi, type Agent, type AgentMessage, type AgentOptions, type Api, type Model, type StreamFn } from "./pi";
 
 export interface AssembleAgentOptions {

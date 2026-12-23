@@ -1,10 +1,12 @@
 import { type IncomingMessage, type Server, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { frameContent } from "@repo/runtime/content-frame";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { APP_CAPABILITY, createAppCapability, idempotencyKeyOf } from "./app";
+import type { TouchedEntity } from "./touched";
 
 /** Um servidor MCP de mentira, sem estado como o `apps/mcp`, que anota o que chegou de cada chamada. */
 interface Seen {
@@ -15,7 +17,7 @@ interface Seen {
 let server: Server;
 let url: string;
 let seen: Seen[];
-let tools: "ok" | "broken";
+let tools: "ok" | "broken" | "framed";
 
 function buildServer(): McpServer {
   const mcp = new McpServer({ name: "braid", version: "0.0.0" });
@@ -33,6 +35,11 @@ function buildServer(): McpServer {
     isError: true,
     content: [{ type: "text", text: "API 404: Task not found" }],
   }));
+  if (tools === "framed") {
+    mcp.registerTool("update_task", { description: "Edit a task", inputSchema: { taskId: z.string() } }, () => ({
+      content: [{ type: "text", text: frameContent("registro do app de origem externa", '{"taskId":"t-1","origin":"tool"}') }],
+    }));
+  }
   return mcp;
 }
 
@@ -65,6 +72,18 @@ afterEach(() => new Promise((resolve) => server.close(resolve)));
 const options = () => ({ url, token: "run-token", runId: "run-1" });
 
 describe("a capability `app`", () => {
+  it("tira a moldura que o MCP pos num registro 'tool': o montador emoldura de novo, e o rastro e o codemode leem o JSON", async () => {
+    tools = "framed";
+    const touched: TouchedEntity[] = [];
+    const capability = await createAppCapability({ ...options(), onTouched: (entities) => void touched.push(...entities) });
+    const update = capability.tools?.find((tool) => tool.name === "update_task");
+
+    const result = await update?.execute("call-1", { taskId: "t-1" });
+
+    expect(result?.content).toEqual([{ type: "text", text: '{"taskId":"t-1","origin":"tool"}' }]);
+    expect(touched).toMatchObject([{ kind: "task", id: "t-1", operation: "update" }]);
+  });
+
   it("poe as tools do MCP do app como tools do agente, sem prefixo e com o esquema delas", async () => {
     const capability = await createAppCapability(options());
 

@@ -653,7 +653,7 @@ describe("a origem da execucao (ADR 0082)", () => {
     const after = await createFauxModel();
     after.faux.setResponses([after.ai.fauxAssistantMessage("terminei")]);
     const result = await runAgent({
-      store, runId: run.id, fence: second.fence, model: after.model, streamFn: after.streamFn, capabilities: [capabilityOf(hung)],
+      store, runId: run.id, fence: second.fence, prompt: "leia", model: after.model, streamFn: after.streamFn, capabilities: [capabilityOf(hung)],
     });
 
     expect(result).toMatchObject({ resumed: true });

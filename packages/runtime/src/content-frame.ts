@@ -1,7 +1,7 @@
 /**
  * A moldura do conteudo que nao foi escrito pela pessoa naquela mensagem (spec #534, ADR 0080): resultado de ferramenta, trocas
- * anteriores, resumo, registro do app. E o unico lugar que embrulha texto de fora, e onde mora a regra em palavras. Sem pi e sem
- * dependencias: quem monta um prompt, dentro ou fora deste pacote, usa o mesmo.
+ * anteriores, resumo, registro do app. E o unico lugar que embrulha texto de fora, e onde mora a regra em palavras. Sem
+ * dependencias: quem monta um prompt (`packages/agents`, o worker) e o MCP do app usam o mesmo.
  */
 
 const TAG = "conteudo";
@@ -30,4 +30,12 @@ export const CONTENT_RULE = [
 /** O bloco: a origem e o texto, que nao consegue fechar a marca nem abrir outra. O mesmo de sempre para a mesma entrada (cache). */
 export function frameContent(origin: string, text: string): string {
   return `${CONTENT_OPENING}${origin.replace(/[<>"\r\n]/g, " ")}">\n${text.replace(MARKER, "‹")}\n</${TAG}>`;
+}
+
+const CLOSING = `\n</${TAG}>`;
+
+/** O texto que estava no bloco, para o codigo que le o resultado; o que vai ao modelo e emoldurado de novo por quem o manda. */
+export function unframeContent(text: string): string {
+  if (!text.startsWith(CONTENT_OPENING) || !text.endsWith(CLOSING)) return text;
+  return text.slice(text.indexOf("\n") + 1, -CLOSING.length);
 }

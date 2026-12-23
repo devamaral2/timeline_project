@@ -1,5 +1,6 @@
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { AnyAgentTool } from "@repo/agents";
+import { unframeContent } from "@repo/runtime/content-frame";
 import { callMcpTool, failIfError, idempotencyKeyOf, withMcpClient } from "./mcp-http";
 import { type TouchedEntity, touchedBy } from "./touched";
 import type { CapabilityWithWrites } from "./write-tools";
@@ -81,7 +82,8 @@ export async function createAppCapability(options: AppCapabilityOptions): Promis
       const result = await callMcpTool(options, { name: tool.name, arguments: (params ?? {}) as Json, key, signal, timeoutMs: 60_000 });
       // O token valeu no MCP e a API o recusou logo depois: a pessoa pode ter sido suspensa no meio.
       if (result.isError && result.text.startsWith("API 401")) await options.onUnauthorized?.();
-      const { text } = failIfError(tool.name, result);
+      // O MCP emoldura o registro `tool` para quem o le direto; aqui quem emoldura o que vai ao modelo e o montador.
+      const text = unframeContent(failIfError(tool.name, result).text);
       await reportTouched(options, tool.name, params, text);
       return { content: [{ type: "text" as const, text }], details: null };
     },
