@@ -17,6 +17,8 @@ export interface ThreadScheduleRecord {
   instruction: string;
   rule: unknown;
   nextRunAt: Date | null;
+  /** A que um agente criou ou editou e a pessoa ainda nao ativou (ADR 0081). */
+  awaitingActivation: boolean;
 }
 
 /** Uma thread como a API a ve: sem saber onde ela mora (ADR 0045). */

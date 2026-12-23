@@ -8,7 +8,8 @@ import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materiali
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
-import { Logger, type LogSink } from "@repo/runtime";
+import { Logger, maskLogPatterns, type LogSink } from "@repo/runtime";
+import { maskSecrets } from "@repo/sanitizer";
 import type { AuthPublicKeys } from "@repo/runtime/auth-badge";
 import { getDatabaseEnv, getServerEnv, type ServerEnv } from "../config/env";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
@@ -30,6 +31,8 @@ import { createScheduledTaskRoute } from "../features/create-scheduled-task/crea
 import { getScheduledTaskRoute } from "../features/get-scheduled-task/get-scheduled-task.route";
 import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-scheduled-task.usecase";
 import { runScheduledTaskRoute } from "../features/run-scheduled-task/run-scheduled-task.route";
+import { activateScheduledTaskRoute } from "../features/activate-scheduled-task/activate-scheduled-task.route";
+import { ActivateScheduledTaskUseCase } from "../features/activate-scheduled-task/activate-scheduled-task.usecase";
 import { RunScheduledTaskUseCase } from "../features/run-scheduled-task/run-scheduled-task.usecase";
 import { AgentsStoreScheduledTasks } from "../infrastructure/agents/agents-store-scheduled-tasks";
 import { unavailableScheduledTaskStore } from "../api-core/scheduled-tasks/unavailable-scheduled-task-store";
@@ -280,6 +283,8 @@ function vaultPublicKey(value: string | undefined, logger: LogSink = new Logger(
  * container, tokens, reflection nem auto-registro.
  */
 export async function createApiRuntime(options: CreateApiRuntimeOptions): Promise<ApiRuntime> {
+  // Toda linha de log deste processo sai sem os segredos de formato conhecido.
+  maskLogPatterns(maskSecrets);
   const databasePath = options.databasePath ?? getDatabaseEnv().API_DATABASE_PATH;
   const serverEnv: ServerEnv = getServerEnv();
 
@@ -362,6 +367,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const getScheduledTask = new GetScheduledTaskUseCase(scheduledTasks, scheduledProjects);
     const listScheduledTasks = new ListScheduledTasksUseCase(scheduledTasks, scheduledProjects);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
+    const activateScheduledTask = new ActivateScheduledTaskUseCase(scheduledTasks, options.clock);
     const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -546,6 +552,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       updateScheduledTaskRoute(updateScheduledTask),
       deleteScheduledTaskRoute(deleteScheduledTask),
       runScheduledTaskRoute(runScheduledTask),
+      activateScheduledTaskRoute(activateScheduledTask),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
       getRequestRoute(agentRequests),
@@ -579,7 +586,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       logger: options.logger,
       onAdmin: (userId) => agentFilesBootstrap.adopt(userId),
     });
-    await registerDocumentation(fastify, routes);
+    // Em producao a API nao se descreve (#545): o caminho passa a ser 404, como qualquer outro que nao existe.
+    if (serverEnv.NODE_ENV !== "production") await registerDocumentation(fastify, routes);
     // A tela do computador (ADR 0065) e um WebSocket: fora das rotas declaradas, no servidor HTTP.
     const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes, authKeys: options.authKeys, badgeClock: options.badgeClock });
     fastify.addHook("preClose", async () => detachScreen());

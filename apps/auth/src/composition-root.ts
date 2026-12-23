@@ -47,6 +47,7 @@ import { IssueScreenCredentialUseCase } from "./features/computer-screen/issue-s
 import { IssueBadgeUseCase } from "./features/gateway-badge/issue-badge.usecase";
 import { ScreenTickets } from "./features/computer-screen/screen-tickets";
 import { createAuthHttpServer, type AuthHttpServer } from "./server/auth-server";
+import { hostFilter } from "./common/public-hosts";
 import { HttpBoxControllerClient } from "./features/user-box/box-controller.client";
 import { ComputerLifecycle } from "./features/user-box/computer-lifecycle";
 import { UserBoxRequestRepository } from "./features/user-box/user-box-requests.repository";
@@ -217,6 +218,8 @@ export interface StartAuthOptions {
   readonly ensureSigningKey?: boolean;
   readonly overrides?: AuthCoreOverrides;
   readonly logger?: AuthLogger;
+  /** O prazo para receber o pedido inteiro (os testes encurtam). */
+  readonly requestTimeoutMs?: number;
   /** De quanto em quanto tempo uma tela aberta confere a sessao (os testes encurtam). */
   readonly screenRecheckMs?: number;
   /** Rotas adicionais (as suítes registram sondas de contrato por aqui). */
@@ -259,6 +262,9 @@ export async function startAuth(
       })
     : undefined;
 
+  if (env.publicHostsWarning) {
+    logger.error({ correlationId: "startup", status: 0, error: "public_hosts_not_configured", message: env.publicHostsWarning });
+  }
   const http = createAuthHttpServer({
     dependencies: {
       ...core,
@@ -276,6 +282,10 @@ export async function startAuth(
       },
     },
     logger,
+    ...(options.requestTimeoutMs ? { requestTimeoutMs: options.requestTimeoutMs } : {}),
+    // Em producao o auth nao se descreve a quem chega (#545).
+    documentation: env.nodeEnv !== "production",
+    ...(env.publicHosts ? { publicHosts: env.publicHosts } : {}),
     ...(env.trustedProxies ? { trustedProxies: env.trustedProxies } : {}),
     routes: options.routes,
   });
@@ -288,6 +298,7 @@ export async function startAuth(
       await core.authorizationService.execute({ userId, sessionId, resource: "agent", action: "read" });
     },
     ...(options.screenRecheckMs ? { recheckMs: options.screenRecheckMs } : {}),
+    acceptsHost: hostFilter(env.publicHosts),
     opened: (identity) => keepAwakeWhileOpen(() => computers, identity),
   });
   // A porta interna (ADR 0061 e ADR 0069). Em producao so sobe com a credencial de servico do worker configurada; em

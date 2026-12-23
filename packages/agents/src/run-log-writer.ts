@@ -1,6 +1,7 @@
+import { createSecretStream, type RecordEntry, sanitizeEntries, textEntry } from "@repo/sanitizer";
 import type { AgentsStore } from "./agents-store";
 import type { AgentMessage } from "./pi";
-import type { JobFence, NewRunEvent } from "./records";
+import type { JobFence } from "./records";
 import type { CompactionSeed } from "./context-compactor";
 import type { CompactionTrigger, LoopUpdate } from "./loop-update";
 
@@ -19,6 +20,8 @@ export interface SecretRedactor {
 /**
  * A metade de persistencia de uma execucao de agente: grava no log do `agents.db` o que o laco produz (`message`, `text`,
  * `tool.*`...), com a posse do job (`fence`) conferida em toda escrita. `runAgent` grava por ele.
+ *
+ * Tudo sai sem os segredos de formato conhecido (`@repo/sanitizer`), somado a mascara por valor exato de quem chama.
  */
 export interface RunLogWriter {
   /** Grava a atualizacao do laco; o texto e juntado e gravado a cada tanto de caracteres, ou antes de qualquer outra linha. */
@@ -49,7 +52,7 @@ export interface RunLogWriterOptions {
 }
 
 /** O que o log guarda de cada atualizacao: o tipo e o resto como carga. */
-function entryOf(update: Exclude<LoopUpdate, { type: "text" }>): NewRunEvent {
+function entryOf(update: Exclude<LoopUpdate, { type: "text" }>): RecordEntry {
   const { type, ...payload } = update;
   return { type, payload };
 }
@@ -57,24 +60,21 @@ function entryOf(update: Exclude<LoopUpdate, { type: "text" }>): NewRunEvent {
 export function createRunLogWriter(options: RunLogWriterOptions): RunLogWriter {
   const { store, runId, fence, redact } = options;
   const flushChars = options.deltaFlushChars ?? DEFAULT_DELTA_FLUSH_CHARS;
-  let pendingText = "";
+  const stream = createSecretStream(redact);
 
-  /** `keepTail`: o texto ainda esta chegando, e o rabo que pode ser o comeco de um segredo espera o pedaco seguinte. */
-  const emit = async (entries: readonly NewRunEvent[], keepTail = false) => {
-    const text = redact ? redact.text(pendingText) : pendingText;
-    const held = redact && keepTail ? redact.holdback(text) : 0;
-    const delta = text.slice(0, text.length - held);
-    pendingText = text.slice(text.length - held);
-    const rows = redact ? entries.map((entry) => ({ ...entry, payload: redact.deep(entry.payload) })) : entries;
-    const all = delta === "" ? rows : [{ type: "text", payload: { delta } }, ...rows];
+  /** `partial`: o texto ainda esta chegando, e o rabo que pode ser o comeco de um segredo espera o pedaco seguinte. */
+  const emit = async (entries: readonly RecordEntry[], partial = false) => {
+    const delta = partial ? stream.release() : stream.flush();
+    const rows = sanitizeEntries(redact ? entries.map((entry) => ({ ...entry, payload: redact.deep(entry.payload) })) : entries);
+    const all = delta === "" ? rows : [textEntry(delta), ...rows];
     if (all.length > 0) await store.log.append(runId, all, fence);
   };
 
   return {
     async update(update) {
       if (update.type === "text") {
-        pendingText += update.delta;
-        if (pendingText.length >= flushChars) await emit([], true);
+        stream.push(update.delta);
+        if (stream.fresh >= flushChars) await emit([], true);
         return;
       }
       await emit([entryOf(update)]);

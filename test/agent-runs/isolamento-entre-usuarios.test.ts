@@ -66,6 +66,7 @@ describe("tarefa agendada", () => {
     expect((await seam.call(OTHER, "GET", `/api/requests/scheduled/${id}`)).status).toBe(404);
     expect((await seam.call(OTHER, "PUT", `/api/requests/scheduled/${id}`, { ...body, name: "Invadida" })).status).toBe(404);
     expect((await seam.call(OTHER, "POST", `/api/requests/scheduled/${id}/runs`)).status).toBe(404);
+    expect((await seam.call(OTHER, "POST", `/api/requests/scheduled/${id}/activation`)).status).toBe(404);
     expect((await seam.call(OTHER, "DELETE", `/api/requests/scheduled/${id}`)).status).toBe(404);
 
     const still = await seam.call<{ name: string }>(OWNER, "GET", `/api/requests/scheduled/${id}`);

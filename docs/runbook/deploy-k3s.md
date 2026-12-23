@@ -1556,6 +1556,18 @@ todos terem salvo as próprias chaves): `AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`,
 Environments em que existirem (o de produção e os de desenvolvimento) e do item `env.local` do cofre `lifecomposure`. **Não apague**
 `FREE_MODEL_API_KEY`, `FREE_MODEL` nem `FREE_REQUEST_LIMIT` (o uso grátis, ADR 0068), (o dono da máquina vem da chave de acesso do `.env.local`, não do Environment).
 
+### O auth atende só pelos nomes esperados (#545, ADR 0083)
+
+O deploy não pede valor novo: `AUTH_PUBLIC_HOSTS` (`auth.SEUDOMINIO,api.SEUDOMINIO`) vem do manifesto, e a release confere o
+JWKS nos dois hosts. Um nome a mais (outro domínio) entra nessa variável. Para ver o que o auth recusou ou se ele subiu sem a
+lista:
+
+```bash
+kubectl -n braid logs deployment/auth | grep -E "unknown_host|public_hosts_not_configured"
+```
+
+Em produção `/docs` e `/openapi.json` respondem 404 no endereço público (a API chamada direto, sem crachá, segue 401).
+
 ### Endereço real de quem chama (#544, ADR 0083)
 
 O deploy não pede valor novo: `AUTH_TRUSTED_PROXIES` vem do manifesto, e o auth migra o banco dele para o schema 17 ao subir (a 16 é desta seção; a 17, das chaves de assinatura amarradas).
@@ -1573,6 +1585,30 @@ endereço valem para todo mundo junto.
 
 Em cada navegador com a extensão: recompile (`pnpm --filter @repo/extension run build`), recarregue em `chrome://extensions`
 e grave de novo o endereço do app nas opções. O id dela mudou, e a versão antiga não renova mais a sessão.
+
+### Regra de scripts, avisos e HTTPS obrigatório (#549)
+
+O deploy não pede valor novo. O web só roda script com o código do pedido, e por isso toda página passa a ser renderizada a
+cada pedido (antes `/`, `/compartilhado`, `/convites/aceitar` e a 404 saíam prontas do build). O HTTPS obrigatório
+(`Strict-Transport-Security`, um ano, sem subdomínios e sem `preload`) sai quando a Cloudflare diz, no `cf-visitor`, que o
+pedido público foi https. Depois de publicar, confira nos dois hosts:
+
+```bash
+curl -sI https://web.SEU_DOMINIO/ | grep -i -E 'strict-transport|content-security-policy:'
+curl -sI https://auth.SEU_DOMINIO/health/live | grep -i strict-transport
+```
+
+Sem a linha do `strict-transport-security`, o `cf-visitor` não está chegando. Uma função do painel da Cloudflare que enfie
+script no HTML (Rocket Loader, Web Analytics automático, ofuscação de e-mail) pode ser bloqueada pela regra: se o log abaixo
+mostrar isso depois do deploy, desligue a função.
+
+O que o navegador bloqueou (`enforce`) ou bloquearia (`report`) fica no log do web, sem dado pessoal:
+
+```bash
+kubectl -n braid logs deployment/web | grep '\[csp\]'
+```
+
+Extensões do navegador também geram avisos.
 
 ### Migration que falha na subida (API ou auth reiniciando)
 

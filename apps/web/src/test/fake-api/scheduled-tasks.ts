@@ -43,7 +43,7 @@ export function scheduledFixture(overrides: Partial<ScheduledTaskDto> & { id: st
 const table = (store: FakeStore) => store.table<ScheduledTaskDto>(SCHEDULED);
 
 const atLimit = (tasks: Map<string, ScheduledTaskDto>) =>
-  [...tasks.values()].filter((task) => !ENDED.includes(task.status)).length >= MAX_ACTIVE_SCHEDULED_TASKS;
+  [...tasks.values()].filter((task) => !ENDED.includes(task.status) && task.status !== "awaiting_activation").length >= MAX_ACTIVE_SCHEDULED_TASKS;
 
 /**
  * Edita por inteiro ou só o agendamento (aí nome, instrução e projeto ficam como estão). O agendamento diferente é
@@ -125,7 +125,9 @@ function list(_request: FakeRequest, store: FakeStore): FakeResult {
 function withNextRun(task: ScheduledTaskDto): ScheduledTaskDto {
   // A ordem da API: o início (ou a criação), e o id no empate.
   const runs = [...task.runs].sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? "") || b.id.localeCompare(a.id)).slice(0, 50);
-  return { ...task, runs, nextRunAt: nextRuns(task.schedule, new Date(task.updatedAt), 1)[0]?.toISOString() };
+  // A que aguarda ativacao nao tem proxima vez (ADR 0081).
+  const waits = task.status === "awaiting_activation";
+  return { ...task, runs, nextRunAt: waits ? undefined : nextRuns(task.schedule, new Date(task.updatedAt), 1)[0]?.toISOString() };
 }
 
 /** "Executar agora": a execução nasce aberta e a agendada passa a em execução; com uma aberta, 409. */
@@ -138,7 +140,7 @@ function run(request: FakeRequest, store: FakeStore): FakeResult {
   const id = store.nextId("execucao-nova");
   const now = new Date().toISOString();
   const opened: ScheduledRunDto = { id, status: "queued", attempt: 1, startedAt: now };
-  tasks.set(task.id, { ...task, status: "running", runs: [...task.runs, opened] });
+  tasks.set(task.id, { ...task, status: task.status === "awaiting_activation" ? task.status : "running", runs: [...task.runs, opened] });
   return { status: 202, body: { runId: id } };
 }
 
@@ -158,6 +160,28 @@ export function finishRun(api: FakeApi, runId: string, status: ScheduledRunStatu
   tasks.set(parent.id, { ...parent, runs, status: over ? final : "queued", updatedAt: now.toISOString() });
 }
 
+/**
+ * A ativacao pela pessoa: a tarefa deixa de aguardar, e a thread dela (o mesmo id) tambem. A que passaria do teto de ativas
+ * e recusada como na API; a que ja esta ativa fica como esta.
+ */
+function activate(request: FakeRequest, store: FakeStore): FakeResult {
+  const id = request.params.taskId ?? "";
+  const tasks = table(store);
+  const task = tasks.get(id);
+  const threads = store.table<StoredThreadSituation>(THREADS);
+  const thread = threads.get(id);
+  if (!task && !thread?.schedule) return { status: 404 };
+  const waits = task?.status === "awaiting_activation" || thread?.schedule?.awaitingActivation === true;
+  if (!waits) return { status: 204 };
+  if (atLimit(tasks)) return LIMIT;
+  if (task) tasks.set(id, { ...task, status: "preparing", updatedAt: new Date().toISOString() });
+  if (thread?.schedule) {
+    const nextRunAt = nextRuns(thread.schedule.rule, new Date(), 1)[0]?.toISOString() ?? null;
+    threads.set(id, { ...thread, schedule: { ...thread.schedule, awaitingActivation: false, nextRunAt } });
+  }
+  return { status: 204 };
+}
+
 export const scheduledTasksArea: FakeArea = {
   name: "tarefas agendadas",
   routes: [
@@ -173,6 +197,7 @@ export const scheduledTasksArea: FakeArea = {
     { method: "GET", path: "/api/requests/scheduled/:taskId", output: scheduledTaskSchema, handle: read },
     { method: "PUT", path: "/api/requests/scheduled/:taskId", input: updateScheduledTaskInputSchema, handle: update },
     { method: "DELETE", path: "/api/requests/scheduled/:taskId", handle: remove },
+    { method: "POST", path: "/api/requests/scheduled/:taskId/activation", handle: activate },
     {
       method: "POST",
       path: "/api/requests/scheduled/:taskId/runs",

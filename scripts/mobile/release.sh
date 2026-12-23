@@ -90,13 +90,16 @@ for key in MOBILE_API_BASE_URL MOBILE_AUTH_BASE_URL; do
 done
 
 # O app manda o bearer do usuário; a API interna só aceita o crachá que o gateway Auth assina em cada pedido (ADR 0070) e
-# responde 401 a tudo, inclusive ao /openapi.json. O Auth serve o dele aberto. A URL da API do app é a do gateway, que repassa /api/*.
-api_status="$(curl -sS -m 15 -o /dev/null -w '%{http_code}' "${MOBILE_API_BASE_URL%/}/openapi.json" 2>/dev/null || true)"
-if [ "$api_status" = "401" ]; then
-  fail "MOBILE_API_BASE_URL ($MOBILE_API_BASE_URL) é a API interna, que só aceita o crachá do gateway e rejeita o bearer do app. Use a URL do Auth (a mesma de MOBILE_AUTH_BASE_URL). Veja docs/mobile-release.md."
-elif [ "$api_status" != "200" ]; then
-  echo "! Não consegui ler ${MOBILE_API_BASE_URL%/}/openapi.json (status ${api_status:-sem resposta}): não conferi se esse host aceita o bearer do app."
-fi
+# responde 401 a tudo. O Auth publica as chaves dele (`/.well-known/jwks.json`) sem credencial, e só pelos nomes dele: a um
+# nome de fora da lista responde 421 (ADR 0083). A URL da API do app é a do gateway, que repassa /api/*.
+jwks_url="${MOBILE_API_BASE_URL%/}/.well-known/jwks.json"
+api_status="$(curl -sS -m 15 -o /dev/null -w '%{http_code}' "$jwks_url" 2>/dev/null || true)"
+case "$api_status" in
+  200) ;;
+  401) fail "MOBILE_API_BASE_URL ($MOBILE_API_BASE_URL) é a API interna, que só aceita o crachá do gateway e rejeita o bearer do app. Use a URL do Auth (a mesma de MOBILE_AUTH_BASE_URL). Veja docs/mobile-release.md." ;;
+  421) fail "O Auth não atende pelo nome de MOBILE_API_BASE_URL ($MOBILE_API_BASE_URL): o app seria recusado. Use um dos nomes de AUTH_PUBLIC_HOSTS. Veja docs/mobile-release.md." ;;
+  *) echo "! Não consegui ler $jwks_url (status ${api_status:-sem resposta}): não conferi se esse host aceita o bearer do app." ;;
+esac
 
 # --- Android SDK ------------------------------------------------------------------------------
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"

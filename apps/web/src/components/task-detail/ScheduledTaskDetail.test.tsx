@@ -403,3 +403,35 @@ describe("o detalhe da tarefa agendada", () => {
     expect(screen.queryByText("Nenhuma execução ainda.")).not.toBeInTheDocument();
   });
 });
+
+describe("a tarefa agendada que aguarda ativação (ADR 0081)", () => {
+  /** A linha de status sob o título (a primeira região de status da tela). */
+  const statusLine = () => screen.getAllByRole("status")[0] as HTMLElement;
+  const waiting = scheduledFixture({ id: "agendada-2", status: "awaiting_activation", name: "Resumo da noite", schedule: WEEKDAYS_AT_SEVEN });
+
+  it("diz que aguarda, não promete execução nenhuma e ativa", async () => {
+    show(waiting);
+
+    expect(await screen.findByText("Alterar agendamento")).toBeInTheDocument();
+    expect(statusLine()).toHaveTextContent("Aguardando sua ativação");
+    expect(fact("Quando")).not.toBe("");
+    expect(screen.queryByText("Próxima execução", { selector: "dt" })).toBeNull();
+    expect(screen.queryByText("Depois", { selector: "dt" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ativar" }));
+
+    await waitFor(() => expect(statusLine()).toHaveTextContent("Aguardando execução"));
+    expect(screen.queryByRole("button", { name: "Ativar" })).toBeNull();
+    expect(fact("Próxima execução")).not.toBe("");
+  });
+
+  it("Executar agora roda uma vez e a tarefa segue aguardando", async () => {
+    show(waiting);
+    await screen.findByText("Alterar agendamento");
+
+    fireEvent.click(screen.getByRole("button", { name: "Executar agora" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Executando…" })).toBeDisabled());
+    expect(statusLine()).toHaveTextContent("Aguardando sua ativação");
+    expect(screen.getByRole("button", { name: "Ativar" })).toBeInTheDocument();
+  });
+});

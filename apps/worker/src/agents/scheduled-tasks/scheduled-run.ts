@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { lookup } from "node:dns/promises";
 import {
   type AgentCapability,
@@ -80,6 +81,8 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
 
     // O fuso da tarefa diz o "agora" por extenso; sem ele legivel, o do produto.
     const stored = run.agentId ? await store.schedules.get(run.agentId, run.userId) : undefined;
+    // A execucao do horario que ficou na fila e a tarefa passou a aguardar ativacao: so o "Executar agora" da pessoa roda (ADR 0081).
+    if (stored?.enabled === false && trigger !== "manual") return refuse(context, `The scheduled task "${agent.name}" is waiting for activation`);
     const timeZone = scheduleSchema.safeParse(stored?.schedule).data?.timeZone ?? TIME_ZONE;
 
     try {
@@ -137,7 +140,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
           outputTokens: result.usage.output,
           costUsd: result.usage.cost,
         });
-        await store.log.append(run.id, [{ type: "usage", payload: usage }], fence);
+        await store.log.append(run.id, sanitizeEntries([{ type: "usage", payload: usage }]), fence);
         return { text: result.text, attempt };
       });
     } catch (error) {

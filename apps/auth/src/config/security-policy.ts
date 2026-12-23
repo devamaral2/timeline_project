@@ -19,6 +19,12 @@ export const SECURITY_POLICY = {
   signingKeyRetireDelaySeconds: 930,
   maxRequestBodyBytes: 32 * 1024,
   /**
+   * Quanto o auth espera o pedido chegar inteiro, cabecalhos e corpo; passado, 408 e a conexao fecha. So vale para o que o
+   * cliente manda: a resposta (o stream SSE) e o WebSocket da tela nao tem prazo. A folga e a da entrega de uma transcricao
+   * de 4 MiB por uma conexao de casa.
+   */
+  requestReceiveTimeoutMs: 120_000,
+  /**
    * A unica rota com corpo maior: `POST /api/tasks/daily-reading` recebe o
    * markdown de uma pagina inteira. O teto e o mesmo da API (apps/api).
    */

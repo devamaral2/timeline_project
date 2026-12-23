@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { NextConfig } from "next";
-import { securityHeaders } from "./src/lib/security/security-headers";
+import { headerRules } from "./src/lib/security/security-headers";
 
 /**
  * O Next so procura arquivos .env dentro do proprio app (apps/web). Como as duas
@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "*.localhost", "*.braid.local"],
   // Sem o `X-Powered-By: Next.js`, que so diz a quem ataca o que procurar.
   poweredByHeader: false,
-  headers: () => [{ source: "/:path*", headers: securityHeaders({ dev: process.env.NODE_ENV !== "production" }) }],
+  headers: () => headerRules({ dev: process.env.NODE_ENV !== "production" }),
   /**
    * `standalone` faz o next build emitir .next/standalone: um server.js mais
    * apenas o node_modules que o tracing provou necessario. E o que deixa o
