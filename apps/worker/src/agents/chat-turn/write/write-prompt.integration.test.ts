@@ -47,7 +47,7 @@ const apply = (args: unknown) => {
 
 describe("os exemplos do prompt do agente de escrita", () => {
   test("estao no prompt como JSON, do jeito que a ferramenta os recebe", () => {
-    const prompt = writeInstructions(new Date("2026-10-25T15:00:00.000Z"));
+    const prompt = writeInstructions();
     expect(prompt).toContain(JSON.stringify(WRITE_EXAMPLES.create, null, 2));
     expect(prompt).toContain(JSON.stringify(WRITE_EXAMPLES.edit, null, 2));
   });

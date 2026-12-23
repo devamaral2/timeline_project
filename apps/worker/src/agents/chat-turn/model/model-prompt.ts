@@ -1,5 +1,4 @@
-import type { ModelChoice, ModelEffort } from "@repo/agents";
-import type { HistoryEntry } from "../destination";
+import { type HistoryEntry, historyBlock, type ModelChoice, type ModelEffort } from "@repo/agents";
 
 /** O fuso do produto: o dia de "hoje" e "amanha" para quem conversa. */
 export const MODEL_TIME_ZONE = "America/Sao_Paulo";
@@ -58,19 +57,20 @@ export interface ModelMessageInput {
 }
 
 /**
- * A mensagem do usuario neste turno: a conversa anterior (so o texto), o que o servidor sabe e o modelo nao (hora e quem
- * responde) e a mensagem em si.
+ * A mensagem do usuario neste turno: a conversa anterior num bloco proprio (`context`) e, no outro, o que o servidor sabe e o
+ * modelo nao (hora e quem responde) e a mensagem em si.
  */
-export function modelMessage(input: ModelMessageInput): string {
-  return [
-    ...(input.history.length > 0
-      ? ["Conversa anterior:", ...input.history.map((entry) => `${entry.role === "user" ? "Usuário" : "Assistente"}: ${entry.text}`), ""]
-      : []),
-    describeNow(input.now),
-    describeResponder(input.choice),
-    ...(input.screen ? [`Tela do usuário: ${input.screen.screen}${input.screen.entityId ? ` (${input.screen.entityId})` : ""}`] : []),
-    "",
-    "Mensagem:",
-    input.text,
-  ].join("\n");
+export function modelMessage(input: ModelMessageInput): { context?: string; prompt: string } {
+  const context = historyBlock(input.history);
+  return {
+    ...(context ? { context } : {}),
+    prompt: [
+      describeNow(input.now),
+      describeResponder(input.choice),
+      ...(input.screen ? [`Tela do usuário: ${input.screen.screen}${input.screen.entityId ? ` (${input.screen.entityId})` : ""}`] : []),
+      "",
+      "Mensagem:",
+      input.text,
+    ].join("\n"),
+  };
 }

@@ -165,8 +165,8 @@ describe("execucao de um agente", () => {
 
     const events = await store.log.read(run.id);
     expect(events.map((event) => event.type)).toContain("message.discarded");
-    // So a transcricao boa: sem prompt de sistema nem ferramentas nao ha mensagem de sistema, so a do usuario.
-    expect(await store.log.transcript(run.id)).toHaveLength(1);
+    // So a transcricao boa: a mensagem de sistema (a regra do conteudo de fora vai em todo agente) e a do usuario.
+    expect(await store.log.transcript(run.id)).toHaveLength(2);
   });
 
   it("o teto de turnos falha a execucao sem nova tentativa", async () => {
@@ -283,7 +283,7 @@ describe("retomada depois de uma queda", () => {
 
     expect(result).toMatchObject({ text: "oi de volta", resumed: true });
     const roles = ((await store.log.transcript(run.id)) as { role: string }[]).map((message) => message.role);
-    expect(roles).toEqual(["user", "assistant"]);
+    expect(roles).toEqual(["system", "user", "assistant"]);
   });
 
   it("uma execucao cuja resposta final ja foi gravada termina sem chamar o modelo de novo", async () => {

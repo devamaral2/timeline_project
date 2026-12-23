@@ -1,4 +1,4 @@
-import { RunFailedError } from "@repo/agents";
+import { CONTENT_RULE, RunFailedError } from "@repo/agents";
 import { type AgentRole, type AgentRunUpdateData, FALLBACK_ROLE, parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { type ChoiceCompletion, type Clock, decideRoute, forcedDecision, type RoutingDecision, SensitiveDataError, toRunUpdate } from "@repo/routing";
 import { sensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
@@ -33,13 +33,22 @@ async function modelModeAvailable(ctx: TurnContext): Promise<boolean> {
   }
 }
 
+/**
+ * A roteadora como o worker a chama: com a regra do conteudo de fora no sistema (ADR 0080). `packages/routing` nao importa o
+ * pacote de agentes, entao quem a poe e o worker (e a avaliacao de modelo, para medir o que roda em producao).
+ */
+export const withContentRule =
+  (complete: ChoiceCompletion): ChoiceCompletion =>
+  (request) =>
+    complete({ ...request, system: `${request.system}\n\n${CONTENT_RULE}` });
+
 async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>): Promise<RoutingDecision> {
   if (parseFallbackCommand(ctx.turn.text) !== null || hasEmailCommand(ctx.turn.text)) return forcedDecision("agent");
 
   await ctx.setPhase("routing");
   let decision: RoutingDecision;
   try {
-    const complete = choiceWithRouter(deps.complete, () => ctx.routerCredential());
+    const complete = withContentRule(choiceWithRouter(deps.complete, () => ctx.routerCredential()));
     decision = await decideRoute({ message: promptOf(ctx.turn.text) }, { complete, clock: deps.clock, signal: ctx.signal });
   } catch (error) {
     // O rotulo SENSIVEL da roteadora (o sanitizador ja rodou no handler): a execucao falha sem nova tentativa e o destino nao

@@ -1,4 +1,4 @@
-import { AgentWorker, type ResolvedModel } from "@repo/agents";
+import { AgentWorker, frameContent, type ResolvedModel } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace, Artifact } from "@repo/domain";
@@ -155,7 +155,9 @@ describe("o que o modelo recebe e o que o passo mostra", () => {
     expect(seen?.prompt).toContain("toda segunda corrida as 7");
     expect(seen?.prompt).toContain("Pagar o aluguel");
     expect(seen?.prompt).toContain("AT00000000000000000000001");
-    expect(seen?.prompt).toContain('Projetos da pessoa (JSON): [\\"diario\\"]');
+    const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
+    expect(seen?.prompt).toContain(inJson(`Projetos da pessoa (JSON):\n${frameContent("projetos do app", '["diario"]')}`));
+    expect(seen?.prompt).toContain(inJson('<conteudo origem="registros do app">\n{"tasks":['));
     expect(await steps(run.id)).toEqual([
       ["step.started", { id: "entity", agent: "entity", label: "Criando e atualizando registros", status: "running" }],
       ["step.finished", { id: "entity", agent: "entity", label: "Criando e atualizando registros", status: "completed" }],

@@ -1,3 +1,4 @@
+import { CONTENT_RULE, frameContent } from "@repo/agents";
 import { AgentWorker, type ResolvedModel } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
@@ -68,6 +69,7 @@ beforeEach(async () => {
   faux = await createFauxModel();
   reply = OTHER_WRITE;
   calls.length = 0;
+  systems.length = 0;
 });
 afterEach(async () => {
   for (const worker of workers.splice(0)) await worker.shutdown();
@@ -77,10 +79,12 @@ afterEach(async () => {
 /** O que o modelo de mentira responde nas proximas chamadas: um comando, ou uma falha do servico. */
 let reply: FakeCommand | Response;
 const calls: string[] = [];
+const systems: string[] = [];
 const freeSchema: SchemaCompletion = createFreeSchemaModel({
   apiKey: "chave-de-teste",
   fetch: async (_url, init) => {
     const body = JSON.parse(String(init?.body));
+    systems.push(body.messages[0].content);
     calls.push(body.messages[1].content);
     return reply instanceof Response ? reply.clone() : commandResponse(body, reply);
   },
@@ -146,7 +150,9 @@ describe("escrita rapida", () => {
 
     expect(run.status).toBe("succeeded");
     expect((await tasks("name, status")).rows).toEqual([{ name: "Pagar o aluguel", status: "done" }]);
-    expect(calls[0]).toContain("#1 Pagar o aluguel (em aberto)");
+    // Os nomes das tarefas sao conteudo guardado no app: vao emoldurados, e o sistema leva a regra.
+    expect(calls[0]).toContain(`Tarefas da lista:\n${frameContent("registros do app", "#1 Pagar o aluguel (em aberto)")}`);
+    expect(systems[0]).toContain(CONTENT_RULE);
     expect(run.result).toEqual({ text: 'Pronto: marquei "Pagar o aluguel" como feita.' });
   });
 

@@ -4,8 +4,6 @@ import { GENERAL_AGENT_INSTRUCTIONS } from "../general-agent/general-agent";
 /** Os prompts em `.ts`: o build do worker e `tsc` puro e nao copia `.md` para o `dist`. */
 
 export interface ScheduledRunContext {
-  /** O nome da tarefa agendada. */
-  name: string;
   /** O instante em que a execucao foi aceita: "agora" para o agente, estavel numa retomada. */
   now: Date;
   /** O fuso da tarefa (nome IANA): a data e a hora por extenso saem nele. */
@@ -28,13 +26,13 @@ function wallClock(now: Date, timeZone: string): string {
 
 /**
  * O prompt de sistema da execucao agendada: o perfil do agente geral mais o que a execucao e (automatica, sem ninguem para
- * responder) e o instante de agora. A instrucao da tarefa vai como a mensagem do usuario, nao aqui.
+ * responder) e o instante de agora. A instrucao da tarefa vai como a mensagem do usuario e o nome dela como conteudo, nao aqui.
  */
 export function scheduledRunInstructions(context: ScheduledRunContext): string {
   return [
     GENERAL_AGENT_INSTRUCTIONS,
     [
-      `This is an automated run of the scheduled task "${context.name}": ${TRIGGER_TEXT[context.trigger]} (attempt ${context.attempt} of ${SCHEDULED_RUN_MAX_ATTEMPTS}).`,
+      `This is an automated run of a scheduled task: ${TRIGGER_TEXT[context.trigger]} (attempt ${context.attempt} of ${SCHEDULED_RUN_MAX_ATTEMPTS}). The name of the task comes before the instruction, marked as content.`,
       "Nobody is watching it and nobody can answer: do not ask questions. Do the instruction with the tools you have, and finish by saying in a sentence or two what you did, or what was missing and why you could not do it.",
       "You cannot create, change or run scheduled tasks.",
     ].join(" "),

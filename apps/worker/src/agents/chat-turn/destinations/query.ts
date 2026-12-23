@@ -40,10 +40,10 @@ async function modelQuery(ctx: Parameters<Destination["run"]>[0]) {
     const answer = await ctx.runAgent({
       model: resolved.model,
       streamFn,
-      instructions: queryInstructions(ctx.run.createdAt),
+      instructions: queryInstructions(),
       capabilities: [capability],
       active: [capability.name],
-      prompt: queryPrompt({ text: ctx.turn.text, history, screen: ctx.turn.context }),
+      ...queryPrompt({ text: ctx.turn.text, history, now: ctx.run.createdAt, screen: ctx.turn.context }),
       maxTurns: MAX_TURNS,
     });
     // A transcricao, nao uma variavel: numa retomada a consulta ja pode ter rodado na tentativa anterior.

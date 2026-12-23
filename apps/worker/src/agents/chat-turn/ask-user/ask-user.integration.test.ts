@@ -1,4 +1,4 @@
-import type { AnyAgentTool } from "@repo/agents";
+import { type AnyAgentTool, frameContent } from "@repo/agents";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import type { ChatTurnHandlerOptions } from "../chat-turn";
@@ -92,9 +92,10 @@ describe("o turno que termina com a pergunta", () => {
     const run = await host.runTurn(answered, second.options);
 
     expect(run).toMatchObject({ status: "succeeded", result: { text: "Feito, na Casa." } });
-    expect(seen?.text).not.toContain("User: cria uma tarefa de estudar");
-    expect(userMessage).toContain("User: cria uma tarefa de estudar");
-    expect(userMessage).toContain("Assistant: Qual projeto?");
+    const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
+    expect(seen?.text).not.toContain("cria uma tarefa de estudar");
+    expect(userMessage).toContain(inJson(frameContent("conversa anterior, pessoa", "cria uma tarefa de estudar")));
+    expect(userMessage).toContain(inJson(frameContent("conversa anterior, agente", "Qual projeto?")));
     expect((await host.store.threads.summary(conversation.id, USER))?.lastRun).toMatchObject({ id: answered, status: "succeeded" });
   });
 
