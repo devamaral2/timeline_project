@@ -29,6 +29,10 @@ fun AgentRequest.conversationTurns(): List<RequestTurn> {
             progress = progress,
             trace = trace,
             cache = cache,
+            runId = runId,
+            agent = agent,
+            answeredBy = answeredBy,
+            options = options,
         ),
     )
 }
@@ -52,7 +56,15 @@ fun AgentRequest.asTurn(turn: RequestTurn): AgentRequest =
         cache = turn.cache,
         entries = turn.trace?.entries.orEmpty(),
         turns = emptyList(),
+        turnId = turn.id,
+        runId = turn.runId,
+        agent = turn.agent,
+        answeredBy = turn.answeredBy,
+        options = turn.options,
     )
+
+/** A vista do turno que o topo da conversa descreve agora; sem os turnos, o próprio pedido (par de `currentTurnView` do web). */
+fun AgentRequest.currentTurn(): AgentRequest = turns.firstOrNull { it.id == turnId }?.let(::asTurn) ?: this
 
 /**
  * O turno parou numa pergunta do agente (ADR 0046): a execução `awaiting_user` chega à API de pedidos como `waiting`, com a

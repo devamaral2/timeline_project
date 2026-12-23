@@ -15,6 +15,7 @@ import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.RequestScheduledTask
+import app.braid.mobile.domain.request.TurnResponder
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.InMemoryModelSelectionStore
@@ -251,7 +252,7 @@ class ChatOpenConversationTest {
             assertEquals(sonnet, open.conversation?.model)
             // Sem as opções do servidor, o nome é o id do modelo.
             assertEquals("claude-sonnet-5-5", open.responderName)
-            assertEquals(sonnet, (open.messages.last() as ChatMessage.Assistant).model)
+            assertEquals(TurnResponder(sonnet.provider, sonnet.model, sonnet.effort), (open.messages.last() as ChatMessage.Assistant).model)
         }
 
     @Test

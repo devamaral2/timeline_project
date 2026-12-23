@@ -14,7 +14,7 @@ import { CHAT_TEXT_CUT_NOTICE } from "../../../apps/web/src/lib/agent-chat/chat-
 import { answerChoices, choiceLabel, remarkAnswer, shortUrl } from "../../../apps/web/src/lib/agent-chat/answer-format";
 import { parseChatCommand } from "../../../apps/web/src/lib/agent-chat/chat-mode-command";
 import {
-  type StoredModelSelection, defaultSelectionState, modelFooter, modelName, providerOffText, resolveSelection, withProvider,
+  type StoredModelSelection, defaultSelectionState, modelName, providerOffText, resolveSelection, withProvider,
 } from "../../../apps/web/src/lib/agent-chat/model-selection";
 import { agentChatStepsOf } from "../../../apps/web/src/lib/agent-chat/agent-chat-steps";
 import { pendingStepLabel } from "../../../apps/web/src/lib/agent-chat/pending-step";
@@ -496,12 +496,6 @@ export function chatFixtures(): Record<string, unknown> {
       resolveSelection: STORED_CASES.map((stored) => ({ args: [modelOptions, stored], result: resolveSelection(modelOptions, stored) })),
       withProvider: (["anthropic", "openrouter", "openai"] as const).flatMap((provider) =>
         STORED_CASES.slice(1, 3).map((stored) => ({ args: [modelOptions, stored, provider], result: withProvider(modelOptions, stored as StoredModelSelection, provider) }))),
-      modelFooter: [
-        { args: [modelOptions, MODEL_SELECTION], result: modelFooter(modelOptions, MODEL_SELECTION) },
-        { args: [modelOptions, ANTHROPIC_OPUS], result: modelFooter(modelOptions, ANTHROPIC_OPUS) },
-        { args: [null, { provider: "openrouter", model: "google/gemini-4-neon", effort: "low" }], result: modelFooter(null, { provider: "openrouter", model: "google/gemini-4-neon", effort: "low" }) },
-        { args: [modelOptionsWithClaude, CLAUDE_CODE_SELECTION], result: modelFooter(modelOptionsWithClaude, CLAUDE_CODE_SELECTION) },
-      ],
       modelName: [
         { args: [modelOptions, MODEL_SELECTION], result: modelName(modelOptions, MODEL_SELECTION) },
         { args: [modelOptions, { provider: "anthropic", model: "desconhecido" }], result: modelName(modelOptions, { provider: "anthropic", model: "desconhecido" }) },

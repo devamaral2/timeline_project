@@ -1,20 +1,13 @@
 package app.braid.mobile.ui.chat
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.braid.mobile.core.designsystem.BraidMonoFont
-import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.agents.PersonAgent
 import app.braid.mobile.domain.agents.PersonAgentKind
 import app.braid.mobile.domain.agents.PersonAgentsState
@@ -29,10 +22,8 @@ import app.braid.mobile.domain.chat.PickerTargetKind
 import app.braid.mobile.domain.chat.PickerTexts
 import app.braid.mobile.domain.chat.findChoice
 import app.braid.mobile.domain.chat.isRestricted
-import app.braid.mobile.domain.chat.modelFooter
 import app.braid.mobile.domain.chat.storedView
 import app.braid.mobile.domain.request.ModelCompany
-import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.ui.agents.AgentFormHost
 import app.braid.mobile.ui.agents.AgentFormResult
@@ -187,20 +178,4 @@ internal fun ModelSheet(
             }
         }
     }
-}
-
-/** O rodapé de uma resposta do modo modelo: "sonnet 5.5 · médio · anthropic", em mono. */
-@Composable
-internal fun ModelFooter(
-    options: ModelOptions?,
-    selection: ModelSelection,
-) {
-    Text(
-        text = modelFooter(options, selection),
-        modifier = Modifier.padding(top = 8.dp),
-        color = braidTokens().faint,
-        fontFamily = BraidMonoFont,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-    )
 }

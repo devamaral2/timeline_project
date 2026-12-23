@@ -64,8 +64,8 @@ class ChatViewModel
     ) : ViewModel() {
         private val store = ChatStore(viewModelScope, models, clock)
         private val follower = ChatFollower(store, repository, polling, viewModelScope, runLog)
-        private val sender = ChatSender(store, follower, repository, transcription, viewModelScope)
         private val conversations = ChatConversations(store, follower, repository, viewModelScope)
+        private val sender = ChatSender(store, follower, repository, transcription, conversations, viewModelScope)
         private val voice = ChatVoiceController(store, speech, microphone, viewModelScope, ::sendWithWindow)
         private val claudeCommands = ClaudeCommandCatalog(repository, clock)
 
@@ -224,6 +224,16 @@ class ChatViewModel
 
         /** Envia uma mensagem; `false` quando está vazia, sem usuário ou com um pedido em andamento. */
         fun send(text: String): Boolean = sender.send(text)
+
+        /** O toque numa opção da pergunta do Roteador (a caixa [processId]); `false` quando ela já não aceita o toque. */
+        fun answer(
+            processId: String,
+            optionId: String,
+        ): Boolean {
+            val sent = sender.answer(processId, optionId)
+            if (sent) voice.cancelDictation()
+            return sent
+        }
 
         /** Tira o pedido que falhou e o erro dele, e manda o texto de novo (com o mesmo id, se a falha foi de rede). */
         fun retry(errorId: String) = sender.retry(errorId)

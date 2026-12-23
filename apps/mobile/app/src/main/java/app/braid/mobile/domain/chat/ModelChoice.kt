@@ -5,7 +5,6 @@ import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
-import java.util.Locale
 
 /** A escolha da memória do seletor: a atual e o último modelo de cada provedor (a troca de provedor o retoma). */
 data class StoredModelSelection(
@@ -72,15 +71,6 @@ fun providerName(
         ?.firstOrNull()
         ?.name
         ?.takeIf { it.isNotEmpty() } ?: id.code
-
-/** O rodapé de uma resposta: "sonnet 5.5 · médio · anthropic"; no Claude Code da assinatura, "… · claude code". */
-fun modelFooter(
-    options: ModelOptions?,
-    selection: ModelSelection,
-): String {
-    val provider = if (selection.provider == ModelProvider.ClaudeCode) "claude code" else selection.provider.code
-    return "${modelName(options, selection)} · ${selection.effort.label} · $provider".lowercase(Locale.ROOT)
-}
 
 /** A escolha roda pelo Claude Code da assinatura (ADR 0037): o chat oferece os comandos `/` dele. */
 fun isClaudeCode(selection: ModelSelection?): Boolean = selection?.provider == ModelProvider.ClaudeCode

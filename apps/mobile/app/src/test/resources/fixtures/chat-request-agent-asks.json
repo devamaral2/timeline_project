@@ -1,0 +1,45 @@
+{
+  "id": "R00000000000000000000000A1",
+  "kind": "chat",
+  "route": "steps",
+  "status": "waiting",
+  "title": "Viagem",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T14:48:00.000Z",
+  "updatedAt": "2026-09-14T14:48:00.000Z",
+  "text": "marque um horário",
+  "steps": [],
+  "entities": [],
+  "message": "Para que dia?",
+  "turnId": "t1",
+  "turns": [
+    {
+      "id": "t1",
+      "runId": "run-t1",
+      "route": "steps",
+      "status": "waiting",
+      "text": "marque um horário",
+      "createdAt": "2026-09-14T14:48:00.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "Para que dia?",
+      "answeredBy": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "medium"
+      },
+      "agent": {
+        "id": "ag-researcher",
+        "name": "Pesquisador",
+        "icon": "search"
+      }
+    }
+  ]
+}
