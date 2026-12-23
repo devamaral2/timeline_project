@@ -780,7 +780,7 @@ private fun Conversation(
     val listState = rememberLazyListState()
     val entrances = remember { ReplyEntrances() }
     val still = rememberReducedMotion()
-    remember(state.messages) {
+    SideEffect {
         for (message in state.messages) {
             if (message is ChatMessage.Process && message.request?.let { isTurnRunning(it.status, it.message) } != false) {
                 entrances.running(message.id)
