@@ -1,6 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, type ModelChoice } from "@repo/agents";
-import type { AgentRole } from "@repo/contracts/agent-runs";
+import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
 import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
@@ -10,7 +10,7 @@ import type { Destination, HistoryEntry, TurnContext, TurnOutcome } from "../des
 import { gmailCapabilities, usesGmail } from "../gmail";
 import { streamAtEffort } from "../model/reasoning";
 import { createTurnUsageRecorder, recordAnsweredBy } from "../model/turn-log";
-import { recordedComputer, recordedRole } from "../route";
+import { recordedComputer, recordedResponder } from "../route";
 import { formatNow, isoNow, TIME_ZONE } from "../time";
 
 /** A frase de andamento do pedido que foi ao agente geral (o rotulo do passo `fallback` do pipeline antigo). */
@@ -42,12 +42,14 @@ interface RoleTurn {
   choice: ModelChoice | undefined;
   resolved: Awaited<ReturnType<TurnContext["model"]["resolve"]>>;
   requested: AgentRole;
+  /** O agente da pessoa que o Roteador escolheu; sem ele, responde a Conversa. */
+  agent: RoutedAgent | undefined;
   box: RoleBox | undefined;
 }
 
 /**
- * O agente com papel, no proprio worker (ADR 0050, opcao B), para a conversa que nao usa o Gmail: a roteadora escolheu o papel
- * (`recordedRole`, ADR 0051) e `mountRole` monta o que ele usa (capabilities na ordem fixa, MCPs externos, skills, codemode, o
+ * O agente com papel, no proprio worker (ADR 0050, opcao B), para a conversa que nao usa o Gmail: o Roteador escolheu quem
+ * responde e com que acesso (`recordedResponder`, ADR 0073) e `mountRole` monta o que o papel usa (capabilities na ordem fixa, MCPs externos, skills, codemode, o
  * `ask_user` do turno e as tools do app pelo MCP, ADR 0053). O laco e o `runAgent` do worker, que grava a transcricao, as
  * atualizacoes, a compactacao e a retomada; o `usage` das rodadas e das compactacoes vai ao `createTurnUsageRecorder`.
  */
@@ -55,7 +57,7 @@ async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
   const { choice } = ctx.model;
   // Antes de ligar o computador: sem modelo (sem chave, aposentado) o turno falha sem acorda-lo.
   const resolved = await ctx.model.resolve();
-  const requested = await recordedRole(ctx);
+  const { role: requested, agent } = await recordedResponder(ctx);
   const previousComputer = requested === "coder" ? await recordedComputer(ctx) : undefined;
   // O computador vem antes de qualquer escrita do turno: esperando vaga, a execucao volta a fila sem deixar rastro repetido.
   const box = await acquireRoleBox({
@@ -68,7 +70,7 @@ async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
   });
   try {
     await ctx.updates.write("progress", { text: AGENT_PROGRESS });
-    return await runMountedRole(ctx, { choice, resolved, requested, box });
+    return await runMountedRole(ctx, { choice, resolved, requested, agent, box });
   } catch (error) {
     // Cobre o que falhou antes de o papel montar; depois disso `finish` ja encerrou o uso.
     await closeRoleBox(box, error, ctx.signal);
@@ -77,7 +79,7 @@ async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
 }
 
 async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOutcome> {
-  const { choice, resolved, requested, box } = turn;
+  const { choice, resolved, requested, agent, box } = turn;
   // O raciocinio no esforco escolhido, como no modo modelo: o rastro mostra o que o modelo pensou (entradas "Pensou").
   const streamFn = await streamAtEffort(resolved);
   const history = await ctx.history();
@@ -90,6 +92,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
   const mounted = await mountRole({
     environment: ctx.generalAgent,
     requested,
+    ...(agent ? { agent } : {}),
     ...(box ? { box } : {}),
     // So o turno de uma conversa tem para quem perguntar: sem conversa a capability nao existe e o papel segue sem ela.
     askUser: chat.find((capability) => capability.name === ASK_USER_CAPABILITY),
@@ -179,8 +182,8 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
 
 /**
  * O agente geral como destino do turno: a tarefa que nenhuma rota fixa (consulta, escrita, configuracao) pegou, o pedido
- * `fallback:` e a roteadora fora do ar. A conversa que nao usa o Gmail roda com o papel que a roteadora escolheu (`recordedRole`, ADR
- * 0051: `organizador`, `researcher` ou `coder`): `mountRole` monta as capabilities dele (as tools do app pelo MCP, MCPs externos,
+ * `fallback:` e a roteadora fora do ar. A conversa que nao usa o Gmail roda com o acesso de quem o Roteador escolheu (`recordedResponder`, ADR
+ * 0073: `organizador`, `researcher` ou `coder`): `mountRole` monta as capabilities dele (as tools do app pelo MCP, MCPs externos,
  * skills, codemode e, so no `coder`, o workspace no box) e o laco e o `runAgent` do worker. A conversa com o Gmail segue o caminho
  * de antes dos papeis (capability de dominio, `web-access`, `sub-agent` e o Gmail). Os dois leem a conversa anterior, e o texto
  * final e o resultado do turno.

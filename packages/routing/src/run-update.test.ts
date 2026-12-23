@@ -15,10 +15,11 @@ describe("toRunUpdate", () => {
     expect(update.payload).toEqual({ destination: "write", confidence: 1, answers: {}, latencyMs: 0, model: "modelo/teste", source: "router", label: "registro" });
   });
 
-  it("o destino agent leva as ferramentas, o papel e quem escolheu", async () => {
-    const update = toRunUpdate(await decideRoute({ message: "x" }, { complete: port("internet+codigo"), clock }));
+  it("o destino agent leva o acesso, quem escolheu e o retrato do agente", async () => {
+    const agent = { id: "01A", name: "Programador", icon: "code", role: "coder", how: "", model: null } as const;
+    const update = toRunUpdate(await decideRoute({ message: "x", agents: [{ ...agent, when: "Código" }] }, { complete: port("agente_1"), clock }));
     expect(parseAgentRunUpdateData(update.type, update.payload)).toEqual({ success: true, data: update.payload });
-    expect(update.payload).toMatchObject({ destination: "agent", tools: "ambos", role: "coder", roleSource: "router", label: "internet+codigo" });
+    expect(update.payload).toMatchObject({ destination: "agent", role: "coder", roleSource: "router", label: "agente_1", agent });
   });
 
   it("o caminho de seguranca e o forcado tambem passam no contrato", async () => {

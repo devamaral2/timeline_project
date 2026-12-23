@@ -1,6 +1,11 @@
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
+import { createPersonAgent, readPersonAgents } from "@repo/domain";
+import { SqlitePersonAgentStore } from "@repo/domain/persistence";
+import type { ChoiceCompletion } from "@repo/routing";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import type { ChatTurnHandlerOptions } from "../chat-turn";
+import { loadRoleCatalog } from "../../general-agent/roles/catalog";
+import { createResolveDestination } from "../route";
 import { openTurnHost, type TurnHost } from "../test-host";
 import { agentDestination } from "./agent";
 import { fixedModels } from "../../model-choice/testing";
@@ -60,6 +65,57 @@ test("o texto final do agente e o resultado do turno, e o turno fecha concluido 
   // As tools de dominio do worker nao fazem parte do papel: o app chega pelo MCP (sem `BRAID_MCP_URL` aqui, so `capability.unavailable`).
   expect(seen?.tools).not.toContain("list_tasks");
   expect(run.phase).toBeNull();
+});
+
+/** O turno inteiro, com o Roteador de mentira: o agente criado pela pessoa e o quarto da lista (`agente_4`). */
+async function askAgent(label: string, access: "organizador" | "researcher" | "coder") {
+  const people = new SqlitePersonAgentStore(host.app.database);
+  await readPersonAgents(people, USER);
+  await createPersonAgent(people, USER, { name: "Nutrição", icon: "apple", when: "Refeições e receitas", how: "Use o que já tenho em casa.", access });
+  const { faux: script, ai, options } = await faux();
+  let seen: ReturnType<typeof systemSeenBy> | undefined;
+  script.setResponses([
+    (context: never) => {
+      seen = systemSeenBy(context);
+      return ai.fauxAssistantMessage("Pronto.");
+    },
+  ] as never);
+  const complete = (async () => ({ answer: label, model: "roteador-teste" })) as unknown as ChoiceCompletion;
+  const id = await turn("monte o jantar de sexta");
+  const run = await host.runTurn(id, { ...options, resolveDestination: createResolveDestination({ complete }) });
+  expect(run.status).toBe("succeeded");
+  return { id, text: seen?.text ?? "", tools: seen?.tools ?? [] };
+}
+
+test("o agente da pessoa trabalha com o acesso dele e o 'Como trabalhar' vem depois das regras do papel, sem as substituir", async () => {
+  const rules = loadRoleCatalog().get("organizador").instructions;
+
+  const { text, tools } = await askAgent("agente_4", "organizador");
+
+  expect(text.startsWith(rules)).toBe(true);
+  expect(text.indexOf("## Agente: Nutrição")).toBeGreaterThanOrEqual(rules.length);
+  expect(text.indexOf("Use o que já tenho em casa.")).toBeGreaterThan(text.indexOf("## Agente: Nutrição"));
+  // So o app: nem internet nem sub-agente.
+  expect(tools).not.toContain("web_read");
+  expect(tools).not.toContain("run_sub_agent");
+});
+
+test("o agente com acesso a codigo sem box roda como o coder sem box: sem as maos, com o nome e o jeito dele", async () => {
+  const { id, text, tools } = await askAgent("agente_4", "coder");
+
+  expect(text.startsWith(loadRoleCatalog().get("researcher").instructions)).toBe(true);
+  expect(text).toContain("você não tem acesso a arquivos");
+  expect(text).toContain("## Agente: Nutrição");
+  expect(text).toContain("Use o que já tenho em casa.");
+  expect(tools).not.toContain("bash");
+  expect((await host.log(id)).find((entry) => entry.type === "role.applied")?.payload).toMatchObject({ requested: "coder", applied: "researcher" });
+});
+
+test("a Conversa responde sem identidade de agente", async () => {
+  const { text } = await askAgent("conversa", "organizador");
+
+  expect(text.startsWith("# Papel: researcher")).toBe(true);
+  expect(text).not.toContain("## Agente:");
 });
 
 /** O pedido de uma conversa com o Gmail ligado (`/email`): o caminho de antes dos papeis, com a capability de dominio do worker. */

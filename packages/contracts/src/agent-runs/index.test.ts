@@ -19,6 +19,7 @@ test("the public entry point exports what the other slices import", () => {
     "isAgentRunUpdateType",
     "parseAgentRunPayload",
     "parseAgentRunUpdateData",
+    "routedAgentSchema",
     "routingDestinationSchema",
     "typedAgentRunUpdateSchema",
   ]);

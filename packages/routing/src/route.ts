@@ -1,13 +1,25 @@
-import { FALLBACK_ROLE } from "@repo/contracts/agent-runs";
+import { type AgentRole, FALLBACK_ROLE, type RoutedAgent } from "@repo/contracts/agent-runs";
 import type { ChoiceCompletion } from "./choice";
-import { type AgentTools, ROUTER_LABEL_NAMES, ROUTER_LABELS, ROUTER_SYSTEM_PROMPT, ROUTING_CONFIG, type RouterLabel, routerUserText } from "./config";
+import {
+  agentLabel,
+  type PreviousExchange,
+  routableAgents,
+  ROUTER_LABEL_NAMES,
+  ROUTER_LABELS,
+  ROUTER_SYSTEM_PROMPT,
+  ROUTING_CONFIG,
+  type RouterLabel,
+  type RoutingAgent,
+  routerUserText,
+} from "./config";
 import type { Clock } from "./ports";
-import { type AgentRole, roleForTools } from "./role";
 import { SensitiveDataError } from "./sensitive";
+
+export type { PreviousExchange, RoutingAgent };
 
 export type RoutingDestination = "query" | "write" | "config" | "agent";
 
-/** Quem decidiu: a roteadora, o proprio usuario (`fallback:`, decidido por quem despacha) ou o caminho de seguranca. */
+/** Quem decidiu: o Roteador, o proprio usuario (`fallback:`, decidido por quem despacha) ou o caminho de seguranca. */
 export type RoutingSource = "router" | "forced" | "fallback";
 
 /** Uma resposta por pergunta, no formato que o registro guarda. A roteadora responde um rotulo, entao fica vazio com ela. */
@@ -19,6 +31,10 @@ export interface RoutingAnswer {
 
 export interface RoutingInput {
   message: string;
+  /** Os agentes da pessoa que recebem pedidos, ja sanitizados, na ordem dela; sem eles, so os rotulos de sempre. */
+  agents?: readonly RoutingAgent[];
+  /** O pedido anterior da conversa, como contexto. */
+  previous?: PreviousExchange;
   /** Outro modelo para a roteadora (a escolha da pessoa, #434); sem valor, o da porta. */
   model?: string;
   /** A chave que vai com `model`; sem valor, a da porta. */
@@ -35,14 +51,14 @@ export interface RoutingDecision {
   model: string | null;
   source: RoutingSource;
   reason?: string;
-  /** O rotulo que a roteadora deu, para o registro. */
-  label?: RouterLabel;
-  /** Com o destino `agent`: as ferramentas que a roteadora escolheu para o proximo agente. Ausente quando ela nao respondeu. */
-  tools?: AgentTools;
-  /** Com o destino `agent` (ADR 0051): o papel do agente geral, das ferramentas. */
+  /** O rotulo que o Roteador deu, para o registro. */
+  label?: string;
+  /** Com o destino `agent`: o nivel de acesso com que o pedido roda (o do agente; o da Conversa e app e internet). */
   role?: AgentRole;
-  /** Quem escolheu o papel: `router`, `forced` (o prefixo `fallback:`) ou `fallback` (na duvida: researcher). */
+  /** Quem escolheu o papel: `router`, `forced` (o prefixo `fallback:`) ou `fallback` (a Conversa, sem resposta). */
   roleSource?: RoutingSource;
+  /** O agente da pessoa que atende o pedido; ausente quando e a Conversa ou um destino do app. */
+  agent?: RoutedAgent;
 }
 
 export interface RoutingDeps {
@@ -56,25 +72,32 @@ function elapsed(clock: Clock, startedAt: number): number {
   return Math.max(0, Math.round(clock() - startedAt));
 }
 
-function isLabel(text: string): text is RouterLabel {
+function isFixedLabel(text: string): text is RouterLabel {
   return (ROUTER_LABEL_NAMES as string[]).includes(text);
+}
+
+/** O retrato que a decisao guarda: o agente sem o "Quando usar", que so serve a escolha. */
+export function portraitOf({ id, name, icon, role, how, model }: RoutingAgent): RoutedAgent {
+  return { id, name, icon, role, how, model };
 }
 
 /**
  * Decide o que fazer com o pedido, nesta ordem:
  * 1. o rotulo `SENSIVEL` lanca `SensitiveDataError`; quem chama transforma em erro da execucao;
  * 2. `consulta`, `registro` e `config` escolhem o destino do banco ou da configuracao;
- * 3. o resto vai ao agente geral, com as ferramentas que a roteadora escolheu (`tools`) e o papel delas (`role`).
- * Sem resposta do modelo (ou com um rotulo que nao existe), o pedido vai ao agente geral como `researcher`, com o motivo
+ * 3. o rotulo de um agente vai ao agente geral com o acesso (`role`) e o retrato dele (`agent`);
+ * 4. `conversa` vai ao agente geral com acesso ao app e a internet, sem agente.
+ * Sem resposta do modelo (ou com um rotulo que nao existe), responde a Conversa, nunca com codigo, com o motivo
  * (`router_<motivo>`). O sanitizador ja rodou em quem chama (#446), mas o que so o rotulo pega passa nesse caso. Cancelado
  * por quem pediu, lanca o motivo do cancelamento. Nao escreve nada: o worker grava `toRunUpdate(decision)` na execucao.
  */
 export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promise<RoutingDecision> {
   const startedAt = deps.clock();
+  const agents = routableAgents(input.agents ?? []);
   const result = await deps.complete({
     system: ROUTER_SYSTEM_PROMPT,
-    user: routerUserText(input.message),
-    choices: ROUTER_LABEL_NAMES,
+    user: routerUserText(input.message, agents, input.previous),
+    choices: [...ROUTER_LABEL_NAMES, ...agents.map((_, index) => agentLabel(index))],
     timeoutMs: ROUTING_CONFIG.timeoutMs,
     ...(deps.signal ? { signal: deps.signal } : {}),
     ...(input.model ? { model: input.model } : {}),
@@ -84,23 +107,31 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
   deps.signal?.throwIfAborted();
 
   const latencyMs = elapsed(deps.clock, startedAt);
-  if (result.answer === null) return fallback(latencyMs, `router_${result.reason}`);
-  if (!isLabel(result.answer)) return fallback(latencyMs, "router_out_of_list");
-  const label: RouterLabel = result.answer;
+  const unanswered: RoutingDecision = { destination: "agent", confidence: 0, answers: {}, latencyMs, model: null, source: "fallback" };
+  if (result.answer === null) return conversationFallback(unanswered, `router_${result.reason}`);
+  const label: string = result.answer;
+  const answered: Omit<RoutingDecision, "destination"> = { confidence: 1, answers: {}, latencyMs, model: result.model, source: "router", label };
+  const agent = agents.find((_, index) => agentLabel(index) === label);
+  if (agent) return { ...answered, destination: "agent", role: agent.role, roleSource: "router", agent: portraitOf(agent) };
+  if (!isFixedLabel(label)) return conversationFallback(unanswered, "router_out_of_list");
   const meaning = ROUTER_LABELS[label];
   if ("sensitive" in meaning) throw new SensitiveDataError();
-  const base: Omit<RoutingDecision, "destination"> = { confidence: 1, answers: {}, latencyMs, model: result.model, source: "router", label };
-  if (meaning.destination !== "agent") return { ...base, destination: meaning.destination };
-  return { ...base, destination: "agent", tools: meaning.tools, role: roleForTools(meaning.tools), roleSource: "router" };
-}
-
-function fallback(latencyMs: number, reason: string): RoutingDecision {
-  return { destination: "agent", confidence: 0, answers: {}, latencyMs, model: null, source: "fallback", reason, role: FALLBACK_ROLE, roleSource: "fallback" };
+  if (meaning.destination !== "agent") return { ...answered, destination: meaning.destination };
+  return { ...answered, destination: "agent", role: FALLBACK_ROLE, roleSource: "router" };
 }
 
 /**
- * A decisao de quem escolheu o destino sem a roteadora: o pedido com o prefixo `fallback:` vai direto ao agente geral, com o
- * papel da duvida (researcher). Quem despacha detecta o prefixo e usa isto para registrar a escolha (`source: "forced"`).
+ * Responde a Conversa, com app e internet e nunca com codigo: a escolha que havia nao pode valer (o Roteador nao respondeu,
+ * o agente sumiu, nao ha modelo para a configuracao). Guarda o que a decisao ja sabia e o motivo.
+ */
+export function conversationFallback(decision: RoutingDecision, reason: string): RoutingDecision {
+  const { agent: _agent, ...kept } = decision;
+  return { ...kept, destination: "agent", confidence: 0, source: "fallback", reason, role: FALLBACK_ROLE, roleSource: "fallback" };
+}
+
+/**
+ * A decisao de quem escolheu o destino sem o Roteador: o pedido com o prefixo `fallback:` vai direto ao agente geral, como
+ * Conversa. Quem despacha detecta o prefixo e usa isto para registrar a escolha (`source: "forced"`).
  */
 export function forcedDecision(destination: RoutingDestination = "agent"): RoutingDecision {
   const decision: RoutingDecision = { destination, confidence: 1, answers: {}, latencyMs: 0, model: null, source: "forced" };

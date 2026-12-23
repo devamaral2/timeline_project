@@ -310,7 +310,7 @@ async function agentCompletionResponse(body, signal) {
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 // ROTEAMENTO DO TURNO DE CONVERSA (worker, `chat-turn`): a palavra no pedido escolhe o rotulo da roteadora.
 // `rota-consulta`, `rota-registro` e `rota-config` escolhem o destino; `rota-sensivel` responde SENSIVEL (o turno falha
-// com `sensitive_data`); `rota-fora` faz a roteadora responder 503. Sem palavra, `conversa` (o agente geral, organizador).
+// com `sensitive_data`); `rota-fora` faz a roteadora responder 503. Sem palavra, `conversa` (o agente geral, como Conversa).
 const ROUTE_WORDS = [
   { word: /rota-consulta/i, label: "consulta" },
   { word: /rota-registro/i, label: "registro" },
