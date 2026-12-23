@@ -1,14 +1,15 @@
-import { CONTENT_RULE, frameContent } from "@repo/agents";
+import { CONTENT_RULE, frameContent, RunFailedError } from "@repo/agents";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import type { ChatTurnHandlerOptions } from "../chat-turn";
+import { createResolveDestination } from "../route";
 import { openTurnHost, type TurnHost } from "../test-host";
 import { agentDestination } from "./agent";
 import { fixedModels } from "../../model-choice/testing";
 
 /**
  * O destino do agente geral no handler do `chat-turn`: o pedido que a roteadora nao entregou a uma rota fixa vai ao agente
- * com `web-access`, `sub-agent` e a capability de dominio; o texto final dele e o resultado do turno.
+ * com o papel da roteadora, ou, na conversa com o Gmail, so com o dominio e o Gmail (sem web); o texto final dele e o resultado do turno.
  */
 let host: TurnHost;
 beforeAll(async () => {
@@ -67,23 +68,92 @@ test("o texto final do agente e o resultado do turno, e o turno fecha concluido 
 /** O pedido de uma conversa com o Gmail ligado (`/email`): o caminho de antes dos papeis, com a capability de dominio do worker. */
 const EMAIL = "/email ";
 
-test("a conversa com o Gmail ligado segue o caminho de antes dos papeis: a capability de dominio, a web e o sub-agente, sem papel", async () => {
-  const { faux: script, ai, options } = await faux();
-  const { conversation } = await host.store.conversations.create({ userId: USER, title: "Com Gmail" });
-  let seen: ReturnType<typeof systemSeenBy> | undefined;
-  script.setResponses([
+/** As ferramentas que abrem um endereco livre, buscam na web ou delegam: nenhuma entra na conversa com o Gmail. */
+const WEB_TOOLS = ["web_read", "web_search", "run_sub_agent"];
+
+/** Um turno da conversa, rodado, com o sistema e as ferramentas que o modelo recebeu nele. */
+async function seenIn(
+  model: Awaited<ReturnType<typeof faux>>,
+  conversationId: string,
+  text: string,
+  options: Partial<ChatTurnHandlerOptions> = model.options,
+) {
+  let seen: ReturnType<typeof systemSeenBy> = { text: "", tools: [] };
+  model.faux.setResponses([
     (context: never) => {
       seen = systemSeenBy(context);
-      return ai.fauxAssistantMessage("Nenhum email novo.");
+      return model.ai.fauxAssistantMessage("ok");
     },
   ] as never);
-  const id = await turn(`${EMAIL}ha algum email novo?`, {}, conversation.id);
-
+  const id = await turn(text, {}, conversationId);
   const run = await host.runTurn(id, options);
-
   expect(run.status).toBe("succeeded");
-  expect(seen?.tools).toEqual(expect.arrayContaining(["list_tasks", "create_task", "apply_changes", "web_read", "run_sub_agent"]));
-  expect(seen?.text.startsWith("# Papel:")).toBe(false);
+  return { ...seen, runId: id };
+}
+
+const newConversation = async () => (await host.store.conversations.create({ userId: USER, title: "Com Gmail" })).conversation.id;
+
+test("o turno com o Gmail nao recebe web nem sub-agente, so o dominio e o Gmail, e o modelo e avisado de que ali nao se abrem paginas", async () => {
+  const model = await faux();
+
+  const seen = await seenIn(model, await newConversation(), `${EMAIL}ha algum email novo?`);
+
+  expect(seen.tools).toEqual(expect.arrayContaining(["list_tasks", "create_task", "apply_changes", "search_emails", "read_email", "draft_email"]));
+  expect(seen.tools.filter((tool) => WEB_TOOLS.includes(tool))).toEqual([]);
+  expect(seen.text).toContain("you cannot open web pages");
+  expect(seen.text).toContain("suggest starting a new conversation");
+  expect(seen.text.startsWith("# Papel:")).toBe(false);
+});
+
+test("a conversa que ja usou a web a perde quando liga o Gmail, e os turnos seguintes continuam sem ela", async () => {
+  const model = await faux();
+  const conversation = await newConversation();
+
+  const before = await seenIn(model, conversation, "pesquise o preco do dolar");
+  await seenIn(model, conversation, `${EMAIL}ha algum email novo?`);
+  const after = await seenIn(model, conversation, "e o que mais?");
+
+  expect(before.tools).toEqual(expect.arrayContaining(["web_read", "run_sub_agent"]));
+  expect(after.tools).toContain("search_emails");
+  expect(after.tools.filter((tool) => WEB_TOOLS.includes(tool))).toEqual([]);
+});
+
+test("o /email marca a conversa antes do modelo: o turno que cai logo depois nao devolve a web ao seguinte", async () => {
+  const model = await faux();
+  const conversation = await newConversation();
+  const failed = await turn(`${EMAIL}ha algum email novo?`, {}, conversation);
+  const broken = await host.runTurn(failed, {
+    ...model.options,
+    models: fixedModels({
+      provider: "faux",
+      model: "faux",
+      resolveModel: async () => {
+        throw new RunFailedError("o modelo caiu", false);
+      },
+    }),
+  });
+
+  const next = await seenIn(model, conversation, "e o que mais?");
+
+  expect(broken.status).toBe("failed");
+  expect(next.tools).toContain("search_emails");
+  expect(next.tools.filter((tool) => WEB_TOOLS.includes(tool))).toEqual([]);
+});
+
+test("na conversa com o Gmail, a roteadora que escolhe um papel com web e box nao o monta", async () => {
+  const model = await faux();
+  const conversation = await newConversation();
+  await seenIn(model, conversation, `${EMAIL}ha algum email novo?`);
+  const routed = { ...model.options, resolveDestination: createResolveDestination({ complete: (async () => ({ model: "roteador-teste", answer: "codigo" })) as never }) };
+
+  const seen = await seenIn(model, conversation, "corrija o bug no repositorio", routed);
+
+  const log = await host.log(seen.runId);
+  expect(log.find((entry) => entry.type === "routing.decision")?.payload).toMatchObject({ destination: "agent", role: "coder" });
+  expect(log.filter((entry) => entry.type === "role.applied" || entry.type === "computer.state")).toEqual([]);
+  expect(seen.tools).toContain("search_emails");
+  expect(seen.tools.filter((tool) => [...WEB_TOOLS, "bash", "codemode"].includes(tool))).toEqual([]);
+  expect(seen.text.startsWith("# Papel:")).toBe(false);
 });
 
 test("o agente cria a tarefa em app.db ligada ao turno, e o turno registra o que tocou (conversa com o Gmail ligado)", async () => {

@@ -70,6 +70,14 @@ Each person uses a key of their own Composio project. Accounts connected in the 
 `COMPOSIO_API_KEY`) do not carry over: each person saves a Composio key in the Vault and connects the accounts again. Deleting the
 old accounts, and the old project key in 1Password and in the production secrets, is the owner's step.
 
+### A conversation with Gmail
+
+`/email` (or `/gmail`) turns Gmail on for the conversation (`agent_conversations.meta.gmailEnabled`), and nothing turns it off:
+what was read stays in the history. From that turn on the conversation has no web, in the general agent and in model mode: no page
+reading, no web search, no sub-agent and no role, whatever the router answers. The agent says it does not open pages there and
+suggests a new conversation. A Claude Code turn in it fails without running, because Claude Code brings its own web and shell
+(ADR 0049). To use the web again, the person starts a new conversation.
+
 ## The pods: startup, health and shutdown
 
 `ops/production/apps.template.yaml`, Deployments `api` and `worker`: the same image (`apps/api/Dockerfile`), both with the volume
