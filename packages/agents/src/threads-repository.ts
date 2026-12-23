@@ -203,6 +203,7 @@ export class ThreadsRepository {
       instruction: typeof instruction === "string" ? instruction : "",
       schedule: state.schedule.schedule,
       nextRunAt: state.schedule.nextRunAt,
+      awaitingActivation: !state.schedule.enabled,
     };
   }
 

@@ -418,7 +418,7 @@ export const taskSchema = z.object({
  * compatibilidade do fio: web e Android decodificam estes campos (a marca do tipo e o rotulo da linha) e a tarefa agendada
  * continua sendo uma tarefa do agente; nao dizem mais nada de `app.db`, onde `actor` deixou de existir (0020).
  */
-export const scheduledTaskStatusSchema = z.enum(["preparing", "queued", "running", "completed", "failed"]);
+export const scheduledTaskStatusSchema = z.enum(["awaiting_activation", "preparing", "queued", "running", "completed", "failed"]);
 export const scheduledRunStatusSchema = z.enum(["queued", "running", "completed", "failed", "cancelled", "interrupted"]);
 export const scheduledTaskSchema = z.object({
   id: z.string(), actor: z.literal("agent"), kind: z.literal("cron"), status: scheduledTaskStatusSchema, priority: z.literal("medium"),
@@ -866,6 +866,8 @@ const requestErrorCodeSchema = z.enum([
 ]);
 
 /** Um turno da conversa (`RequestTurnDto`). */
+const requestScheduledTaskSchema = z.object({ id: z.string(), name: z.string(), awaitingActivation: z.boolean() }).strict();
+
 const requestTurnSchema = z.object({
   id: z.string(),
   runId: z.string().optional(),
@@ -876,6 +878,7 @@ const requestTurnSchema = z.object({
   finishedAt: z.string().optional(),
   steps: z.array(requestStepSchema),
   entities: z.array(requestEntitySchema),
+  scheduledTasks: z.array(requestScheduledTaskSchema).optional(),
   message: z.string().optional(),
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
@@ -898,6 +901,7 @@ export const requestSchema = z.object({
   text: z.string().optional(),
   steps: z.array(requestStepSchema),
   entities: z.array(requestEntitySchema),
+  scheduledTasks: z.array(requestScheduledTaskSchema).optional(),
   message: z.string().optional(),
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
@@ -979,6 +983,7 @@ export const threadLastRunSchema = z.object({
 export const threadScheduleSchema = z.object({
   mode: z.enum(["once", "repeat", "cron"]),
   nextRunAt: z.string().nullable(),
+  awaitingActivation: z.boolean(),
 }).strict();
 
 /** `ThreadScheduleDetailDto`. */

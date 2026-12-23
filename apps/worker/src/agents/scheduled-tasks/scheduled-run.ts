@@ -80,6 +80,8 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
 
     // O fuso da tarefa diz o "agora" por extenso; sem ele legivel, o do produto.
     const stored = run.agentId ? await store.schedules.get(run.agentId, run.userId) : undefined;
+    // A execucao do horario que ficou na fila e a tarefa passou a aguardar ativacao: so o "Executar agora" da pessoa roda (ADR 0081).
+    if (stored?.enabled === false && trigger !== "manual") return refuse(context, `The scheduled task "${agent.name}" is waiting for activation`);
     const timeZone = scheduleSchema.safeParse(stored?.schedule).data?.timeZone ?? TIME_ZONE;
 
     try {

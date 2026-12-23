@@ -1,7 +1,8 @@
 import type { AgentStatus } from "@/lib/tasks/agent-card";
 
-/** Os oito nomes de status de agente (na lista e no detalhe). */
+/** Os nomes de status de agente (na lista e no detalhe). */
 export const agentStatusNames: Record<AgentStatus, string> = {
+  awaiting_activation: "Aguardando sua ativação",
   preparing: "Preparando",
   queued: "Na fila",
   running: "Trabalhando",

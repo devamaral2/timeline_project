@@ -30,8 +30,10 @@ export interface ThreadLastRunDto {
  */
 export interface ThreadScheduleDto {
   mode: ScheduleMode;
-  /** O proximo disparo (ISO 8601); `null` quando nao ha (a de uma vez ja disparada e ainda rodando). */
+  /** O proximo disparo (ISO 8601); `null` quando nao ha (a de uma vez ja disparada e ainda rodando, ou a que espera a ativacao). */
   nextRunAt: string | null;
+  /** A tarefa que um agente criou ou editou e a pessoa ainda nao ativou (ADR 0081): nao dispara. */
+  awaitingActivation: boolean;
 }
 
 /** O agendamento no detalhe: o que a tela da rotina mostra (Agenda, Proximo disparo, Agente) e o que ela edita. */

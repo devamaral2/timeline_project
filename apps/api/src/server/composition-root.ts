@@ -30,6 +30,8 @@ import { createScheduledTaskRoute } from "../features/create-scheduled-task/crea
 import { getScheduledTaskRoute } from "../features/get-scheduled-task/get-scheduled-task.route";
 import { GetScheduledTaskUseCase } from "../features/get-scheduled-task/get-scheduled-task.usecase";
 import { runScheduledTaskRoute } from "../features/run-scheduled-task/run-scheduled-task.route";
+import { activateScheduledTaskRoute } from "../features/activate-scheduled-task/activate-scheduled-task.route";
+import { ActivateScheduledTaskUseCase } from "../features/activate-scheduled-task/activate-scheduled-task.usecase";
 import { RunScheduledTaskUseCase } from "../features/run-scheduled-task/run-scheduled-task.usecase";
 import { AgentsStoreScheduledTasks } from "../infrastructure/agents/agents-store-scheduled-tasks";
 import { unavailableScheduledTaskStore } from "../api-core/scheduled-tasks/unavailable-scheduled-task-store";
@@ -362,6 +364,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const getScheduledTask = new GetScheduledTaskUseCase(scheduledTasks, scheduledProjects);
     const listScheduledTasks = new ListScheduledTasksUseCase(scheduledTasks, scheduledProjects);
     const runScheduledTask = new RunScheduledTaskUseCase(scheduledTasks);
+    const activateScheduledTask = new ActivateScheduledTaskUseCase(scheduledTasks, options.clock);
     const updateScheduledTask = new UpdateScheduledTaskUseCase(scheduledTasks, projectQuery, options.clock);
     const listAgendaTasks = new ListAgendaTasksUseCase(taskCardQuery, materializeRecurrences);
     const listTrackedTasks = new ListTrackedTasksUseCase(taskCardQuery, materializeRecurrences);
@@ -546,6 +549,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       updateScheduledTaskRoute(updateScheduledTask),
       deleteScheduledTaskRoute(deleteScheduledTask),
       runScheduledTaskRoute(runScheduledTask),
+      activateScheduledTaskRoute(activateScheduledTask),
       // Estatica antes de `:requestId`: o relato do chat local pela identidade da sessao do Claude Code.
       reportLocalChatRoute(reportLocalChat),
       getRequestRoute(agentRequests),

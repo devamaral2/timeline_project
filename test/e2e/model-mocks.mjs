@@ -170,7 +170,7 @@ export const AGENT_SCRIPTS = [
           },
         ],
       },
-      { text: "Criei a tarefa agendada “Resumo dos e-mails”.\nRegra: Dias úteis · 07:00\nPróxima execução: na próxima segunda a sexta, às 07:00." },
+      { text: "Criei a tarefa agendada “Resumo dos e-mails”.\nRegra: Dias úteis · 07:00\nEla só roda depois que você a ativar." },
     ],
   },
 ];

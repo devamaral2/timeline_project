@@ -32,6 +32,8 @@ const input = (extra: Partial<Parameters<AgentsStore["schedules"]["createLimited
   schedule: daily,
   nextRunAt: at(HOUR),
   maxActive: 20,
+  maxPending: 20,
+  author: "person" as const,
   ...extra,
 });
 
@@ -162,13 +164,13 @@ describe("editar", () => {
   it("troca nome, instrucao e projeto sem mexer no agendamento", async () => {
     const id = await createDaily();
 
-    const result = await store.schedules.edit(id, "u1", { name: "novo", instruction: "faca outra coisa", projectId: "p9" }, { maxActive: 20 });
+    const result = await store.schedules.edit(id, "u1", { name: "novo", instruction: "faca outra coisa", projectId: "p9" }, { maxActive: 20, author: "person" });
 
     expect(result).toBe("updated");
     expect(await store.agents.get(id, "u1")).toMatchObject({ name: "novo", config: { instruction: "faca outra coisa" } });
     expect(await store.schedules.get(id, "u1")).toMatchObject({ projectId: "p9", nextRunAt: at(HOUR), schedule: daily });
-    expect(await store.schedules.edit(id, "u2", { name: "x" }, { maxActive: 20 })).toBe("not_found");
-    expect(await store.schedules.edit("nao-existe", "u1", { name: "x" }, { maxActive: 20 })).toBe("not_found");
+    expect(await store.schedules.edit(id, "u2", { name: "x" }, { maxActive: 20, author: "person" })).toBe("not_found");
+    expect(await store.schedules.edit("nao-existe", "u1", { name: "x" }, { maxActive: 20, author: "person" })).toBe("not_found");
   });
 
   it("um agendamento novo limpa a nova tentativa e tira o direito a ela da execucao aberta", async () => {
@@ -177,7 +179,7 @@ describe("editar", () => {
     const [claimed] = await store.schedules.claimDue({ advance: hourly });
     await store.schedules.update(id, "u1", { retryAt: at(HOUR), attempt: 3 });
 
-    const result = await store.schedules.edit(id, "u1", { reschedule: { schedule: { ...daily, time: "09:00" }, nextRunAt: at(5 * HOUR) } }, { maxActive: 20 });
+    const result = await store.schedules.edit(id, "u1", { reschedule: { schedule: { ...daily, time: "09:00" }, nextRunAt: at(5 * HOUR) } }, { maxActive: 20, author: "person" });
 
     expect(result).toBe("updated");
     expect(await store.schedules.get(id, "u1")).toMatchObject({
@@ -195,9 +197,9 @@ describe("editar", () => {
     // O teto de uma so: a outra tarefa ocupa a vaga.
     await store.schedules.createLimited(input({ nextRunAt: at(HOUR) }));
 
-    expect(await store.schedules.edit(agentId, "u1", { reschedule: { schedule: once, nextRunAt: at(HOUR) } }, { maxActive: 1 })).toBe("limit");
+    expect(await store.schedules.edit(agentId, "u1", { reschedule: { schedule: once, nextRunAt: at(HOUR) } }, { maxActive: 1, author: "person" })).toBe("limit");
     expect((await store.schedules.states("u1"))[0]?.finished).toBe(true);
-    expect(await store.schedules.edit(agentId, "u1", { reschedule: { schedule: once, nextRunAt: at(HOUR) } }, { maxActive: 2 })).toBe("updated");
+    expect(await store.schedules.edit(agentId, "u1", { reschedule: { schedule: once, nextRunAt: at(HOUR) } }, { maxActive: 2, author: "person" })).toBe("updated");
     expect((await store.schedules.states("u1")).find((state) => state.schedule.agentId === agentId)?.finished).toBe(false);
   });
 });
@@ -292,5 +294,113 @@ describe("o agente", () => {
 
     expect(await store.runs.get(run.id)).toMatchObject({ agentId: null, status: "cancelled" });
     expect(await store.agents.get(agent.id, "u1")).toBeUndefined();
+  });
+});
+
+/** O que um agente cria espera a pessoa (spec #534): pausada, sem proximo horario, fora do teto de ativas. */
+describe("tarefa criada por agente", () => {
+  const created = async (extra: Parameters<typeof input>[0] = {}) => {
+    const result = await store.schedules.createLimited(input({ author: "agent", ...extra }));
+    if (result.outcome !== "created") throw new Error(`deveria criar: ${result.outcome}`);
+    return result.schedule;
+  };
+  const activate = (agentId: string, maxActive = 20, userId = "u1") => store.schedules.activate(agentId, userId, { maxActive, nextRun: () => at(2 * HOUR) });
+  const finish = async (status: "succeeded" | "failed" = "succeeded") => {
+    const [job] = await store.jobs.claim([SCHEDULED_RUN_KIND], 1);
+    const fence = { jobId: job?.id ?? "", fencingToken: job?.fencingToken ?? 0 };
+    await store.jobs.complete(fence, status === "failed" ? { status, error: "falhou", retryable: false } : { status });
+  };
+  const situation = async (agentId: string) => (await store.threads.get(agentId, "u1"))?.situation;
+
+  it("nasce pausada, sem proximo horario, e nao vence", async () => {
+    const schedule = await created({ nextRunAt: at(-HOUR) });
+
+    expect(schedule).toMatchObject({ enabled: false, nextRunAt: null });
+    expect(await store.schedules.claimDue({ advance: hourly })).toEqual([]);
+  });
+
+  it("nao conta no teto de ativas e tem um teto proprio de pendentes; a repetida volta mesmo com ele cheio", async () => {
+    await created({ createdFrom: "run:1", maxActive: 1, maxPending: 2 });
+    await created({ createdFrom: "run:2", maxActive: 1, maxPending: 2 });
+
+    expect(await store.schedules.activeCount("u1")).toBe(0);
+    expect((await store.schedules.createLimited(input({ author: "agent", createdFrom: "run:3", maxPending: 2 }))).outcome).toBe("pending_limit");
+    expect((await store.schedules.createLimited(input({ author: "agent", createdFrom: "run:1", maxPending: 2 }))).outcome).toBe("existing");
+    // As pendentes nao ocupam a vaga de quem a pessoa cria.
+    expect((await store.schedules.createLimited(input({ maxActive: 1 }))).outcome).toBe("created");
+    // E o teto de ativas cheio nao impede o agente de deixar uma esperando.
+    expect((await store.schedules.createLimited(input({ author: "agent", userId: "u1", maxActive: 1 }))).outcome).toBe("created");
+  });
+
+  it("ativar confere o teto de ativas e usa o proximo horario de agora; repetir nao muda nada", async () => {
+    await created({ maxActive: 1 });
+    const second = await created();
+    const first = (await store.schedules.list("u1"))[0] as AgentSchedule;
+
+    expect(await activate(first.agentId, 1)).toBe("activated");
+    expect(await store.schedules.get(first.agentId, "u1")).toMatchObject({ enabled: true, nextRunAt: at(2 * HOUR) });
+    expect(await activate(second.agentId, 1)).toBe("limit");
+    expect(await store.schedules.get(second.agentId, "u1")).toMatchObject({ enabled: false, nextRunAt: null });
+    clock += HOUR;
+    expect(await activate(first.agentId, 1)).toBe("already_active");
+    expect(await store.schedules.get(first.agentId, "u1")).toMatchObject({ nextRunAt: new Date(clock + HOUR) });
+  });
+
+  it("nao ativa a de outra pessoa nem a que nao tem mais horario", async () => {
+    const schedule = await created();
+
+    expect(await activate(schedule.agentId, 20, "u2")).toBe("not_found");
+    expect(await store.schedules.activate(schedule.agentId, "u1", { maxActive: 20, nextRun: () => null })).toBe("no_next_run");
+    expect(await store.schedules.get(schedule.agentId, "u1")).toMatchObject({ enabled: false });
+  });
+
+  it("Executar agora roda sem ativar, sem nova tentativa, e a de uma vez segue esperando", async () => {
+    const schedule = await created({ schedule: once });
+
+    const run = await store.schedules.startExecution(schedule.agentId, "u1", { maxActive: 20 });
+    expect(run.outcome === "started" && run.run.meta.noRetry).toBe(true);
+    await finish("failed");
+
+    const [state] = await store.schedules.states("u1", schedule.agentId);
+    expect(state).toMatchObject({ finished: false, schedule: { enabled: false, nextRunAt: null, retryAt: null } });
+    expect(await situation(schedule.agentId)).toBe("reserved");
+    expect(await activate(schedule.agentId)).toBe("activated");
+  });
+
+  it("a edicao de um agente numa ativa volta a esperar a ativacao; a da pessoa numa pausada nao ativa", async () => {
+    const active = await store.schedules.createLimited(input());
+    const id = (active as { schedule: AgentSchedule }).schedule.agentId;
+    await store.schedules.update(id, "u1", { retryAt: at(HOUR), attempt: 2 });
+
+    expect(await store.schedules.edit(id, "u1", { instruction: "outra coisa" }, { maxActive: 20, author: "agent" })).toBe("updated");
+    expect(await store.schedules.get(id, "u1")).toMatchObject({ enabled: false, nextRunAt: null, retryAt: null, attempt: 0 });
+    expect(await store.schedules.activeCount("u1")).toBe(0);
+
+    const reschedule = { schedule: daily, nextRunAt: at(3 * HOUR) };
+    expect(await store.schedules.edit(id, "u1", { name: "novo nome", reschedule }, { maxActive: 0, author: "person" })).toBe("updated");
+    expect(await store.schedules.get(id, "u1")).toMatchObject({ enabled: false, nextRunAt: null });
+  });
+
+  it("a edicao de um agente tira o direito a nova tentativa da execucao aberta", async () => {
+    const active = await store.schedules.createLimited(input());
+    const id = (active as { schedule: AgentSchedule }).schedule.agentId;
+    const run = await store.schedules.startExecution(id, "u1");
+
+    await store.schedules.edit(id, "u1", { instruction: "outra coisa" }, { maxActive: 20, author: "agent" });
+
+    expect((await store.schedules.get(id, "u1"))?.meta.noRetryRunId).toBe(run.outcome === "started" ? run.run.id : "");
+  });
+
+  it("a edicao de um agente so no nome ou na instrucao de uma de uma vez que acabou nao a reabre", async () => {
+    const active = await store.schedules.createLimited(input({ schedule: once, nextRunAt: at(-1) }));
+    const id = (active as { schedule: AgentSchedule }).schedule.agentId;
+    await store.schedules.claimDue({ advance: () => null });
+    await finish();
+
+    await store.schedules.edit(id, "u1", { instruction: "outra coisa" }, { maxActive: 20, author: "agent" });
+    expect((await store.schedules.states("u1", id))[0]).toMatchObject({ finished: true, schedule: { enabled: true } });
+
+    await store.schedules.edit(id, "u1", { reschedule: { schedule: once, nextRunAt: at(HOUR) } }, { maxActive: 20, author: "agent" });
+    expect((await store.schedules.states("u1", id))[0]).toMatchObject({ finished: false, schedule: { enabled: false, nextRunAt: null } });
   });
 });

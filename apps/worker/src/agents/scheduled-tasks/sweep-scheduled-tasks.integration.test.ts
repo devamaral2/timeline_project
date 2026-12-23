@@ -293,6 +293,9 @@ describe("nao ha nova tentativa", () => {
     ["comecou antes de o agendamento mudar (a edicao a marca)", async (agentId: string, runId: string) => {
       await store.schedules.update(agentId, "u1", { meta: { noRetryRunId: runId } });
     }],
+    ["passar a aguardar ativacao (ADR 0081)", async (agentId: string) => {
+      await store.schedules.update(agentId, "u1", { enabled: false });
+    }],
   ])("quando a execucao falhou depois de %s", async (_name, patch) => {
     const { created, run } = await failedRun(patch);
     await finish(run?.id ?? "", { status: "failed" });

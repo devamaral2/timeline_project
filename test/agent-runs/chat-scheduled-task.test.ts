@@ -25,10 +25,11 @@ interface ScheduledListed {
   name: string;
   description: string;
   schedule: { mode: string; time: string; frequency: string };
+  status: string;
   nextRunAt?: string;
 }
 
-test("o assistente cria a tarefa agendada pelo chat: nasce no agents.db, a API a lista e o prompt do modelo a menciona", async () => {
+test("o assistente cria a tarefa agendada pelo chat: nasce no agents.db aguardando ativacao, a API a lista e o prompt do modelo a menciona", async () => {
   const user = "chat-sched-1";
   const { conversation } = await agents.conversations.create({ userId: user, title: "Ja tem nome" });
   const { run } = await agents.enqueueTurn(conversation.id, { userId: user, turnId: "t1", payload: { text: "fallback: todo dia as 7h resuma meus e-mails", route: "steps" } });
@@ -55,7 +56,9 @@ test("o assistente cria a tarefa agendada pelo chat: nasce no agents.db, a API a
   expect(listed.status).toBe(200);
   expect(listed.json).toHaveLength(1);
   expect(listed.json[0]).toMatchObject({ name: "Resumo dos e-mails", description: "Resuma meus e-mails.", schedule: { mode: "repeat", time: "07:00", frequency: "daily" } });
-  expect(listed.json[0]?.nextRunAt).toBeDefined();
+  // A que o agente cria aguarda a ativacao da pessoa (ADR 0081): sem proxima execucao ate la.
+  expect(listed.json[0]).toMatchObject({ status: "awaiting_activation" });
+  expect(listed.json[0]?.nextRunAt).toBeUndefined();
   const [schedule] = await agents.schedules.list(user);
   expect(schedule?.meta.createdFrom).toBe(`${run.id}:call-1`);
   // A tarefa agendada nao e linha do `app.db`.
