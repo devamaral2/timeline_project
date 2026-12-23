@@ -79,9 +79,13 @@ fun EntityEditBar(
     // O seletor de modelo: quem guarda que ele foi pedido é a barra, como o chat.
     val picker = state.picker
     var pickerAsked by rememberSaveable { mutableStateOf(false) }
+    // O `/model` enviado: o aviso de quem não tem provedor vale também quando isso só se sabe depois.
+    var modelCommandSent by rememberSaveable { mutableStateOf(false) }
     val pickerOpen = pickerAsked && picker != null
     val modelOff = state.modelStatus == ModelSelectorStatus.Off
     val modelWaiting = modelWaiting(pickerAsked, picker != null, state.modelStatus)
+    // Sem provedor não há folha: o pedido dela não fica guardado.
+    LaunchedEffect(modelOff) { if (modelOff) pickerAsked = false }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(pickerOpen) {
@@ -108,8 +112,7 @@ fun EntityEditBar(
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            // A folha pedida pelo `/model` não abre sem provedor, também quando isso só se sabe depois.
-            if (pickerAsked && modelOff) {
+            if (modelCommandSent && modelOff) {
                 Column(Modifier.padding(start = 6.dp, bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Assertive }) {
                     Text(
                         text = chatOffText(state.freeUsage),
@@ -117,12 +120,7 @@ fun EntityEditBar(
                         fontSize = 13.sp,
                         lineHeight = 20.sp,
                     )
-                    onOpenModels?.let { open ->
-                        ModelSettingsLink({
-                            pickerAsked = false
-                            open()
-                        })
-                    }
+                    onOpenModels?.let { ModelSettingsLink(it) }
                 }
             }
             AiEditBar(
@@ -148,15 +146,18 @@ fun EntityEditBar(
                     AiEditBarActions(
                         onDraftChange = {
                             // Quem voltou a escrever seguiu adiante: a folha que ainda esperava a lista não abre por cima.
-                            if (it.isNotEmpty() && (modelWaiting != null || modelOff)) pickerAsked = false
+                            if (it.isNotEmpty() && modelWaiting != null) pickerAsked = false
                             viewModel.onDraftChange(it)
                         },
                         onSend = {
                             // `/model` abre a folha da escolha do modelo, em vez de virar pedido; sem provedor, diz o que falta.
                             if (isModelCommand(state.draft)) {
                                 viewModel.onDraftChange("")
-                                pickerAsked = true
-                                if (picker == null && !modelOff) viewModel.loadModels()
+                                modelCommandSent = true
+                                if (!modelOff) {
+                                    pickerAsked = true
+                                    if (picker == null) viewModel.loadModels()
+                                }
                             } else {
                                 viewModel.submit()
                             }

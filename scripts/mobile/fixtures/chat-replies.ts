@@ -116,6 +116,11 @@ export function chatRepliesFixtures(): Record<string, unknown> {
     "chat-request-router-answered-elsewhere": conversation(answeredQuestion, answer),
     "chat-request-router-failed": conversation(answeredQuestion, turn({ id: "t2", text: "Pesquisar voos e hotéis", status: "failed", errorCode: "internal" })),
     "chat-request-router-conversation": conversation(answeredQuestion, answer, secondQuestion),
+    // Uma opção com cara de comando ou de link continua sendo a resposta.
+    "chat-request-router-command-options": conversation(turn({
+      id: "t1", text: "Veja", status: "waiting", message: QUESTION, finishedAt: undefined,
+      options: [{ id: "1", text: "/model" }, { id: "2", text: "https://youtu.be/dQw4w9WgXcQ" }],
+    })),
     "chat-request-agent-asks": conversation(
       turn({ id: "t1", text: "marque um horário", status: "waiting", message: "Para que dia?", agent: RESEARCHER, answeredBy: HAIKU, finishedAt: undefined }),
     ),

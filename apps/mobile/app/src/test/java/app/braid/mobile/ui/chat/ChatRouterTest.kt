@@ -171,6 +171,28 @@ class ChatRouterTest {
         }
 
     @Test
+    fun `an option that looks like a command or a video link goes as the answer`() =
+        runTest {
+            for (option in listOf("1", "2")) {
+                serveQuestion("chat-request-router-answered")
+                backend.route(
+                    "GET",
+                    conversationPath,
+                    fixture("chat-request-router-command-options"),
+                    fixture("chat-request-router-answered"),
+                )
+                val before = posts().size
+                val chat = newViewModel()
+
+                assertTrue(chat.answer(chat.askedByRouter(), option))
+                chat.until { it.pending == null && boxes(it).size == 2 }
+
+                assertEquals(option, posts()[before + 1].getValue("answerTo").jsonObject.string("optionId"))
+            }
+            assertEquals(4, backend.requests.count { it.method == "POST" })
+        }
+
+    @Test
     fun `a written answer is a normal message and leaves the options as history`() =
         runTest {
             serveQuestion("chat-request-router-answered")

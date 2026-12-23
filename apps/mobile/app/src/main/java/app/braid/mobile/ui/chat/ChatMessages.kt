@@ -376,13 +376,13 @@ internal fun ProcessAnswer(
             }
             if (query != null) QueryRows(query, Modifier.padding(top = if (text != null) 8.dp else 0.dp))
         }
+        EntityRows(request.entities, links, onOpenEntity)
+        ScheduledTaskCards(request.scheduledTasks, activations, links, onOpenEntity, onActivate)
         if (options.isNotEmpty()) {
             if (question?.waiting == true) ReplyFooter(ReplyTexts.AWAITING)
         } else if (answered) {
             request.answeredBy?.let { replyFooter(companies, it) }?.let { ReplyFooter(it) }
         }
-        EntityRows(request.entities, links, onOpenEntity)
-        ScheduledTaskCards(request.scheduledTasks, activations, links, onOpenEntity, onActivate)
     }
 }
 
