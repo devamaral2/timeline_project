@@ -159,7 +159,7 @@ function addMigratedBodyParsers(fastify: FastifyInstance): void {
  */
 const SECURITY_HEADERS = {
   // O padrao de toda resposta, porque quase todas levam credencial ou dado de pessoa. Quem tem regra propria (o JWKS e o que a
-  // API manda pelo gateway: ETag, stream e arquivos) a escreve por cima.
+  // API manda pelo gateway: a leitura com ETag e o stream) a escreve por cima.
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
@@ -182,6 +182,11 @@ export function createAuthHttpServer(options: AuthHttpServerOptions): AuthHttpSe
   const fastify = Fastify({
     logger: false,
     routerOptions: { ignoreTrailingSlash: true },
+    // O caminho que nao se decodifica e respondido antes dos hooks: os cabecalhos vao aqui.
+    frameworkErrors: (_error, _request, reply) => {
+      const response = reply as unknown as FastifyReply;
+      void response.headers(SECURITY_HEADERS).code(400).send({ code: "invalid_request" });
+    },
     // Sem isto o Fastify deixa o pedido sem prazo nenhum. O Node confere os prazos de tempos em tempos (30 s por padrao).
     requestTimeout,
     http: { connectionsCheckingInterval: Math.min(requestTimeout, 30_000) },

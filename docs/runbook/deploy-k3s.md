@@ -1566,7 +1566,7 @@ lista:
 kubectl -n braid logs deployment/auth | grep -E "unknown_host|public_hosts_not_configured"
 ```
 
-Em produção `/docs` e `/openapi.json` respondem 404, no auth e na API.
+Em produção `/docs` e `/openapi.json` respondem 404 no endereço público (a API chamada direto, sem crachá, segue 401).
 
 ### Endereço real de quem chama (#544, ADR 0083)
 

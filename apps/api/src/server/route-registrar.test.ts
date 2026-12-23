@@ -480,6 +480,16 @@ describe("o cache e o tipo das respostas", () => {
     await app.close();
   });
 
+  test("o caminho que nao se decodifica tambem sai assim, sem devolver o que chegou", async () => {
+    const app = appWith([route({ method: "GET", path: "/api/things", handler: () => [] })]);
+
+    const response = await app.inject({ method: "GET", url: "/%E0%A4%A", headers: session });
+
+    expect(headersOf(response)).toEqual([400, "no-store", "nosniff"]);
+    expect(response.json()).toEqual({ error: "Bad Request" });
+    await app.close();
+  });
+
   test("a leitura com ETag mantem a regra dela, no 200 e no 304", async () => {
     const app = appWith([route({ method: "GET", path: "/api/things", handler: () => ["a"], entityTag: () => "versao" })]);
 

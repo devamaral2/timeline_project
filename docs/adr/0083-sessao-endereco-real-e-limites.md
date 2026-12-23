@@ -60,7 +60,8 @@ travar o login de outra errando a senha.
 O auth publicava a própria documentação, atendia por qualquer nome, lia o corpo de quem não tinha se identificado, não punha
 prazo para receber um pedido e deixava aberto o upgrade para um caminho desconhecido.
 
-1. **Sem documentação em produção**: `/docs` e `/openapi.json` respondem 404, no auth e na API. O `scripts/mobile/release.sh`,
+1. **Sem documentação em produção**: no endereço público `/docs` e `/openapi.json` respondem 404, e a API também não os
+   registra (chamada direto, sem crachá, ela segue 401 em qualquer caminho). O `scripts/mobile/release.sh`,
    que reconhecia a API interna pelo `/openapi.json`, passa a usar o JWKS: 200 é o auth, 401 é a API, 421 é um nome fora da
    lista.
 2. **Só pelos nomes esperados.** Os nomes públicos vêm de `AUTH_PUBLIC_HOSTS` (no manifesto, `auth.` e `api.` do domínio). Os
@@ -73,7 +74,7 @@ prazo para receber um pedido e deixava aberto o upgrade para um caminho desconhe
 4. **Quem não se identificou é recusado antes de o corpo ser lido**: a credencial do cabeçalho é conferida no `onRequest`. As
    rotas em que a credencial vem no corpo (login, renovação, saída e convite) continuam lendo o corpo, dentro do teto delas.
 5. **`Cache-Control: no-store` e `nosniff` por padrão**, no auth (nas duas portas) e na API. Quem já tinha regra a mantém: o
-   JWKS, a leitura com ETag, o stream e os arquivos.
+   JWKS, a leitura com ETag e o stream.
 6. **Prazo de 120 s para receber o pedido inteiro** (408), nas duas portas do auth. Vale só para o que o cliente manda: o stream
    SSE e o WebSocket da tela continuam sem prazo. A folga cobre a entrega de uma transcrição de 4 MiB.
 7. **Upgrade para caminho desconhecido encerra a conexão.**

@@ -512,3 +512,16 @@ describe("o prazo para receber o pedido inteiro", () => {
     screen.destroy();
   });
 });
+
+describe("o caminho que o servidor nao sabe decodificar", () => {
+  it("sai sem cache, no formato de erro do auth e sem devolver o que chegou", async () => {
+    const auth = await startWith({});
+    try {
+      const answer = await call(auth.url, "/%E0%A4%A");
+      expect([answer.status, answer.headers["cache-control"], answer.headers["x-content-type-options"]]).toEqual([400, "no-store", "nosniff"]);
+      expect(JSON.parse(answer.body)).toEqual({ code: "invalid_request" });
+    } finally {
+      await auth.close();
+    }
+  });
+});
