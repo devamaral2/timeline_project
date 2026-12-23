@@ -138,7 +138,6 @@
       "id": "chat-local",
       "name": "Ajustar o desktop",
       "status": "completed",
-      "local": true,
       "startedAt": "2026-09-14T14:30:00.000Z"
     },
     {

@@ -50,6 +50,7 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.core.designsystem.svgRect
 import app.braid.mobile.domain.artifact.whenLabel
+import app.braid.mobile.domain.chat.localName
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.task.AWAITING_ACTIVATION_NAME
 import app.braid.mobile.domain.thread.SwipeDirection
@@ -414,6 +415,15 @@ private fun ThreadRow(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         project?.let { ProjectLine(it, Modifier.weight(1f, fill = false), markFirst = true) }
+                        thread.local?.let {
+                            Text(
+                                localName(it),
+                                color = scheme.onSurfaceVariant,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                maxLines = 1,
+                            )
+                        }
                         Text(
                             whenLabel(thread.updatedAt, now),
                             color = scheme.onSurfaceVariant,
