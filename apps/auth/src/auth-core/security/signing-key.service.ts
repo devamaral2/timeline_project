@@ -35,7 +35,7 @@ export class SigningKeyService {
     return {
       kid: material.kid,
       publicJwk: material.publicJwk,
-      encryptedPrivateKey: encryptSecret(material.privateKeyPem, this.kek),
+      encryptedPrivateKey: encryptSecret(material.privateKeyPem, this.kek, material.kid),
     };
   }
   async ensureActive(
@@ -116,7 +116,7 @@ export class SigningKeyService {
     let cached = this.privateKeys.get(key.kid);
     if (!cached) {
       cached = privateKeyFromPem(
-        decryptSecret(key.encryptedPrivateKey, this.kek),
+        decryptSecret(key.encryptedPrivateKey, this.kek, key.kid),
       );
       this.privateKeys.set(key.kid, cached);
     }

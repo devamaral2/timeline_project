@@ -47,3 +47,10 @@ app para fazer essas conexões.
   e-mail enviado não volta; a confirmação só no texto da instrução não basta. O envio pelo agente só volta com uma aprovação do
   destinatário, assunto e texto exatos feita fora do alcance do modelo e cobrada no código. Repetir a mesma chamada não cria
   outro rascunho. O worker precisa de `COMPOSIO_API_KEY`.
+- **Emenda (spec #534, #536): a conversa com o Gmail não abre a web.** Quem lê e-mail não pode ter, no mesmo lugar, um jeito de
+  abrir endereços livres. O turno não recebe leitura de página, busca na web nem sub-agente, no agente geral e no modo modelo do
+  pi, e o `claude_code`, que traz a própria web e o shell, é recusado sem rodar. A marca é da conversa, e não do turno, porque o
+  que foi lido volta no histórico: o `/email` a grava antes de o agente rodar e de qualquer e-mail ser lido, ela não se desliga, e vale também para a conversa que já
+  tinha usado a web. Nenhum papel é montado nela, qualquer que seja o que a roteadora responda. O agente diz que ali não abre
+  páginas e sugere uma conversa nova. Separar o papel que pesquisa do que lê o app ([ADR 0051](./0051-papel-do-agente-escolhido-pelo-jev.md))
+  fica como está.
