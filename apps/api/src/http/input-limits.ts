@@ -1,3 +1,4 @@
+import { MCP_BODY_LIMIT_BYTES } from "@repo/contracts/access-key";
 import { BadRequestError } from "../common/http-errors";
 
 /**
@@ -22,8 +23,8 @@ const FIELD_LIMITS = { text: { name: 1_000, title: 1_000, tags: 200 }, list: { t
 
 /** O texto longo que o agente e a pessoa escrevem numa descricao ou numa nota (`BODY_MAX` das tools do agente). */
 export const LONG_TEXT_CHARS = 100_000;
-/** O texto de um artefato escrito por uma rota comum: o que cabe no corpo dela (`DEFAULT_BODY_LIMIT_BYTES`). */
-export const DOCUMENT_CHARS = 250_000;
+/** O texto de um artefato: quem o limita e o corpo da rota, do tamanho do `/mcp`, que aceita um texto quase daquele tamanho. */
+export const DOCUMENT_CHARS = MCP_BODY_LIMIT_BYTES;
 
 function walk(value: unknown, field: string, depth: number, limits: InputLimits): void {
   if (typeof value === "string") {
