@@ -26,7 +26,8 @@ import { HermesGlyph } from "@/components/ui/hermes-glyph";
 import { HermesMark, type HermesState } from "@/components/ui/hermes-mark";
 import { isModelCommand } from "@/lib/entity-edit/entity-edit-target";
 import { briefDate } from "@/lib/dates/day-labels";
-import { modelFooter, modelName } from "@/lib/agent-chat/model-selection";
+import { modelName } from "@/lib/agent-chat/model-selection";
+import { choosingAgent, REPLY_TEXTS, replyFooter, replyText } from "@/lib/agent-chat/chat-replies";
 import { nextTurnIsClaudeCode, useClaudeCommands } from "@/lib/agent-chat/claude-commands";
 import { pendingStepLabel } from "@/lib/agent-chat/pending-step";
 import { isModelSettingsFailure } from "@/lib/agent-chat/chat-failures";
@@ -34,7 +35,7 @@ import { MODEL_SETTINGS_LINK_TEXT, modelSettingsHref } from "@/lib/agent-chat/mo
 import { chatOffText } from "@/lib/providers/free-usage";
 import { CHAT_TEXT_CUT_NOTICE } from "@/lib/agent-chat/chat-texts";
 import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-chat";
-import type { ClaudeCommandDto, ModelOptionsDto, RequestScreenContext, TaskSituation } from "@repo/contracts";
+import type { ClaudeCommandDto, ModelCompanyDto, RequestScreenContext, TaskSituation, TurnOptionDto } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { useSessionState } from "@/lib/session/use-session";
 import { LOCAL_READ_ONLY_TEXT, LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
@@ -44,6 +45,7 @@ import { TaskSituationGlyph } from "@/components/tasks/task-situation";
 import { type FreeWindow, requestHubOpen } from "./hub-open";
 import { AgentTrace } from "./agent-trace";
 import { ChatAnswer } from "./chat-answer";
+import { ChoosingAgent } from "./chat-reply";
 import { ModelFooter, useModelPicker } from "./model-picker";
 import { OtherConversations } from "./other-conversations";
 import { EntityRows, entityChangeLabel } from "./entity-rows";
@@ -310,6 +312,29 @@ export function AgentChatPanel({
     if (highlightedKey) document.getElementById(`${commandsId}-${highlightedKey}`)?.scrollIntoView?.({ block: "nearest" });
   }, [commandsId, highlightedKey]);
   const hasText = Boolean(draft.trim());
+  const pendingId = chat.pending?.id;
+  const choosing = !listening && pendingId !== undefined && choosingAgent(chat.messages, pendingId);
+  /**
+   * Na pergunta do Roteador da posição `index`: com o que ela foi respondida e, se ainda espera e nada está em andamento,
+   * como tocar numa opção dela.
+   */
+  function questionAt(index: number) {
+    const message = chat.messages[index];
+    if (message?.role !== "process" || !message.request?.options) return undefined;
+    const { id: conversation, status, runId } = message.request;
+    const reply = replyText(chat.messages, index, pendingId);
+    const waiting = reply === undefined && status === "waiting" && conversation === chat.taskId && !chat.readOnly && !chat.agentMode;
+    const onAnswer = waiting && chat.ready && !chat.pending && runId
+      ? (option: TurnOptionDto) => {
+        if (listening) cancel();
+        chat.answer(option.text, { runId, optionId: option.id });
+      }
+      : undefined;
+    return { reply, waiting, onAnswer };
+  }
+  const questions = chat.messages.map((_, index) => questionAt(index));
+  // Com uma pergunta do Roteador em aberto, o campo convida a responder escrevendo.
+  const asking = questions.some((question) => question?.waiting);
   const lastRole = chat.messages.at(-1)?.role;
   // Os icones de situacao so existem numa conversa que ja e tarefa `chat`, embaixo da ultima resposta e com o turno fechado.
   const showReview = !chat.pending && (lastRole === "assistant" || lastRole === "process");
@@ -330,7 +355,7 @@ export function AgentChatPanel({
   const statusInLog = view === "conversation" && commandMatches.length === 0 && shownPane === "chat";
   const statusLine = (
     <p className={`${field.status} ${styles.chatStatus}`} data-state={state} role="status" aria-live="polite">
-      {statusText ? (
+      {choosing ? <ChoosingAgent /> : statusText ? (
         <>
           <HermesMark state={state} plain />
           <span className={chat.pending && !listening ? styles.chatStep : undefined}>{statusText}</span>
@@ -568,16 +593,18 @@ export function AgentChatPanel({
         ) : (
           <>
             <ol ref={logRef} className={styles.chatLog} role="log" aria-live="polite" aria-label="Conversa com a IA">
-              {chat.messages.map((message) => (
+              {chat.messages.map((message, index) => (
                 <ChatBubble
                   key={message.id}
+                  reply={questions[index]?.reply}
+                  onAnswer={questions[index]?.onAnswer}
                   message={message}
                   flashed={message.id === flashedTurn}
                   onChoose={message.id === lastMessageId && chat.ready && !chat.readOnly && !chat.pending ? chat.send : undefined}
                   onRetry={chat.pending ? undefined : chat.retry}
                   entityHref={entityHref}
                   onOpenEntity={onClose}
-                  modelOptions={chat.model.options}
+                  companies={chat.model.options?.companies ?? []}
                   settingsHref={chat.userId ? modelSettingsHref(chat.userId) : undefined}
                 />
               ))}
@@ -641,7 +668,7 @@ export function AgentChatPanel({
               updatePrompt(event.target.value);
             }}
             onKeyDown={onKeyDown}
-            placeholder={chat.readOnly ? "Conversa só para leitura" : freeWindow ? "Diga o que quer fazer nesse tempo" : "Diga ou escreva o que precisa"}
+            placeholder={chat.readOnly ? "Conversa só para leitura" : asking ? REPLY_TEXTS.writeYourOwn : freeWindow ? "Diga o que quer fazer nesse tempo" : "Diga ou escreva o que precisa"}
             autoComplete="off"
             enterKeyHint="send"
             disabled={!chat.ready || chat.readOnly}
@@ -699,8 +726,11 @@ interface ChatBubbleProps {
   onChoose?: (choice: string) => void;
   entityHref?: (entity: AgentChatEntityRef) => string | undefined;
   onOpenEntity?: () => void;
-  /** O que o servidor oferece ao modo modelo: dá o nome do modelo no rodapé da resposta. */
-  modelOptions?: ModelOptionsDto | null;
+  /** Os modelos por empresa: dão os nomes no rodapé da resposta. */
+  companies: readonly ModelCompanyDto[];
+  /** Na pergunta do Roteador: o texto com que foi respondida e, enquanto espera, o toque numa opção. */
+  reply?: string;
+  onAnswer?: (option: TurnOptionDto) => void;
   /** Para onde leva o atalho de Configurações nos erros do modelo da pessoa. */
   settingsHref?: string;
   /** O turno que a thread pediu: a fala da pessoa dele pisca uma vez. */
@@ -712,7 +742,7 @@ interface ChatBubbleProps {
  * robô e o nome sobre ela, sem copiar e sem o atalho dos passos embaixo. Os passos do Hermes e do modelo
  * (`agent-steps`) e o andamento de um pedido por passos não entram aqui: ficam na aba "Processo".
  */
-function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, modelOptions = null, settingsHref, flashed = false }: ChatBubbleProps) {
+function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, companies, reply, onAnswer, settingsHref, flashed = false }: ChatBubbleProps) {
   if (message.role === "user") {
     return (
       // O id da fala da pessoa e o `clientMessageId` do turno: e por ele que a thread leva a execucao ao ponto da conversa.
@@ -723,17 +753,28 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, mode
   }
 
   if (message.role === "assistant") {
+    const footer = message.model ? replyFooter(companies, message.model) : undefined;
     return (
       <li className={styles.chatBubble} data-role="assistant">
         <ChatAnswer text={message.text} onChoose={onChoose} />
         <EntityRows entities={message.entities} entityHref={entityHref} onOpenEntity={onOpenEntity} />
-        {message.model ? <ModelFooter text={modelFooter(modelOptions, message.model)} /> : null}
+        {footer ? <ModelFooter text={footer} /> : null}
       </li>
     );
   }
 
   if (message.role === "process") {
-    return <ProcessAnswer request={message.request} entityHref={entityHref} onOpenEntity={onOpenEntity} onChoose={onChoose} />;
+    return (
+      <ProcessAnswer
+        request={message.request}
+        entityHref={entityHref}
+        onOpenEntity={onOpenEntity}
+        onChoose={onChoose}
+        companies={companies}
+        reply={reply}
+        onAnswer={onAnswer}
+      />
+    );
   }
 
   if (message.role === "agent-steps") return null;

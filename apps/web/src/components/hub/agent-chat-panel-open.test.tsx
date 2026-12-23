@@ -67,7 +67,7 @@ const TURNS = [
   turn({ id: "t2", runId: "run-2", text: "Passe o de quinta para sexta", createdAt: "2026-11-28T08:03:00-03:00", message: "Pronto: foi para sexta." }),
 ];
 
-test("a conversa carregada mostra as mensagens, sem hora nem autor, e as respostas, em ordem, e o Assistente no topo", async () => {
+test("a conversa carregada mostra as mensagens, sem hora, e as respostas com quem respondeu, em ordem, e o Assistente no topo", async () => {
   seed({ turns: TURNS });
   render(<Harness />);
 
@@ -75,9 +75,10 @@ test("a conversa carregada mostra as mensagens, sem hora nem autor, e as respost
 
   const log = screen.getByRole("log");
   const items = within(log).getAllByRole("listitem").map((item) => item.textContent);
+  // Sem agente gravado, quem respondeu aparece como a Conversa.
   expect(items).toEqual([
-    "Monte meus treinos da semana", "Criei os três treinos.",
-    "Passe o de quinta para sexta", "Pronto: foi para sexta.",
+    "Monte meus treinos da semana", "ConversaCriei os três treinos.",
+    "Passe o de quinta para sexta", "ConversaPronto: foi para sexta.",
   ]);
   expect(screen.getByRole("heading", { name: "Assistente" })).toBeInTheDocument();
 });
@@ -335,7 +336,7 @@ test("a conversa parada numa pergunta do agente mostra a pergunta, não fica rod
   await act(async () => { await open(CHAT); });
 
   const log = screen.getByRole("log");
-  expect(within(log).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["baixe meu repositório", question]);
+  expect(within(log).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["baixe meu repositório", `Conversa${question}`]);
   expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
 
   const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });

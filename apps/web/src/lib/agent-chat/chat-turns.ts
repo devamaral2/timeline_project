@@ -26,8 +26,11 @@ export function turnsOf(view: RequestDto): RequestTurnDto[] {
   }];
 }
 
+/** O turno como um pedido, com o que so o turno diz: a execucao, o agente e quem respondeu. */
+export type ChatTurnView = RequestDto & Partial<Pick<RequestTurnDto, "runId" | "agent" | "answeredBy">>;
+
 /** O turno como um pedido: a identidade da conversa com o que o turno fez (o que `ProcessAnswer` e `applyView` leem). */
-export function turnView(conversation: RequestDto, turn: RequestTurnDto): RequestDto {
+export function turnView(conversation: RequestDto, turn: RequestTurnDto): ChatTurnView {
   const {
     turns: _turns,
     message: _message,
@@ -35,6 +38,7 @@ export function turnView(conversation: RequestDto, turn: RequestTurnDto): Reques
     progress: _progress,
     trace: _trace,
     cache: _cache,
+    options: _options,
     text: _text,
     ...base
   } = conversation;
@@ -51,7 +55,17 @@ export function turnView(conversation: RequestDto, turn: RequestTurnDto): Reques
     ...(turn.progress ? { progress: turn.progress } : {}),
     ...(turn.trace ? { trace: turn.trace } : {}),
     ...(turn.cache ? { cache: turn.cache } : {}),
+    ...(turn.options ? { options: turn.options } : {}),
+    ...(turn.runId ? { runId: turn.runId } : {}),
+    ...(turn.agent ? { agent: turn.agent } : {}),
+    ...(turn.answeredBy ? { answeredBy: turn.answeredBy } : {}),
   };
+}
+
+/** A vista do turno que o topo da conversa descreve agora; sem os turnos, o proprio pedido. */
+export function currentTurnView(view: RequestDto): ChatTurnView {
+  const turn = view.turns?.find((candidate) => candidate.id === view.turnId);
+  return turn ? turnView(view, turn) : view;
 }
 
 /**

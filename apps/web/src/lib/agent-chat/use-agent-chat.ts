@@ -41,8 +41,8 @@ export function useAgentChat({
 }: UseAgentChatOptions) {
   const session = useChatSession(onEntitiesChanged);
   const following = useChatFollowing(session, processPollMs);
-  const { send, retry } = useChatSending(session, following, { userId, context });
   const { openConversation, startNewConversation, recover, toggleReview } = useChatConversation(session, following, userId);
+  const { send, answer, retry } = useChatSending(session, following, { userId, context, openConversation });
 
   return {
     messages: session.messages,
@@ -81,6 +81,8 @@ export function useAgentChat({
      */
     model: session.model,
     send,
+    /** Toca numa opção da pergunta do Roteador. */
+    answer,
     retry,
     /** A mensagem que a recusa por dado sensivel devolveu (ela nao foi aceita): o campo a mostra de novo. */
     refused: session.refused,

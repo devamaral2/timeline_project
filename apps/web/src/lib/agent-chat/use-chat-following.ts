@@ -9,7 +9,7 @@ import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, RESUMABLE, endCode, explainedByServer, type ChatFailureCode } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, AgentChatOther } from "./chat-types";
-import { agentOf, turnAnswered, turnRunning } from "./chat-turns";
+import { agentOf, currentTurnView, turnAnswered, turnRunning } from "./chat-turns";
 import { agentChatStepsOf } from "./agent-chat-steps";
 import { reviewChoiceOf } from "./review-choice";
 import { isClaudeCode } from "./model-selection";
@@ -86,8 +86,11 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
   );
 
   const fail = useCallback(
-    /** `text` troca o texto do codigo pelo que o servidor escreveu (o aviso do agente desligado). */
-    (id: string, code: ChatFailureCode, text?: string) => {
+    /**
+     * `text` troca o texto do codigo pelo que o servidor escreveu (o aviso do agente desligado); com `final`, sem "Tentar de
+     * novo".
+     */
+    (id: string, code: ChatFailureCode, text?: string, final = false) => {
       if (!followingRef.current.has(id)) return;
       followingRef.current.delete(id);
       if (pendingRef.current?.id === id) commitPending(null);
@@ -102,7 +105,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
           role: "error",
           text: text ?? ERROR_TEXTS[code],
           // Reenviar o mesmo texto seria recusado de novo: o campo o devolve para a pessoa corrigir, sem "Tentar de novo".
-          retryText: code === "sensitive_data" ? "" : request?.text ?? "",
+          retryText: final || code === "sensitive_data" ? "" : request?.text ?? "",
           messageId: id,
           reuseMessageId: RESUMABLE.has(code),
           failureCode: code,
@@ -133,7 +136,7 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       commitMessages((current) =>
         agent
           ? current.filter((message) => message.id !== processId)
-          : current.map((message) => (message.id === processId ? { id: processId, role: "process", request: view } : message)));
+          : current.map((message) => (message.id === processId ? { id: processId, role: "process", request: currentTurnView(view) } : message)));
       const route = agent ?? "steps";
       commitTraces((current) =>
         current.map((entry) =>
@@ -174,9 +177,10 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
         if (pendingRef.current?.id === id) commitPending(null);
         if (agentOf(view.route)) {
           // A resposta do agente entra na conversa; ele pode ter mexido em qualquer registro, então a agenda atualiza.
+          const model = currentTurnView(view).answeredBy ?? view.model;
           commitMessages((current) => [
             ...current,
-            { id: `${id}-answer`, role: "assistant", text: view.message ?? "", entities: [], ...(view.model ? { model: view.model } : {}) },
+            { id: `${id}-answer`, role: "assistant", text: view.message ?? "", entities: [], ...(model ? { model } : {}) },
           ]);
           onEntitiesChangedRef.current?.();
           return;
