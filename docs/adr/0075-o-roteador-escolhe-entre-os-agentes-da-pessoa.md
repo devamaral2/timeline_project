@@ -75,7 +75,7 @@ morar no `app.db` (`person_agents`).
 - O nome e o "Quando usar" dos agentes saem da máquina para o modelo do Roteador, sem coleta e com retenção zero, como o pedido.
 - Uma descrição hostil só atrapalha a escolha da própria pessoa: os rótulos são uma lista fechada e o dado sensível de forma
   reconhecível é barrado antes, sem modelo.
-- A `routing.decision` ganha `agent`; `tools` só se lê, em logs antigos.
+- A `routing.decision` ganha `agent` e perde `tools`: o log de antes dos agentes da pessoa não tem leitura própria.
 - O Ultracode de cada modelo do Claude (local) é deduzido: o programa só responde pelo modelo da sessão, e essa resposta vale
   nos modelos que têm o nível `xhigh`.
 - O quanto o Roteador acerta com este texto de sistema **não foi medido**: os casos da avaliação foram reescritos

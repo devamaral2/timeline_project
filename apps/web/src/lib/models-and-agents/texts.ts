@@ -13,7 +13,7 @@ export const MODELS_TEXTS = {
   retry: "Tentar de novo",
   sessionExpired: "Sua sessão venceu. Entre de novo para continuar.",
   signInAgain: "Entrar de novo",
-  notReady: "O vault não está pronto neste servidor. Não é possível salvar chaves agora; fale com quem cuida da instalação.",
+  notReady: "Não dá para salvar chaves agora. Avise quem administra o app.",
   emptyCatalog: "O catálogo de serviços ainda não foi publicado neste servidor. Tente de novo em instantes.",
 
   inUse: "Em uso agora",
@@ -88,7 +88,7 @@ export const MODELS_TEXTS = {
   saveFailed: "Não foi possível salvar a chave. Confira a internet e tente de novo.",
   invalidKey: "A chave precisa ter de 8 a 4096 caracteres, sem espaços nem acentos.",
   rateLimited: (wait: string) => `Você salvou chaves demais em pouco tempo. Espere ${wait} e tente de novo.`,
-  notReadySave: "O vault não está pronto neste servidor. Nada foi gravado.",
+  notReadySave: "Não dá para salvar chaves agora, e nada foi gravado. Avise quem administra o app.",
   linked: (service: string) => `${service} ligada.`,
   refusedNews: (service: string) => `${service}: chave recusada.`,
   noAnswerNews: (service: string) => `${service}: o serviço não respondeu.`,

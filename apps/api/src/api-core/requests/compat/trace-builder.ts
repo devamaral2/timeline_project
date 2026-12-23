@@ -120,10 +120,8 @@ function routingEntry(input: TraceInput): AgentTraceEntryDto | undefined {
     return undefined;
   }
   const { data } = routing;
-  // No destino `agent` quem responde e um agente da pessoa ou a Conversa: e isso que o resumo diz. Os logs de antes dos
-  // agentes (ferramentas, `jev`, `bonsai`) seguem dizendo o destino: quem rodou ali foi um papel.
-  const beforeAgents = data.tools !== undefined || data.source === "jev" || data.source === "bonsai";
-  const answering = data.destination === "agent" && !beforeAgents ? (data.agent?.name ?? "Conversa") : undefined;
+  // No destino `agent` quem responde e um agente da pessoa ou a Conversa: e isso que o resumo diz.
+  const answering = data.destination === "agent" ? (data.agent?.name ?? "Conversa") : undefined;
   const chosen = answering ? `Agente: ${answering}` : `Destino: ${ROUTE_LABELS[data.destination] ?? data.destination}`;
   const fields: AgentTraceField[] = [];
   if (data.model) fields.push({ label: "Modelo", value: data.model });

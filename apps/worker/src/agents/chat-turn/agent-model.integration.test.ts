@@ -343,7 +343,7 @@ function delegating(faux: Faux, child: Faux) {
   return seen;
 }
 
-/** O turno vai direto ao agente, sem a roteadora: o papel e o `researcher`, que delega. */
+/** O turno vai direto ao agente, sem o Roteador: o papel e o `researcher`, que delega. */
 const toAgent = { resolveDestination: () => "agent" };
 
 test("o Subagente usa o modelo, o nivel e o 'Como trabalhar' que a pessoa escolheu para ele", async () => {

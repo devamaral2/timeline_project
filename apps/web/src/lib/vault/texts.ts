@@ -17,8 +17,8 @@ export const VAULT_TEXTS = {
   sessionExpired: "Sua sessão venceu. Entre de novo para ver as suas chaves.",
   signInAgain: "Entrar de novo",
   notReady:
-    "O vault não está pronto neste servidor. Não é possível salvar chaves agora; fale com quem cuida da instalação.",
-  notReadySave: "O vault não está pronto neste servidor. Nada foi gravado.",
+    "Não dá para salvar chaves agora. Avise quem administra o app.",
+  notReadySave: "Não dá para salvar chaves agora, e nada foi gravado. Avise quem administra o app.",
 
   servicesTitle: "Serviços",
   noKeySaved: "Nenhuma chave salva.",

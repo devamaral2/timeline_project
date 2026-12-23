@@ -1,3 +1,5 @@
+import { MODEL_EFFORTS, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
+import { ROLES } from "@repo/contracts/agent-runs";
 import { DATA_ORIGINS } from "@repo/contracts/data-origin";
 import { c, defineTable, type RowOf } from "@repo/sqlite";
 import {
@@ -206,6 +208,40 @@ export const idempotencyKeys = defineTable("idempotency_keys", {
   requestHash: c.text,
   response: c.json<unknown>().nullable(),
   createdAt: c.timestamp,
+});
+
+/** Os agentes da pessoa (spec #509); o removido fica com `removedAt` quando e um dos prontos. */
+export const personAgents = defineTable("person_agents", {
+  id: c.text,
+  userId: c.text,
+  kind: c.oneOf(PERSON_AGENT_KINDS),
+  origin: c.oneOf(PERSON_AGENT_ORIGINS).nullable(),
+  name: c.text,
+  nameKey: c.text,
+  icon: c.oneOf(PERSON_AGENT_ICONS),
+  whenToUse: c.text,
+  howToWork: c.text,
+  access: c.oneOf(ROLES).nullable(),
+  modelProvider: c.text.nullable(),
+  modelId: c.text.nullable(),
+  modelEffort: c.oneOf(MODEL_EFFORTS).nullable(),
+  modelFast: c.boolean,
+  modelUltracode: c.boolean,
+  position: c.integer,
+  removedAt: c.timestamp.nullable(),
+  createdAt: c.timestamp,
+  updatedAt: c.timestamp,
+});
+
+/** O modelo padrao da pessoa: no maximo uma linha por pessoa. */
+export const modelPreferences = defineTable("model_preferences", {
+  userId: c.text,
+  defaultProvider: c.text,
+  defaultModel: c.text,
+  defaultEffort: c.oneOf(MODEL_EFFORTS),
+  defaultFast: c.boolean,
+  defaultUltracode: c.boolean,
+  updatedAt: c.timestamp,
 });
 
 export type ProjectRow = RowOf<typeof projects.columns>;

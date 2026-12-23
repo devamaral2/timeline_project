@@ -51,7 +51,7 @@ export class VaultKeysUseCase {
   async save(userId: string, name: string, body: unknown): Promise<VaultEntryDto<string>> {
     if (!(await this.accepts(name))) throw unknownName();
     if (!this.publicKey) {
-      throw new HttpError(503, "O vault não está pronto neste ambiente.", { code: VAULT_NOT_READY_CODE });
+      throw new HttpError(503, "Não dá para salvar chaves agora. Avise quem administra o app.", { code: VAULT_NOT_READY_CODE });
     }
     const input = saveVaultKeyInputSchema.safeParse(body);
     if (!input.success) {
