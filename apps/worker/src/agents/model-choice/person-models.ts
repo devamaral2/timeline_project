@@ -80,13 +80,13 @@ export function createPersonModels(sources: PersonModelSources, options: PersonM
       const apiKey = await keys.get(selection.provider, { modelProvider: name });
       // A chave pode ter sido apagada entre a decisao e a chamada.
       if (!apiKey) {
-        throw new RunFailedError(`${MODEL_KEY_MISSING_CODE}: Falta a chave do provedor ${name}. Salve a chave em Configurações → Provedores.`, false);
+        throw new RunFailedError(`${MODEL_KEY_MISSING_CODE}: Falta a chave do provedor ${name}. Salve a chave em Configurações → Modelos e agentes.`, false);
       }
       try {
         return await resolveProvider(selection, { apiKey, onKeyRefused: () => keys.refused(selection.provider) });
       } catch (error) {
         if (error instanceof ModelUnavailableError) {
-          throw new RunFailedError(`${MODEL_RETIRED_CODE}: O modelo ${selection.model} (${name}) não está mais disponível. Escolha outro em Configurações → Provedores.`, false);
+          throw new RunFailedError(`${MODEL_RETIRED_CODE}: O modelo ${selection.model} (${name}) não está mais disponível. Escolha outro em Configurações → Modelos e agentes.`, false);
         }
         throw error;
       }

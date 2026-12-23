@@ -63,19 +63,19 @@ private val FAILURE_TEXTS =
         "sensitive_data" to
             sensitiveDataText(),
         // O pedido que terminou assim traz o texto do servidor, que diz o provedor.
-        "model_key_missing" to "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores.",
-        "model_key_refused" to "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores.",
-        "model_retired" to "Este modelo não está mais disponível. Escolha outro em Configurações → Provedores.",
+        "model_key_missing" to "Falta a chave do provedor do modelo. Salve a chave em Configurações → Modelos e agentes.",
+        "model_key_refused" to "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Modelos e agentes.",
+        "model_retired" to "Este modelo não está mais disponível. Escolha outro em Configurações → Modelos e agentes.",
         // O uso grátis (spec #436). O servidor traz o texto com o total (`free_limit_reached`) e o teto de passos; estes são o reserva.
         "free_limit_reached" to
-            "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.",
+            "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar.",
         "free_step_limit" to
             "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um " +
-            "provedor em Configurações → Provedores.",
-        "free_unavailable" to "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores.",
+            "provedor em Configurações → Modelos e agentes.",
+        "free_unavailable" to "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Modelos e agentes.",
         "admin_only_model" to
             "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em " +
-            "Configurações → Provedores.",
+            "Configurações → Modelos e agentes.",
         "prompt_injection" to "Parei a execução: um conteúdo externo tentava dar ordens ao agente.",
         "conflict" to "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo.",
         "unavailable" to "A IA está indisponível agora. Tente de novo em instantes.",

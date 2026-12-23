@@ -318,7 +318,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const offers = agents?.freeOffer;
     const freeOffer = offers ? () => offers.read() : async () => undefined;
     const reserveUsage = reserveUsageFromOffer(modelSources, freeOffer);
-    // O que a pessoa ja usou do total gratis e o que resta, para a tela de Provedores e o seletor do chat (spec #436).
+    // O que a pessoa ja usou do total gratis e o que resta, para a página Modelos e agentes e o seletor do chat (spec #436).
     const agentsUsage = agents?.usage;
     const freeSources: FreeOfferSources = {
       settings: freeOffer,

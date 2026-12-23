@@ -1534,11 +1534,11 @@ versionado em `apps/worker/config/mcp.json`, sem usuário, senha nem token.
 
 **Antes de publicar (o dono, e cada pessoa que usa o app):**
 
-1. Cada pessoa, **inclusive o dono**, salva as próprias chaves no Vault: em Configurações → Provedores, a do provedor do modelo, e,
+1. Cada pessoa, **inclusive o dono**, salva as próprias chaves no Vault: em Configurações → Modelos e agentes, a do provedor do modelo, e,
    em Configurações → Vault, as de `exa`, `firecrawl`, `github` e `ai-memory` que quiser usar. O dono **não** cola o valor antigo de
    `AI_MEMORY_URL` (ele pode trazer credencial): cola só a chave, e o endereço é o do arquivo versionado.
 2. Cada pessoa escolhe o modelo padrão (a primeira chave ligada já o define). Quem não tiver chave nem uso grátis vê, ao falar com o
-   agente, `model_key_missing`, com o texto "Salve a chave em Configurações → Provedores"; nada cai no modelo de outro provedor sozinho.
+   agente, `model_key_missing`, com o texto "Salve a chave em Configurações → Modelos e agentes"; nada cai no modelo de outro provedor sozinho.
 3. Confira que o dono ainda tem os valores antigos no 1Password (a volta, abaixo, depende deles). **Não apague nada agora.**
 
 **Depois de publicar, conferir:** uma conversa do dono usa o modelo padrão dele com a chave dele, e uma pessoa sem chave nem uso grátis

@@ -29,7 +29,7 @@ export class AdminOnlyModelError extends Error {
 }
 
 /** O texto para a pessoa do pedido que `AdminOnlyModelError` recusou. */
-export const ADMIN_ONLY_MODEL_MESSAGE = "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Provedores.";
+export const ADMIN_ONLY_MODEL_MESSAGE = "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Modelos e agentes.";
 
 /**
  * De quem e a credencial e qual o modelo de um pedido (spec #436, ADR 0068), para o registro de uso que nasce junto com a

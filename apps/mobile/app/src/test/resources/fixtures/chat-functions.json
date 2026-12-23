@@ -7760,43 +7760,43 @@
       "args": [
         "model_key_missing"
       ],
-      "result": "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores."
+      "result": "Falta a chave do provedor do modelo. Salve a chave em Configurações → Modelos e agentes."
     },
     {
       "args": [
         "model_key_refused"
       ],
-      "result": "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores."
+      "result": "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Modelos e agentes."
     },
     {
       "args": [
         "model_retired"
       ],
-      "result": "Este modelo não está mais disponível. Escolha outro em Configurações → Provedores."
+      "result": "Este modelo não está mais disponível. Escolha outro em Configurações → Modelos e agentes."
     },
     {
       "args": [
         "free_limit_reached"
       ],
-      "result": "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
+      "result": "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar."
     },
     {
       "args": [
         "free_step_limit"
       ],
-      "result": "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Provedores."
+      "result": "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Modelos e agentes."
     },
     {
       "args": [
         "free_unavailable"
       ],
-      "result": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
+      "result": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Modelos e agentes."
     },
     {
       "args": [
         "admin_only_model"
       ],
-      "result": "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Provedores."
+      "result": "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Modelos e agentes."
     },
     {
       "args": [

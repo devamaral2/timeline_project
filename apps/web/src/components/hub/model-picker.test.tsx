@@ -225,7 +225,7 @@ test("with no provider key in this environment the chat explains, leads to Setti
   await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/requests/model/options")).toBe(true));
   expect(form()).toHaveAttribute("data-model", "false");
   expect(screen.getByText(/Nenhum provedor de modelos está ligado/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/provedores");
+  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/modelos-e-agentes");
 
   ask("/model");
   expect(field()).toHaveValue("");

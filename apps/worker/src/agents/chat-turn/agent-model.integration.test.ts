@@ -411,7 +411,7 @@ test("a chave do agente recusada no meio da chamada tambem diz o nome dele", asy
   const run = await host.runTurn(id, options());
 
   expect(run.status).toBe("failed");
-  expect(run.error).toBe("model_key_refused: Agente Nutrição: O provedor OpenAI recusou a sua chave. Salve outra em Configurações → Provedores.");
+  expect(run.error).toBe("model_key_refused: Agente Nutrição: O provedor OpenAI recusou a sua chave. Salve outra em Configurações → Modelos e agentes.");
 });
 
 test("a conversa sem titulo, num pedido gratis, nao gasta a chave do app depois do Roteador: o titulo tambem sai no modelo do agente", async () => {

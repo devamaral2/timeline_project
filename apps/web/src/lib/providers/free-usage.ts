@@ -28,7 +28,7 @@ export const FREE_USAGE_TEXTS = {
 
 export type FreeUsageState = "available" | "spent" | "unlimited";
 
-/** O que a tela de Provedores mostra do uso grátis. `used` e `limit` só no que tem limite. */
+/** O que a página Modelos e agentes mostra do uso grátis. `used` e `limit` só no que tem limite. */
 export interface FreeUsageView {
   state: FreeUsageState;
   tone: "ok" | "warning";
