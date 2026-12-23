@@ -39,6 +39,108 @@
             "revision": 1,
             "createdAt": "2026-09-10T12:00:00.000Z",
             "updatedAt": "2026-09-14T12:12:00.000Z",
+            "view": {
+              "version": 1,
+              "spacing": "regular",
+              "blocks": [
+                {
+                  "type": "group",
+                  "label": "Informações nutricionais",
+                  "children": [
+                    {
+                      "type": "figures",
+                      "size": "lg",
+                      "main": {
+                        "label": "Calorias consumidas",
+                        "amount": [
+                          {
+                            "value": "156",
+                            "unit": "kcal"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "say": "De onde vêm as calorias: proteínas 24%, carboidratos 48%, gorduras 27%",
+                      "type": "parts",
+                      "layout": "columns",
+                      "bar": "thin",
+                      "items": [
+                        {
+                          "label": "Proteínas",
+                          "weight": 24,
+                          "color": "macro-protein",
+                          "amount": [
+                            {
+                              "value": "10",
+                              "unit": "g"
+                            }
+                          ],
+                          "share": "24%",
+                          "say": "Proteínas: 10 gramas"
+                        },
+                        {
+                          "label": "Carboidratos",
+                          "weight": 48,
+                          "color": "macro-carbs",
+                          "amount": [
+                            {
+                              "value": "20",
+                              "unit": "g"
+                            }
+                          ],
+                          "share": "48%",
+                          "say": "Carboidratos: 20 gramas"
+                        },
+                        {
+                          "label": "Gorduras",
+                          "weight": 27,
+                          "color": "macro-fat",
+                          "amount": [
+                            {
+                              "value": "5",
+                              "unit": "g"
+                            }
+                          ],
+                          "share": "27%",
+                          "say": "Gorduras: 5 gramas"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "status",
+                      "text": "Estimativa nutricional gerada por IA.",
+                      "tone": "info"
+                    }
+                  ]
+                },
+                {
+                  "type": "section",
+                  "style": "list",
+                  "title": "Alimentos",
+                  "count": 1,
+                  "children": [
+                    {
+                      "type": "rows",
+                      "size": "md",
+                      "items": [
+                        {
+                          "title": "Arroz",
+                          "note": "1 porção",
+                          "amount": [
+                            {
+                              "value": "156",
+                              "unit": "kcal"
+                            }
+                          ],
+                          "amountSay": "156 quilocalorias consumidas"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
             "type": "food",
             "data": {
               "description": "Arroz",
@@ -82,6 +184,22 @@
             "revision": 1,
             "createdAt": "2026-09-10T12:00:00.000Z",
             "updatedAt": "2026-09-14T12:12:00.000Z",
+            "view": {
+              "version": 1,
+              "spacing": "regular",
+              "blocks": [
+                {
+                  "type": "text",
+                  "text": "Suco de laranja",
+                  "style": "body"
+                },
+                {
+                  "type": "status",
+                  "text": "Preparando informações nutricionais e receita…",
+                  "tone": "pending"
+                }
+              ]
+            },
             "type": "food",
             "data": {
               "description": "Suco de laranja",
@@ -112,6 +230,108 @@
             "revision": 1,
             "createdAt": "2026-09-10T12:00:00.000Z",
             "updatedAt": "2026-09-14T12:12:00.000Z",
+            "view": {
+              "version": 1,
+              "spacing": "regular",
+              "blocks": [
+                {
+                  "type": "group",
+                  "label": "Informações nutricionais",
+                  "children": [
+                    {
+                      "type": "figures",
+                      "size": "lg",
+                      "main": {
+                        "label": "Calorias consumidas",
+                        "amount": [
+                          {
+                            "value": "247,5",
+                            "unit": "kcal"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "say": "De onde vêm as calorias: proteínas 24%, carboidratos 48%, gorduras 27%",
+                      "type": "parts",
+                      "layout": "columns",
+                      "bar": "thin",
+                      "items": [
+                        {
+                          "label": "Proteínas",
+                          "weight": 24,
+                          "color": "macro-protein",
+                          "amount": [
+                            {
+                              "value": "10",
+                              "unit": "g"
+                            }
+                          ],
+                          "share": "24%",
+                          "say": "Proteínas: 10 gramas"
+                        },
+                        {
+                          "label": "Carboidratos",
+                          "weight": 48,
+                          "color": "macro-carbs",
+                          "amount": [
+                            {
+                              "value": "20",
+                              "unit": "g"
+                            }
+                          ],
+                          "share": "48%",
+                          "say": "Carboidratos: 20 gramas"
+                        },
+                        {
+                          "label": "Gorduras",
+                          "weight": 27,
+                          "color": "macro-fat",
+                          "amount": [
+                            {
+                              "value": "5",
+                              "unit": "g"
+                            }
+                          ],
+                          "share": "27%",
+                          "say": "Gorduras: 5 gramas"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "status",
+                      "text": "Estimativa nutricional gerada por IA.",
+                      "tone": "info"
+                    }
+                  ]
+                },
+                {
+                  "type": "section",
+                  "style": "list",
+                  "title": "Alimentos",
+                  "count": 1,
+                  "children": [
+                    {
+                      "type": "rows",
+                      "size": "md",
+                      "items": [
+                        {
+                          "title": "Frango grelhado",
+                          "note": "1 porção",
+                          "amount": [
+                            {
+                              "value": "247,5",
+                              "unit": "kcal"
+                            }
+                          ],
+                          "amountSay": "247,5 quilocalorias consumidas"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
             "type": "food",
             "data": {
               "description": "Frango grelhado",
@@ -240,6 +460,60 @@
             "revision": 1,
             "createdAt": "2026-09-10T12:00:00.000Z",
             "updatedAt": "2026-09-14T12:12:00.000Z",
+            "view": {
+              "version": 1,
+              "spacing": "regular",
+              "blocks": [
+                {
+                  "type": "figures",
+                  "size": "lg",
+                  "main": {
+                    "label": "Calorias gastas",
+                    "amount": [
+                      {
+                        "value": "320",
+                        "unit": "kcal"
+                      }
+                    ]
+                  },
+                  "side": {
+                    "label": "Tempo ativo",
+                    "amount": [
+                      {
+                        "value": "30",
+                        "unit": "min"
+                      }
+                    ],
+                    "say": "Tempo ativo: 30 min"
+                  }
+                },
+                {
+                  "type": "section",
+                  "style": "list",
+                  "title": "Treinos",
+                  "count": 1,
+                  "children": [
+                    {
+                      "type": "rows",
+                      "size": "lg",
+                      "items": [
+                        {
+                          "title": "Corrida",
+                          "note": "30 min · 4,8 km · 6′15″/km",
+                          "amount": [
+                            {
+                              "value": "320",
+                              "unit": "kcal"
+                            }
+                          ],
+                          "amountSay": "320 quilocalorias gastas"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
             "type": "training",
             "data": {
               "workouts": [
@@ -400,6 +674,45 @@
             "revision": 1,
             "createdAt": "2026-09-10T12:00:00.000Z",
             "updatedAt": "2026-09-14T12:12:00.000Z",
+            "view": {
+              "version": 1,
+              "spacing": "regular",
+              "blocks": [
+                {
+                  "type": "figures",
+                  "size": "md",
+                  "main": {
+                    "label": "Pontuação do sono",
+                    "amount": [
+                      {
+                        "value": "87",
+                        "unit": "de 100"
+                      }
+                    ]
+                  },
+                  "side": {
+                    "label": "Tempo registrado",
+                    "amount": [
+                      {
+                        "value": "7",
+                        "unit": "h"
+                      },
+                      {
+                        "value": "30",
+                        "unit": "min"
+                      }
+                    ],
+                    "say": "Tempo registrado: 7 h 30"
+                  }
+                },
+                {
+                  "say": "Pontuação do sono: 87 de 100",
+                  "type": "progress",
+                  "percent": 87,
+                  "color": "sleep"
+                }
+              ]
+            },
             "type": "sleep",
             "data": {
               "trackedSleepTime": 450,

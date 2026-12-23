@@ -1,0 +1,1500 @@
+{
+  "vocabulary": {
+    "Panel": 1,
+    "Section": 2,
+    "Text": 1,
+    "Note": 1,
+    "Stats": 1,
+    "Stat": 2,
+    "BarChart": 2,
+    "LineChart": 2,
+    "Breakdown": 1,
+    "Slice": 2,
+    "Meter": 3,
+    "Schedule": 1,
+    "ScheduleItem": 2,
+    "Table": 2,
+    "Options": 1,
+    "Option": 2,
+    "Buttons": 1,
+    "Button": 1,
+    "Link": 2,
+    "Form": 2,
+    "TextField": 1,
+    "NumberField": 1,
+    "ChoiceField": 2,
+    "DateField": 1
+  },
+  "programs": [
+    {
+      "program": "root = Panel([numeros, noites, acoes])\nnumeros = Stats([Stat(\"Média\", \"7h06\", \"meta 7h30\", \"warn\"), Stat(\"Melhor noite\", \"8h12\", \"sábado\", \"good\")])\nnoites = BarChart([\"Seg\", \"Ter\", \"Qua\", \"Qui\", \"Sex\", \"Sáb\", \"Dom\"], [7.2, 7, 7.4, 5.1, 6.9, 8.2, 7.9], \"h\", 7.5)\nacoes = Buttons([Button(\"Criar rotina de sono\", \"Crie uma rotina de sono às 22h30 em dias úteis\")])",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "Stats",
+              "args": [
+                [
+                  {
+                    "name": "Stat",
+                    "args": [
+                      "Média",
+                      "7h06",
+                      "meta 7h30",
+                      "warn"
+                    ]
+                  },
+                  {
+                    "name": "Stat",
+                    "args": [
+                      "Melhor noite",
+                      "8h12",
+                      "sábado",
+                      "good"
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "name": "BarChart",
+              "args": [
+                [
+                  "Seg",
+                  "Ter",
+                  "Qua",
+                  "Qui",
+                  "Sex",
+                  "Sáb",
+                  "Dom"
+                ],
+                [
+                  7.2,
+                  7,
+                  7.4,
+                  5.1,
+                  6.9,
+                  8.2,
+                  7.9
+                ],
+                "h",
+                7.5
+              ]
+            },
+            {
+              "name": "Buttons",
+              "args": [
+                [
+                  {
+                    "name": "Button",
+                    "args": [
+                      "Criar rotina de sono",
+                      "Crie uma rotina de sono às 22h30 em dias úteis"
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "root = Panel([numeros, dias, areas, acoes])\nnumeros = Stats([Stat(\"Concluídas\", \"23\", \"5 a mais\", \"good\"), Stat(\"Adiadas\", \"3\", null, \"warn\"), Stat(\"Canceladas\", \"2\")])\ndias = Section(\"Concluídas por dia\", [BarChart([\"Seg\", \"Ter\", \"Qua\", \"Qui\", \"Sex\", \"Sáb\", \"Dom\"], [4, 3, 7, 3, 4, 1, 1], null, 4)])\nareas = Section(\"Onde foi o tempo\", [Breakdown([Slice(\"Trabalho\", 26), Slice(\"Treino\", 5), Slice(\"Casa\", 4), Slice(\"Estudo\", 3)], \"h\")])\nacoes = Buttons([Button(\"Reagendar as 3 adiadas\", \"Reagende as 3 tarefas adiadas desta semana para os horários livres da próxima\", \"primary\"), Button(\"Guardar como nota\", \"Guarde este balanço da semana como uma nota\")])",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "Stats",
+              "args": [
+                [
+                  {
+                    "name": "Stat",
+                    "args": [
+                      "Concluídas",
+                      "23",
+                      "5 a mais",
+                      "good"
+                    ]
+                  },
+                  {
+                    "name": "Stat",
+                    "args": [
+                      "Adiadas",
+                      "3",
+                      null,
+                      "warn"
+                    ]
+                  },
+                  {
+                    "name": "Stat",
+                    "args": [
+                      "Canceladas",
+                      "2"
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "name": "Section",
+              "args": [
+                "Concluídas por dia",
+                [
+                  {
+                    "name": "BarChart",
+                    "args": [
+                      [
+                        "Seg",
+                        "Ter",
+                        "Qua",
+                        "Qui",
+                        "Sex",
+                        "Sáb",
+                        "Dom"
+                      ],
+                      [
+                        4,
+                        3,
+                        7,
+                        3,
+                        4,
+                        1,
+                        1
+                      ],
+                      null,
+                      4
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "name": "Section",
+              "args": [
+                "Onde foi o tempo",
+                [
+                  {
+                    "name": "Breakdown",
+                    "args": [
+                      [
+                        {
+                          "name": "Slice",
+                          "args": [
+                            "Trabalho",
+                            26
+                          ]
+                        },
+                        {
+                          "name": "Slice",
+                          "args": [
+                            "Treino",
+                            5
+                          ]
+                        },
+                        {
+                          "name": "Slice",
+                          "args": [
+                            "Casa",
+                            4
+                          ]
+                        },
+                        {
+                          "name": "Slice",
+                          "args": [
+                            "Estudo",
+                            3
+                          ]
+                        }
+                      ],
+                      "h"
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "name": "Buttons",
+              "args": [
+                [
+                  {
+                    "name": "Button",
+                    "args": [
+                      "Reagendar as 3 adiadas",
+                      "Reagende as 3 tarefas adiadas desta semana para os horários livres da próxima",
+                      "primary"
+                    ]
+                  },
+                  {
+                    "name": "Button",
+                    "args": [
+                      "Guardar como nota",
+                      "Guarde este balanço da semana como uma nota"
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "root = Panel([dia, aviso, acoes])\ndia = Schedule([ScheduleItem(\"07:00\", \"Café da manhã\", \"meal\"), ScheduleItem(\"08:00\", \"Relatório trimestral\", \"routine\", \"2 h de foco\"), ScheduleItem(\"10:00\", \"Reunião com a Ana\", \"routine\", \"já estava na agenda\"), ScheduleItem(\"11:30\", \"Corrida leve\", \"training\", \"5 km\"), ScheduleItem(\"13:00\", \"Almoço\", \"meal\"), ScheduleItem(\"22:30\", \"Dormir\", \"sleep\")])\naviso = Note(\"O dentista das 14h ficou fora: ele está marcado como cancelado.\", \"warn\")\nacoes = Buttons([Button(\"Criar tudo\", \"Crie na agenda de amanhã todas as tarefas do plano que ainda não existem\", \"primary\"), Button(\"Treino à noite\", \"Refaça o plano de amanhã com a corrida às 19h\")])",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "Schedule",
+              "args": [
+                [
+                  {
+                    "name": "ScheduleItem",
+                    "args": [
+                      "07:00",
+                      "Café da manhã",
+                      "meal"
+                    ]
+                  },
+                  {
+                    "name": "ScheduleItem",
+                    "args": [
+                      "08:00",
+                      "Relatório trimestral",
+                      "routine",
+                      "2 h de foco"
+                    ]
+                  },
+                  {
+                    "name": "ScheduleItem",
+                    "args": [
+                      "10:00",
+                      "Reunião com a Ana",
+                      "routine",
+                      "já estava na agenda"
+                    ]
+                  },
+                  {
+                    "name": "ScheduleItem",
+                    "args": [
+                      "11:30",
+                      "Corrida leve",
+                      "training",
+                      "5 km"
+                    ]
+                  },
+                  {
+                    "name": "ScheduleItem",
+                    "args": [
+                      "13:00",
+                      "Almoço",
+                      "meal"
+                    ]
+                  },
+                  {
+                    "name": "ScheduleItem",
+                    "args": [
+                      "22:30",
+                      "Dormir",
+                      "sleep"
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "name": "Note",
+              "args": [
+                "O dentista das 14h ficou fora: ele está marcado como cancelado.",
+                "warn"
+              ]
+            },
+            {
+              "name": "Buttons",
+              "args": [
+                [
+                  {
+                    "name": "Button",
+                    "args": [
+                      "Criar tudo",
+                      "Crie na agenda de amanhã todas as tarefas do plano que ainda não existem",
+                      "primary"
+                    ]
+                  },
+                  {
+                    "name": "Button",
+                    "args": [
+                      "Treino à noite",
+                      "Refaça o plano de amanhã com a corrida às 19h"
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "root = Panel([dados])\ndados = Form(\"Crie uma viagem na minha agenda, com as tarefas de preparo\", [destino, ida, volta, motivo, preparo], \"Criar viagem\")\ndestino = TextField(\"Destino\", null, true)\nida = DateField(\"Ida\", \"2027-01-15\", null, true)\nvolta = DateField(\"Volta\", \"2027-01-18\", null, true)\nmotivo = ChoiceField(\"Motivo\", [\"Lazer\", \"Trabalho\", \"Família\"], \"Lazer\")\npreparo = ChoiceField(\"Preparar\", [\"Passagem\", \"Hotel\", \"Mala\", \"Seguro\"], null, true)",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "Form",
+              "args": [
+                "Crie uma viagem na minha agenda, com as tarefas de preparo",
+                [
+                  {
+                    "name": "TextField",
+                    "args": [
+                      "Destino",
+                      null,
+                      true
+                    ]
+                  },
+                  {
+                    "name": "DateField",
+                    "args": [
+                      "Ida",
+                      "2027-01-15",
+                      null,
+                      true
+                    ]
+                  },
+                  {
+                    "name": "DateField",
+                    "args": [
+                      "Volta",
+                      "2027-01-18",
+                      null,
+                      true
+                    ]
+                  },
+                  {
+                    "name": "ChoiceField",
+                    "args": [
+                      "Motivo",
+                      [
+                        "Lazer",
+                        "Trabalho",
+                        "Família"
+                      ],
+                      "Lazer"
+                    ]
+                  },
+                  {
+                    "name": "ChoiceField",
+                    "args": [
+                      "Preparar",
+                      [
+                        "Passagem",
+                        "Hotel",
+                        "Mala",
+                        "Seguro"
+                      ],
+                      null,
+                      true
+                    ]
+                  }
+                ],
+                "Criar viagem"
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "root = Panel([numeros, ritmo, melhores, meta, acoes])\nnumeros = Stats([Stat(\"Ritmo atual\", \"5:42 /km\", \"era 6:20\", \"good\"), Stat(\"Distância média\", \"6,1 km\", \"estável\")])\nritmo = Section(\"Ritmo por semana (min/km)\", [LineChart([\"1\", \"2\", \"3\", \"4\", \"5\", \"6\"], [6.33, 6.2, 6.12, 5.95, 5.8, 5.7], \"min\", 5.5)])\nmelhores = Table([\"Treino\", \"Distância\", \"Ritmo\"], [[\"12 dez\", \"8 km\", 5.65], [\"16 dez\", \"5 km\", 5.7]])\nmeta = Meter(\"Volume da semana\", 18, 24, \"km\")\nacoes = Buttons([Button(\"Planejar a próxima semana\", \"Planeje os treinos de corrida da próxima semana para chegar a 5:30 por km\")])",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "Stats",
+              "args": [
+                [
+                  {
+                    "name": "Stat",
+                    "args": [
+                      "Ritmo atual",
+                      "5:42 /km",
+                      "era 6:20",
+                      "good"
+                    ]
+                  },
+                  {
+                    "name": "Stat",
+                    "args": [
+                      "Distância média",
+                      "6,1 km",
+                      "estável"
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "name": "Section",
+              "args": [
+                "Ritmo por semana (min/km)",
+                [
+                  {
+                    "name": "LineChart",
+                    "args": [
+                      [
+                        "1",
+                        "2",
+                        "3",
+                        "4",
+                        "5",
+                        "6"
+                      ],
+                      [
+                        6.33,
+                        6.2,
+                        6.12,
+                        5.95,
+                        5.8,
+                        5.7
+                      ],
+                      "min",
+                      5.5
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "name": "Table",
+              "args": [
+                [
+                  "Treino",
+                  "Distância",
+                  "Ritmo"
+                ],
+                [
+                  [
+                    "12 dez",
+                    "8 km",
+                    5.65
+                  ],
+                  [
+                    "16 dez",
+                    "5 km",
+                    5.7
+                  ]
+                ]
+              ]
+            },
+            {
+              "name": "Meter",
+              "args": [
+                "Volume da semana",
+                18,
+                24,
+                "km"
+              ]
+            },
+            {
+              "name": "Buttons",
+              "args": [
+                [
+                  {
+                    "name": "Button",
+                    "args": [
+                      "Planejar a próxima semana",
+                      "Planeje os treinos de corrida da próxima semana para chegar a 5:30 por km"
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "root = Panel([macros, metas])\nmacros = Section(\"De onde vêm as calorias\", [Breakdown([Slice(\"Carboidrato\", 296), Slice(\"Proteína\", 168), Slice(\"Gordura\", 176)], \"kcal\")])\nmetas = Section(\"Metas do dia\", [Meter(\"Proteína\", 78, 120, \"g\"), Meter(\"Fibra\", 11, 30, \"g\")])",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "Section",
+              "args": [
+                "De onde vêm as calorias",
+                [
+                  {
+                    "name": "Breakdown",
+                    "args": [
+                      [
+                        {
+                          "name": "Slice",
+                          "args": [
+                            "Carboidrato",
+                            296
+                          ]
+                        },
+                        {
+                          "name": "Slice",
+                          "args": [
+                            "Proteína",
+                            168
+                          ]
+                        },
+                        {
+                          "name": "Slice",
+                          "args": [
+                            "Gordura",
+                            176
+                          ]
+                        }
+                      ],
+                      "kcal"
+                    ]
+                  }
+                ]
+              ]
+            },
+            {
+              "name": "Section",
+              "args": [
+                "Metas do dia",
+                [
+                  {
+                    "name": "Meter",
+                    "args": [
+                      "Proteína",
+                      78,
+                      120,
+                      "g"
+                    ]
+                  },
+                  {
+                    "name": "Meter",
+                    "args": [
+                      "Fibra",
+                      11,
+                      30,
+                      "g"
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "root = Panel([caminhos])\ncaminhos = Options([Option(\"Terça e quinta, 7h\", \"Antes do trabalho\", [\"Livre nas últimas 6 semanas\", \"Acordar 40 min mais cedo\"], \"Crie a série curso de inglês toda terça e quinta às 7h, com 1 hora\"), Option(\"Segunda e quarta, 19h\", \"Depois do trabalho\", [\"Sem mudar o sono\", \"Você adiou 4 tarefas nesse horário\"], \"Crie a série curso de inglês toda segunda e quarta às 19h, com 1 hora\")])",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "Options",
+              "args": [
+                [
+                  {
+                    "name": "Option",
+                    "args": [
+                      "Terça e quinta, 7h",
+                      "Antes do trabalho",
+                      [
+                        "Livre nas últimas 6 semanas",
+                        "Acordar 40 min mais cedo"
+                      ],
+                      "Crie a série curso de inglês toda terça e quinta às 7h, com 1 hora"
+                    ]
+                  },
+                  {
+                    "name": "Option",
+                    "args": [
+                      "Segunda e quarta, 19h",
+                      "Depois do trabalho",
+                      [
+                        "Sem mudar o sono",
+                        "Você adiou 4 tarefas nesse horário"
+                      ],
+                      "Crie a série curso de inglês toda segunda e quarta às 19h, com 1 hora"
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "root = Panel([a, b])\na = Text(\"fica\")\nb = Image(\"https://x.test/a.png\")",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "Text",
+              "args": [
+                "fica"
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "root = Panel([a, sumiu, b])\na = Text(\"aspas \\\"dentro\\\", barra \\\\ e\\nquebra\")\nb = Note(\"ç [colchete] (parêntese), vírgula\", \"warn\")",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "Text",
+              "args": [
+                "aspas \"dentro\", barra \\ e\nquebra"
+              ]
+            },
+            {
+              "name": "Note",
+              "args": [
+                "ç [colchete] (parêntese), vírgula",
+                "warn"
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "root = Panel([\n  Section(\n    \"Em várias linhas\",\n    [Text(\"um\"), Meter(\"Água\", 1.5, 2, \"L\")]\n  )\n])",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "Section",
+              "args": [
+                "Em várias linhas",
+                [
+                  {
+                    "name": "Text",
+                    "args": [
+                      "um"
+                    ]
+                  },
+                  {
+                    "name": "Meter",
+                    "args": [
+                      "Água",
+                      1.5,
+                      2,
+                      "L"
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "root = Panel([a, b])\na = Text()\nb = Text(\"o outro perdeu o obrigatório\")",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "Text",
+              "args": [
+                "o outro perdeu o obrigatório"
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "b = Text(\"antes da raiz\")\nroot = Panel([b, b])",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "Text",
+              "args": [
+                "antes da raiz"
+              ]
+            },
+            {
+              "name": "Text",
+              "args": [
+                "antes da raiz"
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "root = Panel([BarChart([\"a\", \"b\"], [-1, 2.5])])",
+      "root": {
+        "name": "Panel",
+        "args": [
+          [
+            {
+              "name": "BarChart",
+              "args": [
+                [
+                  "a",
+                  "b"
+                ],
+                [
+                  -1,
+                  2.5
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "program": "isto não é um programa",
+      "root": null
+    }
+  ],
+  "answers": [
+    {
+      "answer": "Você dormiu em média 7h06 por noite, 24 minutos abaixo da meta. A noite de quinta puxou a média para baixo.\n\n```openui-lang\nroot = Panel([numeros, noites, acoes])\nnumeros = Stats([Stat(\"Média\", \"7h06\", \"meta 7h30\", \"warn\"), Stat(\"Melhor noite\", \"8h12\", \"sábado\", \"good\")])\nnoites = BarChart([\"Seg\", \"Ter\", \"Qua\", \"Qui\", \"Sex\", \"Sáb\", \"Dom\"], [7.2, 7, 7.4, 5.1, 6.9, 8.2, 7.9], \"h\", 7.5)\nacoes = Buttons([Button(\"Criar rotina de sono\", \"Crie uma rotina de sono às 22h30 em dias úteis\")])\n```",
+      "parts": [
+        {
+          "kind": "text",
+          "source": "Você dormiu em média 7h06 por noite, 24 minutos abaixo da meta. A noite de quinta puxou a média para baixo."
+        },
+        {
+          "kind": "ui",
+          "source": "root = Panel([numeros, noites, acoes])\nnumeros = Stats([Stat(\"Média\", \"7h06\", \"meta 7h30\", \"warn\"), Stat(\"Melhor noite\", \"8h12\", \"sábado\", \"good\")])\nnoites = BarChart([\"Seg\", \"Ter\", \"Qua\", \"Qui\", \"Sex\", \"Sáb\", \"Dom\"], [7.2, 7, 7.4, 5.1, 6.9, 8.2, 7.9], \"h\", 7.5)\nacoes = Buttons([Button(\"Criar rotina de sono\", \"Crie uma rotina de sono às 22h30 em dias úteis\")])"
+        }
+      ],
+      "text": "Você dormiu em média 7h06 por noite, 24 minutos abaixo da meta. A noite de quinta puxou a média para baixo."
+    },
+    {
+      "answer": "Só texto.\n\nEm dois parágrafos.",
+      "parts": [
+        {
+          "kind": "text",
+          "source": "Só texto.\n\nEm dois parágrafos."
+        }
+      ],
+      "text": "Só texto.\n\nEm dois parágrafos."
+    },
+    {
+      "answer": "Antes\n```openui-lang\nroot = Panel([])\n```\nMeio\n\n```openui\nroot = Panel([])\n```\nDepois",
+      "parts": [
+        {
+          "kind": "text",
+          "source": "Antes"
+        },
+        {
+          "kind": "ui",
+          "source": "root = Panel([])"
+        },
+        {
+          "kind": "text",
+          "source": "Meio"
+        },
+        {
+          "kind": "ui",
+          "source": "root = Panel([])"
+        },
+        {
+          "kind": "text",
+          "source": "Depois"
+        }
+      ],
+      "text": "Antes\n\nMeio\n\nDepois"
+    },
+    {
+      "answer": "Ainda chegando\n```openui-lang\nroot = Panel([a",
+      "parts": [
+        {
+          "kind": "text",
+          "source": "Ainda chegando"
+        },
+        {
+          "kind": "ui",
+          "source": "root = Panel([a"
+        }
+      ],
+      "text": "Ainda chegando"
+    },
+    {
+      "answer": "```ts\nconst a = 1;\n```",
+      "parts": [
+        {
+          "kind": "text",
+          "source": "```ts\nconst a = 1;\n```"
+        }
+      ],
+      "text": "```ts\nconst a = 1;\n```"
+    },
+    {
+      "answer": "~~~\n```openui-lang\nexemplo dentro de código\n```\n~~~\nfim",
+      "parts": [
+        {
+          "kind": "text",
+          "source": "~~~\n```openui-lang\nexemplo dentro de código\n```\n~~~\nfim"
+        }
+      ],
+      "text": "~~~\n```openui-lang\nexemplo dentro de código\n```\n~~~\nfim"
+    },
+    {
+      "answer": "",
+      "parts": [],
+      "text": ""
+    }
+  ],
+  "fields": [
+    {
+      "field": {
+        "type": "text",
+        "label": "Destino",
+        "initial": "",
+        "required": true,
+        "options": [],
+        "many": false,
+        "withTime": false,
+        "unit": ""
+      },
+      "value": [
+        " Recife "
+      ],
+      "label": "Destino",
+      "missing": false
+    },
+    {
+      "field": {
+        "type": "text",
+        "label": "Destino",
+        "initial": "",
+        "required": true,
+        "options": [],
+        "many": false,
+        "withTime": false,
+        "unit": ""
+      },
+      "value": [
+        ""
+      ],
+      "label": "Destino",
+      "missing": true
+    },
+    {
+      "field": {
+        "type": "text",
+        "label": "Vazio",
+        "initial": "",
+        "required": false,
+        "options": [],
+        "many": false,
+        "withTime": false,
+        "unit": ""
+      },
+      "value": [
+        ""
+      ],
+      "label": "Vazio (opcional)",
+      "missing": false
+    },
+    {
+      "field": {
+        "type": "number",
+        "label": "Orçamento",
+        "initial": "",
+        "required": false,
+        "options": [],
+        "many": false,
+        "withTime": false,
+        "unit": "R$"
+      },
+      "value": [
+        "1200,50"
+      ],
+      "label": "Orçamento (opcional), em R$",
+      "missing": false
+    },
+    {
+      "field": {
+        "type": "number",
+        "label": "Pessoas",
+        "initial": "",
+        "required": false,
+        "options": [],
+        "many": false,
+        "withTime": false,
+        "unit": "pessoas"
+      },
+      "value": [
+        "3"
+      ],
+      "label": "Pessoas (opcional)",
+      "missing": false
+    },
+    {
+      "field": {
+        "type": "number",
+        "label": "Peso",
+        "initial": "",
+        "required": false,
+        "options": [],
+        "many": false,
+        "withTime": false,
+        "unit": ""
+      },
+      "value": [
+        "abc"
+      ],
+      "label": "Peso (opcional)",
+      "missing": true
+    },
+    {
+      "field": {
+        "type": "date",
+        "label": "Ida",
+        "initial": "",
+        "required": true,
+        "options": [],
+        "many": false,
+        "withTime": false,
+        "unit": ""
+      },
+      "value": [
+        "2027-01-15"
+      ],
+      "label": "Ida",
+      "missing": false
+    },
+    {
+      "field": {
+        "type": "date",
+        "label": "Início",
+        "initial": "",
+        "required": false,
+        "options": [],
+        "many": false,
+        "withTime": true,
+        "unit": ""
+      },
+      "value": [
+        "2027-01-15T09:30"
+      ],
+      "label": "Início (opcional)",
+      "missing": false
+    },
+    {
+      "field": {
+        "type": "date",
+        "label": "Início",
+        "initial": "",
+        "required": false,
+        "options": [],
+        "many": false,
+        "withTime": true,
+        "unit": ""
+      },
+      "value": [
+        "2027-01-15T"
+      ],
+      "label": "Início (opcional)",
+      "missing": true
+    },
+    {
+      "field": {
+        "type": "date",
+        "label": "Início",
+        "initial": "",
+        "required": false,
+        "options": [],
+        "many": false,
+        "withTime": true,
+        "unit": ""
+      },
+      "value": [
+        "T"
+      ],
+      "label": "Início (opcional)",
+      "missing": false
+    },
+    {
+      "field": {
+        "type": "choice",
+        "label": "Motivo",
+        "initial": "",
+        "required": false,
+        "options": [
+          "Lazer",
+          "Trabalho"
+        ],
+        "many": false,
+        "withTime": false,
+        "unit": ""
+      },
+      "value": [
+        "Lazer"
+      ],
+      "label": "Motivo (opcional)",
+      "missing": false
+    },
+    {
+      "field": {
+        "type": "choice",
+        "label": "Preparar",
+        "initial": "",
+        "required": false,
+        "options": [
+          "Mala",
+          "Hotel"
+        ],
+        "many": true,
+        "withTime": false,
+        "unit": ""
+      },
+      "value": [
+        "Mala",
+        "Hotel"
+      ],
+      "label": "Preparar (opcional)",
+      "missing": false
+    },
+    {
+      "field": {
+        "type": "choice",
+        "label": "Preparar",
+        "initial": "",
+        "required": false,
+        "options": [
+          "Mala",
+          "Hotel"
+        ],
+        "many": true,
+        "withTime": false,
+        "unit": ""
+      },
+      "value": [],
+      "label": "Preparar (opcional)",
+      "missing": false
+    }
+  ],
+  "initials": [
+    {
+      "field": {
+        "type": "text",
+        "label": "Campo",
+        "initial": "oi",
+        "required": false,
+        "options": [],
+        "many": false,
+        "withTime": false,
+        "unit": ""
+      },
+      "value": [
+        "oi"
+      ]
+    },
+    {
+      "field": {
+        "type": "choice",
+        "label": "Campo",
+        "initial": "b",
+        "required": false,
+        "options": [
+          "a",
+          "b"
+        ],
+        "many": false,
+        "withTime": false,
+        "unit": ""
+      },
+      "value": [
+        "b"
+      ]
+    },
+    {
+      "field": {
+        "type": "choice",
+        "label": "Campo",
+        "initial": "c",
+        "required": false,
+        "options": [
+          "a",
+          "b"
+        ],
+        "many": true,
+        "withTime": false,
+        "unit": ""
+      },
+      "value": []
+    }
+  ],
+  "messages": [
+    {
+      "intent": "Crie uma viagem: ",
+      "answers": [
+        {
+          "field": {
+            "type": "text",
+            "label": "Destino",
+            "initial": "",
+            "required": true,
+            "options": [],
+            "many": false,
+            "withTime": false,
+            "unit": ""
+          },
+          "value": [
+            " Recife "
+          ]
+        },
+        {
+          "field": {
+            "type": "text",
+            "label": "Destino",
+            "initial": "",
+            "required": true,
+            "options": [],
+            "many": false,
+            "withTime": false,
+            "unit": ""
+          },
+          "value": [
+            ""
+          ]
+        },
+        {
+          "field": {
+            "type": "text",
+            "label": "Vazio",
+            "initial": "",
+            "required": false,
+            "options": [],
+            "many": false,
+            "withTime": false,
+            "unit": ""
+          },
+          "value": [
+            ""
+          ]
+        },
+        {
+          "field": {
+            "type": "number",
+            "label": "Orçamento",
+            "initial": "",
+            "required": false,
+            "options": [],
+            "many": false,
+            "withTime": false,
+            "unit": "R$"
+          },
+          "value": [
+            "1200,50"
+          ]
+        },
+        {
+          "field": {
+            "type": "number",
+            "label": "Pessoas",
+            "initial": "",
+            "required": false,
+            "options": [],
+            "many": false,
+            "withTime": false,
+            "unit": "pessoas"
+          },
+          "value": [
+            "3"
+          ]
+        },
+        {
+          "field": {
+            "type": "number",
+            "label": "Peso",
+            "initial": "",
+            "required": false,
+            "options": [],
+            "many": false,
+            "withTime": false,
+            "unit": ""
+          },
+          "value": [
+            "abc"
+          ]
+        },
+        {
+          "field": {
+            "type": "date",
+            "label": "Ida",
+            "initial": "",
+            "required": true,
+            "options": [],
+            "many": false,
+            "withTime": false,
+            "unit": ""
+          },
+          "value": [
+            "2027-01-15"
+          ]
+        },
+        {
+          "field": {
+            "type": "date",
+            "label": "Início",
+            "initial": "",
+            "required": false,
+            "options": [],
+            "many": false,
+            "withTime": true,
+            "unit": ""
+          },
+          "value": [
+            "2027-01-15T09:30"
+          ]
+        },
+        {
+          "field": {
+            "type": "date",
+            "label": "Início",
+            "initial": "",
+            "required": false,
+            "options": [],
+            "many": false,
+            "withTime": true,
+            "unit": ""
+          },
+          "value": [
+            "2027-01-15T"
+          ]
+        },
+        {
+          "field": {
+            "type": "date",
+            "label": "Início",
+            "initial": "",
+            "required": false,
+            "options": [],
+            "many": false,
+            "withTime": true,
+            "unit": ""
+          },
+          "value": [
+            "T"
+          ]
+        },
+        {
+          "field": {
+            "type": "choice",
+            "label": "Motivo",
+            "initial": "",
+            "required": false,
+            "options": [
+              "Lazer",
+              "Trabalho"
+            ],
+            "many": false,
+            "withTime": false,
+            "unit": ""
+          },
+          "value": [
+            "Lazer"
+          ]
+        },
+        {
+          "field": {
+            "type": "choice",
+            "label": "Preparar",
+            "initial": "",
+            "required": false,
+            "options": [
+              "Mala",
+              "Hotel"
+            ],
+            "many": true,
+            "withTime": false,
+            "unit": ""
+          },
+          "value": [
+            "Mala",
+            "Hotel"
+          ]
+        },
+        {
+          "field": {
+            "type": "choice",
+            "label": "Preparar",
+            "initial": "",
+            "required": false,
+            "options": [
+              "Mala",
+              "Hotel"
+            ],
+            "many": true,
+            "withTime": false,
+            "unit": ""
+          },
+          "value": []
+        }
+      ],
+      "message": "Crie uma viagem:\n- Destino: Recife\n- Orçamento: 1200,5 R$\n- Pessoas: 3 pessoas\n- Ida: 15/01/2027\n- Início: 15/01/2027 às 09:30\n- Motivo: Lazer\n- Preparar: Mala, Hotel"
+    },
+    {
+      "intent": "Siga.",
+      "answers": [],
+      "message": "Siga."
+    }
+  ],
+  "numbers": [
+    {
+      "value": 0,
+      "plain": "0",
+      "withUnit": "0 kg"
+    },
+    {
+      "value": 7.2,
+      "plain": "7,2",
+      "withUnit": "7,2 kg"
+    },
+    {
+      "value": 1234.5,
+      "plain": "1.234,5",
+      "withUnit": "1.234,5 kg"
+    },
+    {
+      "value": 0.005,
+      "plain": "0,01",
+      "withUnit": "0,01 kg"
+    },
+    {
+      "value": 1.005,
+      "plain": "1,01",
+      "withUnit": "1,01 kg"
+    },
+    {
+      "value": -3.456,
+      "plain": "-3,46",
+      "withUnit": "-3,46 kg"
+    },
+    {
+      "value": 1000000,
+      "plain": "1.000.000",
+      "withUnit": "1.000.000 kg"
+    },
+    {
+      "value": 2.5,
+      "plain": "2,5",
+      "withUnit": "2,5 kg"
+    }
+  ],
+  "chatBlocks": {
+    "breakdown": {
+      "type": "parts",
+      "layout": "rows",
+      "bar": "thin",
+      "items": [
+        {
+          "label": "Sono",
+          "weight": 6,
+          "color": "type",
+          "amount": [
+            {
+              "value": "6 h"
+            }
+          ],
+          "share": "29%"
+        },
+        {
+          "label": "Treino",
+          "weight": 5,
+          "color": "routine",
+          "amount": [
+            {
+              "value": "5 h"
+            }
+          ],
+          "share": "24%"
+        },
+        {
+          "label": "Estudo",
+          "weight": 4,
+          "color": "warning",
+          "amount": [
+            {
+              "value": "4 h"
+            }
+          ],
+          "share": "19%"
+        },
+        {
+          "label": "Leitura",
+          "weight": 3,
+          "color": "sleep",
+          "amount": [
+            {
+              "value": "3 h"
+            }
+          ],
+          "share": "14%"
+        },
+        {
+          "label": "Casa",
+          "weight": 2,
+          "color": "macro-fat",
+          "amount": [
+            {
+              "value": "2 h"
+            }
+          ],
+          "share": "10%"
+        },
+        {
+          "label": "Outros",
+          "weight": 1,
+          "color": "faint",
+          "amount": [
+            {
+              "value": "1 h"
+            }
+          ],
+          "share": "5%"
+        }
+      ]
+    },
+    "table": {
+      "type": "table",
+      "roomy": true,
+      "columns": [
+        {
+          "label": "Dia"
+        },
+        {
+          "label": "Horas"
+        }
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Seg",
+            "1"
+          ]
+        }
+      ]
+    }
+  }
+}

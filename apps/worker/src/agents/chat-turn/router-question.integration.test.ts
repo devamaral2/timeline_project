@@ -232,6 +232,28 @@ test.each(["consulta", "registro"])("a resposta escrita que vai a %s nao usa o c
   expect(seen[0]).toContain(TRIP);
 });
 
+// A resposta sozinha ("so registre") nao cita tipo nenhum: o que se pediu esta no pedido original, e sem os tipos ele viraria nota.
+test("sem a conferencia, o registro pedido antes da pergunta num tipo da pessoa nao vira nota: a resposta diz que os tipos nao puderam ser lidos", async () => {
+  await host.workspace.custom?.createType({
+    userId: USER,
+    runId: "seed",
+    idempotencyKey: "seed",
+    definition: { name: "Conta de luz", icon: "home", hue: 48, fields: [{ key: "valor", label: "Valor", type: "number", unit: "R$" }], layout: [{ type: "figures", main: "valor" }] },
+    values: { valor: 301.2 },
+    name: "Conta de novembro",
+  });
+  const silent = (async () => ({ answer: null, reason: "unavailable" })) as unknown as ChoiceCompletion;
+  script = [faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("apply_changes", { notes: [{ name: "Conta de dezembro", content: "341,95 reais" }] } as never, { id: "c1" })], { stopReason: "toolUse" })];
+  await send("conta de luz de dezembro: 341,95 reais");
+  labels = ["registro"];
+
+  const { run } = await send("pode guardar", {}, { freeModel: silent });
+
+  expect(run.result).toEqual({ text: "Não consegui ler os seus tipos agora, então não gravei nada. Tente de novo em instantes." });
+  expect((await host.app.query("SELECT name FROM artifacts WHERE type = 'text'")).rows).toEqual([]);
+  expect(seen).toEqual([]);
+});
+
 test("a mensagem enviada antes de a pergunta existir nao e uma resposta a ela", async () => {
   labels = ["perguntar", "perguntar"];
   const queued = [];

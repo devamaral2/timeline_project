@@ -33,5 +33,140 @@
     "awakeMinutes": 20,
     "restingHeartRateBpm": 52,
     "awakenings": 3
+  },
+  "view": {
+    "version": 1,
+    "spacing": "regular",
+    "blocks": [
+      {
+        "type": "title",
+        "size": "md",
+        "text": "01:44 → 09:11"
+      },
+      {
+        "type": "figures",
+        "size": "md",
+        "main": {
+          "label": "Pontuação do sono",
+          "amount": [
+            {
+              "value": "87",
+              "unit": "de 100"
+            }
+          ]
+        },
+        "side": {
+          "label": "Tempo registrado",
+          "amount": [
+            {
+              "value": "7",
+              "unit": "h"
+            },
+            {
+              "value": "27",
+              "unit": "min"
+            }
+          ],
+          "say": "Tempo registrado: 7 h 27"
+        }
+      },
+      {
+        "type": "progress",
+        "percent": 87,
+        "color": "sleep",
+        "say": "Pontuação do sono: 87 de 100"
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Estágios do sono",
+        "children": [
+          {
+            "type": "parts",
+            "layout": "rows",
+            "bar": "thin",
+            "items": [
+              {
+                "label": "Profundo",
+                "weight": 90,
+                "color": "sleep",
+                "amount": [
+                  {
+                    "value": "1 h 30"
+                  }
+                ],
+                "share": "20%"
+              },
+              {
+                "label": "Leve",
+                "weight": 240,
+                "color": "routine",
+                "amount": [
+                  {
+                    "value": "4 h"
+                  }
+                ],
+                "share": "53%"
+              },
+              {
+                "label": "REM",
+                "weight": 100,
+                "color": "brand",
+                "amount": [
+                  {
+                    "value": "1 h 40"
+                  }
+                ],
+                "share": "22%"
+              },
+              {
+                "label": "Acordado",
+                "weight": 20,
+                "color": "warning",
+                "amount": [
+                  {
+                    "value": "20 min"
+                  }
+                ],
+                "share": "4%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "style": "rule",
+        "title": "Sinais da noite",
+        "children": [
+          {
+            "type": "facts",
+            "items": [
+              {
+                "label": "Deitou",
+                "value": "01:44"
+              },
+              {
+                "label": "Acordou",
+                "value": "09:11"
+              },
+              {
+                "label": "FC de repouso",
+                "value": "52 bpm"
+              },
+              {
+                "label": "Despertares",
+                "value": "3"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "style": "foot",
+        "text": "Registrado pelo app de sono. Na agenda, a tarefa durou 8 h."
+      }
+    ]
   }
 }

@@ -211,6 +211,14 @@ export async function answersRouterQuestion(ctx: TurnContext): Promise<boolean> 
   return (await recordedDecision(ctx))?.replyTo !== undefined;
 }
 
+/** O pedido original que este turno responde, quando o anterior acabou numa pergunta do Roteador. */
+export async function answeredRequest(ctx: TurnContext): Promise<string | undefined> {
+  const runId = (await recordedDecision(ctx))?.replyTo?.runId;
+  if (!runId) return undefined;
+  const text = ((await ctx.store.runs.get(runId, ctx.run.userId))?.payload as { text?: unknown } | undefined)?.text;
+  return typeof text === "string" ? promptOf(text) : undefined;
+}
+
 /** O ultimo `computer.state` que o turno gravou: quem volta da fila nao repete o mesmo aviso. */
 export async function recordedComputer(ctx: TurnContext): Promise<AgentRunUpdateData<"computer.state"> | undefined> {
   let last: AgentRunUpdateData<"computer.state"> | undefined;

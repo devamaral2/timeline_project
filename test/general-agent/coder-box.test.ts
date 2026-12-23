@@ -29,7 +29,7 @@ let scratch: string;
 const pidFiles: string[] = [];
 
 beforeAll(async () => {
-  harness = await openRoleHarness();
+  harness = await openRoleHarness({ customTypes: true });
   boxAuth = await startBoxAuth();
 }, 60_000);
 afterAll(async () => {
@@ -139,6 +139,9 @@ describe("o coder com o box", () => {
     expect(results[2]?.text).toContain("OLA");
     // As tools do box entram no modelo, a instrucao delas e a do box, e o AGENTS.md do repositorio e a ultima coisa do prompt.
     expect(seen?.tools).toEqual(expect.arrayContaining(["bash", "edit", "find", "grep", "ls", "read", "write", "codemode"]));
+    // O coder tambem cria e registra os tipos da pessoa, e desenha telas na resposta (ADR 0073 e 0074).
+    expect(seen?.tools).toEqual(expect.arrayContaining(["list_custom_types", "create_custom_type", "update_custom_type", "save_custom_record"]));
+    expect(seen?.text).toContain("# Telas na resposta");
     const instructions = seen?.text.indexOf("Workspace tools") ?? -1;
     const skills = seen?.text.indexOf("<available_skills>") ?? -1;
     const repository = seen?.text.indexOf("Use tabs, nunca espacos.") ?? -1;

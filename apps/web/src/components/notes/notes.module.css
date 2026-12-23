@@ -51,10 +51,7 @@
 
 /* O conteúdo da nota aberta: corre direto na coluna, sem moldura. */
 .noteCard { display: flex; flex-direction: column; gap: 18px; }
-.noteTitle { margin: 0; color: var(--ink); font-weight: 600; font-size: 26px; line-height: 1.15; letter-spacing: -.02em; }
-
-/* A faixa do topo leva o título e a contagem; a busca mora na própria lista. */
-.noteTitle { font-size: 24px; }
+.noteText { overflow-wrap: anywhere; }
 
 /* Notas de skill e agente: o arquivo do agente, lido da pasta compartilhada. */
 .fileMeta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; color: var(--muted); font-size: 13px; }

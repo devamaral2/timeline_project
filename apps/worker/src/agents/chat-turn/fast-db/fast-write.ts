@@ -3,6 +3,7 @@ import { promptOf } from "../commands";
 import type { StepInit, TurnContext, TurnOutcome } from "../destination";
 import { answersRouterQuestion } from "../route";
 import { loadWriteContext, type TaskCandidate } from "../write/write-context";
+import { escaped, fold, mayBeOwnRecord } from "./own-types";
 
 /** Quantas tarefas vao numeradas com o pedido. */
 export const FAST_WRITE_CANDIDATES = 8;
@@ -12,11 +13,6 @@ const TIMEOUT_MS = 8_000;
 const WEEKDAY_CODES = { domingo: "sun", segunda: "mon", terca: "tue", quarta: "wed", quinta: "thu", sexta: "fri", sabado: "sat" } as const;
 const WEEKDAY_SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
-const fold = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
 const words = (text: string) => new Set(fold(text).match(/[a-z0-9]{3,}/g) ?? []);
 
 /** "qui 24/12 15:00" no fuso do produto, de um ISO com fuso. */
@@ -45,7 +41,6 @@ export function pickCandidates(tasks: readonly TaskCandidate[], message: string,
 }
 
 const sameName = (a: string, b: string) => fold(a).trim() === fold(b).trim();
-const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** O texto aparece inteiro, sem ser pedaco de outra palavra ("casa" nao esta em "casamento"). Os dois ja sem acento e em minusculas. */
 const mentions = (said: string, text: string) => new RegExp(`(?<![a-z0-9])${escaped(text.trim())}(?![a-z0-9])`).test(said);
 
@@ -209,6 +204,9 @@ async function decide(ctx: TurnContext): Promise<Decided> {
   const now = ctx.run.createdAt;
   const message = promptOf(ctx.turn.text);
   const context = await loadWriteContext({ database: ctx.domain.database, userId: ctx.run.userId, now });
+  // O registro num tipo da pessoa nao cabe num comando: segue o agente de escrita sem perguntar ao modelo barato, para a
+  // resposta dele nao poder fazer disso uma tarefa ou uma nota. Os nomes dos tipos ficam aqui, fora de qualquer prompt.
+  if (mayBeOwnRecord(message, context.types)) return { skipped: true };
   const candidates = pickCandidates(context.tasks, message, now);
   // Os nomes das tarefas candidatas vao ao modelo barato: sao conteudo guardado no app e passam pela conferencia. Sem resposta, o
   // caminho rapido nao roda e o agente de escrita segue.

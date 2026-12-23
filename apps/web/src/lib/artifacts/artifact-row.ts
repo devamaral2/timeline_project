@@ -1,9 +1,9 @@
 import type { ArtifactDto } from "@repo/contracts";
 import type { AgentStatus } from "@/lib/tasks/agent-card";
-import { workoutClock, workoutKilometres, workoutPaceSeconds } from "@/lib/artifacts/workout-session";
+import { workoutClock, workoutKilometres, workoutPaceSeconds } from "@repo/generative-ui/view";
 import { whenLabel } from "@/lib/notes/notes-model";
 import { visibleRowTags } from "@/lib/tasks/card-text";
-import { formatDecimal, formatMinutes } from "@/lib/tasks/task-detail-format";
+import { formatDecimal, formatMinutes } from "@repo/generative-ui/view";
 
 /**
  * O que a linha da lista de Artefatos mostra. Funções puras, sem rede: quem chama passa o `now`. Ficam fora do

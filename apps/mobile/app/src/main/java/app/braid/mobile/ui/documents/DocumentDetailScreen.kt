@@ -60,7 +60,7 @@ import app.braid.mobile.core.designsystem.documentTokens
 import app.braid.mobile.core.designsystem.hairlineColor
 import app.braid.mobile.domain.artifact.Artifact
 import app.braid.mobile.domain.artifact.ArtifactTaskLink
-import app.braid.mobile.domain.artifact.artifactTypeLabel
+import app.braid.mobile.domain.artifact.artifactTypeName
 import app.braid.mobile.domain.artifact.whenLabel
 import app.braid.mobile.domain.request.EditEntityType
 import app.braid.mobile.domain.request.PENDING_MEAL_EDIT_TEXT
@@ -330,9 +330,9 @@ private fun ReadyContent(
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // O tipo: a cápsula de 20dp e o rótulo em português, em Sans, na primeira linha.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            ArtifactTypeCapsule(artifact.typeCode)
+            ArtifactTypeCapsule(artifact)
             Text(
-                text = artifactTypeLabel(artifact.type),
+                text = artifactTypeName(artifact),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,

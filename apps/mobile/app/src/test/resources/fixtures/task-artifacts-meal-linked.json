@@ -62,6 +62,108 @@
             "totalFiberGrams": 2
           },
           "nutritionSource": "model-estimate"
+        },
+        "view": {
+          "version": 1,
+          "spacing": "regular",
+          "blocks": [
+            {
+              "type": "group",
+              "label": "Informações nutricionais",
+              "children": [
+                {
+                  "type": "figures",
+                  "size": "lg",
+                  "main": {
+                    "label": "Calorias consumidas",
+                    "amount": [
+                      {
+                        "value": "52",
+                        "unit": "kcal"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "parts",
+                  "layout": "columns",
+                  "bar": "thin",
+                  "say": "De onde vêm as calorias: proteínas 24%, carboidratos 48%, gorduras 27%",
+                  "items": [
+                    {
+                      "label": "Proteínas",
+                      "weight": 24,
+                      "color": "macro-protein",
+                      "amount": [
+                        {
+                          "value": "10",
+                          "unit": "g"
+                        }
+                      ],
+                      "say": "Proteínas: 10 gramas",
+                      "share": "24%"
+                    },
+                    {
+                      "label": "Carboidratos",
+                      "weight": 48,
+                      "color": "macro-carbs",
+                      "amount": [
+                        {
+                          "value": "20",
+                          "unit": "g"
+                        }
+                      ],
+                      "say": "Carboidratos: 20 gramas",
+                      "share": "48%"
+                    },
+                    {
+                      "label": "Gorduras",
+                      "weight": 27,
+                      "color": "macro-fat",
+                      "amount": [
+                        {
+                          "value": "5",
+                          "unit": "g"
+                        }
+                      ],
+                      "say": "Gorduras: 5 gramas",
+                      "share": "27%"
+                    }
+                  ]
+                },
+                {
+                  "type": "status",
+                  "tone": "info",
+                  "text": "Estimativa nutricional gerada por IA."
+                }
+              ]
+            },
+            {
+              "type": "section",
+              "style": "list",
+              "title": "Alimentos",
+              "count": 1,
+              "children": [
+                {
+                  "type": "rows",
+                  "size": "md",
+                  "items": [
+                    {
+                      "title": "Maçã",
+                      "note": "1 porção",
+                      "amount": [
+                        {
+                          "value": "52",
+                          "unit": "kcal"
+                        }
+                      ],
+                      "amountSay": "52 quilocalorias consumidas"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       }
     }

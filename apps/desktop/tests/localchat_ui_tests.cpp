@@ -193,9 +193,13 @@ private slots:
     void theAssistantRouteOffersNoServerClaudeInANewChat() {
         Local l;
         l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
-            R"j({"providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-opus-5-5","name":"Opus"}],"defaultModel":"claude-opus-5-5"},
-                 {"id":"openrouter","name":"OpenRouter","models":[{"id":"anthropic/claude-x","name":"Claude X"},{"id":"qwen/q","name":"Qwen"}],"defaultModel":"qwen/q"}],
-                 "efforts":["medium"],"default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
+            R"j({"companies":[
+                 {"id":"anthropic","name":"Anthropic","models":[
+                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]},
+                   {"id":"anthropic/claude-x","name":"Claude X","connections":[{"provider":"openrouter","name":"OpenRouter","model":"anthropic/claude-x","efforts":["medium"],"fast":false,"ultracode":false}]}]},
+                 {"id":"qwen","name":"Qwen","models":[
+                   {"id":"qwen/q","name":"Qwen","connections":[{"provider":"openrouter","name":"OpenRouter","model":"qwen/q","efforts":["medium"],"fast":false,"ultracode":false}]}]}],
+                 "default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
         l.start();
         QCOMPARE(l.h.chat.route(), QString("steps"));
         QTRY_COMPARE(l.h.chat.modelChoices().size(), 1);
@@ -215,9 +219,13 @@ private slots:
     void withoutAFolderTheModelRouteOffersNoServerClaude() {
         Local l;
         l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
-            R"j({"providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-opus-5-5","name":"Opus"}],"defaultModel":"claude-opus-5-5"},
-                 {"id":"openrouter","name":"OpenRouter","models":[{"id":"anthropic/claude-x","name":"Claude X"},{"id":"qwen/q","name":"Qwen"}],"defaultModel":"qwen/q"}],
-                 "efforts":["medium"],"default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
+            R"j({"companies":[
+                 {"id":"anthropic","name":"Anthropic","models":[
+                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]},
+                   {"id":"anthropic/claude-x","name":"Claude X","connections":[{"provider":"openrouter","name":"OpenRouter","model":"anthropic/claude-x","efforts":["medium"],"fast":false,"ultracode":false}]}]},
+                 {"id":"qwen","name":"Qwen","models":[
+                   {"id":"qwen/q","name":"Qwen","connections":[{"provider":"openrouter","name":"OpenRouter","model":"qwen/q","efforts":["medium"],"fast":false,"ultracode":false}]}]}],
+                 "default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
         l.start();
         QTRY_COMPARE(l.h.chat.modelChoices().size(), 1);
         l.h.chat.chooseRoute("model");
@@ -238,8 +246,9 @@ private slots:
     void aServerWithOnlyItsClaudeHasNoModelRouteHere() {
         Local l;
         l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
-            R"j({"providers":[{"id":"anthropic","name":"Anthropic","models":[{"id":"claude-opus-5-5","name":"Opus"}],"defaultModel":"claude-opus-5-5"}],
-                 "efforts":["medium"],"default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
+            R"j({"companies":[{"id":"anthropic","name":"Anthropic","models":[
+                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]}]}],
+                 "default":{"provider":"anthropic","model":"claude-opus-5-5","effort":"medium"}})j").object()));
         l.start();
         QTRY_VERIFY(!l.h.chat.routes().at(1).toMap().value("available").toBool()); // "model", once the options are in
         QVERIFY(l.h.chat.modelChoices().isEmpty()); // nothing but its Claude: the assistant picks its own

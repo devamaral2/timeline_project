@@ -152,11 +152,18 @@ void seedProject(FakeApiClient &api) {
 // Made-up chat tasks, one or more in every drawer and a few runs in progress.
 void seedChats(FakeApiClient &api) {
     api.setRequests({parse(kFinished), parse(kRunning)});
+    const QStringList levels{"low", "medium", "high", "max"};
+    const auto anthropic = [&levels](const QString &name, const QString &id) {
+        return CompanyModel{name, {{"anthropic", "Anthropic", id, levels}}};
+    };
     ModelOptions options;
-    options.providers = {{"anthropic", "Anthropic", "claude-haiku-5-5",
-                          {{"claude-haiku-5-5", "Haiku 5.5"}, {"claude-sonnet-5-5", "Sonnet 5.5"}, {"claude-opus-5-5", "Opus 5.5"}}},
-                         {"openai", "OpenAI", "gpt-6.2-sol", {{"gpt-6.2-sol", "GPT 6.2 Sol"}}}};
-    options.efforts = {"low", "medium", "high", "max"};
+    options.companies = {{"openai", "OpenAI",
+                          {{"GPT 6.2 Sol",
+                            {{"openai", "OpenAI", "gpt-6.2-sol", levels},
+                             {"openrouter", "OpenRouter", "openai/gpt-6.2-sol", {"none", "low", "high"}}}}}},
+                         {"anthropic", "Anthropic",
+                          {anthropic("Haiku 5.5", "claude-haiku-5-5"), anthropic("Opus 5.5", "claude-opus-5-5"),
+                           anthropic("Sonnet 5.5", "claude-sonnet-5-5")}}};
     options.defaults = {"anthropic", "claude-haiku-5-5", "medium"};
     api.setModelOptions(options);
     api.setArtifactChoices({{"01DEMOARTIFACT00000000001", "Notas de estudo", "text"},

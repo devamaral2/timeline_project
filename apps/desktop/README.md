@@ -111,6 +111,13 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   permission, and every session is started with `--permission-mode` so the user's own default cannot choose bypass; a session
   the CLI reports in bypass gets a warning with a way back to Default); a window that is inactive gets a desktop notification when a turn ends or a card waits
   (`Chat::setNotifier`, `notify-send` in `main.cpp`).
+- Model and effort of a chat task (`ModelOptions`, `Chat::modelChoices`, the popover of `Composer.qml`):
+  `GET /api/requests/model/options` is read by company (`companies`), each model once with the connections that reach it
+  (provider, the model's id there and the levels it takes there); `default` is the first choice. The list is split by
+  company and, under the chosen model, offers its connections when there is more than one. The level asked for is kept
+  and a request carries it, else the highest the connection takes below it, else its lowest (`effectiveEffort`, the rule
+  of `@repo/contracts`); a model with no levels shows no effort chip. A turn that one of the person's agents answered
+  shows its name on top (`agent` of the turn). The local Claude chat has its own list, from Claude Code itself.
 - `claudecommands`: the `/` list of a local chat. The session announces its commands, skills and agents on
   `initialize` (description and argument hint already read from the user, project and plugin files); the terminal-only
   ones (a fixed list plus `init.terminal_slash_commands`) are left out and never sent. `chat.claudeSlash` is the
@@ -121,6 +128,10 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   `chooseClaudeEffort` and `ClaudeModelChips.qml` are the chips (each opens a list: `ClaudeModelMenu`, `ClaudeEffortMenu`) (also `/model`, `/effort <level>`): a running process is
   asked (`set_model`, `apply_flag_settings`); when it refuses, `ClaudeLiveSession` closes it, waits for it to leave and
   starts a new one resuming the same session. `/clear` swaps the session id inside the process: the tab follows it.
+- `ViewBlocks.qml`, `ViewBlock.qml`: the screen of an artifact (ADR 0074). The server sends it ready in JSON blocks (`view`)
+  when an artifact is read, `viewBlocks` in `domain` turns them into the model, and one `ViewBlock` draws each: this app
+  computes nothing and formats nothing. A color is the name of a token, resolved by the live theme; a block this build
+  does not know shows its `say` text. A new block of the contract needs a case here, in the web and on Android.
 - `filementions`, `imageattach`: the composer of a local chat. `@` lists the files and folders of the session's
   folder (`git ls-files --cached --others --exclude-standard` on the `LocalRunner`, so .gitignore is respected; a folder that
   is not a repository is walked, honouring its root `.gitignore`), narrows as the word grows and writes `@path` (`@"a path"` with spaces), which is how Claude Code

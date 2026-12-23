@@ -138,11 +138,12 @@ fun artifactPositions(relations: List<ArtifactRelation>): List<Int?> {
 
 /**
  * Os tipos cujo conteúdo aparece inteiro dentro da tarefa: o texto livre (nota, notícias, resumo de e-mail e transcrição),
- * o roteador, o alimento, o treino, o sono e os treinos do relógio. Skill e agente ficam só no cabeçalho (o arquivo do agente tem leitura e edição
+ * o roteador, o alimento, o treino, o sono, os treinos do relógio e o registro de um tipo da pessoa. Skill e agente ficam só no cabeçalho (o arquivo do agente tem leitura e edição
  * no detalhe do artefato), e o exercício do catálogo também.
  */
 private val INLINE_TYPES =
-    TEXT_BODY_ARTIFACT_TYPES + setOf(ArtifactType.Food, ArtifactType.Training, ArtifactType.Sleep) + WORKOUT_SESSION_ARTIFACT_TYPES
+    TEXT_BODY_ARTIFACT_TYPES + setOf(ArtifactType.Food, ArtifactType.Training, ArtifactType.Sleep, ArtifactType.Custom) +
+        WORKOUT_SESSION_ARTIFACT_TYPES
 
 /** O cartão do artefato na tarefa tem conteúdo embaixo da linha (que a seta recolhe)? Um tipo desconhecido, só se o dado traz um texto. */
 fun hasInlineContent(artifact: Artifact): Boolean =

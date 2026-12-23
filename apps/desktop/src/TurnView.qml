@@ -162,6 +162,19 @@ Item {
             spacing: 10
             visible: root.hasTrace || root.hasAnswer || root.turn.open || root.failed || root.cards.length > 0
 
+            // The person's agent that answered; the conversation itself has no name of its own.
+            Text {
+                objectName: "turnAgent"
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: root.turn.agentName
+                color: theme.fg
+                font.pixelSize: theme.textLabel
+                font.weight: Font.DemiBold
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+            }
+
             Rectangle {
                 id: traceButton
 
@@ -331,7 +344,10 @@ Item {
                 objectName: "turnMessage"
                 Layout.fillWidth: true
                 visible: root.hasAnswer
-                text: root.turn.message
+                // A screen the agent drew (ADR 0073) has no drawing here: a line in its place says where to see it.
+                // Any other fence is matched first and kept as it is: an OpenUI example inside a code block is code (`splitAnswer`).
+                text: root.turn.message.replace(/^ {0,3}(`{3,}|~{3,})(?![`~])(?![ \t]*openui(?:-lang)?[ \t]*$)[^\n]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))|^ {0,3}```[ \t]*openui(?:-lang)?[ \t]*\n[\s\S]*?(?:^ {0,3}```[ \t]*$|(?![\s\S]))/gim,
+                                                (block, code) => code ? block : "*" + qsTr("This part of the answer is a screen: open it on the web or on Android.") + "*")
                 color: theme.fg
                 font.pixelSize: theme.textLead
                 wrapMode: Text.Wrap

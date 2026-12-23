@@ -126,6 +126,19 @@ describe("decideRoute", () => {
     expect(decision).not.toHaveProperty("agent");
   });
 
+  it("registro que manda criar um tipo de artefato, com os dados junto, vai a Conversa e nao a escrita", async () => {
+    const message = "cria um modelo para minhas leituras. hoje: Duna, ficção, 40 páginas";
+    const decision = await decideRoute({ message, agents: AGENTS }, { complete: router("registro").port, clock });
+    expect(decision).toMatchObject({ destination: "agent", role: "researcher", roleSource: "router", source: "router", label: "registro", reason: "artifact_type_request" });
+    expect(decision).not.toHaveProperty("agent");
+  });
+
+  it("na resposta a uma pergunta, o pedido original que manda criar um tipo tambem nao vai a escrita", async () => {
+    const answering = { request: "cria um modelo para meus vinhos: Malbec, nota 8", question: "O que fazer com o vinho?", options: [] };
+    const decision = await decideRoute({ message: "guardar", answering }, { complete: router("registro").port, clock });
+    expect(decision).toMatchObject({ destination: "agent", reason: "artifact_type_request" });
+  });
+
   it("o rotulo SENSIVEL vira SensitiveDataError, sem destino", async () => {
     await expect(decideRoute({ message: "a senha é Tigre#2024", agents: AGENTS }, { complete: router("SENSIVEL").port, clock })).rejects.toMatchObject({
       name: "SensitiveDataError",

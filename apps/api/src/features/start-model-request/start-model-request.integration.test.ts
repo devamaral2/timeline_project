@@ -181,3 +181,15 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
     }
   });
 });
+
+test("a mensagem ao modelo aceita os mesmos 12.000 caracteres do chat, e um a mais e recusado", async () => {
+  const app = setup();
+  const text = "á".repeat(12_000);
+
+  expect((await post(app, { ...body, text })).status).toBe(202);
+  expect((await post(app, { ...body, text: `${text}a`, clientMessageId: "m2" })).status).toBe(400);
+
+  const runs = await kit.store.runs.list("owner-1", {});
+  expect(runs.map((run) => (run.payload as { text: string }).text)).toEqual([text]);
+  await app.close();
+});

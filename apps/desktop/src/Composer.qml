@@ -23,6 +23,8 @@ Item {
     readonly property bool readOnly: elsewhereChat || (claude && chat.activeClaude.readOnly === true)
     property bool attachOpen: false
     property bool modelOpen: false
+    // The models as the list was opened: it keeps its place while one and its connection are chosen.
+    property var modelRows: []
     // Ticket 275: the Claude model list, and the `/` list of commands.
     property bool claudeModelOpen: false
     property bool claudeEffortOpen: false
@@ -36,7 +38,7 @@ Item {
 
     function errorText(code) {
         switch (code) {
-        case "tooLong": return qsTr("Messages are limited to 4000 characters");
+        case "tooLong": return qsTr("Messages are limited to %1 characters").arg(chat.maxTextLength);
         case "modelOff": return qsTr("Model mode is not available on this server");
         case "forbidden": return qsTr("Model mode is not allowed for this account");
         case "invalid": return qsTr("The server refused this message");
@@ -54,7 +56,17 @@ Item {
     }
     function toggleModel() {
         attachOpen = false;
+        if (!modelOpen)
+            modelRows = chat.modelChoices;
         modelOpen = !modelOpen;
+    }
+
+    function pickModel(provider, model, done) {
+        chat.chooseModel(provider, model);
+        if (done) {
+            modelOpen = false;
+            input.forceActiveFocus();
+        }
     }
 
     // Ticket 276: in a Claude Code Session, `@` cites a file of its folder (fileMentions) and a
@@ -322,53 +334,137 @@ Item {
             anchors.fill: parent
             anchors.margins: 6
             clip: true
-            model: chat.modelChoices
+            model: root.modelRows
             boundsBehavior: Flickable.StopAtBounds
 
-            delegate: Rectangle {
+            // A model, under its company's name when it is the first of it, and over its
+            // connections when it is the chosen one and has more than one.
+            delegate: Column {
                 id: choice
 
                 required property var modelData
-                readonly property bool current: modelData.provider === chat.modelChoice.provider
-                                                && modelData.model === chat.modelChoice.model
+                required property int index
+                // The connection in use, when this is the chosen model.
+                readonly property var used: modelData.connections.find(connection => connection.provider === chat.modelChoice.provider
+                                                                       && connection.model === chat.modelChoice.model)
+                readonly property bool current: used !== undefined
 
-                objectName: "modelOption_" + modelData.model
+                // The pills of a row near the foot of the box open below what is in sight.
+                function reveal() {
+                    pills.forceLayout();
+                    forceLayout();
+                    modelList.forceLayout();
+                    modelList.positionViewAtIndex(index, ListView.Contain);
+                }
+
                 width: modelList.width
-                height: 30
-                radius: Math.min(4, theme.radius)
-                color: choiceHover.hovered ? theme.surfaceAlt : "transparent"
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 8
-                    anchors.rightMargin: 8
-                    spacing: 8
+                Text {
+                    objectName: "modelCompany_" + choice.modelData.company
+                    visible: choice.modelData.heading
+                    width: parent.width
+                    leftPadding: 8
+                    topPadding: 6
+                    bottomPadding: 2
+                    text: choice.modelData.companyName
+                    color: theme.muted
+                    font.pixelSize: theme.textSmall
+                    font.weight: Font.DemiBold
+                    textFormat: Text.PlainText
+                }
 
-                    StatusDot {
-                        tone: choice.current ? theme.brand : "transparent"
+                Rectangle {
+                    objectName: "modelOption_" + choice.modelData.model
+                    width: parent.width
+                    height: 30
+                    radius: Math.min(4, theme.radius)
+                    color: choiceHover.hovered ? theme.surfaceAlt : "transparent"
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 8
+
+                        StatusDot {
+                            tone: choice.current ? theme.brand : "transparent"
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: choice.modelData.name
+                            color: theme.fg
+                            font.pixelSize: theme.textLabel
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            text: (choice.used || choice.modelData.connections[0]).name
+                            color: theme.muted
+                            font.pixelSize: theme.textSmall
+                        }
                     }
-                    Text {
-                        Layout.fillWidth: true
-                        text: choice.modelData.name
-                        color: theme.fg
-                        font.pixelSize: theme.textLabel
-                        elide: Text.ElideRight
+                    HoverHandler {
+                        id: choiceHover
+                        cursorShape: Qt.PointingHandCursor
                     }
-                    Text {
-                        text: choice.modelData.providerName
-                        color: theme.muted
-                        font.pixelSize: theme.textSmall
+                    TapHandler {
+                        // A newly chosen model with several connections stays open, to say by which.
+                        onTapped: {
+                            const several = !choice.current && choice.modelData.connections.length > 1;
+                            const way = choice.used || choice.modelData;
+                            root.pickModel(way.provider, way.model, !several);
+                            if (several)
+                                Qt.callLater(choice.reveal);
+                        }
                     }
                 }
-                HoverHandler {
-                    id: choiceHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-                TapHandler {
-                    onTapped: {
-                        chat.chooseModel(choice.modelData.provider, choice.modelData.model);
-                        root.modelOpen = false;
-                        input.forceActiveFocus();
+
+                Flow {
+                    id: pills
+
+                    visible: connections.count > 0
+                    width: parent.width
+                    leftPadding: 24
+                    bottomPadding: 6
+                    spacing: 6
+
+                    Repeater {
+                        id: connections
+
+                        model: choice.current && choice.modelData.connections.length > 1 ? choice.modelData.connections : []
+
+                        Rectangle {
+                            id: connectionChip
+
+                            required property var modelData
+                            readonly property bool inUse: modelData.provider === chat.modelChoice.provider
+
+                            objectName: "modelConnection_" + modelData.provider
+                            implicitWidth: connectionLabel.implicitWidth + 16
+                            implicitHeight: 24
+                            radius: Math.min(12, theme.radius)
+                            color: connectionHover.hovered ? theme.surfaceAlt : "transparent"
+                            border.width: 1
+                            border.color: inUse ? theme.fg : theme.border
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData.name
+
+                            Text {
+                                id: connectionLabel
+                                anchors.centerIn: parent
+                                text: connectionChip.modelData.name
+                                color: theme.fg
+                                font.pixelSize: theme.textSmall
+                                textFormat: Text.PlainText
+                            }
+                            HoverHandler {
+                                id: connectionHover
+                                cursorShape: Qt.PointingHandCursor
+                            }
+                            TapHandler {
+                                onTapped: root.pickModel(connectionChip.modelData.provider, connectionChip.modelData.model, true)
+                            }
+                        }
                     }
                 }
             }
