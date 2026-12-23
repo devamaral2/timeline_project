@@ -27,6 +27,8 @@
   --motion-sheet-block-delay: 25ms;
   --motion-sheet-block-step: 15ms;
   --motion-sheet-toggle: 50ms;
+  --motion-agent-menu: 45ms;
+  --motion-icon-draw: 155ms;
   --motion-drawer-grow: 105ms;
   --motion-drawer-shrink: 75ms;
   --motion-drawer-row-in: 50ms;

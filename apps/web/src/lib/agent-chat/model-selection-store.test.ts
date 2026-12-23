@@ -2,9 +2,10 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
 import {
-  chooseModel, chooseModelProvider, chooseModelEffort, currentModelSelection, loadModelOptions, modelSelectionStatus,
+  chooseInConversation, chooseModelProvider, currentModelSelection, loadModelOptions, modelSelectionStatus,
   resetModelSelection, resetModelSelectionStore, setModelSelection,
 } from "./model-selection-store";
+import { EMPTY_MEMORY } from "@/lib/model-picker/rules";
 
 const net = vi.hoisted(() => ({ authedFetch: vi.fn() }));
 vi.mock("@/lib/api/authed-fetch", async (original) => ({
@@ -40,9 +41,7 @@ test("a escolha inicial é o padrão do servidor, e uma escolha antiga guardada 
 test("trocar provedor, modelo e esforço vale na hora e não grava a escolha no aparelho", async () => {
   await loadModelOptions();
 
-  chooseModelProvider("openai");
-  chooseModel("gpt-6.2-mini");
-  chooseModelEffort("high");
+  chooseInConversation({ asked: { provider: "openai", model: "gpt-6.2-mini", effort: "high" }, memory: EMPTY_MEMORY });
 
   expect(currentModelSelection()).toEqual({ provider: "openai", model: "gpt-6.2-mini", effort: "high" });
   expect(window.localStorage.getItem("braid.model-selection")).toBeNull();

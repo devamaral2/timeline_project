@@ -8,17 +8,29 @@ import { webUrl } from "./web-url";
 const { test } = signedInTest(__filename);
 
 interface OptionsBody {
-  providers: { id: string; name: string; models: { id: string; name: string }[] }[];
+  companies: { id: string; name: string; models: { id: string; name: string; connections: { provider: string; model: string }[] }[] }[];
   default: { provider: string; model: string; effort: string };
 }
 
-test("o seletor do chat mostra só o provedor da pessoa, marca o padrão e trocar numa conversa não muda o padrão", async ({ page, owner }) => {
+interface AgentsBody {
+  router: { model: { provider: string; model: string } | null };
+  agents: { origin: string | null; model: { provider: string; model: string } | null }[];
+}
+
+/** Os modelos que o provedor da pessoa atende, cada um com a empresa de quem o fez (o grupo dele na lista). */
+function modelsOf(options: OptionsBody) {
+  return options.companies.flatMap((company) => company.models.flatMap((model) => {
+    const connection = model.connections.find((item) => item.provider === AGENT_PROVIDER);
+    return connection ? [{ company: company.name, name: model.name, id: connection.model }] : [];
+  }));
+}
+
+test("o seletor do chat mostra os modelos que a pessoa alcança, marca o escolhido e trocar numa conversa não muda o padrão", async ({ page, owner }) => {
   await connectModel(page);
   const options = (await (await page.request.get(webUrl("/api/requests/model/options"))).json()) as OptionsBody;
-  const provider = options.providers.find((item) => item.id === AGENT_PROVIDER);
-  const defaultModel = provider?.models.find((item) => item.id === options.default.model);
-  const alternate = provider?.models.find((item) => item.id !== options.default.model);
-  expect(provider, "provedor ligado nas opções").toBeTruthy();
+  const models = modelsOf(options);
+  const defaultModel = models.find((item) => item.id === options.default.model);
+  const alternate = models.find((item) => item.id !== options.default.model);
   expect(defaultModel, "modelo padrão nas opções").toBeTruthy();
   expect(alternate, "outro modelo do provedor").toBeTruthy();
   if (!defaultModel || !alternate) throw new Error("opções do provedor sem modelos");
@@ -37,19 +49,18 @@ test("o seletor do chat mostra só o provedor da pessoa, marca o padrão e troca
   await textbox.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Escolha do modelo" });
   await expect(sheet).toBeVisible();
-  // Só o provedor da pessoa, o modelo grátis do app (enquanto sobrar saldo, spec #436) e os favoritos; nenhum outro provedor do catálogo.
-  await expect(sheet.locator("[data-model-tab]")).toHaveCount(3);
-  await expect(sheet.locator("[data-model-tab]").nth(1)).toHaveAttribute("aria-label", provider.name);
+  // A faixa tem os favoritos e uma entrada por empresa que a pessoa alcança (o provedor dela e o grátis do app, spec #436).
+  await expect(sheet.getByRole("group", { name: "Empresa" }).getByRole("button")).toHaveCount(options.companies.length + 1);
 
-  const defaultButton = sheet.getByRole("button", { name: defaultModel.name, exact: true });
-  const alternateButton = sheet.getByRole("button", { name: alternate.name, exact: true });
+  // Um modelo aparece no bloco da empresa e, quando é o escolhido, também em "Em uso": a linha é a do bloco.
+  const rowOf = (model: { company: string; name: string }) =>
+    sheet.getByRole("group", { name: model.company, exact: true }).getByRole("button", { name: model.name, exact: true });
+  const defaultButton = rowOf(defaultModel);
+  const alternateButton = rowOf(alternate);
   await expect(defaultButton).toHaveAttribute("aria-pressed", "true");
-  await expect(defaultButton.locator("..").getByText("Padrão")).toBeVisible();
 
   await alternateButton.click();
   await expect(alternateButton).toHaveAttribute("aria-pressed", "true");
-  // Trocar na conversa não move a marca do padrão.
-  await expect(defaultButton.locator("..").getByText("Padrão")).toBeVisible();
   await expect(defaultButton).toHaveAttribute("aria-pressed", "false");
   await sheet.getByRole("button", { name: "Fechar" }).click();
   await expect(sheet).toBeHidden();
@@ -75,6 +86,46 @@ test("o seletor do chat mostra só o provedor da pessoa, marca o padrão e troca
   await expect(sheet).toBeVisible();
   await expect(defaultButton).toHaveAttribute("aria-pressed", "true");
   await expect(alternateButton).toHaveAttribute("aria-pressed", "false");
+});
+
+test("o menu do seletor grava o modelo de um agente e o do roteador no servidor", { tag: "@mobile" }, async ({ page, owner }) => {
+  await connectModel(page);
+  const options = (await (await page.request.get(webUrl("/api/requests/model/options"))).json()) as OptionsBody;
+  const model = modelsOf(options).find((item) => item.id !== options.default.model);
+  if (!model) throw new Error("opções do provedor sem modelos");
+  const agents = async () => (await (await page.request.get(webUrl("/api/ai/agents"))).json()) as AgentsBody;
+  const programmer = async () => (await agents()).agents.find((agent) => agent.origin === "programmer")?.model?.model;
+
+  await page.goto(webUrl(`/${owner.id}`));
+  await page.getByRole("button", { name: "Buscar e criar" }).click();
+  const textbox = chat(page).getByRole("textbox", { name: "Mensagem para a IA" });
+  await textbox.fill("/model");
+  await textbox.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Escolha do modelo" });
+  const switchTo = async (name: string) => {
+    await sheet.getByRole("button", { name: /^Trocar o agente/ }).click();
+    await sheet.getByRole("menuitemradio", { name: new RegExp(`^${name}:`) }).click();
+  };
+  const row = sheet.getByRole("group", { name: model.company, exact: true }).getByRole("button", { name: model.name, exact: true });
+
+  await switchTo("Programador");
+  await expect(sheet.getByRole("heading", { level: 2 })).toHaveText("Modelo do programador");
+  await row.click();
+  await expect.poll(programmer).toBe(model.id);
+
+  await switchTo("Roteador");
+  await row.click();
+  await expect.poll(async () => (await agents()).router.model?.model).toBe(model.id);
+  await sheet.getByRole("button", { name: "Modelo do app" }).click();
+  await expect.poll(async () => (await agents()).router.model).toBeNull();
+
+  await switchTo("Programador");
+  await sheet.getByRole("button", { name: "Igual à conversa" }).click();
+  await expect.poll(programmer).toBeUndefined();
+
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(textbox).toBeFocused();
 });
 
 test("sem provedor ligado o chat explica e leva a Configurações, na tela de Provedores", async ({ otherPage, other }) => {

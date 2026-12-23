@@ -1,0 +1,61 @@
+/* A folha do seletor de modelo, montada no <body>: no celular vai de perto do alto até o pé; acima de 768 px é um diálogo
+   no meio. Só a lista rola. Cor só por token. */
+.overlay { position: fixed; inset: 0; z-index: var(--z-dialog); display: flex; align-items: flex-end; justify-content: center; }
+.overlay::before { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--background) 74%, transparent); pointer-events: none; animation: veilIn var(--motion-scrim-open) linear both; }
+.overlay[data-keyboard] { inset: var(--vv-top, 0px) 0 var(--vv-bottom, 0px); }
+
+.sheet { position: relative; display: flex; box-sizing: border-box; width: 100%; max-width: var(--app-width); height: calc(100% - max(48px, env(safe-area-inset-top))); flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-width: 1px 0 0; border-radius: 18px 18px 0 0; background: var(--card); color: var(--foreground); box-shadow: var(--shadow-float); outline: none; animation: rise var(--duration-screen) var(--ease-out) both; }
+.handle { align-self: center; flex: none; width: 36px; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--input); }
+
+.header { display: flex; flex: none; align-items: center; gap: 10px; padding: 8px 20px 10px; }
+.role { display: flex; flex: none; width: 62px; height: 48px; align-items: center; justify-content: center; gap: 2px; padding: 0; border: 1px solid var(--input); border-radius: 14px; background: transparent; color: var(--foreground); cursor: pointer; transition: background-color var(--duration-fast); }
+.role:disabled { width: 48px; cursor: default; }
+.role:not(:disabled):hover, .role[aria-expanded="true"] { background: var(--muted); }
+.roleIcon { display: inline-flex; }
+.roleIcon[data-draw] svg * { stroke-dasharray: 1; animation: draw var(--motion-icon-draw) cubic-bezier(.4, 0, .2, 1) both; }
+.chevron { width: 16px; height: 16px; transition: transform var(--motion-sheet-toggle) var(--ease-out); }
+.role[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.titles { flex: 1; min-width: 0; }
+.title { overflow: hidden; margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 500; line-height: 24px; text-overflow: ellipsis; white-space: nowrap; }
+.subtitle { display: flex; min-width: 0; align-items: center; gap: 6px; margin: 0; font-size: 14px; line-height: 20px; white-space: nowrap; }
+.subtitle svg { flex: none; }
+.modelName { overflow: hidden; text-overflow: ellipsis; }
+.note { flex: none; color: var(--muted-foreground); }
+.close { display: grid; flex: none; width: 44px; height: 44px; margin-right: -10px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--foreground); cursor: pointer; }
+.close svg { width: 22px; height: 22px; stroke-width: 1.8; }
+.error { flex: none; margin: 0; padding: 0 20px 8px; color: var(--destructive); font-size: 14px; line-height: 20px; }
+
+.searchBar { flex: none; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); }
+.overlay[data-keyboard] .searchBar { padding-bottom: 8px; }
+.overlay[data-keyboard] .sheet { height: 100%; }
+/* Com o teclado aberto o esforço sai. */
+.overlay[data-keyboard] .sheet > :has(+ .searchBar) { display: none; }
+.search { display: flex; height: 44px; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--input); border-radius: 22px; color: var(--muted-foreground); }
+.search:focus-within { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring); }
+.search > svg { flex: none; width: 18px; height: 18px; }
+.search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: var(--foreground); font: inherit; font-size: 16px; outline: 0; }
+.search input::placeholder { color: var(--muted-foreground); opacity: 1; }
+.search input::-webkit-search-cancel-button { display: none; }
+.count { flex: none; font-size: 14px; white-space: nowrap; }
+.clear { display: grid; flex: none; width: 44px; height: 44px; margin-right: -12px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted-foreground); cursor: pointer; }
+.clear svg { width: 16px; height: 16px; }
+
+.role:not(:disabled):active, .close:active, .clear:active { transform: scale(.97); }
+.role:focus-visible, .close:focus-visible, .clear:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+@media (min-width: 768px) {
+  .overlay { align-items: center; }
+  .sheet { max-width: 420px; height: min(780px, calc(100% - 64px)); border-width: 1px; border-radius: 18px; }
+  .handle { display: none; }
+  .header { padding-top: 16px; }
+  .searchBar { padding-bottom: 16px; }
+}
+
+@keyframes veilIn { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(48px); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay::before, .sheet, .roleIcon[data-draw] svg * { animation: none; }
+  .role, .chevron { transition: none; }
+}

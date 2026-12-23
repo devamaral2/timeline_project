@@ -1,0 +1,343 @@
+"use client";
+
+import { AgentIcon } from "@/components/marks/agent-icon";
+import { BrandMark, companyMark } from "@/components/marks/brand-mark";
+import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
+import {
+  allowedCompanies, blockAtScroll, chooseConnection, chooseEntry, chooseLevel, chooseSwitch, chooseThinking, effortControl, findChoice,
+  IN_USE_BLOCK, FAVORITES_BLOCK, isRestricted, modelBlocks, type Picked, pickerSubtitle, pickerSwitches, pickerTitle, type PickerMemory,
+  type PickerTarget, searchModels,
+} from "@/lib/model-picker/rules";
+import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
+import type { CompanyModelDto, ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
+import { ChevronDown, Search, X } from "lucide-react";
+import {
+  type KeyboardEvent, type MouseEvent, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { AgentMenu, type AgentMenuProps } from "./agent-menu";
+import { CompanyStrip } from "./company-strip";
+import { EffortPanel } from "./effort-panel";
+import { ModelList } from "./model-list";
+import styles from "./model-picker-sheet.module.css";
+
+/**
+ * A folha do seletor de modelo (spec #509), a mesma por cima do chat (com o menu dos agentes) e embutida em quem pede um
+ * modelo. Ela não guarda a escolha: mostra o alvo que recebe e avisa o que a pessoa tocou. Fechar não muda nada.
+ */
+export interface PickerSheetProps {
+  id?: string | undefined;
+  target: PickerTarget & { key: string };
+  /** As opções como o servidor as deu; a folha filtra o que o alvo aceita. */
+  options: ModelOptionsDto;
+  privateProviders: readonly ModelProvider[];
+  /** A escolha pedida para o alvo; `null` sem modelo próprio. */
+  asked: ModelSelection | null;
+  memory: PickerMemory;
+  /** O que a conversa usa agora, para quem a segue. */
+  conversation: ModelSelection | null;
+  favorites: readonly string[];
+  error?: string | undefined;
+  /** O menu dos agentes; sem ele o botão do alvo não abre nada. */
+  menu?: (AgentMenuProps & { onSelect: (key: string) => void }) | undefined;
+  /** Quem recebe o foco quando a folha sai; sem ele, quem o tinha quando ela abriu. */
+  returnFocus?: RefObject<HTMLElement | null> | undefined;
+  onChange: (asked: ModelSelection | null, memory: PickerMemory) => void;
+  onToggleFavorite: (modelId: string) => void;
+  onClose: () => void;
+}
+
+export function ModelPickerSheet({
+  id, target, options, privateProviders, asked, memory, conversation, favorites, error, menu, returnFocus, onChange, onToggleFavorite, onClose,
+}: PickerSheetProps) {
+  const [query, setQuery] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [atBlock, setAtBlock] = useState(FAVORITES_BLOCK);
+  const [switched, setSwitched] = useState(false);
+  const titleId = useId();
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const roleRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  /** A linha tocada e onde ela estava: o que cresce acima dela não a tira de debaixo do dedo. */
+  const anchor = useRef<{ row: string; top: number } | null>(null);
+  const focusChosen = useRef(false);
+  /** Enquanto a lista rola até a empresa tocada na faixa, a rolagem não move a marcação. */
+  const holdUntil = useRef(0);
+
+  const companies = useMemo(() => allowedCompanies(options.companies, target.kind, privateProviders), [options, target.kind, privateProviders]);
+  const chosen = asked ? findChoice(companies, asked)?.model.id : undefined;
+  const blocks = useMemo(() => modelBlocks(companies, favorites, chosen), [companies, favorites, chosen]);
+  const searching = query.trim() !== "";
+  const results = useMemo(() => (searching ? searchModels(companies, favorites, query) : null), [searching, companies, favorites, query]);
+  const followed = conversation ? { sent: conversation, companies: options.companies } : null;
+  const subtitle = pickerSubtitle(target.kind, asked, companies, followed);
+  const control = effortControl({ kind: target.kind, asked, companies, memory, conversation: followed });
+  const switches = pickerSwitches(target.kind, asked, companies);
+  const total = companies.reduce((sum, company) => sum + company.models.length, 0);
+  const strip = blocks.filter((block) => block.id !== IN_USE_BLOCK);
+
+  // Com o teclado aberto (a busca), a folha fica acima dele e o esforço sai, para os resultados aparecerem.
+  useKeyboardViewport(overlayRef, true);
+
+  // O foco entra na folha e volta a quem a abriu; a página de trás não rola enquanto ela está na tela.
+  useEffect(() => {
+    const opener = returnFocus?.current ?? (document.activeElement as HTMLElement | null);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    sheetRef.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = overflow;
+      opener?.focus({ preventScroll: true });
+    };
+  }, [returnFocus]);
+
+  // Sobra embaixo para a última empresa também chegar ao alto, e a linha tocada fica onde estava.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const spacer = list.querySelector<HTMLElement>("[data-spacer]");
+    const last = spacer?.previousElementSibling as HTMLElement | null | undefined;
+    if (spacer && last) spacer.style.height = `${Math.max(0, list.clientHeight - last.offsetHeight)}px`;
+    // A linha que tinha o foco saiu da lista (um favorito tirado): o foco segue dentro da folha.
+    if (document.activeElement === document.body) sheetRef.current?.focus({ preventScroll: true });
+    if (anchor.current) {
+      const row = list.querySelector<HTMLElement>(`[data-row="${CSS.escape(anchor.current.row)}"]`);
+      if (row) list.scrollTop = row.offsetTop - anchor.current.top;
+      anchor.current = null;
+    }
+    if (focusChosen.current && !searching) {
+      focusChosen.current = false;
+      const row = list.querySelector<HTMLElement>('[data-model-row][aria-pressed="true"]');
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView?.({ block: "nearest" });
+    }
+  });
+
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    roleRef.current?.focus();
+  }, []);
+
+  /** O Escape fecha só a camada de cima: o menu, o texto da busca, o campo, a folha. */
+  const closeTopLayer = useCallback(() => {
+    if (menuOpen) closeMenu();
+    else if (query) setQuery("");
+    else if (document.activeElement === searchRef.current) sheetRef.current?.focus();
+    else onClose();
+  }, [menuOpen, query, closeMenu, onClose]);
+
+  // Com o foco perdido no corpo (um toque num texto solto), o Escape ainda chega.
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || event.target !== document.body) return;
+      event.preventDefault();
+      closeTopLayer();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [closeTopLayer]);
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // A folha é modal: o que se tecla nela não chega a quem está atrás.
+    event.stopPropagation();
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeTopLayer();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const stops = [...(sheetRef.current?.querySelectorAll<HTMLElement>("button, input") ?? [])]
+      .filter((element) => element.tabIndex >= 0 && !(element as HTMLButtonElement).disabled);
+    const first = stops[0];
+    const last = stops.at(-1);
+    if (!first || !last) return;
+    const at = document.activeElement;
+    if (event.shiftKey && (at === first || at === sheetRef.current)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && at === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function keepRowInPlace(event: MouseEvent<HTMLDivElement>) {
+    const row = (event.target as HTMLElement).closest<HTMLElement>("[data-row]");
+    if (row?.dataset.row && listRef.current && !searching) anchor.current = { row: row.dataset.row, top: row.offsetTop - listRef.current.scrollTop };
+  }
+
+  const apply = (picked: Picked | undefined) => {
+    if (picked) onChange(picked.asked, picked.memory);
+  };
+
+  function pick(model: CompanyModelDto) {
+    apply(chooseEntry(asked, model, companies, memory));
+    if (!searching) return;
+    setQuery("");
+    focusChosen.current = true;
+  }
+
+  function jumpTo(blockId: string) {
+    setAtBlock(blockId);
+    const list = listRef.current;
+    const block = list?.querySelector<HTMLElement>(`[data-block="${CSS.escape(blockId)}"]`);
+    if (!list || !block) return;
+    holdUntil.current = Date.now() + 700;
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (list.scrollTo) list.scrollTo({ top: block.offsetTop, behavior: smooth ? "smooth" : "auto" });
+    else list.scrollTop = block.offsetTop;
+    block.querySelector<HTMLElement>("[data-model-row]")?.focus({ preventScroll: true });
+  }
+
+  function followScroll(scrollTop: number) {
+    if (Date.now() < holdUntil.current) return;
+    const tops = [...(listRef.current?.querySelectorAll<HTMLElement>("[data-block]") ?? [])]
+      .map((block) => ({ id: block.dataset.block ?? "", top: block.offsetTop }));
+    const at = blockAtScroll(tops, scrollTop);
+    if (at) setAtBlock(at === IN_USE_BLOCK ? FAVORITES_BLOCK : at);
+  }
+
+  function selectTarget(key: string) {
+    closeMenu();
+    if (key === target.key) return;
+    setQuery("");
+    setAtBlock(FAVORITES_BLOCK);
+    setSwitched(true);
+    if (listRef.current) listRef.current.scrollTop = 0;
+    menu?.onSelect(key);
+  }
+
+  const roleName = target.name || TEXTS.newAgent;
+
+  return createPortal(
+    // O toque fora fecha.
+    // biome-ignore lint/a11y/noStaticElementInteractions: o teclado e o toque do diálogo sobem até aqui.
+    <div
+      ref={overlayRef}
+      className={styles.overlay}
+      data-model-sheet
+      onKeyDown={onKeyDown}
+      onPointerDown={(event) => {
+        holdUntil.current = 0;
+        if (event.target === event.currentTarget) onClose();
+      }}
+      onWheel={() => {
+        holdUntil.current = 0;
+      }}
+    >
+      <div ref={sheetRef} id={id} role="dialog" aria-modal="true" aria-label={TEXTS.dialog} tabIndex={-1} className={styles.sheet} onClickCapture={keepRowInPlace}>
+        <span className={styles.handle} aria-hidden />
+
+        <div className={styles.header}>
+          <button
+            ref={roleRef}
+            type="button"
+            className={styles.role}
+            disabled={!menu}
+            aria-haspopup={menu ? "menu" : undefined}
+            aria-expanded={menu ? menuOpen : undefined}
+            aria-label={menu ? TEXTS.switchAgent(roleName) : roleName}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span key={target.key} className={styles.roleIcon} data-draw={switched || undefined}>
+              <AgentIcon icon={target.icon} size={26} />
+            </span>
+            {menu ? <ChevronDown className={styles.chevron} aria-hidden /> : null}
+          </button>
+          <div className={styles.titles} aria-live="polite">
+            <h2 id={titleId} className={styles.title}>{pickerTitle(target)}</h2>
+            <p className={styles.subtitle}>
+              {subtitle.company ? <BrandMark mark={companyMark(subtitle.company)} size={16} /> : null}
+              <span className={styles.modelName}>{subtitle.name}</span>
+              {subtitle.note ? <span className={styles.note}>{`· ${subtitle.note}`}</span> : null}
+            </p>
+          </div>
+          <button type="button" className={styles.close} aria-label={TEXTS.close} onClick={onClose}>
+            <X aria-hidden />
+          </button>
+        </div>
+        {error ? <p className={styles.error} role="alert">{error}</p> : null}
+
+        {searching ? null : <CompanyStrip blocks={strip} current={strip.some((block) => block.id === atBlock) ? atBlock : FAVORITES_BLOCK} onPick={jumpTo} />}
+
+        <ModelList
+          listRef={listRef}
+          blocks={blocks}
+          results={results}
+          options={options}
+          asked={asked}
+          chosen={chosen}
+          favorites={favorites}
+          follow={target.kind === "conversation" ? undefined : {
+            label: isRestricted(target.kind) || target.kind === "default" ? TEXTS.appModel : TEXTS.followConversation,
+            chosen: asked === null,
+            onPick: () => onChange(null, memory),
+          }}
+          onPick={pick}
+          onConnection={(connection) => {
+            if (asked) apply(chooseConnection(asked, connection, companies, memory));
+          }}
+          onStar={onToggleFavorite}
+          onScrollTo={followScroll}
+        />
+
+        <EffortPanel
+          control={control}
+          switches={switches}
+          onLevel={(effort) => {
+            if (asked) apply(chooseLevel(asked, effort, memory));
+          }}
+          onThink={(on) => {
+            if (asked && chosen) apply(chooseThinking(asked, chosen, on, memory));
+          }}
+          onSwitch={(switchId, on) => {
+            if (asked) apply(chooseSwitch(asked, switchId, on, memory));
+          }}
+        />
+
+        <div className={styles.searchBar}>
+          <label className={styles.search}>
+            <Search aria-hidden />
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter") return;
+                event.preventDefault();
+                const first = results?.[0];
+                if (first) pick(first.model);
+              }}
+              placeholder={TEXTS.searchPlaceholder(total)}
+              aria-label={TEXTS.search}
+              autoComplete="off"
+              enterKeyHint="search"
+            />
+            {results ? <span className={styles.count} role="status">{TEXTS.modelCount(results.length)}</span> : null}
+            {query ? (
+              <button
+                type="button"
+                className={styles.clear}
+                aria-label={TEXTS.clearSearch}
+                onClick={() => {
+                  setQuery("");
+                  searchRef.current?.focus();
+                }}
+              >
+                <X aria-hidden />
+              </button>
+            ) : null}
+          </label>
+        </div>
+
+        {menu && menuOpen ? (
+          <AgentMenu groups={menu.groups} status={menu.status} onRetry={menu.onRetry} current={target.key} onPick={selectTarget} onClose={closeMenu} />
+        ) : null}
+      </div>
+    </div>,
+    document.body,
+  );
+}

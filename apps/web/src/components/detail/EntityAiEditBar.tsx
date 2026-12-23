@@ -46,7 +46,7 @@ export function EntityAiEditBar({ userId, entityType, entityId, onEdited, disabl
   // O que mudar na recarga depois da edição se anuncia na tela (`useChangeFlash`).
   const edited = useCallback(() => { armChangeFlash(); onEdited?.(); }, [onEdited]);
   const { phase, request, error, submit, dismiss, busy } = useEntityAiEdit({ userId, entityType, entityId, onEdited: edited, pollMs });
-  const picker = useModelPicker(useModelSelection(), { returnFocus: inputRef });
+  const picker = useModelPicker(useModelSelection(), { returnFocus: inputRef, agents: false });
   const speech = useSpeechRecognition({
     onFinalTranscript: (transcript) => setText((current) => (current ? `${current} ${transcript}` : transcript).slice(0, 4000)),
   });
