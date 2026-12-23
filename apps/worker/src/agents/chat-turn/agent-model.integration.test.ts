@@ -238,7 +238,8 @@ test("a nova tentativa usa o retrato gravado: o agente editado no meio nao troca
 });
 
 /** O Claude Code de mentira no lugar do da maquina; `owner` e quem o auth diz ser o dono. */
-function localClaude(owner: string) {
+/** O `claude` de mentira; com `reads`, ele anuncia essa ferramenta antes de responder. */
+function localClaude(owner: string, reads?: string) {
   const inputs: ClaudeCodeTurnInput[] = [];
   const systems: string[] = [];
   const turn = createClaudeCodeProviderTurn({
@@ -251,6 +252,7 @@ function localClaude(owner: string) {
         chat: async (input) => {
           inputs.push(input);
           await input.onSession?.("sessao-do-agente");
+          if (reads) await input.observer?.toolStarting?.(reads);
           return { text: "Feito.", trace: { route: "model", status: "done", startedAt: "2026-12-23T00:00:00.000Z", fields: [], entries: [] }, usage: emptyUsage(), costUsd: 0 };
         },
       } satisfies ClaudeCodeChat;
@@ -285,6 +287,18 @@ test("o agente no Claude (local) roda pelo turno dele, com o nome, o 'Como traba
   expect(await answeredBy(run.id)).toEqual({ provider: "claude_code", model: "opus", effort: "xhigh" });
   expect(await host.store.usage.get(run.id)).toMatchObject({ credential: "own", provider: "claude_code", model: "opus" });
   expect(appModel).toBe(0);
+});
+
+test("o agente no Claude (local) que le algo de fora deixa a execucao com a origem 'tool'", async () => {
+  await nutrition(LOCAL);
+  const claude = localClaude(USER, "WebFetch");
+  const { options } = await setup();
+  const id = await enqueue({ model: CONVERSATION });
+
+  const run = await host.runTurn(id, options({ providers: claude.providers }));
+
+  expect(run.status).toBe("succeeded");
+  expect(await host.store.runs.originOf(id, USER)).toBe("tool");
 });
 
 test("o agente no Claude (local) de quem nao e o dono falha com o nome dele, sem responder com outro modelo", async () => {
