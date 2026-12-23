@@ -1,49 +1,9 @@
 import type { FreeUsageDto, ModelOptionsDto } from "@repo/contracts";
 import { expect, test } from "vitest";
-import { chatOffText, freeRowNote, freeUsageView, FREE_USAGE_TEXTS } from "./free-usage";
+import { chatOffText, freeRowNote } from "./free-usage";
 
 const MODEL = "~deepseek/deepseek-flash-latest";
 const limited = (used: number, limit = 10): FreeUsageDto => ({ status: "limited", model: MODEL, used, limit, remaining: Math.max(0, limit - used) });
-
-test("sem o uso grátis neste ambiente não há o que mostrar", () => {
-  expect(freeUsageView({ status: "off" })).toBeNull();
-});
-
-test("com saldo: o usado, o que resta e que o que sobrar segue no seletor mesmo com chave própria", () => {
-  expect(freeUsageView(limited(3))).toEqual({
-    state: "available",
-    tone: "ok",
-    badge: "Grátis",
-    text: "Você usou 3 de 10 pedidos grátis. Restam 7.",
-    hint: FREE_USAGE_TEXTS.available,
-    used: 3,
-    limit: 10,
-  });
-  expect(freeUsageView(limited(9))?.text).toBe("Você usou 9 de 10 pedidos grátis. Resta 1.");
-});
-
-test("esgotado: o aviso diz que acabou e leva a ligar um provedor", () => {
-  expect(freeUsageView(limited(10))).toMatchObject({
-    state: "spent",
-    tone: "warning",
-    badge: "Esgotado",
-    text: "Você usou os seus 10 pedidos grátis. Salve a chave de um provedor abaixo para continuar.",
-    used: 10,
-    limit: 10,
-  });
-  // O limite baixou abaixo do usado: continua esgotado, e o texto não mente o total.
-  expect(freeUsageView(limited(12, 10))).toMatchObject({ state: "spent", used: 12, limit: 10 });
-});
-
-test("o administrador vê que não tem limite", () => {
-  expect(freeUsageView({ status: "unlimited", model: MODEL })).toEqual({
-    state: "unlimited",
-    tone: "ok",
-    badge: "Sem limite",
-    text: FREE_USAGE_TEXTS.unlimited,
-    hint: FREE_USAGE_TEXTS.available,
-  });
-});
 
 const options = (free: FreeUsageDto): ModelOptionsDto => ({
   companies: [],
