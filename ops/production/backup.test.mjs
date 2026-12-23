@@ -44,7 +44,7 @@ describe("backup.sh com kubectl de mentira", () => {
   // sai inteiro, com 1) e `failed` (o tar sai com 2). `cut`: parte do caminho cujo `cat` sai cortado. `loseRows`: o banco copiado
   // perde as linhas depois de o pod ter contado. `memoryBackup`: `fail` para o `ai-memory backup` recusar.
   // `leftover`: pods que uma execucao interrompida deixou. O stub guarda os pods que existem, em `pods/`.
-  const backup = ({ api = "up", auth = "up", helper = "ok", memory = "up", leftover = [], keepBackups = false, files = "ok", reason = "", cut = "", loseRows = false, memoryBackup = "ok" } = {}) => {
+  const backup = ({ api = "up", auth = "up", helper = "ok", memory = "up", leftover = [], keepBackups = false, files = "ok", reason = "", cut = "", loseRows = false, memoryBackup = "ok", networkpolicy = "" } = {}) => {
     for (const file of ["calls.log", "manifests.yaml", "images.log", "openssl.log"]) rmSync(join(root, file), { force: true });
     for (const dir of [...(keepBackups ? [] : [join(box, "backups")]), join(root, "pods"), join(root, "vol"), join(root, "state"), join(root, "tmp")]) {
       rmSync(dir, { recursive: true, force: true });
@@ -53,7 +53,7 @@ describe("backup.sh com kubectl de mentira", () => {
     cpSync(join(root, "fixtures"), join(root, "vol"), { recursive: true });
     for (const pod of leftover) write(join(root, "pods", pod), "");
     const deployment = (value) => (value.startsWith("down") ? "down" : value === "broken" || value === "empty" ? "up" : value === "absent-all" ? "absent" : value);
-    for (const [name, value] of Object.entries({ api, auth, "ai-memory": memory, helper, files, cut, "lose-rows": loseRows ? "sim" : "no", "ai-memory-backup": memoryBackup })) {
+    for (const [name, value] of Object.entries({ api, auth, "ai-memory": memory, helper, files, cut, "lose-rows": loseRows ? "sim" : "no", "ai-memory-backup": memoryBackup, networkpolicy })) {
       write(join(root, "state", name), name === "api" || name === "auth" || name === "ai-memory" ? deployment(value) : value);
     }
     for (const [app, value, banks] of [["api", api, ["api.sqlite", "agents.sqlite"]], ["auth", auth, ["auth.sqlite"]]]) {
@@ -634,10 +634,12 @@ describe("backup.sh com kubectl de mentira", () => {
     assert.equal(backup().manifests, "");
   });
 
-  test("sem a politica de isolamento o backup do ai-memory parado nao cria o pod", () => {
-    // O que a defesa protege: se a politica nao se aplica, o pod auxiliar nao nasce. O stub recusa o apply de NetworkPolicy.
-    const script = readFileSync(join(root, "backup.sh"), "utf8");
-    assert.match(script, /isolate_memory_helpers \|\| return 1\n\s+start_helper ai-memory/);
+  test("se a politica de isolamento nao se aplica, o pod auxiliar do ai-memory nao nasce e o backup para", () => {
+    const result = backup({ memory: "down", networkpolicy: "auxiliares-sem-rede" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Backup do volume do ai-memory falhou/);
+    assert.doesNotMatch(result.manifests, /kind: Pod/);
+    assert.deepEqual(loose(), []);
   });
 
   test("ai-memory ainda nao instalado: avisa e segue, sem o retrato no pacote", () => {

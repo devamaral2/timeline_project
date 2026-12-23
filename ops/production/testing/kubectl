@@ -3,7 +3,7 @@
 # em $STUB_ROOT/vol/<volume>, e o `exec` roda o MESMO comando que o script mandou, com `/data` trocado pela pasta do volume que o
 # pod monta. O que o teste muda para provocar uma falha esta em $STUB_ROOT/state/<nome>: api, auth, ai-memory (up, down, starting,
 # absent), helper (ok, never-ready, broken, stuck), files (ok, changed, failed), cut (parte do caminho cujo `cat` sai cortado) e
-# lose-rows (o banco copiado perde as linhas depois de o pod contar o resumo).
+# networkpolicy (o nome da NetworkPolicy cujo apply falha) e lose-rows (o banco copiado perde as linhas depois de o pod contar o resumo) e cut-input (tudo ou folder: a restauracao chega pela metade).
 set -u
 ROOT=$STUB_ROOT
 echo "$*" | head -n 1 >> "$ROOT/calls.log"
@@ -40,6 +40,11 @@ if [[ "$args" == *" get secret"* ]]; then echo "kind: Secret"; echo "data: {toke
 
 if [[ "$args" == *"apply -f -"* ]]; then
   manifest=$(cat)
+  refuse=$(state networkpolicy "")
+  if [[ -n "$refuse" && "$manifest" == *"kind: NetworkPolicy"* && "$manifest" == *"name: $refuse"* ]]; then
+    echo "error: a NetworkPolicy foi recusada" >&2
+    exit 1
+  fi
   printf '%s\n---\n' "$manifest" >> "$ROOT/manifests.yaml"
   while read -r kind name; do
     case "$kind" in
@@ -105,7 +110,9 @@ if [[ "$args" == *" exec "* ]]; then
   export API_DATABASE_PATH="$vol/api.sqlite" AGENTS_DATABASE_PATH="$vol/agents.sqlite" AUTH_DATABASE_PATH="$vol/auth.sqlite"
   export AGENT_FILES_DIR="$vol/agent-files" AI_MEMORY_DATA_DIR="$vol"
   if [[ -n "$cut" && "$text" == "sh -c cat "*"$cut"* ]]; then "${cmd[@]}" | head -c 100; exit 0; fi
-  if [[ "$(state cut-input "")" == sim && "$text" == "sh -c umask 077; cat >"* ]]; then head -c 4 | "${cmd[@]}"; exit $?; fi
+  # A restauracao interrompida no caminho: `tudo` corta o que entra por `cat >` e por `tar -xf`, `folder` so o `tar -xf`.
+  cutin=$(state cut-input "")
+  if [[ -n "$cutin" && ( "$text" == *"tar -xf"* || ( "$cutin" == tudo && "$text" == *"cat >"* ) ) ]]; then head -c 4 | "${cmd[@]}"; exit $?; fi
   "${cmd[@]}"
   exit $?
 fi
