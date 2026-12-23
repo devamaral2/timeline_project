@@ -1,12 +1,18 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ViewColor } from "@repo/contracts";
 import { partColorsOf } from "@repo/generative-ui/view";
 import { blackTokens, darkTokens, lightTokens } from "@repo/theme";
 import { expect, test } from "vitest";
 
-/** O rosa das gorduras e o unico fixo que nao esta nos tokens: o matiz dele e o do `--macro-fat` do globals.css. */
-const MACRO_FAT_HUE = 340;
 const hueOf = (oklch: string) => Number(/oklch\(\S+ \S+ ([\d.]+)\)/.exec(oklch)?.[1]);
+/** O rosa das gorduras e o unico fixo que nao esta nos tokens: o matiz sai do `--macro-fat` do globals.css. */
+const MACRO_FAT_HUE = hueOf(/--macro-fat:\s*([^;]+);/.exec(readFileSync(join(__dirname, "../../styles/globals.css"), "utf8"))?.[1] ?? "");
 const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+
+test("o rosa das gorduras tem matiz no globals.css", () => {
+  expect(Number.isFinite(MACRO_FAT_HUE)).toBe(true);
+});
 
 test("nenhuma parte se confunde com a do tipo, com qualquer matiz e em qualquer tema", () => {
   for (const { colors } of [lightTokens, darkTokens, blackTokens]) {

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { customArtifactView } from "@repo/generative-ui/view";
 import { render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
@@ -19,6 +21,12 @@ test("a tabela de um tipo da pessoa tem as colunas afastadas, com barra ou sem",
   render(<ArtifactViewScreen view={view} />);
 
   expect(screen.getAllByRole("table").map((table) => table.hasAttribute("data-roomy"))).toEqual([true, true]);
+});
+
+test("o atributo é o que afasta as colunas no CSS", () => {
+  const css = readFileSync(join(__dirname, "artifact-view.module.css"), "utf8");
+
+  expect(css).toMatch(/\.table\[data-roomy\] :is\(th, td\) \+ :is\(th, td\) \{ padding-left: 16px; \}/);
 });
 
 test("a tabela do chat também", () => {
