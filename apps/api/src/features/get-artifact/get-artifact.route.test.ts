@@ -95,15 +95,16 @@ test("GET /api/artifacts/:artifactId exige a identidade do gateway", async () =>
   await app.close();
 });
 
-test("a leitura repetida sem mudança recebe 304 sem corpo", async () => {
+test("a leitura repetida sem mudança recebe 304 sem corpo, e o corpo nunca vai para o cache em disco", async () => {
   const app = setup([note()]);
   const read = (etag?: string) => app.inject({ method: "GET", url: "/api/artifacts/note-1", headers: { ...session, ...(etag ? { "if-none-match": etag } : {}) } });
   const first = await read();
   const etag = first.headers.etag as string;
-  expect(first.headers["cache-control"]).toBe("private, no-cache");
+  expect(first.headers["cache-control"]).toBe("private, no-store");
 
   const again = await read(etag);
   expect(again.statusCode).toBe(304);
   expect(again.body).toBe("");
+  expect(again.headers["cache-control"]).toBe("private, no-store");
   await app.close();
 });

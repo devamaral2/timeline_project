@@ -45,8 +45,8 @@ do chat (ADR 0073) tinha um terceiro desenho, que não era o dos artefatos.
    fora de um pedido de agenda, basta um número que não seja horário ou uma palavra do nome de um tipo.
 8. **O cache tem duas camadas.** A leitura de um artefato leva `ETag`, o resumo do corpo inteiro: mudar o layout de um tipo muda
    a tela sem mexer na revisão do registro. No web, os 50 últimos artefatos abertos na aba reaparecem na hora, e a leitura
-   confirma ou troca. A cópia fica só na memória (sono e saúde não são gravados no computador), sai com a conta e não existe
-   para o visitante.
+   confirma ou troca. A cópia fica só na memória, sai com a conta e não existe para o visitante, e é dela que sai o
+   `If-None-Match`. A resposta é `private, no-store`: sono e saúde não ficam no cache em disco do navegador.
 9. **O que a pessoa guardou passa pela Conferência de conteúdo**, como o resto do que o app devolve ao modelo (origem `app`):
    os nomes, os campos, os layouts e os valores que `list_custom_types` lê, no agente e na escrita, e a recusa de quem grava,
    que repete nomes guardados. Ordens escondidas param o turno; sem resposta do modelo de conferência, o conteúdo fica retido. Na escrita, um pedido que

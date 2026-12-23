@@ -54,7 +54,7 @@ export function NoteDetailScreen({ userId, noteId }: { userId: string; noteId: s
   const editHref = `/${userId}/notas/${noteId}/editar`;
 
   const read = useCallback(async () => {
-    const loaded = await getArtifact(noteId);
+    const loaded = await getArtifact(noteId, artifactCopy(userId, noteId));
     keepArtifactCopy(userId, loaded);
     return loaded;
   }, [userId, noteId]);

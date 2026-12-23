@@ -24,5 +24,7 @@ export function getArtifactRoute(getArtifact: GetArtifactUseCase): ApiRoute<Arti
     // Do corpo inteiro, e nao da revisao do artefato: a tela tambem muda com o layout do tipo, com a noite anterior e com as
     // tarefas ligadas, e nenhum deles mexe na revisao (ADR 0074).
     entityTag: (artifact) => createHash("sha256").update(JSON.stringify(artifact)).digest("base64url"),
+    // Sono e saude nao ficam gravados no computador, nem depois de sair da conta.
+    noStore: true,
   };
 }
