@@ -119,9 +119,10 @@ export async function modelOptions(
   free?: FreeOffer,
 ): Promise<ModelOptionsDto | undefined> {
   const providers: ModelProviderOptionDto[] = [...person.providers];
-  const connections: ProviderConnections[] = person.providers.map(({ id, name, models }) => ({
+  const connections: ProviderConnections[] = person.providers.map(({ id, name, defaultModel, models }) => ({
     provider: id,
     name,
+    defaultModel,
     models: models.map((model) => connectionModel(model, { efforts: publishedEfforts(person.published, id, model.id) })),
   }));
   if (claudeCodeEnabled(env) && viewer === (await claudeCodeOwner(env))) {
@@ -130,7 +131,7 @@ export async function modelOptions(
     if (models.length > 0) {
       const defaultModel = models.some((model) => model.id === CLAUDE_CODE_DEFAULT_MODEL) ? CLAUDE_CODE_DEFAULT_MODEL : (models[0]?.id ?? CLAUDE_CODE_DEFAULT_MODEL);
       providers.push({ id: "claude_code", name: CLAUDE_CODE_NAME, defaultModel, models: models.map(({ id, name }) => ({ id, name })) });
-      connections.push({ provider: "claude_code", name: CLAUDE_CODE_CONNECTION, models: models.map(claudeCodeConnectionModel) });
+      connections.push({ provider: "claude_code", name: CLAUDE_CODE_CONNECTION, defaultModel, models: models.map(claudeCodeConnectionModel) });
     }
   }
   const freeEntry = free && freeProvider(free);
@@ -139,6 +140,7 @@ export async function modelOptions(
     connections.push({
       provider: FREE_PROVIDER,
       name: FREE_PROVIDER_NAME,
+      defaultModel: freeEntry.defaultModel,
       models: freeEntry.models.map((model) => ({
         ...connectionModel(model, { efforts: publishedEfforts(person.published, FREE_MODEL_PROVIDER, model.id) }),
         ...(model.id === freeEntry.defaultModel ? { apart: true } : {}),

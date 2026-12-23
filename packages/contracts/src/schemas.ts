@@ -845,6 +845,7 @@ const modelCompanySchema = z.object({
       efforts: z.array(modelEffortSchema),
       fast: z.boolean(),
       ultracode: z.boolean(),
+      providerDefault: z.literal(true).optional(),
     }).strict()),
   }).strict()),
 }).strict();

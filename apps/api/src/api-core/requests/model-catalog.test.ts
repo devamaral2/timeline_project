@@ -171,7 +171,7 @@ describe("o Claude Code da assinatura (ADR 0037)", () => {
           name: "Claude Opus 5.5",
           connections: [
             { provider: "claude_code", name: "Claude (local)", model: "opus", efforts: ["low", "medium", "high", "xhigh", "max"], fast: true, ultracode: true },
-            { provider: "anthropic", name: "Anthropic", model: "claude-opus-5-5", efforts: ["low", "max"], fast: false, ultracode: false },
+            { provider: "anthropic", name: "Anthropic", model: "claude-opus-5-5", efforts: ["low", "max"], fast: false, ultracode: false, providerDefault: true },
           ],
         },
         expect.objectContaining({ name: "Padrão do Claude (local)" }),

@@ -99,6 +99,8 @@ export interface ModelConnectionDto {
   efforts: ModelEffort[];
   fast: boolean;
   ultracode: boolean;
+  /** Este é o modelo padrão do provedor, o que um comando de provedor (`/claude`, `/openai`, `/openrouter`) escolhe. */
+  providerDefault?: true;
 }
 
 /** Um modelo de uma empresa, uma vez so, com as conexoes que a pessoa tem para ele (a primeira e a preferida). */
