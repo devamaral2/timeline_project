@@ -74,7 +74,7 @@ test("GET /api/artifacts/:artifactId de artefato global traz o artefato sem tare
   await app.close();
 });
 
-test("GET /api/artifacts/:artifactId responde 404 quando nao existe e 403 quando e de outro usuario", async () => {
+test("GET /api/artifacts/:artifactId responde 404 quando nao existe e quando e de outro usuario", async () => {
   const app = setup([note("theirs", "someone-else")]);
 
   const missing = await app.inject({ method: "GET", url: "/api/artifacts/missing", headers: session });
@@ -82,7 +82,7 @@ test("GET /api/artifacts/:artifactId responde 404 quando nao existe e 403 quando
   expect(JSON.parse(missing.body)).toEqual({ error: "Artifact not found" });
 
   const theirs = await app.inject({ method: "GET", url: "/api/artifacts/theirs", headers: session });
-  expect(theirs.statusCode).toBe(403);
+  expect(theirs.statusCode).toBe(404);
   await app.close();
 });
 

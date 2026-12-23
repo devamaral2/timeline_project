@@ -248,12 +248,13 @@ describe("artefato global", () => {
       artifacts: [artifactFixture({ id: "art-global", name: "Feijão", type: "food", data: FOOD, global: true })],
     });
 
-    await expect(editArtifact("art-global", { expectedRevision: 1, name: "Outro" })).rejects.toMatchObject({ kind: "forbidden" });
-    await expect(deleteArtifact("art-global")).rejects.toMatchObject({ kind: "forbidden" });
+    // Quem nao e o dono recebe na escrita o mesmo 404 do artefato que nao existe (ADR 0083).
+    await expect(editArtifact("art-global", { expectedRevision: 1, name: "Outro" })).rejects.toMatchObject({ kind: "not_found" });
+    await expect(deleteArtifact("art-global")).rejects.toMatchObject({ kind: "not_found" });
     expect(await getArtifact("art-global")).toMatchObject({ name: "Feijão", global: true, tasks: [] });
   });
 
-  test("a erro de permissão é ApiRequestError, a que a tela distingue", async () => {
+  test("a recusa é ApiRequestError, a que a tela distingue", async () => {
     install({
       artifacts: [artifactFixture({ id: "art-global", name: "Feijão", type: "food", data: FOOD, global: true })],
     });

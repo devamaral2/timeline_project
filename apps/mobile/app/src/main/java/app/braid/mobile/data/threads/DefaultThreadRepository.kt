@@ -22,7 +22,7 @@ class DefaultThreadRepository
             cursor: String?,
         ): ThreadPage = api.page(limit, cursor).toDomain()
 
-        // A thread de outro usuário responde 403: a tela diz só que não a encontrou.
+        // A thread de outro usuário responde 404: a tela diz só que não a encontrou.
         override suspend fun get(threadId: String): ThreadDetail = notFoundAsMissing { api.get(threadId).toDomain() }
 
         override suspend fun setSituation(

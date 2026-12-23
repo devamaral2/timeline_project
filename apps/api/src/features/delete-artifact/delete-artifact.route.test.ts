@@ -33,15 +33,15 @@ test("DELETE /api/artifacts/:artifactId apaga o artefato do dono e responde 204 
   await app.close();
 });
 
-test("DELETE /api/artifacts/:artifactId responde 404 quando nao existe e 403 quando e de outro usuario", async () => {
+test("DELETE /api/artifacts/:artifactId responde 404 quando nao existe e quando e de outro usuario", async () => {
   const { app } = setup([note("theirs", "someone-else")]);
 
   const missing = await app.inject({ method: "DELETE", url: "/api/artifacts/missing", headers: session });
   expect(missing.statusCode).toBe(404);
 
   const theirs = await app.inject({ method: "DELETE", url: "/api/artifacts/theirs", headers: session });
-  expect(theirs.statusCode).toBe(403);
-  expect(JSON.parse(theirs.body)).toEqual({ error: "Only the artifact owner can modify it" });
+  expect(theirs.statusCode).toBe(404);
+  expect(JSON.parse(theirs.body)).toEqual({ error: "Artifact not found" });
   await app.close();
 });
 

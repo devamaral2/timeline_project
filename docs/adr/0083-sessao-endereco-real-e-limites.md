@@ -81,3 +81,19 @@ prazo para receber um pedido e deixava aberto o upgrade para um caminho desconhe
 
 Consequência: quem chega ao auth por outro nome (um IP, um segundo domínio) precisa pô-lo em `AUTH_PUBLIC_HOSTS`. O prazo e o
 teto de corpo da própria API ficam com o ticket dos limites (#546).
+
+## Emenda: o recurso de outra pessoa responde como o que não existe (#547)
+
+A tarefa, o artefato e a série de outra pessoa respondiam 403, e os que não existem, 404: a resposta dizia que o id existe.
+Outros recursos já respondiam 404 nos dois casos.
+
+1. **Um só 404.** O mesmo status, o mesmo corpo (`Task not found`, `Artifact not found`, `Recurrence not found`, sem o id) e os
+   mesmos cabeçalhos, em toda rota com identificador, no caminho ou no corpo. O artefato global, que todos leem, segue a mesma
+   regra na escrita de quem não é o dono.
+2. **O 403 fica para a credencial e a permissão**: a rota que o link da agenda, a chave de acesso ou a chave de dispositivo não
+   alcançam, o papel que não pode, a configuração que é só do administrador. Essa recusa não depende do id.
+3. **O log continua distinguindo** onde a API já sabia: registra a mensagem de origem (`Only the task owner can modify it` ou
+   `Task not found: <id>`). Onde a consulta já é filtrada pela pessoa (execuções, pedidos, threads, projetos), ela nunca soube.
+4. **A matriz de isolamento** (`test/isolamento`) parte do registro real de rotas do auth (as duas portas) e da API e pede cada
+   uma com cada credencial de outra pessoa. Rota nova sem linha deixa o teste vermelho, com o que preencher.
+

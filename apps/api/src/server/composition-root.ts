@@ -210,8 +210,7 @@ import { unavailableFoodGenerationRuns } from "../api-core/requests/unavailable-
 import { AgentsStoreTranscriptionRuns, createTranscriptionRunsPort, unavailableTranscriptionRuns } from "../api-core/transcription/agents-store-transcription-runs";
 import { createAgentFiles, createDailyReading } from "./shared-services";
 import { assertDeclaredOperations } from "./declared-operations";
-import { createFastifyInstance, registerDocumentation } from "./route-registrar";
-import { registerApiRoutes } from "../testing/auth-badges";
+import { createFastifyInstance, registerApiRoutes, registerDocumentation } from "./route-registrar";
 import { createRuntimeLifecycle } from "./runtime-lifecycle";
 
 export interface ApiRuntime {

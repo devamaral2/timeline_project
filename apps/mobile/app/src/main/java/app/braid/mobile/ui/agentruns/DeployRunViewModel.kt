@@ -69,7 +69,7 @@ data class DeployLogView(
 sealed interface DeployRunUiState {
     data object Loading : DeployRunUiState
 
-    /** A execução não existe ou é de outro usuário (404 e 403). */
+    /** A execução não existe ou é de outro usuário (o mesmo 404). */
     data class Missing(
         val message: String,
     ) : DeployRunUiState
@@ -168,7 +168,7 @@ class DeployRunViewModel
         }
 
         /**
-         * O puxar para recarregar: relê o instantâneo, sem o esqueleto. A execução que "não existe mais" (404 e 403) vai para a
+         * O puxar para recarregar: relê o instantâneo, sem o esqueleto. A execução que "não existe mais" vai para a
          * mensagem, como na primeira leitura; qualquer outra falha mantém a tela e acende [DeployRunUiState.Content.pullNotice].
          * Não faz nada com outro puxar em curso.
          */

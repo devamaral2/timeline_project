@@ -5,7 +5,7 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import { API_REQUEST_TIMEOUT_MS, DEFAULT_BODY_LIMIT_BYTES } from "../config/body-limits";
 import { assertWithinLimits } from "../http/input-limits";
 import { BadRequestError, ConflictError, HttpError } from "../common/http-errors";
-import { httpStatusFor } from "../common/http-status";
+import { httpStatusFor, publicMessageFor } from "../common/http-status";
 import { Logger, type LogSink } from "@repo/runtime";
 import { type AuthBadgeClaims, type AuthPublicKeys, RUN_CANCELLED_HEADER } from "@repo/runtime/auth-badge";
 import type { IdempotencyStore } from "@repo/domain";
@@ -77,6 +77,13 @@ const UNEXPECTED_ERROR_MESSAGE = "Algo deu errado no servidor. Tente de novo.";
 /** Nada se guarda (quase tudo aqui e dado de pessoa) e o tipo nao se adivinha. */
 const DEFAULT_HEADERS = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
 
+const registeredRoutes = new WeakMap<FastifyInstance, string[]>();
+
+/** O registro real das rotas do servidor, `METODO /caminho`, do qual a matriz de isolamento (`test/isolamento`) parte. */
+export function registeredRoutesOf(app: FastifyInstance): readonly string[] {
+  return registeredRoutes.get(app) ?? [];
+}
+
 /**
  * O servidor Fastify da API, com as opcoes que preservam a linha de base HTTP.
  *
@@ -95,6 +102,12 @@ export function createFastifyInstance(options: { bodyLimit?: number } = {}): Fas
       const response = reply as unknown as FastifyReply;
       void response.headers(DEFAULT_HEADERS).code(400).send({ error: "Bad Request" });
     },
+  });
+  const routes: string[] = [];
+  registeredRoutes.set(app, routes);
+  // O Fastify deriva o `HEAD` de cada `GET`: ele nao e uma rota declarada.
+  app.addHook("onRoute", (route) => {
+    if (route.method !== "HEAD") routes.push(`${String(route.method)} ${route.url}`);
   });
   // Rota desconhecida e metodo nao registrado mantem o 404 do Express e o mesmo corpo `{ error }`.
   app.setNotFoundHandler((request, reply) => {
@@ -190,7 +203,8 @@ export function registerApiRoutes(
       logger.warn(maskSensitiveData(`${status} — ${message}`));
     }
     // O 500 sem `HttpError` e a reserva de `httpStatusFor`: ninguem escreveu aquela mensagem para quem pediu.
-    const answer = status === 500 && !(error instanceof HttpError) ? UNEXPECTED_ERROR_MESSAGE : message;
+    // O log acima guarda a mensagem de origem; quem pediu nao distingue o que e de outra pessoa do que nao existe.
+    const answer = status === 500 && !(error instanceof HttpError) ? UNEXPECTED_ERROR_MESSAGE : (publicMessageFor(error) ?? message);
     reply.code(status).send({ error: answer, ...(error instanceof HttpError ? error.details : undefined) });
   });
 

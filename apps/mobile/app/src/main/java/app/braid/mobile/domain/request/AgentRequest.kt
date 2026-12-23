@@ -285,7 +285,7 @@ sealed interface PreviousRequest {
 }
 
 interface AgentRequestRepository {
-    /** O pedido pelo id. Não existe ou é de outro usuário (404 e 403) sobe como [RequestNotFoundException]. */
+    /** O pedido pelo id. Não existe ou é de outro usuário (o mesmo 404) sobe como [RequestNotFoundException]. */
     suspend fun request(id: String): AgentRequest
 
     /**

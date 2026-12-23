@@ -251,6 +251,20 @@ export default defineWorkspace([
   {
     resolve: { alias: packageAliases },
     test: {
+      // A matriz de isolamento entre pessoas (#547): o auth de verdade na frente da API de verdade, com cada rota do registro
+      // dos dois e cada tipo de credencial.
+      name: "isolamento",
+      root: "./test/isolamento",
+      environment: "node",
+      include: ["**/*.test.ts"],
+      setupFiles: ["../integration/network-guard.ts"],
+      hookTimeout: 120_000,
+      testTimeout: 60_000,
+    },
+  },
+  {
+    resolve: { alias: packageAliases },
+    test: {
       name: "auth-integration",
       root: "./apps/auth",
       environment: "node",

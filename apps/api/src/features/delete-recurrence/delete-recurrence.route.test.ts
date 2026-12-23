@@ -45,7 +45,7 @@ test("DELETE /api/recurrences/:recurrenceId apaga a serie e responde 204 sem cor
   await app.close();
 });
 
-test("DELETE /api/recurrences/:recurrenceId responde 404 quando nao existe e 403 quando e de outro usuario", async () => {
+test("DELETE /api/recurrences/:recurrenceId responde 404 quando nao existe e quando e de outro usuario", async () => {
   const theirs = recurrence("someone-else");
   const { app } = await setup([theirs]);
 
@@ -53,6 +53,6 @@ test("DELETE /api/recurrences/:recurrenceId responde 404 quando nao existe e 403
   expect(missing.statusCode).toBe(404);
 
   const other = await app.inject({ method: "DELETE", url: `/api/recurrences/${theirs.id}`, headers: session });
-  expect(other.statusCode).toBe(403);
+  expect(other.statusCode).toBe(404);
   await app.close();
 });
