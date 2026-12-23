@@ -240,6 +240,8 @@ export class AgentsStore {
         kind: "toolkit-guide",
         payload: { toolkitSlug: slug },
         dedupeKey,
+        // O primeiro guia nasce de abrir a tela, ninguem o pediu: e do sistema. Atualizar e um pedido da pessoa.
+        system: input.mode === "first-visit",
         fallbackProjectId,
       });
       const at = now();

@@ -11,6 +11,7 @@ import { isStreamRoute, type ApiDeclaredRoute, type ApiRoute, type ApiRouteOpera
 import { IDEMPOTENCY_KEY_FORMAT, idempotencyRequestHash } from "../http/idempotency/idempotency-key";
 import { authenticateRequest, verifyBadge } from "../http/request-identity/gateway-identity";
 import { documentationFor } from "./api-documentation";
+import { refusedByOpenRunLimit } from "../api-core/requests/free-limit";
 import { SensitiveDataRefusedError } from "../api-core/requests/sensitive-data";
 import { maskSensitiveData } from "@repo/sanitizer";
 
@@ -133,7 +134,8 @@ export function registerApiRoutes(
   });
 
   configureBodyParsers(app);
-  app.setErrorHandler((error, request, reply) => {
+  app.setErrorHandler((thrown, request, reply) => {
+    const error = refusedByOpenRunLimit(thrown);
     if (isBodyTooLarge(error)) {
       // A linha de base da API, herdada do body-parser do Express: o excesso e
       // 500 com esta mensagem, nao 413.
