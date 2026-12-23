@@ -111,7 +111,8 @@ const select = (provider: string, model: string, effort: Effort, extra: { fast?:
   ...extra,
 });
 
-const OPTIONS = modelOptionsSchema.parse({
+/** As opções do seletor, que as fixtures dos agentes também usam. */
+export const PICKER_OPTIONS = modelOptionsSchema.parse({
   companies: COMPANIES,
   default: select("anthropic", "claude-sonnet-5-6", "medium"),
 });
@@ -208,10 +209,9 @@ function readStored(raw: string | null): string[] {
 }
 
 function texts(): Record<string, unknown> {
-  // Criar e editar um agente são do #521.
-  const { createAgent: _create, editAgent: _edit, ...rest } = PICKER_TEXTS;
   const samples: Record<string, readonly (readonly unknown[])[]> = {
     switchAgent: [["Conversa"]],
+    editAgent: [["Nutrição"]],
     modelCount: [[0], [1], [2]],
     favorite: [["Claude Opus 5.6"]],
     unfavorite: [["Claude Opus 5.6"]],
@@ -221,7 +221,7 @@ function texts(): Record<string, unknown> {
     alwaysEffort: [["Alto"]],
   };
   return Object.fromEntries(
-    Object.entries(rest).map(([key, value]) => {
+    Object.entries(PICKER_TEXTS).map(([key, value]) => {
       if (typeof value !== "function") return [key, value];
       const run = value as (...args: unknown[]) => string;
       return [key, samples[key]?.map((args) => ({ args, result: run(...args) }))];
@@ -263,12 +263,12 @@ const LOGO_IDS = [
 ];
 
 export function modelPickerFixtures(): Record<string, unknown> {
-  const companies = OPTIONS.companies;
+  const companies = PICKER_OPTIONS.companies;
   const asks = ASKED.filter((item): item is ModelSelection => item !== null);
   const conversations = [null, ...[asks[0], asks[4], asks[8], asks[10]].map((sent) => ({ sent: sent as ModelSelection, companies }))];
 
   return {
-    "model-picker-options": OPTIONS,
+    "model-picker-options": PICKER_OPTIONS,
     "model-picker-agents": PERSON_AGENTS,
     "model-picker": {
       texts: texts(),

@@ -59,8 +59,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedTask = intent.requestedTaskId()
-        // Recriada (girar a tela, tema) a Activity relê o mesmo Intent: só a abertura de verdade pede o chat.
+        // Recriada (girar a tela, tema) a Activity relê o mesmo Intent, e a navegação volta onde estava: só a abertura de
+        // verdade pede a tarefa e o chat. A tarefa que ainda esperava o login vem do estado guardado.
+        requestedTask = if (savedInstanceState == null) intent.requestedTaskId() else savedInstanceState.getString(PENDING_TASK)
         requestedChat = savedInstanceState == null && intent.wantsChat()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
@@ -111,6 +112,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PENDING_TASK, requestedTask)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -125,6 +131,8 @@ class MainActivity : ComponentActivity() {
     private fun Intent.wantsChat(): Boolean = action == Intent.ACTION_ASSIST || getBooleanExtra(EXTRA_OPEN_CHAT, false)
 
     companion object {
+        private const val PENDING_TASK = "pending-task"
+
         /** O extra que a notificação do lembrete leva: o id da tarefa cujo detalhe abrir. */
         const val EXTRA_TASK_ID = "app.braid.mobile.TASK_ID"
 

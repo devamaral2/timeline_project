@@ -44,6 +44,7 @@ import app.braid.mobile.domain.thread.ConversationTarget
 import app.braid.mobile.ui.accesskeys.AccessKeysScreen
 import app.braid.mobile.ui.agenda.AgendaScreen
 import app.braid.mobile.ui.agentruns.AgentRunPage
+import app.braid.mobile.ui.agents.AgentsScreen
 import app.braid.mobile.ui.auth.LoginScreen
 import app.braid.mobile.ui.chat.ChatCommandHandlers
 import app.braid.mobile.ui.chat.ChatEntityLinks
@@ -190,14 +191,19 @@ fun AppNavHost(
         }
     }
 
-    // A sessão manda: entrar abre a Agenda, e perdê-la (renovação recusada, sair) volta ao login.
+    // A sessão manda: entrar abre a Agenda, e perdê-la (renovação recusada, sair) volta ao login. Só a troca de quem entrou
+    // leva a outra tela: a Activity recriada (tela girada, app de volta do segundo plano) fica onde estava.
+    var routed by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(session) {
-        val target: Any =
-            when (session) {
-                is SessionState.SignedIn -> AgendaRoute
-                SessionState.SignedOut -> LoginRoute
+        val current = session
+        val (who, target) =
+            when (current) {
+                is SessionState.SignedIn -> current.user.userId to AgendaRoute
+                SessionState.SignedOut -> "" to LoginRoute
                 SessionState.Unknown -> return@LaunchedEffect
             }
+        if (who == routed) return@LaunchedEffect
+        routed = who
         if (session == SessionState.SignedOut) chat.close()
         navController.navigate(target) {
             popUpTo(navController.graph.id) { inclusive = true }
@@ -532,9 +538,11 @@ fun AppNavHost(
                         },
                     )
                 }
+                composable<AgentsRoute> { AgentsScreen(onBack = { navController.popBackStack() }) }
                 composable<ProvidersRoute> { entry ->
                     val route = entry.toRoute<ProvidersRoute>()
                     ProvidersScreen(
+                        onOpenAgents = { navController.navigate(AgentsRoute) },
                         onBack = {
                             when {
                                 route.fromRun -> navController.popBackStack()

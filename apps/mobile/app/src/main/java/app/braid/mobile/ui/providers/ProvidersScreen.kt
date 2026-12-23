@@ -69,6 +69,7 @@ import app.braid.mobile.core.designsystem.BraidPullToRefresh
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.hairlineColor
+import app.braid.mobile.domain.agents.AgentTexts
 import app.braid.mobile.domain.providers.Provider
 import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.domain.providers.StatusTone
@@ -122,6 +123,7 @@ data class ProvidersActions(
 @Composable
 fun ProvidersScreen(
     onBack: () -> Unit,
+    onOpenAgents: () -> Unit,
     viewModel: ProvidersViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -141,6 +143,7 @@ fun ProvidersScreen(
     ProvidersContent(
         state = state,
         onBack = onBack,
+        onOpenAgents = onOpenAgents,
         actions =
             ProvidersActions(
                 onSearch = viewModel::search,
@@ -165,6 +168,7 @@ fun ProvidersScreen(
 fun ProvidersContent(
     state: ProvidersUiState,
     onBack: () -> Unit,
+    onOpenAgents: () -> Unit,
     actions: ProvidersActions,
 ) {
     Column(
@@ -191,6 +195,7 @@ fun ProvidersContent(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Heading()
+                EditorialActionButton(label = AgentTexts.TITLE, enabled = true, onClick = onOpenAgents)
                 Announcement(state.announcement)
                 when (state.phase) {
                     ProvidersPhase.Loading -> Message(ProvidersTexts.LOADING)

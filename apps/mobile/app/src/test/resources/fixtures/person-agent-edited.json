@@ -1,0 +1,11 @@
+{
+  "id": "ag-reviewer",
+  "kind": "receiver",
+  "origin": "reviewer",
+  "name": "Crítico",
+  "icon": "scale",
+  "when": "Conferir um trabalho pronto",
+  "how": "",
+  "access": "researcher",
+  "model": null
+}
