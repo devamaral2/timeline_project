@@ -602,9 +602,8 @@ docker build -f apps/web/Dockerfile -t "braid-web:$SHA" .
 
 Cada comando precisa terminar com código de sucesso. O ponto final indica
 que o contexto é a raiz do monorepo. Não execute de dentro de `apps/*`.
-O web não precisa de segredo nem de 1Password em build time: os destinos dos
-rewrites (`BACKEND_URL`, `AUTH_SERVICE_URL`) são os `ARG` versionados do
-`apps/web/Dockerfile`.
+O web não precisa de segredo nem de 1Password em build time: o destino do
+rewrite (`BACKEND_URL`) é o `ARG` versionado do `apps/web/Dockerfile`.
 
 Não há passo de migração aqui: a API e o auth guardam tudo em arquivos SQLite
 nos volumes dos próprios pods e aplicam as migrations pendentes ao subir, depois
@@ -1057,10 +1056,10 @@ próprio build; a geração/instalação nativa não faz parte de subir servidor
 VPS.
 
 Se deixou OpenRouter pendente, os recursos de IA continuam pendentes.
-O auth usa o endereço do socket como IP do cliente:
-atrás do proxy isso pode agrupar clientes nos limites por IP. Por isso permanece
-atrás do Access para uso administrativo até a integração do produto e a política
-de proxies confiáveis serem tratadas no código.
+O auth toma o endereço do cliente do
+`cf-connecting-ip` quando a conexão vem da rede dos pods (`AUTH_TRUSTED_PROXIES`,
+[ADR 0083](../adr/0083-sessao-endereco-real-e-limites.md)); confira depois de publicar
+([Endereço real de quem chama](#endereço-real-de-quem-chama-544-adr-0083)).
 
 ### Bootstrap e atualização única da senha do administrador do Auth
 
@@ -1407,7 +1406,7 @@ as imagens, normalmente usando registry.
 Troca só de credencial: atualize o Secret e execute
 `kubectl -n braid rollout restart deployment/NOME` no app afetado.
 Para os Secrets da aplicação, não edite o objeto à mão: troque o valor no 1Password e rode `pnpm secrets:push <serviço>`.
-Se alterar `AUTH_SERVICE_URL` ou `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
+Se alterar `BACKEND_URL`, refaça o build web do passo 12 (veja a seção seguinte).
 
 ### Primeira publicação com a identidade do worker (#469, ADR 0069)
 
@@ -1557,6 +1556,24 @@ todos terem salvo as próprias chaves): `AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`,
 Environments em que existirem (o de produção e os de desenvolvimento) e do item `env.local` do cofre `lifecomposure`. **Não apague**
 `FREE_MODEL_API_KEY`, `FREE_MODEL` nem `FREE_REQUEST_LIMIT` (o uso grátis, ADR 0068), (o dono da máquina vem da chave de acesso do `.env.local`, não do Environment).
 
+### Endereço real de quem chama (#544, ADR 0083)
+
+O deploy não pede valor novo: `AUTH_TRUSTED_PROXIES` vem do manifesto, e o auth migra o banco dele para o schema 17 ao subir (a 16 é desta seção; a 17, das chaves de assinatura amarradas).
+
+Depois de publicar, entre no app pela internet e confira o endereço que a auditoria gravou. Deve ser o seu endereço público,
+e não um `10.42.x.x`:
+
+```bash
+kubectl -n braid exec deployment/auth -- node -e 'const {DatabaseSync}=require("node:sqlite");
+console.log(new DatabaseSync("/data/auth.sqlite",{readOnly:true}).prepare("SELECT created_at, ip_address FROM audit_log WHERE action = ? ORDER BY created_at DESC LIMIT 3").all("login.succeeded"))'
+```
+
+Se vier o endereço de um pod, o `cf-connecting-ip` não está chegando: o login continua funcionando, mas os limites por
+endereço valem para todo mundo junto.
+
+Em cada navegador com a extensão: recompile (`pnpm --filter @repo/extension run build`), recarregue em `chrome://extensions`
+e grave de novo o endereço do app nas opções. O id dela mudou, e a versão antiga não renova mais a sessão.
+
 ### Migration que falha na subida (API ou auth reiniciando)
 
 O `initContainer` `migrate` do pod da API e o auth ao subir migram o próprio SQLite, uma transação por arquivo, e o pod
@@ -1574,7 +1591,8 @@ subir, o deploy para; veja o motivo com
 `kubectl -n braid get events --field-selector involvedObject.name=backup-api`.
 
 O pod pode ficar reiniciando enquanto a correção não sai: no volume ficam, de cada migration que falha, só a cópia da
-primeira tentativa (`api.sqlite.antes-de-<migration>.sqlite`) e a da última (`…-ultima.sqlite`).
+primeira tentativa (`api.sqlite.antes-de-<migration>.sqlite`) e a da última (`…-ultima.sqlite`). Elas saem quando as
+migrations daquele banco dão certo.
 
 **Voltar à release anterior** só quando não houver correção, e **o que foi gravado depois da publicação se perde**. Não adianta
 voltar só o banco que falhou: a release migra três (`api.sqlite` e `agents.sqlite` no volume `api-data`, `auth.sqlite` no
@@ -1583,15 +1601,18 @@ juntos, com `ops/production/rollback-data.sh`, e o script faz a conferência de 
 
 **A origem dos bancos** é o pacote cifrado que o deploy fez antes de aplicar a release: o `backup.sh` roda antes do `apply` e
 leva os três bancos juntos. Use o **primeiro** backup da publicação. Uma nova tentativa de deploy depois da falha faz outro
-backup, já com o banco migrado, e esse o script recusa (tem migration que o commit de volta não conhece). As cópias
-`<banco>.antes-de-<migration>.sqlite` que cada banco com migration pendente deixa no próprio volume são outra origem possível,
-mas o pacote é o caminho mais simples: já traz os três, sem achar a pasta do volume.
+backup, já com o banco migrado, e esse o script recusa (tem migration que o commit de volta não conhece). Não conte com as
+cópias `<banco>.antes-de-<migration>.sqlite` do volume: cada uma sai assim que as migrations do banco dela dão certo.
+
+**Chaves de assinatura do auth.** A release que as amarrou ao identificador (migration `0008`) as recifra na primeira subida,
+e a imagem anterior não as abre. Ela recusa o banco migrado, então a volta é este mesmo roteiro, com o `auth.sqlite` do
+backup de antes; o login continua valendo para as sessões que já existiam no backup.
 
 **1. Pare quem grava** e espere os pods saírem. Se o auth já tinha subido, o que ele gravou depois (sessões, logins) se perde:
 
 ```bash
-kubectl -n braid scale deployment/api deployment/auth --replicas=0
-kubectl -n braid wait --for=delete pod -l 'app in (api,auth)' --timeout=120s || true   # "no matching resources" é esperado
+kubectl -n braid scale deployment/api deployment/worker deployment/auth --replicas=0
+kubectl -n braid wait --for=delete pod -l 'app in (api,worker,auth)' --timeout=120s || true   # "no matching resources" é esperado
 ```
 
 **2. Abra o pacote anterior à release** (o carimbo é o do primeiro backup da publicação: `ls -t /opt/braid/backups`) e confira
@@ -1612,7 +1633,7 @@ sudo sh -c "openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/opt/bra
 sudo bash /opt/braid/src/ops/production/rollback-data.sh "$OPEN/backups/$STAMP" "$SHA"
 ```
 
-O script recusa se a API ou o auth tiverem pod ou se faltar um dos três bancos. Ele põe cada cópia no volume com o nome
+O script recusa se a API, o worker ou o auth tiverem pod ou se faltar um dos três bancos. Ele põe cada cópia no volume com o nome
 `<banco>.rollback`, confere o resumo, o `integrity_check` e as migrations de `schema_migrations` contra as pastas de
 migrations do commit `$SHA` (`packages/domain/migrations`, `packages/agents/migrations` e `apps/auth/migrations`), e **só com os
 três conferidos** troca: o banco atual, o `-wal` e o `-shm` vão para `guardado-<carimbo>/` do mesmo volume (nada é apagado) e
@@ -1629,7 +1650,8 @@ sudo rm -rf "$OPEN"
 ```
 
 Depois, para `api`, `auth`, `web` e `mcp`, `rollout undo --to-revision=<N>` com a revisão da release de volta (as que você
-anotou antes de publicar) e `kubectl -n braid scale deployment/api deployment/auth --replicas=1`. **Confira** o `rollout status`
+anotou antes de publicar) e `kubectl -n braid scale deployment/api deployment/auth --replicas=1`; se a release de volta tem o
+Deployment `worker` (ADR 0071), faça o mesmo com ele, depois de a API estar pronta. **Confira** o `rollout status`
 de `api` e `auth` e o log da API, que não pode dizer `migrated by a newer build`: `kubectl -n braid logs deploy/api -c api --tail=100`
 (uma release com o container `migrate`, a #453, mostra o `pronto` dele em `logs deploy/api -c migrate`; a anterior migra dentro
 do próprio container `api`).

@@ -39,7 +39,7 @@ function request(path: string, jar: Jar, body: unknown = {}) {
   const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
   return new NextRequest(`http://localhost${path}`, {
     method: "POST",
-    headers: { "content-type": "application/json", cookie },
+    headers: { "content-type": "application/json", origin: "http://localhost", host: "localhost", cookie },
     body: JSON.stringify(body),
   });
 }

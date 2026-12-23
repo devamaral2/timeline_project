@@ -3,7 +3,7 @@ import { blockExternalBrowserRequests } from "./browser-network";
 import { createE2eUserForFile, type E2eUser } from "./create-file-user";
 import { fillLoginForm, signInThroughScreen } from "./login-screen";
 import { browserGetStatus } from "./session-status";
-import { webUrl } from "./web-url";
+import { sessionChange, webUrl } from "./web-url";
 import { createTaskThroughApi } from "./task-api";
 
 // Um usuario so, mas cada cenario entra pela tela no proprio contexto: cada login e uma sessao propria no Auth,
@@ -71,7 +71,7 @@ test("a session that expires in the middle of use leads to the login with a mess
   // uma saida da conta em outro navegador que tinha a mesma sessao.
   const elsewhere = await browser.newContext({ storageState: await page.context().storageState() });
   try {
-    const logout = await elsewhere.request.post(webUrl("/api/session/logout"));
+    const logout = await elsewhere.request.post(webUrl("/api/session/logout"), sessionChange());
     expect(logout.status()).toBe(204);
   } finally {
     await elsewhere.close();

@@ -1,6 +1,8 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import type { Server } from "node:http";
+import type { BlockList } from "node:net";
 import { ulid } from "ulid";
+import { CLIENT_ADDRESS_HEADER, clientAddressOf } from "../common/client-address";
 import { ConsoleAuthLogger, type AuthLogger } from "../common/logger";
 import { resolveRequestContext, type RequestContext } from "../common/request-context";
 import { SECURITY_POLICY } from "../config/security-policy";
@@ -41,6 +43,8 @@ export type AuthHttpServerDependencies = HealthRouteDependencies &
 export interface AuthHttpServerOptions {
   readonly dependencies: AuthHttpServerDependencies;
   readonly logger?: AuthLogger;
+  /** De quem o cabecalho de endereco vale (ADR 0083); sem lista, vale sempre o socket. */
+  readonly trustedProxies?: BlockList;
   /** Rotas adicionais (as suítes registram sondas de contrato por aqui). */
   readonly routes?: readonly AuthRoute[];
 }
@@ -170,7 +174,7 @@ export function createAuthHttpServer(options: AuthHttpServerOptions): AuthHttpSe
   fastify.addHook("onRequest", async (request: FastifyRequest, reply: FastifyReply) => {
     const context = resolveRequestContext({
       receivedCorrelationId: firstHeader(request.headers["x-correlation-id"]),
-      ipAddress: request.socket.remoteAddress ?? null,
+      ipAddress: clientAddressOf(request.socket.remoteAddress ?? null, request.headers[CLIENT_ADDRESS_HEADER], options.trustedProxies),
       userAgent: firstHeader(request.headers["user-agent"]),
     });
     request.authContext = context;

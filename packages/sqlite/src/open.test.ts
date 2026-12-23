@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +18,7 @@ vi.mock("node:fs", async (importOriginal) => {
 
 const first: Migration = { name: "0000_first.sql", sql: "CREATE TABLE notes (text TEXT)" };
 const broken: Migration = { name: "0001_broken.sql", sql: "INSERT INTO missing VALUES (1)" };
+const fixed: Migration = { name: "0001_broken.sql", sql: "CREATE TABLE tags (name TEXT)" };
 
 describe("openMigratedDatabase", () => {
   let dir: string;
@@ -47,6 +48,47 @@ describe("openMigratedDatabase", () => {
   };
   /** Uma subida do pod com a migration que falha. */
   const restart = () => expect(() => openMigratedDatabase(path, { migrations: [first, broken] })).toThrow(/missing/);
+
+  it("leaves no copy behind when the migrations succeed", () => {
+    write("before the release");
+    const log: string[] = [];
+
+    openMigratedDatabase(path, { migrations: [first, fixed], log: (message) => log.push(message) }).close();
+
+    expect(log).toContainEqual(expect.stringContaining("app.sqlite.antes-de-0001_broken.sqlite"));
+    expect(copies()).toEqual([]);
+  });
+
+  it("removes the copies of the failed attempts once a fixed migration succeeds", () => {
+    restart();
+    restart();
+    expect(copies()).toHaveLength(2);
+
+    openMigratedDatabase(path, { migrations: [first, fixed] }).close();
+
+    expect(copies()).toEqual([]);
+  });
+
+  it("removes the copy of a migration that applied in an attempt where a later one failed", () => {
+    const later: Migration = { name: "0002_later.sql", sql: "INSERT INTO missing VALUES (1)" };
+    expect(() => openMigratedDatabase(path, { migrations: [first, fixed, later] })).toThrow(/missing/);
+    expect(copies()).toEqual(["app.sqlite.antes-de-0001_broken.sqlite"]);
+
+    openMigratedDatabase(path, { migrations: [first, fixed, { ...later, sql: "SELECT 1" }] }).close();
+
+    expect(copies()).toEqual([]);
+  });
+
+  it("removes the half-written copy of a process that died, and leaves the one of a process still writing", () => {
+    const dead = "app.sqlite.antes-de-0001_broken.999999999.parcial";
+    const alive = `app.sqlite.antes-de-0001_broken.${process.ppid}.parcial`;
+    writeFileSync(join(dir, dead), "half");
+    writeFileSync(join(dir, alive), "half");
+
+    openMigratedDatabase(path, { migrations: [first, fixed] }).close();
+
+    expect(copies()).toEqual([alive]);
+  });
 
   it("keeps the first copy and only the latest one, however many times a failing migration is retried", () => {
     write("before the release");

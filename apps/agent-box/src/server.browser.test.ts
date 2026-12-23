@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdtemp, readFile, realpath, rm, stat } from "node:fs/promises";
+import { createSocket } from "node:dgram";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -9,7 +10,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Box } from "./box/box";
-import { findChromium } from "./browser/testing";
+import { findChromium, processFamily, startTestGuard, type TestGuard } from "./browser/testing";
 import { type AgentBox, createAgentBox } from "./server";
 import { testAuth } from "./testing/auth-token";
 
@@ -28,15 +29,22 @@ let clock: { value: number };
 const auth = testAuth({ now: () => clock.value });
 let page: Server;
 let pageUrl: string;
+/** O filtro de saida de verdade sobre a internet de mentira: a pagina do teste mora em `pagina.test`. */
+let guard: TestGuard;
 const started: { box: Box; service: AgentBox }[] = [];
 
-async function start(options: { idleMs?: number } = {}): Promise<{ url: string; box: Box }> {
+async function start(options: { idleMs?: number; chromiumArgs?: string[]; sandbox?: boolean; executablePath?: string | null } = {}): Promise<{ url: string; box: Box }> {
   const box = new Box({
     workspaceRoot: root,
     idleMs: options.idleMs ?? 30 * 60 * 1000,
     maxRuns: 4,
     now: () => clock.value,
-    browser: { executablePath: CHROMIUM },
+    browser: {
+      ...(options.executablePath === null ? {} : { executablePath: options.executablePath ?? CHROMIUM }),
+      proxyUrl: guard.url,
+      ...(options.chromiumArgs ? { chromiumArgs: options.chromiumArgs } : {}),
+      ...(options.sandbox === undefined ? {} : { sandbox: options.sandbox }),
+    },
   });
   await box.init();
   const service = createAgentBox({ box, authKeys: auth.keys, ownerUserId: "u-1", now: () => clock.value });
@@ -53,7 +61,8 @@ beforeEach(async () => {
     response.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><title>Pagina do teste</title><h1>Ola do box</h1><p id="c">${request.headers.cookie ?? ""}</p>`);
   });
   await new Promise<void>((resolve) => page.listen(0, "127.0.0.1", resolve));
-  pageUrl = `http://127.0.0.1:${(page.address() as AddressInfo).port}/`;
+  pageUrl = `http://pagina.test:${(page.address() as AddressInfo).port}/`;
+  guard = await startTestGuard();
 });
 
 afterEach(async () => {
@@ -65,6 +74,7 @@ afterEach(async () => {
     page.close(() => resolve());
     page.closeAllConnections();
   });
+  await guard.close();
   await rm(root, { recursive: true, force: true });
 });
 
@@ -270,10 +280,10 @@ describe("o ciclo de vida do processo do navegador", () => {
     const family = familyOf(box.browserPid("run-1") as number);
 
     clock.value += 30_000;
-    await box.sweepBrowsers();
+    await box.sweepRuns();
     expect(box.browserPid("run-1")).toBeTypeOf("number");
     clock.value += 31_000;
-    await box.sweepBrowsers();
+    await box.sweepRuns();
 
     expect(box.browserPid("run-1")).toBeUndefined();
     expect(await waitGone(family)).toEqual([]);
@@ -288,6 +298,152 @@ describe("o ciclo de vida do processo do navegador", () => {
     await box.close();
 
     expect(await waitGone(family)).toEqual([]);
+  });
+});
+
+describe("o navegador nao abre o que e interno", () => {
+  /** Um servico que so o computador alcanca (no loopback): o que chega a ele, o navegador deixou passar. */
+  let secret: Server;
+  let secretPort: number;
+  const hits: string[] = [];
+
+  beforeEach(async () => {
+    hits.length = 0;
+    secret = createServer((request, response) => {
+      hits.push(request.url ?? "");
+      response.writeHead(200, { "content-type": "text/html", "access-control-allow-origin": "*" }).end("segredo interno");
+    });
+    secret.on("upgrade", (request, socket) => {
+      hits.push(request.url ?? "");
+      socket.destroy();
+    });
+    await new Promise<void>((resolve) => secret.listen(0, "127.0.0.1", resolve));
+    secretPort = (secret.address() as AddressInfo).port;
+  });
+
+  afterEach(async () => {
+    secret.closeAllConnections();
+    await new Promise<void>((resolve) => secret.close(() => resolve()));
+  });
+
+  const navigate = (url: string, target: string) => callTool(url, "run-1", "proj-a", "browser_navigate", { url: target });
+
+  it("navegar para o loopback, o link-local, o metadata ou um nome que resolve para dentro e recusado", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const { url } = await start();
+    const targets = [`http://127.0.0.1:${secretPort}/literal`, `http://localhost:${secretPort}/nome`, `http://[::1]:${secretPort}/v6`, "http://169.254.169.254/latest/meta-data/", "http://interno.test/"];
+
+    for (const target of targets) {
+      const seen = await navigate(url, target);
+
+      expect(seen.text, target).not.toContain("segredo interno");
+    }
+
+    expect(hits).toEqual([]);
+    expect(guard.refused).toEqual(expect.arrayContaining(["127.0.0.1", "localhost", "::1", "169.254.169.254", "interno.test"]));
+  });
+
+  it("um redirecionamento de uma pagina publica para dentro e recusado", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const { url } = await start();
+    page.removeAllListeners("request");
+    page.on("request", (_request, response) => response.writeHead(302, { location: `http://127.0.0.1:${secretPort}/redirecionado` }).end());
+
+    await navigate(url, pageUrl);
+
+    expect(hits).toEqual([]);
+    expect(guard.refused).toContain("127.0.0.1");
+  });
+
+  it("o que uma pagina publica carrega (imagem, fetch, WebSocket) de um endereco interno nao chega", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const { url } = await start();
+    await navigate(url, pageUrl);
+
+    await callTool(url, "run-1", "proj-a", "browser_evaluate", {
+      function: `async () => {
+        const inside = "127.0.0.1:${secretPort}";
+        await new Promise((done) => { const image = new Image(); image.onload = image.onerror = done; image.src = "http://" + inside + "/imagem"; });
+        await fetch("http://" + inside + "/fetch", { mode: "no-cors" }).catch(() => undefined);
+        await new Promise((done) => { const socket = new WebSocket("ws://" + inside + "/socket"); socket.onopen = socket.onerror = socket.onclose = done; });
+        return "feito";
+      }`,
+    });
+
+    expect(hits).toEqual([]);
+    expect(guard.refused.filter((host) => host === "127.0.0.1").length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("WebRTC e WebTransport, que falam UDP, nao alcancam o loopback por fora do filtro", { timeout: TEST_TIMEOUT_MS }, async () => {
+    // O WebTransport so existe em origem segura: a flag trata a pagina de teste como uma (uma pagina publica `https` seria).
+    const { url } = await start({ chromiumArgs: [`--unsafely-treat-insecure-origin-as-secure=${pageUrl}`] });
+    const datagrams: string[] = [];
+    const udp = createSocket("udp4");
+    udp.on("message", (message) => datagrams.push(message.subarray(0, 4).toString("hex")));
+    await new Promise<void>((resolve) => udp.bind(0, "127.0.0.1", resolve));
+    const udpPort = udp.address().port;
+    try {
+      await navigate(url, pageUrl);
+      const tried = await callTool(url, "run-1", "proj-a", "browser_evaluate", {
+        function: `async () => {
+          const connection = new RTCPeerConnection({ iceServers: [{ urls: "stun:127.0.0.1:${udpPort}" }] });
+          connection.createDataChannel("x");
+          await connection.setLocalDescription(await connection.createOffer());
+          await new Promise((done) => setTimeout(done, 1500));
+          if (typeof WebTransport === "function") await Promise.race([new WebTransport("https://127.0.0.1:${udpPort}/").ready.catch(() => undefined), new Promise((done) => setTimeout(done, 1500))]);
+          return "WebTransport:" + typeof WebTransport;
+        }`,
+      });
+
+      expect(tried.text).toContain("WebTransport:function");
+      expect(datagrams).toEqual([]);
+    } finally {
+      udp.close();
+    }
+  });
+
+  it("sem um filtro de quem o criou, o box usa o dele: o loopback continua recusado", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const box = new Box({ workspaceRoot: root, idleMs: 60_000, maxRuns: 4, browser: { executablePath: CHROMIUM } });
+    await box.init();
+    const service = createAgentBox({ box, authKeys: auth.keys, ownerUserId: "u-1", now: () => clock.value });
+    started.push({ box, service });
+
+    await navigate(`http://127.0.0.1:${await service.listen()}`, `http://127.0.0.1:${secretPort}/padrao`);
+
+    expect(hits).toEqual([]);
+  });
+});
+
+describe("a protecao do proprio Chromium (o sandbox)", () => {
+  /** Os processos do Chromium que o Playwright MCP da execucao abriu, depois de uma pagina carregada. */
+  async function chromiumOf(options: Parameters<typeof start>[0]) {
+    const { url, box } = await start(options);
+    const opened = await callTool(url, "run-1", "proj-a", "browser_navigate", { url: pageUrl });
+    expect(opened.isError, opened.text).toBe(false);
+    const family = processFamily(box.browserPid("run-1") as number).slice(1);
+    const renderers = family.filter((entry) => entry.cmdline.includes("--type=renderer"));
+    expect(renderers.length, family.map((entry) => entry.cmdline.slice(0, 80)).join("\n")).toBeGreaterThan(0);
+    return { family, renderers };
+  }
+
+  it("ligada por padrao: nada leva --no-sandbox e o renderer fica preso (outro espaco de PIDs e seccomp)", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const { family, renderers } = await chromiumOf({});
+
+    expect(family.filter((entry) => entry.cmdline.includes("--no-sandbox"))).toEqual([]);
+    expect(renderers.every((entry) => entry.sandboxed)).toBe(true);
+  });
+
+  it("ligada tambem sem AGENT_BOX_CHROMIUM_PATH, com o navegador que o Playwright MCP acha sozinho", { timeout: TEST_TIMEOUT_MS }, async (context) => {
+    // Sem caminho o Playwright MCP procura o Chrome instalado; numa maquina sem ele nao ha o que provar aqui.
+    if (!existsSync("/opt/google/chrome/chrome")) context.skip();
+    const { family, renderers } = await chromiumOf({ executablePath: null });
+
+    expect(family.filter((entry) => entry.cmdline.includes("--no-sandbox"))).toEqual([]);
+    expect(renderers.every((entry) => entry.sandboxed)).toBe(true);
+  });
+
+  it("desligada (o box no conteiner, onde ela nao sobe), o Chromium leva --no-sandbox", { timeout: TEST_TIMEOUT_MS }, async () => {
+    const { family, renderers } = await chromiumOf({ sandbox: false });
+
+    expect(family.some((entry) => entry.cmdline.includes("--no-sandbox"))).toBe(true);
+    expect(renderers.some((entry) => entry.sandboxed)).toBe(false);
   });
 });
 

@@ -39,6 +39,9 @@ services:
       - no-new-privileges:true
     mem_limit: 3g
     cpus: 2
+    # Teto de processos e threads do conteiner (um comando que se multiplica nao leva a maquina junto). A fumaca roda com este valor e
+    # mostra o pico. No k3s o pod nao tem campo para isto: e o `podPidsLimit` do kubelet (docs/runbook/agent-box.md).
+    pids_limit: 4096
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3800/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 10s

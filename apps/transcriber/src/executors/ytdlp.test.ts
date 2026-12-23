@@ -104,6 +104,20 @@ describe("yt-dlp de verdade (atrás de um executor de comandos falso)", () => {
     expect(args.find((arg) => arg.startsWith("youtube:"))).toMatch(/comment_sort=new/);
   });
 
+  // Sem o `--`, um endereço que começa por hífen seria lido como opção do yt-dlp (`--exec` roda um comando).
+  it.each([
+    ["metadata", (url: string) => ytdlp().metadata(url, signal)],
+    ["downloadAudio", (url: string) => ytdlp().downloadAudio({ url, videoId: "abc123", dir, maxBytes: 500 }, signal)],
+    ["downloadSubtitles", (url: string) => ytdlp().downloadSubtitles({ url, language: "pt" }, signal)],
+    ["comments", (url: string) => ytdlp().comments(url, signal)],
+  ])("%s entrega o endereço depois do fim das opções", async (_name, call) => {
+    // O executor falso não devolve saída: só importa o que foi pedido.
+    await call("--exec=id").catch(() => undefined);
+
+    expect(calls[0]?.args.slice(-2)).toEqual(["--", "--exec=id"]);
+    expect(calls[0]?.args.filter((arg) => arg === "--")).toHaveLength(1);
+  });
+
   it("a falha de um comando passa como erro, para a classificação decidir o código", async () => {
     respond = async () => {
       throw new Error("ERROR: Private video");

@@ -86,8 +86,8 @@ ENV WORKSPACE_ROOT=/workspace
 # outro), alem do token por execucao assinado com o segredo deste usuario.
 ENV AGENT_BOX_HOST=0.0.0.0
 ENV AGENT_BOX_PORT=3800
-# O navegador do coder e o da tela: o Chromium da imagem, visivel e sempre aberto, sem sandbox do Chromium (o container e o sandbox)
-# e sem baixar navegador. As tools `browser_*` (o @playwright/mcp na versao fixada do package.json) se prendem a ele.
+# O navegador do coder e o da tela: o Chromium da imagem, visivel e sempre aberto, sem o sandbox do proprio Chromium (o seccomp e o
+# AppArmor padrao do pod nao o deixam subir: `browserSandbox` em src/config.ts, provado pela fumaca) e sem baixar navegador. As tools `browser_*` (o @playwright/mcp na versao fixada do package.json) se prendem a ele.
 ENV AGENT_BOX_CHROMIUM_PATH=/usr/bin/chromium
 ENV AGENT_BOX_SCREEN=1
 # A pasta pessoal no volume (o box a cria ao subir). O cache do npm, do pnpm, do pip e do navegador fica no /tmp.

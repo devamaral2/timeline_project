@@ -41,6 +41,7 @@ const EXPECTED = {
       AUTH_PASSWORD_EMAIL_LIMIT: "5",
       AUTH_PASSWORD_IP_LIMIT: "30",
       AUTH_PASSWORD_WINDOW_SECONDS: "900",
+      AUTH_TRUSTED_PROXIES: "10.42.0.0/16",
       AUTH_INTERNAL_PORT: "3700",
       AUTH_WORKER_TOKEN_ISSUER: "https://kubernetes.default.svc.cluster.local",
       AUTH_WORKER_TOKEN_JWKS_URL: "https://kubernetes.default.svc.cluster.local/openid/v1/jwks",
@@ -76,7 +77,5 @@ test("a imagem do web e construida so com valores versionados: sem 1Password, se
   assert.doesNotMatch(dockerfile, /onepassword|OP_SERVICE_ACCOUNT_TOKEN|OP_ENVIRONMENT_ID|ONEPASSWORD_SCOPE|--mount=type=secret|BUILD_NONCE/i);
   // O build do Next serializa os rewrites: o destino e o Service do auth, o mesmo que o manifesto do web da em runtime.
   const gateway = envOf("apps.template.yaml", "web").AUTH_SERVICE_URL;
-  for (const name of ["BACKEND_URL", "AUTH_SERVICE_URL"]) {
-    assert.match(dockerfile, new RegExp(`^ARG ${name}=${gateway}$`, "m"), name);
-  }
+  assert.match(dockerfile, new RegExp(`^ARG BACKEND_URL=${gateway}$`, "m"));
 });

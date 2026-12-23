@@ -54,6 +54,24 @@ vem da internet, sem permissão nenhuma, respondendo só sim ou não para prompt
    retido e o modelo recebe só um aviso. `AGENT_INJECTION_GUARD`: vazio liga quando há `BONSAI_URL`, `required` liga sempre (o
    manifesto de produção usa este), `off` desliga.
 
+## Navegador protegido e fim da execução (spec #534, #542)
+
+1. **O navegador só alcança a internet pública.** Os dois jeitos de abrir o navegador saem por um proxy de filtragem que o box
+   sobe no loopback (`@repo/runtime/filter-proxy`, sobre a mesma conferência de endereço da leitura da web). Ele resolve o nome uma
+   vez e disca o endereço que conferiu, e vale para navegação, redirecionamento e recurso de página. Interceptar no Playwright foi
+   descartado: não cobre redirecionamento nem o DNS que muda entre a conferência e a conexão, e não vale para quem usa o Chromium
+   da tela. O mesmo proxy serve à saída do box. O `bash` não passa por ele.
+2. **O sandbox do Chromium fica ligado fora do contêiner.** No contêiner o seccomp e o AppArmor padrão não deixam criar o espaço de
+   usuário e o Chromium não sobe; o pod não foi afrouxado, e a fumaça da imagem falha no dia em que passar a subir.
+3. **A execução termina de fato.** `release`, `cancel` e o vencimento da posse matam os comandos, o que ficou em segundo plano
+   (achado por uma marca no ambiente) e o navegador. O worker que só desliga ou perde a execução não chama nada.
+4. **Cada execução tem a própria pasta pessoal no terminal**; o perfil do navegador continua o da pessoa. No modo local o cache e os
+   dados dos programas continuam os do dono, e o `.gitconfig` da execução inclui o dele.
+5. **Limite de processos**: `ulimit -u` por comando no modo local, `pids_limit` no compose e, no k3s, o `pod-max-pids` do kubelet,
+   um passo do dono. Um `ulimit -u` na imagem foi descartado: a conta é por usuário no nó inteiro, e todos os boxes são o 1000.
+
+Usuário separado para o terminal ficou de fora: o box inteiro continua sendo tratado como não confiável.
+
 ## Consequências
 
 - O que a auditoria listou como 1 (token do 1Password legível pelo coder), 3 (o mesmo segredo nos pods, no caso do box) e 5

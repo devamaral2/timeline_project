@@ -206,3 +206,16 @@ test("a falha do pedido de transcrição fala em transcrição, não em página"
   expect(failureToast(new ApiError(403), BASE, "transcription").title).toBe("Sem permissão para pedir a transcrição");
   expect(failureToast(new SignedOutError(), BASE, "transcription").title).toBe("Entre no Candeia para guardar");
 });
+
+test("a renovação manda corpo JSON, que o web exige para mexer na sessão", async () => {
+  const inits: RequestInit[] = [];
+  const responses = [empty(401), empty(204), json(saved)];
+  const fetchImpl = (async (_url: string | URL | Request, init: RequestInit = {}) => {
+    inits.push(init);
+    return responses.shift()!;
+  }) as typeof fetch;
+
+  await saveReading(BASE, page, fetchImpl);
+
+  expect(inits[1]).toMatchObject({ method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+});

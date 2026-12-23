@@ -21,11 +21,13 @@ const PATH = "/api/session/access-keys";
 const signedIn = { braid_access: "access-1" };
 
 function request(method: string, path: string, init: { body?: string; type?: string; cookies?: Record<string, string> } = {}) {
-  const headers = new Headers();
-  if (init.body !== undefined) headers.set("content-type", init.type ?? "application/json");
+  // Toda mudança leva corpo JSON; a leitura não leva nada.
+  const body = init.body ?? (method === "GET" ? undefined : "{}");
+  const headers = new Headers({ origin: "http://web.test", host: "web.test" });
+  if (body !== undefined) headers.set("content-type", init.type ?? "application/json");
   const cookies = init.cookies ?? signedIn;
   headers.set("cookie", Object.entries(cookies).map(([name, value]) => `${name}=${value}`).join("; "));
-  return new NextRequest(`http://web.test${path}`, { method, headers, body: init.body });
+  return new NextRequest(`http://web.test${path}`, { method, headers, body });
 }
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });

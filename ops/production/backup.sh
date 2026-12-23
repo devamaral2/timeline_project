@@ -23,6 +23,8 @@ copy_sqlite() {
     const source = process.env[process.env.DB_VAR];
     if (!source || !fs.existsSync(source)) { console.error("sem banco SQLite"); process.exit(3); }
     const target = "/data/.backup.sqlite";
+    // A copia dentro do volume, como os bancos, e so do usuario do servico.
+    process.umask(0o077);
     fs.rmSync(target, { force: true });
     const db = new DatabaseSync(source, { readOnly: true });
     db.exec("PRAGMA busy_timeout = 30000");
@@ -100,7 +102,7 @@ spec:
   restartPolicy: Never
   activeDeadlineSeconds: 1800
   automountServiceAccountToken: false
-  securityContext: {fsGroup: 1000}
+  securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
   volumes:
     - name: data
       persistentVolumeClaim: {claimName: $app-data}

@@ -3,7 +3,7 @@
 // ar e quando nao ha container onde entrar (migration que falha na subida). O tar e o openssl sao os de verdade.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -265,6 +265,24 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
     assert.deepEqual(loose(), ENCRYPTED_ONLY, "nada em claro fica ao lado do pacote");
   });
 
+  test("a copia que o script faz dentro do volume nasce so do usuario do servico", () => {
+    // O `node -e` de verdade do backup.sh, com a pasta do volume trocada por uma daqui e a mascara comum.
+    const script = readFileSync(join(HERE, "backup.sh"), "utf8").match(/env DB_VAR="\$variable" node -e '\n([\s\S]*?)\n {2}' \|\| return/)[1];
+    const volume = mkdtempSync(join(root, "volume-"));
+    const db = new DatabaseSync(join(volume, "api.sqlite"));
+    db.exec("CREATE TABLE tasks (id TEXT)");
+    db.close();
+    const previous = process.umask(0o022);
+    try {
+      execFileSync("node", ["-e", script.replaceAll("/data/", `${volume}/`)], {
+        env: { ...process.env, DB_VAR: "API_DATABASE_PATH", API_DATABASE_PATH: join(volume, "api.sqlite") },
+      });
+    } finally {
+      process.umask(previous);
+    }
+    assert.equal((statSync(join(volume, ".backup.sqlite")).mode & 0o777).toString(8), "600");
+  });
+
   test("backup que falha no meio nao deixa copia em claro", () => {
     const result = backup({ auth: "broken" });
     assert.equal(result.status, 1);
@@ -425,6 +443,8 @@ exec node -e "\${script//\\/restore\\//$dir\/}" "$@"
       assert.match(result.manifests, new RegExp(`claimName: ${app}-data`));
       assert.match(result.manifests, new RegExp(`image: "braid-${app}:abc123"`));
       assert.match(result.manifests, /imagePullPolicy: Never/);
+      // Os bancos sao 0600 do usuario do servico (uid 1000): o auxiliar tem de rodar como ele.
+      assert.match(result.manifests, /runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000/);
       assert.match(result.manifests, new RegExp(`name: ${app.toUpperCase()}_DATABASE_PATH, value: "/data/${app}.sqlite"`));
       if (app === "api") assert.match(result.manifests, /name: AGENTS_DATABASE_PATH, value: "\/data\/agents.sqlite"/);
       // Fora do seletor do Service: o pod auxiliar nao pode receber trafego.
