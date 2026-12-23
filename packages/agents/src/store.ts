@@ -25,7 +25,13 @@ export { JOB_STATUSES, RUN_STATUSES, THREAD_KINDS, THREAD_SITUATIONS, TOOLKIT_GU
 export * from "./threads-repository";
 export * from "./usage-repository";
 export * from "./free-usage";
-export { MAX_OPEN_RUNS_PER_USER, OpenRunLimitError, openRunLimitMessage } from "./open-run-limit";
+export {
+  MAX_OPEN_RUNS_PER_USER,
+  MAX_PENDING_TRANSCRIPTIONS_PER_USER,
+  OpenRunLimitError,
+  openRunLimitMessage,
+  pendingTranscriptionLimitMessage,
+} from "./open-run-limit";
 export * from "./free-slot";
 export { USAGE_CREDENTIALS, type UsageCredential } from "./tables";
 export * from "./transcription-run";
