@@ -10,6 +10,8 @@ export const PICKER_TEXTS = {
   menu: "Agente",
   closeMenu: "Fechar o menu",
   switchAgent: (name: string) => `Trocar o agente, agora: ${name}`,
+  createAgent: "Criar agente",
+  editAgent: (name: string) => `Editar ${name}`,
   agentsLoading: "Carregando...",
   agentsFailed: "Não deu para carregar os agentes.",
   retry: "Tentar de novo",

@@ -11,10 +11,10 @@ import { PICKER_TEXTS as TEXTS } from "./texts";
  */
 
 /**
- * De quem é o modelo que se escolhe: a conversa, o padrão da pessoa, o Roteador, o Verificador ou um agente (os que recebem
- * pedidos e o Subagente).
+ * De quem é o modelo que se escolhe: a conversa, o padrão da pessoa, o Roteador, o Verificador, o Subagente (`helper`) ou um
+ * agente que recebe pedidos.
  */
-export type PickerTargetKind = "conversation" | "default" | "router" | "checker" | "agent";
+export type PickerTargetKind = "conversation" | "default" | "router" | "checker" | "helper" | "agent";
 
 export interface PickerTarget {
   kind: PickerTargetKind;
@@ -46,8 +46,8 @@ export function isRestricted(kind: PickerTargetKind): boolean {
 
 /**
  * As conexões que o alvo aceita, por empresa; modelo sem conexão e empresa sem modelo somem. `privateProviders` é o que o
- * servidor diz que garante a privacidade (`RouterModelDto.providers`). O uso grátis só vale na conversa, e o padrão da
- * pessoa não aceita o Claude (local).
+ * servidor diz que garante a privacidade (`RouterModelDto.providers`). O uso grátis só vale na conversa; o padrão da pessoa e
+ * o Subagente não aceitam o Claude (local).
  */
 export function allowedCompanies(
   companies: readonly ModelCompanyDto[], kind: PickerTargetKind, privateProviders: readonly ModelProvider[] = [],
@@ -55,7 +55,7 @@ export function allowedCompanies(
   if (kind === "conversation") return companies;
   const allowed = (provider: ModelProvider) => {
     if (isRestricted(kind)) return privateProviders.includes(provider);
-    if (kind === "default" && provider === "claude_code") return false;
+    if ((kind === "default" || kind === "helper") && provider === "claude_code") return false;
     return provider !== FREE_PROVIDER_ID;
   };
   return companies.flatMap((company) => {

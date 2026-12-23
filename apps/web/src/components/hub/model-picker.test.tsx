@@ -462,6 +462,9 @@ test("the menu switches between the conversation, the router and the agents: ico
     "Subagente: Ajuda os outros agentes. Igual à conversa",
   ]);
   expect(menuItem("Conversa")).toHaveFocus();
+  // O pé do menu entra na volta das setas.
+  press("ArrowUp");
+  expect(screen.getByRole("menuitem", { name: "Criar agente" })).toHaveFocus();
   press("ArrowUp");
   expect(menuItem("Subagente")).toHaveFocus();
   press("Home");
@@ -603,4 +606,82 @@ test("embedded, the picker stays on one target and hands the choice back to who 
   closeDefault();
   expect(opener).toHaveFocus();
   opener.remove();
+});
+
+const agentSheet = () => screen.queryByRole("dialog", { name: /^(Novo|Editar) agente$/ });
+const openMenu = async () => {
+  fireEvent.click(role());
+  await waitFor(() => expect(screen.getByRole("menuitem", { name: "Criar agente" })).toBeInTheDocument());
+};
+const footer = () => within(menu() as HTMLElement).getAllByRole("menuitem").map((item) => item.textContent);
+
+test("the menu creates an agent over the picker, without the model block, and switches to it", async () => {
+  await enterModelMode();
+  openPanel();
+  await openMenu();
+  expect(footer()).toEqual(["Criar agente"]);
+
+  fireEvent.click(screen.getByRole("menuitem", { name: "Criar agente" }));
+  const form = agentSheet() as HTMLElement;
+  expect(within(form).queryByRole("button", { name: /^Trocar o modelo/ })).toBeNull();
+  fireEvent.change(within(form).getByRole("textbox", { name: "Nome" }), { target: { value: "Jardim" } });
+  fireEvent.change(within(form).getByRole("textbox", { name: "Quando usar" }), { target: { value: "Plantas" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Criar agente" }));
+
+  await waitFor(() => expect(agentSheet()).toBeNull());
+  expect(title()).toBe("Modelo de Jardim");
+  expect(within(dialog()).getByRole("button", { name: "Igual à conversa" })).toHaveAttribute("aria-pressed", "true");
+  expect(role()).toHaveFocus();
+  // O envio da ficha não vira um pedido da conversa.
+  expect(modelPosts()).toEqual([]);
+});
+
+test("the menu edits and removes the current agent, and removing it goes back to the conversation", async () => {
+  await enterModelMode();
+  openPanel();
+  await openMenu();
+  fireEvent.click(menuItem("Roteador"));
+  await openMenu();
+  expect(footer()).toEqual(["Criar agente"]);
+  fireEvent.click(menuItem("Revisor"));
+  await openMenu();
+  expect(footer()).toEqual(["Criar agente", "Editar Revisor"]);
+
+  fireEvent.click(screen.getByRole("menuitem", { name: "Editar Revisor" }));
+  fireEvent.change(within(agentSheet() as HTMLElement).getByRole("textbox", { name: "Nome" }), { target: { value: "Crítico" } });
+  fireEvent.click(within(agentSheet() as HTMLElement).getByRole("button", { name: "Salvar" }));
+  await waitFor(() => expect(agentSheet()).toBeNull());
+  expect(title()).toBe("Modelo de Crítico");
+  expect(role()).toHaveFocus();
+
+  await openMenu();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Editar Crítico" }));
+  fireEvent.click(within(agentSheet() as HTMLElement).getByRole("button", { name: "Remover agente" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remover" }));
+  await waitFor(() => expect(agentSheet()).toBeNull());
+  expect(title()).toBe("Modelo da conversa");
+  expect(role()).toHaveFocus();
+});
+
+test("escape over the picker closes only the agent form", async () => {
+  await enterModelMode();
+  openPanel();
+  await openMenu();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Criar agente" }));
+
+  press("Escape");
+  expect(agentSheet()).toBeNull();
+  expect(sheet()).toBeInTheDocument();
+  expect(role()).toHaveFocus();
+});
+
+test("o Subagente não oferece o Claude (local)", async () => {
+  serve(catalog());
+  await enterModelMode();
+  openPanel();
+  await switchTo("Subagente");
+
+  fireEvent.click(row("Opus 5.5", "Anthropic"));
+  expect(subtitle()).toBe("Opus 5.5· Anthropic");
+  expect(within(dialog()).queryByRole("button", { name: "Claude (local)" })).toBeNull();
 });

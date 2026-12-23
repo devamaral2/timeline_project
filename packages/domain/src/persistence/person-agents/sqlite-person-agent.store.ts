@@ -1,8 +1,7 @@
-import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS, type ModelEffort } from "@repo/contracts";
+import { personAgentNameKey, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS, type ModelEffort } from "@repo/contracts";
 import { c, type RowDecoder, rowDecoder, sql, type SqliteDatabase } from "@repo/sqlite";
 import type { PersonAgentStore, PersonAgentWrite } from "../../person-agents/ports/person-agent-store";
 import type { StoredPersonAgent } from "../../person-agents/types/person-agent";
-import { personAgentNameKey } from "../../person-agents/types/person-agent-name";
 
 const row = rowDecoder({
   id: c.text,
