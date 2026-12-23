@@ -39,7 +39,7 @@ A checagem por padrões, sem modelo, do texto que uma pessoa manda ao agente, na
 _Avoid_: filtro de padrões, moderação
 
 **Conferência de conteúdo**:
-A checagem de prompt injection de tudo que entra de fora antes de o modelo do **Agente geral** ler: web, MCPs externos, navegador, terminal e arquivos do box, Gmail, o `AGENTS.md` do repositório e as mensagens de erro das ferramentas. O conteúdo vai em partes ao modelo barato na nuvem (OpenRouter, sem coleta e com retenção zero), que responde só `sim` ou `não` e não tem ferramenta nenhuma. No `sim` a execução para (`PromptInjectionError`, sem nova tentativa); sem resposta, o conteúdo é retido. Sempre ligada. Não é o **Sanitizador**, que não usa modelo.
+A checagem de prompt injection de tudo que entra de fora antes de o modelo do **Agente geral** ler: web, MCPs externos, navegador, terminal e arquivos do box, Gmail, o `AGENTS.md` do repositório, o que as ferramentas leem do que está guardado no app (tarefas, artefatos e os **Tipos da pessoa**, também no destino `write`, menos o recibo de uma gravação) e as mensagens de erro das ferramentas. O conteúdo vai em partes ao modelo barato na nuvem (OpenRouter, sem coleta e com retenção zero), que responde só `sim` ou `não` e não tem ferramenta nenhuma. No `sim` a execução para (`PromptInjectionError`, sem nova tentativa); sem resposta, o conteúdo é retido. Sempre ligada. Não é o **Sanitizador**, que não usa modelo.
 _Avoid_: sanitizador, filtro, moderação
 
 **Agente de escrita**:
@@ -55,7 +55,7 @@ O agente do worker que atende o destino `agent` do **Roteamento** e todo pedido 
 _Avoid_: Hermes, fallback, agente padrão
 
 **Capability**:
-Um conjunto de ferramentas que o worker acrescenta a um agente conforme o destino e o perfil: ler e escrever tarefas e artefatos (`domain-capability`), ler páginas (`web-access`), delegar uma pesquisa (`sub-agent`), pôr a conversa num projeto ou mandá-la à revisão (`conversation-actions`), criar tarefa agendada (`scheduling`), ler e editar **Arquivos do agente** (`agent-files`). No agente geral com papel as capabilities são `app` (as tarefas e os artefatos do app, pelo MCP do `apps/mcp`), `mcp` (servidores MCP externos), `skills` (as **Skills do papel**), `codemode` (um script que chama as outras ferramentas) e `workspace` (arquivos e shell, só no container do coder). Toda ferramenta que escreve é idempotente por execução e chamada de ferramenta.
+Um conjunto de ferramentas que o worker acrescenta a um agente conforme o destino e o perfil: ler e escrever tarefas e artefatos (`domain-capability`), ler páginas (`web-access`), delegar uma pesquisa (`sub-agent`), pôr a conversa num projeto ou mandá-la à revisão (`conversation-actions`), criar tarefa agendada (`scheduling`), ler e editar **Arquivos do agente** (`agent-files`), criar, mudar, listar e registrar num **Tipo da pessoa** (`custom-artifact-capability`, só no chat). No agente geral com papel as capabilities são `app` (as tarefas e os artefatos do app, pelo MCP do `apps/mcp`), `mcp` (servidores MCP externos), `skills` (as **Skills do papel**), `codemode` (um script que chama as outras ferramentas) e `workspace` (arquivos e shell, só no container do coder). Toda ferramenta que escreve é idempotente por execução e chamada de ferramenta.
 _Avoid_: plugin, skill (que é um arquivo do agente), ferramenta (uma capability tem várias)
 
 **Computador**:

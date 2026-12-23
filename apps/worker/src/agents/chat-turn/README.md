@@ -16,6 +16,12 @@ conversa (os turnos dela rodam um por vez), `dedupe_key` = `turnId`. O payload e
 
 O `text` pode trazer uma tela gerada (bloco `openui-lang`, ADR 0073): a secao do prompt vem de `@repo/generative-ui`, e quem
 monta o prompt de um destino decide se a inclui (agente geral, consulta e modo modelo incluem; a execucao agendada nao).
+No agente geral ela vem logo depois das instrucoes do agente ou do papel.
+
+Os **tipos da pessoa** (ADR 0074, `../custom-artifact-capability/`) sao um extra do turno de conversa: o agente geral recebe as
+quatro ferramentas em todo papel e no caminho do Gmail; o `write` recebe so `list_custom_types` e `save_custom_record`. Eles
+nao estao em `chatCapabilities` de proposito: o modo modelo usa aquela lista. O que e lido passa pela conferencia de conteudo
+(`screenedCustomArtifacts`, origem `app`); o recibo de uma gravacao nao.
 
 ## O contrato (`destination.ts`)
 

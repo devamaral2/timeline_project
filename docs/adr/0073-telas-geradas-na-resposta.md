@@ -40,9 +40,15 @@ Quem desenha: o destino do agente geral, a consulta e o modo modelo (pi e Claude
 rota `/assistente` do web e o desktop, que põe no lugar da tela uma linha dizendo onde vê-la. O painel do assistente do
 Android a desenha só para ver.
 
+No agente geral as instruções das telas entram em todo turno de conversa, qualquer que seja o **Papel** (ADR 0051) e também na
+conversa com o Gmail ligado, sempre na mesma posição: logo depois das instruções do agente ou do papel. A execução agendada
+usa o mesmo agente e não as recebe: o resultado dela é lido em texto.
+
 ## Consequências
 
 - O prompt desses destinos cresce cerca de 5 mil caracteres por turno, na parte fixa que o cache do provedor aproveita.
+- `packages/generative-ui` entra na imagem da API e do worker (a mesma, em dois pods, ADR 0058 e 0071) e na construção do web:
+  uma mudança nele reconstrói as duas.
 - Um componente novo pede o vocabulário, o desenho no web (o tipo não compila sem ele) e o desenho no Android (o teste do
   vocabulário falha sem ele).
 - As versões da OpenUI ficam fixas (1.3.1). O script de instalação dela, que manda telemetria, está bloqueado em

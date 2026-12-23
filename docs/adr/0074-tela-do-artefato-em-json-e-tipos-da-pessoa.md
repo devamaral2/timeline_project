@@ -32,15 +32,23 @@ do chat (ADR 0073) tinha um terceiro desenho, que não era o dos artefatos.
    `custom`, com `{ typeId, values }`. O domínio confere os dois (`custom-rules.ts`) e recusa em frases que o modelo consegue
    corrigir. O tipo nasce com o primeiro registro, na mesma transação, e só muda para uma forma em que os registros que
    existem continuam válidos.
-7. **Quem cria é o chat.** Criar e mudar um tipo é do agente geral; registrar num tipo que existe também é do destino `write`.
-   O modo modelo, o Claude Code e a execução agendada não têm essas ferramentas.
+7. **Quem cria é o chat.** Criar e mudar um tipo é do agente geral, com qualquer **Papel** (ADR 0051) e também na conversa com
+   o Gmail ligado; registrar num tipo que existe também é do destino `write`. São ferramentas do worker, não do MCP do app. O
+   modo modelo, o Claude Code e a execução agendada não as têm.
 8. **O cache tem duas camadas.** A leitura de um artefato leva `ETag`, o resumo do corpo inteiro: mudar o layout de um tipo muda
    a tela sem mexer na revisão do registro. No web, os 50 últimos artefatos abertos na aba reaparecem na hora, e a leitura
    confirma ou troca. A cópia fica só na memória (sono e saúde não são gravados no computador), sai com a conta e não existe
    para o visitante.
+9. **O que a pessoa guardou passa pela Conferência de conteúdo**, como o resto do que o app devolve ao modelo (origem `app`):
+   os nomes, os campos, os layouts e os valores que `list_custom_types` lê, no agente e na escrita, e a recusa de quem grava,
+   que repete nomes guardados. Ordens escondidas param o turno; sem resposta do modelo de conferência, o conteúdo fica retido.
+   O recibo de criar, alterar e registrar não é conferido: é o que prova que a gravação aconteceu. Repetir a execução não grava
+   um segundo tipo nem um segundo registro (a chave é a da execução e da chamada de ferramenta).
 
 ## Consequências
 
+- A tela é montada pela API, que passa a importar `packages/generative-ui`; a leitura com `If-None-Match` atravessa o auth com o
+  pedido assinado (ADR 0070) e volta como 304.
 - Um bloco novo pede o contrato e o desenho nas três aplicações. Um tipo novo, da pessoa, não pede nada delas.
 - Montar a tela custa pouco (menos de 0,2 ms na mediana, medido com treinos completos), por isso ela não é guardada. O servidor
   ainda lê o banco para conferir se algo mudou; o que o 304 poupa é a transferência e o desenho.
