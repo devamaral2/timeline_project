@@ -232,6 +232,29 @@ class AddVideoTest {
         }
 
     @Test
+    fun `too many requests under way show the text of the server, without the shortcut to the providers`() =
+        runTest {
+            backend.route("POST", transcriptionPath, fixture("open-run-limit-refusal", 429))
+            val form = newViewModel().addVideo
+            form.show()
+            form.type(video)
+            form.submit()
+
+            val refused = form.until { it.error != null }
+
+            assertEquals(
+                Fixtures
+                    .json("open-run-limit-refusal")
+                    .jsonObject
+                    .getValue("error")
+                    .jsonPrimitive.content,
+                refused.error,
+            )
+            assertFalse(refused.freeRefused)
+            assertEquals(video, refused.link)
+        }
+
+    @Test
     fun `a model only the administrator uses is refused with the text of the server and the shortcut`() =
         runTest {
             backend.route("POST", transcriptionPath, fixture("admin-only-model-refusal", 403))

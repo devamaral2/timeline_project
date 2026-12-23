@@ -5,7 +5,7 @@ import { KubernetesClient } from "./kubernetes";
 import { fakeKubernetes } from "./testing/fake-kubernetes";
 
 /** O ambiente do pod do controlador sem os segredos: a conferencia nao precisa deles. */
-const env = { AGENT_BOX_IMAGE: "braid-agent-box:abc", AGENT_BOX_STORAGE: "5Gi", AGENT_BOX_STORAGE_CLASS: "com-cota", AGENT_BOX_MEMORY_LIMIT: "2Gi" };
+const env = { AGENT_BOX_IMAGE: "braid-agent-box:abc", AGENT_BOX_EGRESS_PROXY: "http://10.43.0.200:3128", AGENT_BOX_STORAGE: "5Gi", AGENT_BOX_STORAGE_CLASS: "com-cota", AGENT_BOX_MEMORY_LIMIT: "2Gi" };
 const name = userBoxId("braid-check-a");
 const claim = `/api/v1/namespaces/braid-boxes/persistentvolumeclaims/${name}-workspace`;
 

@@ -16,7 +16,7 @@ import { loadRepositoryInstructions, type RepositoryInstructions } from "../work
 import { runEnvironment } from "../workspace/run-home";
 import { killMarkedProcesses } from "../workspace/run-processes";
 import type { BoxTool } from "../workspace/tool";
-import { createWorkspaceTools, SCREEN_INSTRUCTION, WORKSPACE_INSTRUCTION, type WorkspaceTools } from "../workspace/workspace-tools";
+import { createWorkspaceTools, EGRESS_INSTRUCTION, SCREEN_INSTRUCTION, WORKSPACE_INSTRUCTION, type WorkspaceTools } from "../workspace/workspace-tools";
 import { type CallResult, Journal } from "./journal";
 import { Posses } from "./posses";
 import { CANCELLED_WHILE_WAITING_MESSAGE, STALE_SCREEN_MESSAGE, screenToolKind } from "./screen-reading";
@@ -68,6 +68,8 @@ export interface BoxOptions {
   bootId?: string;
   /** O navegador do coder (as tools `browser_*`, ticket #417): o Chromium que o Playwright MCP usa. */
   browser?: BrowserOptions;
+  /** O proxy de saida dos boxes (ADR 0084): o terminal o usa, e o filtro dos navegadores se encadeia nele. */
+  egressProxy?: string;
   /**
    * A tela do computador (ADR 0065): com ela as tools `browser_*` dirigem o navegador visivel, o box oferece as `desktop_*`, e todas
    * so rodam com a posse da tela. Sem ela (modo `local`), cada execucao tem o proprio navegador sem janela e nao ha `desktop_*`.
@@ -219,7 +221,8 @@ export class Box {
 
   /** O que o modelo le sobre as ferramentas (`initialize.instructions` do MCP). */
   get instructions(): string {
-    return this.options.screen ? SCREEN_INSTRUCTION : WORKSPACE_INSTRUCTION;
+    const tools = this.options.screen ? SCREEN_INSTRUCTION : WORKSPACE_INSTRUCTION;
+    return this.options.egressProxy ? `${tools}\n${EGRESS_INSTRUCTION}` : tools;
   }
 
   /** Como a tela esta, quando o box tem uma. */
@@ -474,6 +477,7 @@ export class Box {
           spillDir,
           readOnlyRoots: [runSpill],
           marker: this.markerOf(runId),
+          ...(this.options.egressProxy ? { egressProxy: this.options.egressProxy } : {}),
           ...(local ? { processBudget: this.options.processBudget ?? LOCAL_PROCESS_BUDGET } : {}),
         });
         // O navegador da execucao: o processo so sobe na primeira chamada de uma tool `browser_*`.
@@ -494,7 +498,7 @@ export class Box {
 
   private async proxyUrl(): Promise<string> {
     if (this.options.browser?.proxyUrl) return this.options.browser.proxyUrl;
-    this.guard ??= startFilterProxy();
+    this.guard ??= startFilterProxy(this.options.egressProxy ? { upstream: this.options.egressProxy } : {});
     return (await this.guard).url;
   }
 

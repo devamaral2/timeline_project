@@ -2,6 +2,7 @@ import type { RunOrigin } from "./origin";
 import { maskSecrets, sanitizeEntry } from "@repo/sanitizer";
 import { rowDecoder, sql, type Tx } from "@repo/sqlite";
 import { appendInTransaction } from "./events-repository";
+import { assertOpenRunSlotIn } from "./open-run-limit";
 import type { AgentJob, AgentRun } from "./records";
 import { findRunByExternalKeyIn, getRunIn, insertRun } from "./run-insert";
 import type { StoreContext } from "./store-context";
@@ -38,6 +39,8 @@ export interface EnqueueRunInput {
   /** Jobs com a mesma chave rodam um por vez, na ordem em que foram criados. */
   concurrencyKey?: string;
   maxAttempts?: number;
+  /** A execucao que o proprio sistema cria: nao e recusada pelo teto de execucoes abertas nem conta nele. */
+  systemOwned?: boolean;
   /** O teto de interrupcoes de infraestrutura do job (padrao do banco: 10). */
   maxInterruptions?: number;
   /**
@@ -63,6 +66,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
   const at = context.now();
   const existing = await findExisting(tx, input);
   if (existing) return { ...existing, created: false };
+  if (!input.systemOwned) await assertOpenRunSlotIn(tx, input.userId);
   const runId = context.newId();
   const jobId = context.newId();
   if (input.usage) {
@@ -94,6 +98,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
       payload: { runId },
       dedupeKey: input.dedupeKey ?? null,
       concurrencyKey: input.concurrencyKey ?? null,
+      systemOwned: input.systemOwned ?? false,
       maxAttempts: input.maxAttempts,
       maxInterruptions: input.maxInterruptions,
       availableAt: at,

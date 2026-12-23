@@ -9,7 +9,8 @@ import { createUrlGuard, type DnsLookup, UnsafeUrlError } from "./ssrf-guard";
  * Um proxy HTTP de saida que filtra o destino: `CONNECT` (https e WebSocket) e o pedido `http` comum. Quem o usa (o Chromium do box)
  * nao resolve nomes nem abre conexoes: o proxy resolve uma vez, confere todos os enderecos e conecta no que conferiu, entao um
  * redirecionamento, um recurso de pagina ou um nome que muda de endereco passam pela mesma conferencia. O que sai do proxy e a
- * `DestinationPolicy`: a daqui e "so a internet publica"; um proxy com lista de destinos troca so ela.
+ * `DestinationPolicy`: `publicDestinations` e "so a internet publica", e `allowedDestinations` e a saida dos boxes na nuvem, uma
+ * lista de nomes (ADR 0084).
  */
 
 export interface Destination {
@@ -21,6 +22,17 @@ export interface Destination {
 
 /** Os enderecos, ja conferidos, a que a conexao pode ir; recusa lancando (a mensagem chega a quem pediu). */
 export type DestinationPolicy = (destination: Destination) => Promise<readonly string[]>;
+
+/** Uma recusa que se explica sozinha: `message` e o corpo do `403`, e `statusText` vai na linha de estado dele. */
+export class DestinationRefused extends Error {
+  constructor(
+    message: string,
+    readonly statusText: string,
+  ) {
+    super(message);
+    this.name = "DestinationRefused";
+  }
+}
 
 const systemLookup: DnsLookup = async (hostname) => (await dnsLookup(hostname, { all: true })).map((entry) => entry.address);
 
@@ -63,9 +75,75 @@ export function publicDestinations({
   };
 }
 
+/** Um nome com pelo menos um ponto e um final que comeca por letra: nem endereco IP, nem um sufixo como `.com`. */
+const ALLOWED_NAME = /^([a-z0-9]([a-z0-9_-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?$/;
+const HOST_NAME = /^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/;
+const normalizeName = (name: string) => name.toLowerCase().replace(/\.$/, "");
+
+/**
+ * A lista de destinos como ela vem da configuracao: entradas separadas por virgula ou espaco, cada uma um nome exato
+ * (`github.com`) ou um sufixo comecado por ponto (`.githubusercontent.com`, que vale para os subdominios e nao para o nome
+ * sozinho). Curinga, endereco, porta, URL e lista vazia sao recusados: quem le a configuracao nao sobe.
+ */
+export function parseAllowedHosts(text: string): string[] {
+  const entries = text.split(/[\s,]+/).filter((entry) => entry !== "");
+  if (entries.length === 0) throw new Error("The list of destinations is empty");
+  return entries.map((entry) => {
+    const suffix = entry.startsWith(".");
+    const name = normalizeName(suffix ? entry.slice(1) : entry);
+    if (!ALLOWED_NAME.test(name)) throw new Error(`Not a name or a suffix starting with a dot: ${entry}`);
+    return suffix ? `.${name}` : name;
+  });
+}
+
+/**
+ * So os nomes da lista, so por `CONNECT` na 443, e so enquanto resolvem para a internet publica. O nome e conferido na lista
+ * antes de qualquer consulta: um nome consultado tambem e uma saida. `where` diz, na recusa, onde a lista muda.
+ */
+export function allowedDestinations({
+  allow,
+  where,
+  ...guard
+}: {
+  allow: readonly string[];
+  where: string;
+  lookup?: DnsLookup;
+  interfaces?: typeof networkInterfaces;
+}): DestinationPolicy {
+  const reachable = publicDestinations(guard);
+  return async ({ host, port, tunnel }) => {
+    if (!tunnel || port !== 443) {
+      throw new DestinationRefused(
+        `Do box so se sai por HTTPS (CONNECT na porta 443); ${host}:${port} foi recusado.`,
+        "So CONNECT na porta 443",
+      );
+    }
+    const name = normalizeName(host);
+    const listed = HOST_NAME.test(name) && allow.some((entry) => (entry.startsWith(".") ? name.endsWith(entry) : name === entry));
+    if (!listed) {
+      throw new DestinationRefused(
+        `O destino ${host} nao esta na lista de saida do box. Para liberar, acrescente o nome em ${where} (docs/runbook/agent-box.md).`,
+        `Fora da lista: ${host}. Mude ${where}`,
+      );
+    }
+    return reachable({ host: name, port, tunnel });
+  };
+}
+
+/**
+ * A conferencia de quem tem outro proxy adiante e nao resolve nomes: os literais e os nomes que so existem dentro de uma rede sao
+ * recusados aqui; o nome segue como veio, e quem o resolve e confere o endereco e o proxy adiante. O endereco devolvido nao e usado.
+ */
+const literalDestinations = () => publicDestinations({ lookup: async () => ["1.1.1.1"] });
+
 export interface FilterProxyOptions {
-  /** Padrao: `publicDestinations()`. */
+  /** Padrao: `publicDestinations()`, ou, com `upstream`, o que se confere sem DNS. */
   policy?: DestinationPolicy;
+  /**
+   * `http://<endereco>:<porta>` de um proxy adiante, por onde tudo que a politica deixa passar sai, pelo nome: o filtro do navegador
+   * do box na nuvem, encadeado no proxy da lista (ADR 0084). A resposta dele volta como veio, a recusa inclusive.
+   */
+  upstream?: string;
   /** Abre a conexao a um endereco ja conferido; so os testes a trocam. */
   dial?: (address: string, port: number) => Socket;
   /** Padrao: o loopback. */
@@ -97,10 +175,15 @@ function endToEnd(raw: readonly string[], drop: readonly string[] = []): string[
   return kept;
 }
 
-class Refused extends Error {}
+class Refused extends Error {
+  constructor(readonly reason: unknown) {
+    super(reason instanceof Error ? reason.message : String(reason));
+  }
+}
 
 export async function startFilterProxy(options: FilterProxyOptions = {}): Promise<FilterProxy> {
-  const policy = options.policy ?? publicDestinations();
+  const upstream = options.upstream ? new URL(options.upstream) : undefined;
+  const policy = options.policy ?? (upstream ? literalDestinations() : publicDestinations());
   const dial = options.dial ?? ((address, port) => connect({ host: address, port }));
   const onRefused = options.onRefused ?? (({ host, port }, reason) => console.warn(`[proxy] recusado ${host}:${port}: ${reason}`));
   const sockets = new Set<Duplex>();
@@ -128,16 +211,17 @@ export async function startFilterProxy(options: FilterProxyOptions = {}): Promis
       });
     });
 
-  /** Confere o destino e conecta no primeiro dos enderecos conferidos que atender. */
+  /** Confere o destino e conecta no primeiro dos enderecos conferidos que atender, ou no proxy adiante. */
   const open = async (destination: Destination): Promise<Socket> => {
     let addresses: readonly string[];
     try {
       addresses = await policy(destination);
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      onRefused(destination, reason);
-      throw new Refused(reason);
+      const refused = new Refused(error);
+      onRefused(destination, refused.message);
+      throw refused;
     }
+    if (upstream) return attempt(upstream.hostname.replace(/^\[|\]$/g, ""), Number(upstream.port || 80));
     let failure: unknown;
     for (const address of addresses) {
       try {
@@ -149,13 +233,16 @@ export async function startFilterProxy(options: FilterProxyOptions = {}): Promis
     throw failure ?? new Error("no address");
   };
 
-  const answerFor = (error: unknown): { status: string; body: string } =>
-    error instanceof Refused
-      ? { status: "403 Forbidden", body: `Endereço recusado: só a internet pública é alcançada daqui. ${error.message}` }
-      : { status: "502 Bad Gateway", body: "O destino não respondeu." };
+  const answerFor = (error: unknown): { code: number; statusText: string; body: string } => {
+    if (!(error instanceof Refused)) return { code: 502, statusText: "Bad Gateway", body: "O destino não respondeu." };
+    const { reason } = error;
+    // A linha de estado so leva ASCII imprimivel: o nome vem de quem pediu.
+    if (reason instanceof DestinationRefused) return { code: 403, statusText: reason.statusText.replace(/[^\x20-\x7e]/g, "?"), body: reason.message };
+    return { code: 403, statusText: "Forbidden", body: `Endereço recusado: só a internet pública é alcançada daqui. ${error.message}` };
+  };
 
-  const reply = (response: ServerResponse, status: number, body: string) => {
-    response.writeHead(status, { "content-type": "text/plain; charset=utf-8", "content-length": Buffer.byteLength(body), connection: "close" }).end(body);
+  const reply = (response: ServerResponse, { code, statusText, body }: ReturnType<typeof answerFor>) => {
+    response.writeHead(code, statusText, { "content-type": "text/plain; charset=utf-8", "content-length": Buffer.byteLength(body), connection: "close" }).end(body);
   };
 
   const forward = async (request: IncomingMessage, response: ServerResponse) => {
@@ -164,29 +251,31 @@ export async function startFilterProxy(options: FilterProxyOptions = {}): Promis
       url = new URL(request.url ?? "");
       if (url.protocol !== "http:") throw new Error("protocol");
     } catch {
-      return reply(response, 400, "Só pedidos de proxy (http) e CONNECT.");
+      return reply(response, { code: 400, statusText: "Bad Request", body: "Só pedidos de proxy (http) e CONNECT." });
     }
-    let upstream: Socket;
+    const destination = { host: url.hostname.replace(/^\[|\]$/g, ""), port: Number(url.port || 80), tunnel: false };
+    let next: Socket;
     try {
-      upstream = await open({ host: url.hostname.replace(/^\[|\]$/g, ""), port: Number(url.port || 80), tunnel: false });
+      next = await open(destination);
     } catch (error) {
-      const { status, body } = answerFor(error);
-      return reply(response, Number.parseInt(status, 10), body);
+      return reply(response, answerFor(error));
     }
-    if (response.destroyed) return void upstream.destroy();
+    if (response.destroyed) return void next.destroy();
     const sent = httpRequest({
-      createConnection: () => upstream,
+      createConnection: () => next,
       method: request.method,
-      path: `${url.pathname}${url.search}`,
+      // Um proxy adiante recebe a URL inteira (sem credencial); o destino, so o caminho.
+      path: upstream ? `http://${url.host}${url.pathname}${url.search}` : `${url.pathname}${url.search}`,
       headers: ["host", url.host, ...endToEnd(request.rawHeaders, ["host"])],
     });
     sent.on("response", (answer) => {
+      if (upstream && answer.statusCode === 403) onRefused(destination, answer.statusMessage ?? "");
       response.writeHead(answer.statusCode ?? 502, endToEnd(answer.rawHeaders));
       answer.pipe(response);
       answer.on("error", () => response.destroy());
     });
-    sent.on("error", () => (response.headersSent ? response.destroy() : reply(response, 502, "O destino não respondeu.")));
-    response.once("close", () => upstream.destroy());
+    sent.on("error", () => (response.headersSent ? response.destroy() : reply(response, answerFor(undefined))));
+    response.once("close", () => next.destroy());
     request.pipe(sent);
   };
 
@@ -194,23 +283,33 @@ export async function startFilterProxy(options: FilterProxyOptions = {}): Promis
     track(client);
     client.on("error", () => client.destroy());
     const target = /^(\[[^\]]+\]|[^:/?#@\s[\]]+):(\d{1,5})$/.exec(request.url ?? "");
-    const refuse = ({ status, body }: { status: string; body: string }) =>
-      client.end(`HTTP/1.1 ${status}\r\ncontent-type: text/plain; charset=utf-8\r\ncontent-length: ${Buffer.byteLength(body)}\r\nconnection: close\r\n\r\n${body}`);
-    if (!target) return void refuse({ status: "400 Bad Request", body: "Destino inválido." });
-    let upstream: Socket;
+    const refuse = ({ code, statusText, body }: ReturnType<typeof answerFor>) =>
+      client.end(`HTTP/1.1 ${code} ${statusText}\r\ncontent-type: text/plain; charset=utf-8\r\ncontent-length: ${Buffer.byteLength(body)}\r\nconnection: close\r\n\r\n${body}`);
+    if (!target) return void refuse({ code: 400, statusText: "Bad Request", body: "Destino inválido." });
+    const destination = { host: (target[1] as string).replace(/^\[|\]$/g, ""), port: Number(target[2]), tunnel: true };
+    let next: Socket;
     try {
-      upstream = await open({ host: (target[1] as string).replace(/^\[|\]$/g, ""), port: Number(target[2]), tunnel: true });
+      next = await open(destination);
     } catch (error) {
       return void refuse(answerFor(error));
     }
-    if (client.destroyed) return void upstream.destroy();
-    upstream.on("error", () => client.destroy());
-    client.once("close", () => upstream.destroy());
-    upstream.once("close", () => client.destroy());
-    client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
-    if (head.length > 0) upstream.write(head);
-    upstream.pipe(client);
-    client.pipe(upstream);
+    if (client.destroyed) return void next.destroy();
+    next.on("error", () => client.destroy());
+    client.once("close", () => next.destroy());
+    next.once("close", () => client.destroy());
+    if (upstream) {
+      // O `CONNECT` segue adiante e a resposta dele, sim ou nao, e a que quem pediu recebe.
+      next.once("data", (data: Buffer) => {
+        const status = data.toString("latin1").split("\r\n")[0] as string;
+        if (!/^HTTP\/1\.[01] 200 /.test(status)) onRefused(destination, status);
+      });
+      next.write(`CONNECT ${request.url} HTTP/1.1\r\nHost: ${request.url}\r\n\r\n`);
+    } else {
+      client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+    }
+    if (head.length > 0) next.write(head);
+    next.pipe(client);
+    client.pipe(next);
   };
 
   const server = createServer((request, response) => void forward(request, response).catch(() => response.destroy()));

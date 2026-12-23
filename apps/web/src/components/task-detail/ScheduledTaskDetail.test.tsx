@@ -278,6 +278,20 @@ describe("o detalhe da tarefa agendada", () => {
     expect(screen.getByRole("button", { name: "Executar agora" })).toBeEnabled();
   });
 
+  it("Executar agora com pedidos demais em andamento diz o motivo, sem atalho para Provedores", async () => {
+    show();
+    await screen.findByText("Dias úteis · 07:00");
+    const text = "Você já tem 10 pedidos em andamento. Espere um deles terminar, ou cancele algum, e tente de novo.";
+    api.failNext("POST", "/api/requests/scheduled/agendada-1/runs", 429, "open_run_limit", text);
+
+    fireEvent.click(screen.getByRole("button", { name: "Executar agora" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(text);
+    expect(within(alert).queryByRole("link")).toBeNull();
+    expect(screen.getByRole("button", { name: "Executar agora" })).toBeEnabled();
+  });
+
   it("a falha ao executar avisa, e a nova tentativa reusa a mesma chave", async () => {
     show();
     await screen.findByText("Dias úteis · 07:00");

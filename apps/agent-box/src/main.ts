@@ -16,7 +16,11 @@ async function bootstrap(): Promise<void> {
   const config = readConfig();
   let box: Box | undefined;
   // Por onde todo navegador do box sai, o da tela e os das execucoes: nada de endereco interno, de loopback nem de metadados.
-  const proxy = await startFilterProxy({ onRefused: ({ host, port }, reason) => console.warn(`[agent-box] navegador: recusado ${host}:${port} (${reason})`) });
+  // Na nuvem ele se encadeia no proxy da lista (ADR 0084): aqui sem DNS, so os literais e os nomes internos.
+  const proxy = await startFilterProxy({
+    ...(config.egressProxy ? { upstream: config.egressProxy } : {}),
+    onRefused: ({ host, port }, reason) => console.warn(`[agent-box] navegador: recusado ${host}:${port} (${reason})`),
+  });
   // A tela do computador (ADR 0065): sobe junto, sem segurar o box, e se cuida sozinha (o que cai volta).
   const screen = config.screen
     ? new ComputerScreen({ env: process.env, chromiumPath: config.chromiumPath ?? "chromium", proxyUrl: proxy.url, sandbox: config.browserSandbox })
@@ -30,6 +34,7 @@ async function bootstrap(): Promise<void> {
       idleMs: config.idleMs,
       maxRuns: config.maxRuns,
       browser: { executablePath: config.chromiumPath, proxyUrl: proxy.url, sandbox: config.browserSandbox },
+      ...(config.egressProxy ? { egressProxy: config.egressProxy } : {}),
     });
     await box.init();
     await screen?.start();
