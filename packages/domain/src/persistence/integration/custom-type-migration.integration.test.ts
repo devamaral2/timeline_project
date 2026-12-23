@@ -2,7 +2,7 @@ import { DatabaseSync, loadMigrations, migrateDatabase } from "@repo/sqlite";
 import { describe, expect, test } from "vitest";
 import { APP_MIGRATIONS_DIR } from "../database/app-database";
 
-const CUSTOM_TYPES = "0027_tipos_de_artefato_da_pessoa.sql";
+const CUSTOM_TYPES = "0030_tipos_de_artefato_da_pessoa.sql";
 
 /** A migration `0027` reconstroi `artifacts` para o tipo `custom` entrar no CHECK (ADR 0074): nada do que existia pode mudar. */
 describe("a migration dos tipos da pessoa", () => {
