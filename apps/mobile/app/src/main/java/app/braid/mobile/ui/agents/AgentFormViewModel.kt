@@ -94,7 +94,12 @@ data class AgentFormUiState(
 
     /** O modelo do rascunho como o bloco "Modelo" o diz. */
     val model
-        get() = modelSummary((form?.draft?.kind ?: PersonAgentKind.Receiver).pickerKind, form?.draft?.model, picker?.options?.companies.orEmpty())
+        get() =
+            modelSummary(
+                (form?.draft?.kind ?: PersonAgentKind.Receiver).pickerKind,
+                form?.draft?.model,
+                picker?.options?.companies.orEmpty(),
+            )
 }
 
 /** O que fica guardado no sistema: o rascunho sobrevive à tela girada e ao app morto em segundo plano. */
@@ -202,7 +207,10 @@ class AgentFormViewModel
         /** Um exemplo ou um pronto removido preenche a ficha e limpa os erros. */
         fun applyTemplate(template: AgentTemplate) =
             change {
-                val providers = mutableState.value.data?.privateProviders.orEmpty()
+                val providers =
+                    mutableState.value.data
+                        ?.privateProviders
+                        .orEmpty()
                 it.copy(draft = withTemplate(it.draft, template, providers), errors = emptyMap(), drawn = it.drawn + 1)
             }
 
@@ -214,7 +222,10 @@ class AgentFormViewModel
             pickerJob =
                 viewModelScope.launch {
                     if (models.state.value.picker == null) models.load()
-                    val companies = models.state.value.picker?.options?.companies
+                    val companies =
+                        models.state.value.picker
+                            ?.options
+                            ?.companies
                     change {
                         if (companies == null) {
                             it.copy(errors = it.errors + (AgentField.Model to AgentTexts.MODELS_UNAVAILABLE))
@@ -235,7 +246,11 @@ class AgentFormViewModel
             val pick = form.picking ?: return
             if (!pick.changed) return set(form.copy(picking = null))
             memory = pick.kept()
-            val companies = models.state.value.picker?.options?.companies.orEmpty()
+            val companies =
+                models.state.value.picker
+                    ?.options
+                    ?.companies
+                    .orEmpty()
             set(
                 form.copy(
                     picking = null,
@@ -245,10 +260,18 @@ class AgentFormViewModel
             )
         }
 
+        /** O favorito vale no seletor inteiro. */
+        fun toggleFavorite(modelId: String) {
+            viewModelScope.launch { models.toggleFavorite(modelId) }
+        }
+
         fun submit() {
             val form = current() ?: return
             if (form.busy != null) return
-            val agents = mutableState.value.data?.agents.orEmpty()
+            val agents =
+                mutableState.value.data
+                    ?.agents
+                    .orEmpty()
             val problems = draftErrors(form.draft, form.agentId, agents)
             if (problems.isNotEmpty()) return set(form.copy(errors = problems, refusals = form.refusals + 1))
             set(form.copy(errors = emptyMap(), busy = AgentBusy.Saving))
@@ -282,7 +305,10 @@ class AgentFormViewModel
         fun remove() {
             val form = current() ?: return
             if (form.busy != null) return
-            val agent = mutableState.value.data?.agents?.firstOrNull { it.id == form.agentId } ?: return
+            val agent =
+                mutableState.value.data
+                    ?.agents
+                    ?.firstOrNull { it.id == form.agentId } ?: return
             set(form.copy(busy = AgentBusy.Removing, removeFailed = false))
             viewModelScope.launch {
                 try {

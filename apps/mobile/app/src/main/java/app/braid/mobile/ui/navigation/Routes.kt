@@ -142,6 +142,10 @@ data class ProvidersRoute(
     val fromRun: Boolean = false,
 )
 
+/** A tela "Agentes" (spec #509), aberta pela entrada dela na tela Provedores; o voltar volta para lá. */
+@Serializable
+data object AgentsRoute
+
 /** A tela "Chaves de acesso", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
 @Serializable
 data object AccessKeysRoute

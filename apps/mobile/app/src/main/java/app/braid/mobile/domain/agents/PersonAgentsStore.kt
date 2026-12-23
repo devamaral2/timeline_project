@@ -150,7 +150,13 @@ class PersonAgentsStore
         ) {
             changes += 1
             latest[key] = (latest[key] ?: 0) + 1
-            mutableState.update { it.copy(data = it.data?.let { data -> data.copy(agents = agents(data.agents)) }, unsaved = it.unsaved - key) }
+            mutableState.update {
+                it.copy(
+                    data = it.data?.let { data -> data.copy(agents = agents(data.agents)) },
+                    unsaved =
+                        it.unsaved - key,
+                )
+            }
             load()
         }
 

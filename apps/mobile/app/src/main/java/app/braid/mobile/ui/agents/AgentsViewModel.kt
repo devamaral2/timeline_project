@@ -103,7 +103,10 @@ class AgentsViewModel
             pickerJob =
                 viewModelScope.launch {
                     if (models.state.value.picker == null) models.load()
-                    val companies = models.state.value.picker?.options?.companies
+                    val companies =
+                        models.state.value.picker
+                            ?.options
+                            ?.companies
                     mutableState.update {
                         if (companies == null) {
                             it.copy(modelsOff = true)
@@ -123,7 +126,17 @@ class AgentsViewModel
         fun closeRouterPicker() {
             val pick = mutableState.value.routerPick ?: return
             mutableState.update { it.copy(routerPick = null) }
-            if (pick.changed) store.choose(ROUTER_TARGET, pick.asked, pick.memory, models.state.value.picker?.options?.companies.orEmpty())
+            if (pick.changed) {
+                store.choose(
+                    ROUTER_TARGET,
+                    pick.asked,
+                    pick.memory,
+                    models.state.value.picker
+                        ?.options
+                        ?.companies
+                        .orEmpty(),
+                )
+            }
         }
 
         /** O favorito vale no seletor inteiro. */

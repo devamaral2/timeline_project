@@ -46,8 +46,7 @@ class AgentFormFixturesTest {
 
     private fun JsonObject.nullable(key: String): String? = present(key)?.jsonPrimitive?.content
 
-    private fun JsonObject.strings(key: String): Map<String, String> =
-        getValue(key).jsonObject.mapValues { it.value.jsonPrimitive.content }
+    private fun JsonObject.strings(key: String): Map<String, String> = getValue(key).jsonObject.mapValues { it.value.jsonPrimitive.content }
 
     private fun selection(element: JsonElement): ModelSelection =
         requireNotNull(BraidJson.decodeFromJsonElement(ModelSelectionDto.serializer(), element).toDomain())

@@ -144,18 +144,29 @@ class AgentsViewModelTest {
     fun `saving and removing say so and move the focus`() =
         runTest {
             val model = loaded()
-            val revisor: PersonAgent = model.state.value.data!!.agents.first { it.id == "ag-reviewer" }
+            val revisor: PersonAgent =
+                model.state.value.data!!
+                    .agents
+                    .first { it.id == "ag-reviewer" }
 
             model.onFormResult(AgentFormResult.Saved(revisor, created = true))
             assertEquals("Revisor criado.", model.state.value.notice)
             assertEquals("ag-reviewer", model.state.value.focusRow)
-            assertEquals("ag-reviewer", model.state.value.arrival?.key)
+            assertEquals(
+                "ag-reviewer",
+                model.state.value.arrival
+                    ?.key,
+            )
             model.focused()
             assertNull(model.state.value.focusRow)
 
             model.onFormResult(AgentFormResult.Saved(revisor, created = false))
             assertEquals("Revisor salvo.", model.state.value.notice)
-            assertEquals(2, model.state.value.arrival?.turn)
+            assertEquals(
+                2,
+                model.state.value.arrival
+                    ?.turn,
+            )
 
             model.onFormResult(AgentFormResult.Removed(revisor))
             assertEquals("Agente removido: Revisor.", model.state.value.notice)

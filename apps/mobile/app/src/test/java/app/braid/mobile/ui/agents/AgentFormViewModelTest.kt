@@ -82,7 +82,11 @@ class AgentFormViewModelTest {
             val viewModel = loaded()
 
             viewModel.openNew(withModel = true)
-            assertEquals(listOf("Finanças", "Estudos", "Viagens", "Treino"), viewModel.state.value.templates.map { it.name })
+            assertEquals(
+                listOf("Finanças", "Estudos", "Viagens", "Treino"),
+                viewModel.state.value.templates
+                    .map { it.name },
+            )
             viewModel.applyTemplate(
                 viewModel.state.value.templates
                     .first(),
@@ -183,7 +187,10 @@ class AgentFormViewModelTest {
         runTest {
             val viewModel = loaded().editing()
             assertEquals("Revisor", viewModel.form.savedName)
-            assertTrue(viewModel.state.value.templates.isEmpty())
+            assertTrue(
+                viewModel.state.value.templates
+                    .isEmpty(),
+            )
 
             viewModel.setName("Crítico")
             viewModel.setIcon("scale")
