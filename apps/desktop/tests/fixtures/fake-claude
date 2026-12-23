@@ -2,7 +2,8 @@
 """A `claude` for the tests of ProcessClaudeCode (CANDEIA_CLAUDE points at it).
 
 Writes what it was started with to $FAKE_CLAUDE_LOG (one JSON object: argv, cwd, the
-CLAUDE*/ANTHROPIC* variable names it inherited, every stdin line it read), answers the
+CLAUDE*/ANTHROPIC* variable names it inherited and every
+variable name, every stdin line it read), answers the
 control requests with an empty success, and answers each user message with the next
 turn of the recording in $FAKE_CLAUDE_FIXTURE (through its `result` and the lines that
 close the turn). Other behaviours: FAKE_CLAUDE_EXIT=<code> prints $FAKE_CLAUDE_STDERR
@@ -24,6 +25,7 @@ def log(extra=None):
         "argv": sys.argv[1:],
         "cwd": os.getcwd(),
         "env": sorted(k for k in os.environ if k.startswith(("CLAUDE", "ANTHROPIC"))),
+        "names": sorted(os.environ),
         "emit_state": os.environ.get("CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS"),
         "stdin": extra or [],
     }

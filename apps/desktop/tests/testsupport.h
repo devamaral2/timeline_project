@@ -9,7 +9,6 @@
 #include <QObject>
 #include <QString>
 #include <QTcpServer>
-#include <QQmlApplicationEngine>
 #include <QSettings>
 #include <QStringList>
 #include <QTemporaryDir>
@@ -17,6 +16,7 @@
 #include <memory>
 
 #include "agenda.h"
+#include "appengine.h"
 #include "artifactlist.h"
 #include "chat.h"
 #include "claudefake.h"
@@ -28,6 +28,7 @@
 #include "filementions.h"
 #include "folderlinks.h"
 #include "inspector.h"
+#include "links.h"
 #include "localchatreporter.h"
 #include "markcatalog.h"
 #include "newchat.h"
@@ -94,6 +95,7 @@ public:
     Preview preview;
     QList<QUrl> openedUrls;
     QStringList copiedTexts;
+    Links links; // the links of the texts, as `links`; what it lets through goes to openedUrls
     Agenda agenda; // ticket 262, as `agenda`
     ArtifactList artifacts; // ticket 262, as `artifacts`
     Inspector inspector; // ticket 264, as `inspector`
@@ -144,7 +146,7 @@ public:
     QString warningText() const { return m_warnings.join('\n'); }
 
 private:
-    QQmlApplicationEngine m_engine;
+    AppEngine m_engine;
     QQuickWindow *m_window = nullptr;
     QStringList m_warnings;
 };

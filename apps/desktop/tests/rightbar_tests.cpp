@@ -99,11 +99,11 @@ Artifact artifactOf(const QString &id, const QString &name, const QString &body)
 
 // A signed-in Chat and Inspector on a FakeApiClient.
 struct Rig {
-    FakeApiClient api{"http://fake.invalid"};
+    FakeApiClient api{"https://fake.invalid"};
     MemorySessionStore store;
     QTemporaryDir dir;
     QSettings settings{dir.filePath("settings.ini"), QSettings::IniFormat};
-    Session session{&api, &store, &settings, "http://fake.invalid"};
+    Session session{&api, &store, &settings, "https://fake.invalid"};
     Workspace workspace;
     Chat chat{&api, &session, &workspace};
     Inspector inspector{&api, &workspace, &chat};
