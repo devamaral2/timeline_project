@@ -24,6 +24,7 @@ export interface WorkspaceToolsOptions {
   /** A marca da execucao nos comandos e o teto de processos deles (ver `bash.ts`). */
   marker?: string;
   processBudget?: number;
+  egressProxy?: string;
 }
 
 const FILE_INSTRUCTIONS = [
@@ -45,6 +46,10 @@ export const SCREEN_INSTRUCTION = [
   "Desktop tools (`desktop_*`): the whole screen of that same computer (windows, programs, menus and dialogs, the Chromium included), through the accessibility tree. `desktop_snapshot` returns refs such as `@s8f3k2p9:e1`; act on a ref (`desktop_click`, `desktop_type`, `desktop_press`...) and take a new snapshot after the screen changes. Input is real mouse and keyboard on the visible screen (headed). Prefer `browser_*` for what is inside a web page. `desktop_screenshot` saves the whole screen to a file: look at it with `read`. Commands run in `bash`, not on the screen; open a program there with `desktop_launch`. Same one-run-at-a-time rule as the browser tools.",
 ].join("\n");
 
+/** Vai junto das instrucoes quando o box sai pelo proxy da lista (ADR 0084): sem isto um `403` do proxy parece defeito. */
+export const EGRESS_INSTRUCTION =
+  "Network: this computer has no direct internet and no DNS. It reaches only a list of destinations (by default package registries, GitHub and this app's sign-in), only over HTTPS, through a proxy that the terminal, git, npm/pnpm and the browser already use. Anything else is refused with 403 by the proxy (npm prints the refused name; git prints only the 403, so take the name from the URL you used); plain http, ssh and other ports do not work. Do not try to get around it: tell the person the name, which the owner can add to EGRESS_ALLOWED_HOSTS in ops/production/box-controller.yaml.";
+
 export interface WorkspaceTools {
   tools: BoxTool[];
   /** Mata os comandos em andamento e o que os terminados deixaram rodando (a execucao acabou ou foi cancelada). */
@@ -62,7 +67,7 @@ export async function createWorkspaceTools(options: WorkspaceToolsOptions): Prom
   const spill = createOutputSpill(spillDir);
   const paths = await createWorkspacePaths({ root: options.root, cwd: options.cwd, readOnlyRoots: [spillDir, ...(options.readOnlyRoots ?? [])] });
   const ledger = new ReadLedger();
-  const bash = createBashTool({ paths, spill, env: options.env, marker: options.marker, processBudget: options.processBudget });
+  const bash = createBashTool({ paths, spill, env: options.env, marker: options.marker, processBudget: options.processBudget, egressProxy: options.egressProxy });
   return {
     tools: [createReadTool({ paths, ledger }), createEditTool({ paths, ledger }), createWriteTool({ paths, ledger }), bash.tool, createGrepTool(paths), createFindTool(paths), createLsTool(paths)],
     killRunning: bash.killRunning,

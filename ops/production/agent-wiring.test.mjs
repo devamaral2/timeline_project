@@ -71,14 +71,15 @@ test("o controlador le as chaves do auth por dentro do cluster, e cada computado
   assert.match(read("ops/production/deploy-release.sh"), /s\/REPLACE_DOMAIN\/\$DOMAIN\/g" -e [^\n]*box-controller\.yaml/);
 });
 
-test("no namespace dos boxes tudo e negado, menos os pods da API e do worker entrando e o box saindo para a internet publica", () => {
+test("no namespace dos boxes tudo e negado, menos os pods da API e do worker entrando e o box saindo pelo proxy (ADR 0084)", () => {
   assert.match(documentOf(boxes, "NetworkPolicy", "default-deny"), /podSelector: \{\}\n  policyTypes: \[Ingress, Egress\]/);
   assert.match(
     documentOf(boxes, "NetworkPolicy", "boxes-from-api-only"),
     /- from:\n        - namespaceSelector:\n            matchLabels: \{kubernetes.io\/metadata.name: braid\}\n          podSelector:\n            matchExpressions:\n              - \{key: app, operator: In, values: \[api, worker\]\}/,
   );
-  const egress = documentOf(boxes, "NetworkPolicy", "boxes-egress-internet-only");
-  for (const range of ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]) assert.ok(egress.includes(range), range);
+  assert.match(documentOf(boxes, "NetworkPolicy", "boxes-egress-proxy-only"), /egress:\n    - to:\n        - podSelector:\n            matchLabels: \{app: egress-proxy\}/);
+  const out = documentOf(boxes, "NetworkPolicy", "egress-proxy-egress");
+  for (const range of ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16"]) assert.ok(out.includes(range), range);
 });
 
 test("cada computador tem 1 CPU, 2 GiB e 5 GiB de disco, e no maximo 3 ficam ligados: tudo na configuracao versionada", () => {

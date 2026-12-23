@@ -41,6 +41,14 @@ describe("a configuracao do box", () => {
     expect(readConfig({ ...base, AGENT_BOX_SCREEN: "1" }, onTheHost).screen).toBe(false);
   });
 
+  it("AGENT_BOX_EGRESS_PROXY e a saida do box do conteiner; sem ele nao ha, e o modo local o ignora (ADR 0084)", () => {
+    const proxy = "http://10.43.0.200:3128";
+    expect(readConfig(base, inContainer).egressProxy).toBeUndefined();
+    expect(readConfig({ ...base, AGENT_BOX_EGRESS_PROXY: proxy }, inContainer).egressProxy).toBe(proxy);
+    expect(readConfig({ ...base, AGENT_BOX_EGRESS_PROXY: proxy, AGENT_BOX_MODE: "local", HOME: "/home/dono" }, onTheHost).egressProxy).toBeUndefined();
+    expect(() => readConfig({ ...base, AGENT_BOX_EGRESS_PROXY: "10.43.0.200" }, inContainer)).toThrow("AGENT_BOX_EGRESS_PROXY");
+  });
+
   it("dentro de um container as ferramentas ficam ligadas", () => {
     expect(readConfig(base, inContainer).tools).toEqual({ enabled: true });
   });
