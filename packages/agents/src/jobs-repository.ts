@@ -1,8 +1,9 @@
+import { maskSecrets, type RecordEntry, sanitizeEntries, sanitizeEntry, sanitizeForRecord } from "@repo/sanitizer";
 import { jsonMerge, rowDecoder, sql, type Tx } from "@repo/sqlite";
 import { LeaseLostError } from "./errors";
 import { type EnqueueRunInput, enqueueInTransaction } from "./enqueue";
 import { appendInTransaction } from "./events-repository";
-import type { AgentJob, JobFence, NewRunEvent } from "./records";
+import type { AgentJob, JobFence } from "./records";
 import { promoteFinishedOnceOfRunIn } from "./schedule-state";
 import type { StoreContext } from "./store-context";
 import { jobsTable } from "./tables";
@@ -195,7 +196,7 @@ export class JobsRepository {
       const cancelledByRequest = current.cancelRequested && outcome.status === "failed" && outcome.retryable;
       const retry = !cancelledByRequest && outcome.status === "failed" && outcome.retryable && current.attempts < current.maxAttempts;
       const jobStatus = cancelledByRequest ? "cancelled" : retry ? "queued" : outcome.status;
-      const error = cancelledByRequest ? null : outcome.status === "failed" ? outcome.error : null;
+      const error = cancelledByRequest ? null : outcome.status === "failed" ? maskSecrets(outcome.error) : null;
       const finished = jobStatus === "queued" ? null : at;
       await tx.execute(
         sql`UPDATE agent_jobs SET status = ${jobStatus}, error = ${error}, lease_until = NULL,
@@ -249,7 +250,7 @@ export class JobsRepository {
       );
       await tx.execute(sql`UPDATE agent_runs SET status = ${status}, updated_at = ${at}, finished_at = ${finished} WHERE id = ${current.runId}`);
       if (cancelled) {
-        await appendInTransaction(tx, current.runId, [{ type: "run.finished", payload: { status } }], at);
+        await appendInTransaction(tx, current.runId, [sanitizeEntry({ type: "run.finished", payload: { status } })], at);
         await promoteFinishedOnceOfRunIn(tx, current.runId, at);
         await refundFreeSlotIn(tx, this.context, current.runId, { status: "cancelled" }, at);
       }
@@ -326,7 +327,7 @@ export async function requestCancelIn(tx: Tx, context: StoreContext, runId: stri
     await tx.execute(
       sql`UPDATE agent_runs SET status = 'cancelled', updated_at = ${at}, finished_at = ${at} WHERE id = ${runId}`,
     );
-    await appendInTransaction(tx, runId, [{ type: "run.finished", payload: { status: "cancelled" } }], at);
+    await appendInTransaction(tx, runId, [sanitizeEntry({ type: "run.finished", payload: { status: "cancelled" } })], at);
     await promoteFinishedOnceOfRunIn(tx, runId, at);
     await refundFreeSlotIn(tx, context, runId, { status: "cancelled" }, at);
     return "cancelled";
@@ -362,14 +363,14 @@ async function interruptedIn(
         lease_until = NULL, available_at = ${at}, updated_at = ${at}, finished_at = ${finished}
       WHERE id = ${job.id}`,
   );
-  const events: NewRunEvent[] = [{ type: cause.type, payload: { ...cause.payload, attempt: job.attempts, interruptions } }];
+  const events: RecordEntry[] = [{ type: cause.type, payload: { ...cause.payload, attempt: job.attempts, interruptions } }];
   if (status !== "queued") events.push({ type: "run.finished", payload: { status, error } });
   await tx.execute(
     sql`UPDATE agent_runs SET status = ${status}, error = ${status === "failed" ? error : null},
         updated_at = ${at}, finished_at = ${finished}
       WHERE id = ${job.runId}`,
   );
-  await appendInTransaction(tx, job.runId, events, at);
+  await appendInTransaction(tx, job.runId, sanitizeEntries(events), at);
   if (status !== "queued") {
     await promoteFinishedOnceOfRunIn(tx, job.runId, at);
     await refundFreeSlotIn(tx, context, job.runId, { status, error }, at);
@@ -387,7 +388,7 @@ async function settleRun(
   at: Date,
   retry: boolean,
 ): Promise<void> {
-  const result = outcome.status === "succeeded" && outcome.result !== undefined ? outcome.result : null;
+  const result = outcome.status === "succeeded" && outcome.result !== undefined ? sanitizeForRecord(outcome.result) : null;
   // O agente parou numa pergunta (ADR 0046): o job concluiu, a execucao nao acabou (sem `finished_at`).
   const awaiting = outcome.status === "succeeded" && outcome.awaitingUser === true && jobStatus === "succeeded";
   const runStatus = awaiting ? "awaiting_user" : jobStatus;
@@ -397,8 +398,8 @@ async function settleRun(
         result = ${result === null ? null : sql.json(result)}, updated_at = ${at}, finished_at = ${finished}
       WHERE id = ${job.runId}`,
   );
-  const event: NewRunEvent = retry
+  const event: RecordEntry = retry
     ? { type: "run.retry", payload: { attempt: job.attempts, error } }
     : { type: "run.finished", payload: { status: runStatus, error } };
-  await appendInTransaction(tx, job.runId, [event], at);
+  await appendInTransaction(tx, job.runId, [sanitizeEntry(event)], at);
 }

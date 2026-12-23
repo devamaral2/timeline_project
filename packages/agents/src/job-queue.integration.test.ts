@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AgentsStore } from "./agents-store";
 import { LeaseLostError } from "./errors";
@@ -100,14 +101,14 @@ describe("fencing e retomada", () => {
     expect(b).toMatchObject({ attempts: 1, interruptions: 1 });
 
     // O worker A acorda depois de B ja ter o job.
-    await expect(store.log.append(run.id, [{ type: "text", payload: { delta: "tarde" } }], fenceA)).rejects.toThrow(
+    await expect(store.log.append(run.id, sanitizeEntries([{ type: "text", payload: { delta: "tarde" } }]), fenceA)).rejects.toThrow(
       LeaseLostError,
     );
     expect(await store.jobs.heartbeat(fenceA)).toEqual({ held: false, cancelRequested: false });
     await expect(store.jobs.complete(fenceA, { status: "succeeded", result: "atrasado" })).rejects.toThrow(LeaseLostError);
 
     // O que B grava vale, e o que A tentou nao deixou rastro.
-    await store.log.append(run.id, [{ type: "text", payload: { delta: "no prazo" } }], fenceB);
+    await store.log.append(run.id, sanitizeEntries([{ type: "text", payload: { delta: "no prazo" } }]), fenceB);
     await store.jobs.complete(fenceB, { status: "succeeded", result: "ok" });
     const types = (await store.log.read(run.id)).map((event) => [event.type, event.payload]);
     expect(types).toContainEqual(["text", { delta: "no prazo" }]);
@@ -122,7 +123,7 @@ describe("fencing e retomada", () => {
 
     advance(LEASE_MS + 1);
 
-    await expect(store.log.append(run.id, [{ type: "x" }], fence)).rejects.toThrow(LeaseLostError);
+    await expect(store.log.append(run.id, sanitizeEntries([{ type: "x" }]), fence)).rejects.toThrow(LeaseLostError);
   });
 
   it("um lease vencido e uma interrupcao de infraestrutura: devolve a tentativa, soma a interrupcao e a execucao volta para a fila", async () => {

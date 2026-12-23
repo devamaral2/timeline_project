@@ -1,3 +1,4 @@
+import { sanitizeEntries } from "@repo/sanitizer";
 import { randomUUID } from "node:crypto";
 import {
   completeStructured,
@@ -218,7 +219,7 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
     async function write<T extends keyof typeof agentRunUpdateDataSchemas>(type: T, data: AgentRunUpdateData<T>): Promise<void> {
       const parsed = agentRunUpdateDataSchemas[type].safeParse(data);
       if (!parsed.success) throw new Error(`Invalid "${type}" update: ${parsed.error.message}`);
-      await store.log.append(run.id, [{ type, payload: parsed.data }], fence);
+      await store.log.append(run.id, sanitizeEntries([{ type, payload: parsed.data }]), fence);
     }
 
     /** O que o log da execucao ja tem: o alvo tocado (a edicao foi gravada) e o estado do passo. */
@@ -242,7 +243,7 @@ export function createEntityEditHandler(options: EntityEditHandlerOptions): JobH
       // A linha `message` do log guarda a mensagem inteira do pi (a API a reduz a papel e texto na leitura).
       await store.log.append(
         run.id,
-        [{ type: "message", payload: { message: { role: "assistant", content: [{ type: "text", text: TARGET_FAILURE_TEXT[failure] }] } } }],
+        sanitizeEntries([{ type: "message", payload: { message: { role: "assistant", content: [{ type: "text", text: TARGET_FAILURE_TEXT[failure] }] } } }]),
         fence,
       );
       throw new RunFailedError(`${TARGET_FAILURE_CODE[failure]}: ${TARGET_FAILURE_TEXT[failure]}`, false);

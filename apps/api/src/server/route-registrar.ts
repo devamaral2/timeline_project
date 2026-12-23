@@ -53,6 +53,8 @@ const BODY_TOO_LARGE = "FST_ERR_CTP_BODY_TOO_LARGE";
 
 /** O que o cliente le de um erro nao previsto: a mensagem dele pode citar SQL, caminho ou configuracao, e fica so no log. */
 const UNEXPECTED_ERROR_MESSAGE = "Algo deu errado no servidor. Tente de novo.";
+/** Nada se guarda (quase tudo aqui e dado de pessoa) e o tipo nao se adivinha. */
+const DEFAULT_HEADERS = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
 
 /**
  * O servidor Fastify da API, com as opcoes que preservam a linha de base HTTP.
@@ -67,6 +69,11 @@ export function createFastifyInstance(options: { bodyLimit?: number } = {}): Fas
     // O Express tratava `/api/tasks/` como `/api/tasks`.
     routerOptions: { ignoreTrailingSlash: true },
     logger: false,
+    // O caminho que nao se decodifica e respondido antes dos hooks: os cabecalhos vao aqui.
+    frameworkErrors: (_error, _request, reply) => {
+      const response = reply as unknown as FastifyReply;
+      void response.headers(DEFAULT_HEADERS).code(400).send({ error: "Bad Request" });
+    },
   });
   // Rota desconhecida e metodo nao registrado mantem o 404 do Express e o mesmo corpo `{ error }`.
   app.setNotFoundHandler((request, reply) => {
@@ -134,7 +141,9 @@ export function registerApiRoutes(
 
   // Nada passa sem o cracha do auth, nem a documentacao nem a rota que nao existe: a identidade so vem dele.
   app.decorateRequest("badge", null);
-  app.addHook("onRequest", async (request) => {
+  app.addHook("onRequest", async (request, reply) => {
+    // Antes da conferencia, para a recusa tambem levar. A leitura com ETag e o stream escrevem a regra deles por cima.
+    reply.headers(DEFAULT_HEADERS);
     request.badge = await verifyBadge({ method: request.method, url: request.url, headers: request.headers }, options.authKeys, options.badgeClock);
   });
 

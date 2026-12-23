@@ -110,7 +110,7 @@ pnpm dev:mcp      # só o servidor MCP
 | --- | --- | --- |
 | Web | `http://localhost:3000` | — |
 | API | `http://127.0.0.1:3001` | só com o crachá do auth: leia o OpenAPI dela pelo Auth (`/docs`) |
-| Auth | `http://127.0.0.1:3002` | `/docs` (OpenAPI em `/openapi.json`) |
+| Auth | `http://127.0.0.1:3002` | `/docs` (OpenAPI em `/openapi.json`); em produção nenhum dos dois existe |
 
 Numa worktree isolada as portas podem mudar; o `.env.local` da worktree é a fonte de verdade. Worktrees são criadas com `pnpm worktree:new`. Os bancos ficam em `.data/api.sqlite` e `.data/auth.sqlite` na raiz de cada worktree.
 

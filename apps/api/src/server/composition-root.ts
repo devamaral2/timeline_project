@@ -8,7 +8,8 @@ import { MaterializeRecurrencesUseCase } from "../api-core/recurrences/materiali
 import { CreateTaskUseCase } from "../api-core/tasks/create-task.usecase";
 import { requestClock } from "../api-core/tasks/request-clock";
 import { TranscriptionWorkerUseCase } from "../api-core/transcription/transcription-worker.usecase";
-import { Logger, type LogSink } from "@repo/runtime";
+import { Logger, maskLogPatterns, type LogSink } from "@repo/runtime";
+import { maskSecrets } from "@repo/sanitizer";
 import type { AuthPublicKeys } from "@repo/runtime/auth-badge";
 import { getDatabaseEnv, getServerEnv, type ServerEnv } from "../config/env";
 import { cancelRequestRoute } from "../features/cancel-request/cancel-request.route";
@@ -280,6 +281,8 @@ function vaultPublicKey(value: string | undefined, logger: LogSink = new Logger(
  * container, tokens, reflection nem auto-registro.
  */
 export async function createApiRuntime(options: CreateApiRuntimeOptions): Promise<ApiRuntime> {
+  // Toda linha de log deste processo sai sem os segredos de formato conhecido.
+  maskLogPatterns(maskSecrets);
   const databasePath = options.databasePath ?? getDatabaseEnv().API_DATABASE_PATH;
   const serverEnv: ServerEnv = getServerEnv();
 
@@ -579,7 +582,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       logger: options.logger,
       onAdmin: (userId) => agentFilesBootstrap.adopt(userId),
     });
-    await registerDocumentation(fastify, routes);
+    // Em producao a API nao se descreve (#545): o caminho passa a ser 404, como qualquer outro que nao existe.
+    if (serverEnv.NODE_ENV !== "production") await registerDocumentation(fastify, routes);
     // A tela do computador (ADR 0065) e um WebSocket: fora das rotas declaradas, no servidor HTTP.
     const detachScreen = attachScreenUpgrade(fastify.server, { boxes: screenBoxes, authKeys: options.authKeys, badgeClock: options.badgeClock });
     fastify.addHook("preClose", async () => detachScreen());
