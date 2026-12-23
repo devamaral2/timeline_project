@@ -45,7 +45,7 @@ Decidido com o dono (2026-12-17, e revisto na opção B):
 - Os destinos `query`, `write` e `config` do JEV. Eles não têm laço de agente com papel e continuam como estão.
 - O modo modelo (`route: "model"`, `model/pi-turn.ts`) e o `claude_code`.
 - Gmail e Composio nos papéis. Uma conversa com `meta.gmailEnabled` segue no caminho de antes dos papéis, no worker, com a
-  capability de dominio e o Gmail, sem o MCP do app (`destinations/agent.ts`, `usesGmail`).
+  capability de dominio e o Gmail, sem o MCP do app e sem web (`destinations/agent.ts`, `usesGmail`; ADR 0049).
 - O perfil por projeto do TDD `perfil-de-agente-por-projeto.md`. Ele passa a valer **dentro** de um papel, numa spec futura
   (item 3.4).
 - Clonar e sincronizar repositórios no workspace do coder (questão aberta).

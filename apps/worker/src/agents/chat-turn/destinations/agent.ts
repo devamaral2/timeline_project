@@ -1,5 +1,4 @@
-import { lookup } from "node:dns/promises";
-import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, type HistoryEntry, historyBlock, type ModelChoice } from "@repo/agents";
+import { type HistoryEntry, historyBlock, type ModelChoice } from "@repo/agents";
 import type { AgentRole } from "@repo/contracts/agent-runs";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
@@ -24,9 +23,6 @@ function agentMessage(input: { text: string; history: readonly HistoryEntry[]; n
     prompt: `Now: ${formatNow(input.now)} (${isoNow(input.now)}), time zone ${TIME_ZONE}.\n\n${input.text}`,
   };
 }
-
-/** Os enderecos de um nome, todos: o guard de SSRF do `web-access` confere cada um antes de a conexao sair. */
-const resolveAddresses = async (hostname: string): Promise<string[]> => (await lookup(hostname, { all: true })).map((entry) => entry.address);
 
 /** O que o turno com papel ja resolveu antes de montar o papel: o modelo da pessoa e o computador. */
 interface RoleTurn {
@@ -128,7 +124,8 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
 }
 
 async function run(ctx: TurnContext): Promise<TurnOutcome> {
-  // A conversa com o Gmail segue o caminho de antes dos papeis: dominio e Gmail no worker, sem o MCP do app.
+  // A conversa com o Gmail segue o caminho de antes dos papeis: dominio e Gmail no worker, sem o MCP do app. Nenhum papel e montado
+  // e nao ha web, busca nem sub-agente: o conteudo de um e-mail nao pode escolher um endereco que o turno abra.
   if (!(await usesGmail(ctx))) return runRole(ctx);
   await ctx.updates.write("progress", { text: AGENT_PROGRESS });
   const { choice } = ctx.model;
@@ -138,12 +135,9 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
 
   // O que a capability de dominio devolve (notas, artefatos, paginas salvas) pode ter vindo de terceiros: tambem e conferido.
   const domain = ctx.guardInternet(ctx.domain.capability(), "app");
-  // A web e o Gmail trazem conteudo de fora: passam pela conferencia de conteudo antes do modelo, tambem o que o sub-agente le.
-  const web = ctx.guardInternet(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
-  // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente do turno escreve).
-  const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
 
   const history = await ctx.history();
+  // O Gmail traz conteudo de fora: passa pela conferencia de conteudo antes do modelo.
   const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx)).map((capability) => ctx.guardInternet(capability, "gmail"))];
   const usageRecorder = choice ? createTurnUsageRecorder(ctx, choice, resolved.model) : undefined;
   if (choice) await recordAnsweredBy(ctx, choice);
@@ -154,8 +148,8 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
       streamFn,
       // Prompt de sistema fixo para manter o cache de prompt valido entre rodadas e turnos.
       instructions: GENERAL_AGENT_INSTRUCTIONS,
-      capabilities: [domain, web, subAgent, ...extras],
-      active: [domain.name, web.name, subAgent.name, ...extras.map((capability) => capability.name)],
+      capabilities: [domain, ...extras],
+      active: [domain.name, ...extras.map((capability) => capability.name)],
       ...agentMessage({ text: promptOf(ctx.turn.text), history, now: ctx.run.createdAt }),
       sessionId: ctx.run.conversationId ?? ctx.run.id,
       ...(usageRecorder ? { onAssistantMessage: usageRecorder.onAssistantMessage, onCompactionUsage: usageRecorder.onCompactionUsage } : {}),
@@ -173,7 +167,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
  * `fallback:` e a roteadora fora do ar. A conversa que nao usa o Gmail roda com o papel que a roteadora escolheu (`recordedRole`, ADR
  * 0051: `organizador`, `researcher` ou `coder`): `mountRole` monta as capabilities dele (as tools do app pelo MCP, MCPs externos,
  * skills, codemode e, so no `coder`, o workspace no box) e o laco e o `runAgent` do worker. A conversa com o Gmail segue o caminho
- * de antes dos papeis (capability de dominio, `web-access`, `sub-agent` e o Gmail). Os dois leem a conversa anterior, e o texto
+ * de antes dos papeis (capability de dominio e o Gmail, sem web, ADR 0049). Os dois leem a conversa anterior, e o texto
  * final e o resultado do turno.
  */
 export const agentDestination: Destination = { name: "agent", run };
