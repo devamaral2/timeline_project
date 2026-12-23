@@ -56,6 +56,7 @@ describe("deploy-release.sh com stubs", () => {
     force = "",
     apiPort = {},
     apiHost = "auth",
+    refusedHost = "",
     computers = [],
     firstRelease = false,
     controller = {},
@@ -81,6 +82,7 @@ describe("deploy-release.sh com stubs", () => {
     else rmSync(join(root, "running-worker"), { force: true });
     write(join(root, "worker-pods-left"), String(workerPodsLeft));
     write(join(root, "api-host"), apiHost);
+    write(join(root, "refused-host"), refusedHost);
     write(join(root, "stuck"), stuck ?? "");
     write(join(root, "statuses"), statuses);
     write(join(root, "waiting"), waiting);
@@ -236,6 +238,7 @@ if [[ "$*" == *"/api/tasks"* ]]; then printf 401; fi
 if [[ "$*" == *"-X POST"*"Host: api."*"/mcp" ]]; then cat "$STUB_ROOT/mcp-status"; fi
 if [[ "$*" == *"/internal/run-tokens"* ]]; then cat "$STUB_ROOT/internal-status"; fi
 if [[ "$*" == *"Host: api."*"/health/ready"* && "$(cat "$STUB_ROOT/api-host")" != auth ]]; then exit 22; fi
+if [[ "$*" == *"/.well-known/jwks.json"* && -s "$STUB_ROOT/refused-host" && "$*" == *"Host: $(cat "$STUB_ROOT/refused-host")"* ]]; then exit 22; fi
 exit 0
 `,
       0o755,
@@ -363,6 +366,14 @@ exit 0
     const { calls } = deploy({ target: webChange });
     assert.ok(calls.some((call) => call.startsWith("curl ") && call.includes("-X POST") && call.includes("Host: api.x.test") && call.endsWith("/mcp")));
     assert.match(failure({ target: webChange, mcpStatus: "200" }), /api\.x\.test\/mcp sem credencial devolveu 200, e nao 401/);
+  });
+
+  test("a release prova que o auth atende pelos dois nomes publicos: a sonda de saude passa com qualquer nome", () => {
+    const { calls } = deploy({ target: webChange });
+    for (const host of ["auth.x.test", "api.x.test"]) {
+      assert.ok(calls.some((call) => call.startsWith("curl ") && call.includes(`Host: ${host}`) && call.endsWith("/.well-known/jwks.json")), host);
+      assert.match(failure({ target: webChange, refusedHost: host }), new RegExp(`O auth nao atende por ${host.replaceAll(".", "\\.")}: confira AUTH_PUBLIC_HOSTS`));
+    }
   });
 
   test("a release prova que a rota de emissao interna responde 404 nos dois hosts publicos que chegam ao auth", () => {

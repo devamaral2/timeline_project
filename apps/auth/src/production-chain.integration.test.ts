@@ -221,7 +221,7 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     if (dataDir) rmSync(dataDir, { recursive: true, force: true });
   }, 60_000);
 
-  it("o Auth compilado sobe com health, documentação e shutdown próprio", async () => {
+  it("o Auth compilado sobe com health e JWKS, sem a documentação, e com shutdown próprio", async () => {
     const live = await call("/health/live");
     expect(live.status).toBe(200);
     expect(await live.json()).toEqual({ status: "ok" });
@@ -235,15 +235,9 @@ describe("cadeia Auth -> API a partir dos artefatos de produção", () => {
     const keys = (await jwks.json()) as { keys: unknown[] };
     expect(keys.keys).toHaveLength(1);
 
-    const document = await call("/openapi.json");
-    expect(document.status).toBe(200);
-
-    const docs = await call("/docs");
-    expect(docs.status).toBe(200);
-    expect(docs.headers.get("content-type")).toContain("text/html");
-    const html = await docs.text();
-    expect(html).toContain("Braid Auth API");
-    expect(html.toLowerCase()).toContain("scalar");
+    // Em producao o auth nao se descreve (#545).
+    expect((await call("/openapi.json")).status).toBe(404);
+    expect((await call("/docs")).status).toBe(404);
   });
 
   it("a API compilada recusa quem nao passou pelo auth: nem a documentação abre sem o crachá (ADR 0070)", async () => {

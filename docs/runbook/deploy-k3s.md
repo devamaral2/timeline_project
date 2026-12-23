@@ -1556,6 +1556,18 @@ todos terem salvo as próprias chaves): `AGENT_LLM_PROVIDER`, `AGENT_LLM_MODEL`,
 Environments em que existirem (o de produção e os de desenvolvimento) e do item `env.local` do cofre `lifecomposure`. **Não apague**
 `FREE_MODEL_API_KEY`, `FREE_MODEL` nem `FREE_REQUEST_LIMIT` (o uso grátis, ADR 0068), (o dono da máquina vem da chave de acesso do `.env.local`, não do Environment).
 
+### O auth atende só pelos nomes esperados (#545, ADR 0083)
+
+O deploy não pede valor novo: `AUTH_PUBLIC_HOSTS` (`auth.SEUDOMINIO,api.SEUDOMINIO`) vem do manifesto, e a release confere o
+JWKS nos dois hosts. Um nome a mais (outro domínio) entra nessa variável. Para ver o que o auth recusou ou se ele subiu sem a
+lista:
+
+```bash
+kubectl -n braid logs deployment/auth | grep -E "unknown_host|public_hosts_not_configured"
+```
+
+Em produção `/docs` e `/openapi.json` respondem 404 no endereço público (a API chamada direto, sem crachá, segue 401).
+
 ### Endereço real de quem chama (#544, ADR 0083)
 
 O deploy não pede valor novo: `AUTH_TRUSTED_PROXIES` vem do manifesto, e o auth migra o banco dele para o schema 17 ao subir (a 16 é desta seção; a 17, das chaves de assinatura amarradas).

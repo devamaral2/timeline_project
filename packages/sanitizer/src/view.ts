@@ -23,7 +23,8 @@ export interface View {
   end(index: number): number;
 }
 
-const identity = (text: string): View => ({ text, start: (index) => index, end: (index) => index + 1 });
+/** O proprio texto como vista: cada posicao e a do original. */
+export const identity = (text: string): View => ({ text, start: (index) => index, end: (index) => index + 1 });
 
 const SIMPLE_ESCAPES: Readonly<Record<string, string>> = { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
 

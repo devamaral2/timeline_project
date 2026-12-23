@@ -2,6 +2,7 @@ import type { BlockList } from "node:net";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { trustedProxiesOf } from "../common/client-address";
+import { publicHostsOf } from "../common/public-hosts";
 
 export { loadRootEnv } from "./load-env";
 
@@ -45,6 +46,13 @@ export interface RuntimeEnv {
    * do socket.
    */
   trustedProxies?: BlockList;
+  /**
+   * Os nomes publicos por que o auth responde em producao (`AUTH_PUBLIC_HOSTS`, ADR 0083). Ausente, qualquer `Host` vale:
+   * e o que acontece fora de producao.
+   */
+  publicHosts?: readonly string[];
+  /** O que o processo registra ao subir quando a lista de producao faltou. */
+  publicHostsWarning?: string;
   apiServiceUrl: string;
   /** O `apps/mcp`, para onde o `/mcp` publico vai depois de a chave de acesso ser conferida (ADR 0060). */
   mcpServiceUrl: string;
@@ -68,6 +76,7 @@ export interface RuntimeEnv {
 const runtimeKeys = [
   "NODE_ENV", "AUTH_PORT", "AUTH_HOST", "AUTH_INTERNAL_PORT", "AUTH_DATABASE_PATH",
   "AUTH_WEB_APP_URL", "AUTH_KEY_ENCRYPTION_KEY", "AUTH_TRUSTED_PROXIES",
+  "AUTH_PUBLIC_HOSTS",
   "API_SERVICE_URL", "MCP_SERVICE_URL",
   "BOX_CONTROLLER_URL", "AGENT_BOX_MAX_AWAKE", "AGENT_BOX_SLEEP_AFTER_MINUTES",
   "AUTH_WORKER_TOKEN_ISSUER", "AUTH_WORKER_TOKEN_JWKS_URL", "AUTH_KUBERNETES_TOKEN_FILE", "AUTH_WORKER_NAMESPACE", "AUTH_WORKER_SERVICE_ACCOUNT",
@@ -87,6 +96,7 @@ const runtimeSchema = z.object({
   AUTH_WEB_APP_URL: nonEmpty,
   AUTH_KEY_ENCRYPTION_KEY: nonEmpty,
   AUTH_TRUSTED_PROXIES: nonEmpty.optional(),
+  AUTH_PUBLIC_HOSTS: nonEmpty.optional(),
   API_SERVICE_URL: nonEmpty.default("http://127.0.0.1:3001"),
   MCP_SERVICE_URL: nonEmpty.optional(),
   BOX_CONTROLLER_URL: nonEmpty.optional(),
@@ -166,6 +176,9 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
   // Em producao a porta interna so sobe com a identidade do worker; sem ela, a porta fica fora mesmo que o ambiente a peca.
   const internalPort = raw.AUTH_INTERNAL_PORT && (raw.NODE_ENV !== "production" || workerCredential) ? raw.AUTH_INTERNAL_PORT : undefined;
 
+  const webAppUrl = parseUrl(raw.AUTH_WEB_APP_URL, "AUTH_WEB_APP_URL");
+  const hosts = raw.NODE_ENV === "production" ? publicHostsOf(raw.AUTH_PUBLIC_HOSTS, webAppUrl) : {};
+
   return Object.freeze({
     nodeEnv: raw.NODE_ENV,
     host: raw.AUTH_HOST,
@@ -175,7 +188,9 @@ export function getRuntimeEnv(source: EnvSource): RuntimeEnv {
     databasePath: databasePathOf(raw.AUTH_DATABASE_PATH),
     issuer: ACCESS_TOKEN_ISSUER,
     audience: ACCESS_TOKEN_AUDIENCE,
-    webAppUrl: parseUrl(raw.AUTH_WEB_APP_URL, "AUTH_WEB_APP_URL"),
+    webAppUrl,
+    ...(hosts.publicHosts ? { publicHosts: Object.freeze(hosts.publicHosts) } : {}),
+    ...(hosts.warning ? { publicHostsWarning: hosts.warning } : {}),
     apiServiceUrl: raw.API_SERVICE_URL,
     mcpServiceUrl: raw.MCP_SERVICE_URL ?? localMcpUrl(source.MCP_PORT),
     keyEncryptionKey,

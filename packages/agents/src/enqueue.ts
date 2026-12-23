@@ -1,3 +1,4 @@
+import { maskSecrets, sanitizeEntry } from "@repo/sanitizer";
 import { rowDecoder, sql, type Tx } from "@repo/sqlite";
 import { appendInTransaction } from "./events-repository";
 import type { AgentJob, AgentRun } from "./records";
@@ -96,7 +97,7 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
       updatedAt: at,
     }),
   );
-  await appendInTransaction(tx, runId, [{ type: "run.queued", payload: { kind: input.kind } }], at);
+  await appendInTransaction(tx, runId, [sanitizeEntry({ type: "run.queued", payload: { kind: input.kind } })], at);
   const run = await getRunIn(tx, runId);
   const job = await tx.get(sql`SELECT ${jobsTable.select()} FROM agent_jobs WHERE id = ${jobId}`, jobDecoder);
   if (!run || !job) throw new Error("Run vanished after insert");
@@ -107,10 +108,11 @@ export async function enqueueInTransaction(tx: Tx, context: StoreContext, input:
  * A execucao que nasce recusada, na mesma transacao: falhada, com o motivo, e o job fora da fila. Nenhum worker a pega; o
  * registro de quem pediu e a propria execucao.
  */
-export async function refuseInTransaction(tx: Tx, { run, job }: EnqueuedRun, error: string, at: Date): Promise<EnqueuedRun> {
+export async function refuseInTransaction(tx: Tx, { run, job }: EnqueuedRun, reason: string, at: Date): Promise<EnqueuedRun> {
+  const error = maskSecrets(reason);
   await tx.execute(sql`UPDATE agent_jobs SET status = 'failed', error = ${error}, updated_at = ${at}, finished_at = ${at} WHERE id = ${job.id}`);
   await tx.execute(sql`UPDATE agent_runs SET status = 'failed', error = ${error}, updated_at = ${at}, finished_at = ${at} WHERE id = ${run.id}`);
-  await appendInTransaction(tx, run.id, [{ type: "run.finished", payload: { status: "failed", error } }], at);
+  await appendInTransaction(tx, run.id, [sanitizeEntry({ type: "run.finished", payload: { status: "failed", error } })], at);
   return {
     run: { ...run, status: "failed", error, updatedAt: at, finishedAt: at },
     job: { ...job, status: "failed", error, updatedAt: at, finishedAt: at },
