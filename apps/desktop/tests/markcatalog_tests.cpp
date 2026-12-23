@@ -31,7 +31,7 @@ struct App {
     Session session;
     MarkCatalog marks;
 
-    App(QSettings *settings, const QString &url = "http://fake.invalid")
+    App(QSettings *settings, const QString &url = "https://fake.invalid")
         : api(url), session(&api, &store, settings, url), marks(&api, &session, settings) {}
 
     bool signIn() {
@@ -165,7 +165,7 @@ private slots:
         QCOMPARE(again.marks.pathOf("target"), QString("M2 8h12 M8 2v12"));
 
         // Each server has its own copy.
-        App other(&settings, "http://other.invalid");
+        App other(&settings, "https://other.invalid");
         other.api.failNext("markCatalog", {ApiError::Network, 0, 0, {}}, -1);
         QVERIFY(other.signIn());
         QCOMPARE(other.marks.pathOf("target"), QString());

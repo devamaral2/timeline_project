@@ -83,9 +83,9 @@ static QDir preparedDir(const QTemporaryDir &dir) {
 Harness::Harness()
     : theme((preparedDir(dir), dir.path())),
       translator(languageFile(dir)),
-      api("http://fake.invalid"),
+      api("https://fake.invalid"),
       settings(dir.filePath("settings.ini"), QSettings::IniFormat),
-      session(&api, &store, &settings, "http://fake.invalid"),
+      session(&api, &store, &settings, "https://fake.invalid"),
       chat(&api, &session, &workspace),
       worktree(&runner, &workspace, &settings, {"/repos"}),
       tasks(&api, &workspace, &session),

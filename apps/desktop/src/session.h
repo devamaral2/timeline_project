@@ -46,7 +46,9 @@ public:
     // The server and the user together, safe to use in a settings key: what a thing kept only for
     // this account (the last project of the new chat, the folders linked to projects) is stored under.
     QString accountKey() const;
-    void setBaseUrl(const QString &url);
+    // False when the address is refused (see serverUrlAllowed): nothing changes and errorCode says
+    // "insecure". While signed in or signing in the server does not change.
+    Q_INVOKABLE bool setBaseUrl(const QString &url);
 
     // Reads the stored session, without asking the server: a stale token shows
     // on the first call and is renewed then.
@@ -64,6 +66,8 @@ signals:
     void baseUrlChanged();
 
 private:
+    // Signs out with "insecure" when the address in use is refused.
+    bool refused();
     void setState(const QString &state);
     void setError(const QString &code, int retryAfter = 0);
     void setKeyringWarning(bool warning);

@@ -34,7 +34,8 @@ run). Tests and `--demo` never start it; `--demo --claude-scene continue|streami
 local chat with a made-up one (`commands`: the `/` list, `models`: the model list).
 
 `CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
-`http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. The login view has an editable
+`http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. An address typed without `http://` or
+`https://` is taken as https, so write the scheme for a local gateway. The login view has an editable
 *Server* field and remembers the last address. The session (both tokens) is kept in the
 system keyring through `secret-tool`; if the keyring is not available the window says so and the
 session lives only until the app is closed. Tokens are never written to a plain file.
