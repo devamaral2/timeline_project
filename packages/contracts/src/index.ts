@@ -3,8 +3,8 @@
  * com `import type`: o JS emitido aqui e vazio de proposito, para que nenhum
  * cliente carregue classe de dominio. A excecao sao os grupos de status
  * (`task-status-groups`, `request-status-groups`) e o teto de tentativas da execucao agendada
- * (`schedule`): valores sem dependencia, que todo cliente pergunta em vez de
- * repetir.
+ * (`schedule`) e os limites dos agentes da pessoa (`person-agents`): valores sem dependencia, que todo cliente
+ * pergunta em vez de repetir.
  */
 export type * from "./tasks/task-types";
 export * from "./tasks/task-status-groups";
@@ -39,6 +39,7 @@ export * from "./agent/model.dto";
 export * from "./agent/prompt-injection";
 export * from "./agent/run-error-text";
 export type * from "./providers";
+export * from "./person-agents";
 export type * from "./agent/composio-connection.dto";
 export type * from "./agent-runs/agent-run.dto";
 export * from "./agent-runs/agent-run-status";

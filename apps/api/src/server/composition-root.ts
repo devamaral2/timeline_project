@@ -132,6 +132,9 @@ import {
 import { SearchPlacesUseCase } from "../features/search-places/search-places.usecase";
 import { getDefaultModelRoute, setDefaultModelRoute } from "../features/default-model/default-model.route";
 import { DefaultModelUseCase } from "../features/default-model/default-model.usecase";
+import { claudeLocalProblem } from "../features/person-agents/claude-local-problem";
+import { createPersonAgentRoute, listPersonAgentsRoute, removePersonAgentRoute, updatePersonAgentRoute } from "../features/person-agents/person-agents.route";
+import { PersonAgentsUseCase } from "../features/person-agents/person-agents.usecase";
 import { clearRouterModelRoute, getRouterModelRoute, setRouterModelRoute } from "../features/router-model/router-model.route";
 import { RouterModelUseCase } from "../features/router-model/router-model.usecase";
 import { listProvidersRoute } from "../features/providers/providers.route";
@@ -199,7 +202,7 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
-import { SqliteModelPreferenceStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { workerConnections } from "../features/composio-connections/person-connections";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
@@ -381,6 +384,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const composio = workerConnections({ requests: agents?.composioRequests, vaultKeys });
     const guideModelProblem = async (userId: string) => modelDecisionFailure(decideModel(await readModelState(modelSources, userId)));
     const routerModel = new RouterModelUseCase(modelSources, modelPreferences);
+    const personAgents = new PersonAgentsUseCase(new SqlitePersonAgentStore(database), routerModel, modelSources, claudeLocalProblem(serverEnv));
 
     const listArtifacts = new ListArtifactsUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
     const getArtifact = new GetArtifactUseCase(artifactRepository, artifactTaskLinkQuery, projectQuery);
@@ -520,6 +524,10 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       getRouterModelRoute(routerModel),
       setRouterModelRoute(routerModel),
       clearRouterModelRoute(routerModel),
+      listPersonAgentsRoute(personAgents),
+      createPersonAgentRoute(personAgents),
+      updatePersonAgentRoute(personAgents),
+      removePersonAgentRoute(personAgents),
       listArtifactsRoute(listArtifacts),
       createArtifactRoute(createArtifact),
       getArtifactRoute(getArtifact),

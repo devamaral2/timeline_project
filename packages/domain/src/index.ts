@@ -41,6 +41,12 @@ export * as agentToolArguments from "./agent/tool-arguments";
 export { ProjectPlan } from "./agent/project-plan";
 export { youtubeSaveOf } from "./agent/youtube-save";
 
+export * from "./person-agents/errors/person-agent.errors";
+export * from "./person-agents/services/person-agents";
+export * from "./person-agents/types/default-person-agents";
+export * from "./person-agents/types/person-agent";
+export * from "./person-agents/types/person-agent-name";
+
 export * from "./time-zone";
 export * from "./transcription/reading-article";
 export * from "./deploy/deploy-lifecycle";

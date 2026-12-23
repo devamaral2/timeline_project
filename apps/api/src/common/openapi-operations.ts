@@ -8,7 +8,7 @@ import {
   defaultModelSchema,
   freeUsageSchema,
   routerModelSchema,
-  routerModelSelectionSchema,
+  routerModelSelectionSchema, createPersonAgentInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
   agentRunSchema,
@@ -113,6 +113,10 @@ export const documentedSchemas = {
   SetDefaultModelInput: modelSelectionSchema,
   RouterModel: routerModelSchema,
   SetRouterModelInput: routerModelSelectionSchema,
+  PersonAgents: personAgentsSchema,
+  PersonAgent: personAgentSchema,
+  CreatePersonAgentInput: createPersonAgentInputSchema,
+  UpdatePersonAgentInput: updatePersonAgentInputSchema,
   TaskCard: taskCardSchema,
   AgendaPage: agendaPageSchema,
   Task: taskSchema,
@@ -212,6 +216,7 @@ export const documentedTags = [
   { name: "Computador", description: "A tela do computador da própria pessoa (ADR 0065)." },
   { name: "Conexões", description: "Contas de serviços externos ligadas no Composio para os agentes usarem." },
   { name: "Vault", description: "As chaves de IA e de serviços que cada pessoa guarda, cifradas (ADR 0066). Só sessão." },
+  { name: "Agentes da pessoa", description: "Os agentes que cada pessoa tem, entre os quais o Roteador escolhe (spec #509). Só sessão." },
   { name: "Artefatos", description: "O conteúdo que as tarefas criam e usam: texto, alimento, sono e treino." },
   { name: "Projetos", description: "Onde cada tarefa fica guardada. Toda tarefa tem um projeto; sem escolha, é o `diario`." },
   { name: "Séries", description: "Regras de repetição e o que cada ocorrência copia." },
@@ -615,6 +620,48 @@ export const documentedOperations: Record<string, OperationDoc> = {
     summary: "Volta o roteador ao modelo do app",
     description: "Apaga a escolha da pessoa. Só sessão.",
     success: { status: 200, description: "Sem escolha.", schema: "RouterModel" },
+  },
+
+  "GET /api/ai/agents": {
+    tag: "Agentes da pessoa",
+    summary: "Lista os agentes da pessoa",
+    description: "Os agentes na ordem da tela (quem recebe pedidos e depois o Verificador e o Subagente), os prontos que ela removeu, os exemplos cujo nome ela ainda não usa e o Roteador com o modelo dele, que se escolhe em `/api/ai/router-model`. Os cinco prontos nascem na primeira leitura. Só sessão.",
+    success: { status: 200, description: "Os agentes.", schema: "PersonAgents" },
+  },
+
+  "POST /api/ai/agents": {
+    tag: "Agentes da pessoa",
+    summary: "Cria um agente ou traz de volta um pronto removido",
+    description: "Sem `origin` nasce um agente que recebe pedidos; com ele volta o pronto removido. O nome tem até 30 caracteres e é único sem contar maiúsculas, acentos e espaços nas pontas; \"Conversa\" e \"Roteador\" são do app. \"Quando usar\" (até 200) é obrigatório para quem recebe pedidos, \"Como trabalhar\" vai até 2.000, e há no máximo 30 que recebem pedidos. O modelo precisa dar para usar agora; o do Verificador, só do OpenRouter. Os textos passam pelo sanitizador. Só sessão.",
+    body: "CreatePersonAgentInput",
+    success: { status: 201, description: "O agente criado.", schema: "PersonAgent" },
+    errors: {
+      400: "Corpo inválido, dado sensível (`code: sensitive_data`), texto recusado (`code: agent_name_required`, `agent_name_too_long`, `agent_when_required`, `agent_when_too_long` ou `agent_how_too_long`) ou modelo que não dá para usar (`code: model_key_missing`, `model_key_refused`, `model_retired`, `model_privacy_unsupported` ou `invalid_input`).",
+      409: "Nome já usado (`code: agent_name_taken`), limite de agentes (`code: agent_limit_reached`) ou pronto que a pessoa já tem (`code: agent_origin_in_use`).",
+      503: "O catálogo de provedores ainda não foi publicado.",
+    },
+  },
+
+  "PATCH /api/ai/agents/{agentId}": {
+    tag: "Agentes da pessoa",
+    summary: "Edita um agente",
+    description: "Muda só o que vier; `model: null` volta a seguir a conversa. O campo que não vale para o tipo do agente é ignorado: o Verificador só muda nome, ícone e modelo, e o Subagente também o \"Como trabalhar\". As regras de texto e de modelo são as da criação, e o modelo só é conferido quando muda. Só sessão.",
+    body: "UpdatePersonAgentInput",
+    success: { status: 200, description: "O agente como ficou.", schema: "PersonAgent" },
+    errors: {
+      400: "Corpo inválido, dado sensível, texto recusado ou modelo que não dá para usar, com os mesmos `code` da criação.",
+      404: "O agente não existe para esta pessoa.",
+      409: "Nome já usado (`code: agent_name_taken`).",
+      503: "O catálogo de provedores ainda não foi publicado.",
+    },
+  },
+
+  "DELETE /api/ai/agents/{agentId}": {
+    tag: "Agentes da pessoa",
+    summary: "Remove um agente",
+    description: "O criado pela pessoa é apagado. O que vem com o app fica fora da lista, sem o modelo, e só volta quando ela o recria. Só sessão.",
+    success: { status: 204, description: "Removido." },
+    errors: { 404: "O agente não existe para esta pessoa." },
   },
 
   "PUT /api/ai/vault/{name}": {
