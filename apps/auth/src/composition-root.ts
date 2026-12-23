@@ -32,6 +32,7 @@ import { createAuthInternalServer, type AuthInternalServer } from "./server/inte
 import { LoginWithPasswordUseCase } from "./features/login-with-password/usecases/login-with-password.usecase";
 import { LoginCredentialChecker } from "./features/login-with-password/services/login-credential-checker";
 import { PostgresRateLimiter } from "./features/login-with-password/services/rate-limit/postgres-rate-limiter";
+import { deriveRateLimitKey } from "./features/login-with-password/services/rate-limit/rate-limit-key";
 import { PostgresLoginRepository } from "./features/login-with-password/postgres-login.repository";
 import { RefreshTokenUseCase } from "./features/refresh-token/usecases/refresh-token.usecase";
 import { LogoutUseCase } from "./features/logout/usecases/logout.usecase";
@@ -136,7 +137,8 @@ export function composeAuthCore(env: RuntimeEnv, overrides: AuthCoreOverrides = 
   const shareLinkRepository = new ShareLinkRepository(database);
 
   const loginRepository = new PostgresLoginRepository(database, env.issuer, env.audience);
-  const rateLimiter = new PostgresRateLimiter(database, env.keyEncryptionKey);
+  // Os contadores sao marcados com uma chave derivada: a que cifra as chaves de assinatura nao serve a mais nada (ADR 0083).
+  const rateLimiter = new PostgresRateLimiter(database, deriveRateLimitKey(env.keyEncryptionKey));
   const accessKeyRepository = new AccessKeyRepository(database);
 
   // O hash de comparação é calculado uma única vez por processo: toda tentativa
