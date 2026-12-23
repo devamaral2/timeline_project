@@ -60,5 +60,5 @@ export function tableBlock(props: Partial<PropsOf<"Table">>): Block<"table"> | n
   const columns = listOf(props.columns).map((column) => ({ label: textOf(column) }));
   if (columns.length === 0) return null;
   const rows = listOf(props.rows).map((row) => ({ cells: listOf(row).map((cell) => (typeof cell === "number" ? formatNumber(cell) : textOf(cell))) }));
-  return { type: "table", columns, rows };
+  return { type: "table", roomy: true, columns, rows };
 }

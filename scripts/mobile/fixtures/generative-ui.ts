@@ -4,6 +4,7 @@ import { PROMPT_EXAMPLE } from "../../../packages/generative-ui/src/examples";
 import { specLibrary } from "../../../packages/generative-ui/src/prompt";
 import { fieldLabel, type FieldValue, type FormField, formMessage, initialValue, isMissing } from "../../../apps/web/src/components/generative-ui/form-model";
 import { formatNumber } from "../../../apps/web/src/components/generative-ui/values";
+import { partsBlock, tableBlock } from "../../../apps/web/src/components/generative-ui/view-blocks";
 
 /**
  * As telas geradas (ADR 0073): o app le o programa com um leitor proprio, e aqui o parser da OpenUI diz que arvore cada
@@ -59,6 +60,12 @@ const FIELDS: { field: FormField; value: FieldValue }[] = [
 ];
 const asList = (value: FieldValue): string[] => (Array.isArray(value) ? value : [value]);
 
+/** O que o web desenha com um Breakdown do maior tamanho e com uma Table: o app tem de dar as mesmas cores, na ordem. */
+const CHAT_BLOCKS = {
+  breakdown: partsBlock({ slices: ["Sono", "Treino", "Estudo", "Leitura", "Casa", "Outros"].map((label, index) => ({ props: { label, value: 6 - index } })) as never, unit: "h" }),
+  table: tableBlock({ columns: ["Dia", "Horas"], rows: [["Seg", 1]] }),
+};
+
 const NUMBERS = [0, 7.2, 1234.5, 0.005, 1.005, -3.456, 1000000, 2.5];
 
 export function generativeUiFixtures(): Record<string, unknown> {
@@ -81,6 +88,7 @@ export function generativeUiFixtures(): Record<string, unknown> {
         message: formMessage(intent, answers),
       })),
       numbers: NUMBERS.map((value) => ({ value, plain: formatNumber(value), withUnit: formatNumber(value, "kg") })),
+      chatBlocks: CHAT_BLOCKS,
     },
   };
 }

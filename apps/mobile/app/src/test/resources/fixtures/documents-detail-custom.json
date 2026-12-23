@@ -255,6 +255,7 @@
         "children": [
           {
             "type": "table",
+            "roomy": true,
             "columns": [
               {
                 "label": "Nome"

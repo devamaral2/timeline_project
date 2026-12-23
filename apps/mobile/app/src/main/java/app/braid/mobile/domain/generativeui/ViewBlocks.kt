@@ -36,7 +36,7 @@ fun UiBlock.toViewBlock(): ViewBlock? =
         is UiBlock.Line -> ViewBlock.Line(measuresOf(points, unit), goal?.let { ViewGoal(it, formatNumber(it, unit)) })
         is UiBlock.Table ->
             columns.ifEmpty { null }?.let { labels ->
-                ViewBlock.Table(labels.map { ViewColumn(it) }, rows.map { ViewTableRow(it) })
+                ViewBlock.Table(labels.map { ViewColumn(it) }, rows.map { ViewTableRow(it) }, roomy = true)
             }
         is UiBlock.Section,
         is UiBlock.Paragraph,

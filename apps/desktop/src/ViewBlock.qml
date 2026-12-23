@@ -400,7 +400,8 @@ Loader {
                         "text": column.label, "head": true
                     }))
             columns: Math.max(1, header.length)
-            columnSpacing: 10
+            // As tabelas dos tipos da pessoa e do chat pedem mais espaco, para dois numeros nao se lerem como um.
+            columnSpacing: root.block.roomy === true ? 16 : 10
             rowSpacing: 8
             Repeater {
                 model: grid.header.concat(...(root.block.rows || []).map(row => (root.block.columns || []).map((column, cell) => ({

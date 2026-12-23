@@ -32,7 +32,10 @@ do chat (ADR 0073) tinha um terceiro desenho, que não era o dos artefatos.
 6. **O tipo da pessoa** mora em `artifact_types`: campos (`fields`) e um layout que aponta para eles. O registro é um artefato
    `custom`, com `{ typeId, values }`. O domínio confere os dois (`custom-rules.ts`) e recusa em frases que o modelo consegue
    corrigir. O tipo nasce com o primeiro registro, na mesma transação, e só muda para uma forma em que os registros que
-   existem continuam válidos.
+   existem continuam válidos. O nome de um número diz o que se mede: a unidade sozinha ("kWh") é recusada, e onde o nome
+   não aparece ao lado, como nas partes, um número sem unidade o leva junto. As partes não repetem cor: a fixa parecida com
+   a do tipo sai, em qualquer tema, e a do texto entra de reserva. As tabelas dos tipos e do chat vêm com `roomy`, que
+   afasta as colunas; as dos artefatos do app, não.
 7. **Quem cria é o chat.** Criar e mudar um tipo é do agente geral, com qualquer **Papel** (ADR 0051) e também na conversa com
    o Gmail ligado; registrar num tipo que existe também é do destino `write`. São ferramentas do worker, não do MCP do app. O
    modo modelo, o Claude Code e a execução agendada não as têm.

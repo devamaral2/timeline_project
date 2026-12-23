@@ -100,6 +100,8 @@ export interface StepsBlock extends BlockBase {
 /** A tabela em mono: a primeira coluna nomeia a linha; `bar` (0 a 100) desenha a barra ao lado dela. */
 export interface TableBlock extends BlockBase {
   type: "table";
+  /** Colunas com mais espaco entre si: as tabelas dos tipos da pessoa e do chat. */
+  roomy?: boolean;
   columns: { label: string; hint?: string; strong?: boolean }[];
   rows: { cells: (string | null)[]; bar?: number; faded?: boolean }[];
 }

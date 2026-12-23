@@ -47,7 +47,7 @@ export const viewBlockSchema: z.ZodType<ViewBlock> = z.lazy(() =>
     z.object({ ...say, type: z.literal("pairs"), items: z.array(z.object({ label: z.string(), value: z.string() }).strict()).min(1) }).strict(),
     z.object({ ...say, type: z.literal("steps"), items: z.array(z.string()).min(1) }).strict(),
     z.object({
-      ...say, type: z.literal("table"),
+      ...say, type: z.literal("table"), roomy: z.boolean().optional(),
       columns: z.array(z.object({ label: z.string(), hint: z.string().optional(), strong: z.boolean().optional() }).strict()).min(1),
       rows: z.array(z.object({ cells: z.array(z.string().nullable()), bar: percent.optional(), faded: z.boolean().optional() }).strict()).min(1),
     }).strict(),

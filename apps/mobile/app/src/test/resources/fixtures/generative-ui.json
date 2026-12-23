@@ -1401,5 +1401,100 @@
       "plain": "2,5",
       "withUnit": "2,5 kg"
     }
-  ]
+  ],
+  "chatBlocks": {
+    "breakdown": {
+      "type": "parts",
+      "layout": "rows",
+      "bar": "thin",
+      "items": [
+        {
+          "label": "Sono",
+          "weight": 6,
+          "color": "type",
+          "amount": [
+            {
+              "value": "6 h"
+            }
+          ],
+          "share": "29%"
+        },
+        {
+          "label": "Treino",
+          "weight": 5,
+          "color": "routine",
+          "amount": [
+            {
+              "value": "5 h"
+            }
+          ],
+          "share": "24%"
+        },
+        {
+          "label": "Estudo",
+          "weight": 4,
+          "color": "warning",
+          "amount": [
+            {
+              "value": "4 h"
+            }
+          ],
+          "share": "19%"
+        },
+        {
+          "label": "Leitura",
+          "weight": 3,
+          "color": "sleep",
+          "amount": [
+            {
+              "value": "3 h"
+            }
+          ],
+          "share": "14%"
+        },
+        {
+          "label": "Casa",
+          "weight": 2,
+          "color": "macro-fat",
+          "amount": [
+            {
+              "value": "2 h"
+            }
+          ],
+          "share": "10%"
+        },
+        {
+          "label": "Outros",
+          "weight": 1,
+          "color": "faint",
+          "amount": [
+            {
+              "value": "1 h"
+            }
+          ],
+          "share": "5%"
+        }
+      ]
+    },
+    "table": {
+      "type": "table",
+      "roomy": true,
+      "columns": [
+        {
+          "label": "Dia"
+        },
+        {
+          "label": "Horas"
+        }
+      ],
+      "rows": [
+        {
+          "cells": [
+            "Seg",
+            "1"
+          ]
+        }
+      ]
+    }
+  }
 }
