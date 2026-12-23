@@ -10,8 +10,10 @@ If the user passes a ticket reference, fetch it from the issue tracker and state
 
 Call the Skill tool with "tdd" where possible, at pre-agreed seams.
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+Run typechecking regularly and the tests your change reaches (`pnpm test:related <files>`) regularly.
 
 Once done, commit your work to the current branch.
 
 Then call the Skill tool with "code-review" to review the work. Commit any fixes on top.
+
+Last, run `pnpm gate` in the background and wait for `Bateria completa`; the work is done only then.

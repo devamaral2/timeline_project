@@ -23,6 +23,7 @@ gradle_step() {
 }
 
 out="$(mktemp)"
+SLOT="$(cd "$(dirname "$0")/../gate" && pwd)/slot.sh"
 trap 'rm -f "$out"' EXIT
 
 # Lista cada classe de teste que o gradle registrou (o gradle em si so imprime as falhas).
@@ -47,7 +48,7 @@ args=()
 for class in "${classes[@]}"; do args+=(--tests "*$class"); done
 echo
 echo "Repetindo uma vez, com a maquina mais livre: ${classes[*]}"
-(cd apps/mobile && ./gradlew testDebugUnitTest "${args[@]}")
+(cd apps/mobile && bash "$SLOT" ./gradlew testDebugUnitTest "${args[@]}")
 retry_status=$?
 echo
 echo "Depois da repeticao (so as classes repetidas):"

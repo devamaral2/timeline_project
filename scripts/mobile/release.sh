@@ -148,7 +148,7 @@ fi
 echo "→ assembleRelease"
 (
   cd apps/mobile
-  ./gradlew assembleRelease --quiet \
+  bash ../../scripts/gate/slot.sh ./gradlew assembleRelease --quiet \
     -Pbraid.versionCode="$version_code" \
     -Pbraid.versionName="$version_name"
 )

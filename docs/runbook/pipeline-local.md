@@ -9,7 +9,8 @@ o pipeline só o dispara por SSH, com o commit exato que testou.
 ## O que roda e em que ordem
 
 Cada grupo só começa quando o anterior passou; dentro do grupo as etapas rodam juntas, e a primeira falha derruba
-as outras (inclusive os workers do vitest e do gradle).
+as outras (inclusive os workers do vitest e do gradle). As etapas pesadas esperam vaga na mesma fila dos agentes
+([bateria-e-fila](bateria-e-fila.md)): com a máquina ocupada, o log da etapa começa com `[fila]`.
 
 | Grupo | Etapas |
 | --- | --- |
@@ -208,13 +209,12 @@ commit. O `ci.yml` continua em pull request, e o `deploy-production.yml` ainda o
 O `ci.yml` **não roda mais testes**: só lint (biome), typecheck, build, e no mobile o lint e o APK de debug. Os testes
 (unitários, integração, e2e, mobile e `ops`) rodam só no pipeline local. O pipeline sempre testa a `origin/main` (o
 `--sha` também só aceita commit que já está nela), então **ele não testa um pull request**: um PR com `CI / validate`
-verde só passou em lint, tipos e build. Para testar o PR antes de mesclar, rode na pasta dele (a worktree):
-`pnpm test:unit`, `pnpm test:integration`, `pnpm test:e2e` e, se mexeu em mobile, contratos, timeline ou theme,
-`pnpm --filter @repo/mobile run test`. Depois do merge, o pipeline testa o commit na `main` antes de implantar e o
-marca como falho se um teste quebrar. O job `validate` mantém o nome exigido pela proteção da branch `main`; no pull
-request ele também exige as checagens de segurança ([checagens-de-seguranca.md](checagens-de-seguranca.md)).
+verde só passou em lint, tipos e build. Quem testa o PR é a bateria (`pnpm gate`), que roda na worktree e que o
+`git push` exige ([bateria-e-fila](bateria-e-fila.md)). Depois do merge, o pipeline testa o commit na `main` antes de
+implantar e o marca como falho se um teste quebrar. O job `validate` mantém o nome exigido pela proteção da branch `main`.
+No pull request ele também exige as checagens de segurança ([checagens-de-seguranca.md](checagens-de-seguranca.md)).
 
-O disparo manual do `deploy-production.yml` também não testa nada: antes de disparar, rode os mesmos comandos no
+O disparo manual do `deploy-production.yml` também não testa nada: antes de disparar, rode `pnpm gate` no
 checkout do commit que vai implantar.
 
 ## Pré-requisitos desta máquina

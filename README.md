@@ -157,9 +157,10 @@ Com `--drive`, o release envia `braid-<versão>.apk` e `braid-latest.apk` para a
 ## Testes e build
 
 ```bash
+pnpm gate                      # a bateria inteira (tudo abaixo); obrigatória antes do push
+pnpm test:related <arquivos>   # só os testes unitários que esses arquivos alcançam
 pnpm test                      # testes unitários (Vitest, todos os projetos)
-pnpm run --silent test:ai      # os mesmos, um teste por linha e resumo no fim
-pnpm run --silent test:ai -- --project api   # só um projeto
+pnpm run --silent test:ai --project api   # só um projeto, um teste por linha
 pnpm test:integration          # testes de integração
 pnpm test:e2e                  # Playwright
 pnpm --filter @repo/mobile test   # testes do Android (Gradle)
@@ -168,7 +169,7 @@ pnpm turbo run typecheck
 pnpm lint
 ```
 
-O pipeline de testes e deploy roda localmente (`pnpm pipeline`); o GitHub Actions só confere lint, tipos, build e o APK de debug, e nenhum teste roda lá. O roteiro está em `docs/runbook/pipeline-local.md`.
+O pipeline de testes e deploy roda localmente (`pnpm pipeline`); o GitHub Actions só confere lint, tipos, build e o APK de debug, e nenhum teste roda lá. O roteiro está em `docs/runbook/pipeline-local.md`; a bateria de entrega, a fila de testes entre worktrees e o teto de memória dos agentes, em `docs/runbook/bateria-e-fila.md`.
 
 ## Documentação
 

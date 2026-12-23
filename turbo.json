@@ -1,6 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["tsconfig.base.json", ".env", ".env.local", "packages/normalization/**"],
+  "globalDependencies": ["tsconfig.base.json", "packages/normalization/**", "!packages/normalization/.turbo/**"],
+  "globalPassThroughEnv": ["BRAID_SLOT_HELD", "BRAID_HEAVY_SLOTS", "GITHUB_ACTIONS"],
   "globalEnv": [
     "NODE_ENV",
     "BACKEND_URL",
@@ -51,6 +52,11 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**", "app/build/outputs/**"]
+    },
+    "@repo/web#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.env", "$TURBO_ROOT$/.env.local"],
+      "outputs": [".next/**", "!.next/cache/**"]
     },
     "dev": {
       "dependsOn": ["^build"],

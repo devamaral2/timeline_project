@@ -1,0 +1,270 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { afterEach, beforeEach, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { batteryGroups, hasDesktopToolchain, touchesDesktop } from "./battery.mjs";
+import { runBattery } from "./gate.mjs";
+import { installHook } from "./install-hook.mjs";
+import { pushedCommits, withoutReceipt } from "./pre-push.mjs";
+import { commitTree, pruneReceipts, receiptFor, receiptsRoot, workingTree } from "./receipts.mjs";
+import { scriptTests } from "./script-tests.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = resolve(HERE, "../..");
+const ZERO = "0".repeat(40);
+let base;
+let repo;
+
+const git = (dir, ...args) =>
+  execFileSync("git", ["-C", dir, "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+const write = (file, content) => {
+  mkdirSync(dirname(join(repo, file)), { recursive: true });
+  writeFileSync(join(repo, file), content);
+};
+const commit = (message) => {
+  git(repo, "add", "--all");
+  git(repo, "commit", "--quiet", "--message", message);
+  return git(repo, "rev-parse", "HEAD");
+};
+const passed = (tree) => {
+  const receipt = receiptFor(repo, tree);
+  receipt.prepare();
+  receipt.pass({ finishedAt: "agora" });
+};
+
+beforeEach(() => {
+  base = mkdtempSync(join(tmpdir(), "braid-gate-test-"));
+  repo = join(base, "repo");
+  mkdirSync(repo);
+  git(repo, "init", "--quiet", "--initial-branch=main");
+  write(".gitignore", "ignorado\n");
+  write("a.txt", "um\n");
+  write("scripts/gate/gate.mjs", "\n");
+  commit("inicio");
+});
+afterEach(() => rmSync(base, { recursive: true, force: true }));
+
+test("a arvore da pasta e a do commit que sair dela, sem mexer no indice do usuario", () => {
+  assert.equal(workingTree(repo), commitTree(repo, "HEAD"));
+  write("a.txt", "dois\n");
+  write("novo.txt", "novo\n");
+  write("ignorado", "fora\n");
+  const tree = workingTree(repo);
+  assert.notEqual(tree, commitTree(repo, "HEAD"));
+  assert.equal(git(repo, "diff", "--cached", "--name-only"), "");
+  commit("mudanca");
+  assert.equal(commitTree(repo, "HEAD"), tree);
+});
+
+test("a arvore conta a pasta inteira mesmo chamada de uma subpasta", () => {
+  write("sub/b.txt", "b\n");
+  write("a.txt", "dois\n");
+  assert.equal(workingTree(join(repo, "sub")), workingTree(repo));
+});
+
+test("o comprovante vale para todas as worktrees do clone", () => {
+  const linked = join(base, "outra");
+  git(repo, "worktree", "add", "--quiet", linked, "-b", "outra");
+  passed(workingTree(repo));
+  assert.ok(receiptFor(linked, workingTree(linked)).complete());
+});
+
+test("comprovante velho e apagado, recente fica", () => {
+  passed("velho");
+  passed("recente");
+  const old = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+  utimesSync(join(receiptsRoot(repo), "velho"), old, old);
+  pruneReceipts(repo);
+  assert.deepEqual(readdirSync(receiptsRoot(repo)), ["recente"]);
+});
+
+const steps = (...names) => names.map((name) => ({ name }));
+
+async function battery(groups, { fail, trees = [] } = {}) {
+  const ran = [];
+  const receipt = receiptFor(repo, "arvore");
+  receipt.prepare();
+  const run = async (group) =>
+    group.map(({ name }) => {
+      ran.push(name);
+      return { name, ok: name !== fail, aborted: false, ms: 1 };
+    });
+  const problem = await runBattery({ groups, receipt, tree: "arvore", currentTree: () => trees.shift() ?? "arvore", context: {}, run });
+  return { problem, ran };
+}
+
+test("a etapa que falha para a bateria, e a retomada pula so o que passou, menos o build", async () => {
+  const groups = [steps("biome", "typecheck"), steps("unit", "build"), steps("e2e")];
+  const first = await battery(groups, { fail: "unit" });
+  assert.equal(first.problem.reason, "failed");
+  assert.equal(first.problem.step.name, "unit");
+  assert.deepEqual(first.ran, ["biome", "typecheck", "unit", "build"]);
+  const second = await battery(groups);
+  assert.equal(second.problem, null);
+  assert.deepEqual(second.ran, ["unit", "build", "e2e"]);
+});
+
+test("arquivo que muda durante a bateria a invalida", async () => {
+  const { problem, ran } = await battery([steps("biome"), steps("unit"), steps("e2e")], { trees: ["arvore", "outra"] });
+  assert.equal(problem.reason, "changed");
+  assert.deepEqual(ran, ["biome", "unit"]);
+});
+
+test("uma bateria por worktree, e encerrar a entrada encerra a bateria e solta a trava", async () => {
+  // Uma bateria de mentira no lugar do gate.mjs: deixa um processo para tras e espera.
+  write("scripts/gate/run.sh", readFileSync(join(HERE, "run.sh"), "utf8"));
+  write(
+    "scripts/gate/gate.mjs",
+    `import { spawn } from "node:child_process";
+     if (process.argv[2] === "curta") process.exit(0);
+     const orphan = spawn("sleep", ["30"], { detached: true, stdio: "ignore" });
+     console.log(process.pid, orphan.pid);
+     setInterval(() => {}, 1000);`,
+  );
+  const run = (...args) => spawnSync("bash", ["scripts/gate/run.sh", ...args], { cwd: repo, encoding: "utf8" });
+  const first = spawn("bash", ["scripts/gate/run.sh"], { cwd: repo, stdio: ["ignore", "pipe", "inherit"] });
+  const [pid, orphan] = String(await new Promise((done) => first.stdout.once("data", done))).split(" ").map(Number);
+  try {
+    assert.equal(pid, first.pid, "o processo que se encerra e o da propria bateria");
+    assert.match(run("curta").stderr, /Ja ha uma bateria/);
+    const closed = new Promise((done) => first.once("close", done));
+    first.kill("SIGTERM");
+    await closed;
+    assert.equal(run("curta").status, 0);
+  } finally {
+    process.kill(orphan);
+  }
+});
+
+test("do push so interessam as branches que recebem commit", () => {
+  const input = [
+    `refs/heads/x ${"a".repeat(40)} refs/heads/x ${ZERO}`,
+    `(delete) ${ZERO} refs/heads/velha ${"b".repeat(40)}`,
+    `refs/tags/v1 ${"c".repeat(40)} refs/tags/v1 ${ZERO}`,
+    "",
+  ].join("\n");
+  assert.deepEqual(pushedCommits(input), [{ commit: "a".repeat(40), branch: "x" }]);
+});
+
+test("o push de um conteudo sem comprovante e recusado, e com comprovante passa", () => {
+  const origin = join(base, "origin.git");
+  git(base, "init", "--quiet", "--bare", origin);
+  git(repo, "remote", "add", "origin", origin);
+  for (const name of ["pre-push.mjs", "receipts.mjs"]) write(`scripts/gate/${name}`, readFileSync(join(HERE, name), "utf8"));
+  commit("bateria");
+  installHook(repo);
+  const push = (...args) => spawnSync("git", ["-C", repo, "push", "origin", ...args], { encoding: "utf8" });
+
+  const refused = push("main");
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /nao passou na bateria/);
+  assert.equal(git(origin, "for-each-ref"), "");
+
+  passed(workingTree(repo));
+  assert.equal(push("main:x").status, 0);
+  // A mesma arvore com outra mensagem continua valendo; um byte a mais, nao.
+  git(repo, "commit", "--quiet", "--amend", "--message", "outra mensagem");
+  assert.equal(push("main:y").status, 0);
+  write("a.txt", "tres\n");
+  commit("mais um");
+  assert.notEqual(push("main:z").status, 0);
+  assert.equal(push("--delete", "x").status, 0);
+});
+
+test("branch anterior a bateria nao e cobrada", () => {
+  git(repo, "rm", "--quiet", "scripts/gate/gate.mjs");
+  const old = commit("sem a bateria");
+  assert.deepEqual(withoutReceipt(repo, [{ commit: old, branch: "velha" }]), []);
+});
+
+test("o hook e instalado uma vez e nao toma o lugar de um de outra origem", () => {
+  const { path } = installHook(repo);
+  const content = readFileSync(path, "utf8");
+  assert.equal(installHook(repo).problem, undefined);
+  assert.equal(readFileSync(path, "utf8"), content);
+  writeFileSync(path, "#!/bin/sh\necho meu\n");
+  assert.match(installHook(repo).problem, /ja existe/);
+  assert.equal(readFileSync(path, "utf8"), "#!/bin/sh\necho meu\n");
+});
+
+test("o desktop so roda onde ha CMake e Qt, e a falta deles so importa se a branch mexe nele", () => {
+  const bin = join(base, "bin");
+  mkdirSync(bin);
+  const tool = (name) => {
+    writeFileSync(join(bin, name), "");
+    chmodSync(join(bin, name), 0o755);
+  };
+  tool("cmake");
+  assert.equal(hasDesktopToolchain(bin), false);
+  tool("qmake6");
+  assert.equal(hasDesktopToolchain(bin), true);
+
+  assert.equal(touchesDesktop(repo), true, "sem origin/main, supoe que mexe");
+  git(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
+  assert.equal(touchesDesktop(repo), false);
+  write("apps/desktop/src/x.cpp", "\n");
+  assert.equal(touchesDesktop(repo), true);
+  commit("desktop");
+  assert.equal(touchesDesktop(repo), true);
+});
+
+test("o teto dos agentes e escrito nas unidades do systemd do usuario e sai inteiro", () => {
+  const bin = join(base, "bin");
+  mkdirSync(bin);
+  writeFileSync(join(bin, "systemctl"), `#!/bin/sh\necho "$@" >> ${base}/systemctl.log\n`);
+  chmodSync(join(bin, "systemctl"), 0o755);
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, XDG_CONFIG_HOME: join(base, "config"), BRAID_AGENTS_MEMORY: "24G" };
+  const limit = (command) => spawnSync("bash", [join(HERE, "agents-limit.sh"), command], { env, encoding: "utf8" });
+  const units = join(base, "config/systemd/user");
+
+  assert.equal(limit("status").status, 1);
+  assert.equal(limit("install").status, 0);
+  assert.match(readFileSync(join(units, "t3code-.scope.d/braid-limite.conf"), "utf8"), /^OOMPolicy=continue$/m);
+  assert.match(readFileSync(join(units, "app-t3code.slice.d/braid-limite.conf"), "utf8"), /^MemoryMax=24G$/m);
+  assert.equal(limit("uninstall").status, 0);
+  assert.deepEqual(readdirSync(units), []);
+  assert.equal(readFileSync(join(base, "systemctl.log"), "utf8"), "--user daemon-reload\n--user daemon-reload\n");
+});
+
+// A regra do dono do repo: nenhum trabalho sai sem todos os testes, o typecheck e o biome.
+test("a bateria tem biome, typecheck e todos os tipos de teste do repositorio", () => {
+  const all = batteryGroups({ workers: 4, desktop: true }).flat();
+  const names = all.map((step) => step.name).sort();
+  assert.deepEqual(names, ["agentes", "biome", "build", "desktop", "e2e", "integration", "mobile", "scripts", "typecheck", "unit"]);
+
+  const { scripts } = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8"));
+  const commands = all.flatMap((step) => step.args).map((arg) => scripts[arg] ?? "").join("\n");
+  // Os testes de avaliacao chamam modelos pagos: so rodam a pedido.
+  const onRequest = new Set(["vitest.eval.workspace.ts"]);
+  for (const file of readdirSync(REPO).filter((name) => /^vitest.*workspace\.ts$/.test(name) && !onRequest.has(name))) {
+    assert.ok(commands.includes(`--workspace ${file} `), `nenhuma etapa da bateria roda ${file}`);
+  }
+});
+
+test("nenhum arquivo de teste do git fica fora das suites", () => {
+  const lines = (command, ...args) => execFileSync(command, args, { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(Boolean);
+  // `[projeto] caminho`, relativo a raiz.
+  const listed = ["vitest.workspace.ts", "vitest.integration.workspace.ts"].flatMap((workspace) =>
+    lines("pnpm", "exec", "vitest", "list", "--filesOnly", "--workspace", workspace).map((line) => line.replace(/^\[[^\]]*\] /, "")),
+  );
+  const covered = new Set([...listed, ...scriptTests(REPO).node, ...scriptTests(REPO).shell]);
+  // O Playwright pega todo `*.e2e.spec.ts` da pasta dele.
+  const e2e = /^test\/e2e\/.*\.e2e\.spec\.ts$/;
+  const orphans = lines("git", "ls-files")
+    .filter((file) => /\.(test|spec)\.([cm]?[jt]sx?|sh)$/.test(file))
+    .filter((file) => !covered.has(file) && !e2e.test(file));
+  assert.deepEqual(orphans, [], "ponha a pasta no workspace do vitest ou na bateria (scripts/gate/battery.mjs)");
+});
+
+test("os testes de script sao achados no git, inclusive o que ainda nao foi commitado", () => {
+  write("scripts/x/novo.test.mjs", "\n");
+  write("scripts/x/novo.test.sh", "\n");
+  assert.deepEqual(scriptTests(repo), { node: ["scripts/x/novo.test.mjs"], shell: ["scripts/x/novo.test.sh"] });
+  assert.ok(existsSync(join(REPO, scriptTests(REPO).node[0])));
+});

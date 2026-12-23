@@ -4,7 +4,7 @@
 # Passos (nenhum e opcional):
 #   1. .env.local com portas livres e dominio proprio
 #   2. alias <slug>.braid.local: /etc/hosts + Caddy (HTTPS na 8443, CA local do Caddy)
-#   3. node_modules integros (pnpm install reaplicado + binarios conferidos)
+#   3. node_modules integros (pnpm install reaplicado + binarios conferidos) e o hook de push da bateria
 #   4. bancos SQLite da propria worktree: .data/api.sqlite (app.db), .data/agents.sqlite (agents.db) e
 #      .data/auth.sqlite (ADR 0024 e 0025); nenhum Postgres
 #   5. build das dependencias de workspace da API, do worker e do Auth e as migrations dos tres bancos
@@ -160,6 +160,8 @@ for bin in apps/web/node_modules/.bin/next apps/auth/node_modules/.bin/tsx apps/
 done
 [ "$missing" -eq 0 ] || { echo "node_modules incompleto; investigue o pnpm install acima." >&2; exit 1; }
 echo "node_modules integros."
+# O pre-push que exige a bateria (ADR 0088). Um hook de outra origem nao e tocado: o script avisa e a criacao segue.
+node scripts/gate/install-hook.mjs || true
 
 # --- 4. bancos SQLite da worktree ------------------------------------------------
 step 4 "Bancos SQLite em .data/ (API, agentes e Auth)"

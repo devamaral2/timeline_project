@@ -4,7 +4,7 @@ run(){ jq -nc --arg c "$2" '{tool_input:{command:$c}}' | "$H" 2>/dev/null; rc=$?
   want=$([ "$1" = block ] && echo 2 || echo 0)
   if [ "$rc" != "$want" ]; then echo "FALHOU ($1, rc=$rc): $2"; fail=1; fi; }
 # deve bloquear
-for c in 'git push --force' 'git push -f origin x' 'git push -uf origin x' 'git push origin +x' \
+for c in 'git push --no-verify' 'git push --no-verify -u origin claude/x' 'git push origin claude/x --no-verify' 'git push --force' 'git push -f origin x' 'git push -uf origin x' 'git push origin +x' \
  'git push origin main' 'git push origin HEAD:main' 'git -C repo push origin master' 'git push origin --delete x' \
  'git push origin :x' 'git reset --hard HEAD~1' 'git clean -fd' 'git branch -D x' 'git checkout .' 'git restore .' \
  'git stash clear' 'git filter-repo --path x' 'git worktree remove --force ../w' \

@@ -54,12 +54,12 @@ corepack pnpm --filter <workspace> typecheck
 corepack pnpm --filter <workspace> build
 ```
 
-Run the focused test command when behavior changed:
+A dependency change reaches every package, so finish with the whole battery, in the background:
 
 ```bash
-corepack pnpm run --silent test:unit:ai
+corepack pnpm gate
 ```
 
-Stop when installation succeeds and the affected checks pass. Report warnings
+Stop when installation succeeds and the battery passes. Report warnings
 separately from actual installation failures, and do not upgrade unrelated
 dependencies.
