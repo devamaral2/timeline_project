@@ -18,7 +18,7 @@ import { pendingStepLabel } from "../../../apps/web/src/lib/agent-chat/pending-s
 import {
   type AgentChatMessage, type AgentChatPending, agentFailureText, type ChatFailureCode,
 } from "../../../apps/web/src/lib/agent-chat/use-agent-chat";
-import { CHANGE_LABELS, requestEntityRef } from "../../../apps/web/src/components/hub/entity-rows";
+import { entityChangeLabel, requestEntityRef } from "../../../apps/web/src/components/hub/entity-rows";
 import { isWholeClaudeCommand, parseClaudeCommand, parseCommand } from "../../../apps/web/src/components/hub/hub-commands";
 import { requestWithWindow } from "../../../apps/web/src/components/hub/agent-chat-panel";
 import { timelineBars, traceDuration } from "../../../apps/web/src/components/hub/agent-trace";
@@ -73,6 +73,10 @@ const done = request({
   ],
   message: "Criei a tarefa para sexta às 10h.",
 });
+
+/** Um registro de um tipo da pessoa em cada operação: a linha diz "Registro", não "Nota". */
+const CUSTOM_RECORDS = (["create", "update", "delete"] as const).map((operation) =>
+  ({ kind: "artifact", id: `record-${operation}`, name: "Conta de luz", artifactType: "custom", operation, linkedTo: [] }));
 
 const queryDone = request({
   ...queued,
@@ -441,9 +445,9 @@ export function chatFixtures(): Record<string, unknown> {
       }),
       polishParagraph: POLISH_TEXTS.map((input) => ({ args: [input.text, input.nextIsList], result: polish(input.text, input.nextIsList) })),
       requestWithWindow: WINDOW_CASES.map(({ text, ...window }) => ({ args: [window, text], result: requestWithWindow(window, text) })),
-      entityRows: done.entities.map((entity) => {
+      entityRows: [...done.entities, ...CUSTOM_RECORDS].map((entity) => {
         const ref = requestEntityRef(entity as never);
-        return { args: [entity], result: { ...ref, text: CHANGE_LABELS[ref.kind][ref.change] } };
+        return { args: [entity], result: { ...ref, text: entityChangeLabel(ref) } };
       }),
       resolveSelection: STORED_CASES.flatMap((stored) =>
         [modelOptions, SERVER_OPTIONS].map((options) => ({ args: [options, stored], result: resolveSelection(options, stored) }))),

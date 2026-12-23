@@ -1,10 +1,12 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.agenda.FreeWindow
+import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.request.EntityKind
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
 import app.braid.mobile.domain.request.agentFailureText
+import app.braid.mobile.domain.request.entityOperationLabel
 import app.braid.mobile.domain.time.hoursAndMinutes
 import app.braid.mobile.domain.timeline.briefDate
 import app.braid.mobile.domain.timeline.formatTime
@@ -17,8 +19,12 @@ const val CHAT_LEAVE_TEXT = "De volta ao assistente da agenda."
 
 const val STEPS_PENDING_LABEL = "Realizando processos"
 
-/** "Tarefa criada", "Nota alterada"…: a linha de um registro que o pedido tocou. Todo artefato aparece como "Nota". */
+/**
+ * "Tarefa criada", "Nota alterada"…: a linha de um registro que o pedido tocou. O artefato aparece como "Nota", menos o de
+ * um tipo da pessoa, que é um "Registro".
+ */
 fun chatEntityText(entity: RequestEntity): String {
+    if (entity.artifactType == ArtifactType.Custom) return "Registro ${entityOperationLabel(entity.operation)}"
     val noun = if (entity.kind == EntityKind.Task) "Tarefa" else "Nota"
     val change =
         when (entity.operation) {

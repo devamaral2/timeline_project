@@ -5,14 +5,23 @@ import { ArtifactTypeCapsule } from "@/components/notes/ArtifactTypeCapsule";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import styles from "@/components/shell/shell.module.css";
 
-export const CHANGE_LABELS: Record<AgentChatEntityRef["kind"], Record<AgentChatEntityRef["change"], string>> = {
+type ChangeLabels = Record<AgentChatEntityRef["change"], string>;
+
+const CHANGE_LABELS: Record<AgentChatEntityRef["kind"], ChangeLabels> = {
   task: { created: "Tarefa criada", updated: "Tarefa alterada", deleted: "Tarefa apagada" },
   note: { created: "Nota criada", updated: "Nota alterada", deleted: "Nota apagada" },
 };
 
+const RECORD_LABELS: ChangeLabels = { created: "Registro criado", updated: "Registro alterado", deleted: "Registro apagado" };
+
+/** O que aconteceu com o registro, por extenso. O artefato de um tipo da pessoa (`custom`) é um "Registro", não uma "Nota". */
+export function entityChangeLabel({ kind, artifactType, change }: AgentChatEntityRef): string {
+  return (artifactType === "custom" ? RECORD_LABELS : CHANGE_LABELS[kind])[change];
+}
+
 /**
  * A entidade que um pedido tocou, na forma da linha do chat (`Tarefa criada · Comprar faixa`). Um artefato
- * aparece como nota: a linha do chat só conhece esses três tipos, preservando `artifactType` para a cápsula.
+ * entra como `note` (a linha do chat não tem um tipo para cada artefato), com o `artifactType` preservado para a cápsula e o texto.
  */
 export function requestEntityRef(entity: RequestEntityDto): AgentChatEntityRef {
   const change = entity.operation === "create" ? "created" : entity.operation === "delete" ? "deleted" : "updated";
@@ -51,7 +60,7 @@ export function EntityRows({ entities, entityHref, onOpenEntity }: EntityRowsPro
               </span>
             )}
             <span className={styles.chatEntityText}>
-              <span className={styles.chatEntityChange}>{CHANGE_LABELS[entity.kind][entity.change]}</span>
+              <span className={styles.chatEntityChange}>{entityChangeLabel(entity)}</span>
               {entity.label ? <span className={styles.chatEntityName}>{entity.label}</span> : null}
             </span>
             {href && <ChevronRight aria-hidden className={styles.chatEntityGo} />}
