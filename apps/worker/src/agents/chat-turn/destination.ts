@@ -18,6 +18,7 @@ import type { z } from "zod";
 import type { RunUpdatesPort } from "../domain-capability/run-updates-port";
 import type { GeneralAgentEnvironment } from "../general-agent/environment";
 import type { InternetSource } from "../injection-guard/guard";
+import type { Helper } from "../model-choice/helper";
 import type { RouterCredential } from "../model-choice/router-model";
 import type { RunKeys } from "../run-keys/run-keys";
 
@@ -208,6 +209,8 @@ export interface TurnContext {
   readonly domain: TurnDomain;
   readonly scheduling: TurnScheduling;
   readonly model: TurnModel;
+  /** O Subagente da pessoa (`model-choice/helper`): o `runAgent` daqui ja para quando o modelo dele nao da para usar. */
+  readonly helper: Helper;
   readonly providers: ProviderTurns;
   /**
    * O historico da conversa, da mais antiga a mais nova: o resumo das trocas antigas (quando ha) e o texto do usuario e a

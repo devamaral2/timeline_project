@@ -23,6 +23,10 @@ export function fixedModels(options: { provider?: string; model?: string; resolv
   const personDefault: ModelChoice | undefined =
     options.provider && options.model ? { provider: options.provider, model: options.model, effort: DEFAULT_EFFORT } : undefined;
   return {
+    // Sem Verificador nem Subagente proprios: valem o modelo do app e o de quem delega.
+    async backstage() {
+      return undefined;
+    },
     async decide(_userId, conversation, agent) {
       const choices = [agent, conversation, personDefault].filter((choice): choice is ModelChoice => choice !== undefined);
       const catalog = choices.map((choice) => ({

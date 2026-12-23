@@ -2,11 +2,11 @@ import { lookup } from "node:dns/promises";
 import {
   type AgentCapability,
   createNodeHttpPort,
-  createSubAgentCapability,
   createWebAccessCapability,
   type ResolvedModel,
 } from "@repo/agents";
 import { ASK_USER_CAPABILITY } from "../../chat-turn/ask-user/ask-user";
+import type { Helper } from "../../model-choice/helper";
 import { CODEMODE_CAPABILITY } from "../codemode/capability";
 import { MCP_CAPABILITY } from "../mcp/capability";
 
@@ -24,11 +24,15 @@ export type CatalogContext = Pick<ResolvedModel, "model" | "streamFn">;
  * com `web-access`). O `ask-user` e o do turno (`chat-turn/ask-user`, que guarda a pergunta em `run.meta`); as de dominio chegam
  * pelo MCP do app (`app.ts`, ADR 0053). Devolve todas; a execucao ativa as que o papel pede.
  */
-export function createCapabilityCatalog(context: CatalogContext, guard: (capability: AgentCapability) => AgentCapability): AgentCapability[] {
+export function createCapabilityCatalog(
+  context: CatalogContext,
+  guard: (capability: AgentCapability) => AgentCapability,
+  helper: Pick<Helper, "capability">,
+): AgentCapability[] {
   // A web passa pela conferencia de conteudo antes de ir ao sub-agente: o que ele le tambem e conferido.
   const web = guard(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }));
   // O sub-agente delega pesquisa na web; nao escreve em lugar nenhum.
-  const subAgent = createSubAgentCapability({ model: context.model, streamFn: context.streamFn, capabilities: [web], allow: [web.name] });
+  const subAgent = helper.capability(context, [web]);
   return [web, subAgent];
 }
 

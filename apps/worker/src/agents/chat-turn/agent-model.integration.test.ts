@@ -1,8 +1,8 @@
 import type { resolveFreeModel } from "@repo/agents";
 import { type ClaudeCodeChat, type ClaudeCodeTurnInput, emptyUsage } from "@repo/claude-code";
 import { AgentsStore } from "@repo/agents/store";
-import { createFauxModel } from "@repo/agents/testing";
-import { createPersonAgent, readPersonAgents, updatePersonAgent } from "@repo/domain";
+import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
+import { createPersonAgent, readPersonAgents, removePersonAgent, updatePersonAgent } from "@repo/domain";
 import { SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { Logger } from "@repo/runtime";
 import type { ChoiceCompletion } from "@repo/routing";
@@ -32,7 +32,7 @@ const publicKey = loadVaultPublicKey(pair.publicKey);
 const keyring = loadVaultKeyring(pair.privateKey);
 
 const CATALOG = [
-  { id: "openai", name: "OpenAI", models: [{ id: "da-conversa", efforts: ["low", "medium", "high"] }, { id: "do-agente", efforts: ["low", "medium", "high"] }] },
+  { id: "openai", name: "OpenAI", models: [{ id: "da-conversa", efforts: ["low", "medium", "high"] }, { id: "do-agente", efforts: ["low", "medium", "high"] }, { id: "do-ajudante", efforts: ["low", "medium", "high"] }] },
   { id: "anthropic", name: "Anthropic", models: [{ id: "sem-chave", efforts: [] }] },
 ];
 const LOCAL = { provider: "claude_code", model: "opus", effort: "xhigh", fast: true, ultracode: true } as const;
@@ -86,9 +86,13 @@ async function nutrition(model: { provider: string; model: string; effort: "low"
 async function setup() {
   const faux = await createFauxModel();
   faux.faux.setResponses(Array.from({ length: 10 }, () => faux.ai.fauxAssistantMessage("Pronto.")) as never);
+  // O modelo que o Subagente escolhe e outro: o que ele recebe nao se mistura com o de quem delega.
+  const helper = await createFauxModel();
   const resolveProvider = async (selection: { provider: string; model: string }, { apiKey }: { apiKey: string }) => {
     resolved.push({ provider: selection.provider, model: selection.model, apiKey });
-    return { model: faux.model, streamFn: faux.streamFn };
+    const chosen = selection.model === "do-ajudante" ? helper : faux;
+    // Com raciocinio, o nivel escolhido chega a chamada.
+    return { model: { ...chosen.model, reasoning: true }, streamFn: chosen.streamFn };
   };
   const resolveModel = (async () => {
     appModel += 1;
@@ -103,7 +107,7 @@ async function setup() {
     freeUsage: { apiKey: APP_KEY, resolveModel },
     ...extra,
   });
-  return { faux, options };
+  return { faux, helper, options };
 }
 
 const free = (limit = 100) => ({ credential: "free", provider: "openrouter", model: FREE_MODEL, limit }) as const;
@@ -118,12 +122,20 @@ const answeredBy = async (runId: string) => (await host.log(runId)).find((entry)
 test("o agente com modelo proprio responde com ele, no nivel dele, mesmo que a conversa use outro, e o registro de uso diz qual foi", async () => {
   await saveKey();
   await nutrition(OWN);
-  const { options } = await setup();
+  const { faux, options } = await setup();
+  const levels: unknown[] = [];
+  faux.faux.setResponses([
+    (_context: unknown, call: unknown) => {
+      levels.push((call as { reasoning?: unknown }).reasoning);
+      return faux.ai.fauxAssistantMessage("Pronto.");
+    },
+  ] as never);
   const id = await enqueue({ model: CONVERSATION });
 
   const run = await host.runTurn(id, options());
 
   expect(run.status).toBe("succeeded");
+  expect(levels).toEqual(["high"]);
   expect(await answeredBy(id)).toEqual(OWN);
   expect(resolved.map((entry) => entry.model)).toEqual(["do-agente"]);
   expect(await host.store.usage.get(id)).toMatchObject({ credential: "own", provider: "openai", model: "do-agente" });
@@ -286,4 +298,97 @@ test("o agente no Claude (local) de quem nao e o dono falha com o nome dele, sem
   expect(claude.inputs).toEqual([]);
   expect(resolved).toEqual([]);
   expect(appModel).toBe(0);
+});
+
+/** O Subagente da pessoa, como ela o deixou. */
+async function subagent(changes: { model?: { provider: string; model: string; effort: "low" | "medium" | "high" }; how?: string } | "removido") {
+  const found = (await readPersonAgents(people(), USER)).agents.find((agent) => agent.kind === "helper");
+  if (!found) throw new Error("sem Subagente");
+  return changes === "removido" ? removePersonAgent(people(), USER, found.id) : updatePersonAgent(people(), USER, found.id, changes);
+}
+
+type Faux = Awaited<ReturnType<typeof createFauxModel>>;
+
+/** Quem responde o turno delega uma vez e devolve o que o sub-agente disse; `child` e o roteiro do sub-agente. */
+function delegating(faux: Faux, child: Faux) {
+  const seen: { system: string; reasoning: unknown }[] = [];
+  const childReply = (context: Parameters<typeof systemSeenBy>[0], options: unknown) => {
+    seen.push({ system: systemSeenBy(context).text, reasoning: (options as { reasoning?: unknown } | undefined)?.reasoning });
+    return child.ai.fauxAssistantMessage("Achei.");
+  };
+  const parent = [
+    faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("run_sub_agent", { task: "pesquise" }, { id: "call-sub" })], { stopReason: "toolUse" }),
+    ...(child === faux ? [childReply] : []),
+    faux.ai.fauxAssistantMessage("Pronto."),
+  ];
+  faux.faux.setResponses(parent as never);
+  if (child !== faux) child.faux.setResponses([childReply] as never);
+  return seen;
+}
+
+/** O turno vai direto ao agente, sem a roteadora: o papel e o `researcher`, que delega. */
+const toAgent = { resolveDestination: () => "agent" };
+
+test("o Subagente usa o modelo, o nivel e o 'Como trabalhar' que a pessoa escolheu para ele", async () => {
+  await saveKey();
+  await subagent({ model: { provider: "openai", model: "do-ajudante", effort: "high" }, how: "Cite as fontes." });
+  const { faux, helper, options } = await setup();
+  const seen = delegating(faux, helper);
+  const id = await enqueue({ model: CONVERSATION });
+
+  const run = await host.runTurn(id, options(toAgent));
+
+  expect(run.result).toEqual({ text: "Pronto." });
+  expect(seen).toEqual([{ system: expect.stringContaining("Cite as fontes."), reasoning: "high" }]);
+  expect(resolved.map((entry) => entry.model)).toEqual(["da-conversa", "do-ajudante"]);
+  expect(await answeredBy(id)).toEqual(CONVERSATION);
+});
+
+test("o Subagente removido, ou sem modelo proprio, segue quem o chamou", async () => {
+  await saveKey();
+  await subagent({ how: "Cite as fontes." });
+  const { faux, options } = await setup();
+  const first = delegating(faux, faux);
+  await host.runTurn(await enqueue({ model: CONVERSATION }), options(toAgent));
+  expect(first).toEqual([{ system: expect.stringContaining("Cite as fontes."), reasoning: "low" }]);
+
+  await subagent("removido");
+  const second = delegating(faux, faux);
+  const run = await host.runTurn(await enqueue({ model: CONVERSATION }), options(toAgent));
+
+  expect(run.result).toEqual({ text: "Pronto." });
+  expect(second).toEqual([{ system: expect.not.stringContaining("Cite as fontes."), reasoning: "low" }]);
+  expect(resolved.map((entry) => entry.model)).toEqual(["da-conversa", "da-conversa"]);
+});
+
+test("o Subagente com a chave da pessoa tambem roda num pedido gratis, e a chave do app fica com quem responde", async () => {
+  await saveKey();
+  await subagent({ model: { provider: "openai", model: "do-ajudante", effort: "low" } });
+  const { faux, helper, options } = await setup();
+  const seen = delegating(faux, helper);
+  const id = await enqueue({ model: { provider: "free", model: FREE_MODEL, effort: "low" } }, free());
+
+  const run = await host.runTurn(id, options(toAgent));
+
+  expect(run.result).toEqual({ text: "Pronto." });
+  expect(seen).toHaveLength(1);
+  expect(resolved).toEqual([{ provider: "openai", model: "do-ajudante", apiKey: PERSON_KEY }]);
+});
+
+test.each([
+  ["sem chave", { provider: "anthropic", model: "sem-chave" }, "model_key_missing: Agente Subagente: Falta a chave do provedor Anthropic."],
+  ["no Claude (local)", { provider: "claude_code", model: "opus" }, "model_retired: Agente Subagente: O Claude (local) não roda como Subagente."],
+])("o modelo do Subagente %s encerra a execucao com o nome dele, sem delegar com outro", async (_case, model, error) => {
+  await saveKey();
+  await subagent({ model: { ...model, effort: "medium" } });
+  const { faux, options } = await setup();
+  const seen = delegating(faux, faux);
+  const id = await enqueue({ model: CONVERSATION });
+
+  const run = await host.runTurn(id, options(toAgent));
+
+  expect(run.status).toBe("failed");
+  expect(run.error).toContain(error);
+  expect(seen).toEqual([]);
+  expect(resolved.map((entry) => entry.model)).toEqual(["da-conversa"]);
 });

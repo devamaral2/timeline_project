@@ -1,5 +1,5 @@
 import { lookup } from "node:dns/promises";
-import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, type ModelChoice } from "@repo/agents";
+import { createNodeHttpPort, createWebAccessCapability, type ModelChoice } from "@repo/agents";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
@@ -111,6 +111,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
     askUser: chat.find((capability) => capability.name === ASK_USER_CAPABILITY),
     extras: chat.filter((capability) => capability.name !== ASK_USER_CAPABILITY),
     model: { model: resolved.model, streamFn },
+    helper: ctx.helper,
     run: ctx.run,
     keys: ctx.keys,
     signal: ctx.signal,
@@ -166,7 +167,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
   // A web e o Gmail trazem conteudo de fora: passam pela conferencia de conteudo antes do modelo, tambem o que o sub-agente le.
   const web = ctx.guardInternet(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
   // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente do turno escreve).
-  const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
+  const subAgent = ctx.helper.capability({ model: resolved.model, streamFn }, [web]);
 
   const history = await ctx.history();
   const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx)).map((capability) => ctx.guardInternet(capability, "gmail"))];

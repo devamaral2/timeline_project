@@ -25,8 +25,7 @@ const secrets = capability("secrets", "Secrets instruction.", tool("read_secret"
 async function setup(options: Partial<SubAgentOptions> = {}) {
   const faux = await createFauxModel();
   const sub = createSubAgentCapability({
-    model: faux.model,
-    streamFn: faux.streamFn,
+    resolve: () => ({ model: faux.model, streamFn: faux.streamFn }),
     capabilities: [agenda, web, secrets],
     allow: ["agenda", "web-access"],
     ...options,
@@ -89,11 +88,37 @@ describe("sub-agent", () => {
     expect(parentSaw[0]).toBe("true:Capabilities not allowed for the sub-agent: secrets");
   });
 
+  it("o modelo e as instrucoes sao perguntados a cada delegacao", async () => {
+    const child = await createFauxModel();
+    let asked = 0;
+    const { faux, model, streamFn, ai, sub } = await setup({
+      resolve: () => ({ model: child.model, streamFn: child.streamFn, instructions: `Delegacao ${++asked}.` }),
+    });
+    const seen: string[] = [];
+    child.faux.setResponses([
+      (context) => {
+        seen.push(systemSeenBy(context).text);
+        return child.ai.fauxAssistantMessage("um");
+      },
+      (context) => {
+        seen.push(systemSeenBy(context).text);
+        return child.ai.fauxAssistantMessage("dois");
+      },
+    ]);
+    faux.setResponses([delegateCall(ai, { task: "x" }, "call-1"), delegateCall(ai, { task: "y" }, "call-2"), ai.fauxAssistantMessage("fim")]);
+    const { agent } = await assembleAgent({ model, streamFn, capabilities: [sub] });
+    expect(asked).toBe(0);
+
+    await agent.prompt("delegue");
+
+    expect(seen).toEqual([expect.stringContaining("Delegacao 1."), expect.stringContaining("Delegacao 2.")]);
+  });
+
   it("recusa de saida um nome permitido que nao existe no pool", async () => {
     const faux = await createFauxModel();
 
     expect(() =>
-      createSubAgentCapability({ model: faux.model, streamFn: faux.streamFn, capabilities: [agenda], allow: ["agenda", "fantasma"] }),
+      createSubAgentCapability({ resolve: () => ({ model: faux.model, streamFn: faux.streamFn }), capabilities: [agenda], allow: ["agenda", "fantasma"] }),
     ).toThrow(/unknown capability "fantasma"/);
   });
 

@@ -21,6 +21,7 @@ import { createDomainCapability } from "../domain-capability/domain-capability";
 import type { ChatTurnPayload, ProviderTurns, TurnContext, TurnModel } from "./destination";
 import type { FreeRun } from "../free-usage/free-run";
 import { agentModelFailure, namingAgent } from "../model-choice/agent-model";
+import { createHelper } from "../model-choice/helper";
 import type { PersonModels } from "../model-choice/person-models";
 import { readRouterCredential, schemaWithRouter } from "../model-choice/router-model";
 import { defaultGeneralAgentEnvironment, type GeneralAgentEnvironment } from "../general-agent/environment";
@@ -124,9 +125,10 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     runId: run.id,
     record: contentRecorder({ store, runId: run.id, fence, mask: keys.mask }),
   });
+  const helper = createHelper({ models: input.models, userId: run.userId, keys });
   // O sinal do laco: tambem a primeira recusa de uma chave da pessoa o aborta, com o motivo.
-  // O pedido gratis tambem para no teto de passos.
-  const agentSignal = AbortSignal.any([signal, tripwire.signal, keys.signal, ...(input.free ? [input.free.signal] : [])]);
+  // O pedido gratis tambem para no teto de passos, e o Subagente sem modelo que de para usar, ao delegar.
+  const agentSignal = AbortSignal.any([signal, tripwire.signal, keys.signal, helper.signal, ...(input.free ? [input.free.signal] : [])]);
   const routerCredential = () => readRouterCredential({ userId: run.userId, appDatabase: input.appDatabase, keys });
 
   const ctx: TurnContext = {
@@ -138,6 +140,7 @@ export function createTurnContext(input: TurnContextInput): TurnContext {
     generalAgent: input.generalAgent ?? defaultGeneralAgentEnvironment(),
     keys,
     model,
+    helper,
     routerCredential,
     freeSchema: schemaWithRouter(input.freeSchema ?? createFreeSchemaModel(), routerCredential),
     providers: input.providers,
