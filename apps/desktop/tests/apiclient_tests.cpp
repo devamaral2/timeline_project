@@ -343,6 +343,7 @@ private slots:
         turn.status = "running";
         turn.startedAt = "2026-12-06T10:00:00.000Z";
         LocalChatReport report;
+        report.program = "claude";
         report.projectId = "01PROJ";
         report.turns << turn;
         std::optional<ApiReply<LocalChatResult>> answer;
@@ -356,7 +357,8 @@ private slots:
         QCOMPARE(sent.method, QByteArray("PUT"));
         QCOMPARE(bearer(sent), QByteArray("Bearer old-access"));
         QCOMPARE(QJsonDocument::fromJson(sent.body).object(),
-                 (QJsonObject{{"projectId", "01PROJ"},
+                 (QJsonObject{{"program", "claude"},
+                              {"projectId", "01PROJ"},
                               {"turns", QJsonArray{QJsonObject{{"id", "turn-1"},
                                                                {"message", "oi"},
                                                                {"status", "running"},
@@ -377,7 +379,7 @@ private slots:
         client.reportLocalChat("5e55a10e-0288", report, [&](const ApiReply<LocalChatResult> &r) { answer = r; });
         QTRY_VERIFY(answer.has_value());
         const QJsonObject body = QJsonDocument::fromJson(server.requests().last().body).object();
-        QCOMPARE(body.keys(), (QStringList{"title", "turns"}));
+        QCOMPARE(body.keys(), (QStringList{"program", "title", "turns"}));
         QCOMPARE(body.value("turns").toArray().first().toObject(),
                  (QJsonObject{{"id", "turn-1"},
                               {"message", "oi"},

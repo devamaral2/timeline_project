@@ -15,7 +15,7 @@ import { type ConnectionModel, modelCompanies, type ProviderConnections } from "
  * pessoa ligou com a propria chave, e o Claude Code da assinatura por cima, com a lista que o proprio `claude` anuncia
  * (ADR 0037): sem ele com login, o provedor nao aparece.
  */
-const CLAUDE_CODE_NAME = "Claude (assinatura)";
+const CLAUDE_CODE_NAME = "Claude (local)";
 /** O nome dele nas opcoes agrupadas (spec #509), onde e uma conexao de um modelo da Anthropic. */
 const CLAUDE_CODE_CONNECTION = "Claude (local)";
 

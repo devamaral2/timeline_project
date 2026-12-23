@@ -49,9 +49,10 @@ const onClose = vi.fn();
 // so volta com a fila do React vazia, e relendo a cada 5 ms uma renderizacao mais lenta que isso (maquina carregada)
 // nunca a esvazia.
 const POLL_MS = 60_000;
+let pollMs = POLL_MS;
 
 function Harness() {
-  const agenda = useAgendaChat({ live: true, pollMs: POLL_MS });
+  const agenda = useAgendaChat({ live: true, pollMs });
   open = agenda.chat.openConversation;
   const entityHref = (entity: AgentChatEntityRef) => agentEntityHref("user-1", entity);
   return <AgentChatPanel {...agenda} onClose={onClose} entityHref={entityHref} runsHref="/user-1/execucoes" />;
@@ -60,6 +61,7 @@ function Harness() {
 beforeEach(() => {
   session.user = { userId: "user-1" };
   onClose.mockReset();
+  pollMs = POLL_MS;
 });
 
 const TURNS = [
@@ -266,7 +268,7 @@ test("o link das Execucoes esta la mesmo na conversa nova, antes de a primeira m
 const LOCAL_TURNS = TURNS.map((item) => ({ ...item, route: "local" as const, answeredBy: { provider: "anthropic" as const, model: "claude-opus-5" } }));
 
 async function openLocal(overrides: Partial<RequestDto> = {}) {
-  seed({ route: "local", skipReview: true, bookmarked: false, situation: "reviewed", turns: LOCAL_TURNS, ...overrides });
+  seed({ route: "local", local: { program: "claude" }, skipReview: true, bookmarked: false, situation: "reviewed", turns: LOCAL_TURNS, ...overrides });
   render(<Harness />);
   await act(async () => { await open(CHAT); });
 }
@@ -284,6 +286,33 @@ test("o chat local abre em leitura: as mensagens e respostas em ordem, a rota no
   expect(screen.getByRole("button", { name: "Enviar mensagem" })).toBeDisabled();
   expect(screen.getByText(/Só o computador de origem continua esta conversa/)).toBeInTheDocument();
   expect(api.calls.some((call) => call.method === "POST")).toBe(false);
+});
+
+test("o chat local de outro programa leva o nome dele no topo", async () => {
+  await openLocal({ local: { program: "codex" } });
+
+  expect(screen.getByRole("heading", { name: "Codex (local)" })).toBeInTheDocument();
+});
+
+// Quem respondeu o turno local chega relatado, mas o chat local segue sem rodape, aberto antes ou depois de o turno terminar.
+test("o turno local que termina com o chat aberto fica sem rodape, como quando a conversa e reaberta", async () => {
+  pollMs = 200;
+  const responder = { provider: "openai" as const, model: "gpt-x" };
+  const [first, second] = LOCAL_TURNS as [RequestTurnDto, RequestTurnDto];
+  await openLocal({
+    local: { program: "codex" }, status: "running", situation: undefined,
+    turns: [first, { ...second, status: "running", message: undefined, finishedAt: undefined }],
+  });
+  const requests = api.store.table<RequestDto>("requests");
+  requests.set(CHAT, {
+    ...(requests.get(CHAT) as RequestDto), status: "completed", message: "Pronto: foi para sexta.",
+    turns: [first, { ...second, answeredBy: responder }],
+  });
+
+  await waitFor(() => expect(within(screen.getByRole("log")).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+    "Monte meus treinos da semana", "Criei os três treinos.",
+    "Passe o de quinta para sexta", "Pronto: foi para sexta.",
+  ]));
 });
 
 // So o computador de origem cancela (Esc): a API responde 409, entao aqui nao ha o que oferecer.

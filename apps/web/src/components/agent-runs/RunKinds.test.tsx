@@ -93,7 +93,7 @@ test("conteudo salvo e chat local sao registros: sem situacao, sem continuar no 
   install({
     "agent-runs": [
       agentRunFixture({ id: "sv-1", kind: "save-content", status: "succeeded", prompt: "Artigo guardado" }),
-      agentRunFixture({ id: "lc-1", kind: "local-chat-turn", status: "running", prompt: "o que mudou?", phase: "waiting" }),
+      agentRunFixture({ id: "lc-1", kind: "local-chat-turn", status: "running", prompt: "o que mudou?", phase: "waiting", meta: { program: "codex" } }),
     ],
     "agent-run-updates": [runUpdate("sv-1", 1, "run.finished", { status: "succeeded", error: null }), runUpdate("lc-1", 1, "message", { role: "user", text: "o que mudou?" })],
   });
@@ -104,7 +104,7 @@ test("conteudo salvo e chat local sao registros: sem situacao, sem continuar no 
   first.unmount();
 
   render(<AgentRunDetailScreen userId="user-1" runId="lc-1" />);
-  expect(await screen.findByText(/Claude Code do seu computador/)).toBeInTheDocument();
+  expect(await screen.findByText(/Conversa com o Codex \(local\)/)).toBeInTheDocument();
   expect(screen.getByText(/Situação do turno: waiting/)).toBeInTheDocument();
   await act(async () => {});
   fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));

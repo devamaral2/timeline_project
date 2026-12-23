@@ -19,6 +19,40 @@ const columnsOf = (db: TempAgentsDatabase, table: string) =>
   (db.database.handle.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((row) => row.name);
 
 describe("agents.db", () => {
+  it("a 0018 marca como do Claude as conversas locais e os turnos que ja existiam, sem tocar no resto", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "agents-local-program-"));
+    const path = join(dir, "agents.sqlite");
+    try {
+      const before = agentsMigrations().filter((migration) => migration.name < "0018");
+      const old = openMigratedDatabase(path, { migrations: before as Migration[] });
+      await old.execute(sql`INSERT INTO agent_conversations (id, user_id, kind, external_key, meta) VALUES ('c1', 'u1', 'local', 'sessao:1', '{"title":"Oi"}')`);
+      await old.execute(sql`INSERT INTO agent_conversations (id, user_id, kind) VALUES ('c2', 'u1', 'chat')`);
+      await insertRawRun(old, "t1", "u1", "local-chat-turn", "turno-1");
+      await insertRawRun(old, "t2", "u1", "chat-turn", "turno-2");
+      old.close();
+
+      const upgraded = openAgentsDatabase(path);
+      try {
+        const conversations = await upgraded.all<{ id: string; external_key: string | null; meta: string }>(
+          sql`SELECT id, external_key, meta FROM agent_conversations ORDER BY id`,
+        );
+        expect(conversations.map((row) => [row.id, row.external_key, JSON.parse(row.meta)])).toEqual([
+          ["c1", "claude:sessao:1", { title: "Oi", program: "claude", localSessionId: "sessao:1" }],
+          ["c2", null, {}],
+        ]);
+        const runs = await upgraded.all<{ id: string; external_key: string; meta: string }>(sql`SELECT id, external_key, meta FROM agent_runs ORDER BY id`);
+        expect(runs.map((row) => [row.id, row.external_key, JSON.parse(row.meta)])).toEqual([
+          ["t1", "claude:turno-1", { program: "claude" }],
+          ["t2", "turno-2", {}],
+        ]);
+      } finally {
+        upgraded.close();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("nasce com as tabelas dos agentes, e agents e agent_runs pertencem a um usuario", () => {
     temp = openTempAgentsDatabase();
 
@@ -114,6 +148,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
         "0015_retencao_conteudo_de_fora.sql",
         "0016_teto_e_vez_por_pessoa.sql",
         "0017_origem_do_conteudo.sql",
+        "0018_programa_da_conversa_local.sql",
       ]);
 
       const old = openMigratedDatabase(path, { migrations: [initial as NonNullable<typeof initial>] });
@@ -149,6 +184,7 @@ describe("a migration 0001 sobre um agents.db que ja tem a 0000", () => {
           "0015_retencao_conteudo_de_fora.sql",
           "0016_teto_e_vez_por_pessoa.sql",
           "0017_origem_do_conteudo.sql",
+          "0018_programa_da_conversa_local.sql",
         ]);
         // O banco de volta aberto como "em dia": nao ha migration pendente.
         upgraded.close();

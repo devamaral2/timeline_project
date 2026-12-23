@@ -1,4 +1,4 @@
-import type {
+import type { LocalResponderDto,
   AgentTraceDto, AgentTraceEntryDto, AgentTraceField, AgentTraceSection, AgentTraceStatus, CacheTtlKind, ModelProvider,
   RequestEntityDto, RequestRoute, RequestStatus, TurnCacheSummaryDto,
 } from "@repo/contracts";
@@ -90,6 +90,7 @@ export interface TraceInput {
   entities: readonly RequestEntityDto[];
   message: string | undefined;
   answeredBy: { provider: ModelProvider; model?: string } | undefined;
+  local?: LocalResponderDto;
   /** Tokens e custo, de quem os tiver (o log, ou o que o desktop relatou). */
   usage: { inputTokens: number; outputTokens: number; costUsd: number };
   cache?: TurnCacheSummaryDto;
@@ -408,6 +409,7 @@ export function buildTrace(input: TraceInput): AgentTraceDto {
   const durationMs = duration(input.createdAt, input.finishedAt);
   return {
     route: input.route === "local" ? "local" : input.route === "model" ? "model" : "steps",
+    ...(input.local ? { local: input.local } : {}),
     status: input.status === "completed" ? "done" : isFinalRequestStatus(input.status) ? "failed" : "running",
     startedAt: input.createdAt.toISOString(),
     ...(durationMs !== undefined && isFinalRequestStatus(input.status) ? { durationMs } : {}),

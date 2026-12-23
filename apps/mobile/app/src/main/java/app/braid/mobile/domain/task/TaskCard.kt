@@ -170,8 +170,6 @@ data class TaskCard(
     val situation: TaskSituation? = null,
     /** A escolha de provedor, modelo e esforço do pedido; só o cartão de agente a traz, e a linha só desenha o provedor com ela. */
     val model: ModelSelection? = null,
-    /** Só na tarefa `chat` de rota `local` (ADR 0032): a conversa com o Claude Code da máquina de origem, que o app só lê. */
-    val local: Boolean = false,
     /** Só na tarefa agendada (`cron`, ADR 0036): a regra que a linha escreve e que diz se ela roda uma vez só. */
     val schedule: Schedule? = null,
     /** A última alteração: as abas Reservadas, Feitas e Canceladas ordenam por ela, a mais recente em cima. */

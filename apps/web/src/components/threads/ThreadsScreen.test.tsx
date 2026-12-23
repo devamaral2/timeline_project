@@ -184,6 +184,18 @@ test("a linha tem duas linhas: o titulo com o status na ponta direita, e embaixo
   expect(within(li).queryByRole("link", { name: /^Conversa de/ })).toBeNull();
 });
 
+test("a conversa local diz na linha qual programa do computador respondeu", async () => {
+  install({
+    "agent-runs": [agentRunFixture({ id: "l1", threadId: "t-local", kind: "local-chat-turn", prompt: "revise o PR", status: "succeeded", projectId: "p-casa" })],
+    "agent-threads": [threadFixture({ id: "t-local", kind: "local", local: { program: "opencode" } })],
+  });
+  render(<ThreadsScreen userId="user-1" />);
+  await loaded();
+
+  const row = within(screen.getByRole("tabpanel")).getByRole("link", { name: /^revise o PR/ });
+  expect(row).toHaveTextContent("OpenCode (local)");
+});
+
 test("a agendada de uma vez que ainda nao disparou, e a rotina sem execucao, mostram Agendada", async () => {
   render(<ThreadsScreen userId="user-1" />);
   await loaded();

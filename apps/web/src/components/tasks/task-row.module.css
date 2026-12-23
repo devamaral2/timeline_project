@@ -107,7 +107,7 @@
 .late { color: var(--destructive); }
 .tag { color: var(--faint); white-space: nowrap; }
 
-/* A rota do chat local ("Claude (local)") e o status da agendada: mais legiveis que as tags. */
+/* O status da agendada: mais legivel que as tags. */
 .route { flex: none; color: var(--muted-foreground); white-space: nowrap; }
 
 .marks {

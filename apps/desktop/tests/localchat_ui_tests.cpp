@@ -127,6 +127,7 @@ private slots:
         QTRY_COMPARE(l.held(), QStringList{"running"});
         const FakeApiClient::LocalReport first = l.h.api.localReports().first();
         QCOMPARE(first.sessionId, l.sessionId());
+        QCOMPARE(first.report.program, QString("claude"));
         QCOMPARE(first.report.projectId, kCasa.id);
         QVERIFY(first.report.title.isEmpty()); // no name given: the API titles it
         QCOMPARE(first.report.turns.first().message, QString("arrume o portao"));
@@ -195,7 +196,8 @@ private slots:
         l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
             R"j({"companies":[
                  {"id":"anthropic","name":"Anthropic","models":[
-                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]},
+                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"claude_code","name":"Claude (local)","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false},
+                     {"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]},
                    {"id":"anthropic/claude-x","name":"Claude X","connections":[{"provider":"openrouter","name":"OpenRouter","model":"anthropic/claude-x","efforts":["medium"],"fast":false,"ultracode":false}]}]},
                  {"id":"qwen","name":"Qwen","models":[
                    {"id":"qwen/q","name":"Qwen","connections":[{"provider":"openrouter","name":"OpenRouter","model":"qwen/q","efforts":["medium"],"fast":false,"ultracode":false}]}]}],
@@ -221,7 +223,8 @@ private slots:
         l.h.api.setModelOptions(ModelOptions::fromJson(QJsonDocument::fromJson(
             R"j({"companies":[
                  {"id":"anthropic","name":"Anthropic","models":[
-                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]},
+                   {"id":"anthropic/claude-opus-5-5","name":"Opus","connections":[{"provider":"claude_code","name":"Claude (local)","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false},
+                     {"provider":"anthropic","name":"Anthropic","model":"claude-opus-5-5","efforts":["medium"],"fast":false,"ultracode":false}]},
                    {"id":"anthropic/claude-x","name":"Claude X","connections":[{"provider":"openrouter","name":"OpenRouter","model":"anthropic/claude-x","efforts":["medium"],"fast":false,"ultracode":false}]}]},
                  {"id":"qwen","name":"Qwen","models":[
                    {"id":"qwen/q","name":"Qwen","connections":[{"provider":"openrouter","name":"OpenRouter","model":"qwen/q","efforts":["medium"],"fast":false,"ultracode":false}]}]}],
@@ -747,11 +750,24 @@ private slots:
         QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
         l.h.click(l.h.find("taskRow-" + task));
         QTRY_VERIFY(laidOut(l.h, "composerReadOnly"));
-        QVERIFY(textOf(l.h.window()->contentItem(), "composerReadOnly").startsWith("Read only. This chat runs with"));
+        QVERIFY(textOf(l.h.window()->contentItem(), "composerReadOnly").startsWith("Read only. This chat runs on"));
         QCOMPARE(l.h.chat.activeKind(), QString("task"));
         QVERIFY(!l.h.shown("composerInput"));
         QVERIFY(!l.h.shown("composerRoute")); // no server Claude in its place
         QVERIFY_NO_QML_WARNINGS(l.h);
+    }
+
+    // The session ids of two programs are two conversations: Claude does not resume another one's.
+    void aChatOfAnotherProgramIsOnlyReadEvenWithAClaudeSessionOfTheSameId() {
+        Local l;
+        l.h.api.seedLocalChat(kSession, kCasa, {doneTurn("turn-1", "oi", "pronto")}, "codex");
+        l.h.claudeFolder.addTranscriptText(kSession, l.repo, savedLine(kSession, l.repo), QDateTime::currentDateTimeUtc().addSecs(-3600));
+        l.start();
+        const QString task = l.h.api.localTaskId(kSession);
+        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
+        l.h.click(l.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(l.h, "composerReadOnly"));
+        QCOMPARE(l.h.chat.activeKind(), QString("task"));
     }
 
     void withTheProjectFolderGoneTheChatIsOnlyRead() {

@@ -34,8 +34,8 @@ lesse como lê as outras execuções, sem o `actor` nem os onze status de agente
    (quem não é o dono recebe 404; antes 403). O log guarda-se em `agent_run_logs` e `agent_run_log_chunks`, que não são o log
    de atualizações. A varredura do worker (`reported-runs`) fecha como interrompida uma execução `running` sem relato há 10
    minutos e apaga o texto dos logs com 30 dias.
-3. **Chat local** (ADR 0032): a conversa é um `agent_conversations` de `kind = local` com `external_key` igual ao id da sessão do
-   Claude Code, e cada turno é uma execução `local-chat-turn` (`external_key` é o id do turno). `PUT
+3. **Chat local** (ADR 0032): a conversa é um `agent_conversations` de `kind = local` com `external_key` `programa:sessão` (o
+   programa da máquina e o id da sessão nele), e cada turno é uma execução `local-chat-turn` (`external_key` `programa:turno`). `PUT
    /api/requests/local/:sessionId` não mudou, e o status que o desktop manda vai **como veio** em `phase` (`preparing`,
    `running`, `waiting`, `completed`, `failed`, `cancelled`, `interrupted`), porque a resposta do relato repete esse conjunto e
    o desktop ordena por ele. A varredura (5 minutos sem relato fecha o turno `failed` com fase `interrupted`) é do worker. Só

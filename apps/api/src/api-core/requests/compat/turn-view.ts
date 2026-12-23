@@ -1,11 +1,12 @@
 import type {
-  AgentTraceDto, AnswerToInput, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestScheduledTaskDto, RequestStatus, RequestStepDto,
+  AgentTraceDto, AnswerToInput, LocalResponderDto, ModelSelection, RequestEntityDto, RequestErrorCode, RequestRoute, RequestScheduledTaskDto, RequestStatus, RequestStepDto,
   TurnAgentDto, TurnCacheSummaryDto, TurnOptionDto, TurnResponderDto,
 } from "@repo/contracts";
 import { answerToSchema } from "@repo/contracts/schemas";
 import { promptInjectionRunText, ROUTER_SENSITIVE_DATA_TEXT, sensitiveDataSavedText } from "@repo/contracts";
 import { parseSensitiveDataMessage, UNTYPED_SENSITIVE_KIND } from "@repo/sanitizer";
 import { entityKey, type CompatAgent, type CompatRun, type CompatUpdate, type EntityRef, type RequestAppData } from "./ports";
+import { localOf, localResponderOf } from "../../local-chat/local-responder";
 import { modelOf, shapeOf, textOf, type RequestShape } from "./request-shape";
 import { isOpenRequestStatus, requestStatusOf } from "./status-map";
 import { CANCELLING_PROGRESS, ENTITY_LABELS, errorCodeOf, modelErrorTextOf, REQUEST_FAILED_TEXT, stepFailureText, toolLabel } from "./texts";
@@ -47,6 +48,8 @@ export interface TurnView {
   progress?: string;
   trace?: AgentTraceDto;
   answeredBy?: TurnResponderDto;
+  /** Na conversa local, o programa da maquina que respondeu e o modelo do turno. */
+  local?: LocalResponderDto;
   /** O agente da pessoa que o Roteador escolheu para o turno. */
   agent?: TurnAgentDto;
   /** As respostas prontas da pergunta do Roteador; a pergunta e a `message`. */
@@ -146,12 +149,11 @@ function progressOf(run: CompatRun, folded: FoldedUpdates, status: RequestStatus
   return folded.progress ?? steps.filter((step) => step.status === "running").at(-1)?.label;
 }
 
-function responderOf(run: CompatRun, folded: FoldedUpdates, status: RequestStatus, route: RequestRoute): TurnResponderDto | undefined {
-  // A conversa local e do Claude Code da maquina da pessoa: Anthropic, com o modelo que o desktop relatou.
-  if (route === "local") {
-    const model = (run.payload as { model?: unknown } | null)?.model;
-    return { provider: "anthropic", ...(typeof model === "string" && model ? { model } : {}) };
-  }
+function responderOf(
+  run: CompatRun, folded: FoldedUpdates, status: RequestStatus, route: RequestRoute, local: LocalResponderDto | undefined,
+): TurnResponderDto | undefined {
+  // Na conversa local, quem respondeu vem do programa e do modelo que o desktop relatou.
+  if (route === "local") return local ? localResponderOf(local) : undefined;
   if (folded.answeredBy) return folded.answeredBy;
   if (folded.usage.last) return { provider: folded.usage.last.provider, model: folded.usage.last.model };
   const chosen = modelOf(run);
@@ -204,7 +206,8 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
   // proprio, que a tela transforma em atalho.
   const message = reasonOf(errorCode, run.error) ?? messageOf(run, folded, status, steps);
   const progress = progressOf(run, folded, status, steps);
-  const answeredBy = responderOf(run, folded, status, shape.route);
+  const local = shape.route === "local" ? localOf(run) : undefined;
+  const answeredBy = responderOf(run, folded, status, shape.route, local);
   const agent = agentOf(folded);
   // Sem a pergunta na tela (ou com a execucao falhada) as opcoes nao tem a que responder.
   const options = message && !errorCode ? folded.routing?.data.question?.options : undefined;
@@ -216,7 +219,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
   const trace = input.withTrace
     ? buildTrace({
       runId: run.id, route: shape.route, status, text, ...(context ? { context } : {}), createdAt: run.createdAt, finishedAt: finished,
-      folded, tools, entities, message, answeredBy, usage: usageOf(run, folded), cache,
+      folded, tools, entities, message, answeredBy, local, usage: usageOf(run, folded), cache,
     })
     : undefined;
   return {
@@ -231,6 +234,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
     ...(progress ? { progress } : {}),
     ...(trace ? { trace } : {}),
     ...(answeredBy ? { answeredBy } : {}),
+    ...(local ? { local } : {}),
     ...(agent ? { agent } : {}),
     ...(options ? { options } : {}),
     ...(answerTo ? { answerTo } : {}),

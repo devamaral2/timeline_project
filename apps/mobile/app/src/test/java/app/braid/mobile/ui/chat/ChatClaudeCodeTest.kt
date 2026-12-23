@@ -155,7 +155,7 @@ class ChatClaudeCodeTest {
             val answer = done.messages.last() as ChatMessage.Assistant
             assertEquals("Contexto: 12% usado.", answer.text)
             assertEquals(
-                "padrão do claude code · médio · claude (assinatura)",
+                "padrão do claude code · médio · claude (local)",
                 replyFooter(requireNotNull(done.model.options).companies, requireNotNull(answer.model)),
             )
 

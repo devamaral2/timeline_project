@@ -107,7 +107,7 @@ export interface FakeProvider {
 /** O provedor da assinatura do Claude, como a API o oferece quando o `claude` desta maquina tem login. */
 export const CLAUDE_CODE_PROVIDER: FakeProvider = {
   id: "claude_code",
-  name: "Claude (assinatura)",
+  name: "Claude (local)",
   models: [
     { id: "default", name: "Padrão do Claude Code" },
     { id: "haiku", name: "Haiku" },

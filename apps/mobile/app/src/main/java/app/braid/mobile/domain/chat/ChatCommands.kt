@@ -1,12 +1,13 @@
 package app.braid.mobile.domain.chat
 
+import app.braid.mobile.domain.request.AgentTrace
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.RequestRoute
 import java.text.Normalizer
 import java.util.Locale
 
 /**
- * Os agentes que respondem o chat: o modelo que a pessoa escolhe (ADR 0019), por modo, e o Claude Code da máquina de origem
+ * Os agentes que respondem o chat: o modelo que a pessoa escolhe (ADR 0019), por modo, e o programa da máquina de origem
  * (ADR 0032), que o chat só lê e nunca é um modo em que se escreve.
  */
 enum class ChatAgent(
@@ -16,7 +17,7 @@ enum class ChatAgent(
     val title: String,
 ) {
     Model("model", RequestRoute.Model, "Modelo"),
-    Local("local", RequestRoute.Local, LOCAL_ROUTE_NAME),
+    Local("local", RequestRoute.Local, localName(null)),
     ;
 
     companion object {
@@ -119,3 +120,9 @@ fun parseCommand(
         }
     return if (matches.isEmpty()) null else CommandQuery(matches, rest.trim())
 }
+
+/** Quem a linha do pedido diz no "Processo": o programa do computador na conversa local, o agente do modo, ou o assistente. */
+fun routeTitle(
+    route: RequestRoute,
+    trace: AgentTrace?,
+): String = if (route == RequestRoute.Local) localName(trace?.local) else ChatAgent.of(route)?.title ?: "Assistente"

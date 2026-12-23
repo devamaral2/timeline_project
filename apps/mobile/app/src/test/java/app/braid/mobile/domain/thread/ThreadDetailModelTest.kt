@@ -5,6 +5,7 @@ import app.braid.mobile.data.agentruns.AgentRunDto
 import app.braid.mobile.data.agentruns.toDomain
 import app.braid.mobile.data.threads.ThreadDetailDto
 import app.braid.mobile.data.threads.toDomain
+import app.braid.mobile.domain.chat.LocalResponder
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -23,6 +24,13 @@ class ThreadDetailModelTest {
     private val model = Fixtures.json("thread-detail-model").jsonObject
 
     private fun JsonObject.text(key: String): String? = getValue(key).takeUnless { it is JsonNull }?.jsonPrimitive?.content
+
+    @Test
+    fun `a local thread says which program of the computer answered`() {
+        val detail = BraidJson.decodeFromString(ThreadDetailDto.serializer(), Fixtures.text("thread-detail-local")).toDomain()
+
+        assertEquals(LocalResponder("opencode", "openai/gpt-x"), detail.thread.local)
+    }
 
     @Test
     fun `the excerpt of a run is one line, the same the web writes`() {

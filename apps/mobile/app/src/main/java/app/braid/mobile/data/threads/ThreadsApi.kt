@@ -2,6 +2,7 @@ package app.braid.mobile.data.threads
 
 import app.braid.mobile.data.agentruns.AgentRunDto
 import app.braid.mobile.data.agentruns.toDomain
+import app.braid.mobile.data.requests.LocalResponderDto
 import app.braid.mobile.data.tasks.ScheduleDto
 import app.braid.mobile.data.tasks.toDomain
 import app.braid.mobile.domain.agentrun.AgentRunStatus
@@ -90,6 +91,7 @@ data class ThreadDto(
     val runCount: Int = 0,
     val createdAt: String,
     val updatedAt: String,
+    val local: LocalResponderDto? = null,
 )
 
 /** `threadPageSchema`. */
@@ -114,6 +116,7 @@ data class ThreadDetailDto(
     val runCount: Int = 0,
     val createdAt: String,
     val updatedAt: String,
+    val local: LocalResponderDto? = null,
     val runs: List<AgentRunDto> = emptyList(),
 )
 
@@ -141,6 +144,7 @@ fun ThreadDto.toDomain() =
         runCount = runCount,
         createdAt = parseInstant(createdAt),
         updatedAt = parseInstant(updatedAt),
+        local = local?.toDomain(),
     )
 
 fun ThreadPageDto.toDomain() = ThreadPage(items.map { it.toDomain() }, nextCursor)
@@ -158,6 +162,7 @@ fun ThreadDetailDto.toDomain(): ThreadDetail {
             status = status,
             phase = phase,
             lastRun = lastRun,
+            local = local,
             runCount = runCount,
             createdAt = createdAt,
             updatedAt = updatedAt,

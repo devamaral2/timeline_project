@@ -197,6 +197,7 @@ void LocalChatReporter::pump() {
         if (chat->turns[i].dirty)
             picked << i;
     LocalChatReport body;
+    body.program = QStringLiteral("claude"); // the only program of this computer that answers today
     body.projectId = chat->projectId;
     if (chat->taskId.isEmpty())
         body.title = chat->title;

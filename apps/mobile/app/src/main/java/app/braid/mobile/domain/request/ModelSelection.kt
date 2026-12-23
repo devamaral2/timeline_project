@@ -24,7 +24,7 @@ value class ModelProvider(
                 Anthropic.code to "Anthropic",
                 OpenAi.code to "OpenAI",
                 OpenRouter.code to "OpenRouter",
-                ClaudeCode.code to "Claude (assinatura)",
+                ClaudeCode.code to "Claude (local)",
             )
 
         /** Só o id vazio não é um provedor: o catálogo é do servidor, e o app não recusa um que não conhece. */

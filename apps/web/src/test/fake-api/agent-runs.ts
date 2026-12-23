@@ -1,5 +1,5 @@
 import { isOpenAgentRun } from "@repo/contracts";
-import type { ThreadKind, ThreadScheduleDetailDto, ThreadSituation } from "@repo/contracts";
+import type { LocalResponderDto, ThreadKind, ThreadScheduleDetailDto, ThreadSituation } from "@repo/contracts";
 import type { AgentRunDetailDto, AgentRunDto, AgentRunUpdateDto, CreateAgentRunInput, TaskSituation } from "@repo/contracts";
 import {
   agentRunDetailSchema,
@@ -80,6 +80,8 @@ export interface StoredThreadSituation {
   kind?: ThreadKind;
   title?: string | null;
   projectId?: string;
+  /** Na conversa local, o programa do computador que respondeu. */
+  local?: LocalResponderDto;
   /** Sem ele, Aguardando revisao (toda thread nasce nela). */
   situation?: ThreadSituation;
   /**

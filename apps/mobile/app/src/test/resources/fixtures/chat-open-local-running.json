@@ -18,6 +18,9 @@
   "steps": [],
   "entities": [],
   "turnId": "t1",
+  "local": {
+    "program": "claude"
+  },
   "turns": [
     {
       "id": "t1",

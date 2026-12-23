@@ -57,6 +57,7 @@ export function useAgentChat({
     conversation: session.conversation,
     /** O chat local (ADR 0032) so se le: o campo de mensagem fica desligado e so a situacao muda. */
     readOnly: session.conversation?.local === true,
+    localResponder: session.conversation?.responder,
     openConversation,
     /** O que a tela cumpre uma vez depois de abrir a conversa (rolar ate o turno e destaca-lo, focar o campo), ou `null`. */
     openTarget: session.openTarget,

@@ -155,7 +155,7 @@ export class RequestReadModel {
     const route = last?.route ?? (conversation.kind === "local" ? "local" : "model");
     const status = last?.status ?? "queued";
     const situation = situationOf(status, conversation.threadSituation);
-    const localSessionId = conversation.kind === "local" ? conversation.externalKey ?? meta.localSessionId : undefined;
+    const localSessionId = conversation.kind === "local" ? meta.localSessionId : undefined;
     const model = meta.model ?? last?.model;
     // O titulo provisorio nasce da primeira mensagem; a lista, que so le o ultimo turno, usa o texto dele.
     const firstText = views[0]?.text ?? "";
@@ -170,6 +170,7 @@ export class RequestReadModel {
       ...(meta.sessionId ? { sessionId: meta.sessionId } : {}),
       ...(last ? { turnId: last.id } : {}),
       ...(localSessionId ? { localSessionId } : {}),
+      ...(last?.local ? { local: last.local } : {}),
       skipReview: conversation.threadSituation !== "awaiting_review" && conversation.threadSituation !== "reserved",
       bookmarked: conversation.threadSituation === "reserved",
       createdAt: conversation.createdAt.toISOString(),

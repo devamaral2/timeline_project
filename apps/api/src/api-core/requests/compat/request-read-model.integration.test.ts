@@ -1358,25 +1358,25 @@ describe("pedidos avulsos", () => {
 });
 
 describe("conversa local", () => {
-  test("o turno que o desktop relatou: rota local, sessao local, Anthropic como quem respondeu, ferramentas como passos", async () => {
-    const { conversation } = await store.conversations.create({ userId: USER, kind: "local", externalKey: "sessao-local-1", title: "Revisar o PR", projectId: WORK.id });
+  test("o turno que o desktop relatou: rota local, sessao local, o programa que respondeu, ferramentas como passos", async () => {
+    const { conversation } = await store.conversations.create({ userId: USER, kind: "local", externalKey: "claude:sessao-local-1", meta: { program: "claude", localSessionId: "sessao-local-1" }, title: "Revisar o PR", projectId: WORK.id });
     name(conversation.id, "LOCAL");
     tick();
     const turn = await store.recordRun({
-      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "sessao-local-1/turn-1", projectId: WORK.id,
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "claude:turn-1", projectId: WORK.id,
       status: "succeeded", phase: "completed",
       payload: {
         message: "Revisa o PR 42", answer: "Revisei: tudo certo.", model: "claude-opus-5-5", effort: "high",
         trace: [{ tool: "Read", summary: "src/app.ts" }, { tool: "Bash", summary: "pnpm test" }],
         usage: { inputTokens: 900, outputTokens: 120, costUsd: 0.02 },
       },
-      meta: { turnId: "turn-1" },
+      meta: { turnId: "turn-1", program: "claude" },
     });
     name(turn.run.id, "RUN1");
     tick();
     const open = await store.recordRun({
-      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "sessao-local-1/turn-2", projectId: WORK.id,
-      status: "running", phase: "preparing", payload: { message: "E o outro PR?" }, meta: { turnId: "turn-2" },
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "claude:turn-2", projectId: WORK.id,
+      status: "running", phase: "preparing", payload: { message: "E o outro PR?" }, meta: { turnId: "turn-2", program: "claude" },
     });
     name(open.run.id, "RUN2");
 
@@ -1390,6 +1390,9 @@ describe("conversa local", () => {
         "entities": [],
         "id": "LOCAL",
         "kind": "chat",
+        "local": {
+          "program": "claude",
+        },
         "localSessionId": "sessao-local-1",
         "project": {
           "glyph": "sun",
@@ -1432,6 +1435,9 @@ describe("conversa local", () => {
               "value": "Anthropic",
             },
           ],
+          "local": {
+            "program": "claude",
+          },
           "route": "local",
           "startedAt": "2026-09-14T14:48:02.000Z",
           "status": "running",
@@ -1569,6 +1575,10 @@ describe("conversa local", () => {
                   "value": "US$ 0,0200",
                 },
               ],
+              "local": {
+                "model": "claude-opus-5-5",
+                "program": "claude",
+              },
               "route": "local",
               "startedAt": "2026-09-14T14:48:01.000Z",
               "status": "done",
@@ -1613,6 +1623,9 @@ describe("conversa local", () => {
                   "value": "Anthropic",
                 },
               ],
+              "local": {
+                "program": "claude",
+              },
               "route": "local",
               "startedAt": "2026-09-14T14:48:02.000Z",
               "status": "running",
@@ -1662,15 +1675,15 @@ describe("a situacao da conversa", () => {
   });
 
   test("a conversa local tambem entra na lista, com a sessao dela", async () => {
-    const { conversation } = await store.conversations.create({ userId: USER, kind: "local", externalKey: "sessao-9", title: "Local" });
+    const { conversation } = await store.conversations.create({ userId: USER, kind: "local", externalKey: "claude:sessao-9", meta: { program: "claude", localSessionId: "sessao-9" }, title: "Local" });
     await store.recordRun({
-      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "sessao-9/t1",
-      status: "succeeded", phase: "completed", payload: { message: "oi", answer: "olá" }, meta: { turnId: "t1" },
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "claude:t1",
+      status: "succeeded", phase: "completed", payload: { message: "oi", answer: "olá" }, meta: { turnId: "t1", program: "claude" },
     });
 
     const list = await model.list(USER, {});
 
-    expect(list).toMatchObject([{ id: conversation.id, route: "local", localSessionId: "sessao-9", status: "completed", message: "olá" }]);
+    expect(list).toMatchObject([{ id: conversation.id, route: "local", local: { program: "claude" }, localSessionId: "sessao-9", status: "completed", message: "olá" }]);
   });
 });
 

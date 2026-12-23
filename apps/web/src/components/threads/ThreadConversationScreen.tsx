@@ -117,7 +117,7 @@ export function ThreadConversationScreen({ userId, threadId }: { userId: string;
       lead={
         <>
           <DetailNav label="Navegação da conversa" back={back} title="Conversa" />
-          <DetailHeading eyebrow={`${threadKindLabel(thread.kind, runs)} · só leitura`} sans>{threadTitle(thread)}</DetailHeading>
+          <DetailHeading eyebrow={`${threadKindLabel(thread.kind, runs, thread.local)} · só leitura`} sans>{threadTitle(thread)}</DetailHeading>
         </>
       }
     >
