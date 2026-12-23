@@ -95,7 +95,8 @@ export const MODELS_TEXTS = {
 
   remove: "Remover",
   removeLabel: (of: string) => `Remover a chave ${of}`,
-  removeQuestion: (of: string) => `Remover a chave ${of}? O serviço deixa de ser usado nos próximos pedidos.`,
+  removeQuestion: (of: string) => `Remover a chave ${of}?`,
+  removeNote: "Os próximos pedidos não usam mais esta chave.",
   confirmRemove: "Remover a chave",
   removing: "Removendo...",
   removed: (of: string) => `Chave ${of} removida.`,

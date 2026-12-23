@@ -16,7 +16,9 @@ export function RemoveKeyDialog({ of, busy, failed, onConfirm, onCancel }: {
   const cancel = useRef<HTMLButtonElement>(null);
   const confirm = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => cancel.current?.focus(), []);
+  useEffect(() => {
+    cancel.current?.focus();
+  }, []);
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape") {
@@ -34,8 +36,9 @@ export function RemoveKeyDialog({ of, busy, failed, onConfirm, onCancel }: {
   return (
     <div className={styles.overlay}>
       <div className={styles.veil} aria-hidden onClick={busy ? undefined : onCancel} />
-      <div role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} tabIndex={-1} className={styles.sheet} onKeyDown={onKeyDown}>
-        <p id={`${id}-title`} className={styles.sheetTitle}>{TEXTS.removeQuestion(of)}</p>
+      <div role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-note`} tabIndex={-1} className={styles.sheet} onKeyDown={onKeyDown}>
+        <h2 id={`${id}-title`} className={styles.sheetTitle}>{TEXTS.removeQuestion(of)}</h2>
+        <p id={`${id}-note`} className={styles.sheetNote}>{TEXTS.removeNote}</p>
         {failed ? <p className={styles.error} role="alert">{TEXTS.removeFailed}</p> : null}
         <button ref={confirm} type="button" className={styles.destructive} aria-disabled={busy || undefined} onClick={busy ? undefined : onConfirm}>
           {busy ? TEXTS.removing : TEXTS.confirmRemove}

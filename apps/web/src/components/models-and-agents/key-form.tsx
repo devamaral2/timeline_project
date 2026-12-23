@@ -23,11 +23,14 @@ export function KeyForm({ service, way, provider, sent, onSave, onClose }: {
 }) {
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string>();
 
-  useEffect(() => field.current?.focus(), []);
+  useEffect(() => {
+    field.current?.focus({ preventScroll: true });
+  }, []);
 
   // Sair da página, inclusive para o cache de voltar do navegador, apaga o que foi digitado.
   useEffect(() => {
@@ -43,6 +46,12 @@ export function KeyForm({ service, way, provider, sent, onSave, onClose }: {
   else if (waiting?.checkFailed) answer = TEXTS.noAnswerNext;
   const message = problem ?? answer;
   const busy = saving || checking;
+
+  // O formulário inteiro, com "Ligar", fica acima da busca: ao abrir e quando um aviso o faz crescer.
+  // Com chaves: o `scrollIntoView` do navegador devolve uma promessa, que o efeito tomaria por limpeza.
+  useEffect(() => {
+    form.current?.scrollIntoView?.({ block: "nearest" });
+  }, [message]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -65,7 +74,7 @@ export function KeyForm({ service, way, provider, sent, onSave, onClose }: {
   }
 
   return (
-    <form className={styles.form} noValidate onSubmit={(event) => void submit(event)} onKeyDown={onKeyDown}>
+    <form ref={form} className={styles.form} noValidate onSubmit={(event) => void submit(event)} onKeyDown={onKeyDown}>
       <label className={styles.label} htmlFor={id}>{way === "plan" ? TEXTS.keyField(TEXTS.planOf) : TEXTS.keyField(service.of)}</label>
       <input
         ref={field}

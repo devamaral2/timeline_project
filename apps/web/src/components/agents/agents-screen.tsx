@@ -59,7 +59,9 @@ export function AgentsScreen({ userId }: { userId: string }) {
 
   // Quem chega pela linha "Agentes" continua pelo teclado a partir do voltar.
   const page = useRef<HTMLElement>(null);
-  useEffect(() => page.current?.querySelector<HTMLElement>("nav a")?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    page.current?.querySelector<HTMLElement>("nav a")?.focus({ preventScroll: true });
+  }, []);
 
   const companies = options?.companies ?? [];
 
