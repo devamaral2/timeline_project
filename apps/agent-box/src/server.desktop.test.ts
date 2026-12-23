@@ -377,7 +377,7 @@ describe("o print da tela inteira", { timeout: BOX_TEST_TIMEOUT_MS }, () => {
     await callTool(url, "run-1", "proj-a", "desktop_screenshot", { app: "Chromium" });
 
     const { args } = await firstCall();
-    expect(args.app).toBe("Chromium");
+    expect(args?.app).toBe("Chromium");
     expect(args).not.toHaveProperty("screen");
   });
 });

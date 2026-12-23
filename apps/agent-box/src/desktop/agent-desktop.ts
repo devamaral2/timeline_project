@@ -76,7 +76,7 @@ class AgentDesktopServer {
   }
 
   private async connect(): Promise<Client> {
-    const env = { ...inheritedEnv(this.options.env), ...this.options.session, ...(this.options.marker ? { [RUN_MARKER]: this.options.marker } : {}) };
+    const env: Record<string, string> = { ...inheritedEnv(this.options.env), ...this.options.session, ...(this.options.marker ? { [RUN_MARKER]: this.options.marker } : {}) };
     if (env.HOME) {
       // O `agent-desktop` recusa um diretorio de estado que o grupo ou os outros leem, e o volume pode dar esse modo ao que nasce nele.
       const state = join(env.HOME, STATE_FOLDER);
