@@ -580,7 +580,7 @@ Loader {
         id: barsBlock
         RowLayout {
             id: bars
-            readonly property real top: Math.max(1e-9, ...root.items.map(item => item.value))
+            readonly property real peak: Math.max(1e-9, ...root.items.map(item => item.value))
             spacing: 4
             Repeater {
                 model: root.items
@@ -601,7 +601,7 @@ Loader {
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter
                         implicitWidth: 20
-                        implicitHeight: Math.max(2, 100 * column.modelData.value / bars.top)
+                        implicitHeight: Math.max(2, 100 * column.modelData.value / bars.peak)
                         radius: 3
                         color: root.tint("type")
                     }
