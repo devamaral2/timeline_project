@@ -19,6 +19,14 @@ describe("o nome de um número num tipo da pessoa", () => {
     expect(customDefinitionErrors(definition("Consumo", "Maior (kWh)"))).toEqual([expect.stringContaining('tire "(kWh)" do nome')]);
   });
 
+  test("os espaços em volta não escondem a unidade, e um nome cheio deles não trava a conferência", () => {
+    expect(customDefinitionErrors(definition("Consumo  (kWh)  ", "Maior"))).toEqual([expect.stringContaining('tire "(kWh)" do nome')]);
+    const startedAt = performance.now();
+    expect(customDefinitionErrors(definition(`a${" ".repeat(60_000)}b`, "Maior"))).not.toEqual([]);
+    // Com a busca que recomeçava em cada espaço eram uns 6 s; agora é menos de 1 ms.
+    expect(performance.now() - startedAt).toBeLessThan(2_000);
+  });
+
   test("não é só uma unidade, e o erro diz para dar um nome e pôr a unidade em unit", () => {
     for (const unit of ["kWh", "kg", "R$", "KG", " % ", "°C", "km/h", "R$/kWh"]) {
       expect(customDefinitionErrors(definition(unit, "Maior"))).toEqual([`fields.consumo: "${unit.trim()}" é só uma unidade: dê um nome ao número, como "Consumo" ou "Peso", e ponha a unidade em unit`]);

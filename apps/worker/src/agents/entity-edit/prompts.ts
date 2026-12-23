@@ -1,4 +1,4 @@
-import { frameContent } from "@repo/agents";
+import { frameContent } from "@repo/runtime/content-frame";
 import { TIME_ZONE } from "@repo/domain";
 
 /**

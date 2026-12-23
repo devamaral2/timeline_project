@@ -70,6 +70,8 @@ const scheduledRunPayload = z.object({
   scheduledFor: z.iso.datetime({ offset: true }).nullable(),
   trigger: z.enum(["schedule", "retry", "manual"]),
   attempt: z.number().int().min(1),
+  /** A instrucao que a pessoa mandou executar no "Executar agora": a edicao posterior da tarefa nao muda o que roda. */
+  instruction: z.string().trim().min(1).max(20_000).optional(),
 }).strict();
 
 /** Formatar a transcricao que o servico local entregou: a execucao dela e o artefato que espera o texto. */

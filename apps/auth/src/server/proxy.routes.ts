@@ -163,7 +163,10 @@ const mcpDoor = (deps: ApiProxyDependencies) =>
       await deps.authorization.requireActiveUser(identity.userId);
       return identity;
     },
-    (identity, request, reply) => forwardToMcp(deps.env, deps.badges, request, reply, identity),
+    async (identity, request, reply) => {
+      await recheckRun(deps, identity, request);
+      await forwardToMcp(deps.env, deps.badges, request, reply, identity);
+    },
   );
 
 /**
@@ -199,7 +202,19 @@ async function runTokenForward(deps: ApiProxyDependencies, identity: BadgeIdenti
   if (request.method !== "GET" && !firstHeader(request.headers["idempotency-key"])?.startsWith(`${identity.runId}:`)) {
     throw new AccessDeniedError("the idempotency key does not belong to the run of the token");
   }
+  await recheckRun(deps, identity, request);
   await forward(deps, identity, request, reply);
+}
+
+/**
+ * Reconferencia logo antes de encaminhar: o corpo pode ter demorado, e a execucao pode ter acabado nesse meio-tempo. O token
+ * ja foi conferido no `onRequest`; isto corta a revogacao que chegou enquanto o corpo era lido.
+ */
+async function recheckRun(deps: ApiProxyDependencies, identity: BadgeIdentity, request: FastifyRequest): Promise<void> {
+  if (identity.credential !== "run-token") return;
+  const token = runTokenOf(request);
+  if (!token) throw new AuthenticationFailedError("the run token is missing");
+  await verifiedRun(deps, token);
 }
 
 /**

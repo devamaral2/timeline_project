@@ -15,13 +15,13 @@ import type {
   PendingFoodQuery,
 } from "../../../ports";
 import { artifactArtifactRelation, artifacts, artifactTags, artifactTypes } from "../../database/tables";
-import type { DataOrigin } from "@repo/contracts/data-origin";
+import { type DataOrigin, leastTrustedOrigin } from "@repo/contracts/data-origin";
 import { NOW, sql, type SqlFragment } from "@repo/sqlite";
 import { resolveProjectId } from "../../projects/resolve-project";
 import { classifyUpdateFailure } from "../../shared/classify-update-failure";
 import type { Db, Tx } from "../../shared/tx";
 import { upsertTagIds } from "../../shared/upsert-tag-ids";
-import { insertedOrigin, updatedOrigin } from "../../shared/origin";
+import { updatedOrigin } from "../../shared/origin";
 import { mapArtifactRow, type ArtifactRow } from "../mappers/artifact-row.mapper";
 import { customTypeOf } from "../mappers/custom-type-row.mapper";
 import { scheduleFoodGeneration, selectPendingFoods } from "./food-generation";
@@ -48,7 +48,7 @@ export async function insertArtifact(tx: Tx, artifact: Artifact, author: DataOri
       updatedAt: artifact.updatedAt,
       createdByRunId: artifact.createdByRunId ?? null,
       idempotencyKey: artifact.idempotencyKey ?? null,
-      origin: insertedOrigin(artifact.origin, author),
+      origin: leastTrustedOrigin(artifact.origin, author),
     }),
   );
   await insertArtifactTags(tx, artifact);

@@ -330,7 +330,31 @@ fun isRemoteUrl(href: String): Boolean = href.startsWith("http://", true) || hre
  * texto de agente ou de fora; qualquer outro esquema (`intent`, `file`, `javascript`…) e o caminho relativo do web ficam
  * como texto.
  */
-fun opensOutside(href: String): Boolean = isRemoteUrl(href) || href.startsWith("mailto:", true)
+fun opensOutside(href: String): Boolean = isRemoteUrl(href) || isSimpleMailto(href)
+
+private val MAILTO_HEADERS = setOf("subject", "body", "cc", "bcc")
+
+/** So o mailto de uma mensagem simples: endereco e os campos `subject`, `body`, `cc` e `bcc`; outro cabecalho fica de fora. */
+private fun isSimpleMailto(href: String): Boolean {
+    if (!href.startsWith("mailto:", true)) return false
+    val rest = href.substring("mailto:".length)
+    val queryStart = rest.indexOf('?')
+    val address = if (queryStart < 0) rest else rest.substring(0, queryStart)
+    if (address.isEmpty()) return false
+    if (queryStart < 0) return true
+    val query = rest.substring(queryStart + 1)
+    if (query.isEmpty()) return true
+    return query.split('&').all { part ->
+        val rawKey = part.substringBefore('=')
+        val key =
+            try {
+                java.net.URLDecoder.decode(rawKey, "UTF-8")
+            } catch (_: IllegalArgumentException) {
+                return@all false
+            }
+        key.lowercase() in MAILTO_HEADERS
+    }
+}
 
 private val angleAutolink = Regex("^<(https?://[^\\s<>]+)>")
 

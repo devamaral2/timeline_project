@@ -2,7 +2,7 @@ import { LOCAL_CHAT_LIMITS, DAILY_READING_MARKDOWN_MAX } from "@repo/contracts/s
 import type { FastifyInstance } from "fastify";
 import { describe, expect, test } from "vitest";
 import type { ApiRoute, ApiRouteOperation } from "../http/api-route";
-import { MAX_LIST_ITEMS, MAX_TEXT_CHARS } from "../http/input-limits";
+import { FOOD_TEXT_CHARS, MAX_LIST_ITEMS, MAX_TEXT_CHARS } from "../http/input-limits";
 import { InMemoryIdempotencyStore } from "../http/idempotency/testing/in-memory-idempotency-store";
 import { as, registerApiRoutes } from "../testing/auth-badges";
 import { DECLARED_API_OPERATIONS } from "./declared-operations";
@@ -76,7 +76,7 @@ describe("o teto dos campos", () => {
     await app.close();
   });
 
-  const longFood = text(100_000);
+  const longFood = text(FOOD_TEXT_CHARS);
   const document = text(250_000);
   test.each([
     ["POST /api/tasks/daily-reading", { markdown: text(DAILY_READING_MARKDOWN_MAX) }],
@@ -102,6 +102,19 @@ describe("o teto dos campos", () => {
     const app = appFor({ inputLimits: operation?.inputLimits, bodyLimit: operation?.bodyLimit });
 
     expect((await send(app, body)).status).toBe(200);
+    await app.close();
+  });
+
+  test.each([
+    ["POST /api/agent/changes", { tasks: [{ foods: text(FOOD_TEXT_CHARS + 1) }] }],
+    ["POST /api/tasks", { artifacts: [{ data: { inputText: text(FOOD_TEXT_CHARS + 1) } }] }],
+    ["POST /api/artifacts", { data: { inputText: text(FOOD_TEXT_CHARS + 1) } }],
+    ["POST /api/recurrences", { template: { artifacts: [{ data: { inputText: text(FOOD_TEXT_CHARS + 1) } }] } }],
+  ])("o texto de alimento acima do teto em %s e recusado", async (key, body) => {
+    const operation = DECLARED_API_OPERATIONS.find((entry) => `${entry.method} ${entry.path}` === key);
+    const app = appFor({ inputLimits: operation?.inputLimits, bodyLimit: operation?.bodyLimit });
+
+    expect((await send(app, body)).status).toBe(400);
     await app.close();
   });
 });

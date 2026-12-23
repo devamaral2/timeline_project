@@ -1,3 +1,4 @@
+import { request as httpRequest } from "node:http";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { seedPerson, signIn, type SeededPerson } from "../../testing/access-key-fixtures";
 import { forwardedBadge } from "../../testing/badges";
@@ -256,6 +257,43 @@ describe("o token de uma execucao que acabou", () => {
     expect(await write(token)).toBe(200);
     now += 1_000;
     expect(await write(token)).toBe(401);
+  });
+
+  it("a revogacao que chega enquanto o corpo e lido ainda recusa, na API e no /mcp, sem encaminhar nada", async () => {
+    const url = new URL(app.url);
+    const slow = (path: string, token: string, runId: string) =>
+      new Promise<number>((resolve, reject) => {
+        const req = httpRequest(
+          {
+            hostname: url.hostname,
+            port: url.port,
+            path,
+            method: "POST",
+            headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "idempotency-key": `${runId}:call-1` },
+          },
+          (res) => {
+            res.resume();
+            res.on("end", () => resolve(res.statusCode ?? 0));
+          },
+        );
+        req.on("error", reject);
+        req.write('{"parte":');
+        setTimeout(() => {
+          stopped(false, { runId }).then(
+            () => req.end('"fim"}'),
+            reject,
+          );
+        }, 100);
+      });
+
+    for (const [path, dest] of [["/api/tasks", upstream], ["/mcp", mcp]] as const) {
+      const runId = `run-corpo-${path.slice(1).replaceAll("/", "-")}`;
+      const token = await runToken({ runId });
+      const before = dest.requests.length;
+
+      expect(await slow(path, token, runId)).toBe(401);
+      expect(dest.requests.length).toBe(before);
+    }
   });
 });
 

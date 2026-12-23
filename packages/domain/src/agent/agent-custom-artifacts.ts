@@ -1,4 +1,5 @@
 import type { CustomArtifactDefinition, CustomField, CustomValues } from "@repo/contracts";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import { Artifact } from "../artifacts/entities/artifact.entity";
 import { CustomType } from "../artifacts/entities/custom-type.entity";
 import { ArtifactNotFoundError, ArtifactValidationError } from "../artifacts/errors/artifact.errors";
@@ -20,6 +21,8 @@ interface RecordInput {
   values: CustomValues;
   tags?: string[];
   model?: ArtifactModel;
+  /** A classe da execucao que escreve (ADR 0082). */
+  origin: DataOrigin;
 }
 
 /**
@@ -44,7 +47,7 @@ export class AgentCustomArtifacts {
 
   async createType(input: RecordInput & { definition: CustomArtifactDefinition }) {
     await this.assertProject(input);
-    const type = CustomType.create({ ...input.definition, userId: input.userId, createdByRunId: input.runId, idempotencyKey: input.idempotencyKey });
+    const type = CustomType.create({ ...input.definition, userId: input.userId, createdByRunId: input.runId, idempotencyKey: input.idempotencyKey, origin: input.origin });
     const same = (await this.list(input.userId)).find((other) => sameName(other.name, type.name));
     // A repeticao da mesma chamada encontra o proprio tipo: quem a reconhece e o repositorio, pela chave.
     if (same && same.idempotencyKey !== input.idempotencyKey) {
@@ -53,9 +56,9 @@ export class AgentCustomArtifacts {
     return this.types.create(type, recordOf(type, input));
   }
 
-  async updateType(input: { userId: string; id: string; changes: Partial<CustomArtifactDefinition> }): Promise<CustomType> {
+  async updateType(input: { userId: string; id: string; changes: Partial<CustomArtifactDefinition>; origin: DataOrigin }): Promise<CustomType> {
     const current = await this.owned(input.userId, input.id);
-    const revised = current.revise(input.changes);
+    const revised = current.revise(input.changes, input.origin);
     const same = (await this.list(input.userId)).find((other) => other.id !== revised.id && sameName(other.name, revised.name));
     if (same) throw new ArtifactValidationError(`Já existe outro tipo chamado "${same.name}"`);
     if (input.changes.fields) {
@@ -83,13 +86,14 @@ export class AgentCustomArtifacts {
   }
 
   /** `values` e o registro inteiro como fica: repetir a chamada nao muda nada. */
-  async updateRecord(input: { userId: string; id: string; name?: string; values: CustomValues; tags?: string[] }): Promise<Artifact> {
+  async updateRecord(input: { userId: string; id: string; name?: string; values: CustomValues; tags?: string[]; origin: DataOrigin }): Promise<Artifact> {
     const current = await this.artifacts.findById(input.id);
     if (!current?.customType || current.userId !== input.userId) throw new ArtifactNotFoundError(`Artifact not found: ${input.id}`);
     const revised = current.revise({ name: input.name, tags: input.tags, data: { typeId: current.customType.id, values: input.values } });
     if (sameArtifact(current, revised)) return current;
-    await this.artifacts.update(revised, input.userId, current.revision);
-    return revised;
+    const signed = revised.signedBy(input.origin);
+    await this.artifacts.update(signed, input.userId, current.revision);
+    return signed;
   }
 
   private async owned(userId: string, id: string): Promise<CustomType> {
@@ -136,5 +140,6 @@ function recordOf(type: CustomType, input: RecordInput): Artifact {
     projectId: input.projectId,
     createdByRunId: input.runId,
     idempotencyKey: input.idempotencyKey,
+    origin: input.origin,
   });
 }

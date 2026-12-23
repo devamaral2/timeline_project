@@ -246,6 +246,8 @@ describe("o pedido com dado sensivel nao sai do worker", () => {
 
   test("texto acima do tamanho que o sanitizador confere e recusado pelo tamanho, sem seguir sem conferencia", async () => {
     const { run } = await scheduled("a".repeat(SANITIZER_MAX_CHARS + 1));
+    // A do clique o contrato ja recusa pelo tamanho; a do horario marcado e lida da tarefa, e so o sanitizador a mede.
+    await store.runs.setPayload(run.id, { trigger: "schedule", attempt: 1, scheduledFor: null });
 
     await host(async () => {
       const failed = await finished(run.id);

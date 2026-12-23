@@ -376,7 +376,15 @@ class MarkdownTest {
 
     @Test
     fun `only https, http and mailto open outside the app`() {
-        for (href in listOf("https://exemplo.dev/a", "http://exemplo.dev", "HTTPS://EXEMPLO.DEV", "mailto:ana@example.com")) {
+        val allowed =
+            listOf(
+                "https://exemplo.dev/a",
+                "http://exemplo.dev",
+                "HTTPS://EXEMPLO.DEV",
+                "mailto:ana@example.com",
+                "mailto:ana@example.com?subject=oi&body=texto&cc=b@example.com&bcc=c@example.com",
+            )
+        for (href in allowed) {
             assertTrue(href, opensOutside(href))
         }
         val blocked =
@@ -386,6 +394,11 @@ class MarkdownTest {
                 "file:///etc/hosts",
                 "content://contatos/1",
                 "tel:190",
+                "mailto:",
+                "mailto:?subject=oi",
+                "mailto:ana@example.com?attach=/etc/passwd",
+                "mailto:ana@example.com?subject=oi&attach=/etc/passwd",
+                "mailto:ana@example.com?%61ttach=/etc/passwd",
                 "market://details?id=a",
                 "https:exemplo.dev",
                 " https://exemplo.dev",

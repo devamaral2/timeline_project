@@ -1,7 +1,7 @@
 import { AgentWorker } from "@repo/agents";
 import { AgentsStore } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
-import { AgentWorkspace } from "@repo/domain";
+import { AgentWorkspace, type PlaceResolver } from "@repo/domain";
 import { SqliteArtifactRepository, SqliteCustomTypeRepository, SqliteEntityBatchWriter, SqliteProjectQuery, SqliteRecurrenceRepository, SqliteTaskCardQuery, SqliteTaskRepository } from "@repo/domain/persistence";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { fakeContentModel } from "../injection-guard/testing";
@@ -30,7 +30,7 @@ export interface TurnHost {
 /** Um destino que so devolve o proprio nome: mostra qual o resolvedor escolheu. */
 export const namedDestination = (name: string, text = name): Destination => ({ name, run: async () => ({ text }) });
 
-export async function openTurnHost(): Promise<TurnHost> {
+export async function openTurnHost({ places }: { places?: PlaceResolver } = {}): Promise<TurnHost> {
   const app = await createSqliteTestContext();
   const workspace = new AgentWorkspace({
     tasks: new SqliteTaskRepository(app.db),
@@ -40,6 +40,7 @@ export async function openTurnHost(): Promise<TurnHost> {
     recurrences: new SqliteRecurrenceRepository(app.db),
     customTypes: new SqliteCustomTypeRepository(app.db),
     batchWriter: new SqliteEntityBatchWriter(app.db),
+    places,
   });
   const host: TurnHost = {
     app,

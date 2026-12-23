@@ -50,18 +50,23 @@ static const QStringList kClaudeEnvNames{
     "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "COLORTERM", "LANG", "LANGUAGE", "TZ", "TMPDIR", "TMP", "TEMP",
     // Which login `claude` uses.
     "CLAUDE_CONFIG_DIR",
-    // The user's key agent (git over ssh). The session bus and the graphical session stay out: the
-    // commands of `claude` should reach neither the keyring nor the screen.
+    // The user's key agent (git over ssh). The session bus, `XDG_RUNTIME_DIR` (where the bus and
+    // graphical session sockets live) and the graphical session stay out: the commands of `claude`
+    // should reach neither the keyring nor the screen.
     "SSH_AUTH_SOCK",
     // The network: proxy and certificates of the machine.
     "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "all_proxy", "no_proxy",
     "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR"};
 // Whole families that hold no secret: the locale and the folders of the session.
 static const QStringList kClaudeEnvPrefixes{"LC_", "XDG_"};
+// The exception in `XDG_*`: the bus and the graphical session.
+static const QStringList kClaudeEnvDenied{"XDG_RUNTIME_DIR"};
 
 QProcessEnvironment claudeEnvironment(const QProcessEnvironment &inherited, const ClaudeStartOptions &options) {
     QProcessEnvironment env;
     for (const QString &key : inherited.keys()) {
+        if (kClaudeEnvDenied.contains(key))
+            continue;
         const bool family = std::any_of(kClaudeEnvPrefixes.cbegin(), kClaudeEnvPrefixes.cend(),
                                         [&key](const QString &prefix) { return key.startsWith(prefix); });
         if (family || kClaudeEnvNames.contains(key))

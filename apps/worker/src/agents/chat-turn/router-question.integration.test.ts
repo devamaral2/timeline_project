@@ -1,4 +1,4 @@
-import { CONTENT_RULE } from "@repo/agents";
+import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel } from "@repo/agents/testing";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
@@ -265,6 +265,7 @@ test("sem a conferencia, o registro pedido antes da pergunta num tipo da pessoa 
     definition: { name: "Conta de luz", icon: "home", hue: 48, fields: [{ key: "valor", label: "Valor", type: "number", unit: "R$" }], layout: [{ type: "figures", main: "valor" }] },
     values: { valor: 301.2 },
     name: "Conta de novembro",
+    origin: "model",
   });
   const silent = (async () => ({ answer: null, reason: "unavailable" })) as unknown as ChoiceCompletion;
   script = [faux.ai.fauxAssistantMessage([faux.ai.fauxToolCall("apply_changes", { notes: [{ name: "Conta de dezembro", content: "341,95 reais" }] } as never, { id: "c1" })], { stopReason: "toolUse" })];

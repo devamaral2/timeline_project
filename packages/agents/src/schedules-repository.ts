@@ -1,4 +1,4 @@
-import type { ScheduleOrigin } from "./origin";
+import { agentOrigin, type ScheduleOrigin } from "./origin";
 import { c, jsonMerge, rowDecoder, sql, type SqlExecutor, type SqlFragment, type Tx } from "@repo/sqlite";
 import { deleteAgentIn } from "./agents-repository";
 import { type EnqueuedRun, enqueueInTransaction, refuseInTransaction } from "./enqueue";
@@ -153,7 +153,7 @@ export type EditScheduleResult = "updated" | "not_found" | "limit";
  */
 function originAfterEdit(state: ScheduledState, edit: ScheduleEdit, options: { author: ScheduleAuthor; origin: ScheduleOrigin }): ScheduleOrigin {
   const stored = state.schedule.origin;
-  if (options.author === "agent" || options.origin !== "person") return stored === "tool" || options.origin === "tool" ? "tool" : "model";
+  if (options.author === "agent" || options.origin !== "person") return agentOrigin(stored, options.origin);
   const instruction = (state.agent.config as { instruction?: unknown } | null)?.instruction;
   const rewritten =
     typeof instruction === "string" && instruction.trim() !== ""
@@ -237,7 +237,7 @@ export class SchedulesRepository {
       } else if ((await activeCountIn(tx, input.userId)) >= input.maxActive) return { outcome: "limit" };
       const meta = input.createdFrom === undefined ? input.meta : { ...input.meta, createdFrom: input.createdFrom };
       const waiting = pending ? { enabled: false, nextRunAt: null } : { enabled: true };
-      const origin = pending && input.origin === "person" ? "model" : input.origin;
+      const origin = pending ? agentOrigin(input.origin) : input.origin;
       return { outcome: "created", schedule: await this.insert(tx, { ...input, ...waiting, meta, origin }) };
     });
   }
@@ -518,7 +518,14 @@ export class SchedulesRepository {
         const [state] = await this.statesIn(tx, userId, agentId);
         if (state?.finished && (await activeCountIn(tx, userId)) >= options.maxActive) meta = { noRetry: true, overLimit: true };
       }
-      const enqueued = await this.enqueue(tx, schedule, { trigger: "manual", scheduledFor: null, attempt: 1 }, now, { ...options, meta });
+      // A instrucao vai no pedido: um agente que editar a tarefa depois do clique nao troca o que esta execucao vai rodar.
+      const agent = await tx.get(
+        sql`SELECT ${agentsTable.select()} FROM agents WHERE id = ${agentId} AND user_id = ${userId}`,
+        rowDecoder({ config: agentsTable.columns.config }),
+      );
+      const instruction = (agent?.config as { instruction?: unknown } | null)?.instruction;
+      const payload = { ...options.payload, ...(typeof instruction === "string" && instruction.trim() !== "" ? { instruction } : {}) };
+      const enqueued = await this.enqueue(tx, schedule, { trigger: "manual", scheduledFor: null, attempt: 1 }, now, { ...options, meta, payload });
       await tx.execute(
         sql`UPDATE agent_schedules SET retry_at = NULL, attempt = 0, last_run_id = ${enqueued.run.id}, last_run_at = ${now},
             updated_at = ${now} WHERE agent_id = ${agentId}`,

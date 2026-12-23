@@ -20,7 +20,7 @@ const { ThreadsScreen } = await import("./ThreadsScreen");
 const { ThreadDetailScreen } = await import("./ThreadDetailScreen");
 
 const WAITING = "Aguardando sua ativação";
-const paused: ThreadScheduleDetailDto = {
+const awaitingActivation: ThreadScheduleDetailDto = {
   mode: "repeat", nextRunAt: null, awaitingActivation: true, rule: FAKE_ROUTINE_RULE, description: "Resuma os e-mails", agentName: "Resumo",
 };
 
@@ -31,7 +31,7 @@ function install(seed: Record<string, unknown[]> = {}) {
     areas: [agentRunsArea, threadsArea, projectsArea, scheduledTasksArea],
     seed: {
       projects: [projectFixture("p-casa", "Casa")],
-      "agent-threads": [threadFixture({ id: "waiting-1", kind: "routine", title: "Resumo dos e-mails", projectId: "p-casa", schedule: paused })],
+      "agent-threads": [threadFixture({ id: "waiting-1", kind: "routine", title: "Resumo dos e-mails", projectId: "p-casa", schedule: awaitingActivation })],
       ...seed,
     },
   });

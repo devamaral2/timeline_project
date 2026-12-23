@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { inheritedEnv } from "../safe-env";
+import { RUN_MARKER } from "../workspace/run-processes";
 
 /** A pasta de estado do `agent-desktop` dentro da pasta pessoal: as leituras da tela (os refs) ficam nela. */
 const STATE_FOLDER = ".agent-desktop";
@@ -21,6 +22,8 @@ export interface DesktopProcessOptions extends DesktopOptions {
   session: Readonly<Record<string, string>>;
   /** A pasta do projeto. */
   folder: string;
+  /** A marca da execucao (`run-processes.ts`): os programas abertos pelo `desktop_launch` a herdam e morrem no fim dela. */
+  marker?: string;
 }
 
 export interface DesktopToolDefinition {
@@ -73,7 +76,7 @@ class AgentDesktopServer {
   }
 
   private async connect(): Promise<Client> {
-    const env = { ...inheritedEnv(this.options.env), ...this.options.session };
+    const env: Record<string, string> = { ...inheritedEnv(this.options.env), ...this.options.session, ...(this.options.marker ? { [RUN_MARKER]: this.options.marker } : {}) };
     if (env.HOME) {
       // O `agent-desktop` recusa um diretorio de estado que o grupo ou os outros leem, e o volume pode dar esse modo ao que nasce nele.
       const state = join(env.HOME, STATE_FOLDER);

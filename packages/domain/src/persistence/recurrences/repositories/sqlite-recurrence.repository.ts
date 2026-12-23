@@ -9,9 +9,9 @@ import {
 } from "../../..";
 import type { RecurrenceRepository } from "../../../ports";
 import { recurrenceExceptions, recurrences, taskTaskRelation } from "../../database/tables";
-import type { DataOrigin } from "@repo/contracts/data-origin";
+import { type DataOrigin, leastTrustedOrigin } from "@repo/contracts/data-origin";
 import { sql } from "@repo/sqlite";
-import { insertedOrigin, updatedOrigin } from "../../shared/origin";
+import { updatedOrigin } from "../../shared/origin";
 import { inheritRecurrenceProject, writeArtifacts } from "../../artifacts/repositories/sqlite-artifact.repository";
 import { resolveProjectId } from "../../projects/resolve-project";
 import { insertTaskAggregate } from "../../tasks/repositories/sqlite-task.repository";
@@ -38,7 +38,7 @@ function projectOfTemplate(recurrence: Recurrence): string | undefined {
 export async function insertRecurrenceAggregate(tx: Tx, recurrence: Recurrence, author: DataOrigin = recurrence.origin): Promise<void> {
   // O projeto que o modelo escolheu vale; sem escolha, o `diario`.
   const projectId = await resolveProjectId(tx, { userId: recurrence.userId, projectId: projectOfTemplate(recurrence) });
-  await tx.execute(recurrences.insert({ ...recurrenceColumnsOf(recurrence), projectId, origin: insertedOrigin(recurrence.origin, author) }));
+  await tx.execute(recurrences.insert({ ...recurrenceColumnsOf(recurrence), projectId, origin: leastTrustedOrigin(recurrence.origin, author) }));
 }
 
 /**

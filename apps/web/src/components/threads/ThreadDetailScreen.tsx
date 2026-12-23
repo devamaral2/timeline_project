@@ -11,7 +11,7 @@ import {
 } from "@/components/detail/detail-parts";
 import { ProjectMark } from "@/components/projects/project-line";
 import { agentStatusNames } from "@/components/tasks/agent-status-names";
-import { useActivateScheduledTask } from "@/components/tasks/use-activate-scheduled-task";
+import { ACTIVATION_NOTICE, useActivateScheduledTask } from "@/components/tasks/use-activate-scheduled-task";
 import { durationLabel } from "@/lib/agent-runs/run-extras";
 import { runStatusView } from "@/lib/agent-runs/run-status";
 import { listProjects } from "@/lib/api/projects";
@@ -213,7 +213,7 @@ export function ThreadDetailScreen({ userId, threadId }: { userId: string; threa
           </div>
           {waiting ? (
             <section className={styles.askNotice} aria-label="Ativação da tarefa agendada">
-              <p className={styles.askQuestion}>Um agente criou ou alterou esta tarefa. Ela só roda depois que você a ativar.</p>
+              <p className={styles.askQuestion}>{ACTIVATION_NOTICE}</p>
               <button type="button" className={styles.activateNotice} disabled={activation.activating} onClick={() => void activation.activate()}>
                 {activation.activating ? "Ativando…" : "Ativar"}
               </button>

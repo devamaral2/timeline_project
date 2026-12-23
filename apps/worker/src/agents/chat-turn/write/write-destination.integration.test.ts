@@ -1,4 +1,5 @@
-import { AgentWorker, frameContent, type ResolvedModel } from "@repo/agents";
+import { AgentWorker, type ResolvedModel } from "@repo/agents";
+import { frameContent } from "@repo/runtime/content-frame";
 import { AgentsStore } from "@repo/agents/store";
 import { createFauxModel, openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace, Artifact } from "@repo/domain";

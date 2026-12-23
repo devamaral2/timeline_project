@@ -81,6 +81,7 @@ export default defineWorkspace([
     },
   },
   {
+    resolve: { alias: packageAliases },
     test: {
       // As fronteiras entre pacotes e apps, tambem as dos que ainda vao nascer.
       name: "arquitetura",

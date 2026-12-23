@@ -80,6 +80,7 @@ async function seed(options: { typeName?: string; recordName?: string; note?: st
     definition: { ...definition, name: options.typeName ?? definition.name } as never,
     values: { ...values, ...(options.note ? { notas: options.note } : {}) } as never,
     name: options.recordName ?? recordName,
+    origin: "model",
   });
 }
 

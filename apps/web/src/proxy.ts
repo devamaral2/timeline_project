@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
 import { documentPolicy } from "@/lib/security/security-headers";
 import { ACCESS_TOKEN_COOKIE, SHARE_TOKEN_COOKIE } from "@/lib/session/session-cookies";
+import { fromKnownOrigin } from "@/lib/session/session-guard";
 
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
@@ -26,7 +27,15 @@ function renderPage(request: NextRequest): NextResponse {
   return response;
 }
 
+/** Metodos que mudam estado (e nao um GET/HEAD/OPTIONS de leitura). */
+const stateChanging = (method: string) => !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
+
 function forwardToApi(request: NextRequest): NextResponse {
+  // Um cookie de sessao so muda o estado a partir do proprio app (ou da extensao que o usa): a mesma origem conhecida das
+  // rotas de sessao. Leitura (SSE inclusive) e pedido sem cookie seguem sem Origin.
+  if (stateChanging(request.method) && (request.cookies.get(ACCESS_TOKEN_COOKIE)?.value || request.cookies.get(SHARE_TOKEN_COOKIE)?.value)) {
+    if (!fromKnownOrigin(request, { extension: true })) return NextResponse.json({ code: "forbidden_origin" }, { status: 403 });
+  }
   const headers = new Headers(request.headers);
   headers.delete("authorization");
   const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;

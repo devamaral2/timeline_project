@@ -53,8 +53,9 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
       NOVO_PROVEDOR_CHAVE: "x",
       OPENROUTER_API_KEY: "sk-or",
       FREE_MODEL_API_KEY: "sk-conferencia",
-      // O cofre de senhas e a sessao grafica do dono nao sao do `claude`.
+      // O cofre de senhas, o barramento e a sessao grafica do dono nao sao do `claude`.
       DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/1000/bus",
+      XDG_RUNTIME_DIR: "/run/user/1000",
       DISPLAY: ":0",
       WAYLAND_DISPLAY: "wayland-1",
     });
@@ -65,7 +66,6 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
     const env = claudeChildEnv({
       LC_ALL: "pt_BR.UTF-8",
       XDG_CONFIG_HOME: "/home/dono/.config",
-      XDG_RUNTIME_DIR: "/run/user/1000",
       HTTPS_PROXY: "http://proxy:3128",
       https_proxy: "http://proxy:3128",
       NO_PROXY: "localhost",
@@ -73,7 +73,7 @@ describe("o ambiente do claude que a API abre (ADR 0037)", () => {
       TMPDIR: "/tmp",
     });
     expect(Object.keys(env).sort()).toEqual(
-      ["HTTPS_PROXY", "LC_ALL", "NODE_EXTRA_CA_CERTS", "NO_PROXY", "TMPDIR", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "https_proxy"].sort(),
+      ["HTTPS_PROXY", "LC_ALL", "NODE_EXTRA_CA_CERTS", "NO_PROXY", "TMPDIR", "XDG_CONFIG_HOME", "https_proxy"].sort(),
     );
   });
 

@@ -11,6 +11,8 @@ export type Params = Record<string, unknown>;
 
 export const NAME_MAX = 200;
 export const BODY_MAX = 100_000;
+/** O texto do que foi comido num alimento, o mesmo teto da API. */
+export const FOODS_MAX = 4_000;
 const ID_MAX = 128;
 const LOCATION_MAX = 300;
 
@@ -159,7 +161,7 @@ export function parseNewTask(params: Params, label: string): AgentNewTask {
     projectId: optionalText(params, "projectId", ID_MAX),
     project: optionalText(params, "project", NAME_MAX),
     subtaskOf: optionalInteger(params, "subtaskOf"),
-    foods: optionalText(params, "foods", BODY_MAX),
+    foods: optionalText(params, "foods", FOODS_MAX),
     foodName: optionalText(params, "foodName", NAME_MAX),
     sleep: parseSleep(params.sleep, `${label}.sleep`),
   };

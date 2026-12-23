@@ -29,6 +29,7 @@ export class SqliteCustomTypeRepository implements CustomTypeRepository {
           updatedAt: type.updatedAt,
           createdByRunId: type.createdByRunId ?? null,
           idempotencyKey: type.idempotencyKey ?? null,
+          origin: type.origin,
         }),
       );
       await insertArtifact(tx, first);
@@ -40,7 +41,7 @@ export class SqliteCustomTypeRepository implements CustomTypeRepository {
     const result = await this.db.execute(sql`
       UPDATE artifact_types
       SET name = ${type.name}, icon = ${type.icon}, hue = ${type.hue}, fields = ${sql.json(type.fields)}, layout = ${sql.json(type.layout)},
-          revision = ${type.revision}, updated_at = ${type.updatedAt}
+          revision = ${type.revision}, origin = ${type.origin}, updated_at = ${type.updatedAt}
       WHERE id = ${type.id} AND user_id = ${type.userId} AND revision = ${expectedRevision}
       RETURNING id`);
     if (result.rows.length > 0) return;

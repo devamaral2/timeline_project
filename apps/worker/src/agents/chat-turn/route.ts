@@ -1,4 +1,5 @@
-import { CONTENT_RULE, RunFailedError } from "@repo/agents";
+import { RunFailedError } from "@repo/agents";
+import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import type { AgentRun } from "@repo/agents/store";
 import { type AgentRole, type AgentRunUpdateData, FALLBACK_ROLE, parseAgentRunUpdateData, type RoutedAgent } from "@repo/contracts/agent-runs";
 import {

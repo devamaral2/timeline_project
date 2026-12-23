@@ -1,4 +1,5 @@
-import { AgentWorker, CONTENT_RULE, LeaseLostError, RunCancelledError, RunFailedError } from "@repo/agents";
+import { AgentWorker, LeaseLostError, RunCancelledError, RunFailedError } from "@repo/agents";
+import { CONTENT_RULE } from "@repo/runtime/content-frame";
 import { AgentsStore } from "@repo/agents/store";
 import { openTempAgentsDatabase, type TempAgentsDatabase } from "@repo/agents/testing";
 import type { MachineOwner } from "@repo/runtime/machine-owner";

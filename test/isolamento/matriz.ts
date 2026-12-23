@@ -46,6 +46,21 @@ const um = (status: string, pede: Caso["pede"], mais: Omit<Caso, "status" | "ped
 const linha = (...casos: Caso[]): Linha => ({ casos });
 const em = (caminho: string, corpo?: unknown) => () => ({ caminho, corpo });
 
+/** Os campos com nome de id que nao nomeiam o recurso de ninguem: de qualquer rota, ou de uma so (`METODO /rota campo`). */
+export const SEM_DONO: Record<string, string> = {
+  clientMessageId: "quem pede o inventa, para o reenvio",
+  "answerTo.optionId": "a opcao e da pergunta de `answerTo.runId`, que tem caso",
+  "data.items.id": "um item de dentro do artefato do caminho",
+  "data.workouts.id": "um item de dentro do artefato do caminho",
+  "data.workouts.sets.id": "um item de dentro do artefato do caminho",
+  "artifacts.data.items.id": "um item de dentro do artefato de `artifacts.id`, que tem caso",
+  "artifacts.data.workouts.id": "um item de dentro do artefato de `artifacts.id`, que tem caso",
+  "artifacts.data.workouts.sets.id": "um item de dentro do artefato de `artifacts.id`, que tem caso",
+  "sessions.id": "um item de dentro do relato",
+  "sessions.steps.id": "um item de dentro do relato",
+  "POST /api/ai/config/restore backupId": "a copia e de um arquivo da instalacao, e so o admin o alcanca",
+};
+
 /** As rotas da API, pedidas pelo gateway. */
 export const API: Matriz = {
   "GET /api/tasks": linha(
@@ -61,6 +76,7 @@ export const API: Matriz = {
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/tasks", corpo: { name: "do bruno", subtaskIds: [ids.tarefa] } })),
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/tasks", corpo: { name: "do bruno", artifactIds: [ids.artefato] } })),
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/tasks", corpo: { name: "do bruno", artifacts: [{ copyOf: ids.alimento }] } })),
+    um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/tasks", corpo: { name: "do bruno", artifacts: [{ name: "n", data: { body: "x" }, projectId: ids.projeto }] } })),
   ),
   "PATCH /api/tasks/:taskId": linha(
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: `/api/tasks/${ids.tarefa}`, corpo: { taskId: ids.tarefa, expectedRevision: 1, name: "outro" } })),
@@ -68,6 +84,7 @@ export const API: Matriz = {
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/tasks/${meus.tarefa}`, corpo: { taskId: meus.tarefa, expectedRevision: 1, parentTaskId: ids.tarefa } })),
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/tasks/${meus.tarefa}`, corpo: { taskId: meus.tarefa, expectedRevision: 1, subtaskIds: [ids.tarefa] } })),
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/tasks/${meus.tarefa}`, corpo: { taskId: meus.tarefa, expectedRevision: 1, artifacts: [{ id: ids.artefato }] } })),
+    um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/tasks/${meus.tarefa}`, corpo: { taskId: meus.tarefa, expectedRevision: 1, artifacts: [{ copyOf: ids.alimento }] } })),
   ),
   "DELETE /api/tasks/:taskId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/tasks/${ids.tarefa}` }))),
   "POST /api/tasks/daily-reading": linha(um("401 200 403 403 403 401 401 401", em("/api/tasks/daily-reading", { url: "https://example.com/a", title: "do bruno", markdown: "texto" }))),
@@ -109,12 +126,17 @@ export const API: Matriz = {
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/recurrences", corpo: { ...REGRA, template: { name: "do bruno", projectId: ids.projeto } } })),
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/recurrences", corpo: { ...REGRA, template: { name: "do bruno", parentTaskId: ids.tarefa } } })),
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/recurrences", corpo: { ...REGRA, template: { name: "do bruno", artifactIds: [ids.artefato] } } })),
+    um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/recurrences", corpo: { ...REGRA, template: { name: "do bruno", artifacts: [{ copyOf: ids.alimento }] } } })),
+    um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/recurrences", corpo: { ...REGRA, template: { name: "do bruno", artifacts: [{ name: "n", data: { body: "x" }, projectId: ids.projeto }] } } })),
   ),
   "PATCH /api/recurrences/:recurrenceId": linha(
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: `/api/recurrences/${ids.recorrencia}`, corpo: { recurrenceId: ids.recorrencia, expectedRevision: 1, interval: 2 } })),
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: `/api/recurrences/${ids.recorrencia}`, corpo: { recurrenceId: ids.recorrencia, expectedRevision: 99, interval: 2 } }), { nome: "revisao errada" }),
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/recurrences/${meus.recorrencia}`, corpo: { recurrenceId: meus.recorrencia, expectedRevision: 1, template: { name: "do bruno", projectId: ids.projeto } } })),
     um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/recurrences/${meus.recorrencia}`, corpo: { recurrenceId: meus.recorrencia, expectedRevision: 1, template: { name: "do bruno", artifactIds: [ids.artefato] } } })),
+    um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/recurrences/${meus.recorrencia}`, corpo: { recurrenceId: meus.recorrencia, expectedRevision: 1, template: { name: "do bruno", parentTaskId: ids.tarefa } } })),
+    um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/recurrences/${meus.recorrencia}`, corpo: { recurrenceId: meus.recorrencia, expectedRevision: 1, template: { name: "do bruno", artifacts: [{ copyOf: ids.alimento }] } } })),
+    um("401 404 403 404 404 401 401 401", (ids, meus) => ({ caminho: `/api/recurrences/${meus.recorrencia}`, corpo: { recurrenceId: meus.recorrencia, expectedRevision: 1, template: { name: "do bruno", artifacts: [{ name: "n", data: { body: "x" }, projectId: ids.projeto }] } } })),
   ),
   "DELETE /api/recurrences/:recurrenceId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/recurrences/${ids.recorrencia}` }))),
 
@@ -132,6 +154,7 @@ export const API: Matriz = {
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/agent/changes", corpo: { seriesEdits: [{ id: ids.recorrencia, interval: 2 }] } })),
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/agent/changes", corpo: { tasks: [{ name: "do bruno", projectId: ids.projeto }] } })),
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/agent/changes", corpo: { notes: [{ name: "do bruno", content: "x", taskId: ids.tarefa }] } })),
+    um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/agent/changes", corpo: { projectId: ids.projeto, tasks: [{ name: "do bruno" }] } })),
   ),
 
   "GET /api/agent-runs": linha(um("401 200 403 403 403 401 401 401", em("/api/agent-runs")), um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/agent-runs?projectId=${ids.projeto}` }))),
@@ -159,17 +182,22 @@ export const API: Matriz = {
     um("401 202 403 403 403 401 401 401", (_, meus) => ({ caminho: "/api/requests", corpo: { userId: meus.userId, text: "do bruno" } })),
     um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: "/api/requests", corpo: { userId: meus.userId, text: "do bruno", sessionId: ids.pedido } })),
     um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: "/api/requests", corpo: { userId: meus.userId, text: "do bruno", projectId: ids.projeto } })),
+    um("401 202 403 403 403 401 401 401", (ids, meus) => ({ caminho: "/api/requests", corpo: { userId: meus.userId, text: "do bruno", context: { screen: "task", entityType: "task", entityId: ids.tarefa } } }), { nome: "contexto" }),
+    um("401 403 403 403 403 401 401 401", (ids) => ({ caminho: "/api/requests", corpo: { userId: ids.pessoa, text: "do bruno" } }), { nome: "em nome de outra pessoa" }),
     // A opcao tocada de uma pergunta do Roteador (spec #509), a partir de uma conversa de quem pede.
-    um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: "/api/requests", corpo: { userId: meus.userId, text: "do bruno", sessionId: meus.pedido, answerTo: { runId: ids.execucao, optionId: "1" } } }), {
-      nome: "opcao de uma pergunta", semControle: "a matriz nao roda o worker, entao nao ha pergunta a responder",
+    um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: "/api/requests", corpo: { userId: meus.userId, text: "do bruno", sessionId: meus.pedido, answerTo: { runId: ids.pergunta, optionId: "1" } } }), {
+      nome: "opcao de uma pergunta", dono: [202],
     }),
   ),
   "POST /api/requests/edit": linha(
     um("401 202 403 403 403 401 401 401", (ids, meus) => ({ caminho: "/api/requests/edit", corpo: { userId: meus.userId, text: "mude", entityType: "task", entityId: ids.tarefa } })),
     um("401 202 403 403 403 401 401 401", (ids, meus) => ({ caminho: "/api/requests/edit", corpo: { userId: meus.userId, text: "mude", entityType: "artifact", entityId: ids.artefato } })),
+    um("401 403 403 403 403 401 401 401", (ids, meus) => ({ caminho: "/api/requests/edit", corpo: { userId: ids.pessoa, text: "mude", entityType: "task", entityId: meus.tarefa } }), { nome: "em nome de outra pessoa" }),
   ),
   "POST /api/requests/model": linha(
-    um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: "/api/requests/model", corpo: { userId: meus.userId, text: "oi", sessionId: ids.pedido, projectId: ids.projeto, clientMessageId: "mensagem-1", model: { provider: "openrouter", model: "nenhum", effort: "low" } } })),
+    um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: "/api/requests/model", corpo: { userId: meus.userId, text: "oi", sessionId: ids.pedido, projectId: meus.projeto, clientMessageId: "mensagem-1", model: { provider: "openrouter", model: "nenhum", effort: "low" } } }), { nome: "conversa" }),
+    um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: "/api/requests/model", corpo: { userId: meus.userId, text: "oi", projectId: ids.projeto, clientMessageId: "mensagem-2", model: { provider: "openrouter", model: "nenhum", effort: "low" } } }), { nome: "projeto" }),
+    um("401 403 403 403 403 401 401 401", (ids) => ({ caminho: "/api/requests/model", corpo: { userId: ids.pessoa, text: "oi", clientMessageId: "mensagem-3", model: { provider: "openrouter", model: "nenhum", effort: "low" } } }), { nome: "em nome de outra pessoa" }),
   ),
   "POST /api/requests/voice": linha(um("401 202 403 403 403 401 401 401", em("/api/requests/voice", { transcript: "do bruno" }))),
   "GET /api/requests/model/options": linha(um("401 404 403 403 403 401 401 401", em("/api/requests/model/options"))),
@@ -191,7 +219,8 @@ export const API: Matriz = {
     um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: "/api/requests/scheduled", corpo: { name: "do bruno", description: "do bruno", schedule: AGENDAMENTO, projectId: ids.projeto } })),
   ),
   "GET /api/requests/scheduled/:taskId": linha(um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: `/api/requests/scheduled/${ids.agendada}` }))),
-  "PUT /api/requests/scheduled/:taskId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/requests/scheduled/${ids.agendada}`, corpo: { schedule: AGENDAMENTO } }))),
+  "PUT /api/requests/scheduled/:taskId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/requests/scheduled/${ids.agendada}`, corpo: { schedule: AGENDAMENTO } })),
+    um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: `/api/requests/scheduled/${meus.agendada}`, corpo: { name: "do bruno", description: "do bruno", schedule: AGENDAMENTO, projectId: ids.projeto } }))),
   "POST /api/requests/scheduled/:taskId/activation": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/requests/scheduled/${ids.agendada}/activation` }))),
   "POST /api/requests/scheduled/:taskId/runs": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/requests/scheduled/${ids.agendada}/runs` }))),
   "DELETE /api/requests/scheduled/:taskId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/requests/scheduled/${ids.agendada}` }))),

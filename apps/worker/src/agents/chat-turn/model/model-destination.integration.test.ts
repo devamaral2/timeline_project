@@ -1,4 +1,5 @@
-import { AgentWorker, CONTENT_RULE, frameContent, type JobHandler } from "@repo/agents";
+import { AgentWorker, type JobHandler } from "@repo/agents";
+import { CONTENT_RULE, frameContent } from "@repo/runtime/content-frame";
 import { AgentsStore, type AgentRun } from "@repo/agents/store";
 import { openTempAgentsDatabase, systemSeenBy, type TempAgentsDatabase } from "@repo/agents/testing";
 import { AgentWorkspace } from "@repo/domain";

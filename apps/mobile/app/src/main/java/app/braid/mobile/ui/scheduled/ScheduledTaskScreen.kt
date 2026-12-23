@@ -310,7 +310,7 @@ private fun ScheduleSection(
     val schedule = content.shownSchedule ?: return
     val edit = content.edit
     Section("Agendamento") {
-        ScheduleFacts(schedule, content.nextRuns, paused = content.awaitingActivation)
+        ScheduleFacts(schedule, content.nextRuns, awaitingActivation = content.awaitingActivation)
         if (edit == null) {
             UnderlinedAction("Alterar agendamento", onClick = actions.editSchedule)
         } else {
@@ -329,19 +329,19 @@ private fun ScheduleSection(
 }
 
 /**
- * A regra em uma linha e as próximas execuções; um agendamento que não dá para salvar chega sem nenhuma. [paused], o que
+ * A regra em uma linha e as próximas execuções; um agendamento que não dá para salvar chega sem nenhuma. [awaitingActivation], o que
  * aguarda ativação, não promete próxima execução.
  */
 @Composable
 internal fun ScheduleFacts(
     schedule: Schedule,
     nextRuns: List<Instant>,
-    paused: Boolean = false,
+    awaitingActivation: Boolean = false,
 ) {
     Column {
         HorizontalDivider(color = hairlineColor())
         FactRow("Quando") { FactText(if (scheduleError(schedule) != null) "Agendamento incompleto" else scheduleLabel(schedule)) }
-        if (!paused) FactRow("Próxima execução") { FactText(nextRuns.firstOrNull()?.let(::momentLabel) ?: "nenhuma") }
+        if (!awaitingActivation) FactRow("Próxima execução") { FactText(nextRuns.firstOrNull()?.let(::momentLabel) ?: "nenhuma") }
         val later = nextRuns.drop(1)
         if (later.isNotEmpty()) {
             FactRow("Depois") {

@@ -1,4 +1,4 @@
-import { frameContent } from "@repo/agents";
+import { frameContent } from "@repo/runtime/content-frame";
 import { AgentsStore, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { systemSeenBy } from "@repo/agents/testing";
 import type { ModelProvider, ProjectDto } from "@repo/contracts";

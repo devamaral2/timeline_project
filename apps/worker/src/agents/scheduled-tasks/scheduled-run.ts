@@ -1,16 +1,7 @@
 import { sanitizeEntries } from "@repo/sanitizer";
 import { lookup } from "node:dns/promises";
-import {
-  type AgentCapability,
-  createNodeHttpPort,
-  createWebAccessCapability,
-  frameContent,
-  type JobContext,
-  type JobHandler,
-  RunFailedError,
-  runAgent,
-  streamAtEffort,
-} from "@repo/agents";
+import { type AgentCapability, createNodeHttpPort, createWebAccessCapability, type JobContext, type JobHandler, RunFailedError, runAgent, streamAtEffort } from "@repo/agents";
+import { frameContent } from "@repo/runtime/content-frame";
 import { runOriginPort, SCHEDULED_RUN_KIND } from "@repo/agents/store";
 import { agentRunUpdateDataSchemas, parseAgentRunPayload } from "@repo/contracts/agent-runs";
 import { scheduleSchema } from "@repo/contracts/schemas";
@@ -66,11 +57,18 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
     const { store, run, fence, signal } = context;
     const payload = parseAgentRunPayload(SCHEDULED_RUN_KIND, run.payload);
     if (!payload?.success) return refuse(context, `The scheduled run payload is invalid: ${payload ? payload.error.message : "unknown kind"}`);
-    const { trigger, attempt, scheduledFor } = payload.data as { trigger: "schedule" | "retry" | "manual"; attempt: number; scheduledFor: string | null };
+    const { trigger, attempt, scheduledFor, instruction: askedInstruction } = payload.data as {
+      trigger: "schedule" | "retry" | "manual";
+      attempt: number;
+      scheduledFor: string | null;
+      instruction?: string;
+    };
 
     const agent = run.agentId ? await store.agents.get(run.agentId, run.userId) : undefined;
     if (!agent) return refuse(context, "The scheduled task of this run no longer exists");
-    const instruction = (agent.config as { instruction?: unknown } | null)?.instruction;
+    const storedInstruction = (agent.config as { instruction?: unknown } | null)?.instruction;
+    // O "Executar agora" roda a instrucao que a pessoa clicou; o horario marcado le a instrucao atual da tarefa.
+    const instruction = trigger === "manual" && typeof askedInstruction === "string" ? askedInstruction : storedInstruction;
     if (typeof instruction !== "string" || instruction.trim() === "") {
       return refuse(context, `The scheduled task "${agent.name}" has no instruction: its agent config needs a non-empty "instruction"`);
     }

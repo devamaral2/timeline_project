@@ -344,8 +344,8 @@ const call = (host, path, method, headers, body) => new Promise((done) => {
   file("k8s/apps.yaml", render(undefined, "ops/production/apps.template.yaml"));
   file("k8s/network-policies.yaml", rules.stdout);
   cluster.kubectl(["-n", "braid", "scale", "deployment/worker", "--replicas=0"]);
-  const step = piece(/\nkubectl apply -f \/opt\/braid\/k8s\/apps\.yaml\n[\s\S]*?(?=\n# Os Ingress)/).replaceAll(/-f \/opt\/braid\/k8s\/(\S+)/g, `-f - < ${rehearsal.folder}/k8s/$1`);
-  const deployed = bash(`set -euo pipefail\n${step}`);
+  const step = piece(/\nkubectl apply -f \/opt\/braid\/k8s\/apps\.yaml\n[\s\S]*?(?=\n# Os Ingress)/).replaceAll(/-f \/opt\/braid\/k8s\/(\S+)/g, '-f - < "$K8S_DIR/$1"');
+  const deployed = bash(`set -euo pipefail\n${step}`, { K8S_DIR: join(rehearsal.folder, "k8s") });
   check(deployed.status === 0, "o passo do deploy aplicou", `${deployed.stdout}${deployed.stderr}`);
   cluster.apply(ingresses);
   rollout(["api"]);
@@ -451,12 +451,16 @@ stringData: {AI_MEMORY_AUTH_TOKEN: ${randomBytes(18).toString("base64url")}, ANT
     writeFileSync(path, readFileSync(join("ops/production", name), "utf8").replaceAll("/opt/braid/src", ROOT).replaceAll("/opt/braid", BOX));
     return path;
   };
-  const run = (name, args = [], env = {}) => bash(`bash ${script(name)} ${args.join(" ")}`, env);
+  const run = (name, args = [], env = {}) =>
+    spawnSync("bash", [script(name), ...args], { encoding: "utf8", env: { ...process.env, PATH: shimPath, ...env }, maxBuffer: 64 * 1024 * 1024 });
   const openBundle = () => {
     const stamp = readdirSync(join(BOX, "backups")).sort().pop();
     const out = join(rehearsal.folder, `pacote-${stamp}`);
     mkdirSync(out, { recursive: true });
-    const opened = bash(`openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:${BOX}/private/backup-passphrase -in ${BOX}/backups/${stamp}/bundle.tar.gz.enc | tar -xzf - -C ${out}`);
+    const opened = bash(
+      'openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$BOX/private/backup-passphrase" -in "$BOX/backups/$STAMP/bundle.tar.gz.enc" | tar -xzf - -C "$OUT"',
+      { BOX, STAMP: stamp, OUT: out },
+    );
     if (opened.status !== 0) throw new Error(opened.stderr);
     return join(out, "backups", stamp);
   };

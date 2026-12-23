@@ -1,4 +1,5 @@
-import { type AnyAgentTool, frameContent } from "@repo/agents";
+import type { AnyAgentTool } from "@repo/agents";
+import { frameContent } from "@repo/runtime/content-frame";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import type { ChatTurnHandlerOptions } from "../chat-turn";

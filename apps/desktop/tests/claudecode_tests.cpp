@@ -88,8 +88,8 @@ private slots:
         const QStringList passes{"PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "COLORTERM", "LANG", "LANGUAGE",
                                  "TZ", "TMPDIR", "CLAUDE_CONFIG_DIR", "SSH_AUTH_SOCK", "HTTPS_PROXY", "https_proxy",
                                  "NO_PROXY", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "LC_ALL", "LC_TIME",
-                                 "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR"};
-        const QStringList stays{"GH_TOKEN", "STRIPE_SECRET_KEY", "AWS_SECRET_ACCESS_KEY", "BRAID_OWNER_ACCESS_KEY",
+                                 "XDG_CONFIG_HOME"};
+        const QStringList stays{"XDG_RUNTIME_DIR", "GH_TOKEN", "STRIPE_SECRET_KEY", "AWS_SECRET_ACCESS_KEY", "BRAID_OWNER_ACCESS_KEY",
                                 "NODE_OPTIONS", "DBUS_SESSION_BUS_ADDRESS", "DISPLAY", "WAYLAND_DISPLAY",
                                 "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT",
                                 "CLAUDE_CODE_MESSAGING_SOCKET", "CANDEIA_URL", "PATHX", "MY_LC_ALL",

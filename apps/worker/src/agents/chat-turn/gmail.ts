@@ -36,6 +36,16 @@ export function personGmailPort(keys: RunKeys): GmailPort {
 }
 
 /**
+ * O turno e de uma conversa com o Gmail, ou a liga agora? So le, sem gravar a marca: vale antes de haver destino. O que se leu de
+ * um e-mail nao pode sair do app no lugar de uma tarefa, entao nela o dominio vem sem a busca no mapa (`withoutPlaces`).
+ */
+export async function touchesGmail({ store, run, turn }: Pick<TurnContext, "store" | "run" | "turn">): Promise<boolean> {
+  if (!run.conversationId) return false;
+  if (hasEmailCommand(turn.text)) return true;
+  return (await store.conversations.get(run.conversationId, run.userId))?.meta[GMAIL_META_KEY] === true;
+}
+
+/**
  * A conversa usa o Gmail? E o que decide o turno: nela nao ha web, busca nem sub-agente, porque o que foi lido volta no historico.
  * O `/email` do texto grava a marca aqui, na primeira pergunta do destino, antes de o agente rodar e de qualquer e-mail ser lido: o
  * que vier depois (o modelo caindo, o worker morrendo) ja encontra a conversa marcada. A marca nao se desliga. Execucao sem

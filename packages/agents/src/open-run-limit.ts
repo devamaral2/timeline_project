@@ -1,4 +1,5 @@
 import { sql, type SqlExecutor } from "@repo/sqlite";
+import { FOOD_GENERATION_RUN_KIND } from "./food-generation-run";
 import { TRANSCRIPTION_RUN_KIND } from "./transcription-run";
 
 /**
@@ -13,6 +14,13 @@ export const MAX_OPEN_RUNS_PER_USER = 10;
  * desligado, e isso nao impede a pessoa de conversar. E as outras execucoes abertas nao impedem pedir um video.
  */
 export const MAX_PENDING_TRANSCRIPTIONS_PER_USER = 10;
+
+/**
+ * Os alimentos que esperam os nutrientes tambem tem contagem propria: o calculo e systemOwned (a pessoa nao cancelou, o
+ * alimento ja nasceu) e gasta chamada de modelo, entao nao pode escapar do teto. Acima dele o alimento fica `pending`
+ * esperando a varredura abrir a execucao quando uma vaga liberar.
+ */
+export const MAX_OPEN_FOOD_GENERATIONS_PER_USER = 10;
 
 export const openRunLimitMessage = (limit: number) =>
   `Você já tem ${limit} pedidos em andamento. Espere um deles terminar, ou cancele algum, e tente de novo.`;
@@ -33,12 +41,26 @@ export class OpenRunLimitError extends Error {
 
 /** Na transacao que cria a execucao, para dois pedidos ao mesmo tempo nao passarem os dois pela ultima vaga. */
 export async function assertOpenRunSlotIn(tx: SqlExecutor, userId: string, kind: string): Promise<void> {
-  const transcription = kind === TRANSCRIPTION_RUN_KIND;
+  if (kind === TRANSCRIPTION_RUN_KIND) {
+    const row = await tx.get<{ open: number }>(
+      sql`SELECT count(*) AS "open" FROM agent_jobs WHERE user_id = ${userId} AND status IN ('queued', 'running') AND system_owned = 0
+          AND kind = ${TRANSCRIPTION_RUN_KIND}`,
+    );
+    if ((row?.open ?? 0) < MAX_PENDING_TRANSCRIPTIONS_PER_USER) return;
+    throw new OpenRunLimitError(MAX_PENDING_TRANSCRIPTIONS_PER_USER, pendingTranscriptionLimitMessage(MAX_PENDING_TRANSCRIPTIONS_PER_USER));
+  }
+  if (kind === FOOD_GENERATION_RUN_KIND) {
+    const row = await tx.get<{ open: number }>(
+      sql`SELECT count(*) AS "open" FROM agent_jobs WHERE user_id = ${userId} AND status IN ('queued', 'running')
+          AND kind = ${FOOD_GENERATION_RUN_KIND}`,
+    );
+    if ((row?.open ?? 0) < MAX_OPEN_FOOD_GENERATIONS_PER_USER) return;
+    throw new OpenRunLimitError(MAX_OPEN_FOOD_GENERATIONS_PER_USER);
+  }
   const row = await tx.get<{ open: number }>(
     sql`SELECT count(*) AS "open" FROM agent_jobs WHERE user_id = ${userId} AND status IN ('queued', 'running') AND system_owned = 0
-        AND (kind = ${TRANSCRIPTION_RUN_KIND}) = ${transcription ? 1 : 0}`,
+        AND kind NOT IN (${TRANSCRIPTION_RUN_KIND}, ${FOOD_GENERATION_RUN_KIND})`,
   );
-  const limit = transcription ? MAX_PENDING_TRANSCRIPTIONS_PER_USER : MAX_OPEN_RUNS_PER_USER;
-  if ((row?.open ?? 0) < limit) return;
-  throw new OpenRunLimitError(limit, transcription ? pendingTranscriptionLimitMessage(limit) : openRunLimitMessage(limit));
+  if ((row?.open ?? 0) < MAX_OPEN_RUNS_PER_USER) return;
+  throw new OpenRunLimitError(MAX_OPEN_RUNS_PER_USER);
 }

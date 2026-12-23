@@ -42,10 +42,15 @@ afterAll(() => ctx?.stop());
 const signal = new AbortController().signal;
 const example = () => structuredClone(CUSTOM_TYPE_EXAMPLE) as unknown as Record<string, unknown> & { fields: Record<string, unknown>[]; values: Record<string, unknown> };
 
-function call(name: string, params: Record<string, unknown>, { callId = "call-1", userId = "u1", touched }: { callId?: string; userId?: string; touched?: TouchedEntity[] } = {}) {
+function call(
+  name: string,
+  params: Record<string, unknown>,
+  { callId = "call-1", userId = "u1", touched, origin = "model", marks }: { callId?: string; userId?: string; touched?: TouchedEntity[]; origin?: "model" | "tool"; marks?: string[] } = {},
+) {
   const capability = createCustomArtifactCapability({
     workspace, userId, runId: "run-1",
     updates: { recordTouched: async ({ entities }) => void touched?.push(...entities) },
+    origins: { current: async () => origin, markOutsideRead: async () => void marks?.push("tool") },
   });
   const tool = capability?.tools?.find((candidate) => candidate.name === name);
   if (!tool) throw new Error(`no tool ${name}`);
@@ -274,6 +279,7 @@ describe("a execucao repetida", () => {
       let attempts = 0;
       const capability = createCustomArtifactCapability({
         workspace, userId: "u1", runId: run.id,
+        origins: { current: async () => "model", markOutsideRead: async () => {} },
         updates: {
           recordTouched: async ({ entities }) => {
             attempts += 1;
@@ -317,5 +323,47 @@ describe("a execucao repetida", () => {
 
     expect(await records()).toBe(2);
     expect(touched).toMatchObject([{ kind: "artifact", artifactType: "custom", operation: "create" }]);
+  });
+});
+
+describe("a origem dos tipos e registros da pessoa (ADR 0082)", () => {
+  const originOf = async (table: "artifact_types" | "artifacts", id: string) =>
+    (await ctx.query<{ origin: string }>(`SELECT origin FROM ${table} WHERE id = $1`, [id])).rows[0]?.origin;
+
+  it("o tipo e o primeiro registro nascem com a classe da execucao, e a leitura a devolve", async () => {
+    const first = await call("create_custom_type", example(), { origin: "tool" });
+    const { typeId, artifactId } = first.details as { typeId: string; artifactId: string };
+    expect(await originOf("artifact_types", typeId)).toBe("tool");
+    expect(await originOf("artifacts", artifactId)).toBe("tool");
+
+    const listed = await call("list_custom_types", { typeId }, { callId: "call-2", origin: "model" });
+    expect(listed.content[0]?.text).toContain('"origin":"tool"');
+  });
+
+  it("um registro novo herda a classe da execucao, e a releitura de um `tool` marca a execucao", async () => {
+    const created = await call("create_custom_type", example(), { origin: "model" });
+    const typeId = created.details.typeId as string;
+    const marks: string[] = [];
+    const listed = await call("list_custom_types", { typeId }, { callId: "call-2", origin: "model", marks });
+    expect(listed.content[0]?.text).toContain('"origin":"model"');
+    expect(marks).toEqual([]);
+
+    const saved = await call("save_custom_record", { typeId, name: "Pedra Grande", values: { data: "2026-12-22" } }, { callId: "call-3", origin: "tool" });
+    expect(await originOf("artifacts", saved.details.artifactId as string)).toBe("tool");
+    await call("list_custom_types", { typeId }, { callId: "call-4", origin: "model", marks });
+    expect(marks).toEqual(["tool"]);
+  });
+
+  it("editar por agente nunca melhora a classe: o tipo e o registro continuam `tool`", async () => {
+    const first = await call("create_custom_type", example(), { origin: "tool" });
+    const { typeId, artifactId } = first.details as { typeId: string; artifactId: string };
+    await call("update_custom_type", { id: typeId, hue: 200 }, { callId: "call-2", origin: "model" });
+    expect(await originOf("artifact_types", typeId)).toBe("tool");
+    await call("save_custom_record", { id: artifactId, values: { data: "2026-12-22" } }, { callId: "call-3", origin: "model" });
+    expect(await originOf("artifacts", artifactId)).toBe("tool");
+
+    const created = await call("create_custom_type", { ...example(), name: "Conta" }, { callId: "call-4", origin: "model" });
+    await call("update_custom_type", { id: created.details.typeId, hue: 150 }, { callId: "call-5", origin: "tool" });
+    expect(await originOf("artifact_types", created.details.typeId as string)).toBe("tool");
   });
 });

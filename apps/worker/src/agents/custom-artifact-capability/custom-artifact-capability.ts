@@ -1,5 +1,7 @@
 import type { AgentCapability, AnyAgentTool } from "@repo/agents";
+import type { RunOriginPort } from "@repo/agents/store";
 import type { ContentOrigin, CustomArtifactDefinition, CustomValues } from "@repo/contracts";
+import type { DataOrigin } from "@repo/contracts/data-origin";
 import { customArtifactDefinitionSchema, customValuesSchema } from "@repo/contracts/schemas";
 import { type AgentWorkspace, type Artifact, type ArtifactModel, type CustomType, customDefinitionErrors, customValuesErrors, customValuesOf } from "@repo/domain";
 import { customArtifactView } from "@repo/generative-ui/view";
@@ -25,6 +27,8 @@ export interface CustomArtifactCapabilityOptions {
   projectId?: string;
   model?: ArtifactModel;
   updates?: RunUpdatesPort;
+  /** A classe da execucao (ADR 0082): o que ela escreve a herda, e reler um tipo ou registro `tool` a marca. */
+  origins: RunOriginPort;
 }
 
 const text = (value: string, details: unknown = null) => ({ content: [{ type: "text" as const, text: value }], details });
@@ -76,8 +80,9 @@ function assertDrawn(definition: CustomArtifactDefinition, values: CustomValues)
  */
 const receipt = (id: string, sent: string | undefined) => (sent === undefined ? id : `${id} | ${sent}`);
 
-const describeType = ({ id, name, icon, hue, fields, layout }: CustomType) => JSON.stringify({ id, name, icon, hue, fields, layout });
-const describeRecord = (record: Artifact) => JSON.stringify({ id: record.id, name: record.name, values: customValuesOf(record) });
+const describeType = ({ id, name, icon, hue, fields, layout, origin }: CustomType) =>
+  JSON.stringify({ id, name, icon, hue, fields, layout, origin });
+const describeRecord = (record: Artifact) => JSON.stringify({ id: record.id, name: record.name, values: customValuesOf(record), origin: record.origin });
 
 /** A conferencia de conteudo de um turno, como o `TurnContext` a entrega. */
 export interface ContentScreen {
@@ -117,6 +122,11 @@ export function createCustomArtifactCapability(options: CustomArtifactCapability
   const custom = options.workspace.custom;
   if (!custom) return undefined;
 
+  /** O que vai aparecer no resultado: um tipo ou registro `tool` entre eles marca a execucao antes de o modelo o ler. */
+  const seen = async (records: readonly { origin: DataOrigin }[]) => {
+    if (records.some((entry) => entry.origin === "tool")) await options.origins.markOutsideRead();
+  };
+
   const touched = (toolCallId: string, id: string, operation: "create" | "update") =>
     options.updates?.recordTouched({ runId, toolCallId, entities: [{ kind: "artifact", id, artifactType: "custom", operation, linkedTo: [] }] });
 
@@ -129,9 +139,11 @@ export function createCustomArtifactCapability(options: CustomArtifactCapability
       const typeId = optionalText(params, "typeId", 128);
       if (typeId) {
         const { type, records } = await custom.read(userId, typeId, RECORDS_READ);
+        await seen([type, ...records]);
         return text([describeType(type), "Records:", ...records.map(describeRecord)].join("\n"), { count: records.length });
       }
       const types = await custom.list(userId);
+      await seen(types);
       return text(types.length > 0 ? types.map(describeType).join("\n") : "The user has no artifact type of their own yet.", { count: types.length });
     },
   };
@@ -163,6 +175,7 @@ export function createCustomArtifactCapability(options: CustomArtifactCapability
         projectId: optionalText(params, "projectId", 128) ?? options.projectId,
         name: recordName,
         model: options.model,
+        origin: await options.origins.current(),
       });
       await touched(toolCallId, created.record.id, "create");
       return text(`Type created: ${receipt(created.type.id, definition.name)}\nFirst record: ${receipt(created.record.id, recordName)}`, {
@@ -186,7 +199,7 @@ export function createCustomArtifactCapability(options: CustomArtifactCapability
       const { id: _id, ...rest } = params;
       const changes = parsed(customArtifactDefinitionSchema.partial(), withoutNulls(rest), "type");
       if (Object.keys(changes).length === 0) throw new Error("update_custom_type: nothing to change");
-      const type = await custom.updateType({ userId, id: required(params, "id", 128), changes });
+      const type = await custom.updateType({ userId, id: required(params, "id", 128), changes, origin: await options.origins.current() });
       return text(`Type updated: ${receipt(type.id, changes.name)}`, { typeId: type.id });
     },
   };
@@ -216,7 +229,7 @@ export function createCustomArtifactCapability(options: CustomArtifactCapability
       const tags = optionalTags(params);
       if (id) {
         const sent = optionalText(params, "name", NAME_MAX);
-        const record = await custom.updateRecord({ userId, id, values, tags, name: sent });
+        const record = await custom.updateRecord({ userId, id, values, tags, name: sent, origin: await options.origins.current() });
         await touched(toolCallId, record.id, "update");
         return text(`Record updated: ${receipt(record.id, sent)}`, { artifactId: record.id });
       }
@@ -230,6 +243,7 @@ export function createCustomArtifactCapability(options: CustomArtifactCapability
         projectId: optionalText(params, "projectId", 128) ?? options.projectId,
         name,
         model: options.model,
+        origin: await options.origins.current(),
       });
       await touched(toolCallId, record.id, "create");
       const again = replayed ? ". Only if the user really has two identical ones, save the other with a different name." : "";

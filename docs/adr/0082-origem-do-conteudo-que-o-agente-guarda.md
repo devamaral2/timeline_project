@@ -19,8 +19,9 @@ podia tratá-lo com a autoridade dela. A moldura da ADR 0080 só distingue o que
 1. **Três classes, da mais para a menos confiável**: `person` (a pessoa escreveu), `model` (um agente escreveu sem ler nada de
    fora) e `tool` (um agente escreveu depois de ler algo de fora ou de reler um registro `tool`). Elas moram em
    `@repo/contracts/data-origin`, com a regra da classe menos confiável (`leastTrustedOrigin`) e a busca que reconhece um
-   registro `tool` numa resposta qualquer (`carriesToolContent`). O pacote não tem dependências: o banco, a API, o MCP e o worker
-   leem a mesma definição.
+   registro `tool` numa resposta qualquer (`carriesToolContent`). O domínio, a API, o MCP e o worker leem essa definição.
+   `packages/agents` não importa `@repo/contracts` (ADR 0039) e declara as mesmas classes em `origin.ts`;
+   `test/arquitetura/origem-do-dado.test.ts` compara as duas. Uma execução que ninguém conhece é `tool`.
 2. **Os bancos guardam a classe**: a migration `0031` do `app.db` acrescenta `origin` a `tasks`, `artifacts` e `recurrences`; a
    `0017` do `agents.db` acrescenta a `agent_runs`, `agent_run_events` e `agent_schedules`. O que já existe recebe `model`
    quando tem execução de criação (`created_by_run_id`, ou a primeira ocorrência da série) e `person` no resto. Triggers fazem o
@@ -36,7 +37,7 @@ podia tratá-lo com a autoridade dela. A moldura da ADR 0080 só distingue o que
    pelo registrador de rotas (`resolveRunOrigin`); chave de acesso e as demais credenciais de dispositivo são `tool`, porque não
    há execução a acompanhar e o texto pode ter vindo de qualquer lugar. Nenhum campo do corpo ou do modelo escolhe a origem. O
    mesmo vale para a tarefa agendada: a que nasce de um pedido de agente herda a classe da execução; a da pessoa é `person`.
-5. **Quem cria ou edita herda a menos confiável** (`originAfter`, `insertedOrigin`, `updatedOrigin`): um registro novo fica com
+5. **Quem cria ou edita herda a menos confiável** (`originAfter`, `leastTrustedOrigin`, `updatedOrigin`): um registro novo fica com
    a pior classe entre a de quem escreve e a que ele traz; um agente nunca melhora a classe de um registro, e uma edição só de
    metadados (data, status, projeto, tags) não muda a classe. A pessoa só devolve o registro a `person` quando foi ela quem
    reescreveu o conteúdo (`rewroteText`: a descrição, ou o nome sem descrição); mover, concluir ou renomear quem tem descrição
@@ -48,7 +49,7 @@ podia tratá-lo com a autoridade dela. A moldura da ADR 0080 só distingue o que
    saída; o próprio SQL diz quando um texto `tool` entrou na resposta.
 
 O módulo da moldura (`content-frame.ts`) passa de `packages/agents` para `packages/runtime`, para o MCP do app usá-lo sem
-importar o pacote de agentes; `@repo/agents` reexporta as mesmas funções.
+importar o pacote de agentes. `@repo/runtime/content-frame` é o único caminho de importação.
 
 ## Consequências
 

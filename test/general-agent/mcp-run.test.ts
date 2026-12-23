@@ -1,4 +1,4 @@
-import { frameContent } from "@repo/agents";
+import { frameContent } from "@repo/runtime/content-frame";
 import { parseAgentRunUpdateData } from "@repo/contracts/agent-runs";
 import { afterEach, describe, expect, it } from "vitest";
 import { parseMcpConfig } from "../../apps/worker/src/agents/general-agent/mcp/config";

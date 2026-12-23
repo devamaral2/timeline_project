@@ -2,7 +2,8 @@ import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openAgentsDatabase } from "@repo/agents/store";
+import { AgentsStore, openAgentsDatabase } from "@repo/agents/store";
+import { sql } from "@repo/sqlite";
 import { SHARE_TOKEN_HEADER } from "@repo/contracts/share-link";
 import { createSqliteTestContext } from "@repo/domain/testing";
 import { createApiTestApp, trustAuth, type ApiTestApp } from "../../apps/api/src/testing/create-api-test-app";
@@ -58,6 +59,8 @@ export interface Mundo {
   sessaoDescartavel(): Promise<Record<string, string>>;
   /** Pede ao gateway com os cabecalhos dados e devolve a resposta crua. */
   pedir(metodo: string, caminho: string, cabecalhos: Record<string, string>, corpo?: unknown, base?: string): Promise<Resposta>;
+  /** Para o turno de uma conversa numa pergunta com uma opcao (`1`), como o worker faria, e devolve a execucao dele. */
+  perguntar(pessoa: Credenciais, conversa: string): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -116,7 +119,8 @@ export async function montarMundo(): Promise<Mundo> {
   const ctx = await createSqliteTestContext();
   const dir = mkdtempSync(join(tmpdir(), "isolamento-"));
   const agentsDatabasePath = join(dir, "agents.sqlite");
-  openAgentsDatabase(agentsDatabasePath).close();
+  const agentsDatabase = openAgentsDatabase(agentsDatabasePath);
+  const agents = new AgentsStore(agentsDatabase);
   const trust = trustAuth();
   const api = await createApiTestApp(
     { API_DATABASE_PATH: ctx.path, AGENT_FILES_DIR: join(dir, "arquivos") },
@@ -167,11 +171,19 @@ export async function montarMundo(): Promise<Mundo> {
         cabecalhos: Object.fromEntries(resposta.headers.entries()),
       };
     },
+    async perguntar(pessoa, conversa) {
+      const [run] = await agents.runs.list(pessoa.userId, { conversationId: conversa });
+      if (!run) throw new Error(`a conversa ${conversa} nao tem execucao`);
+      await agentsDatabase.execute(sql`UPDATE agent_jobs SET status = 'succeeded' WHERE run_id = ${run.id}`);
+      await agents.runs.update(run.id, { status: "awaiting_user", meta: { askUser: { question: MARCA, options: [{ id: "1", text: MARCA }] } } });
+      return run.id;
+    },
     async close() {
       await interno.close();
       await auth.close();
       await mcp.close();
       await api.close();
+      agentsDatabase.close();
       await ctx.stop();
       rmSync(dir, { recursive: true, force: true });
     },

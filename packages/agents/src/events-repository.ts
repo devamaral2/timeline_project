@@ -5,7 +5,7 @@ import type { AgentRunEvent, JobFence, NewRunEvent } from "./records";
 import type { CompactionTrigger } from "./loop-update";
 import type { StoreContext } from "./store-context";
 import { eventsInsertTable, eventsTable, runsTable } from "./tables";
-import { runOriginIn } from "./origin";
+import { agentOrigin, runOriginIn } from "./origin";
 
 const projection = eventsTable.select();
 const decoder = rowDecoder(eventsTable.columns);
@@ -43,7 +43,7 @@ export async function appendInTransaction(
     createdAt: at,
   }));
   // Cada linha guarda a classe que a execucao tinha quando ela foi gravada (ADR 0082).
-  const origin = (await runOriginIn(tx, runId)) ?? "model";
+  const origin = agentOrigin(await runOriginIn(tx, runId));
   await tx.execute(eventsInsertTable.insert(rows.map((row) => ({ ...row, origin }))));
   return rows.map((row) => ({ ...row }));
 }
