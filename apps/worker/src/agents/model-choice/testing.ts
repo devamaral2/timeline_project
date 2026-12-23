@@ -64,7 +64,7 @@ export function withBackstage(models: PersonModels, agents: Partial<Record<"chec
     ...models,
     async backstage(_userId, kind) {
       const found = agents[kind];
-      return found ? { id: kind, kind, name: kind, icon: "bot", access: null, when: "", how: "", model: null, ...found } : undefined;
+      return found ? { id: kind, kind, origin: kind, name: kind, icon: "bot", access: null, when: "", how: "", model: null, ...found } : undefined;
     },
   };
 }
