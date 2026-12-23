@@ -4121,6 +4121,12 @@
     },
     {
       "args": [
+        "open_run_limit"
+      ],
+      "result": "Você já tem pedidos demais em andamento. Espere um deles terminar, ou cancele algum, e tente de novo."
+    },
+    {
+      "args": [
         "conflict"
       ],
       "result": "Os dados mudaram enquanto eu preparava a resposta. Nada foi gravado; tente de novo."

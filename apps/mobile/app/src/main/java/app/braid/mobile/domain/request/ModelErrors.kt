@@ -13,6 +13,9 @@ const val FREE_STEP_LIMIT_CODE = "free_step_limit"
 const val FREE_UNAVAILABLE_CODE = "free_unavailable"
 const val ADMIN_ONLY_MODEL_CODE = "admin_only_model"
 
+/** O `429` de quem já tem execuções abertas demais (na fila ou rodando); não é um erro do modelo nem leva a Provedores. */
+const val OPEN_RUN_LIMIT_CODE = "open_run_limit"
+
 private val MODEL_ERROR_CODES =
     listOf(
         MODEL_KEY_MISSING_CODE,
@@ -24,11 +27,14 @@ private val MODEL_ERROR_CODES =
         ADMIN_ONLY_MODEL_CODE,
     )
 
+private val SERVER_TEXT_REFUSALS = listOf(FREE_LIMIT_REACHED_CODE, ADMIN_ONLY_MODEL_CODE, OPEN_RUN_LIMIT_CODE)
+
 /**
  * As recusas que o servidor escreve para a pessoa ler já na criação do pedido (`SERVER_TEXT_REFUSALS` do web): o fim do uso
- * grátis, com o total, e o modelo do app que só o administrador usa. O texto do corpo vale no lugar do texto do código.
+ * grátis, com o total, o modelo do app que só o administrador usa e os pedidos demais em andamento. O texto do corpo vale no
+ * lugar do texto do código.
  */
-fun isServerTextRefusal(code: String?): Boolean = code == FREE_LIMIT_REACHED_CODE || code == ADMIN_ONLY_MODEL_CODE
+fun isServerTextRefusal(code: String?): Boolean = code != null && code in SERVER_TEXT_REFUSALS
 
 /** O código e o texto próprio de um erro do modelo da pessoa ou do uso grátis: é o que as telas transformam em atalho. */
 data class ModelErrorRun(

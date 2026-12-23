@@ -8,6 +8,7 @@ import app.braid.mobile.domain.polling.SCHEDULED_IDLE_POLL_MS
 import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.task.RunAlreadyOpenException
 import app.braid.mobile.domain.task.RunFreeRefusedException
+import app.braid.mobile.domain.task.RunLimitRefusedException
 import app.braid.mobile.domain.task.Schedule
 import app.braid.mobile.domain.task.ScheduleNotFoundException
 import app.braid.mobile.domain.task.ScheduledRun
@@ -219,6 +220,11 @@ class ScheduledTaskViewModel
                 } catch (open: RunAlreadyOpenException) {
                     runKey = null
                     updateContent { it.copy(runError = RUN_ALREADY_OPEN_TEXT) }
+                } catch (refused: RunLimitRefusedException) {
+                    // Nada foi criado: quando um pedido terminar, a próxima tentativa abre um novo.
+                    runKey = null
+                    updateContent { it.copy(starting = false, runError = refused.text) }
+                    return@launch
                 } catch (refused: RunFreeRefusedException) {
                     // Nada foi criado, e a recusa é uma resposta: a próxima tentativa (depois de salvar uma chave) abre um pedido novo.
                     runKey = null
