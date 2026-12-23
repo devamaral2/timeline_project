@@ -2,7 +2,6 @@ import { lookup } from "node:dns/promises";
 import {
   type AgentCapability,
   createNodeHttpPort,
-  createSubAgentCapability,
   createWebAccessCapability,
   type JobContext,
   type JobHandler,
@@ -17,8 +16,9 @@ import { type AgentWorkspace, artifactModelOf, TIME_ZONE } from "@repo/domain";
 import type { ChoiceCompletion } from "@repo/routing";
 import { createDomainCapability } from "../domain-capability/domain-capability";
 import { storeRunUpdates } from "../domain-capability/store-run-updates";
-import { createFreeModel } from "../free-model/free-model";
 import { contentRecorder, createContentCheck, createInjectionTripwire, type InternetSource, PromptInjectionError } from "../injection-guard/guard";
+import { checkerModel } from "../model-choice/checker";
+import { createHelper } from "../model-choice/helper";
 import { type PersonRunOptions, withPersonModel } from "../model-choice/person-run";
 import { maskCapability, type RunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
 import { refusalOf } from "../sensitive-data/sensitive-data";
@@ -87,7 +87,7 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
         const streamFn = await streamAtEffort({ ...model, effort: choice.effort });
         // A web e o que o dominio devolve passam pela conferencia de conteudo antes do modelo: no primeiro sim de prompt injection a
         // execucao para.
-        const tripwire = createInjectionTripwire(createContentCheck({ model: options.freeModel ?? createFreeModel() }), {
+        const tripwire = createInjectionTripwire(createContentCheck({ model: checkerModel(options, run.userId, keys) }), {
           runId: run.id,
           record: contentRecorder({ store, runId: run.id, fence, mask: keys.mask }),
         });
@@ -107,7 +107,8 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
         );
         const web = tripwire.guard(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
         // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente da execucao escreve).
-        const subAgent = createSubAgentCapability({ model: model.model, streamFn, capabilities: [web], allow: [web.name] });
+        const helper = createHelper({ models: options.models, userId: run.userId, keys });
+        const subAgent = helper.capability({ model: model.model, streamFn }, [web]);
 
         // Quem usa uma chave chama um servico de fora: tambem passa pela conferencia, com a mascara por dentro.
         const keyed = (options.keyedCapabilities?.(keys) ?? []).map(({ capability, source }) => tripwire.guard(maskCapability(capability, keys.mask), source));
@@ -126,7 +127,13 @@ export function createScheduledRunHandler(options: ScheduledRunHandlerOptions): 
           active: [domain.name, web.name, subAgent.name, ...keyed.map((capability) => capability.name)],
           prompt: instruction,
         };
-        const result = await runAgent({ ...withRunKeys(setup, keys), store, runId: run.id, fence, signal: AbortSignal.any([keyedSignal, tripwire.signal]) });
+        const result = await runAgent({
+          ...withRunKeys(setup, keys),
+          store,
+          runId: run.id,
+          fence,
+          signal: AbortSignal.any([keyedSignal, tripwire.signal, helper.signal]),
+        });
 
         // Quanto custou, para o rastro da execucao.
         const usage = agentRunUpdateDataSchemas.usage.parse({

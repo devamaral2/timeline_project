@@ -42,11 +42,13 @@ export interface VaultKeyLike {
 }
 
 /**
- * O que decide a chamada. `conversation` e a escolha da conversa (`payload.model`), `default` o padrao da pessoa e `free`
- * o modelo do uso gratis, quando ele esta disponivel (spec #436). Uma escolha presente que nao da para usar falha: nunca se
- * cai na seguinte, e o gratis so entra quando nao ha escolha nenhuma (ou quando e ele o escolhido).
+ * O que decide a chamada, nesta ordem: `agent` e o modelo proprio do agente que responde (spec #509), `conversation` a
+ * escolha da conversa (`payload.model`), `default` o padrao da pessoa e `free` o modelo do uso gratis, quando ele esta
+ * disponivel (spec #436). Uma escolha presente que nao da para usar falha: nunca se cai na seguinte, e o gratis so entra
+ * quando nao ha escolha nenhuma (ou quando e ele o escolhido na conversa). O modelo do agente so sai com a chave da pessoa.
  */
 export interface ModelDecisionInput {
+  agent?: ModelChoice | undefined;
   conversation?: ModelChoice | undefined;
   default?: ModelChoice | undefined;
   /** Os provedores com chave aceita e em vigor (o id do provedor e o nome da chave no vault). */
@@ -57,7 +59,7 @@ export interface ModelDecisionInput {
   free?: { model: string } | undefined;
 }
 
-export type ModelDecisionSource = "conversation" | "default" | "free";
+export type ModelDecisionSource = "agent" | "conversation" | "default" | "free";
 /** De quem e a credencial usada: a da propria pessoa ou a do app (o uso gratis, spec #436). */
 export type ModelCredentialOwner = "person" | "app";
 
@@ -85,14 +87,15 @@ function freeDecision(model: string, effort: ModelEffort, source: ModelDecisionS
 
 /** A decisao de uma chamada. */
 export function decideModel(input: ModelDecisionInput): ModelDecision {
-  const conversation = input.conversation?.provider === CLAUDE_CODE_PROVIDER ? undefined : input.conversation;
+  // O do agente nao e filtrado como o da conversa: um que as chamadas do pi nao usam falha, em vez de dar lugar ao seguinte.
+  const conversation = input.agent || input.conversation?.provider === CLAUDE_CODE_PROVIDER ? undefined : input.conversation;
   if (conversation?.provider === FREE_PROVIDER) {
     if (input.free) return freeDecision(input.free.model, conversation.effort, "conversation");
     return { ok: false, reason: "retired", source: "conversation", choice: conversation, providerName: "Uso grátis" };
   }
-  const choice = conversation ?? input.default;
+  const choice = input.agent ?? conversation ?? input.default;
   if (!choice) return input.free ? freeDecision(input.free.model, DEFAULT_EFFORT, "free") : { ok: false, reason: "not_configured" };
-  const source: ModelDecisionSource = conversation ? "conversation" : "default";
+  const source: ModelDecisionSource = input.agent ? "agent" : conversation ? "conversation" : "default";
 
   const provider = providerById(input.catalog, choice.provider);
   const failed = { ok: false, source, choice, providerName: provider?.name ?? choice.provider } as const;

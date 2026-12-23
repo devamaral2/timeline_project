@@ -1,6 +1,6 @@
 /**
  * O modelo do roteador que a pessoa escolheu (spec #434, ticket #481), nas portas do modelo barato: o roteador e o caminho
- * rapido do banco. A conferencia de conteudo externo nao passa por aqui: fica sempre no modelo do app.
+ * rapido do banco. A conferencia de conteudo externo nao passa por aqui: o modelo dela e o do Verificador (`checker`).
  *
  * Sem chave em vigor, ou com ela recusada, nada sai: a resposta e "sem resposta" com o motivo, e a chave do app nunca vai no
  * lugar. A chave so e pedida a porta `run-keys` quando o vault a tem em vigor, porque pedir uma recusada derruba a execucao.

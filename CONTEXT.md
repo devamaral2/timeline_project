@@ -43,7 +43,7 @@ A checagem por padrões, sem modelo, do texto que uma pessoa manda ao agente, na
 _Avoid_: filtro de padrões, moderação
 
 **Conferência de conteúdo**:
-A checagem de prompt injection de tudo que entra de fora antes de o modelo do **Agente geral** ler: web, MCPs externos, navegador, terminal e arquivos do box, Gmail, o `AGENTS.md` do repositório e as mensagens de erro das ferramentas. O conteúdo vai em partes ao modelo barato na nuvem (OpenRouter, sem coleta e com retenção zero), que responde só `sim` ou `não` e não tem ferramenta nenhuma. No `sim` a execução para (`PromptInjectionError`, sem nova tentativa); sem resposta, o conteúdo é retido. Sempre ligada. Não é o **Sanitizador**, que não usa modelo.
+A checagem de prompt injection de tudo que entra de fora antes de o modelo do **Agente geral** ler: web, MCPs externos, navegador, terminal e arquivos do box, Gmail, o `AGENTS.md` do repositório e as mensagens de erro das ferramentas. O conteúdo vai em partes a um modelo na nuvem (OpenRouter, sem coleta e com retenção zero), que responde só `sim` ou `não` e não tem ferramenta nenhuma: o que a pessoa escolheu para o **Verificador**, com a chave dela, ou o modelo barato do app quando ela não escolheu ou o dela não responde (imagem vai sempre ao do app). No `sim` a execução para (`PromptInjectionError`, sem nova tentativa); sem resposta, o conteúdo é retido. Sempre ligada. Não é o **Sanitizador**, que não usa modelo.
 _Avoid_: sanitizador, filtro, moderação
 
 **Agente de escrita**:

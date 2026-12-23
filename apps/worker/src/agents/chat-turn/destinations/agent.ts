@@ -1,5 +1,5 @@
 import { lookup } from "node:dns/promises";
-import { createNodeHttpPort, createSubAgentCapability, createWebAccessCapability, type ModelChoice } from "@repo/agents";
+import { createNodeHttpPort, createWebAccessCapability, type ModelChoice } from "@repo/agents";
 import type { AgentRole, RoutedAgent } from "@repo/contracts/agent-runs";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
@@ -53,11 +53,24 @@ interface RoleTurn {
  * `ask_user` do turno e as tools do app pelo MCP, ADR 0053). O laco e o `runAgent` do worker, que grava a transcricao, as
  * atualizacoes, a compactacao e a retomada; o `usage` das rodadas e das compactacoes vai ao `createTurnUsageRecorder`.
  */
+/**
+ * O agente da pessoa cujo modelo e o Claude (local): quem faz o turno e o do provedor dele, com o laco e as ferramentas do
+ * proprio `claude` da maquina do dono (o papel do agente nao as limita). A conversa anterior vai no texto, como nos outros
+ * agentes.
+ */
+async function runLocalClaude(ctx: TurnContext, agent: RoutedAgent, choice: ModelChoice): Promise<TurnOutcome> {
+  await ctx.updates.write("progress", { text: AGENT_PROGRESS });
+  const history = await ctx.history();
+  const prompt = [historyBlock(history), promptOf(ctx.turn.text)].filter((part) => part !== undefined).join("\n\n");
+  return ctx.providers.require("claude_code").run(ctx, { choice, prompt, history, agent: { name: agent.name, how: agent.how } });
+}
+
 async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
+  const { role: requested, agent } = await recordedResponder(ctx);
+  if (agent?.model?.provider === "claude_code") return runLocalClaude(ctx, agent, agent.model);
   const { choice } = ctx.model;
   // Antes de ligar o computador: sem modelo (sem chave, aposentado) o turno falha sem acorda-lo.
   const resolved = await ctx.model.resolve();
-  const { role: requested, agent } = await recordedResponder(ctx);
   const previousComputer = requested === "coder" ? await recordedComputer(ctx) : undefined;
   // O computador vem antes de qualquer escrita do turno: esperando vaga, a execucao volta a fila sem deixar rastro repetido.
   const box = await acquireRoleBox({
@@ -98,6 +111,7 @@ async function runMountedRole(ctx: TurnContext, turn: RoleTurn): Promise<TurnOut
     askUser: chat.find((capability) => capability.name === ASK_USER_CAPABILITY),
     extras: chat.filter((capability) => capability.name !== ASK_USER_CAPABILITY),
     model: { model: resolved.model, streamFn },
+    helper: ctx.helper,
     run: ctx.run,
     keys: ctx.keys,
     signal: ctx.signal,
@@ -153,7 +167,7 @@ async function run(ctx: TurnContext): Promise<TurnOutcome> {
   // A web e o Gmail trazem conteudo de fora: passam pela conferencia de conteudo antes do modelo, tambem o que o sub-agente le.
   const web = ctx.guardInternet(createWebAccessCapability({ http: createNodeHttpPort(), lookup: resolveAddresses }), "web");
   // O sub-agente delega pesquisa na web; nao escreve no dominio (so o agente do turno escreve).
-  const subAgent = createSubAgentCapability({ model: resolved.model, streamFn: resolved.streamFn, capabilities: [web], allow: [web.name] });
+  const subAgent = ctx.helper.capability({ model: resolved.model, streamFn }, [web]);
 
   const history = await ctx.history();
   const extras = [...chatCapabilities(ctx), ...(await gmailCapabilities(ctx)).map((capability) => ctx.guardInternet(capability, "gmail"))];

@@ -18,7 +18,7 @@ import { createTurnContext } from "./context";
 import type { ChatTurnPayload, Destination, ProviderTurn } from "./destination";
 import { compactConversation } from "./history";
 import { createDestinationRegistry, createProviderRegistry } from "./registry";
-import { createResolveDestination, type ResolveDestination } from "./route";
+import { createResolveDestination, recordedDecision, type ResolveDestination } from "./route";
 import { DEFAULT_DESTINATIONS, DEFAULT_PROVIDER_TURNS } from "./wiring";
 
 /** O tipo de execucao e de job do turno de conversa: e por ele que o worker acha este handler. */
@@ -116,7 +116,10 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
         // portao do modelo da pessoa. Quem tem chave de provedor de modelo utilizavel, ainda sem modelo escolhido, segue; a de
         // servico (Exa, GitHub) ou a recusada nao conta. Com `resolveDestination` injetada (testes), nao ha portao (#491).
         const failure = options.resolveDestination || free || decision.ok || ctx.model.requested?.provider === "claude_code" ? undefined : modelDecisionError(decision);
-        if (failure && !(await hasUsableProviderKey(modelStateSources(job.store, options.appDatabase), job.run.userId))) throw new RunFailedError(failure, false);
+        // O portao e da roteadora: a nova tentativa que ja tem a decisao nao a chama, e o agente dela pode ter modelo proprio.
+        if (failure && !(await recordedDecision(ctx)) && !(await hasUsableProviderKey(modelStateSources(job.store, options.appDatabase), job.run.userId))) {
+          throw new RunFailedError(failure, false);
+        }
         const destination = destinations.require(await resolveDestination(ctx));
         const outcome = await destination.run(ctx);
         if (typeof (outcome as { text?: unknown } | undefined)?.text !== "string") {

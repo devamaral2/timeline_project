@@ -3,13 +3,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AgentsStore, openAgentsDatabase, openUpToDateAgentsDatabase } from "@repo/agents/store";
 import { createFauxModel, systemSeenBy } from "@repo/agents/testing";
+import { SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { sql } from "@repo/sqlite";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
+import { generateVaultKeyPair } from "@repo/vault/keygen";
+import { loadVaultKeyring } from "@repo/vault/open";
+import { loadVaultPublicKey, sealSecret } from "@repo/vault/seal";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createAgentsContext } from "..";
 import { UNVERIFIED_MESSAGE } from "../injection-guard/guard";
 import { ATTACK_MARK, fakeContentModel } from "../injection-guard/testing";
-import { fixedModels } from "../model-choice/testing";
+import { fixedModels, withBackstage } from "../model-choice/testing";
 import { createAdvance } from "./advance";
 import { SweepScheduledTasksUseCase } from "./sweep-scheduled-tasks";
 
@@ -71,8 +75,10 @@ async function host(
   agent: Parameters<typeof fixedModels>[0],
   run: () => Promise<void>,
   freeModel?: Parameters<typeof createAgentsContext>[0]["freeModel"],
+  models = fixedModels(agent),
+  vaultKeyring?: Parameters<typeof createAgentsContext>[0]["vaultKeyring"],
 ) {
-  const context = createAgentsContext({ store, appDatabase: app.database, logger, pollMs: 10, models: fixedModels(agent), scheduled: { sweepMs: 60_000 }, freeModel });
+  const context = createAgentsContext({ store, appDatabase: app.database, logger, pollMs: 10, models, scheduled: { sweepMs: 60_000 }, freeModel, vaultKeyring });
   for (const feature of context.features) await feature.start();
   try {
     await run();
@@ -269,4 +275,63 @@ test("sem o modelo da conferencia, a pagina nao chega ao agente agendado", async
 
   expect(seen.join()).toContain(UNVERIFIED_MESSAGE);
   expect(seen.join()).not.toContain("jardins");
+});
+
+test("a tarefa agendada delega ao Subagente da pessoa e confere o que le com o Verificador dela", async () => {
+  const main = await createFauxModel();
+  const helper = await createFauxModel();
+  page.body = "Feira aberta no sabado.";
+  let childSystem = "";
+  helper.faux.setResponses([
+    ((context: never) => {
+      childSystem = systemSeenBy(context).text;
+      return helper.ai.fauxAssistantMessage([helper.ai.fauxToolCall("web_read", { url: "https://exemplo.test/feira" }, { id: "call-web" })], { stopReason: "toolUse" });
+    }) as never,
+    helper.ai.fauxAssistantMessage("Ha feira no sabado."),
+  ]);
+  main.faux.setResponses([
+    main.ai.fauxAssistantMessage([main.ai.fauxToolCall("run_sub_agent", { task: "veja a feira" }, { id: "call-sub" })], { stopReason: "toolUse" }),
+    main.ai.fauxAssistantMessage("Anotado."),
+  ]);
+  const checks: { model: string | undefined; apiKey: string | undefined }[] = [];
+  const complete = (async (request: { model?: string; apiKey?: string }) => {
+    checks.push({ model: request.model, apiKey: request.apiKey });
+    return { answer: "não", model: "conferencia-teste" };
+  }) as never;
+  const agent = {
+    provider: "teste",
+    model: "faux",
+    resolveModel: async (selection: { model: string }) => (selection.model === "do-ajudante" ? helper : main),
+  };
+  const models = withBackstage(fixedModels(agent), {
+    helper: { how: "Cite as fontes.", model: { provider: "teste", model: "do-ajudante", effort: "low" } },
+    checker: { model: { provider: "openrouter", model: "empresa/conferente", effort: "medium" } },
+  });
+  // A chave da pessoa no vault, ja aceita: a do Verificador so sai com ela.
+  const pair = generateVaultKeyPair(1);
+  const vault = new SqliteVaultKeyStore(app.database);
+  const now = new Date();
+  await vault.saveCandidate({
+    userId: "u1",
+    name: "openrouter",
+    sealed: sealSecret(loadVaultPublicKey(pair.publicKey), { userId: "u1", name: "openrouter" }, "sk-or-chave-de-mentira-2222"),
+    lastFour: "2222",
+    now,
+    limit: { max: 50, windowMs: 3_600_000 },
+  });
+  for (const key of await vault.claimDue({ now, leaseUntil: new Date(now.getTime() + 60_000), limit: 10 })) await vault.accept(key.id, now);
+  const run = await execute((await scheduledTask()).agentId);
+
+  await host(
+    agent,
+    async () => {
+      expect((await finished(run.id)).status).toBe("succeeded");
+    },
+    complete,
+    models,
+    loadVaultKeyring(pair.privateKey),
+  );
+
+  expect(childSystem).toContain("Cite as fontes.");
+  expect(checks).toEqual([{ model: "empresa/conferente", apiKey: "sk-or-chave-de-mentira-2222" }]);
 });

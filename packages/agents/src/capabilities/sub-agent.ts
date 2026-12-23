@@ -4,9 +4,19 @@ import type { AnyAgentTool, Api, AssistantMessage, Model, StreamFn } from "../pi
 
 export const SUB_AGENT_CAPABILITY = "sub-agent";
 
-export interface SubAgentOptions {
+/** Com que modelo e instrucoes um sub-agente roda. */
+export interface SubAgentModel {
   model: Model<Api>;
   streamFn: StreamFn;
+  instructions?: string;
+}
+
+export interface SubAgentOptions {
+  /**
+   * Perguntado a cada delegacao: quem decide o modelo e as instrucoes e o app (spec #509), e uma falha aqui so aparece para
+   * quem delega.
+   */
+  resolve(): SubAgentModel | Promise<SubAgentModel>;
   /** O pool de onde o sub-agente tira as capabilities. Emprestadas: quem as criou e quem as libera (`dispose`). */
   capabilities: readonly AgentCapability[];
   /**
@@ -22,7 +32,6 @@ export interface SubAgentOptions {
   maxTurns?: number;
   /** O teto de tempo de cada sub-agente; o `AbortSignal` do pai tambem o interrompe. */
   timeoutMs?: number;
-  instructions?: string;
   getApiKey?: (provider: string) => Promise<string | undefined> | string | undefined;
   /** Avisa cada delegacao concluida, para o app guardar no log da execucao. */
   onFinish?: (info: { depth: number; task: string; turns: number; limit: "turns" | undefined }) => void;
@@ -87,10 +96,11 @@ export function createSubAgentCapability(options: SubAgentOptions): AgentCapabil
       const stop = signal ? AbortSignal.any([signal, deadline]) : deadline;
       if (stop.aborted) throw new Error("The sub-agent was cancelled before it started");
 
+      const { model, streamFn, instructions } = await options.resolve();
       const assembled = await assembleAgent({
-        model: options.model,
-        streamFn: options.streamFn,
-        instructions: options.instructions,
+        model,
+        streamFn,
+        instructions,
         capabilities: capabilitiesFor(requested),
         maxTurns,
         getApiKey: options.getApiKey,
