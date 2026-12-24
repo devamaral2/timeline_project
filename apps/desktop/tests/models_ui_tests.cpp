@@ -224,6 +224,11 @@ private slots:
         QTRY_VERIFY(laidOut(m.h, "modelProgress-tiny-a"));
         QTRY_VERIFY(laidOut(m.h, "modelStop-tiny-a")); // placed, not only created: a click goes where the button is
         QCOMPARE(accessibleName(m.h, "modelStop-tiny-a"), QString("Stop downloading Tiny tiny-a"));
+        // The same button all along: one made again at each step of the progress would lose the click between press and release.
+        const QPointer<QQuickItem> button = m.h.find("modelStop-tiny-a");
+        const qint64 before = m.h.modelLibrary.modelOf("tiny-a").value("downloadedBytes").toLongLong();
+        QTRY_VERIFY(m.h.modelLibrary.modelOf("tiny-a").value("downloadedBytes").toLongLong() > before + 8192);
+        QVERIFY(button && button == m.h.find("modelStop-tiny-a"));
         m.h.click(m.h.find("modelStop-tiny-a"));
         QCOMPARE(m.state("tiny-a"), QString("notDownloaded"));
         QTRY_COMPARE(textOf(m.h, "modelState-tiny-a"), QString("0.0 GB, runs well"));

@@ -101,7 +101,7 @@ signals:
 
 private:
     void downloaded();
-    void unpacked(bool ok, const QString &error, quint64 generation);
+    void unpacked(bool ok, const QString &error, quint64 generation, const QString &staging);
     void fail(const QString &kind, const QString &detail, qint64 needed = 0, qint64 available = 0);
 
     Options m_options;

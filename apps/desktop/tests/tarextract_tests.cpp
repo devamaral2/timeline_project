@@ -165,12 +165,14 @@ private slots:
         rejected({{"top/", '5'}, {"top/a/", '5'}, {"top/a/l", '2', {}, "../../escaped"}}, "link");
         rejected({{"top/", '5'}, {"top/a/", '5'}, {"top/a/l", '2', {}, "x/../../../escaped"}}, "link");
         rejected({{"top/", '5'}, {"top/l", '2', {}, ""}}, "link");
+        // Up again through another link: by its text it stays inside, on the disk it would not.
+        rejected({{"top/", '5'}, {"top/a/", '5'}, {"top/a/up", '2', {}, "../"}, {"top/a/l", '2', {}, "up/../.."}}, "link");
     }
 
     void aLinkThatStaysInsideIsFine() {
         QVERIFY(extract(tarOf({{"top/", '5'}, {"top/a/", '5'}, {"top/a/l", '2', {}, "../b"}, {"top/b", '0', "b"}})).ok);
         QDir(m_root).removeRecursively();
-        QVERIFY(extract(tarOf({{"top/", '5'}, {"top/a/", '5'}, {"top/a/l", '2', {}, "x/../../b"}})).ok);
+        QVERIFY(extract(tarOf({{"top/", '5'}, {"top/a/", '5'}, {"top/a/l", '2', {}, "../b/x"}})).ok);
     }
 
     void aPathThroughALinkIsRefused() {

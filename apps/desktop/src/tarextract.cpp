@@ -460,17 +460,19 @@ bool inside(const QStringList &parent, const QByteArray &target, QString *why) {
         *why = QStringLiteral("a link that is empty, absolute or has a character that is not allowed");
         return false;
     }
+    bool named = false;
     int depth = int(parent.size()); // `parent` is the folder the link is in, from the extraction folder: at least the package's own
     for (const QString &piece : QString::fromUtf8(target).split('/')) {
         if (piece.isEmpty() || piece == QLatin1String("."))
             continue;
         if (piece == QLatin1String("..")) {
-            if (--depth < 1) { // above the package's folder
+            // Above the package's folder; or up again after a name, which may itself be a link to somewhere higher.
+            if (named || --depth < 1) {
                 *why = QStringLiteral("a link that leaves the folder");
                 return false;
             }
         } else {
-            ++depth;
+            named = true;
         }
     }
     return true;

@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QSet>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QThread>
@@ -163,13 +164,17 @@ qint64 LlamaInstall::doneBytes() const {
 // folder stays: it is what a download goes on from.
 void LlamaInstall::sweepStale() {
     // Every package of the release this version of the app pins stays (the computer may pick the other one tomorrow); what goes is
-    // another release's, a half-opened folder and anything the app did not make.
+    // another release's and a half-opened folder.
     QSet<QString> keep;
     for (const LlamaPackage &pinned : m_options.packages)
         keep << pinned.folderName();
+    if (QFileInfo(m_folder).isSymLink()) // never the app's own folder: what it points at is not ours to tidy
+        return;
+    // Only what the app itself makes here: `.new-*` (and its `.tar`) and `bNNNN-variant`.
+    static const QRegularExpression ours(QStringLiteral("^(\\.new-.+|b\\d+-[a-z0-9]+)$"));
     const QDir folder(m_folder);
     for (const QString &name : folder.entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden)) {
-        if (name == QLatin1String("download") || (keep.contains(name) && !name.startsWith('.')))
+        if (keep.contains(name) || !ours.match(name).hasMatch())
             continue;
         const QString path = folder.filePath(name);
         const QFileInfo info(path);
@@ -285,7 +290,7 @@ void LlamaInstall::downloaded() {
         const TarResult extracted = TarExtract::extract(archive, staging, top);
         if (LlamaInstall *target = self.data())
             QMetaObject::invokeMethod(
-                target, [target, extracted, generation, staging] { target->unpacked(extracted.ok, extracted.error, generation); },
+                target, [target, extracted, generation, staging] { target->unpacked(extracted.ok, extracted.error, generation, staging); },
                 Qt::QueuedConnection);
         else
             QDir(staging).removeRecursively();
@@ -293,10 +298,11 @@ void LlamaInstall::downloaded() {
     });
 }
 
-void LlamaInstall::unpacked(bool ok, const QString &error, quint64 generation) {
+void LlamaInstall::unpacked(bool ok, const QString &error, quint64 generation, const QString &staging) {
     if (generation != m_generation || m_state != State::Unpacking) { // stopped meanwhile: what was opened is not kept
-        QDir(m_staging).removeRecursively();
-        m_staging.clear();
+        QDir(staging).removeRecursively(); // its own folder: `m_staging` may be the one of an install that began since
+        if (m_staging == staging)
+            m_staging.clear();
         return;
     }
     if (!ok) {

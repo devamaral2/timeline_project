@@ -342,6 +342,22 @@ private slots:
         QVERIFY(QFileInfo(second.executable()).isExecutable());
     }
 
+    void theStaleSweepTakesOnlyWhatTheAppMadeAndNeverThroughALink() {
+        LlamaInstall install(options({packageFor(goodArchive())}));
+        QVERIFY(write(m_folder + "/b1-cpu/x", "old"));
+        QVERIFY(write(m_folder + "/mine/notes.txt", "the person's"));
+        install.sweepStale();
+        QCOMPARE(folderEntries(), QStringList{"mine"});
+
+        QTemporaryDir elsewhere;
+        QVERIFY(write(elsewhere.path() + "/b1-cpu/x", "somebody's own"));
+        QVERIFY(QDir(m_folder).removeRecursively());
+        QVERIFY(QFile::link(elsewhere.path(), m_folder));
+        install.sweepStale();
+        QVERIFY(QFileInfo::exists(elsewhere.path() + "/b1-cpu/x"));
+        QVERIFY(QFile::remove(m_folder));
+    }
+
     void theStaleSweepKeepsTheDownloadAndTheCurrentPackage() {
         const QByteArray archive = goodArchive();
         m_server.serve("/llama-b99999-cpu.tar.gz", archive);

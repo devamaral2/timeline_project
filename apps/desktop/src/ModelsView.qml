@@ -13,8 +13,7 @@ Rectangle {
 
     // Whose deletion is being confirmed ("" when none).
     property string confirming: ""
-    // The model that was asked for a download that could not start, and why the library said it.
-    property string refusedId: ""
+    readonly property var entries: modelLibrary.models
 
     Component.onCompleted: modelLibrary.refresh()
 
@@ -251,18 +250,21 @@ Rectangle {
                     spacing: 0
 
                     Repeater {
-                        model: modelLibrary.models
+                        // How many, not the list: the library tells its progress several times a second, and a list would make every row again
+                        // under the pointer (a click whose button went away between press and release is lost).
+                        model: root.entries.length
 
                         delegate: ColumnLayout {
                             id: row
 
-                            required property var modelData
-                            readonly property bool running: modelData.state === "downloading" || modelData.state === "verifying" || modelData.state === "queued"
-                            readonly property bool kept: modelData.state === "partial" || modelData.state === "failed"
-                            readonly property bool sure: root.confirming === modelData.id
+                            required property int index
+                            readonly property var entry: root.entries[index] ?? {}
+                            readonly property bool running: entry.state === "downloading" || entry.state === "verifying" || entry.state === "queued"
+                            readonly property bool kept: entry.state === "partial" || entry.state === "failed"
+                            readonly property bool sure: root.confirming === entry.id
                             property string refused: ""
 
-                            objectName: "modelRow-" + modelData.id
+                            objectName: "modelRow-" + entry.id
                             Layout.fillWidth: true
                             spacing: 0
 
@@ -283,37 +285,37 @@ Rectangle {
                                         spacing: 8
 
                                         Text {
-                                            objectName: "modelName-" + row.modelData.id
-                                            text: row.modelData.name
+                                            objectName: "modelName-" + row.entry.id
+                                            text: row.entry.name
                                             color: theme.fg
                                             font.pixelSize: theme.textLabel
                                             font.weight: Font.Medium
                                         }
                                         Text {
-                                            text: row.modelData.company
+                                            text: row.entry.company
                                             color: theme.muted
                                             font.pixelSize: theme.textSmall
                                         }
                                         Rectangle {
-                                            visible: row.modelData.inUse
+                                            visible: row.entry.inUse
                                             implicitWidth: 8
                                             implicitHeight: 8
                                             radius: theme.corners[4]
                                             color: theme.brand
                                         }
                                         Text {
-                                            visible: row.modelData.inUse
+                                            visible: row.entry.inUse
                                             text: qsTr("In use")
                                             color: theme.brandText
                                             font.pixelSize: theme.textSmall
                                         }
                                     }
                                     Text {
-                                        objectName: "modelState-" + row.modelData.id
+                                        objectName: "modelState-" + row.entry.id
                                         Layout.fillWidth: true
-                                        text: row.sure ? qsTr("Delete %1 and free %2 GB?").arg(row.modelData.name).arg(root.gb(row.modelData.downloadedBytes))
-                                                       : row.refused !== "" ? row.refused : root.stateText(row.modelData)
-                                        color: row.modelData.state === "failed" || row.modelData.notice !== "" ? theme.destructive : theme.muted
+                                        text: row.sure ? qsTr("Delete %1 and free %2 GB?").arg(row.entry.name).arg(root.gb(row.entry.downloadedBytes))
+                                                       : row.refused !== "" ? row.refused : root.stateText(row.entry)
+                                        color: row.entry.state === "failed" || row.entry.notice !== "" ? theme.destructive : theme.muted
                                         font.pixelSize: theme.textBody
                                         wrapMode: Text.Wrap
                                         Accessible.role: Accessible.StaticText
@@ -324,67 +326,67 @@ Rectangle {
                                     spacing: 8
 
                                     DialogButton {
-                                        objectName: "modelDownload-" + row.modelData.id
-                                        visible: !row.sure && row.modelData.state === "notDownloaded" && row.modelData.fits !== "no"
+                                        objectName: "modelDownload-" + row.entry.id
+                                        visible: !row.sure && row.entry.state === "notDownloaded" && row.entry.fits !== "no"
                                         label: qsTr("Download")
-                                        Accessible.name: qsTr("Download %1, %2 GB").arg(row.modelData.name).arg(root.gb(row.modelData.bytes))
+                                        Accessible.name: qsTr("Download %1, %2 GB").arg(row.entry.name).arg(root.gb(row.entry.bytes))
                                         onClicked: {
                                             row.refused = "";
-                                            modelLibrary.askDownload(row.modelData.id);
+                                            modelLibrary.askDownload(row.entry.id);
                                         }
                                     }
                                     DialogButton {
-                                        objectName: "modelContinue-" + row.modelData.id
-                                        visible: !row.sure && row.kept && row.modelData.fits !== "no"
+                                        objectName: "modelContinue-" + row.entry.id
+                                        visible: !row.sure && row.kept && row.entry.fits !== "no"
                                         label: qsTr("Continue")
-                                        Accessible.name: qsTr("Continue downloading %1").arg(row.modelData.name)
+                                        Accessible.name: qsTr("Continue downloading %1").arg(row.entry.name)
                                         onClicked: {
                                             row.refused = "";
-                                            modelLibrary.askDownload(row.modelData.id);
+                                            modelLibrary.askDownload(row.entry.id);
                                         }
                                     }
                                     DialogButton {
-                                        objectName: "modelStop-" + row.modelData.id
+                                        objectName: "modelStop-" + row.entry.id
                                         visible: !row.sure && row.running
                                         label: qsTr("Stop")
-                                        Accessible.name: qsTr("Stop downloading %1").arg(row.modelData.name)
-                                        onClicked: modelLibrary.stop(row.modelData.id)
+                                        Accessible.name: qsTr("Stop downloading %1").arg(row.entry.name)
+                                        onClicked: modelLibrary.stop(row.entry.id)
                                     }
                                     DialogButton {
-                                        objectName: "modelUse-" + row.modelData.id
-                                        visible: !row.sure && row.modelData.state === "ready"
+                                        objectName: "modelUse-" + row.entry.id
+                                        visible: !row.sure && row.entry.state === "ready"
                                         primary: true
                                         label: qsTr("Chat")
-                                        Accessible.name: qsTr("Start a chat with %1").arg(row.modelData.name)
+                                        Accessible.name: qsTr("Start a chat with %1").arg(row.entry.name)
                                         onClicked: {
                                             workspace.modelsOpen = false;
                                             workspace.newChatOpen = true;
                                         }
                                     }
                                     DialogButton {
-                                        objectName: "modelDelete-" + row.modelData.id
-                                        visible: !row.sure && (row.modelData.state === "ready" || row.kept)
-                                        enabled: !row.modelData.inUse
-                                        label: row.modelData.state === "ready" ? qsTr("Delete") : qsTr("Discard")
-                                        Accessible.name: qsTr("Delete %1").arg(row.modelData.name)
+                                        objectName: "modelDelete-" + row.entry.id
+                                        visible: !row.sure && (row.entry.state === "ready" || row.kept)
+                                        enabled: !row.entry.inUse
+                                        label: row.entry.state === "ready" ? qsTr("Delete") : qsTr("Discard")
+                                        Accessible.name: qsTr("Delete %1").arg(row.entry.name)
                                         onClicked: {
                                             row.refused = "";
-                                            root.confirming = row.modelData.id;
+                                            root.confirming = row.entry.id;
                                         }
                                     }
                                     DialogButton {
-                                        objectName: "modelDeleteSure-" + row.modelData.id
+                                        objectName: "modelDeleteSure-" + row.entry.id
                                         visible: row.sure
                                         danger: true
                                         label: qsTr("Delete")
                                         onClicked: {
                                             root.confirming = "";
-                                            if (modelLibrary.askRemove(row.modelData.id) === "inUse")
+                                            if (modelLibrary.askRemove(row.entry.id) === "inUse")
                                                 row.refused = qsTr("A chat is using it. Wait for the answer to end.");
                                         }
                                     }
                                     DialogButton {
-                                        objectName: "modelDeleteCancel-" + row.modelData.id
+                                        objectName: "modelDeleteCancel-" + row.entry.id
                                         visible: row.sure
                                         label: qsTr("Cancel")
                                         onClicked: root.confirming = ""
@@ -394,14 +396,14 @@ Rectangle {
                             // The progress of the download, and of its check afterwards.
                             Rectangle {
                                 Layout.fillWidth: true
-                                visible: row.modelData.state === "downloading" || row.modelData.state === "verifying"
+                                visible: row.entry.state === "downloading" || row.entry.state === "verifying"
                                 implicitHeight: 2
                                 color: theme.border
 
                                 Rectangle {
-                                    objectName: "modelProgress-" + row.modelData.id
+                                    objectName: "modelProgress-" + row.entry.id
                                     height: parent.height
-                                    width: parent.width * Math.min(1, (row.modelData.state === "verifying" ? row.modelData.verifiedBytes : row.modelData.downloadedBytes) / Math.max(1, row.modelData.bytes))
+                                    width: parent.width * Math.min(1, (row.entry.state === "verifying" ? row.entry.verifiedBytes : row.entry.downloadedBytes) / Math.max(1, row.entry.bytes))
                                     color: theme.brand
                                 }
                             }
