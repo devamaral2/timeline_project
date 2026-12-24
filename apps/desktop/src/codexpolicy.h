@@ -45,7 +45,7 @@ QString echoReason(const QJsonObject &response);
 // hooks/list: a trusted (or managed) PermissionRequest hook allows a command with no question. Untrusted and modified ones do not
 // run. Returns "hooks" or "".
 QString hooksReason(const QJsonObject &hooksList);
-// config/read: an MCP server that approves its own tools. Returns "mcp" or "".
+// config/read: an MCP server (or another source of tools, like the apps of the account) that approves its own tools. Returns "mcp" or "".
 QString mcpReason(const QJsonObject &config);
 
 // An `allow` rule beats the policy. The folders where the program looks for rule files (`$CODEX_HOME/rules` or `~/.codex/rules`,

@@ -146,64 +146,59 @@ bool hasApprovalMode(const QJsonValue &value, const QString &mode) {
 }
 
 QString mcpReason(const QJsonObject &config) {
-    return hasApprovalMode(config.value("mcp_servers"), QStringLiteral("approve")) ? QStringLiteral("mcp") : QString();
+    return hasApprovalMode(config, QStringLiteral("approve")) ? QStringLiteral("mcp") : QString();
 }
 
+// Reads the file the way Starlark does, in the few forms a plain rule needs, and refuses every other one: a repository can
+// carry a rules file, so a `decision="prompt"` inside a comment or a string must never pass for the decision of the rule.
 bool rulesTextIsHarmless(const QString &text) {
-    QString rest;
-    QStringList lines;
-    for (const QString &line : text.split('\n'))
-        if (!line.trimmed().startsWith('#'))
-            lines << line;
-    const QString body = lines.join('\n');
-    static const QRegularExpression anyDecision(R"re(\bdecision\s*=\s*("[^"]*"|[^,)\s]+))re");
-    int at = 0;
-    while (true) {
-        const int start = body.indexOf("prefix_rule(", at);
-        if (start < 0) {
-            rest += body.mid(at);
-            break;
-        }
-        rest += body.mid(at, start - at);
-        // The end of the call: the matching parenthesis, outside the strings.
-        int depth = 0, end = -1;
-        bool inString = false;
-        QChar quote;
-        for (int i = start + 11; i < body.size(); ++i) {
-            const QChar c = body[i];
-            if (inString) {
-                if (c == '\\')
-                    ++i;
-                else if (c == quote)
-                    inString = false;
-            } else if (c == '"' || c == '\'') {
-                inString = true;
-                quote = c;
-            } else if (c == '(') {
-                ++depth;
-            } else if (c == ')') {
-                if (--depth == 0) {
-                    end = i;
-                    break;
-                }
-            }
-        }
-        if (end < 0)
-            return false;
-        const QString call = body.mid(start, end - start + 1);
-        // No `decision` at all is `allow`; one that is not spelled out as "prompt" or "forbidden" is not trusted.
-        int count = 0;
-        for (QRegularExpressionMatchIterator it = anyDecision.globalMatch(call); it.hasNext();) {
-            const QString value = it.next().captured(1);
-            if (value != "\"prompt\"" && value != "\"forbidden\"")
+    // The text with every string taken out ("$" in its place) and every comment dropped; `strings` holds what was taken.
+    QString bare;
+    QStringList strings;
+    for (int i = 0; i < text.size(); ++i) {
+        const QChar c = text[i];
+        if (c == '#') {
+            while (i + 1 < text.size() && text[i + 1] != '\n')
+                ++i;
+        } else if (c == '"' || c == '\'') {
+            // A prefixed (raw, bytes) or a triple-quoted string has escapes and ends of its own.
+            if ((i > 0 && (text[i - 1].isLetterOrNumber() || text[i - 1] == '_')) || QStringView(text).mid(i, 3) == QString(3, c))
                 return false;
-            ++count;
-        }
-        if (count != 1)
+            const int start = ++i;
+            while (i < text.size() && text[i] != c && text[i] != '\n')
+                i += text[i] == '\\' ? 2 : 1;
+            if (i >= text.size() || text[i] != c)
+                return false;
+            strings << text.mid(start, i - start);
+            bare += '$';
+        } else if (c == '$' || c == '\\' || c == '\r' || c.unicode() == 0) {
             return false;
-        at = end + 1;
+        } else {
+            bare += c;
+        }
     }
-    return rest.trimmed().isEmpty();
+    // Only calls to prefix_rule, each with one decision spelled out as "prompt" or "forbidden" (none at all is `allow`).
+    static const QRegularExpression call(R"(\s*prefix_rule\s*\(([^()]*)\))");
+    static const QRegularExpression word(R"(\bdecision\b)");
+    static const QRegularExpression spelled(R"((?:^|,)\s*decision\s*=\s*\$\s*(?:,|$))");
+    int at = 0, seen = 0;
+    while (!QStringView(bare).mid(at).trimmed().isEmpty()) {
+        const QRegularExpressionMatch rule =
+            call.match(bare, at, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption);
+        if (!rule.hasMatch())
+            return false;
+        const QString body = rule.captured(1);
+        const QRegularExpressionMatch decision = spelled.match(body);
+        if (body.count(word) != 1 || !decision.hasMatch())
+            return false;
+        const int mark = decision.capturedStart() + int(decision.captured().indexOf('$'));
+        const QString value = strings.value(seen + int(QStringView(body).left(mark).count('$')));
+        if (value != "prompt" && value != "forbidden")
+            return false;
+        seen += int(body.count('$'));
+        at = int(rule.capturedEnd());
+    }
+    return true;
 }
 
 namespace {
@@ -212,11 +207,12 @@ bool folderHasAllowRules(const QString &folder) {
     const QDir dir(folder);
     if (!dir.exists())
         return false;
-    for (const QFileInfo &info : dir.entryInfoList({"*.rules"}, QDir::Files | QDir::NoDotAndDotDot)) {
+    for (const QFileInfo &info : dir.entryInfoList({"*.rules"}, QDir::Files | QDir::Hidden | QDir::System)) {
         QFile file(info.absoluteFilePath());
         if (!file.open(QIODevice::ReadOnly))
             return true; // a rules file that cannot be read is not known to be harmless
-        if (!rulesTextIsHarmless(QString::fromUtf8(file.read(1 << 20))))
+        // One too big to be a list of rules is not read in part: its end would not be known.
+        if (file.size() > (1 << 20) || !rulesTextIsHarmless(QString::fromUtf8(file.readAll())))
             return true;
     }
     return false;
@@ -230,12 +226,14 @@ QString rulesReason(const QString &cwd, const QString &codexHome, const QString 
     if (!systemRules.isEmpty())
         folders << systemRules;
     // The folder of the project and each parent: the program reads `.codex/rules` of the project it finds.
-    QDir dir(cwd);
-    while (true) {
-        folders << dir.absoluteFilePath(".codex/rules");
-        if (!dir.cdUp())
-            break;
-    }
+    // Both by the path given and by the real one: a link in the path has other parents.
+    for (const QString &start : {QDir(cwd).absolutePath(), QFileInfo(cwd).canonicalFilePath()})
+        for (QString path = start; !path.isEmpty();) {
+            folders << QDir(path).absoluteFilePath(".codex/rules");
+            const QString parent = QFileInfo(path).path();
+            path = parent == path ? QString() : parent;
+        }
+    folders.removeDuplicates();
     for (const QString &folder : folders)
         if (folderHasAllowRules(folder))
             return QStringLiteral("rules");

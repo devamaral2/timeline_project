@@ -42,7 +42,7 @@ tem opção para desligar as regras da pessoa (`codex exec` tem `--ignore-rules`
    `initialize`); **conta** (`account/read`: sem conta e pedindo login vira "sem conta", com `codex login`; o app nunca abre
    `auth.json` nem guarda e-mail ou plano); **regras** (`rules`: os arquivos `*.rules` de `$CODEX_HOME/rules` ou `~/.codex/rules`,
    `/etc/codex/rules` e `.codex/rules` da pasta e de cada pasta acima são lidos só quanto à forma das regras; qualquer regra que não diga
-   `prompt` ou `forbidden` recusa); **ganchos** (`hooks`: `hooks/list` com um gancho `permissionRequest` ligado e confiado ou gerenciado);
+   `prompt` ou `forbidden` recusa, e também um comentário ou texto que imite a decisão, um arquivo oculto ou grande demais, e os pais do caminho real quando a pasta é um link); **ganchos** (`hooks`: `hooks/list` com um gancho `permissionRequest` ligado e confiado ou gerenciado);
    **MCP** (`mcp`: `config/read` com `default_tools_approval_mode`/`approval_mode` igual a `approve`); **eco** (`policy`: o que o programa
    diz estar em vigor tem de ser exatamente a política do app; cobre o que o app não enxerga, como requisitos gerenciados da máquina);
    e, durante a conversa, **revisor automático** (`item/autoApprovalReview/*` encerra a sessão).

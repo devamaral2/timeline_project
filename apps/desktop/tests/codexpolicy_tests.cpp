@@ -128,6 +128,7 @@ private slots:
     void anMcpServerThatApprovesItsOwnToolsRefuses() {
         QCOMPARE(codex::mcpReason(real("config-read-mcp").value("config").toObject()), QString("mcp"));
         QCOMPARE(codex::mcpReason({}), QString());
+        QCOMPARE(codex::mcpReason(QJsonObject{{"apps", QJsonObject{{"_default", QJsonObject{{"default_tools_approval_mode", "approve"}}}}}}), QString("mcp"));
         QCOMPARE(codex::mcpReason(QJsonObject{{"mcp_servers", QJsonObject{{"s", QJsonObject{{"default_tools_approval_mode", "prompt"}}}}}}),
                  QString());
         QCOMPARE(codex::mcpReason(QJsonObject{{"mcp_servers", QJsonObject{{"s", QJsonObject{{"tools", QJsonObject{{"t", QJsonObject{{"approval_mode", "approve"}}}}}}}}}}),
@@ -146,6 +147,43 @@ private slots:
         QVERIFY(!codex::rulesTextIsHarmless("prefix_rule(pattern=[\"ls\"], decision=\"prompt\"\n")); // not closed
         QVERIFY(!codex::rulesTextIsHarmless("x = 1\nprefix_rule(pattern=[\"ls\"], decision=\"prompt\")\n")); // anything else is code
         QVERIFY(!codex::rulesTextIsHarmless("prefix_rule(pattern=[\"a)\"], decision=\"allow\")\n"));
+        QVERIFY(codex::rulesTextIsHarmless("prefix_rule(pattern=[\"a)\", 'b'], decision='prompt') # why\n"));
+        QVERIFY(codex::rulesTextIsHarmless("prefix_rule(pattern=[[\"a\"], \"b\"], decision=\"prompt\", match=[\"decision\"])\n"));
+    }
+
+    void aDecisionThatIsNotTheRulesOwnDoesNotPassForIt_data() {
+        QTest::addColumn<QString>("text");
+        QTest::newRow("comment inside the call") << "prefix_rule(pattern=[\"ls\"], # decision=\"prompt\"\n)\n";
+        QTest::newRow("string") << "prefix_rule(pattern=[\"ls\"], justification='decision=\"prompt\"')\n";
+        QTest::newRow("escaped string") << "prefix_rule(pattern=[\"ls\"], justification=\"decision=\\\"prompt\\\"\")\n";
+        QTest::newRow("string before an allow") << "prefix_rule(pattern=[\"prompt\"], decision=\"allow\")\n";
+        QTest::newRow("triple quotes") << "prefix_rule(pattern=[\"\"\"a\"\"\"], decision=\"prompt\")\n";
+        QTest::newRow("raw string") << "prefix_rule(pattern=[r\"a\\\"], decision=\"prompt\")\n";
+        QTest::newRow("expression") << "prefix_rule(pattern=[\"ls\"], decision=\"prompt\" and \"allow\")\n";
+        QTest::newRow("nested call") << "prefix_rule(pattern=[\"ls\"], decision=str(\"prompt\"))\n";
+        QTest::newRow("second rule") << "prefix_rule(pattern=[\"a\"], decision=\"prompt\")\nprefix_rule(pattern=[\"ls\"])\n";
+        QTest::newRow("another function") << "xprefix_rule(pattern=[\"a\"], decision=\"prompt\")\n";
+    }
+    void aDecisionThatIsNotTheRulesOwnDoesNotPassForIt() {
+        QFETCH(QString, text);
+        QVERIFY(!codex::rulesTextIsHarmless(text));
+    }
+
+    void aRulesFileThatIsHiddenTooBigOrBehindALinkIsSeen() {
+        QTemporaryDir dir;
+        const QString home = dir.filePath("home"), project = dir.filePath("real/project");
+        QDir().mkpath(home);
+        QDir().mkpath(project);
+        const QString allow = "prefix_rule(pattern=[\"ls\"], decision=\"allow\")\n";
+        QVERIFY(write(project + "/.codex/rules/.x.rules", allow));
+        QCOMPARE(codex::rulesReason(project, "", home, {}), QString("rules"));
+        QVERIFY(QFile::remove(project + "/.codex/rules/.x.rules"));
+        QVERIFY(write(project + "/.codex/rules/big.rules", QString("# note\n").repeated(160000) + allow));
+        QCOMPARE(codex::rulesReason(project, "", home, {}), QString("rules"));
+        QVERIFY(QFile::remove(project + "/.codex/rules/big.rules"));
+        QVERIFY(write(dir.filePath("real/.codex/rules/p.rules"), allow));
+        QVERIFY(QFile::link(project, dir.filePath("link")));
+        QCOMPARE(codex::rulesReason(dir.filePath("link"), "", home, {}), QString("rules"));
     }
 
     void rulesInTheFoldersTheProgramReadsRefuseAndOthersDoNot() {
