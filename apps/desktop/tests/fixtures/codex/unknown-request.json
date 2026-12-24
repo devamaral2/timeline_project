@@ -1,0 +1,52 @@
+{
+  "thread": "019e0000-0000-7000-8000-0000000000b3",
+  "models": [
+    {
+      "model": "fake-m1",
+      "displayName": "Fake M1",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "ultra"
+      ],
+      "isDefault": true
+    },
+    {
+      "model": "fake-m2",
+      "displayName": "Fake M2",
+      "efforts": [
+        "low",
+        "high"
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "steps": [
+        {
+          "request": {
+            "method": "item/tool/call",
+            "params": {
+              "callId": "c1",
+              "tool": "deploy",
+              "arguments": {}
+            }
+          },
+          "on": {
+            "error": [
+              {
+                "agent_text": "continuou sem a ferramenta"
+              }
+            ],
+            "result": [
+              {
+                "agent_text": "a ferramenta rodou"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "thread": "019e0000-0000-7000-8000-0000000000a9",
+  "models": [
+    {
+      "model": "fake-m1",
+      "displayName": "Fake M1",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "ultra"
+      ],
+      "isDefault": true
+    },
+    {
+      "model": "fake-m2",
+      "displayName": "Fake M2",
+      "efforts": [
+        "low",
+        "high"
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "steps": [
+        {
+          "agent_text": "resposta nova"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "id": "turn_old",
+      "items": [
+        {
+          "type": "userMessage",
+          "id": "u1",
+          "content": [
+            {
+              "type": "text",
+              "text": "pergunta antiga",
+              "text_elements": []
+            }
+          ]
+        },
+        {
+          "type": "agentMessage",
+          "id": "a1",
+          "text": "resposta antiga",
+          "phase": null
+        }
+      ],
+      "itemsView": "full",
+      "status": "completed",
+      "error": null
+    }
+  ]
+}

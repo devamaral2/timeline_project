@@ -715,8 +715,10 @@ void CodexSession::onNotification(const QString &method, const QJsonObject &para
         const QString type = str(item.value("type"));
         const QString status = str(item.value("status"));
         const QString id = str(item.value("id"));
-        if (codex::itemNeedsApproval(type) && status != "declined" && status != "inProgress" && !id.isEmpty() &&
-            !m_allowedItems.contains(id) && !m_completed.contains(id)) {
+        // A command or a file change that ended, well or badly, did something here. Another tool that ended badly may have been refused
+        // (an MCP question the app does not answer), so only one that completed counts.
+        const bool did = status == "completed" || (status == "failed" && (type == "commandExecution" || type == "fileChange"));
+        if (codex::itemNeedsApproval(type) && did && !id.isEmpty() && !m_allowedItems.contains(id) && !m_completed.contains(id)) {
             // Codex was told to ask about everything in this conversation, so an item that ended without the person's yes did not ask:
             // a rule, a hook or a setting of the program won. Nothing more is written to it.
             m_completed.insert(id);

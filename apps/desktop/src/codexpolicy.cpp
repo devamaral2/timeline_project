@@ -255,11 +255,11 @@ QString errorKind(const QJsonValue &info, const QString &message) {
         return QStringLiteral("auth");
     if (name == "usageLimitExceeded" || name == "rateLimitExceeded" || name == "sessionBudgetExceeded" || name.endsWith("SpendLimitExceeded"))
         return QStringLiteral("usage");
-    if (name == "serverOverloaded" || name == "internalServerError" || (status >= 500 && status < 600))
-        return QStringLiteral("server");
     if (name == "httpConnectionFailed" || name == "responseStreamConnectionFailed" || name == "responseStreamDisconnected" ||
         name == "responseTooManyFailedAttempts")
         return QStringLiteral("network");
+    if (name == "serverOverloaded" || name == "internalServerError" || (status >= 500 && status < 600))
+        return QStringLiteral("server");
     if (name == "modelNotFound")
         return QStringLiteral("model");
     if (name == "badRequest" || name == "contextWindowExceeded")
