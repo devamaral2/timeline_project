@@ -52,6 +52,7 @@ const MODELS: MachineModelDto[] = [
     id: "pedido-parar", name: "Gemma 4 E12B", bytes: gb(7.4), state: "downloading", downloadedBytes: gb(1.1),
     request: { id: 8, action: "stop", requestedAt: REQUESTED_AT },
   }),
+  model({ id: "pedido-cancelado", name: "Phi 5 Mini", company: "Microsoft", companyId: "microsoft", bytes: gb(2.2), request: { id: 9, action: "stop", requestedAt: REQUESTED_AT } }),
 ];
 const WITH_MODELS = machine({ id: ID(4), name: "estação", programs: [{ program: "opencode", state: "ready", version: "2.6.3" }], models: MODELS });
 const WITH_MODELS_OFF = machine({
@@ -149,7 +150,7 @@ export function machinesFixtures(): Record<string, unknown> {
     }),
     "machines-models-report-result": machineReportResultSchema.parse({
       machine: { ...WITH_MODELS, id: ID(4) },
-      requests: [{ id: 7, modelId: "pedido-baixar", action: "download" }, { id: 8, modelId: "pedido-parar", action: "stop" }],
+      requests: [{ id: 7, modelId: "pedido-baixar", action: "download" }, { id: 8, modelId: "pedido-parar", action: "stop" }, { id: 9, modelId: "pedido-cancelado", action: "stop" }],
     }),
     /** Pedir baixar ou parar de longe (`PUT .../models/:modelId/request`): o corpo e a resposta. */
     "machines-models-request": {

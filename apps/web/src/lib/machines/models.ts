@@ -71,7 +71,8 @@ function pendingText(model: MachineModelDto, online: boolean): string | null {
 
 function actionOf(model: MachineModelDto, machine: string | null): ModelAction | null {
   const size = formatGb(model.bytes);
-  if (model.request?.action === "stop") return null;
+  // Parar um download que o computador relata espera ele ler; cancelado antes de começar, dá para pedir de novo já.
+  if (model.request?.action === "stop" && model.state === "downloading") return null;
   if (model.request?.action === "download") return { kind: "stop", label: TEXTS.cancelLabel(model.name, machine), text: TEXTS.cancelRequest };
   if (model.state === "downloading") return { kind: "stop", label: TEXTS.stopLabel(model.name, machine), text: TEXTS.stop };
   if (model.state === "available" && model.fit !== "no") return { kind: "download", label: TEXTS.downloadLabel(model.name, size, machine), text: TEXTS.download };

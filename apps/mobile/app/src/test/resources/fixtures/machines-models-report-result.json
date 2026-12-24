@@ -103,6 +103,22 @@
           "action": "stop",
           "requestedAt": "2026-12-24T11:55:00.000Z"
         }
+      },
+      {
+        "id": "pedido-cancelado",
+        "name": "Phi 5 Mini",
+        "company": "Microsoft",
+        "companyId": "microsoft",
+        "bytes": 2200000000,
+        "fit": "good",
+        "state": "available",
+        "downloadedBytes": null,
+        "failure": null,
+        "request": {
+          "id": 9,
+          "action": "stop",
+          "requestedAt": "2026-12-24T11:55:00.000Z"
+        }
       }
     ],
     "online": true,
@@ -117,6 +133,11 @@
     {
       "id": 8,
       "modelId": "pedido-parar",
+      "action": "stop"
+    },
+    {
+      "id": 9,
+      "modelId": "pedido-cancelado",
       "action": "stop"
     }
   ]

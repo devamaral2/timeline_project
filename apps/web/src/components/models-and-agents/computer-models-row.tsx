@@ -108,7 +108,7 @@ function ModelItem({ model, sending, error, onRequest }: {
       </span>
       <span className={styles.modelTexts}>
         <span className={styles.name}>{model.name}</span>
-        <span className={styles.modelState} aria-live="polite">
+        <span className={styles.modelState} aria-live={model.percent === null ? "polite" : "off"}>
           <span className={styles.modelStatus}>{model.status}</span>
           {model.pending ? <span className={styles.modelNote}>{model.pending}</span> : null}
           {model.failure ? <span className={styles.modelFailure} data-failure>{model.failure}</span> : null}

@@ -241,6 +241,22 @@
                 "action": "stop",
                 "requestedAt": "2026-12-24T11:55:00.000Z"
               }
+            },
+            {
+              "id": "pedido-cancelado",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "bytes": 2200000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": {
+                "id": 9,
+                "action": "stop",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
             }
           ],
           "online": true,
@@ -381,6 +397,26 @@
               "action": null,
               "pending": "Pedido para parar enviado. O computador o lê em até 1 minuto.",
               "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|pedido-cancelado",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "pedido-cancelado",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "2,2 GB, roda bem",
+              "action": {
+                "kind": "download",
+                "label": "Baixar o Phi 5 Mini, 2,2 GB",
+                "text": "Baixar"
+              },
+              "pending": "Pedido para parar enviado. O computador o lê em até 1 minuto.",
+              "failure": null
             }
           ]
         }
@@ -421,11 +457,12 @@
                 "nao-cabe",
                 "sem-espaco",
                 "pedido-baixar",
-                "pedido-parar"
+                "pedido-parar",
+                "pedido-cancelado"
               ]
             }
           ],
-          "count": 7
+          "count": 8
         },
         {
           "query": "gemma",
@@ -489,11 +526,12 @@
                 "nao-cabe",
                 "sem-espaco",
                 "pedido-baixar",
-                "pedido-parar"
+                "pedido-parar",
+                "pedido-cancelado"
               ]
             }
           ],
-          "count": 7
+          "count": 8
         }
       ]
     },
@@ -819,6 +857,22 @@
                 "action": "stop",
                 "requestedAt": "2026-12-24T11:55:00.000Z"
               }
+            },
+            {
+              "id": "pedido-cancelado",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "bytes": 2200000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": {
+                "id": 9,
+                "action": "stop",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
             }
           ],
           "online": true,
@@ -975,6 +1029,26 @@
               "action": null,
               "pending": "Pedido para parar enviado. O computador o lê em até 1 minuto.",
               "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|pedido-cancelado",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "pedido-cancelado",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "2,2 GB, roda bem",
+              "action": {
+                "kind": "download",
+                "label": "Baixar o Phi 5 Mini, 2,2 GB, no estação",
+                "text": "Baixar"
+              },
+              "pending": "Pedido para parar enviado. O computador o lê em até 1 minuto.",
+              "failure": null
             }
           ]
         },
@@ -1059,7 +1133,8 @@
                 "nao-cabe",
                 "sem-espaco",
                 "pedido-baixar",
-                "pedido-parar"
+                "pedido-parar",
+                "pedido-cancelado"
               ]
             },
             {
@@ -1070,7 +1145,7 @@
               ]
             }
           ],
-          "count": 9
+          "count": 10
         },
         {
           "query": "gemma",
@@ -1152,7 +1227,8 @@
                 "nao-cabe",
                 "sem-espaco",
                 "pedido-baixar",
-                "pedido-parar"
+                "pedido-parar",
+                "pedido-cancelado"
               ]
             },
             {
@@ -1163,7 +1239,7 @@
               ]
             }
           ],
-          "count": 9
+          "count": 10
         }
       ]
     }

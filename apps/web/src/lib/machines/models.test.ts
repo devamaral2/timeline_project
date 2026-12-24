@@ -71,6 +71,11 @@ describe("cada modelo no computador", () => {
     expect(row?.action).toBeNull();
   });
 
+  test("pedido cancelado antes de o computador o ler: dá para pedir de novo já", () => {
+    const request = { id: 4, action: "stop" as const, requestedAt: seen(0) };
+    expect(only([desk([model({ request })])]).models[0]?.action).toMatchObject({ kind: "download", text: "Baixar" });
+  });
+
   test("falha do último pedido: o motivo e o que fazer, e a pessoa pode pedir de novo", () => {
     const failed = (failure: MachineModelDto["failure"], patch: Partial<MachineModelDto> = {}) => only([desk([model({ failure, ...patch })])]).models[0];
     expect(failed("no_space")?.failure).toBe("Sem espaço no disco do computador. Libere espaço nele e peça de novo.");
