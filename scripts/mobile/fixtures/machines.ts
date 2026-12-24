@@ -4,7 +4,7 @@
  * em cada estado: nenhum computador, ligado, desligado, sem conta e não instalado. O "agora" é fixo para o "visto há".
  */
 import "../css-stub";
-import { MACHINE_PROGRAMS, MACHINE_OFFLINE_AFTER_SECONDS, MAX_MACHINES } from "../../../packages/contracts/src/machines";
+import { MACHINE_ERROR_MESSAGES, MACHINE_PROGRAMS, MACHINE_OFFLINE_AFTER_SECONDS, MAX_MACHINES } from "../../../packages/contracts/src/machines";
 import type { MachineDto, MachineModelDto } from "../../../packages/contracts/src/machines";
 import {
   machineDtoSchema, machineModelRequestSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema,
@@ -157,6 +157,11 @@ export function machinesFixtures(): Record<string, unknown> {
       download: machineModelRequestSchema.parse({ action: "download" }),
       stop: machineModelRequestSchema.parse({ action: "stop" }),
       result: machineRequestResultSchema.parse({ machine: WITH_MODELS }),
+    },
+    /** As recusas do pedido, como a API as escreve (`{ error, code }`): 404 para o modelo que o computador não tem, 409 para o que não cabe. */
+    "machines-models-errors": {
+      notOnMachine: { error: MACHINE_ERROR_MESSAGES.model_not_on_machine, code: "model_not_on_machine" },
+      doesNotFit: { error: MACHINE_ERROR_MESSAGES.model_does_not_fit, code: "model_does_not_fit" },
     },
     "machines-models-list": machinesSchema.parse({ machines: [WITH_MODELS_OFF, WITH_MODELS, READY] }),
     "machines-models-texts": {

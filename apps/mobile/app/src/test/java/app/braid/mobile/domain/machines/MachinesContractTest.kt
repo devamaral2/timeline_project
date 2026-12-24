@@ -131,7 +131,7 @@ class MachinesContractTest {
                 .decodeFromString(
                     MachineDto.serializer(),
                     """{"id":"m","name":"novo","os":"linux","appVersion":"1","online":true,"lastSeenAt":"2026-12-24T12:00:00.000Z",
-                "programs":[{"program":"gemini","state":"ready","version":"1"},{"program":"codex","state":"asleep","version":null},
+                "models":[],"programs":[{"program":"gemini","state":"ready","version":"1"},{"program":"codex","state":"asleep","version":null},
                 {"program":"codex","state":"ready","version":"0.1.0"}]}""",
                 ).toDomain()
         assertEquals(listOf(MachineProgram.Codex), future.programs.map { it.program })
