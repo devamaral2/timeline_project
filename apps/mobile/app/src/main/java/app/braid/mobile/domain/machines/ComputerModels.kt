@@ -104,7 +104,11 @@ private fun actionOf(
         model.state == ModelState.Downloading ->
             ModelAction(ModelRequestAction.Stop, ComputerModelTexts.stopLabel(model.name, machine), ComputerModelTexts.STOP)
         model.state == ModelState.Available && model.fit != ModelFit.No ->
-            ModelAction(ModelRequestAction.Download, ComputerModelTexts.downloadLabel(model.name, size, machine), ComputerModelTexts.DOWNLOAD)
+            ModelAction(
+                ModelRequestAction.Download,
+                ComputerModelTexts.downloadLabel(model.name, size, machine),
+                ComputerModelTexts.DOWNLOAD,
+            )
         else -> null
     }
 }

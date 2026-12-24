@@ -222,7 +222,13 @@ private fun BlockHead(
 /** Por que os modelos do computador não se escolhem aqui: a conversa com eles é no app do computador. */
 @Composable
 private fun Explanation(text: String) {
-    Text(text, Modifier.padding(top = 8.dp, bottom = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
+    Text(
+        text,
+        Modifier.padding(top = 8.dp, bottom = 4.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+    )
 }
 
 /** Um modelo do computador: o logo, o nome e o tamanho. Fica à vista e o leitor de tela o lê, mas não se escolhe nem se favorita. */

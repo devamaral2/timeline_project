@@ -1,16 +1,16 @@
 package app.braid.mobile.domain.machines
 
 import app.braid.mobile.core.network.BraidJson
-import app.braid.mobile.domain.chat.COMPUTER_BLOCK
-import app.braid.mobile.domain.chat.FAVORITES_BLOCK
-import app.braid.mobile.domain.chat.IN_USE_BLOCK
-import app.braid.mobile.domain.chat.ModelBlock
-import app.braid.mobile.domain.chat.withComputerBlock
 import app.braid.mobile.data.machines.MachineDto
 import app.braid.mobile.data.machines.MachineResultDto
 import app.braid.mobile.data.machines.MachinesDto
 import app.braid.mobile.data.machines.ModelRequestBodyDto
 import app.braid.mobile.data.machines.toDomain
+import app.braid.mobile.domain.chat.COMPUTER_BLOCK
+import app.braid.mobile.domain.chat.FAVORITES_BLOCK
+import app.braid.mobile.domain.chat.IN_USE_BLOCK
+import app.braid.mobile.domain.chat.ModelBlock
+import app.braid.mobile.domain.chat.withComputerBlock
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -126,7 +126,13 @@ class ComputerModelsContractTest {
                 val narrowed = narrowToQuery(groups, told.text("query"))
                 val expected = told.objects("groups")
                 assertEquals(label, expected.map { it.text("machineId") }, narrowed.map { it.machineId })
-                assertEquals(label, expected.map { it.getValue("models").jsonArray.map(JsonElement::textOf) }, narrowed.map { g -> g.models.map { it.id } })
+                assertEquals(
+                    label,
+                    expected.map { it.getValue("models").jsonArray.map(JsonElement::textOf) },
+                    narrowed.map { g ->
+                        g.models.map { it.id }
+                    },
+                )
                 assertEquals(label, told.getValue("count").jsonPrimitive.int, searchCount(groups, told.text("query")))
             }
         }
@@ -246,10 +252,30 @@ class ComputerModelsContractTest {
 
     @Test
     fun `the list, the request answer and the report answer decode into the model without losing a state`() {
-        val list = BraidJson.decodeFromJsonElement(MachinesDto.serializer(), Fixtures.json("machines-models-list")).machines.map { it.toDomain() }
+        val list =
+            BraidJson
+                .decodeFromJsonElement(
+                    MachinesDto.serializer(),
+                    Fixtures.json("machines-models-list"),
+                ).machines
+                .map { it.toDomain() }
         assertEquals(listOf("notebook-velho", "estação", "mesa-linux"), list.map { it.name })
         val desk = list.single { it.name == "estação" }
-        assertEquals(listOf("pronto", "baixando", "para-baixar", "nao-cabe", "sem-espaco", "pedido-baixar", "pedido-parar", "pedido-cancelado"), desk.models.map { it.id })
+        assertEquals(
+            listOf(
+                "pronto",
+                "baixando",
+                "para-baixar",
+                "nao-cabe",
+                "sem-espaco",
+                "pedido-baixar",
+                "pedido-parar",
+                "pedido-cancelado",
+            ),
+            desk.models.map {
+                it.id
+            },
+        )
         val downloading = desk.models.single { it.id == "baixando" }
         assertEquals(ModelState.Downloading, downloading.state)
         assertEquals(5_200_000_000L, downloading.bytes)
@@ -264,8 +290,14 @@ class ComputerModelsContractTest {
         assertTrue(list.single { it.name == "mesa-linux" }.models.isEmpty())
 
         val request = Fixtures.json("machines-models-request").jsonObject
-        assertEquals(request.getValue("download").toString(), BraidJson.encodeToString(ModelRequestBodyDto.serializer(), ModelRequestBodyDto(ModelRequestAction.Download.code)))
-        assertEquals(request.getValue("stop").toString(), BraidJson.encodeToString(ModelRequestBodyDto.serializer(), ModelRequestBodyDto(ModelRequestAction.Stop.code)))
+        assertEquals(
+            request.getValue("download").toString(),
+            BraidJson.encodeToString(ModelRequestBodyDto.serializer(), ModelRequestBodyDto(ModelRequestAction.Download.code)),
+        )
+        assertEquals(
+            request.getValue("stop").toString(),
+            BraidJson.encodeToString(ModelRequestBodyDto.serializer(), ModelRequestBodyDto(ModelRequestAction.Stop.code)),
+        )
         val answered = BraidJson.decodeFromJsonElement(MachineResultDto.serializer(), request.getValue("result")).machine.toDomain()
         assertEquals(desk.models, answered.models)
 

@@ -90,7 +90,6 @@ import app.braid.mobile.core.designsystem.svgCircle
 import app.braid.mobile.domain.chat.FAVORITES_BLOCK
 import app.braid.mobile.domain.chat.Followed
 import app.braid.mobile.domain.chat.IN_USE_BLOCK
-import app.braid.mobile.domain.chat.withComputerBlock
 import app.braid.mobile.domain.chat.Picked
 import app.braid.mobile.domain.chat.PickerMemory
 import app.braid.mobile.domain.chat.PickerTarget
@@ -111,6 +110,7 @@ import app.braid.mobile.domain.chat.pickerSubtitle
 import app.braid.mobile.domain.chat.pickerSwitches
 import app.braid.mobile.domain.chat.pickerTitle
 import app.braid.mobile.domain.chat.searchModels
+import app.braid.mobile.domain.chat.withComputerBlock
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelOptions
@@ -192,7 +192,8 @@ internal fun ModelPickerSheet(
                 allowedCompanies(options.companies, target.target.kind, privateProviders)
             }
         val chosen = asked?.let { findChoice(companies, it)?.model?.id }
-        val blocks = remember(companies, favorites, chosen, computer) { withComputerBlock(modelBlocks(companies, favorites, chosen), computer) }
+        val blocks =
+            remember(companies, favorites, chosen, computer) { withComputerBlock(modelBlocks(companies, favorites, chosen), computer) }
         val results = remember(companies, favorites, query) { if (query.isBlank()) null else searchModels(companies, favorites, query) }
         val followed = conversation?.let { Followed(it, options.companies) }
         val kind = target.target.kind

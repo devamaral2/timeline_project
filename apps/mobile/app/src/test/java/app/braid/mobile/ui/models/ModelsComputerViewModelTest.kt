@@ -95,7 +95,13 @@ class ModelsComputerViewModelTest {
         MockResponse()
             .setResponseCode(code)
             .setHeader("Content-Type", "application/json")
-            .setBody(Fixtures.json(name).jsonObject.getValue(part).toString())
+            .setBody(
+                Fixtures
+                    .json(name)
+                    .jsonObject
+                    .getValue(part)
+                    .toString(),
+            )
 
     private fun newViewModel(): ModelsViewModel =
         ModelsViewModel(
@@ -195,7 +201,14 @@ class ModelsComputerViewModelTest {
             viewModel.requestModel(model)
             val done = viewModel.state.first { it.announcement.isNotEmpty() }
 
-            assertEquals("""{"action":"stop"}""", backend.requestsTo("PUT", "$ASK/baixando/request").single().body.readUtf8())
+            assertEquals(
+                """{"action":"stop"}""",
+                backend
+                    .requestsTo("PUT", "$ASK/baixando/request")
+                    .single()
+                    .body
+                    .readUtf8(),
+            )
             assertEquals(ComputerModelTexts.stopRequested("Gemma 4 E4B"), done.announcement)
             val after = done.model("baixando")
             assertEquals(ComputerModelTexts.REQUEST_STOP_ON, after.pending)
@@ -226,7 +239,10 @@ class ModelsComputerViewModelTest {
             viewModel.state.first { it.announcement.isNotEmpty() }
 
             assertEquals(1, backend.requestsTo("PUT", "$ASK/para-baixar/request").size)
-            assertTrue(viewModel.state.value.sending.isEmpty())
+            assertTrue(
+                viewModel.state.value.sending
+                    .isEmpty(),
+            )
         }
 
     @Test
@@ -313,7 +329,12 @@ class ModelsComputerViewModelTest {
             gate.open()
             viewModel.state.first { !it.refreshing }
 
-            assertEquals(ComputerModelTexts.REQUEST_DOWNLOAD_ON, viewModel.state.value.model("para-baixar").pending)
+            assertEquals(
+                ComputerModelTexts.REQUEST_DOWNLOAD_ON,
+                viewModel.state.value
+                    .model("para-baixar")
+                    .pending,
+            )
         }
 
     @Test
@@ -348,7 +369,13 @@ class ModelsComputerViewModelTest {
         backend.route("GET", MACHINES) {
             val at = stamps.size
             stamps += testScheduler.currentTime
-            if (replies[minOf(at, replies.size - 1)] == "busy") answer("machines-models-asked", "before") else fixture("machines-list-empty")
+            if (replies[minOf(at, replies.size - 1)] ==
+                "busy"
+            ) {
+                answer("machines-models-asked", "before")
+            } else {
+                fixture("machines-list-empty")
+            }
         }
         return stamps
     }
