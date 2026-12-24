@@ -4,15 +4,15 @@
  * web (`lib/models-and-agents`), para o Android dizer o mesmo. Nenhuma chave de verdade aparece aqui: a API nunca a devolve.
  */
 import "../css-stub";
+import {
+  agentsSummary, currentModel, type KeyWay, modelName, offeredServices, pendingCheck, rowBadges, type Service,searchServices, 
+  serviceList, serviceNews, wayStatus,
+} from "@/lib/models-and-agents/services";
+import { MODELS_TEXTS } from "@/lib/models-and-agents/texts";
 import type { FreeUsageDto, ModelCompanyDto, ModelSelection, PersonAgentDto } from "../../../packages/contracts/src";
 import type { DefaultModelDto, ProviderDto } from "../../../packages/contracts/src/providers";
 import { defaultModelSchema, providersSchema, routerModelSchema } from "../../../packages/contracts/src/schemas";
 import type { VaultKeyDto } from "../../../packages/contracts/src/vault";
-import {
-  agentsSummary, currentModel, type KeyWay, modelName, offeredServices, pendingCheck, rowBadges, searchServices, type Service,
-  serviceList, serviceNews, wayStatus,
-} from "@/lib/models-and-agents/services";
-import { MODELS_TEXTS } from "@/lib/models-and-agents/texts";
 
 const SAVED_AT = "2026-12-21T12:00:00.000Z";
 const SAVED_LATER = "2026-12-21T12:05:00.000Z";
@@ -112,7 +112,10 @@ const serviceRow = (service: Service) => ({
   connected: service.connected,
 });
 
-const SERVICE_CASES = CATALOGS.flatMap(([name, providers]) => [false, true].map((claudeLocal) => ({ name, providers, claudeLocal })));
+/** Os serviços com um programa local pronto num computador ligado (`servicesWithLocalProgram`): nenhum, um e dois. */
+const LOCALS: string[][] = [[], ["anthropic"], ["opencode", "openai"]];
+
+const SERVICE_CASES = CATALOGS.flatMap(([name, providers]) => LOCALS.map((locals) => ({ name, providers, locals })));
 
 const QUERIES = [
   "", "  ", "a", "an", "OPEN", "open", "go", "go zen", "plano", "zen plano", "grok", "claude", "local", "claude local", "(local)",
@@ -276,26 +279,26 @@ export function modelsAndAgentsFixtures() {
     "providers-refusal-model-retired": { error: "Este modelo saiu do catálogo.", code: "model_retired" },
     "models-texts": texts(),
     "models-rules": {
-      services: SERVICE_CASES.map(({ name, providers, claudeLocal }) => ({
+      services: SERVICE_CASES.map(({ name, providers, locals }) => ({
         name,
-        claudeLocal,
+        locals,
         providers: asDto(providers),
-        result: serviceList(asDto(providers), claudeLocal ? ["anthropic"] : []).map(serviceRow),
-        badges: serviceList(asDto(providers), claudeLocal ? ["anthropic"] : []).map((service) =>
+        result: serviceList(asDto(providers), locals).map(serviceRow),
+        badges: serviceList(asDto(providers), locals).map((service) =>
           rowBadges(service).map((badge) => ({
             text: badge.text, icon: badge.icon ?? null, mono: Boolean(badge.mono), alert: Boolean(badge.alert),
           }))),
         offered: [false, true].map((spent) => {
-          const offered = offeredServices(serviceList(asDto(providers), claudeLocal ? ["anthropic"] : []).filter((service) => !service.connected), spent);
+          const offered = offeredServices(serviceList(asDto(providers), locals).filter((service) => !service.connected), spent);
           return { spent, ids: offered.all.map((service) => service.id), shown: offered.shown };
         }),
       })),
-      search: [MIXED, FULL, NO_KEYS].flatMap((providers) => [false, true].map((claudeLocal) => ({
+      search: [MIXED, FULL, NO_KEYS].flatMap((providers) => LOCALS.map((locals) => ({
         providers: asDto(providers),
-        claudeLocal,
+        locals,
         queries: QUERIES.map((query) => ({
           query,
-          result: searchServices(serviceList(asDto(providers), claudeLocal ? ["anthropic"] : []), query).map((service) => service.id),
+          result: searchServices(serviceList(asDto(providers), locals), query).map((service) => service.id),
         })),
       }))),
       wayStatus: (["key", "plan"] as KeyWay[]).flatMap((way) => CURRENT.flatMap((inUse) => CANDIDATE.map((candidate) => {

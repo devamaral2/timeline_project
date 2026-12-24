@@ -72,6 +72,7 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.chat.PickerTarget
 import app.braid.mobile.domain.chat.PickerTargetKind
+import app.braid.mobile.domain.machines.MachineTexts
 import app.braid.mobile.domain.providers.CurrentModel
 import app.braid.mobile.domain.providers.ModelsTexts
 import app.braid.mobile.domain.providers.Service
@@ -134,6 +135,8 @@ fun ModelsScreen(
         val open = state.open?.id == service.id
         ServiceRow(
             service = service,
+            localWays = state.localWaysOf(service),
+            now = state.now,
             open = open,
             form = state.form.takeIf { open },
             canSave = state.catalog?.ready == true,
@@ -191,7 +194,40 @@ fun ModelsScreen(
     }
 
     state.removal?.let { removal ->
-        RemoveKeyDialog(removal, reduced, onConfirm = viewModel::remove, onCancel = viewModel::cancelRemove)
+        ConfirmRemoveDialog(
+            texts =
+                ConfirmRemoveTexts(
+                    title = ModelsTexts.removeQuestion(removal.of),
+                    warning = ModelsTexts.REMOVE_WARNING,
+                    confirm = ModelsTexts.CONFIRM_REMOVE,
+                    busy = ModelsTexts.REMOVING,
+                    failed = ModelsTexts.REMOVE_FAILED,
+                    cancel = ModelsTexts.CANCEL,
+                ),
+            busy = removal.busy,
+            failed = removal.failed,
+            reduced = reduced,
+            onConfirm = viewModel::remove,
+            onCancel = viewModel::cancelRemove,
+        )
+    }
+    state.machineRemoval?.let { removal ->
+        ConfirmRemoveDialog(
+            texts =
+                ConfirmRemoveTexts(
+                    title = MachineTexts.removeQuestion(removal.machine.name),
+                    warning = MachineTexts.REMOVE_WARNING,
+                    confirm = MachineTexts.CONFIRM_REMOVE,
+                    busy = MachineTexts.REMOVING,
+                    failed = MachineTexts.REMOVE_FAILED,
+                    cancel = ModelsTexts.CANCEL,
+                ),
+            busy = removal.busy,
+            failed = removal.failed,
+            reduced = reduced,
+            onConfirm = viewModel::removeMachine,
+            onCancel = viewModel::cancelRemoveMachine,
+        )
     }
     // O seletor de "Trocar": o modelo padrão da pessoa, gravado só quando a folha fecha com uma escolha.
     val pick = state.picking
@@ -301,6 +337,13 @@ private fun Overview(
             }
         }
     }
+
+    MachinesSection(
+        state = state,
+        onRemove = viewModel::askRemoveMachine,
+        onRetry = viewModel::retryMachines,
+        onFocused = viewModel::machineFocused,
+    )
 }
 
 @Composable

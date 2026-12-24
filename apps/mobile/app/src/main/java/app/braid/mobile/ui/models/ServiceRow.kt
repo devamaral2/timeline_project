@@ -8,6 +8,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,10 +30,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
@@ -43,6 +48,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -62,6 +68,10 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.svgCircle
 import app.braid.mobile.domain.chat.providerMarkId
+import app.braid.mobile.domain.machines.LocalWay
+import app.braid.mobile.domain.machines.MachineTexts
+import app.braid.mobile.domain.machines.WayState
+import app.braid.mobile.domain.machines.wayText
 import app.braid.mobile.domain.providers.BadgeIcon
 import app.braid.mobile.domain.providers.KeyWay
 import app.braid.mobile.domain.providers.ModelsTexts
@@ -70,9 +80,12 @@ import app.braid.mobile.domain.providers.RowBadge
 import app.braid.mobile.domain.providers.Service
 import app.braid.mobile.domain.providers.rowBadges
 import app.braid.mobile.domain.providers.wayStatus
+import app.braid.mobile.ui.accesskeys.copyToClipboard
+import app.braid.mobile.ui.chat.ChatIcons
 import app.braid.mobile.ui.picker.BrandMark
 import app.braid.mobile.ui.secret.SecretKeyField
 import app.braid.mobile.ui.settings.SettingsIcons
+import java.time.Instant
 
 internal val TRIANGLE_ICON =
     listOf(
@@ -86,6 +99,7 @@ private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 private val OpenDrop = 6.dp
 private val PlateCorner = 10.dp
 private val FieldShape = RoundedCornerShape(8.dp)
+private val CommandCorner = 8.dp
 
 /** O que a linha pede à página. */
 internal data class ServiceRowActions(
@@ -103,6 +117,10 @@ internal data class ServiceRowActions(
 @Composable
 internal fun ServiceRow(
     service: Service,
+    /** O programa local deste serviço em cada computador da pessoa que o conhece. */
+    localWays: List<LocalWay>,
+    /** O relógio do "visto há". */
+    now: Instant,
     open: Boolean,
     /** O formulário de chave aberto nesta linha. */
     form: KeyForm?,
@@ -162,7 +180,7 @@ internal fun ServiceRow(
             }
             SvgIcon(BraidIcons.chevronDown, Modifier.rotate(turned), size = 20.dp, color = scheme.onSurfaceVariant)
         }
-        if (open) Ways(service, form, canSave, reduced, actions)
+        if (open) Ways(service, localWays, now, form, canSave, reduced, actions)
     }
 }
 
@@ -229,6 +247,8 @@ private fun Badge(badge: RowBadge) {
 @Composable
 private fun Ways(
     service: Service,
+    localWays: List<LocalWay>,
+    now: Instant,
     form: KeyForm?,
     canSave: Boolean,
     reduced: Boolean,
@@ -244,16 +264,62 @@ private fun Ways(
                 translationY = -OpenDrop.toPx() * (1f - entrance.value)
             }.padding(start = 52.dp, bottom = 12.dp),
     ) {
-        if (service.local) {
-            Way {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    WayLine(SettingsIcons.monitor, ModelsTexts.LOCAL_WAY, ModelsTexts.LOCAL_CONNECTED, Modifier.weight(1f))
-                    Ready()
-                }
-            }
-        }
+        for (way in localWays) key(way.machineId) { LocalWayItem(way, now) }
         service.plan?.let { KeyWayItem(service, KeyWay.Plan, it, form, canSave, actions) }
         service.api?.let { KeyWayItem(service, KeyWay.Key, it, form, canSave, actions) }
+    }
+}
+
+/** O programa local de um computador: pronto, sem conta (com o comando oficial de entrar), não instalado ou com o computador desligado. */
+@Composable
+private fun LocalWayItem(
+    way: LocalWay,
+    now: Instant,
+) {
+    Way {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            WayLine(SettingsIcons.monitor, way.program.wayName, wayText(way, now), Modifier.weight(1f))
+            if (way.state == WayState.Ready) Ready()
+        }
+        way.command?.let { CommandBox(it) }
+    }
+}
+
+/** O comando para a pessoa rodar no terminal, com o botão de copiar. */
+@Composable
+private fun CommandBox(command: String) {
+    val scheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    var copied by remember(command) { mutableStateOf(false) }
+    val shape = RoundedCornerShape(CommandCorner)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .background(scheme.surface, shape)
+            .border(1.dp, scheme.outlineVariant, shape)
+            .padding(start = 14.dp, end = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(command, Modifier.weight(1f), color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp, fontFamily = BraidMonoFont)
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(CommandCorner))
+                .clickable(role = Role.Button) { copied = copyToClipboard(context, command, command, sensitive = false) }
+                .semantics { contentDescription = MachineTexts.copyLabel(command) },
+            contentAlignment = Alignment.Center,
+        ) {
+            SvgIcon(if (copied) BraidIcons.check else ChatIcons.copy, size = 18.dp, color = scheme.onSurfaceVariant)
+        }
+        // Só para o leitor de tela: o que o botão acabou de fazer.
+        Box(
+            Modifier.size(1.dp).semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = if (copied) MachineTexts.COPIED else ""
+            },
+        )
     }
 }
 
@@ -294,7 +360,7 @@ private fun Ready() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SvgIcon(BraidIcons.check, size = 16.dp, color = scheme.onBackground)
-        Text(ModelsTexts.READY, color = scheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(MachineTexts.READY, color = scheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
