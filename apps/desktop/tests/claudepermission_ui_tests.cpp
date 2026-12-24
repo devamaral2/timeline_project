@@ -219,6 +219,8 @@ private slots:
 
     void theModeChipListsThreeModesAndPicksOneForTheSession() {
         Open o;
+        o.h.chat.prepareClaude(); // the session runs before the mode is picked, as after a `/`
+        QTRY_VERIFY(o.process());
         QTRY_VERIFY(laidOut(o.h, "composerMode"));
         QCOMPARE(textOf(o.h.find("composerMode"), "composerModeLabel"), QString("Default"));
         QVERIFY(!o.h.shown("composerModePopover"));
@@ -232,8 +234,7 @@ private slots:
         o.h.click(o.h.find("composerModeOption_plan"));
         QTRY_COMPARE(textOf(o.h.find("composerMode"), "composerModeLabel"), QString("Plan"));
         QVERIFY(!o.h.shown("composerModePopover"));
-        // The session is already running (it started when it was opened): the process is told.
-        QTRY_VERIFY(o.process());
+        // The session is already running: the process is told.
         QTRY_COMPARE(o.process()->requests("set_permission_mode").size(), 1);
         QCOMPARE(o.process()->requests("set_permission_mode").first().value("mode").toString(), QString("plan"));
         QCOMPARE(o.h.chat.activeClaude().value("permissionMode").toString(), QString("plan"));

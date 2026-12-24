@@ -12,7 +12,7 @@ Rectangle {
 
     implicitWidth: label.implicitWidth + 18
     implicitHeight: 26
-    radius: Math.min(4, theme.radius)
+    radius: theme.corners[4]
     opacity: enabled ? 1 : 0.4
     color: primary ? theme.brandSoft : hover.hovered && enabled ? theme.surfaceAlt : "transparent"
     border.width: 1
@@ -25,7 +25,7 @@ Rectangle {
         id: label
         anchors.centerIn: parent
         text: root.text
-        color: root.primary ? theme.brand : theme.fg
+        color: root.primary ? theme.brandText : theme.fg
         font.pixelSize: theme.textBody
         font.weight: root.primary ? Font.Medium : Font.Normal
     }

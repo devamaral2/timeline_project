@@ -14,7 +14,7 @@ Rectangle {
 
     implicitWidth: text.implicitWidth + 24
     implicitHeight: 30
-    radius: Math.min(4, theme.radius)
+    radius: theme.corners[4]
     color: primary ? theme.primary : hover.hovered && enabled ? theme.hover : "transparent"
     border.width: primary ? 0 : 1
     border.color: danger ? theme.destructive : theme.border

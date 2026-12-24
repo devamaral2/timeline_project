@@ -45,12 +45,12 @@ Item {
         columnSpacing: 12
         rowSpacing: 12
 
-        // The tree.
+        // The tree. Stacked, it and the preview ask for the same height, so they share it.
         ColumnLayout {
             Layout.fillWidth: !root.wide || files.selectedPath === ""
             Layout.fillHeight: true
             Layout.preferredWidth: root.wide ? 300 : -1
-            Layout.verticalStretchFactor: 1
+            Layout.preferredHeight: 1
             spacing: 8
 
             RowLayout {
@@ -75,7 +75,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: Math.min(6, theme.radius)
+                radius: theme.corners[6]
                 color: theme.bg
                 border.width: 1
                 border.color: theme.border
@@ -110,7 +110,7 @@ Item {
                         objectName: "fileRow:" + name
                         width: tree.width - (tree.ScrollBar.vertical.visible ? 10 : 0)
                         height: 26
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: files.selectedPath === path ? theme.brandSoft : rowHover.hovered ? theme.surfaceAlt : "transparent"
 
                         Accessible.role: Accessible.Button
@@ -137,7 +137,7 @@ Item {
                             Label {
                                 Layout.fillWidth: true
                                 text: row.name
-                                color: row.isDir ? theme.fg : files.selectedPath === row.path ? theme.brand : theme.fg
+                                color: row.isDir ? theme.fg : files.selectedPath === row.path ? theme.brandText : theme.fg
                                 font.family: theme.mono
                                 font.pixelSize: theme.textBody
                                 font.weight: row.isDir ? Font.Medium : Font.Normal
@@ -154,7 +154,7 @@ Item {
                                 visible: row.isDir && row.gitInside && !row.expanded
                                 implicitWidth: 6
                                 implicitHeight: 6
-                                radius: Math.min(3, theme.radius)
+                                radius: theme.corners[3]
                                 color: theme.warning
                             }
                             Label {
@@ -196,7 +196,7 @@ Item {
             objectName: "filePreview"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.verticalStretchFactor: 1
+            Layout.preferredHeight: 1
             visible: files.selectedPath !== ""
             spacing: 8
 
@@ -208,7 +208,7 @@ Item {
                     objectName: "filePreviewName"
                     Layout.fillWidth: true
                     text: files.selectedRelative
-                    color: theme.brand
+                    color: theme.brandText
                     font.family: theme.mono
                     font.pixelSize: theme.textBody
                     elide: Text.ElideMiddle
@@ -236,7 +236,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: Math.min(6, theme.radius)
+                radius: theme.corners[6]
                 color: theme.bg
                 border.width: 1
                 border.color: theme.border

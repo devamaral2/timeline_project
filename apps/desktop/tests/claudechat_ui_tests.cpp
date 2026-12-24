@@ -69,6 +69,7 @@ class ClaudeChatUiTests : public QObject {
         void scrollToTop() {
             QQuickItem *list = h.find("turnList");
             QMetaObject::invokeMethod(list, "positionViewAtBeginning");
+            h.find("chatStream")->setProperty("stick", false); // as when the reader scrolls: the end is not followed
         }
     };
 

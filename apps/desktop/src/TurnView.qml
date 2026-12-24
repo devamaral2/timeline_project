@@ -68,7 +68,10 @@ Item {
     width: ListView.view ? ListView.view.width : contentWidth
     implicitHeight: column.implicitHeight
 
-    ColumnLayout {
+    // The rows of a turn change height as text arrives. Where the Qt before 6.5 would lose such a change
+    // (a layout inside a layout, made by a view or a Repeater), the outer one is a positioner and
+    // each inner layout stands on its own.
+    Column {
         id: column
 
         x: (root.width - width) / 2
@@ -78,7 +81,7 @@ Item {
         // The user's message, to the right.
         RowLayout {
             objectName: "turnUser"
-            Layout.fillWidth: true
+            width: column.width
             visible: root.turn.userText !== "" || root.turn.userChips.length > 0
 
             Item {
@@ -88,7 +91,7 @@ Item {
                 Layout.maximumWidth: root.contentWidth * 0.85
                 Layout.preferredWidth: Math.min(Math.max(measure.implicitWidth, chipRow.implicitWidth) + 38, root.contentWidth * 0.85)
                 implicitHeight: bubble.implicitHeight + 24
-                radius: Math.min(10, theme.radius)
+                radius: theme.corners[10]
                 color: theme.surface
                 border.width: 1
                 border.color: theme.border
@@ -124,7 +127,7 @@ Item {
 
                                 implicitWidth: chipLabel.implicitWidth + 16
                                 implicitHeight: 22
-                                radius: Math.min(4, theme.radius)
+                                radius: theme.corners[4]
                                 color: theme.surfaceAlt
                                 border.width: 1
                                 border.color: theme.border
@@ -158,7 +161,7 @@ Item {
             id: article
 
             objectName: "turnAnswer"
-            Layout.fillWidth: true
+            width: column.width
             spacing: 10
             visible: root.hasTrace || root.hasAnswer || root.turn.open || root.failed || root.cards.length > 0
 
@@ -182,7 +185,7 @@ Item {
                 visible: root.hasTrace
                 implicitWidth: traceRow.implicitWidth + 20
                 implicitHeight: 26
-                radius: Math.min(4, theme.radius)
+                radius: theme.corners[4]
                 color: traceHover.hovered ? theme.surfaceAlt : theme.surface
                 border.width: 1
                 border.color: theme.border
@@ -231,7 +234,7 @@ Item {
                 Layout.fillWidth: true
                 visible: root.hasTrace && root.turn.traceOpen
                 implicitHeight: traceColumn.implicitHeight + 20
-                radius: Math.min(6, theme.radius)
+                radius: theme.corners[6]
                 color: theme.surface
                 border.width: 1
                 border.color: theme.hairline
@@ -247,13 +250,19 @@ Item {
                     Repeater {
                         model: root.claude ? root.entries : []
 
-                        ClaudeTraceEntry {
+                        Item {
                             required property var modelData
 
                             Layout.fillWidth: true
-                            entry: modelData
-                            turnId: root.turn.id
-                            open: root.turn.openEntries.indexOf(modelData.id) >= 0
+                            implicitHeight: claudeEntry.implicitHeight
+
+                            ClaudeTraceEntry {
+                                id: claudeEntry
+                                width: parent.width
+                                entry: parent.modelData
+                                turnId: root.turn.id
+                                open: root.turn.openEntries.indexOf(parent.modelData.id) >= 0
+                            }
                         }
                     }
 
@@ -261,39 +270,45 @@ Item {
                     Repeater {
                         model: root.claude ? [] : root.entries.length > 0 ? root.entries : root.turn.steps
 
-                        RowLayout {
+                        Item {
                             id: traceLine
 
                             required property var modelData
 
                             objectName: "traceLine"
                             Layout.fillWidth: true
-                            spacing: 8
+                            implicitHeight: lineRow.implicitHeight
 
-                            StatusDot {
-                                Layout.alignment: Qt.AlignTop
-                                Layout.topMargin: 5
-                                tone: root.statusColor(traceLine.modelData.status)
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                text: {
-                                    const entry = traceLine.modelData;
-                                    return entry.summary ? entry.label + " · " + entry.summary : entry.label;
+                            RowLayout {
+                                id: lineRow
+                                width: parent.width
+                                spacing: 8
+
+                                StatusDot {
+                                    Layout.alignment: Qt.AlignTop
+                                    Layout.topMargin: 5
+                                    tone: root.statusColor(traceLine.modelData.status)
                                 }
-                                color: theme.muted
-                                font.family: theme.mono
-                                font.pixelSize: theme.textBody
-                                wrapMode: Text.Wrap
-                                maximumLineCount: 3
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                visible: text !== ""
-                                text: wording.duration(traceLine.modelData.durationMs)
-                                color: theme.muted
-                                font.family: theme.mono
-                                font.pixelSize: theme.textBody
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: {
+                                        const entry = traceLine.modelData;
+                                        return entry.summary ? entry.label + " · " + entry.summary : entry.label;
+                                    }
+                                    color: theme.muted
+                                    font.family: theme.mono
+                                    font.pixelSize: theme.textBody
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: 3
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    visible: text !== ""
+                                    text: wording.duration(traceLine.modelData.durationMs)
+                                    color: theme.muted
+                                    font.family: theme.mono
+                                    font.pixelSize: theme.textBody
+                                }
                             }
                         }
                     }
@@ -322,7 +337,7 @@ Item {
                     id: workingDot
                     Layout.preferredWidth: 8
                     Layout.preferredHeight: 8
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: theme.brand
 
                     SequentialAnimation on opacity {
@@ -354,7 +369,7 @@ Item {
                 // The server's reason for a prompt injection stop ends with the address the content came from:
                 // plain text, so that address never becomes a link to click.
                 textFormat: root.turn.errorCode === "prompt_injection" ? Text.PlainText : Text.MarkdownText
-                linkColor: theme.brand
+                linkColor: theme.brandText
                 onLinkActivated: link => links.open(link)
             }
 
@@ -399,7 +414,7 @@ Item {
                     visible: root.claudeError.retryable === true && chat.activeClaude.readOnly !== true
                     implicitWidth: retryLabel.implicitWidth + 24
                     implicitHeight: 26
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: retryHover.hovered ? theme.hover : "transparent"
                     border.width: 1
                     border.color: theme.border
@@ -457,7 +472,7 @@ Item {
                         objectName: "turnRef_" + (isArtifact ? modelData.id : modelData.tool)
                         implicitWidth: refRow.implicitWidth + 20
                         implicitHeight: 26
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: refHover.hovered ? theme.surfaceAlt : theme.surface
                         border.width: 1
                         border.color: theme.border

@@ -243,7 +243,7 @@ Loader {
         id: statsBlock
         Rectangle {
             implicitHeight: stats.implicitHeight + 22
-            radius: Math.min(12, theme.radius)
+            radius: theme.corners[14]
             color: theme.surface
             border.width: 1
             border.color: theme.hairline

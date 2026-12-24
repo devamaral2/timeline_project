@@ -34,6 +34,7 @@ Item {
             text: qsTr("New chat task")
             color: theme.fg
             font.pixelSize: theme.textHero
+            font.family: theme.display
         }
         Label {
             objectName: "chatWelcomeText"

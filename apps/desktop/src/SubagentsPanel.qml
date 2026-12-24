@@ -76,7 +76,7 @@ Item {
                     objectName: "subagentRow-" + modelData.id
                     Layout.fillWidth: true
                     implicitHeight: body.implicitHeight + 20
-                    radius: Math.min(6, theme.radius)
+                    radius: theme.corners[6]
                     color: theme.bg
                     border.width: 1
                     border.color: theme.border
@@ -103,7 +103,7 @@ Item {
                             Rectangle {
                                 width: 8
                                 height: 8
-                                radius: Math.min(4, theme.radius)
+                                radius: theme.corners[4]
                                 visible: !row.modelData.running
                                 color: row.failed ? theme.destructive : theme.input
                             }
@@ -139,7 +139,7 @@ Item {
                                 Layout.alignment: Qt.AlignRight
                                 visible: text !== ""
                                 text: row.modelData.running ? qsTr("running") : wording.duration(row.modelData.durationMs)
-                                color: row.modelData.running ? theme.brand : theme.muted
+                                color: row.modelData.running ? theme.brandText : theme.muted
                                 font.family: theme.mono
                                 font.pixelSize: theme.textBody
                             }

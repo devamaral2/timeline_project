@@ -42,7 +42,7 @@ Rectangle {
         Icon {
             name: "claude"
             size: 13
-            color: theme.brand
+            color: theme.brandText
         }
         Text {
             objectName: "claudeBannerText"

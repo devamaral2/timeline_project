@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 
 // The Artifacts mode of the left bar: the newest artifacts of the server. A
 // click opens one in reading; "+ @ attach" puts it in the composer. The
@@ -26,10 +25,10 @@ Item {
         ScrollBar.vertical: ScrollBar {
         }
 
-        ColumnLayout {
+        // A positioner, not a layout: see ListDrawer.qml.
+        Column {
             id: column
             width: flick.width
-            spacing: 0
 
             Repeater {
                 model: artifacts.rows
@@ -37,7 +36,7 @@ Item {
                 ArtifactRow {
                     required property var modelData
                     required property int index
-                    Layout.fillWidth: true
+                    width: column.width
                     row: modelData
                     divider: index < artifacts.rows.length - 1
                 }
@@ -45,8 +44,10 @@ Item {
             Text {
                 objectName: "artifactsRefreshFailed"
                 visible: artifacts.failed
-                Layout.fillWidth: true
-                Layout.margins: 12
+                x: 12
+                width: column.width - 24
+                topPadding: 12
+                bottomPadding: 12
                 text: qsTr("Could not refresh the artifacts")
                 color: theme.muted
                 font.pixelSize: theme.textBody

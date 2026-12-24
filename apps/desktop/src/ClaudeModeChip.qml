@@ -29,7 +29,7 @@ Rectangle {
     objectName: "composerMode"
     implicitWidth: modeRow.implicitWidth + 20
     implicitHeight: 28
-    radius: Math.min(4, theme.radius)
+    radius: theme.corners[4]
     color: chipHover.hovered || open ? theme.hover : "transparent"
     border.width: 1
     border.color: theme.border
@@ -79,7 +79,7 @@ Rectangle {
         y: -height - 8
         width: Math.round(300 * theme.textScale)
         height: modeColumn.implicitHeight + 12
-        radius: Math.min(8, theme.radius)
+        radius: theme.corners[8]
         color: theme.surface
         border.width: 1
         border.color: theme.border
@@ -103,7 +103,7 @@ Rectangle {
                     objectName: "composerModeOption_" + modelData.id
                     width: modeColumn.width
                     height: choiceColumn.implicitHeight + 12
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: choiceHover.hovered ? theme.surfaceAlt : "transparent"
 
                     function pick() {

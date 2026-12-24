@@ -1,11 +1,14 @@
 import QtQuick
-import QtQuick.Layouts
 
 // A collapsible drawer of the list ("For later", "Finished"): a header with a
 // chevron, the title and the count, then the rows when open. It draws nothing
 // while it has no rows. The header and the count are named after the drawer:
 // `<objectName>Header`, `<objectName>Count`.
-ColumnLayout {
+//
+// The lists of the left bar are positioners (Column), not layouts: their rows come and go while
+// another mode is in front, and before Qt 6.7 a layout that is resized right after losing a row
+// reads the row that is gone.
+Column {
     id: root
 
     property string title
@@ -14,10 +17,9 @@ ColumnLayout {
     signal toggled
 
     visible: rows.length > 0
-    spacing: 0
 
     DrawerHeader {
-        Layout.fillWidth: true
+        width: root.width
         name: root.objectName
         title: root.title
         count: root.rows.length
@@ -31,7 +33,7 @@ ColumnLayout {
         TaskRow {
             required property var modelData
             required property int index
-            Layout.fillWidth: true
+            width: root.width
             row: modelData
             divider: index < root.rows.length - 1
         }

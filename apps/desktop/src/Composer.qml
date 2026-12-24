@@ -204,7 +204,7 @@ Item {
         width: Math.round(310 * theme.textScale)
         implicitHeight: Math.min(attachList.contentHeight, 190) + attachHead.implicitHeight + 16
         height: implicitHeight
-        radius: Math.min(8, theme.radius)
+        radius: theme.corners[8]
         color: theme.surface
         border.width: 1
         border.color: theme.border
@@ -262,7 +262,7 @@ Item {
                     objectName: "attachOption_" + modelData.id
                     width: attachList.width
                     height: 30
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: optionHover.hovered ? theme.surfaceAlt : "transparent"
 
                     RowLayout {
@@ -322,7 +322,7 @@ Item {
         anchors.bottomMargin: 8
         width: Math.round(310 * theme.textScale)
         height: Math.min(modelList.contentHeight, 220) + 12
-        radius: Math.min(8, theme.radius)
+        radius: theme.corners[8]
         color: theme.surface
         border.width: 1
         border.color: theme.border
@@ -377,7 +377,7 @@ Item {
                     objectName: "modelOption_" + choice.modelData.model
                     width: parent.width
                     height: 30
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: choiceHover.hovered ? theme.surfaceAlt : "transparent"
 
                     RowLayout {
@@ -441,7 +441,7 @@ Item {
                             objectName: "modelConnection_" + modelData.provider
                             implicitWidth: connectionLabel.implicitWidth + 16
                             implicitHeight: 24
-                            radius: Math.min(12, theme.radius)
+                            radius: theme.corners[14]
                             color: connectionHover.hovered ? theme.surfaceAlt : "transparent"
                             border.width: 1
                             border.color: inUse ? theme.fg : theme.border
@@ -479,7 +479,7 @@ Item {
         anchors.bottomMargin: 16
         width: Math.min(parent.width - 40, 740)
         implicitHeight: boxColumn.implicitHeight + 16
-        radius: Math.min(10, theme.radius)
+        radius: theme.corners[10]
         color: theme.surface
         border.width: 1
         border.color: input.activeFocus || pictureDrop.hot ? theme.brand : theme.border
@@ -512,7 +512,7 @@ Item {
                         objectName: "composerChip_" + modelData.id
                         implicitWidth: chipRow.implicitWidth + 16
                         implicitHeight: 24
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: theme.surfaceAlt
                         border.width: 1
                         border.color: theme.border
@@ -571,7 +571,7 @@ Item {
                         objectName: "composerImage_" + modelData.id
                         implicitWidth: pictureRow.implicitWidth + 12
                         implicitHeight: 40
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: theme.surfaceAlt
                         border.width: 1
                         border.color: theme.border
@@ -638,7 +638,7 @@ Item {
                 Layout.leftMargin: 4
                 visible: pictureDrop.hot
                 text: qsTr("Drop the image to attach it")
-                color: theme.brand
+                color: theme.brandText
                 font.pixelSize: theme.textBody
             }
 
@@ -662,7 +662,7 @@ Item {
                         objectName: "composerQueued_" + modelData.uuid
                         width: parent.width
                         implicitHeight: queuedRow.implicitHeight + 10
-                        radius: Math.min(4, theme.radius)
+                        radius: theme.corners[4]
                         color: theme.surfaceAlt
 
                         RowLayout {
@@ -737,7 +737,7 @@ Item {
                 Layout.bottomMargin: 4
                 implicitWidth: continueLabel.implicitWidth + 24
                 implicitHeight: 28
-                radius: Math.min(4, theme.radius)
+                radius: theme.corners[4]
                 color: theme.primary
 
                 Accessible.role: Accessible.Button
@@ -871,7 +871,7 @@ Item {
                     objectName: "composerRoute"
                     implicitWidth: routeRow.implicitWidth + 20
                     implicitHeight: 28
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: !chat.routeLocked && routeHover.hovered ? theme.hover : theme.surfaceAlt
                     border.width: 1
                     border.color: theme.border
@@ -915,7 +915,7 @@ Item {
                     visible: chat.modelApplies && !root.claude
                     implicitWidth: modelLabel.implicitWidth + 20
                     implicitHeight: 28
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: modelHover.hovered ? theme.hover : "transparent"
                     border.width: 1
                     border.color: theme.border
@@ -944,7 +944,7 @@ Item {
                     visible: chat.modelApplies && chat.efforts.length > 0 && !root.claude
                     implicitWidth: effortLabel.implicitWidth + 20
                     implicitHeight: 28
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: effortHover.hovered ? theme.hover : "transparent"
                     border.width: 1
                     border.color: theme.border
@@ -992,7 +992,7 @@ Item {
                     visible: !root.claude
                     implicitWidth: attachRow.implicitWidth + 20
                     implicitHeight: 28
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: attachHover.hovered || root.attachOpen ? theme.hover : "transparent"
                     border.width: 1
                     border.color: theme.border
@@ -1039,7 +1039,7 @@ Item {
                     visible: chat.activeRunning
                     implicitWidth: cancelLabel.implicitWidth + 24
                     implicitHeight: 28
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: cancelHover.hovered ? theme.hover : "transparent"
                     border.width: 1
                     border.color: theme.destructive
@@ -1068,7 +1068,7 @@ Item {
                     objectName: "composerSend"
                     implicitWidth: sendRow.implicitWidth + 24
                     implicitHeight: 28
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: theme.primary
                     opacity: chat.canSend ? 1 : 0.4
 

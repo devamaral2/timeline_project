@@ -27,13 +27,12 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
-    Shape {
+    SmoothShape {
         visible: root.pathData !== ""
         width: markCatalog.grid
         height: markCatalog.grid
         scale: root.size / markCatalog.grid
         transformOrigin: Item.TopLeft
-        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeColor: root.tint

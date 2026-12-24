@@ -14,7 +14,7 @@ namespace {
 
 // 10:00 in America/Sao_Paulo (UTC-3, no daylight saving time since 2019).
 QDateTime morning() {
-    return QDateTime(QDate(2026, 12, 5), QTime(13, 0), QTimeZone::UTC);
+    return QDateTime(QDate(2026, 12, 5), QTime(13, 0), QTimeZone::utc());
 }
 
 TaskItem block(const QString &id, const QString &name, const QString &start, const QString &finish,
@@ -103,8 +103,8 @@ private slots:
         QCOMPARE(window.first, QString("2026-12-05T03:00:00.000Z"));
         QCOMPARE(window.second, QString("2026-12-06T02:59:59.999Z"));
         // 23:30 in Sao Paulo is already the next day in UTC, but still today there.
-        QCOMPARE(Agenda::dayOf(QDateTime(QDate(2026, 12, 6), QTime(2, 30), QTimeZone::UTC)), QDate(2026, 12, 5));
-        QCOMPARE(Agenda::dayOf(QDateTime(QDate(2026, 12, 6), QTime(3, 0), QTimeZone::UTC)), QDate(2026, 12, 6));
+        QCOMPARE(Agenda::dayOf(QDateTime(QDate(2026, 12, 6), QTime(2, 30), QTimeZone::utc())), QDate(2026, 12, 5));
+        QCOMPARE(Agenda::dayOf(QDateTime(QDate(2026, 12, 6), QTime(3, 0), QTimeZone::utc())), QDate(2026, 12, 6));
     }
 
     void anAgendaRequestFollowsTheCursorUntilItIsGone() {
@@ -190,7 +190,7 @@ private slots:
     }
 
     void aBlockIsCurrentFromItsStartUntilJustBeforeItsFinish() {
-        const QDateTime start(QDate(2026, 12, 5), QTime(12, 30), QTimeZone::UTC);
+        const QDateTime start(QDate(2026, 12, 5), QTime(12, 30), QTimeZone::utc());
         const QString from = "2026-12-05T12:30:00.000Z", to = "2026-12-05T13:30:00.000Z";
         QVERIFY(!Agenda::isCurrent(from, to, start.addMSecs(-1)));
         QVERIFY(Agenda::isCurrent(from, to, start));
@@ -209,7 +209,7 @@ private slots:
         agenda.start();
         QTRY_VERIFY(agenda.loaded());
         QVERIFY(rowOf(agenda.rows(), "A").value("current").toBool());
-        now = QDateTime(QDate(2026, 12, 5), QTime(14, 30), QTimeZone::UTC); // 11:30
+        now = QDateTime(QDate(2026, 12, 5), QTime(14, 30), QTimeZone::utc()); // 11:30
         agenda.tick();
         QVERIFY(!rowOf(agenda.rows(), "A").value("current").toBool());
         QVERIFY(rowOf(agenda.rows(), "B").value("current").toBool());
@@ -224,7 +224,7 @@ private slots:
         agenda.setClock([&now] { return now; });
         agenda.start();
         QTRY_VERIFY(agenda.loaded());
-        now = QDateTime(QDate(2026, 12, 6), QTime(3, 5), QTimeZone::UTC); // just after midnight in Sao Paulo
+        now = QDateTime(QDate(2026, 12, 6), QTime(3, 5), QTimeZone::utc()); // just after midnight in Sao Paulo
         agenda.tick();
         QTRY_COMPARE(api.callCount("agendaBlocks"), 2);
         QCOMPARE(api.calls().last().args.value("from").toString(), QString("2026-12-06T03:00:00.000Z"));

@@ -53,7 +53,7 @@ Rectangle {
                     visible: root.tool !== "context" && root.tool !== "project"
                     name: root.current.icon
                     size: 15
-                    color: theme.brand
+                    color: theme.brandText
                 }
                 // The context panel shows its ring, the project panel the project's mark.
                 ContextRing {
@@ -72,7 +72,7 @@ Rectangle {
                     visible: root.tool === "project" && (inspector.projectName === "" || inspector.claudeActive)
                     name: inspector.claudeActive ? "claude" : "tasks"
                     size: 15
-                    color: theme.brand
+                    color: theme.brandText
                 }
                 Label {
                     objectName: "drawerTitle"
@@ -87,7 +87,7 @@ Rectangle {
                     objectName: "drawerExpand"
                     implicitWidth: expandLabel.implicitWidth + 16
                     implicitHeight: 24
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: expandHover.hovered ? theme.surfaceAlt : "transparent"
                     border.width: 1
                     border.color: theme.border

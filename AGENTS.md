@@ -18,7 +18,7 @@
 - `apps/auth`: identity gateway handling sign-in, sessions, access, and roles.
 - `apps/transcriber`: local transcription service (systemd user service on the home computer); fetches YouTube transcription requests from production and from every local checkout that has its own key (ADR 0029), runs `yt-dlp`, whisper.cpp and pyannote, and delivers the result. Not part of `pnpm dev`.
 - `apps/extension`: Chrome extension that saves the open page, as markdown, into the day's "Leitura diária" task.
-- `apps/desktop`: native Omarchy desktop app `candeia` (C++ / Qt Quick, CMake; not a pnpm package: `bin/build` and `bin/test` inside the folder, see its README): conversations, agenda and artifacts, signed in against the auth gateway.
+- `apps/desktop`: native desktop app `candeia` for Linux Mint 22 and Omarchy (C++ / Qt Quick, CMake; not a pnpm package: `bin/build`, `bin/test` and `bin/package` inside the folder, see its README). On Mint it uses the design system's tokens (`src/braidtokens.h`, generated from `packages/theme` by `pnpm generate:desktop-tokens`), on Omarchy the system's theme: conversations, agenda and artifacts, signed in against the auth gateway.
 - `packages/contracts`: shared data contracts and types.
 - `packages/normalization`: shared TypeScript and Biome normalization rules (`@repo/normalization`) exported to every package/app.
 - `packages/timeline`: shared date windows, grouping, and timeline calculations.

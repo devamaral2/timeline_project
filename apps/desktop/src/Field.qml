@@ -17,7 +17,7 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        radius: Math.min(4, theme.radius)
+        radius: theme.corners[4]
         color: "transparent"
         border.width: 1
         border.color: root.activeFocus ? theme.brand : theme.input

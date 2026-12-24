@@ -49,7 +49,7 @@ Item {
 
         implicitWidth: label.implicitWidth + 18
         implicitHeight: 26
-        radius: Math.min(4, theme.radius)
+        radius: theme.corners[4]
         color: primary ? theme.brandSoft : buttonHover.hovered ? theme.surfaceAlt : "transparent"
         border.width: 1
         border.color: primary ? theme.brand : theme.border
@@ -61,7 +61,7 @@ Item {
             id: label
             anchors.centerIn: parent
             text: button.text
-            color: button.primary ? theme.brand : theme.fg
+            color: button.primary ? theme.brandText : theme.fg
             font.pixelSize: theme.textBody
             font.weight: button.primary ? Font.Medium : Font.Normal
         }
@@ -122,7 +122,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: info.implicitHeight + 24
-                    radius: Math.min(6, theme.radius)
+                    radius: theme.corners[6]
                     color: theme.bg
                     border.width: 1
                     border.color: theme.border
@@ -149,7 +149,7 @@ Item {
                             Rectangle {
                                 implicitWidth: 8
                                 implicitHeight: 8
-                                radius: Math.min(4, theme.radius)
+                                radius: theme.corners[4]
                                 color: root.environmentColor
                             }
                             Label {
@@ -174,7 +174,7 @@ Item {
                             Layout.fillWidth: true
                             visible: worktree.worktrees.length > 1
                             implicitHeight: 28
-                            radius: Math.min(4, theme.radius)
+                            radius: theme.corners[4]
                             color: pickerHover.hovered ? theme.surfaceAlt : "transparent"
                             border.width: 1
                             border.color: root.pickerOpen ? theme.brand : theme.border
@@ -229,7 +229,7 @@ Item {
                                     objectName: "worktreeChoice:" + modelData.name
                                     Layout.fillWidth: true
                                     implicitHeight: 28
-                                    radius: Math.min(4, theme.radius)
+                                    radius: theme.corners[4]
                                     color: modelData.current ? theme.brandSoft : choiceHover.hovered ? theme.surfaceAlt : "transparent"
 
                                     Accessible.role: Accessible.Button
@@ -242,7 +242,7 @@ Item {
                                         spacing: 8
                                         Label {
                                             text: choice.modelData.name
-                                            color: choice.modelData.current ? theme.brand : theme.fg
+                                            color: choice.modelData.current ? theme.brandText : theme.fg
                                             font.pixelSize: theme.textBody
                                             elide: Text.ElideRight
                                         }
@@ -277,7 +277,7 @@ Item {
                             objectName: "worktreePreviewUrl"
                             Layout.fillWidth: true
                             text: worktree.previewUrl !== "" ? worktree.previewUrl : qsTr("No preview address for this worktree")
-                            color: worktree.previewUrl !== "" ? theme.brand : theme.muted
+                            color: worktree.previewUrl !== "" ? theme.brandText : theme.muted
                             font.family: theme.mono
                             font.pixelSize: theme.textBody
                             elide: Text.ElideMiddle
@@ -318,7 +318,7 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: stepsColumn.implicitHeight
-                        radius: Math.min(6, theme.radius)
+                        radius: theme.corners[6]
                         color: theme.bg
                         border.width: 1
                         border.color: theme.border
@@ -355,7 +355,7 @@ Item {
                                         spacing: 8
                                         Label {
                                             text: step.modelData.state === "done" ? "✓" : step.modelData.state === "failed" ? "✗" : "○"
-                                            color: step.modelData.state === "done" ? theme.brand
+                                            color: step.modelData.state === "done" ? theme.brandText
                                                 : step.modelData.state === "failed" ? theme.destructive : theme.muted
                                             font.family: theme.mono
                                             font.pixelSize: theme.textBody
@@ -406,7 +406,7 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: compactLog.implicitHeight + 20
-                        radius: Math.min(6, theme.radius)
+                        radius: theme.corners[6]
                         color: theme.bg
                         border.width: 1
                         border.color: theme.border
@@ -451,7 +451,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: Math.min(6, theme.radius)
+                    radius: theme.corners[6]
                     color: theme.bg
                     border.width: 1
                     border.color: theme.border

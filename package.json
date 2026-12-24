@@ -17,6 +17,7 @@
     "generate:motion": "tsx scripts/theme/generate-motion.ts",
     "vault:keygen": "tsx packages/vault/src/keygen-cli.ts",
     "vault:setup": "tsx scripts/secrets/vault-setup.mjs",
+    "generate:desktop-tokens": "tsx scripts/theme/generate-desktop-tokens.ts",
     "dev:mobile:all": "bash scripts/mobile/dev-all.sh",
     "release:mobile": "bash scripts/mobile/release.sh",
     "secrets:env": "node scripts/secrets/env-setup.mjs",

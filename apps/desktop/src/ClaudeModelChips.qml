@@ -24,7 +24,7 @@ RowLayout {
         Keys.onSpacePressed: root.menuRequested()
         implicitWidth: modelLabel.implicitWidth + 20
         implicitHeight: 28
-        radius: Math.min(4, theme.radius)
+        radius: theme.corners[4]
         color: modelHover.hovered ? theme.hover : "transparent"
         border.width: 1
         border.color: theme.border
@@ -66,7 +66,7 @@ RowLayout {
         Keys.onSpacePressed: root.effortMenuRequested()
         implicitWidth: effortLabel.implicitWidth + 20
         implicitHeight: 28
-        radius: Math.min(4, theme.radius)
+        radius: theme.corners[4]
         color: effortHover.hovered ? theme.hover : "transparent"
         border.width: 1
         border.color: theme.border

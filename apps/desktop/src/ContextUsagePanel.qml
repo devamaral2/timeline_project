@@ -54,7 +54,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: card.implicitHeight + 28
-                radius: Math.min(6, theme.radius)
+                radius: theme.corners[6]
                 color: theme.bg
                 border.width: 1
                 border.color: theme.border
@@ -83,7 +83,7 @@ Item {
                         Label {
                             objectName: "contextPercentLabel"
                             text: root.real ? (inspector.contextPercent + "%") : qsTr("about %1%").arg(inspector.contextPercent)
-                            color: inspector.contextPercent >= 75 ? theme.warning : theme.brand
+                            color: inspector.contextPercent >= 75 ? theme.warning : theme.brandText
                             font.family: theme.mono
                             font.pixelSize: theme.textLabel
                         }
@@ -91,14 +91,14 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 5
-                        radius: Math.min(3, theme.radius)
+                        radius: theme.corners[3]
                         color: theme.surfaceAlt
 
                         Rectangle {
                             objectName: "contextBar"
                             width: parent.width * Math.max(0, inspector.contextPercent) / 100
                             height: parent.height
-                            radius: Math.min(3, theme.radius)
+                            radius: theme.corners[3]
                             color: inspector.contextPercent >= 75 ? theme.warning : theme.brand
                         }
                     }

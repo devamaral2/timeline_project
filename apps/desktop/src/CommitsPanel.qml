@@ -88,7 +88,7 @@ Item {
                 objectName: "commitRow:" + hash
                 width: ListView.view.width - 10
                 implicitHeight: body.implicitHeight + 20
-                radius: Math.min(6, theme.radius)
+                radius: theme.corners[6]
                 color: theme.bg
                 border.width: 1
                 border.color: theme.border
@@ -105,7 +105,7 @@ Item {
                         Label {
                             Layout.fillWidth: true
                             text: row.hash
-                            color: theme.brand
+                            color: theme.brandText
                             font.family: theme.mono
                             font.pixelSize: theme.textBody
                         }

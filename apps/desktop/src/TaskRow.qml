@@ -125,7 +125,7 @@ Rectangle {
                         visible: parent.kind === "provider"
                         implicitWidth: 13
                         implicitHeight: 13
-                        radius: Math.min(3, theme.radius)
+                        radius: theme.corners[3]
                         color: "transparent"
                         border.width: 1
                         border.color: theme.input

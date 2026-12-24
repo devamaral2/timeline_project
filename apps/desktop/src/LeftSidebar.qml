@@ -178,7 +178,7 @@ Rectangle {
                 Rectangle {
                     implicitWidth: 8
                     implicitHeight: 8
-                    radius: Math.min(4, theme.radius)
+                    radius: theme.corners[4]
                     color: theme.brand
                 }
                 Label {

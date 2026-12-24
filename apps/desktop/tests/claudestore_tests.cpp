@@ -18,7 +18,7 @@ const QString kWorktree = "75ec6b8a-e19a-475b-8052-4dd91bc5cf3f"; // /home/user/
 const QString kWorktreeCwd = "/home/user/repo/.claude/worktrees/cand-wt";
 
 QDateTime at(int hour, int minute, int day = 5) {
-    return QDateTime(QDate(2026, 12, day), QTime(hour, minute), QTimeZone::UTC);
+    return QDateTime(QDate(2026, 12, day), QTime(hour, minute), QTimeZone::utc());
 }
 
 struct Store {
@@ -42,7 +42,7 @@ class ClaudeStoreTests : public QObject {
     Q_OBJECT
 
 private slots:
-    void init() { QTest::failOnWarning(); }
+    void init() { QTest::failOnWarning(QRegularExpression(".*")); }
 
     void aSavedSessionIsFoundByItsIdInWhateverFolderHoldsIt() {
         Store s;
