@@ -1,6 +1,7 @@
 import type { MachineDto, MachinesDto } from "@repo/contracts";
 import { MACHINE_OFFLINE_AFTER_SECONDS, MAX_MACHINES } from "@repo/contracts";
-import { machineDtoSchema, machinesSchema } from "@repo/contracts/schemas";
+import { MACHINE_REQUEST_VALID_SECONDS } from "@repo/contracts";
+import { machineDtoSchema, machineReportResultSchema, machineRequestResultSchema, machinesSchema } from "@repo/contracts/schemas";
 import { createSqliteTestContext, type SqliteTestContext } from "@repo/domain/testing";
 import { sql } from "@repo/sqlite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -48,8 +49,16 @@ const report = (overrides: Record<string, unknown> = {}) => ({
     { program: "claude", state: "ready", version: "2.1.88" },
     { program: "opencode", state: "missing", version: null },
   ],
+  models: [] as unknown[],
+  handledRequestId: 0,
   ...overrides,
 });
+const model = (overrides: Record<string, unknown> = {}) => ({
+  id: "bonsai-2-9b", name: "Bonsai 2 9B", company: "PrismML", companyId: "prismml", bytes: 2_600_000_000, fit: "good", state: "available",
+  downloadedBytes: null, failure: null, ...overrides,
+});
+const ask = (n: number, modelId: string, action: string, userId = "ana") =>
+  call("PUT", `/api/ai/machines/${id(n)}/models/${modelId}/request`, { userId, body: { action } });
 const put = (n: number, body: unknown = report(), userId = "ana") => call("PUT", `/api/ai/machines/${id(n)}`, { userId, body });
 const list = async (userId = "ana") => (await call("GET", "/api/ai/machines", { userId })).json as MachinesDto;
 
@@ -58,7 +67,9 @@ describe("o relato", () => {
     const reply = await put(1);
 
     expect(reply.status).toBe(200);
-    expect(machineDtoSchema.parse(reply.json.machine)).toEqual({ id: id(1), ...report(), online: true, lastSeenAt: "2026-12-24T12:00:00.000Z" });
+    const { handledRequestId: _handled, ...told } = report();
+    expect(machineDtoSchema.parse(reply.json.machine)).toEqual({ id: id(1), ...told, online: true, lastSeenAt: "2026-12-24T12:00:00.000Z" });
+    expect(machineReportResultSchema.parse(reply.json).requests).toEqual([]);
     expect(machinesSchema.parse(await list())).toEqual({ machines: [reply.json.machine] });
   });
 
@@ -103,11 +114,20 @@ describe("o relato", () => {
       report({ programs: [{ program: "codex", state: "missing", version: "1.0.0" }] }),
       report({ os: "Linux 6.8" }),
       report({ name: "x".repeat(5000) }),
+      report({ models: [model({ name: "/home/ana/modelo.gguf" })] }),
+      report({ models: [model({ path: "/home/ana/modelo.gguf" })] }),
+      report({ models: [model({ url: "https://exemplo.com/modelo.gguf" })] }),
+      report({ models: [model({ state: "ready", downloadedBytes: 5 })] }),
+      report({ models: [model(), model()] }),
+      report({ handledRequestId: -1 }),
     ]) {
       expect((await put(1, bad)).status).toBe(400);
     }
     expect((await call("PUT", "/api/ai/machines/nao-e-uuid", { body: report() })).status).toBe(400);
     expect((await call("PUT", `/api/ai/machines/${id(1)}`, { raw: "{" })).status).toBe(400);
+    // O formato antigo, sem os modelos, nao se le: o app e a API andam juntos (sem versoes antigas).
+    const { models: _models, ...old } = report();
+    expect((await put(1, old)).status).toBe(400);
     expect((await list()).machines).toEqual([]);
   });
 
@@ -159,6 +179,7 @@ describe("quem ve e quem remove", () => {
       expect((await call("GET", "/api/ai/machines", { headers: as("ana", { credential }) })).status).toBe(403);
       expect((await call("PUT", `/api/ai/machines/${id(1)}`, { headers: as("ana", { credential }), body: report() })).status).toBe(403);
       expect((await call("DELETE", `/api/ai/machines/${id(1)}`, { headers: as("ana", { credential }) })).status).toBe(403);
+      expect((await call("PUT", `/api/ai/machines/${id(1)}/models/bonsai-2-9b/request`, { headers: as("ana", { credential }), body: { action: "download" } })).status).toBe(403);
     }
   });
 
@@ -168,8 +189,87 @@ describe("quem ve e quem remove", () => {
     const [row] = (await ctx.query<{ programs: string; name: string }>("SELECT name, programs FROM machines WHERE user_id = 'ana'")).rows;
     expect(JSON.parse(row?.programs ?? "[]")).toEqual(report().programs);
     expect(Object.keys((await ctx.query("SELECT * FROM machines")).rows[0] ?? {}).sort()).toEqual(
-      ["app_version", "created_at", "id", "last_seen_at", "name", "os", "programs", "user_id"],
+      ["app_version", "created_at", "id", "last_seen_at", "models", "name", "os", "programs", "request_seq", "user_id"],
     );
     await ctx.database.execute(sql`SELECT 1`);
+  });
+});
+
+describe("os modelos do computador e o pedido de longe", () => {
+  it("o relato leva os modelos, a leitura os devolve e a resposta do relato traz os pedidos a cumprir", async () => {
+    const first = await put(1, report({ models: [model(), model({ id: "gemma-4", name: "Gemma 4 E4B", company: "Google", companyId: "google", state: "ready" })] }));
+    expect(first.status).toBe(200);
+    expect(machineReportResultSchema.parse(first.json).requests).toEqual([]);
+    expect(machinesSchema.parse(await list()).machines[0]?.models.map((entry) => [entry.id, entry.state, entry.request])).toEqual([
+      ["bonsai-2-9b", "available", null], ["gemma-4", "ready", null],
+    ]);
+  });
+
+  it("pedir baixar grava o desejo, o relato seguinte o entrega e a confirmacao o resolve", async () => {
+    await put(1, report({ models: [model()] }));
+
+    const asked = await ask(1, "bonsai-2-9b", "download");
+    expect(asked.status).toBe(200);
+    expect(machineRequestResultSchema.parse(asked.json).machine.models[0]?.request).toEqual({ id: 1, action: "download", requestedAt: "2026-12-24T12:00:00.000Z" });
+
+    const read = await put(1, report({ models: [model()] }));
+    expect(read.json.requests).toEqual([{ id: 1, modelId: "bonsai-2-9b", action: "download" }]);
+    const answered = await put(1, report({ handledRequestId: 1, models: [model({ state: "downloading", downloadedBytes: 1000 })] }));
+    expect(answered.json.requests).toEqual([]);
+    expect((await list()).machines[0]?.models[0]).toMatchObject({ state: "downloading", downloadedBytes: 1000, request: null });
+  });
+
+  it("pedir de novo e idempotente, e parar logo depois troca o desejo", async () => {
+    await put(1, report({ models: [model()] }));
+    const one = await ask(1, "bonsai-2-9b", "download");
+    const two = await ask(1, "bonsai-2-9b", "download");
+    expect(two.json.machine.models[0].request).toEqual(one.json.machine.models[0].request);
+
+    const stop = await ask(1, "bonsai-2-9b", "stop");
+    expect(stop.status).toBe(200);
+    expect(stop.json.machine.models[0].request).toMatchObject({ id: 2, action: "stop" });
+  });
+
+  it("recusa o modelo que o computador nao relatou (404) e o que nao cabe (409), com o code que a tela traduz", async () => {
+    await put(1, report({ models: [model({ id: "grande", fit: "no" })] }));
+
+    const unknown = await ask(1, "outro", "download");
+    expect(unknown.status).toBe(404);
+    expect(unknown.json).toMatchObject({ code: "model_not_on_machine" });
+    const tooBig = await ask(1, "grande", "download");
+    expect(tooBig.status).toBe(409);
+    expect(tooBig.json).toMatchObject({ code: "model_does_not_fit" });
+    expect((await list()).machines[0]?.models[0]?.request).toBeNull();
+  });
+
+  it("o corpo e fechado: so baixar ou parar, nunca um endereco, um arquivo, um caminho ou um id de programa", async () => {
+    await put(1, report({ models: [model()] }));
+    for (const body of [{ action: "delete" }, { action: "install" }, {}, { action: "download", url: "https://exemplo.com/a.gguf" }, { action: "download", path: "/tmp/a" }]) {
+      expect((await call("PUT", `/api/ai/machines/${id(1)}/models/bonsai-2-9b/request`, { body })).status).toBe(400);
+    }
+    expect((await call("PUT", `/api/ai/machines/${id(1)}/models/bonsai-2-9b/request`, { raw: "{" })).status).toBe(400);
+    expect((await call("PUT", `/api/ai/machines/nao-e-uuid/models/bonsai-2-9b/request`, { body: { action: "download" } })).status).toBe(400);
+    expect((await call("PUT", `/api/ai/machines/${id(1)}/models/${encodeURIComponent("../../etc/passwd")}/request`, { body: { action: "download" } })).status).toBe(400);
+    expect((await list()).machines[0]?.models[0]?.request).toBeNull();
+  });
+
+  it("so a dona pede: para outra pessoa e 404, como se nao existisse, e o pedido dela nao e visto por ninguem", async () => {
+    await put(1, report({ models: [model()] }));
+    await put(1, report({ models: [model()] }), "bruno");
+
+    expect((await ask(1, "bonsai-2-9b", "download", "carla")).status).toBe(404);
+    expect((await ask(1, "bonsai-2-9b", "download", "ana")).status).toBe(200);
+    expect((await list("bruno")).machines[0]?.models[0]?.request).toBeNull();
+    expect((await put(1, report({ models: [model()] }), "bruno")).json.requests).toEqual([]);
+    expect((await put(1, report({ models: [model()] }))).json.requests).toHaveLength(1);
+  });
+
+  it("o pedido nao lido vence com o tempo, sem ninguem varrer: nem se mostra, nem se entrega", async () => {
+    await put(1, report({ models: [model()] }));
+    await ask(1, "bonsai-2-9b", "download");
+
+    now = new Date(Date.parse("2026-12-24T12:00:00.000Z") + (MACHINE_REQUEST_VALID_SECONDS + 1) * 1000);
+    expect((await list()).machines[0]?.models[0]?.request).toBeNull();
+    expect((await put(1, report({ models: [model()] }))).json.requests).toEqual([]);
   });
 });
