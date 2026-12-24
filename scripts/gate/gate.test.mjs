@@ -271,9 +271,13 @@ test("nenhum arquivo de teste do git fica fora das suites", () => {
   assert.deepEqual(orphans, [], "ponha a pasta no workspace do vitest ou na bateria (scripts/gate/battery.mjs)");
 });
 
-test("os testes de script sao achados no git, inclusive o que ainda nao foi commitado", () => {
+test("os testes de script sao achados no git, inclusive o que ainda nao foi commitado, menos os do vitest", () => {
   write("scripts/x/novo.test.mjs", "\n");
   write("scripts/x/novo.test.sh", "\n");
+  write("scripts/x/do-vitest.test.mjs", 'import { expect, it } from "vitest";\n');
+  write("scripts/x/apagado.test.mjs", "\n");
+  git(repo, "add", "scripts/x/apagado.test.mjs");
+  rmSync(join(repo, "scripts/x/apagado.test.mjs"));
   assert.deepEqual(scriptTests(repo), { node: ["scripts/x/novo.test.mjs"], shell: ["scripts/x/novo.test.sh"] });
   assert.ok(existsSync(join(REPO, scriptTests(REPO).node[0])));
 });
