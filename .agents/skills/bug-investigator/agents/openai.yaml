@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bug Investigator"
+  short_description: "Find a bug's cause in an isolated agent"
+  default_prompt: "Use $bug-investigator to investigate this bug and report its cause."

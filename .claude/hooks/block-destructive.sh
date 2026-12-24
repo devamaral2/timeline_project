@@ -59,6 +59,7 @@ PATTERNS=(
   "git push$ARGS (-d|--delete|--mirror|--prune)$END"
   "git push$ARGS :[^ ]+"                                 # refspec :branch (apaga)
   "git push$ARGS ([^ :]*:)?(refs/heads/)?(main|master)$END"  # push direto na main
+  "git push$ARGS --no-verify$END"                        # pularia a bateria (pre-push, ADR 0088)
   # --- git: descartar trabalho local ---
   "git reset$ARGS --hard"
   "git clean$ARGS (-[a-zA-Z]*f[a-zA-Z]*|--force)$END"

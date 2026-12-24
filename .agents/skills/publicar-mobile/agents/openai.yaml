@@ -1,0 +1,6 @@
+interface:
+  display_name: "Publicar Mobile"
+  short_description: "Build, sign and publish the Android release APK"
+  default_prompt: "Use $publicar-mobile to publish a new Android version."
+policy:
+  allow_implicit_invocation: false

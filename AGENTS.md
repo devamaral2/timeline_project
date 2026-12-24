@@ -32,7 +32,7 @@ A new or changed security boundary updates `docs/fronteiras-de-seguranca.md` wit
 
 Terms live in `CONTEXT.md`; decisions in `docs/adr`. Say "update" (`AgentRunUpdate`), never "event", outside `packages/agents` (`test/residuos` enforces it).
 
-Use `pnpm` from the repository root. Common commands: `pnpm install`, `pnpm dev`, `pnpm build`, and `pnpm test`.
+Use `pnpm` from the repository root. Common commands: `pnpm install`, `pnpm dev`, `pnpm build`, and `pnpm gate`.
 Create an isolated worktree with `pnpm worktree:new <caminho> -b <branch>`.
 Toda worktree nova parte da `origin/main` (o comando faz `git fetch origin main` e a usa
 como ponto de partida quando você não passa outro commit; o hook do Claude Code faz o mesmo).
@@ -48,6 +48,23 @@ Remova com `pnpm worktree:teardown <caminho>`. Pré-requisitos únicos por máqu
 `sudo bash scripts/worktree/hosts-install.sh` e `pnpm caddy:trust` (confia na CA local do
 Caddy; o alias sai em HTTPS porque o navegador só libera geolocalização em origem segura).
 Run development commands from the root, not from an individual app directory.
+
+## Testes e entrega
+
+Vários agentes dividem esta máquina. Teste pouco enquanto trabalha e tudo antes de entregar
+(`docs/runbook/bateria-e-fila.md`, ADR 0088):
+
+1. **A cada mudança**, só o que ela alcança: `pnpm test:related <arquivos>`, mais
+   `pnpm test:related:integration <arquivos>` em rota, banco ou worker, e `pnpm typecheck`.
+2. **Para entregar, `pnpm gate`** em segundo plano, com tudo commitado, até sair `Bateria completa`.
+   A tarefa só está pronta depois disso, seja ela uma linha ou um texto; o `git push` recusa o
+   conteúdo que não passou, e pular essa conferência (`--no-verify`) cabe só ao dono do repo.
+   Etapa que falha se corrige, também quando a falha já existia antes.
+   Sem como passar, diga ao usuário qual etapa falta e por quê, em vez de dar a tarefa por pronta.
+
+Quem fecha a tarefa roda a bateria, uma vez, no fim. Subagente ou tarefa delegada fica no passo 1.
+Use os scripts do `pnpm`: eles entram na fila da máquina, e `[fila] aguardando` é espera normal.
+Rode uma suíte por vez. Se a tarefa não usa o app, pare os servidores com `pnpm worktree:stop-dev`.
 
 ## Abrir o app logado
 
@@ -124,9 +141,9 @@ campo, texto, cor ou comportamento — precisa da mudança equivalente em
 `apps/mobile`, no mesmo PR ou num PR vinculado, e de uma linha atualizada em
 `docs/mobile-parity.md`.
 
-Mudanças em `packages/contracts` ou `packages/theme` exigem rodar os testes de
-contrato do mobile (`pnpm --filter @repo/mobile run test`) **antes do merge**: o GitHub não
-roda testes e o pipeline local só testa a `main` depois dele.
+Mudanças em `packages/contracts` ou `packages/theme` são conferidas pelos testes de
+contrato do mobile, que o `pnpm gate` sempre roda: o GitHub não roda testes e o pipeline
+local só testa a `main` depois do merge.
 
 O CI roda o job `mobile` (lint e APK de debug como artifact `braid-mobile-debug`; **sem testes**: nenhum teste roda no
 GitHub, ver `docs/runbook/pipeline-local.md`) nos pull requests que mudam `apps/mobile`,

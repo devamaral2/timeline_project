@@ -42,6 +42,7 @@ test("o gate poe o barato antes e o e2e por ultimo", () => {
     ["e2e"],
   ]);
   assert.ok(groups[1][0].args.includes("--maxWorkers=3"));
+  assert.equal(groups[1][1].args[0], "/s/../gate/slot.sh");
 });
 
 test("os testes saem com reporter que lista cada teste, nao com os scripts quietos que so imprimem 'Tests pass'", () => {
