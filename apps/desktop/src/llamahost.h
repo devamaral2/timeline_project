@@ -67,7 +67,7 @@ public:
     // The last words, as one line for the screen: no folders (a path is the person's), short.
     static QString tidy(const QString &output);
 
-    // Is it there and a build the app uses (the oldest any model needs: `LocalModels::kMinServerBuild`). Read once.
+    // Is it there and a build the app uses (the oldest any model needs: `LocalModels::kMinServerBuild`). Remembered once it is.
     void checkSetup(std::function<void(const AgentSetup &)> done);
 
     // Runs `model` and calls `done` when the server answers (or says why not). With `ok` the caller holds a lease and must `release`
@@ -136,7 +136,6 @@ private:
     QString m_death;
     QString m_deathDetail;
     bool m_versionRead = false;
-    bool m_versionFound = false;
     int m_build = -1;
     QString m_versionText;
     QTimer m_idle;

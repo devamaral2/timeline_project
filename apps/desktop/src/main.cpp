@@ -183,6 +183,7 @@ int main(int argc, char *argv[]) {
         preview.setProbe(Demo::probe);
     Agenda agenda(api.get(), &workspace, &session);
     ArtifactList artifacts(api.get(), &workspace, &session);
+    LlamaHost llamaHost; // before the chat: its conversations give the program back when they go, so it has to outlive them
     Chat chat(api.get(), &session, &workspace);
     Inspector inspector(api.get(), &workspace, &chat);
     // Ticket 270: what Claude Code keeps on this machine ($CLAUDE_CONFIG_DIR or
@@ -207,7 +208,6 @@ int main(int argc, char *argv[]) {
     if (!demo)
         chat.setAgentClient(&realOpenCode);
     // Spec #524, ticket #530: a model that runs on this computer, by `llama-server` ($CANDEIA_LLAMA_SERVER, else PATH). `--demo` has none.
-    LlamaHost llamaHost;
     LocalModelClient localModels(&llamaHost);
     if (!demo)
         chat.setAgentClient(&localModels);

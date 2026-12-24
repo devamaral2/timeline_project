@@ -93,7 +93,7 @@ O que foi provado, e com quê (b13368, release oficial só de CPU, em pasta desc
 
 Outros limites:
 
-- O histórico local não é cifrado e fica em texto puro (só com permissão privada).
+- O histórico local não é cifrado e fica em texto puro (só com permissão privada). Apagar a tarefa no app não apaga esse arquivo.
 - A conversa de um modelo só continua na máquina onde o histórico está; em outra ela se lê.
 - Um modelo trocado no meio da conversa recebe o histórico em texto, sem o raciocínio do anterior.
 - O `llama-server` vem da máquina (instalado pela pessoa): o app não instala nem atualiza nada.

@@ -182,13 +182,11 @@ QString LlamaHost::tidy(const QString &output) {
 
 void LlamaHost::ensureVersion(std::function<void(bool, int, const QString &)> then) {
     if (m_versionRead) {
-        then(m_versionFound, m_build, m_versionText);
+        then(true, m_build, m_versionText);
         return;
     }
     const QString program = executable();
     if (program.isEmpty()) {
-        m_versionRead = true;
-        m_versionFound = false;
         then(false, -1, {});
         return;
     }
@@ -206,11 +204,12 @@ void LlamaHost::ensureVersion(std::function<void(bool, int, const QString &)> th
         process->deleteLater();
         if (!self)
             return;
-        self->m_versionRead = started;
-        self->m_versionFound = started;
+        const int build = started ? buildOf(text) : -1;
+        // Only a build the app can use is remembered: the person may install or update the program with the window open.
+        self->m_versionRead = build >= LocalModels::kMinServerBuild;
         self->m_versionText = text;
-        self->m_build = started ? buildOf(text) : -1;
-        then(started, self->m_build, text);
+        self->m_build = build;
+        then(started, build, text);
     };
     connect(process, &QProcess::errorOccurred, process, [finish](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)

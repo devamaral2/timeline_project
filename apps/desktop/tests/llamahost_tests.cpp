@@ -182,6 +182,26 @@ private slots:
         QCOMPARE(got.state, AgentSetup::Missing);
     }
 
+    void aProgramInstalledWithTheWindowOpenIsSeenWithoutStartingTheAppAgain() {
+        Fixture f({{"version", LocalModels::kMinServerBuild}});
+        const QString installed = qEnvironmentVariable("CANDEIA_LLAMA_SERVER");
+        f.env.set("CANDEIA_LLAMA_SERVER", f.dir.filePath("none/llama-server"));
+        LlamaHost host;
+        auto state = [&host] {
+            AgentSetup got{AgentSetup::NotLoggedIn, {}};
+            bool done = false;
+            host.checkSetup([&](const AgentSetup &setup) {
+                got = setup;
+                done = true;
+            });
+            QTest::qWaitFor([&] { return done; }, 10000);
+            return got.state;
+        };
+        QCOMPARE(state(), AgentSetup::Missing);
+        f.env.set("CANDEIA_LLAMA_SERVER", installed);
+        QCOMPARE(state(), AgentSetup::Ready);
+    }
+
     void aBuildBelowTheFloorIsNotUsedAndTheSetupSaysWhich() {
         Fixture f({{"version", 11000}});
         LlamaHost host;

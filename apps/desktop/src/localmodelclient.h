@@ -108,6 +108,7 @@ private:
     void opened(int seq, const LlamaReady &ready);
     void prepareRequest(int seq);
     void fit(int seq, const QList<Pair> &pairs, const QString &question, std::function<void(int dropped, int verdict)> done);
+    void narrow(int seq, const QList<Pair> &pairs, const QString &question, int low, int high, std::function<void(int, int)> done);
     // 1 it fits, 0 it does not, -1 the server could not be asked (it is gone).
     void fits(int seq, const QList<Pair> &pairs, int dropped, const QString &question, std::function<void(int)> done);
     void sendRequest(int seq, const QJsonArray &messages);

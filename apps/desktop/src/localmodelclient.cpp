@@ -7,7 +7,6 @@
 #include <QUuid>
 
 #include <algorithm>
-#include <memory>
 
 #include "llamahost.h"
 
@@ -433,24 +432,24 @@ void LocalModelSession::fit(int seq, const QList<Pair> &pairs, const QString &qu
                 done(int(pairs.size()), alone); // not even the question alone (0), or the server is gone (-1)
                 return;
             }
-            auto search = std::make_shared<std::function<void(int, int)>>();
-            // `low` does not fit, `high` does.
-            *search = [this, seq, pairs, question, done, search](int low, int high) {
-                if (high - low <= 1) {
-                    done(high, 1);
-                    return;
-                }
-                const int middle = (low + high) / 2;
-                fits(seq, pairs, middle, question, [low, high, middle, done, search](int verdict) {
-                    if (verdict < 0) {
-                        done(0, -1);
-                        return;
-                    }
-                    (*search)(verdict == 1 ? low : middle, verdict == 1 ? middle : high);
-                });
-            };
-            (*search)(0, int(pairs.size()));
+            narrow(seq, pairs, question, 0, int(pairs.size()), done);
         });
+    });
+}
+
+// Dropping `low` pairs does not fit, dropping `high` does: halves the distance until they are neighbours.
+void LocalModelSession::narrow(int seq, const QList<Pair> &pairs, const QString &question, int low, int high,
+                               std::function<void(int, int)> done) {
+    if (high - low <= 1) {
+        done(high, 1);
+        return;
+    }
+    const int middle = (low + high) / 2;
+    fits(seq, pairs, middle, question, [this, seq, pairs, question, low, high, middle, done](int verdict) {
+        if (verdict < 0)
+            done(0, -1);
+        else
+            narrow(seq, pairs, question, verdict == 1 ? low : middle, verdict == 1 ? middle : high, done);
     });
 }
 
