@@ -21,7 +21,7 @@ tem opção para desligar as regras da pessoa (`codex exec` tem `--ignore-rules`
 
 1. **Um `AgentClient` e uma `AgentSession` próprios** (`codexclient.*`, `codexsession.*`) sobre o `AcpClient` (a mesma fiação JSON-RPC
    por linhas) e as mesmas peças da conversa na tela (`ClaudeConversation`, `ClaudeAsks`). Uma linha na lista de programas (`codex`,
-   "Codex", "Codex (local)", `$CANDEIA_CODEX`, `codex login`, e o comando de atualização `npm install -g @openai/codex@latest`). A API,
+   "Codex", "Codex (local)", `$CANDEIA_CODEX`, `codex login`, e o comando de atualização `npm install -g @openai/codex@0.180`, preso à versão provada para que não instale uma que o próprio app recusaria). A API,
    o web e o Android já aceitavam `codex` (#525 a #527): nada mudou neles.
 2. **A política que o app manda, sempre**: `approvalPolicy: "untrusted"` (todo comando pergunta, até `ls`), sandbox `workspace-write`
    sem rede, `approvalsReviewer: "user"` (só a pessoa aprova; nenhum modelo revisor). Vai no `thread/start`, no `thread/resume` e em
@@ -72,6 +72,7 @@ tem opção para desligar as regras da pessoa (`codex exec` tem `--ignore-rules`
 - **Não provado com o programa real**: uma chamada de ferramenta MCP (o portão do item 4 só lê a configuração; não se obteve uma
   chamada real), sub-agentes (`multi_agent_v1`: o app recusa os pedidos de outra thread e esconde o `ultra`, sem ter exercitado), e
   `/etc/codex/requirements.toml` e `managed_config.toml` (não dá para testar sem root; só o eco do item 4 os cobre).
+- Quem entra no Codex só com uma chave de API exportada no shell (`CODEX_API_KEY`) não a repassa: a lista de permitidos a retira e a pessoa aparece como "sem conta" (`codex login` é o caminho). É a mesma escolha do OpenCode.
 - O portão de regras lê arquivos de regra (nunca arquivos de login); um arquivo de regras que o app não consegue ler recusa.
 - A guarda de execução age depois que a ação ocorreu.
 - Uma conversa retomada mostra as `turns` que o Codex guarda; sub-agentes, planos e compactação não têm linha própria na tela.
@@ -80,6 +81,8 @@ tem opção para desligar as regras da pessoa (`codex exec` tem `--ignore-rules`
   rodada à mão, não a bateria.
 - Na sonda, uma exploração (`account/read` + `thread/start` + um turno com o provedor padrão, sem login) e o `codex doctor` chegaram a
   falar com o provedor real (só respostas 401, sem conta nem chamada paga). Depois disso tudo roda sem rota para fora.
+- A sonda também prova que o programa real aceita cada pedido que o app envia (com `jsonrpc`, os campos e o `initialized` do app), um turno
+  com o modelo e o esforço listados e uma imagem `{type: image, url: data:...}` (que chega ao provedor), e a retomada com o modelo escolhido.
 
 ## Consequências
 

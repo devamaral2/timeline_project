@@ -251,6 +251,8 @@ private slots:
         QCOMPARE(program->loginCommand, QString("codex login"));
         QVERIFY(!program->startOptions);
         QVERIFY(!program->appMakesSessionId); // the program makes the id of its thread
+        // The update command installs a version the app opens: the proven minor, not `latest`.
+        QVERIFY2(program->updateCommand.endsWith("@" + codex::provenVersions().last()), qPrintable(program->updateCommand));
     }
 
     // ---- What was recorded ----

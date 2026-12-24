@@ -10,7 +10,7 @@ QList<AgentProgram> build() {
         AgentProgram{"claude", "Claude Code", "Claude (local)", "claude", "CANDEIA_CLAUDE", "claude auth login", true, true, true, {}},
         AgentProgram{"opencode", "OpenCode", "OpenCode (local)", "opencode", "CANDEIA_OPENCODE", "opencode auth login", false, false, false, {}},
         AgentProgram{"codex", "Codex", "Codex (local)", "codex", "CANDEIA_CODEX", "codex login", false, false, false,
-                     "npm install -g @openai/codex@latest"},
+                     "npm install -g @openai/codex@0.180"},
     };
 }
 

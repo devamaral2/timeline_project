@@ -716,7 +716,7 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(c.h.chat.activeClaude().value("setup").toString(), QString("outdated"), 10000);
         QTRY_VERIFY(laidOut(c.h, "composerClaudeSetup"));
         const QString text = c.h.find("composerClaudeSetup")->property("text").toString();
-        QVERIFY2(text.contains("0.179.2") && text.contains("npm install -g @openai/codex@latest") && text.contains("older"), qPrintable(text));
+        QVERIFY2(text.contains("0.179.2") && text.contains("npm install -g @openai/codex@0.180") && text.contains("older"), qPrintable(text));
         QVERIFY(c.written("initialize").isEmpty());
     }
 

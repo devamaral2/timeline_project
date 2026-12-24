@@ -69,7 +69,7 @@ the program ask first, the conversation does not open and the screen says why.
 
 The Codex of this machine is the third (ADR 0092): `$CANDEIA_CODEX` if set, else `codex` from `PATH`, run as `codex app-server`.
 When `codex` is missing or has no account (`codex login status`) the composer shows `codex login`; a version older than the
-proven one (`0.180.x`) says how to update (`npm install -g @openai/codex@latest`) and a newer one is not used. The app sends
+proven one (`0.180.x`) says how to update (`npm install -g @openai/codex@0.180`) and a newer one is not used. The app sends
 the policy "ask for every command, workspace-write sandbox without network, only the person approves" with the thread and with
 every turn, and does not open the conversation when a rules file, a trusted hook or an MCP server of the machine would let
 something run without asking.

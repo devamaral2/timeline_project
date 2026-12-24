@@ -83,6 +83,7 @@ class AppServer:
         self.p = subprocess.Popen([CODEX, "app-server", *arguments], cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=open(self.stderr_path, "wb"), bufsize=0, start_new_session=True)
         self.n = 0
+        self.wire = False  # also write "jsonrpc": "2.0", as the app does
         self.log = []
         self.buffer = b""
 
@@ -106,7 +107,7 @@ class AppServer:
     def call(self, method, params, on_request=None, wait=60):
         self.n += 1
         mine = self.n
-        self.send({"id": mine, "method": method, "params": params})
+        self.send(dict({"jsonrpc": "2.0"} if self.wire else {}, id=mine, method=method, params=params))
         return self.until(lambda m: m.get("id") == mine and "method" not in m, on_request, wait)
 
     def until(self, done, on_request=None, wait=60):

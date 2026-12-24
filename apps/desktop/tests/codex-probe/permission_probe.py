@@ -121,6 +121,64 @@ def run_case(server, tool, arguments, answer="decline", config="", files=None, r
         app.stop()
 
 
+PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+
+def app_wire(server):
+    """The requests the app itself sends (codexsession.cpp), with the fields and the `jsonrpc` it writes: each must get a result."""
+    sandbox = H.Sandbox(server.server_port)
+    app = H.AppServer(sandbox.env(), sandbox.work, ())
+    app.wire = True
+    answers = {}
+    try:
+        answers["initialize"] = app.call("initialize", {"clientInfo": {"name": "candeia", "title": "Candeia", "version": "1"},
+                                                        "capabilities": {}})
+        app.send({"jsonrpc": "2.0", "method": "initialized", "params": {}})
+        for method, params in (("account/read", {"refreshToken": False}),
+                               ("config/read", {"includeLayers": False, "cwd": sandbox.work}),
+                               ("hooks/list", {"cwds": [sandbox.work]}),
+                               ("model/list", {"includeHidden": False})):
+            answers[method] = app.call(method, params)
+        started = app.call("thread/start", dict(OURS["threadStart"], cwd=sandbox.work))
+        answers["thread/start"] = started
+        thread = started.get("result", {}).get("thread", {}).get("id")
+        models = [m for m in answers["model/list"].get("result", {}).get("data", []) if not m.get("hidden")]
+        model = models[0]["model"] if models else None
+        efforts = [e["reasoningEffort"] for e in (models[0] if models else {}).get("supportedReasoningEfforts", [])
+                   if e["reasoningEffort"] != "ultra"]
+        turn = dict(OURS["turn"], threadId=thread, model=model, effort=efforts[0] if efforts else None,
+                    input=[{"type": "image", "url": "data:image/png;base64," + PNG},
+                           {"type": "text", "text": "go", "text_elements": []}])
+        H.Provider.scenario = None
+        H.Provider.hang = False
+        before = len(H.Provider.requests)
+        answers["turn/start"] = app.call("turn/start", turn)
+        done = app.until(lambda m: m.get("method") == "turn/completed", None, 20)
+        status = done.get("params", {}).get("turn", {}).get("status")
+        trace = [m.get("method") or ("result" if "result" in m else "error") for m in app.log][-14:]
+        failure = [m["params"] for m in app.log if m.get("method") in ("error", "turn/completed")]
+    finally:
+        app.stop()
+    bad = [m for m, a in answers.items() if "result" not in a]
+    check("every request the app sends is accepted by the program, with the fields and `jsonrpc` the app writes", not bad,
+          [(m, answers[m].get("error")) for m in bad])
+    sent = H.Provider.requests[before:]
+    check("a turn with the model and effort the program listed, and a picture as `{type: image, url: data:...}`, completes and the picture "
+          "reaches the provider", status == "completed" and any("data:image/png;base64," + PNG in json.dumps(r) for r in sent),
+          (status, trace, failure, app.stderr()[-300:]))
+    # The same thread resumed with what the app sends for it: the folder, the thread, the chosen model and the policy.
+    sandbox2 = sandbox
+    app = H.AppServer(sandbox2.env(), sandbox2.work, ())
+    app.wire = True
+    try:
+        app.call("initialize", {"clientInfo": {"name": "candeia", "title": "Candeia", "version": "1"}, "capabilities": {}})
+        app.send({"jsonrpc": "2.0", "method": "initialized", "params": {}})
+        resumed = app.call("thread/resume", dict(OURS["threadResume"], threadId=thread, cwd=sandbox2.work, model=model))
+    finally:
+        app.stop()
+    check("thread/resume with the folder, the thread, the chosen model and the policy is accepted", "result" in resumed, resumed.get("error"))
+
+
 def holds(pid):
     try:
         return b"CODEX_HOME=" + H.BASE.encode() in open("/proc/%s/environ" % pid, "rb").read()
@@ -312,6 +370,8 @@ def main():
           login.returncode == 1, (login.returncode, login.stdout, login.stderr))
     version = subprocess.run([H.CODEX, "--version"], env=sandbox.env(), capture_output=True, text=True).stdout
     check("`codex --version` says `codex-cli X.Y.Z`", version.startswith("codex-cli "), version)
+
+    app_wire(server)
 
     # ---- leftovers ----
     leftover = os.path.exists(os.path.join(sandbox.codex_home, "app-server-daemon"))
