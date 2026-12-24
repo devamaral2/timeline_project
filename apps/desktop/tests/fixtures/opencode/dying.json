@@ -1,0 +1,45 @@
+{
+  "models": [
+    {
+      "value": "fake/m1",
+      "name": "Fake / M1"
+    },
+    {
+      "value": "fake/m2",
+      "name": "Fake / M2"
+    }
+  ],
+  "efforts": [
+    "low",
+    "medium",
+    "high"
+  ],
+  "effort": "medium",
+  "commands": [
+    {
+      "name": "init",
+      "description": "guided AGENTS.md setup"
+    }
+  ],
+  "sessionId": "ses_fakedying001",
+  "turns": [
+    {
+      "steps": [
+        {
+          "update": {
+            "sessionUpdate": "agent_message_chunk",
+            "messageId": "msg_1",
+            "content": {
+              "type": "text",
+              "text": "pela metade"
+            }
+          }
+        },
+        {
+          "exit": 3,
+          "stderr": "fake opencode: crashed"
+        }
+      ]
+    }
+  ]
+}

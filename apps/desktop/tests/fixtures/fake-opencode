@@ -43,6 +43,8 @@ def log(entry):
 
 
 def say(obj):
+    if "method" in obj and obj.get("id") is not None:
+        log({"asked": obj["method"], "id": obj["id"]})
     sys.stdout.write(json.dumps(obj) + "\n")
     sys.stdout.flush()
 
