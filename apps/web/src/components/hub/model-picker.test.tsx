@@ -4,6 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { EmbeddedModelPicker } from "@/components/model-picker/embedded-model-picker";
 import { FAVORITES_KEY } from "@/lib/model-picker/favorites";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
+import { machineFixture, machineModelFixture, machinesArea } from "@/test/fake-api/machines";
 import { personAgentsArea, personAgentsFixture, storedPersonAgents } from "@/test/fake-api/person-agents";
 import { advanceRequest, modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
 import { AgentChatPanel, useAgendaChat } from "./agent-chat-panel";
@@ -745,4 +746,87 @@ test("quando a lista não chega o /model diz, e enviar de novo tenta outra vez",
   net.authedFetch.mockImplementation(api.authedFetch);
   ask("/model");
   await waitFor(() => expect(sheet()).toBeInTheDocument());
+});
+
+/** Os computadores da pessoa, para o grupo "No seu computador" do seletor. */
+function serveComputers(...machines: ReturnType<typeof machineFixture>[]) {
+  api = createFakeApi({ areas: [requestsArea({ model: "on" }), personAgentsArea(personAgentsFixture()), machinesArea(machines)] });
+  net.authedFetch.mockImplementation(api.authedFetch);
+}
+const READY = [
+  machineModelFixture({ state: "ready" }),
+  machineModelFixture({ id: "gemma-4-e4b", name: "Gemma 4 E4B", company: "Google", companyId: "google", bytes: 4_600_000_000, state: "ready" }),
+  machineModelFixture({ id: "qwen", name: "Qwen3.5-9B", companyId: "qwen", state: "available" }),
+];
+const embedded = () => render(<EmbeddedModelPicker target={{ key: "default", kind: "default", name: "", icon: "conversation" }} value={null} onClose={vi.fn()} />);
+
+test("the picker lists the computer's ready models in a group, visible but not choosable, with why", async () => {
+  serveComputers(machineFixture({ models: READY }));
+  const onClose = vi.fn();
+  render(<EmbeddedModelPicker target={{ key: "default", kind: "default", name: "", icon: "conversation" }} value={null} onClose={onClose} />);
+  const group = await screen.findByRole("group", { name: "No seu computador" });
+
+  expect(within(group).getByRole("heading", { level: 3 })).toHaveTextContent("No seu computador");
+  expect(within(group).getAllByRole("button").map((item) => item.getAttribute("aria-label"))).toEqual(["Bonsai 2 9B, 2,6 GB", "Gemma 4 E4B, 4,6 GB"]);
+  const explanation = within(group).getByText("A conversa com os modelos do computador é no app do computador. Aqui eles aparecem para você saber o que há lá.");
+  for (const item of within(group).getAllByRole("button")) {
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(item).toHaveAttribute("aria-describedby", explanation.id);
+  }
+  expect(within(group).getByText("2,6 GB")).toBeInTheDocument();
+  // Sem estrela, sem marca de escolhido, e tocar não escolhe nem fecha nada.
+  expect(within(group).queryByRole("button", { name: /Favoritar/ })).not.toBeInTheDocument();
+  fireEvent.click(within(group).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" }));
+  expect(onClose).not.toHaveBeenCalled();
+  expect(marked()).toEqual([]);
+  expect(api.calls.some((call) => call.method !== "GET")).toBe(false);
+});
+
+test("the group comes after the favorites and before the companies, and the strip has a Computador item that jumps to it", async () => {
+  serveComputers(machineFixture({ models: READY }));
+  embedded();
+  await screen.findByRole("group", { name: "No seu computador" });
+
+  const names = [...document.querySelectorAll<HTMLElement>("[data-block]")].map((item) => item.getAttribute("aria-label"));
+  expect(names.slice(0, 2)).toEqual(["Favoritos", "No seu computador"]);
+  expect(names.length).toBeGreaterThan(2);
+  const strip = within(block("Empresa")).getAllByRole("button").map((item) => item.getAttribute("aria-label"));
+  expect(strip.slice(0, 2)).toEqual(["Favoritos, 0 modelos", "Computador, 2 modelos"]);
+});
+
+test("the arrow keys reach the computer's models, so a keyboard user can read them", async () => {
+  serveComputers(machineFixture({ models: READY }));
+  embedded();
+  const group = await screen.findByRole("group", { name: "No seu computador" });
+  const first = within(group).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" });
+
+  first.focus();
+  press("ArrowDown");
+  expect(within(group).getByRole("button", { name: "Gemma 4 E4B, 4,6 GB" })).toHaveFocus();
+  press("ArrowUp");
+  expect(first).toHaveFocus();
+});
+
+test("no group without a ready model, without a computer, or when the computers cannot be read", async () => {
+  for (const machines of [[], [machineFixture({ models: [machineModelFixture()] })], [machineFixture({ models: [machineModelFixture({ state: "downloading", downloadedBytes: 1 })] })]]) {
+    serveComputers(...machines);
+    const { unmount } = embedded();
+    await waitFor(() => expect(sheet()).toBeInTheDocument());
+    await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/ai/machines")).toBe(true));
+    expect(screen.queryByRole("group", { name: "No seu computador" })).not.toBeInTheDocument();
+    unmount();
+  }
+  serve();
+  embedded();
+  await waitFor(() => expect(sheet()).toBeInTheDocument());
+  expect(screen.queryByRole("group", { name: "No seu computador" })).not.toBeInTheDocument();
+  expect(rows().length).toBeGreaterThan(0);
+});
+
+test("the model chat picker shows the computer's models too", async () => {
+  serveComputers(machineFixture({ models: READY }));
+  await enterModelMode();
+  openPanel();
+
+  expect(await screen.findByRole("group", { name: "No seu computador" })).toBeInTheDocument();
 });

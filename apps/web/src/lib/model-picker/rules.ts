@@ -276,6 +276,8 @@ export function pickerSubtitle(
 
 export const IN_USE_BLOCK = "in-use";
 export const FAVORITES_BLOCK = "favorites";
+/** O grupo "No seu computador": modelos que só se leem, a conversa com eles é no app do computador (ticket #532). */
+export const COMPUTER_BLOCK = "computer";
 
 /** Um bloco da lista única: "Em uso", "Favoritos" ou uma empresa. */
 export interface ModelBlock {

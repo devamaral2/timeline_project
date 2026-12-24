@@ -1,7 +1,7 @@
 import { BrandMark, companyMark } from "@/components/marks/brand-mark";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
-import { FAVORITES_BLOCK, type ModelBlock } from "@/lib/model-picker/rules";
-import { Star } from "lucide-react";
+import { COMPUTER_BLOCK, FAVORITES_BLOCK, type ModelBlock } from "@/lib/model-picker/rules";
+import { Monitor, Star } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 import styles from "./company-strip.module.css";
 
@@ -34,13 +34,13 @@ export function CompanyStrip({ blocks, current, onPick }: { blocks: readonly Mod
           type="button"
           className={styles.item}
           data-strip={block.id}
-          aria-label={`${block.name}, ${TEXTS.modelCount(block.rows.length)}`}
+          aria-label={`${block.name}, ${TEXTS.modelCount(block.count ?? block.rows.length)}`}
           aria-current={block.id === current ? "true" : undefined}
           tabIndex={block.id === current ? 0 : -1}
           onClick={() => onPick(block.id)}
         >
           <span className={styles.plate}>
-            {block.id === FAVORITES_BLOCK ? <Star className={styles.star} aria-hidden /> : <BrandMark mark={companyMark(block.id)} size={22} />}
+            {block.id === FAVORITES_BLOCK ? <Star className={styles.star} aria-hidden /> : block.id === COMPUTER_BLOCK ? <Monitor className={styles.star} aria-hidden /> : <BrandMark mark={companyMark(block.id)} size={22} />}
           </span>
           <span className={styles.name}>{block.name}</span>
         </button>

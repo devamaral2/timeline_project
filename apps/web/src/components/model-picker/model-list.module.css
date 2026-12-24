@@ -38,7 +38,13 @@
 .results .row[data-first] .line { padding-right: 8px; }
 .empty { margin: 0; padding: 16px 0; color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
 
-.pick:active, .connection:active, .star:active, .follow:active { transform: scale(.97); }
+/* No seu computador: à vista e legível, mas sem ação; não é um botão apagado. */
+.explanation { margin: 0; padding: 8px 0 4px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; text-wrap: pretty; }
+.detail { flex: none; color: var(--muted-foreground); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.pick[data-computer-model] { cursor: default; }
+.pick[data-computer-model]:active { transform: none; }
+
+.pick:active:not([data-computer-model]), .connection:active, .star:active, .follow:active { transform: scale(.97); }
 .pick:focus-visible, .star:focus-visible, .follow:focus-visible, .connection:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
 @keyframes open { from { opacity: 0; transform: translateY(-6px); } }
