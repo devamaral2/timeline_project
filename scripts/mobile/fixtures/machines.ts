@@ -5,16 +5,22 @@
  */
 import "../css-stub";
 import { MACHINE_PROGRAMS, MACHINE_OFFLINE_AFTER_SECONDS, MAX_MACHINES } from "../../../packages/contracts/src/machines";
-import type { MachineDto } from "../../../packages/contracts/src/machines";
-import { machineDtoSchema, machineReportSchema, machinesSchema } from "../../../packages/contracts/src/schemas";
+import type { MachineDto, MachineModelDto } from "../../../packages/contracts/src/machines";
+import {
+  machineDtoSchema, machineModelRequestSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema,
+} from "../../../packages/contracts/src/schemas";
 import { localWays, machineRow, SERVICE_PROGRAM, seenText, servicesWithLocalProgram, wayText } from "../../../apps/web/src/lib/machines/machines";
 import { MACHINE_TEXTS } from "../../../apps/web/src/lib/machines/texts";
+import { COMPUTER_MODEL_TEXTS } from "../../../apps/web/src/lib/machines/model-texts";
+import {
+  computerBadges, computerConnected, computerGroups, computerNote, computerPickerGroup, formatGb, modelsSearchWords, narrowToQuery, searchCount,
+} from "../../../apps/web/src/lib/machines/models";
 
 const NOW = "2026-12-24T12:00:00.000Z";
 const ago = (minutes: number) => new Date(Date.parse(NOW) - minutes * 60_000).toISOString();
 
 const machine = (patch: Partial<MachineDto> & Pick<MachineDto, "id" | "name">): MachineDto =>
-  machineDtoSchema.parse({ os: "linux", appVersion: "0.4.2", online: true, lastSeenAt: ago(0), programs: [], ...patch });
+  machineDtoSchema.parse({ os: "linux", appVersion: "0.4.2", online: true, lastSeenAt: ago(0), programs: [], models: [], ...patch });
 
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const READY = machine({ id: ID(1), name: "mesa-linux", programs: [{ program: "claude", state: "ready", version: "2.1.88" }] });
@@ -28,6 +34,41 @@ const MIXED = machine({
   ],
 });
 const OFF = machine({ id: ID(3), name: "antigo", online: false, lastSeenAt: ago(130), programs: [{ program: "claude", state: "ready", version: "2.1.88" }] });
+
+const gb = (size: number) => Math.round(size * 1e9);
+const model = (patch: Partial<MachineModelDto> & Pick<MachineModelDto, "id" | "name">): MachineModelDto => ({
+  company: "Google", companyId: "google", bytes: gb(2.6), fit: "good", state: "available", downloadedBytes: null, failure: null, request: null, ...patch,
+});
+const REQUESTED_AT = ago(5);
+/** Cada estado de um modelo que a página mostra, num computador ligado. */
+const MODELS: MachineModelDto[] = [
+  model({ id: "pronto", name: "Gemma 4 E2B", state: "ready" }),
+  model({ id: "baixando", name: "Gemma 4 E4B", bytes: gb(5.2), state: "downloading", downloadedBytes: gb(2.6) }),
+  model({ id: "para-baixar", name: "Qwen 3 4B", company: "Alibaba", companyId: "alibaba", bytes: gb(2.5), fit: "slow" }),
+  model({ id: "nao-cabe", name: "Llama 4 Scout", company: "Meta", companyId: "meta", bytes: gb(60), fit: "no" }),
+  model({ id: "sem-espaco", name: "Phi 5 Mini", company: "Microsoft", companyId: "microsoft", bytes: gb(2.2), failure: "no_space" }),
+  model({ id: "pedido-baixar", name: "Mistral Small", company: "Mistral", companyId: "mistral", bytes: gb(4.1), request: { id: 7, action: "download", requestedAt: REQUESTED_AT } }),
+  model({
+    id: "pedido-parar", name: "Gemma 4 E12B", bytes: gb(7.4), state: "downloading", downloadedBytes: gb(1.1),
+    request: { id: 8, action: "stop", requestedAt: REQUESTED_AT },
+  }),
+];
+const WITH_MODELS = machine({ id: ID(4), name: "estação", programs: [{ program: "opencode", state: "ready", version: "2.6.3" }], models: MODELS });
+const WITH_MODELS_OFF = machine({
+  id: ID(5), name: "notebook-velho", online: false, lastSeenAt: ago(130),
+  models: [model({ id: "pronto", name: "Gemma 4 E2B", state: "ready" }), model({ id: "para-baixar", name: "Qwen 3 4B", company: "Alibaba", companyId: "alibaba", bytes: gb(2.5) })],
+});
+const WITH_EMPTY_LIST = machine({ id: ID(6), name: "recem-ligado" });
+
+/** Os estados da linha "Modelos no computador" e do grupo do seletor, cada um com os computadores que o produzem. */
+const MODEL_CASES: [string, MachineDto[]][] = [
+  ["none", []],
+  ["no-models-reported", [WITH_EMPTY_LIST]],
+  ["all-states", [WITH_MODELS]],
+  ["offline-with-ready", [WITH_MODELS_OFF]],
+  ["several", [WITH_MODELS_OFF, WITH_MODELS, READY]],
+];
+const QUERIES = ["", "gemma", "gemma 4 e2", "qwen", "llama", "nada"];
 
 /** Os estados da página, cada um com os computadores que o produzem. */
 const CASES: [string, MachineDto[]][] = [
@@ -93,7 +134,81 @@ export function machinesFixtures(): Record<string, unknown> {
       os: "linux",
       appVersion: "0.4.2",
       programs: [{ program: "claude", state: "ready", version: "2.1.88" }, { program: "codex", state: "missing", version: null }],
+      models: [],
+      handledRequestId: 0,
     }),
+    /** O relato do app com modelos e a resposta do `PUT`: os pedidos que ele ainda tem de cumprir. */
+    "machines-models-report": machineReportSchema.parse({
+      name: "estacao", os: "linux", appVersion: "0.5.0", programs: [{ program: "opencode", state: "ready", version: "2.6.3" }],
+      models: [
+        { id: "gemma-4-e2b", name: "Gemma 4 E2B", company: "Google", companyId: "google", bytes: gb(2.6), fit: "good", state: "ready", downloadedBytes: null, failure: null },
+        { id: "gemma-4-e4b", name: "Gemma 4 E4B", company: "Google", companyId: "google", bytes: gb(5.2), fit: "good", state: "downloading", downloadedBytes: gb(2.6), failure: null },
+        { id: "llama-4-scout", name: "Llama 4 Scout", company: "Meta", companyId: "meta", bytes: gb(60), fit: "no", state: "available", downloadedBytes: null, failure: "does_not_fit" },
+      ],
+      handledRequestId: 6,
+    }),
+    "machines-models-report-result": machineReportResultSchema.parse({
+      machine: { ...WITH_MODELS, id: ID(4) },
+      requests: [{ id: 7, modelId: "pedido-baixar", action: "download" }, { id: 8, modelId: "pedido-parar", action: "stop" }],
+    }),
+    /** Pedir baixar ou parar de longe (`PUT .../models/:modelId/request`): o corpo e a resposta. */
+    "machines-models-request": {
+      download: machineModelRequestSchema.parse({ action: "download" }),
+      stop: machineModelRequestSchema.parse({ action: "stop" }),
+      result: machineRequestResultSchema.parse({ machine: WITH_MODELS }),
+    },
+    "machines-models-list": machinesSchema.parse({ machines: [WITH_MODELS_OFF, WITH_MODELS, READY] }),
+    "machines-models-texts": {
+      ...Object.fromEntries(
+        Object.entries(COMPUTER_MODEL_TEXTS).filter(([, value]) => typeof value !== "function"),
+      ),
+      samples: {
+        badgeReadyOne: COMPUTER_MODEL_TEXTS.badgeReady(1, "Gemma 4 E2B"),
+        badgeReadyMany: COMPUTER_MODEL_TEXTS.badgeReady(2, "Gemma 4 E2B"),
+        badgeDownloadingOne: COMPUTER_MODEL_TEXTS.badgeDownloading(42, 1),
+        badgeDownloadingMany: COMPUTER_MODEL_TEXTS.badgeDownloading(42, 2),
+        noteOne: COMPUTER_MODEL_TEXTS.noteOne("estação"),
+        machineOff: COMPUTER_MODEL_TEXTS.machineOff("visto há 2 h"),
+        machineHeading: COMPUTER_MODEL_TEXTS.machineHeading("estação", "ligado"),
+        machineModels: COMPUTER_MODEL_TEXTS.machineModels("estação"),
+        gb: COMPUTER_MODEL_TEXTS.gb("2,6"),
+        statusAvailable: COMPUTER_MODEL_TEXTS.statusAvailable("2,6", "roda bem"),
+        statusDownloading: COMPUTER_MODEL_TEXTS.statusDownloading("1,3", "2,6", 50),
+        statusReady: COMPUTER_MODEL_TEXTS.statusReady("2,6"),
+        downloadLabel: COMPUTER_MODEL_TEXTS.downloadLabel("Qwen 3 4B", "2,5", "estação"),
+        stopLabel: COMPUTER_MODEL_TEXTS.stopLabel("Qwen 3 4B", "estação"),
+        cancelLabel: COMPUTER_MODEL_TEXTS.cancelLabel("Qwen 3 4B", "estação"),
+        requested: COMPUTER_MODEL_TEXTS.requested("Qwen 3 4B"),
+        stopRequested: COMPUTER_MODEL_TEXTS.stopRequested("Qwen 3 4B"),
+        pickerDetail: COMPUTER_MODEL_TEXTS.pickerDetail("2,6", "estação", true),
+      },
+    },
+    /** Os modelos de cada caso como o web os mostra: grupos, selos, nota, busca e o grupo do seletor. */
+    "machines-models-rules": {
+      now: NOW,
+      gb: [0, 950_000_000, gb(2.6), gb(60)].map((bytes) => ({ bytes, result: formatGb(bytes) })),
+      cases: MODEL_CASES.map(([name, machines]) => {
+        const groups = computerGroups(machines, now);
+        return {
+          name,
+          machines,
+          groups,
+          badges: { free: computerBadges(groups, false), spent: computerBadges(groups, true) },
+          connected: computerConnected(groups),
+          note: computerNote(groups, machines.length),
+          searchWords: modelsSearchWords(groups),
+          queries: QUERIES.map((query) => ({
+            query,
+            groups: narrowToQuery(groups, query).map((group) => ({ machineId: group.machineId, models: group.models.map((entry) => entry.id) })),
+            count: searchCount(groups, query),
+          })),
+        };
+      }),
+    },
+    "model-picker-local": {
+      now: NOW,
+      cases: MODEL_CASES.map(([name, machines]) => ({ name, machines, group: computerPickerGroup(machines) })),
+    },
     "machines-rules": {
       now: NOW,
       cases: CASES.map(([name, machines]) => ({

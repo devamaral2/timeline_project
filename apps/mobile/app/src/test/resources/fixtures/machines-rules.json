@@ -36,6 +36,7 @@
               "version": "2.1.88"
             }
           ],
+          "models": [],
           "online": true,
           "lastSeenAt": "2026-12-24T12:00:00.000Z"
         }
@@ -96,6 +97,7 @@
               "version": "2.1.88"
             }
           ],
+          "models": [],
           "online": false,
           "lastSeenAt": "2026-12-24T09:50:00.000Z"
         }
@@ -164,6 +166,7 @@
               "version": null
             }
           ],
+          "models": [],
           "online": true,
           "lastSeenAt": "2026-12-24T12:00:00.000Z"
         }
@@ -246,6 +249,7 @@
               "version": "2.1.88"
             }
           ],
+          "models": [],
           "online": false,
           "lastSeenAt": "2026-12-24T09:50:00.000Z"
         },
@@ -271,6 +275,7 @@
               "version": null
             }
           ],
+          "models": [],
           "online": true,
           "lastSeenAt": "2026-12-24T12:00:00.000Z"
         },
@@ -286,6 +291,7 @@
               "version": "2.1.88"
             }
           ],
+          "models": [],
           "online": true,
           "lastSeenAt": "2026-12-24T12:00:00.000Z"
         }
