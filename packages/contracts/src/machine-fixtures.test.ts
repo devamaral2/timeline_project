@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { machineReportResultSchema, machineReportSchema } from "./schemas";
 
@@ -6,7 +7,7 @@ import { machineReportResultSchema, machineReportSchema } from "./schemas";
  * Os JSON de `packages/contracts/fixtures` são o exemplo do contrato do app do computador (ADR 0090, #532): quem faz a parte do
  * app os lê nos testes dele. Aqui eles são conferidos contra os schemas que a API usa, para o exemplo nunca divergir do contrato.
  */
-const read = (name: string): unknown => JSON.parse(readFileSync(new URL(`../fixtures/${name}`, import.meta.url), "utf8"));
+const read = (name: string): unknown => JSON.parse(readFileSync(join(__dirname, "..", "fixtures", name), "utf8"));
 
 describe("fixtures do contrato do app do computador", () => {
   it("o relato de exemplo é um corpo que a API aceita", () => {
