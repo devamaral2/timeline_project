@@ -26,7 +26,7 @@ computador". Também seria um modelo fixo no TypeScript, que `test/arquitetura/m
    migrações), relatada pelo mesmo `PUT /api/requests/local/{sessionId}`. O web e o Android a leem com o nome do modelo, como já
    faziam. **Conversa pura**: sem ferramenta, pasta, arquivo nem imagem; o `reportedAsAgent` da linha em `AgentPrograms` é falso, então
    o relato do computador (`MachineReporter`, ADR 0090) nunca diz `local-model` (o contrato só aceita claude, opencode e codex ali). Os
-   modelos que a máquina tem são o relato da #532.
+   modelos que a máquina tem (e os do catálogo que ela ainda não baixou) são o relato da #532, no contrato do ADR 0090, "Os modelos do computador".
 2. **Catálogo em C++** (`src/localmodels.*`), um lugar só: id, nome, empresa, repositório e **revisão fixada** no Hugging Face,
    arquivo, tamanho, sha256, licença, build mínimo e contexto. Ordem: Bonsai 2 9B, Gemma 4 E4B, Qwen3.5-9B, gpt-oss-20b. Todo valor foi
    lido em 2026-12-24 na página oficial (a API do repositório com `?blobs=true` e o cartão do modelo); o que não se leu lá ficou fora (o
@@ -105,8 +105,8 @@ Outros limites:
 
 ## Consequências
 
-- A #531 baixa os arquivos do catálogo, confere o sha256, grava a marca e acrescenta o "cabe na memória"; a #532 relata os modelos que a
-  máquina tem (usando `LocalModels::downloaded()`, com a empresa de cada um) e os mostra no web, com a marca da empresa no seletor; a #533
+- A #531 baixa os arquivos do catálogo, confere o sha256, grava a marca e acrescenta o "cabe na memória"; o app do computador relata todo o catálogo (os baixados, os que baixam e os para baixar, com a empresa, o tamanho e se cabe) e cumpre os
+  pedidos de baixar e parar, no contrato do ADR 0090 ("Os modelos do computador"); a #532 os mostra no web, com a marca da empresa no seletor; a #533
   espelha no Android. A marca na linha da conversa não está em nenhum desses tickets.
 - O programa novo da lista (Codex, #529) não muda nada aqui: a regra de `reportedAsAgent` e `needsFolder` está na linha.
 - Atualizar o `llama-server` não pede nada ao app; um modelo novo no catálogo pede ler de novo a página oficial.
