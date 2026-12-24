@@ -82,6 +82,18 @@ order of the catalog (`src/localmodels.cpp`: Bonsai 2 9B, Gemma 4 E4B, Qwen3.5-9
 remembered and the model chip of the composer changes it for the next message. A model counts as downloaded when its file is in
 `$XDG_DATA_HOME/candeia/models/<id>/` with the catalog's size and the `.verified` mark beside it (the download, ticket #531, checks
 the sha256 and writes the mark; the app never hashes gigabytes when it opens). Nothing is offered while no model is downloaded.
+
+The models screen ("Models on this computer", the chip icon in the footer of the left bar, or "Download a model" in the new chat
+dialog while none is ready) lists the catalog with each model's size and whether this computer runs it ("runs well", "runs slowly",
+"does not fit": `src/modelfit.h` has the rule and the numbers, measured from `/proc/meminfo`, the graphics card's memory in sysfs and
+`llama-server --list-devices`). A download goes on from where it stopped, one at a time, only from `https` and the pinned revision, with
+the free space looked at before and during; the sha256 is checked off the main thread and the model is ready only if it matches
+(a wrong file is deleted and the screen says so). Stopping deletes the piece; deleting a model asks first, frees the file, its mark and any
+piece, and is refused while a chat is answering with it. With no `llama-server` that serves (none on `PATH`, or one older than build 11556)
+the screen asks the person's ok and then downloads the official llama.cpp release the app pins (b13368, CPU, or Vulkan on a computer with an
+AMD or NVIDIA card; x86_64 only), checks its sha256, opens it with the app's own safe extractor and keeps it under
+`$XDG_DATA_HOME/candeia/llama/`; the program of `PATH` is used first when it serves, and `$CANDEIA_LLAMA_SERVER` alone when set. A request from
+the web (ticket #532) never installs the program: it only gets "needs the program" back.
 The program starts with the first message ("Opening the model..." shows while it loads), stays for 10 minutes without use and
 is started again by the next message; one runs at a time and it ends with the app. The history of each chat is kept in
 `$XDG_DATA_HOME/candeia/local-chats/` (`0700`, files `0600`) and what does not fit the context is cut from the start.
@@ -121,6 +133,12 @@ The texts on screen come from agents, so the app treats them as not trusted.
   chat text not yet accepted by the server, with known secret shapes masked) and the cached catalog
   (`~/.cache/candeia/candeia/mark-catalog.ini`) are `0600` in `0700` folders, also when they already existed. The
   session is in the system keyring.
+- **Downloads.** Models and the llama.cpp package come only over `https` from the pinned repository and revision (a redirect to anything
+  but `https` stops the download); no cookie, credential or identifying header is sent beyond the name `Candeia`; the piece is
+  `<file>.part` in the app's own folder, opened without following links, and never grows past the catalog's size. The package is opened
+  by the app's own extractor (one top folder, only folders, files and links that stay inside it, no `..` or absolute path, size limits)
+  after its sha256 matched, and put in place with one rename. Nothing is installed without the person's ok, and nothing is installed
+  because of a request that came from another machine.
 - **Model on this computer.** `llama-server` listens only on `127.0.0.1`, on a free port, behind an API key made for each start
   and given in the environment (`LLAMA_API_KEY`), never in the arguments, so the process list does not show it; the web
   interface is off, the app uses no proxy to talk to it and the process ends with the app, also when the app is killed
@@ -247,6 +265,15 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   `localmodel_ui_tests`; no real server or model runs in the suite. `llamareal_tests` is the one that would: it is skipped unless
   `CANDEIA_REAL_LLAMA_SERVER` (a llama.cpp release) and `CANDEIA_REAL_LLAMA_MODEL` (a small public `.gguf`) are set, and then
   runs `LlamaHost` against the real program (key, loopback, stream, cancel, death with the app killed). It downloads nothing.
+- `modelfit`, `filedownload`, `tarextract`, `llamainstall`, `modellibrary`, `ModelsView.qml` (ticket #531, ADR 0091): `modelfit` is the
+  "fits this computer" rule and the measurements behind it; `FileDownload` is one file from `https` (resume by `Range`, progress, stop,
+  free space before and during, sha256 off the main thread, rename and mark); `TarExtract` reads a `.tar.gz` (its own inflate and ustar/pax
+  reader, no system `tar`); `LlamaInstall` keeps the pinned official llama.cpp package; `ModelLibrary` is the one object the screen and
+  ticket #532 use (`models()`, `download(id)`, `stop(id)`, `remove(id)`, `changed()`, the program's state). Tests use
+  `tests/fileserverfake.h` (a file server on 127.0.0.1: ranges, drops, stalls, redirects, wrong answers), tiny files in place of the
+  models (`LocalModels::CatalogOverride`, only a test makes one) and `tests/tarbuilder.h`; no test of the suite reaches the internet.
+  `downloadreal_tests` is the one that would: skipped unless `CANDEIA_REAL_DOWNLOADS=1`, then it downloads the official llama.cpp package
+  and a 1 MB public model into a temporary folder, resumes it, runs the real program on it and deletes everything.
 - `claudeasks`: what the CLI asks the host in the middle of a turn. A `can_use_tool` request becomes a card in the
   turn (permission with the tool and what it will do, a multiple choice question as buttons plus a free-text "Other" field, the plan of plan mode) and
   its answer becomes the control response: allow once, allow always for the session (only an `addRules` rule with the
