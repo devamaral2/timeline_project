@@ -272,7 +272,7 @@ private slots:
         QCOMPARE(QDir(QFileInfo(LocalModels::pathOf(*model)).absolutePath()).entryList(QDir::Files | QDir::Hidden).size(), 2);
     }
 
-    void theProgressGrowsAndTheCheckIsShownBeforeItIsReady() {
+    void theProgressGrowsWhileItDownloads() {
         Rig r = readyRig();
         FakeFileServer::Route route;
         route.body = m_bodyA;

@@ -321,6 +321,27 @@ private slots:
         QVERIFY(!install.installed());
     }
 
+    void aComputerThatNowPrefersTheOtherPackageKeepsAndUsesTheOneThatWorks() {
+        const QByteArray archive = goodArchive();
+        m_server.serve("/llama-b99999-cpu.tar.gz", archive);
+        const QList<LlamaPackage> both{packageFor(archive, "cpu"), packageFor(archive, "vulkan")};
+        {
+            LlamaInstall first(options(both)); // no card: the CPU one
+            QVERIFY(run(first));
+        }
+        // Later the computer has a card and its Vulkan loader: the Vulkan package is the one chosen now, and it is not installed.
+        LlamaInstall::Options changed = options(both);
+        changed.gpu = 1;
+        changed.vulkan = 1;
+        LlamaInstall second(changed);
+        QCOMPARE(second.package()->variant, QString("vulkan"));
+        QVERIFY(!second.installed());
+        second.sweepStale(); // what the app does at every start
+        QCOMPARE(folderEntries(), QStringList{"b99999-cpu"}); // the one that works is not swept away
+        QVERIFY(second.executable().startsWith(m_folder + "/b99999-cpu/"));
+        QVERIFY(QFileInfo(second.executable()).isExecutable());
+    }
+
     void theStaleSweepKeepsTheDownloadAndTheCurrentPackage() {
         const QByteArray archive = goodArchive();
         m_server.serve("/llama-b99999-cpu.tar.gz", archive);

@@ -122,6 +122,8 @@ public:
 signals:
     void stateChanged();
     void programChanged();
+    // A lease was taken or given back (a screen that says "in use" looks again).
+    void leasesChanged();
 
 private:
     enum class State { Stopped, Starting, Ready, Stopping };

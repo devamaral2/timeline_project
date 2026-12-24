@@ -46,10 +46,33 @@ private slots:
             QVERIFY(model.requiredBuild() >= LocalModels::kMinServerBuild);
             QVERIFY(model.url().startsWith("https://huggingface.co/" + model.repository + "/resolve/" + model.revision + "/"));
             QVERIFY(model.url().endsWith(model.file));
+            // The catalog never names another place to download from: only a test does, through `CatalogOverride`.
+            QVERIFY2(model.urlBase.isEmpty(), qPrintable(model.id));
             // The file stays inside the app's folder: no separator, no way up.
             QVERIFY(!model.file.contains('/'));
             QVERIFY(!model.id.contains('/') && !model.id.contains(".."));
         }
+    }
+
+    void aTestCanPutItsOwnModelsInPlaceOfTheCatalogAndTheCatalogComesBack() {
+        const int before = LocalModels::all().size();
+        {
+            LocalModel one;
+            one.id = "small";
+            one.name = "Small";
+            one.file = "small.gguf";
+            one.bytes = 10;
+            one.urlBase = "http://127.0.0.1:1/small";
+            LocalModels::CatalogOverride only({one});
+            QCOMPARE(LocalModels::all().size(), 1);
+            QVERIFY(LocalModels::find("small"));
+            QVERIFY(!LocalModels::find("bonsai-2-9b"));
+            QCOMPARE(LocalModels::findByName("Small")->id, QString("small"));
+            QCOMPARE(one.url(), QString("http://127.0.0.1:1/small/small.gguf"));
+        }
+        QCOMPARE(LocalModels::all().size(), before);
+        QVERIFY(LocalModels::find("bonsai-2-9b"));
+        QVERIFY(!LocalModels::find("small"));
     }
 
     void theBonsaiComesFirstAndIsTheOnlyOneWithABuildOfItsOwn() {

@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QSet>
 #include <QFileInfo>
 #include <QStandardPaths>
 #include <QSysInfo>
@@ -131,9 +132,16 @@ bool LlamaInstall::installed() const {
     return chosen && isInstalled(m_folder, *chosen);
 }
 
+// The one chosen for this computer when it is there; else whichever pinned package is whole (the computer's card or Vulkan loader may have
+// changed since: a program that works is not thrown away for another one that is not even installed).
 QString LlamaInstall::executable() const {
     const LlamaPackage *chosen = package();
-    return chosen && isInstalled(m_folder, *chosen) ? exeIn(m_folder, *chosen) : QString();
+    if (chosen && isInstalled(m_folder, *chosen))
+        return exeIn(m_folder, *chosen);
+    for (const LlamaPackage &other : m_options.packages)
+        if (isInstalled(m_folder, other))
+            return exeIn(m_folder, other);
+    return {};
 }
 
 qint64 LlamaInstall::totalBytes() const {
@@ -154,10 +162,14 @@ qint64 LlamaInstall::doneBytes() const {
 // What is left of an install that did not end (a half-opened folder, a package of an older version of the app) goes. The download
 // folder stays: it is what a download goes on from.
 void LlamaInstall::sweepStale() {
-    const LlamaPackage *keep = package();
+    // Every package of the release this version of the app pins stays (the computer may pick the other one tomorrow); what goes is
+    // another release's, a half-opened folder and anything the app did not make.
+    QSet<QString> keep;
+    for (const LlamaPackage &pinned : m_options.packages)
+        keep << pinned.folderName();
     const QDir folder(m_folder);
     for (const QString &name : folder.entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden)) {
-        if (name == QLatin1String("download") || (keep && name == keep->folderName() && !name.startsWith('.')))
+        if (name == QLatin1String("download") || (keep.contains(name) && !name.startsWith('.')))
             continue;
         const QString path = folder.filePath(name);
         const QFileInfo info(path);

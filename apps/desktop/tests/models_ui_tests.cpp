@@ -176,6 +176,38 @@ private slots:
         QVERIFY_NO_QML_WARNINGS(m.h);
     }
 
+    void theButtonsAndTheTextStayInsideTheirRowAndTheCardInsideTheWindow() {
+        Mv m;
+        QVERIFY(placeModel(*LocalModels::find("tiny-b")));
+        m.start();
+        m.open();
+        QTRY_VERIFY(laidOut(m.h, "modelUse-tiny-b"));
+        QQuickItem *view = m.h.find("modelsView");
+        auto inside = [&](const QString &name, const QString &container) {
+            QQuickItem *item = m.h.find(name);
+            QQuickItem *box = m.h.find(container);
+            if (!item || !box || !item->isVisible())
+                return false;
+            const QRectF rect = item->mapRectToItem(box, QRectF(0, 0, item->width(), item->height()));
+            return rect.left() >= -0.5 && rect.right() <= box->width() + 0.5 && rect.top() >= -0.5 && rect.bottom() <= box->height() + 0.5;
+        };
+        QVERIFY(inside("modelDownload-tiny-a", "modelRow-tiny-a"));
+        QVERIFY(inside("modelState-tiny-a", "modelRow-tiny-a"));
+        QVERIFY(inside("modelUse-tiny-b", "modelRow-tiny-b"));
+        QVERIFY(inside("modelDelete-tiny-b", "modelRow-tiny-b"));
+        QVERIFY(inside("modelState-tiny-b", "modelRow-tiny-b"));
+        QVERIFY(inside("modelState-tiny-huge", "modelRow-tiny-huge"));
+        QVERIFY(inside("modelsList", "modelsView"));
+        QVERIFY(inside("modelRow-tiny-huge", "modelsView"));
+        // The longest text of a row (the delete question) wraps inside it too.
+        m.h.click(m.h.find("modelDelete-tiny-b"));
+        QTRY_VERIFY(laidOut(m.h, "modelDeleteSure-tiny-b"));
+        QVERIFY(inside("modelState-tiny-b", "modelRow-tiny-b"));
+        QVERIFY(inside("modelDeleteSure-tiny-b", "modelRow-tiny-b"));
+        QVERIFY(inside("modelDeleteCancel-tiny-b", "modelRow-tiny-b"));
+        QVERIFY(view->width() > 0);
+    }
+
     void downloadingShowsProgressStoppingStopsAndTheModelIsReadyWhenItIsWhole() {
         Mv m;
         FakeFileServer::Route route;
@@ -227,6 +259,26 @@ private slots:
         m.h.claudeOpen.setProgram("local-model");
         QCOMPARE(m.h.claudeOpen.model(), QString("tiny-a"));
         QCOMPARE(m.h.claudeOpen.models().size(), qsizetype(1));
+        QVERIFY_NO_QML_WARNINGS(m.h);
+    }
+
+    void theScreenSaysInUseWhileAChatAnswersAndLetsGoWhenItEndsWithoutBeingReopened() {
+        Mv m;
+        const LocalModel model = *LocalModels::find("tiny-a");
+        QVERIFY(placeModel(model));
+        m.start();
+        m.open();
+        QTRY_VERIFY(laidOut(m.h, "modelDelete-tiny-a"));
+        QVERIFY(m.h.find("modelDelete-tiny-a")->isEnabled());
+        QObject owner;
+        bool done = false;
+        m.h.modelHost.acquire(model, &owner, [&](const LlamaReady &) { done = true; });
+        QTRY_VERIFY_WITH_TIMEOUT(done, 20000);
+        QTRY_VERIFY(!m.h.find("modelDelete-tiny-a")->isEnabled()); // a turn is answering: it cannot be deleted
+        QVERIFY(m.h.modelLibrary.modelOf("tiny-a").value("inUse").toBool());
+        m.h.modelHost.release();
+        QTRY_VERIFY(m.h.find("modelDelete-tiny-a")->isEnabled()); // no new opening of the screen was needed
+        QVERIFY(!m.h.modelLibrary.modelOf("tiny-a").value("inUse").toBool());
         QVERIFY_NO_QML_WARNINGS(m.h);
     }
 

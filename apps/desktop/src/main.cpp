@@ -188,7 +188,9 @@ int main(int argc, char *argv[]) {
     LlamaHost llamaHost; // before the chat: its conversations give the program back when they go, so it has to outlive them
     // Ticket #531: the models of this computer, downloaded, checked and deleted here. `--demo` downloads nothing: it has no room to.
     ModelLibrary::Options libraryOptions;
+    QTemporaryDir demoLibraryRoot; // the program's folder of `--demo` is thrown away: the real one is never looked at
     if (demo) {
+        libraryOptions.install.folder = demoLibraryRoot.filePath("llama");
         libraryOptions.policy.freeSpace = [](const QString &) { return qint64(0); };
         libraryOptions.install.policy.freeSpace = libraryOptions.policy.freeSpace;
         libraryOptions.checkProgram = false;

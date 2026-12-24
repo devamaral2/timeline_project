@@ -37,6 +37,14 @@ class LlamaHost;
 //    the person's ok, and the model is remembered for after it), `Unknown`.
 //  - `stop(id)`: stops a running download or takes a queued one out of the line; a stopped download leaves nothing on the disk.
 //
+// Careful with `Accepted`: until the first look at the program ends (a moment after start, or after the screen opens) the library does
+// not know whether this computer has one that serves, so it accepts, and if there turns out to be none the request becomes "waits for
+// the person's ok" (`program().asking`, the model's state `queued`). A caller watches `changed()` and `program()` for that, and does not
+// take `Accepted` as "it will download".
+//
+// `remove(id)` -> `Removal`: `Removed`, `InUse` (a turn is answering with it: nothing was touched), `Unknown`, `Failed`.
+// `stop(id)` -> true when it was running or waiting.
+//
 // A request that comes from another machine NEVER sets the program up by itself: `download` only ever answers `NeedsProgram`; what
 // sets it up is `installProgram()`, which only the window's button calls, after the person said ok.
 //

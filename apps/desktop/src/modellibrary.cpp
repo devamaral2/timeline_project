@@ -68,6 +68,7 @@ ModelLibrary::ModelLibrary(LlamaHost *host, const Options &options, QObject *par
     connect(m_install, &LlamaInstall::finished, this, &ModelLibrary::installFinished);
     connect(m_host, &LlamaHost::stateChanged, this, &ModelLibrary::touched);
     connect(m_host, &LlamaHost::programChanged, this, &ModelLibrary::touched);
+    connect(m_host, &LlamaHost::leasesChanged, this, &ModelLibrary::touched);
     for (const LocalModel &model : LocalModels::downloaded())
         m_ready << model.id;
     refreshMemory();
@@ -77,6 +78,8 @@ ModelLibrary::ModelLibrary(LlamaHost *host, const Options &options, QObject *par
 
 ModelLibrary::~ModelLibrary() {
     ++m_generation;
+    // The host outlives the library: it must not call back into it.
+    m_host->setAppProgram([] { return LlamaInstall::appExecutable(); });
 }
 
 const LocalModel *ModelLibrary::modelFor(const QString &id) const {

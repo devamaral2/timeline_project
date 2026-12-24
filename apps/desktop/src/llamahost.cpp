@@ -317,8 +317,10 @@ void LlamaHost::acquire(const LocalModel &model, QObject *owner, std::function<v
 }
 
 void LlamaHost::release() {
-    if (m_leases > 0)
+    if (m_leases > 0) {
         --m_leases;
+        emit leasesChanged();
+    }
     if (m_leases > 0)
         return;
     if (m_state == State::Ready && m_waiters.isEmpty())
@@ -363,6 +365,7 @@ void LlamaHost::deliver() {
         ready.contextTokens = m_contextTokens;
         ready.efforts = m_efforts;
         ++m_leases;
+        emit leasesChanged();
         waiter.done(ready);
     }
     m_idle.stop();
