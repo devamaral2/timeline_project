@@ -50,7 +50,7 @@ import app.braid.mobile.domain.machines.ComputerGroup
 import app.braid.mobile.domain.machines.ComputerModel
 import app.braid.mobile.domain.machines.ComputerModelTexts
 import app.braid.mobile.domain.machines.ModelRequestAction
-import app.braid.mobile.domain.machines.computerNote
+import app.braid.mobile.domain.machines.computerHint
 import app.braid.mobile.domain.machines.narrowToQuery
 import app.braid.mobile.domain.providers.ComputerModelsInput
 import app.braid.mobile.ui.picker.BrandMark
@@ -79,13 +79,13 @@ internal fun ComputerWays(
 ) {
     val groups = if (state.query.isNotBlank()) narrowToQuery(computer.groups, state.query) else computer.groups
     WaysFrame(reduced) {
-        Way { Note(computerNote(computer.groups, computer.machines)) }
+        Way { Hint(computerHint(computer.groups, computer.machines)) }
         for (group in groups) key(group.machineId) { MachineModels(group, state, actions) }
     }
 }
 
 @Composable
-private fun Note(text: String) {
+private fun Hint(text: String) {
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
 }
 

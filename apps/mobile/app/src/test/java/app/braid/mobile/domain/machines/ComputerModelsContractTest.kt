@@ -64,7 +64,7 @@ class ComputerModelsContractTest {
     }
 
     @Test
-    fun `each computer group, each model, its state, percent, status, button and notes are the ones of the web`() {
+    fun `each computer group, each model, its state, percent, status, button and hints are the ones of the web`() {
         for (case in cases) {
             val expected = case.objects("groups")
             val actual = computerGroups(machines(case.getValue("machines")), now)
@@ -100,7 +100,7 @@ class ComputerModelsContractTest {
     }
 
     @Test
-    fun `the badges, the connected flag, the note and the search words are the ones of the web`() {
+    fun `the badges, the connected flag, the hint and the search words are the ones of the web`() {
         for (case in cases) {
             val list = machines(case.getValue("machines"))
             val groups = computerGroups(list, now)
@@ -112,7 +112,7 @@ class ComputerModelsContractTest {
             assertEquals(name, told("free"), computerBadges(groups, false).map { it.text to it.computer })
             assertEquals(name, told("spent"), computerBadges(groups, true).map { it.text to it.computer })
             assertEquals(name, case.bool("connected"), computerConnected(groups))
-            assertEquals(name, case.text("note"), computerNote(groups, list.size))
+            assertEquals(name, case.text("note"), computerHint(groups, list.size))
             assertEquals(name, case.text("searchWords"), modelsSearchWords(groups))
         }
     }
@@ -198,9 +198,9 @@ class ComputerModelsContractTest {
                 "badgeIdle" to ComputerModelTexts.BADGE_IDLE,
                 "badgeIdleSpent" to ComputerModelTexts.BADGE_IDLE_SPENT,
                 "badgeOff" to ComputerModelTexts.BADGE_OFF,
-                "noteInstall" to ComputerModelTexts.NOTE_INSTALL,
-                "noteNoModels" to ComputerModelTexts.NOTE_NO_MODELS,
-                "noteMany" to ComputerModelTexts.NOTE_MANY,
+                "noteInstall" to ComputerModelTexts.HINT_INSTALL,
+                "noteNoModels" to ComputerModelTexts.HINT_NO_MODELS,
+                "noteMany" to ComputerModelTexts.HINT_MANY,
                 "machineOn" to ComputerModelTexts.MACHINE_ON,
                 "download" to ComputerModelTexts.DOWNLOAD,
                 "stop" to ComputerModelTexts.STOP,
@@ -231,7 +231,7 @@ class ComputerModelsContractTest {
                 "badgeReadyMany" to ComputerModelTexts.badgeReady(2, "Gemma 4 E2B"),
                 "badgeDownloadingOne" to ComputerModelTexts.badgeDownloading(42, 1),
                 "badgeDownloadingMany" to ComputerModelTexts.badgeDownloading(42, 2),
-                "noteOne" to ComputerModelTexts.noteOne("estação"),
+                "noteOne" to ComputerModelTexts.hintOne("estação"),
                 "machineOff" to ComputerModelTexts.machineOff("visto há 2 h"),
                 "machineHeading" to ComputerModelTexts.machineHeading("estação", "ligado"),
                 "machineModels" to ComputerModelTexts.machineModels("estação"),

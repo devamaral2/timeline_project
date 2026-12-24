@@ -28,11 +28,11 @@ object ComputerModelTexts {
     ): String = if (count == 1) "Baixando $percent%" else "Baixando $count modelos"
 
     /** A nota de cima da linha aberta. */
-    const val NOTE_INSTALL = "Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar."
-    const val NOTE_NO_MODELS = "O app do computador ainda não informou os modelos. Abra o app e atualize-o, se for preciso."
-    const val NOTE_MANY = "Rodam nos seus computadores e não cobram por pedido."
+    const val HINT_INSTALL = "Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar."
+    const val HINT_NO_MODELS = "O app do computador ainda não informou os modelos. Abra o app e atualize-o, se for preciso."
+    const val HINT_MANY = "Rodam nos seus computadores e não cobram por pedido."
 
-    fun noteOne(machine: String): String = "Rodam no $machine e não cobram por pedido."
+    fun hintOne(machine: String): String = "Rodam no $machine e não cobram por pedido."
 
     /** O cabeçalho de cada computador dentro da linha. */
     const val MACHINE_ON = "ligado"

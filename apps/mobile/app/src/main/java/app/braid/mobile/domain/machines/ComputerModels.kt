@@ -199,14 +199,14 @@ fun computerBadges(
 fun computerConnected(groups: List<ComputerGroup>): Boolean = groups.any { group -> group.online && group.models.any { it.ready } }
 
 /** A nota de cima da linha aberta. [computers] é quantos computadores a pessoa tem na lista, com ou sem modelos. */
-fun computerNote(
+fun computerHint(
     groups: List<ComputerGroup>,
     computers: Int,
 ): String =
     when {
-        groups.isEmpty() -> if (computers == 0) ComputerModelTexts.NOTE_INSTALL else ComputerModelTexts.NOTE_NO_MODELS
-        groups.size == 1 -> ComputerModelTexts.noteOne(groups.first().machineName)
-        else -> ComputerModelTexts.NOTE_MANY
+        groups.isEmpty() -> if (computers == 0) ComputerModelTexts.HINT_INSTALL else ComputerModelTexts.HINT_NO_MODELS
+        groups.size == 1 -> ComputerModelTexts.hintOne(groups.first().machineName)
+        else -> ComputerModelTexts.HINT_MANY
     }
 
 /** O que a busca de serviços lê da linha, além do nome dela: "local baixar" e o nome de cada modelo. */
