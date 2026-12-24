@@ -31,7 +31,15 @@ struct AgentProgram {
     // What to run in a terminal to update the program, shown when the installed version is older than the app can open ("" for one that
     // is not offered an update from here).
     QString updateCommand;
+    // The program is told to the API as an agent of this computer (`MachineReporter`: Claude, OpenCode, Codex). A local model is not
+    // one: the contract has no such program, and the models of a computer are the next ticket's report (#532).
+    bool reportedAsAgent = true;
+    // The chat needs a folder of this computer to run in (the programs that read and write files). A model chat is pure.
+    bool needsFolder = true;
 
+    // `name` and `label` in the language of the window (a brand name has no entry in the catalogs and shows as it is).
+    QString displayName() const;
+    QString displayLabel() const;
     QVariantMap toVariant() const;
 };
 

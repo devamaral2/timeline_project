@@ -74,6 +74,18 @@ the policy "ask for every command, workspace-write sandbox without network, only
 every turn, and does not open the conversation when a rules file, a trusted hook or an MCP server of the machine would let
 something run without asking.
 
+A model that runs on this computer is the fourth (ADR 0091): `llama-server` (llama.cpp) from `PATH`, or `$CANDEIA_LLAMA_SERVER`,
+build 11556 or newer. It is a pure chat (no tool, folder, file or image) and needs no folder or login. The new chat dialog of a
+project with no folder offers "Assistant" (the server, as always) and "Model on this computer"; with a folder the latter joins the
+programs of the "Program" row. Choosing it shows the "Model" row, with the models already downloaded (name and who made it) in the
+order of the catalog (`src/localmodels.cpp`: Bonsai 2 9B, Gemma 4 E4B, Qwen3.5-9B, gpt-oss-20b); the last model of a project is
+remembered and the model chip of the composer changes it for the next message. A model counts as downloaded when its file is in
+`$XDG_DATA_HOME/candeia/models/<id>/` with the catalog's size and the `.verified` mark beside it (the download, ticket #531, checks
+the sha256 and writes the mark; the app never hashes gigabytes when it opens). Nothing is offered while no model is downloaded.
+The program starts with the first message ("Opening the model..." shows while it loads), stays for 10 minutes without use and
+is started again by the next message; one runs at a time and it ends with the app. The history of each chat is kept in
+`$XDG_DATA_HOME/candeia/local-chats/` (`0700`, files `0600`) and what does not fit the context is cut from the start.
+
 `CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
 `http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. An address typed without `http://` or
 `https://` is taken as https, so write the scheme for a local gateway. The login view has an editable
@@ -109,6 +121,13 @@ The texts on screen come from agents, so the app treats them as not trusted.
   chat text not yet accepted by the server, with known secret shapes masked) and the cached catalog
   (`~/.cache/candeia/candeia/mark-catalog.ini`) are `0600` in `0700` folders, also when they already existed. The
   session is in the system keyring.
+- **Model on this computer.** `llama-server` listens only on `127.0.0.1`, on a free port, behind an API key made for each start
+  and given in the environment (`LLAMA_API_KEY`), never in the arguments, so the process list does not show it; the web
+  interface is off, the app uses no proxy to talk to it and the process ends with the app, also when the app is killed
+  (`PR_SET_PDEATHSIG`). From the app's environment it gets only `PATH`, `HOME`, `USER`, `LOGNAME`, `LANG`, `LANGUAGE`, `TZ`,
+  `TMPDIR`, `TMP`, `TEMP`, `LD_LIBRARY_PATH`, `LC_*`, `XDG_*` (not `XDG_RUNTIME_DIR`) and the graphics families (`CUDA_*`,
+  `HIP_*`, `GGML_*`, `MESA_*`...): never a `LLAMA_ARG_*`, which could change its address, key or web interface. The history of
+  a chat is plain text, readable by you only.
 - **Claude Code.** A local chat runs the `claude` of this computer with your permissions. From the app's
   environment it gets only `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `TERM`, `COLORTERM`, `LANG`, `LANGUAGE`,
   `TZ`, `TMPDIR`, `TMP`, `TEMP`, `CLAUDE_CONFIG_DIR`, `SSH_AUTH_SOCK`, the proxy and certificate variables,
@@ -208,7 +227,7 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   `OpenCodeClient` runs `opencode acp` (`AcpClient`: JSON-RPC over stdin/stdout; `AcpSession`: ACP into the same
   `ClaudeConversation` reducer, permission cards and queue). `agentprograms` is the one list of programs (id, screen name,
   executable and its variable, login command); `opencodepolicy` holds the configuration that makes OpenCode ask, the proven
-  versions, the judgement of the other sources of configuration and the environment allowlist. A new program (a local model)
+  versions, the judgement of the other sources of configuration and the environment allowlist. A new program
   is one more `AgentClient` and one more row there. `tests/fixtures/fake-opencode` is an `opencode` that
   speaks ACP from a script (`tests/fixtures/opencode/*.json`), used through the real window by `opencode_ui_tests`.
 - `codexclient`, `codexsession`, `codexpolicy`: the Codex of this computer (ADR 0092). `CodexClient` runs `codex app-server`
@@ -217,6 +236,17 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   `codexpolicy` holds the policy, the proven version, the environment allowlist and the checks of rules, hooks, MCP and the echo.
   `tests/fixtures/fake-codex` speaks the protocol from a script (`tests/fixtures/codex/*.json`) with the answers recorded from the
   real program (`tests/fixtures/codex/real`), used through the real window by `codex_ui_tests`.
+- `localmodels`, `llamahost`, `localmodelclient`, `localchatstore`: a model that runs on this computer (ADR 0091).
+  `localmodels` is the one catalog (name, who made it, repository and pinned revision on Hugging Face, file, size, sha256,
+  minimum build, context) and what "downloaded" means. `LlamaHost` is the one `llama-server` process: build check, start on
+  `127.0.0.1` with a key per start, one model at a time (leases), idle stop, death with the app and the reason it could not
+  open (`memory`, `process`...). `LocalModelClient` and `LocalModelSession` put it behind `AgentSession`: the stream into the
+  `ClaudeConversation` reducer, stop, trimming by the server's own tokenizer, effort only when the template accepts it. The
+  history is `LocalChatStore`. `tests/fixtures/fake-llama-server` is a `llama-server` of the tests (script in
+  `$FAKE_LLAMA_SCRIPT`, log in `$FAKE_LLAMA_LOG`) used by `llamahost_tests`, `localmodels_tests` and, through the real window,
+  `localmodel_ui_tests`; no real server or model runs in the suite. `llamareal_tests` is the one that would: it is skipped unless
+  `CANDEIA_REAL_LLAMA_SERVER` (a llama.cpp release) and `CANDEIA_REAL_LLAMA_MODEL` (a small public `.gguf`) are set, and then
+  runs `LlamaHost` against the real program (key, loopback, stream, cancel, death with the app killed). It downloads nothing.
 - `claudeasks`: what the CLI asks the host in the middle of a turn. A `can_use_tool` request becomes a card in the
   turn (permission with the tool and what it will do, a multiple choice question as buttons plus a free-text "Other" field, the plan of plan mode) and
   its answer becomes the control response: allow once, allow always for the session (only an `addRules` rule with the

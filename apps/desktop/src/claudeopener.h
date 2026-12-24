@@ -51,6 +51,11 @@ class ClaudeOpener : public QObject {
     Q_PROPERTY(QVariantList programs READ programs NOTIFY stateChanged)
     Q_PROPERTY(QString program READ program WRITE setProgram NOTIFY stateChanged)
     Q_PROPERTY(bool programStartOptions READ programStartOptions NOTIFY stateChanged)
+    // A model of this computer answers (no folder, no name, no worktree): the chat needs none of them and shows the models downloaded
+    // ([{id, name, company}], in the order of the catalog) and the one chosen: the last one this project used, else the first.
+    Q_PROPERTY(bool programNeedsFolder READ programNeedsFolder NOTIFY stateChanged)
+    Q_PROPERTY(QVariantList models READ models NOTIFY stateChanged)
+    Q_PROPERTY(QString model READ model WRITE setModel NOTIFY stateChanged)
 
 public:
     // `claudeJson` is the file with the user's trusted folders (see claudeJsonPath()).
@@ -96,11 +101,20 @@ public:
     QString program() const { return m_program; }
     void setProgram(const QString &program);
     bool programStartOptions() const;
+    bool programNeedsFolder() const;
+    QVariantList models() const;
+    QString model() const { return m_model; }
+    void setModel(const QString &model);
     // The new chat of a project linked to `folder`: the flow opens at the options (the session
     // name, a new git worktree, then the question about a folder Claude Code does not know) and
     // ends in a local chat of that project (`Chat::openNewLocalChat`). False, with nothing on
     // screen, when the folder is not a folder.
     bool openForProject(const Project &project, const QString &folder);
+    // The new chat of a project that has no folder here: the person may pick a model of this computer (ADR 0091) or let the server
+    // answer, as always (`kServerProgram`). False, with nothing on screen, when no model is downloaded: then the chat is the server's.
+    bool openForProjectWithoutFolder(const Project &project);
+    // What the choice "the server answers" is called in `program`.
+    static constexpr auto kServerProgram = "server";
 
     Q_INVOKABLE void cancel();
     // From the confirmation back to the options.
@@ -119,6 +133,7 @@ signals:
 private:
     void reset();
     void start();
+    void chooseModel();
     QStringList confirmedFolders() const;
 
     QString m_claudeJson;
@@ -126,6 +141,7 @@ private:
     Workspace *m_workspace;
     QSettings *m_settings;
     QString m_program = "claude";
+    QString m_model;
     QString m_step = "options";
     QString m_folder;
     QString m_name;

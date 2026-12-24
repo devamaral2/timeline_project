@@ -24,6 +24,11 @@ QtObject {
     // The sentence for an error of the program, whatever program it is: `kind` and `detail` are the session's own (`error()`).
     function programError(kind, detail) {
         const name = programName();
+        if (program() === "local-model") {
+            const own = localModelError(kind, detail);
+            if (own !== "")
+                return own;
+        }
         switch (kind) {
         case "auth": return qsTr("%1 is not signed in. Run `%2` in a terminal, then try again.").arg(name).arg(loginCommand());
         case "usage": return program() === "claude" ? qsTr("The usage limit of your Claude plan was reached. Try again when it resets.")
@@ -59,8 +64,23 @@ QtObject {
         default: return qsTr("%1 reported an error.").arg(name);
         }
     }
+    // What goes wrong with a model that runs on this computer (ADR 0091), in words that name what the person can do. "" for a kind
+    // the program shares with the others.
+    function localModelError(kind, detail) {
+        switch (kind) {
+        case "missing": return qsTr("llama-server is not installed on this computer. Install llama.cpp, then try again.");
+        case "version": return qsTr("This version of llama-server (build %1) is too old for the models of the app. Install a newer one, then try again.").arg(detail);
+        case "modelFile": return qsTr("The file of the model is missing or incomplete. Download the model again.");
+        case "memory": return qsTr("There is not enough memory to open this model. Close other programs or choose a smaller model.");
+        case "process": return qsTr("The program of the model stopped before the answer was done. Try again.");
+        case "context": return qsTr("This message does not fit the context of the model. Write a shorter one.");
+        default: return "";
+        }
+    }
     // Whether the program's own words under the sentence add anything: not for the kinds whose sentence already says it.
     function showsDetail(kind) {
+        if (program() === "local-model" && (kind === "missing" || kind === "modelFile" || kind === "context" || kind === "memory"))
+            return false;
         return kind !== "permission" && kind !== "version" && kind !== "outdated" && kind !== "ranUnasked";
     }
 

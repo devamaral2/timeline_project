@@ -447,5 +447,16 @@
   "%1 answers here, on this computer": "%1 answers here, on this computer",
   "Program": "Program",
   "%1 asks you a question": "%1 asks you a question",
-  "%1 asks permission to use %2": "%1 asks permission to use %2"
+  "%1 asks permission to use %2": "%1 asks permission to use %2",
+  "llama-server is not installed on this computer. Install llama.cpp, then try again.": "llama-server is not installed on this computer. Install llama.cpp, then try again.",
+  "This version of llama-server (build %1) is too old for the models of the app. Install a newer one, then try again.": "This version of llama-server (build %1) is too old for the models of the app. Install a newer one, then try again.",
+  "The file of the model is missing or incomplete. Download the model again.": "The file of the model is missing or incomplete. Download the model again.",
+  "There is not enough memory to open this model. Close other programs or choose a smaller model.": "There is not enough memory to open this model. Close other programs or choose a smaller model.",
+  "The program of the model stopped before the answer was done. Try again.": "The program of the model stopped before the answer was done. Try again.",
+  "This message does not fit the context of the model. Write a shorter one.": "This message does not fit the context of the model. Write a shorter one.",
+  "Opening the model…": "Opening the model…",
+  "The model answers on this computer, without a server.": "The model answers on this computer, without a server.",
+  "Model on this computer": "Model on this computer",
+  "The answer stopped here: the context of the model is full.": "The answer stopped here: the context of the model is full.",
+  "%n older messages did not fit the context of the model and were left out of this answer": {"one": "%n older message did not fit the context of the model and was left out of this answer", "other": "%n older messages did not fit the context of the model and were left out of this answer"}
 }

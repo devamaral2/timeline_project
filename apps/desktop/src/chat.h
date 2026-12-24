@@ -93,7 +93,7 @@ class Chat : public QObject {
     // error ({kind, detail, command, turnId, retryable} or {}), usage (see
     // ClaudeLiveSession::usage), setup ("" | "checking" | "missing" | "notLoggedIn"),
     // forked, and (ticket 277) fresh (made here and not saved yet), worktree (it asked for a new
-    // one), creatingWorktree (Claude Code is making it and says nothing meanwhile), startError
+    // one), opening (a local model is being loaded), creatingWorktree (Claude Code is making it and says nothing meanwhile), startError
     // ({kind: worktree|worktreeTimeout|missing|process, detail} or {}: the process could not be
     // started before any message).
     Q_PROPERTY(QVariantMap activeClaude READ activeClaude NOTIFY claudeChanged)
@@ -272,9 +272,10 @@ public:
     // Claude Code names it). The process starts at once, after the same `claude` check as a first
     // message. Its turns are reported to the API (`LocalChatReporter`) as they go: preparing while
     // the process or the worktree hook starts, running, waiting for a permission, a question or a plan,
-    // and how it ended. Returns the tab's key, "" when there is no client.
+    // and how it ended. Returns the tab's key, "" when there is no client. A program that needs no folder (a model of this computer,
+    // ADR 0091) takes none: `folder` is empty and `model` is the model of its catalog the person picked.
     QString openNewLocalChat(const Project &project, const QString &folder, const QString &program, const QString &name, bool useWorktree,
-                             const QString &worktree);
+                             const QString &worktree, const QString &model = {});
     // Where the turns of the local chats are told to the API (main.cpp and the test Harness set it; without
     // one nothing is reported).
     void setLocalReporter(LocalChatReporter *reporter);
@@ -424,6 +425,7 @@ private:
         QString program = "claude";
         bool sessionPending = false;
         QString setupDetail; // the version of a program the app was not proven on
+        QString localModel; // a program with no folder (a model of this computer): the model the person picked, until the session knows it
         QString claudeCwd;
         QPointer<ClaudeConversation> conversation;
         QPointer<ClaudeTranscriptFollower> follower;

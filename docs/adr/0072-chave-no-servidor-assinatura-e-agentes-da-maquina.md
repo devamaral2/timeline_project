@@ -13,6 +13,10 @@ Completa a [ADR 0067](./0067-chave-explicita-e-modelo-padrao-da-pessoa.md) (a ch
 > login feito pela pessoa no programa, credencial que o app nunca lê), com uma regra a mais: o app só abre a conversa se conseguir
 > fazer o programa perguntar antes de agir, e passa a ele só o ambiente de que precisa.
 
+> Emendada pela [ADR 0091](./0091-modelos-locais-rodam-na-maquina-pelo-llama-server-e-o-servidor-nao-os-usa.md) (#530): um modelo que
+> roda na máquina (`llama-server`) não é um agente instalado: não vai no relato dos programas do computador (ADR 0090), só nos modelos
+> da máquina (#532), e o servidor nunca o carrega nem o usa.
+
 ## Contexto
 
 O Pi sabe entrar em provedores com chave de API e com a conta de uma assinatura. O app oferecia todos os provedores de chave única do

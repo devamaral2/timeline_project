@@ -22,6 +22,7 @@
 #include "claudestore.h"
 #include "folderlinks.h"
 #include "localchatreporter.h"
+#include "localmodels.h"
 
 // ---- TurnModel ----
 
@@ -380,7 +381,7 @@ QString Chat::activeProgram() const {
 
 QString Chat::programName(const QString &program) const {
     const AgentProgram *row = AgentPrograms::find(program);
-    return row ? row->name : program;
+    return row ? row->displayName() : program;
 }
 
 QString Chat::programLabel(const QString &program) const {
@@ -775,7 +776,7 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
             {"readOnly", !claudeWritable(t)},
             {"canContinueHere", elsewhere && clientOf(t.program) != nullptr},
             {"program", t.program},
-            {"programName", AgentPrograms::find(t.program) ? AgentPrograms::find(t.program)->name : t.program},
+            {"programName", AgentPrograms::find(t.program) ? AgentPrograms::find(t.program)->displayName() : t.program},
             {"loginCommand", AgentPrograms::find(t.program) ? AgentPrograms::find(t.program)->loginCommand : QString()},
             {"updateCommand", AgentPrograms::find(t.program) ? AgentPrograms::find(t.program)->updateCommand : QString()},
             {"setupDetail", t.setupDetail},
@@ -795,6 +796,7 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
             {"fresh", t.fresh},
             {"worktree", t.startWorktree},
             {"creatingWorktree", t.live && t.live->creatingWorktree()},
+            {"opening", t.live && t.live->opening()},
             {"startError", startError},
             {"startedAt", t.live ? t.live->startedAtMs() : qint64(0)},
             {"elapsed", t.live ? t.live->elapsedSeconds() : 0}};
@@ -1024,6 +1026,8 @@ bool Chat::addImage(const PreparedImage &image, const QString &name) {
     Tab *current = front();
     if (!current || !current->isClaude() || !claudeWritable(*current))
         return false;
+    if (const AgentProgram *info = AgentPrograms::find(current->program); info && !info->needsFolder)
+        return false; // a model chat is text only: no image, no file
     if (!image.ok || current->images.size() >= kMaxImages) {
         m_imageError = image.ok ? QStringLiteral("tooMany") : image.error;
         emit composerChanged();
@@ -1323,7 +1327,7 @@ AgentClient *Chat::clientOf(const QString &program) const {
 QVariantList Chat::availablePrograms() const {
     QVariantList out;
     for (const AgentProgram &program : AgentPrograms::all())
-        if (clientOf(program.id))
+        if (AgentClient *client = clientOf(program.id); client && client->offered())
             out << program.toVariant();
     return out;
 }
@@ -1379,6 +1383,7 @@ AgentSession *Chat::ensureLive(Tab &t) {
         options.resumeId = t.claudeId;
     }
     options.permissionMode = t.permissionMode;
+    options.model = t.localModel;
     AgentSession *live = client->openSession(t.conversation, options, this);
     t.live = live;
     const QString key = t.key;
@@ -1410,7 +1415,7 @@ AgentSession *Chat::ensureLive(Tab &t) {
         const QString kind = card.value("kind").toString();
         const Tab *owner = tab(key);
         if (owner && owner->program != "claude") {
-            const QString name = AgentPrograms::find(owner->program) ? AgentPrograms::find(owner->program)->name : owner->program;
+            const QString name = AgentPrograms::find(owner->program) ? AgentPrograms::find(owner->program)->displayName() : owner->program;
             notifyClaude(key, kind == "question" ? tr("%1 asks you a question").arg(name)
                                                  : tr("%1 asks permission to use %2").arg(name, card.value("tool").toString()));
             return;
@@ -1672,8 +1677,15 @@ LocalTurnReport Chat::localSnapshot(Tab &t, const Turn &turn, const QString &sta
         report.effort = t.live->effort();
     }
     const QVariantMap usage = t.conversation ? t.conversation->usageOf(turn.id) : QVariantMap();
+    if (const AgentProgram *info = AgentPrograms::find(t.program); info && !info->needsFolder) {
+        // The contract asks the model on every turn of a local model, also the ones still running or failed.
+        const QString value = t.live && !t.live->modelValue().isEmpty() ? t.live->modelValue() : t.localModel;
+        const LocalModel *chosen = LocalModels::find(value);
+        report.model = chosen ? chosen->name : value;
+    }
     if (!usage.isEmpty()) {
-        report.model = usage.value("model").toString();
+        if (!usage.value("model").toString().isEmpty())
+            report.model = usage.value("model").toString();
         report.inputTokens = usage.value("inputTokens").toLongLong();
         report.outputTokens = usage.value("outputTokens").toLongLong();
         report.costUsd = usage.value("costUsd").toDouble();
@@ -1694,6 +1706,13 @@ void Chat::afterRequestRead(const QString &key) {
     const QString program = t->request.localProgram;
     if (!AgentPrograms::find(program) || !clientOf(program))
         return;
+    // A program with no folder (a model of this computer) is resumed from the history this computer keeps, with no folder to find.
+    if (!AgentPrograms::find(program)->needsFolder) {
+        if (!clientOf(program)->canResume(t->request.localSessionId))
+            return;
+        adoptLocal(key);
+        return;
+    }
     // Claude Code's session is read from its files; another program's is resumed by the program itself.
     if ((program == "claude" && !m_store) || !m_folderLinks || !m_folderLinks->folderExists(t->request.project.id))
         return;
@@ -1712,6 +1731,8 @@ void Chat::adoptLocal(const QString &key) {
         const QString cwd = row.value("cwd").toString();
         if (!row.value("hasTranscript").toBool() || (!cwd.isEmpty() && !QFileInfo(cwd).isDir()))
             return;
+    } else if (!AgentPrograms::find(program)->needsFolder) {
+        row = {{"id", sessionId}, {"cwd", QString()}, {"open", false}, {"status", QString()}, {"transcriptPath", QString()}};
     } else {
         const QString folder = m_folderLinks->folderOf(t->request.project.id);
         if (folder.isEmpty() || !QFileInfo(folder).isDir())
@@ -1738,7 +1759,7 @@ void Chat::adoptLocal(const QString &key) {
     t->localStarted = true;
     t->taskId = taskId;
     t->id.clear(); // nothing asks the API about the tab from now on: the session on disk is what it shows (or the program's own replay)
-    t->folder = m_folderLinks->folderOf(t->request.project.id);
+    t->folder = m_folderLinks ? m_folderLinks->folderOf(t->request.project.id) : QString();
     t->title = title;
     if (t->claudeCwd.isEmpty())
         t->claudeCwd = t->folder;
@@ -1757,7 +1778,7 @@ void Chat::notifyClaude(const QString &key, const QString &body) {
     if (!m_notifier || m_workspace->windowActive())
         return;
     if (const Tab *owner = tab(key))
-        m_notifier(owner->title.isEmpty() ? (AgentPrograms::find(owner->program) ? AgentPrograms::find(owner->program)->name : tr("Claude Code")) : owner->title, body);
+        m_notifier(owner->title.isEmpty() ? (AgentPrograms::find(owner->program) ? AgentPrograms::find(owner->program)->displayName() : tr("Claude Code")) : owner->title, body);
 }
 
 void Chat::answerClaudeAsk(const QString &requestId, const QString &choice) {
@@ -1793,10 +1814,12 @@ void Chat::setClaudePermissionMode(const QString &mode) {
 }
 
 QString Chat::openNewLocalChat(const Project &project, const QString &folder, const QString &program, const QString &name,
-                               bool useWorktree, const QString &worktree) {
+                               bool useWorktree, const QString &worktree, const QString &model) {
     const AgentProgram *info = AgentPrograms::find(program);
-    if (!info || !clientOf(program) || folder.isEmpty())
+    if (!info || !clientOf(program) || (info->needsFolder && folder.isEmpty()))
         return {};
+    if (!info->needsFolder && !LocalModels::find(model))
+        return {}; // a model chat opens on a model of the catalog
     const QVariantMap row{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)},
                           {"cwd", folder},
                           {"open", false},
@@ -1813,6 +1836,7 @@ QString Chat::openNewLocalChat(const Project &project, const QString &folder, co
     target->request.project = project;
     target->local = !project.id.isEmpty();
     target->folder = target->local ? folder : QString();
+    target->localModel = info->needsFolder ? QString() : model;
     target->fresh = true;
     target->sessionPending = !info->appMakesSessionId;
     target->startName = info->startOptions ? name : QString();
