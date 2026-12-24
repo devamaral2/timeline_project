@@ -111,9 +111,13 @@ Verdict judgeConfigSources(const QByteArray &output) {
         const QJsonValue value = info.value("policies");
         if (!value.isArray())
             return {false, "policies"};
-        for (const QJsonValue &entry : value.toArray())
-            if (entry.toObject().value("action").toString() == "experimental.tool.auto" || !entry.isObject())
+        for (const QJsonValue &entry : value.toArray()) {
+            // Only an action spelled out, and not this one, is let through: a pattern could cover it.
+            static const QRegularExpression plain(QRegularExpression::anchoredPattern("[a-z0-9_.-]+"));
+            const QString action = entry.toObject().value("action").toString();
+            if (!plain.match(action).hasMatch() || action == "experimental.tool.auto")
                 return {false, "policies"};
+        }
     }
     return {true, {}};
 }

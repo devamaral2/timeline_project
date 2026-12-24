@@ -116,6 +116,13 @@ private slots:
         const QJsonObject denying{{"policies", QJsonArray{QJsonObject{{"action", "experimental.tool.auto"}, {"resource", "shell:*"}, {"effect", "deny"}}}}};
         QCOMPARE(opencode::judgeConfigSources(list({documentOf(denying, "/p/opencode.json"), documentOf(ours())})).reason,
                  QString("policies"));
+        // An action that is a pattern, or that nobody can read, could cover it.
+        for (const QJsonValue &action : {QJsonValue("*"), QJsonValue("experimental.*"), QJsonValue("experimental.tool.{auto,x}"),
+                                         QJsonValue("Experimental.Tool.Auto"), QJsonValue(""), QJsonValue(7), QJsonValue()}) {
+            const QJsonObject wild{{"policies", QJsonArray{QJsonObject{{"action", action}, {"resource", "*"}, {"effect", "allow"}}}}};
+            QCOMPARE(opencode::judgeConfigSources(list({documentOf(wild, "/p/opencode.json"), documentOf(ours())})).reason,
+                     QString("policies"));
+        }
         // A policies that is not a list.
         const QJsonObject odd{{"policies", "allow-all"}};
         QCOMPARE(opencode::judgeConfigSources(list({documentOf(odd, "/p/opencode.json"), documentOf(ours())})).reason, QString("policies"));

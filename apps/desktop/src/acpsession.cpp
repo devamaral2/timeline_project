@@ -12,9 +12,10 @@ QString str(const QJsonValue &value) {
     return value.isString() ? value.toString() : QString();
 }
 
-// Tools that change something outside the conversation: a program that ran one without asking has not been made to ask.
-bool changesThings(const QString &kind) {
-    return kind == "execute" || kind == "edit" || kind == "delete" || kind == "move" || kind == "fetch";
+// Only reading, searching and thinking may end without a question. Everything else, a kind this app does not know and a tool
+// that says none included, must have been allowed here: a program that ran one without asking has not been made to ask.
+bool needsPermission(const QString &kind) {
+    return kind != "read" && kind != "search" && kind != "think";
 }
 
 QJsonObject outcome(const QString &optionId) {
@@ -701,7 +702,7 @@ void AcpSession::toolUpdated(const QJsonObject &call) {
     m_completed.insert(id);
     // The program is trusted to have asked, but it is checked: a tool that changes things and ends fine without the person having
     // allowed it here means the program did not ask (a rule of its own beat ours). Nothing more is written to it.
-    if (status == "completed" && !m_replaying && changesThings(kind) && !m_allowedCalls.contains(id)) {
+    if (status == "completed" && !m_replaying && needsPermission(kind) && !m_allowedCalls.contains(id)) {
         const QString detail = str(call.value("title")).isEmpty() ? kind : str(call.value("title"));
         m_conversation->finishTool(id, true, {});
         fail("ranUnasked", detail, "permission_unasked", false);

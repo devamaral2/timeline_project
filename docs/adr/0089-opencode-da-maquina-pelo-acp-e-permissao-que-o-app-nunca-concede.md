@@ -44,8 +44,9 @@ executa comandos e grava arquivos sem a pessoa saber.
    - **versão**: só as que a prova cobriu (`2.6.x`, `opencodepolicy.cpp`); outra é recusada antes de abrir (`--version`, e de novo no
      `initialize`);
    - **configuração**: antes de qualquer sessão o app roda `opencode debug config --standalone` na pasta e confere as fontes: a nossa
-     tem de estar, e nenhuma outra pode ter `policies` (as razões são `unreadable`, `no-ours`, `outranked` e `policies`);
-   - **guarda de execução**: uma ferramenta que muda coisas (executar, editar, apagar, mover, buscar na rede) e termina `completed` sem
+     tem de estar por último, e nenhuma outra pode ter em `policies` a ação `experimental.tool.auto` nem uma ação que não seja um nome
+     escrito por extenso (um padrão poderia cobri-la, embora a 2.6.3 não o aplique) (as razões são `unreadable`, `no-ours`, `outranked` e `policies`);
+   - **guarda de execução**: uma ferramenta que não é de ler, buscar ou pensar (o tipo desconhecido entra na regra) e termina `completed` sem
      o app tê-la permitido é prova de que o programa não perguntou: o app encerra o processo, não manda mais nada e diz isso na tela
      (`ranUnasked`). É detecção depois do fato, não prevenção.
 7. **Ambiente mínimo, por lista de permitidos**, não de proibidos: `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `TERM`, `COLORTERM`,
@@ -65,7 +66,6 @@ executa comandos e grava arquivos sem a pessoa saber.
   portão de configuração vê as fontes que o `debug config` lista; o que ele não lista, o app não vê.
 - A guarda de execução age depois que a ferramenta rodou.
 - Quem configurou o provedor por `apiKey` no arquivo de configuração (sem `auth login`) é tratado como "sem conta" e fica bloqueado.
-- A lista de tarefas não sabe o programa de uma conversa que não está aberta: usa o nome do programa padrão até a aba abrir.
 - O nome interno `claude*` (aba `kind "claude"`, `ClaudeOpener`, `claudeInfo`) ficou: é dívida de nome, não de comportamento. Os textos
   do diálogo de fechar, da janela de atalhos e do painel de uso ainda dizem Claude.
 - Os comandos `/` do OpenCode vêm do `available_commands_update` e passam por `ClaudeCommands`.
