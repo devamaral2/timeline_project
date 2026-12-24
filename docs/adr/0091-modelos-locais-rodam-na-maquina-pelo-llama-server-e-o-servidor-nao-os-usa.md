@@ -73,26 +73,40 @@ computador". Também seria um modelo fixo no TypeScript, que `test/arquitetura/m
 
 ## Limites conhecidos
 
-- Provado com o `llama-server` **real** (b13368, só CPU, em pasta descartável, com um modelo público minúsculo): o formato do
-  `--version`, chave por ambiente (401 sem ela, ausente da lista de processos), escuta só em 127.0.0.1, `/health` público (503 enquanto
-  carrega), `/props`, `/tokenize`, `/apply-template`, a resposta em fluxo com uso no fim, o erro 400 `exceed_context_size_error`, o
-  cancelamento ao fechar a conexão (a vaga fica livre), `std::bad_alloc` com contexto absurdo (saída 1), modelo ausente (saída 1) e a
-  morte do filho com `PR_SET_PDEATHSIG`. **Não provado com o programa real**: o código C++ do app (`LlamaHost`, `LocalModelSession`)
-  contra ele; ele roda nos testes sobre um `llama-server` falso (`tests/fixtures/fake-llama-server`), com o `PR_SET_PDEATHSIG` provado
-  matando o app de teste com SIGKILL. Também não: placas gráficas (CUDA, Vulkan, ROCm), outros textos de falta de memória além do
-  `bad_alloc` (os outros padrões são as mensagens conhecidas dos backends), os quatro modelos do catálogo (nenhum foi baixado) e níveis de
-  esforço.
-- O histórico local não é cifrado e fica em texto puro (permissão privada só).
+O que foi provado, e com quê (b13368, release oficial só de CPU, em pasta descartável, com o modelo público `ggml-org/test-model-stories260K`,
+1,1 MB; nenhum modelo do catálogo foi baixado):
+
+- **Programa real, por sonda à mão** (curl e um pai em Python): o formato do `--version`, chave por ambiente (401 sem ela), escuta só em
+  127.0.0.1, `/health` público (503 enquanto carrega), `/props`, `/tokenize`, `/apply-template`, o fluxo com uso no fim, o erro 400
+  `exceed_context_size_error`, o cancelamento ao fechar a conexão, `std::bad_alloc` com contexto absurdo (saída 1), modelo ausente
+  (saída 1) e a morte do filho com `PR_SET_PDEATHSIG`.
+- **O `LlamaHost` do app contra o programa real, à mão** (`tests/llamareal_tests.cpp`, pulado na bateria): versão lida e aceita; o
+  contexto de 512 lido de volta do `/props`, o que prova que `-np 1` não divide o contexto; 401 sem a chave; nenhuma chave nos argumentos
+  do processo (`/proc/<pid>/cmdline`) e `LLAMA_ARG_HOST` fora do ambiente dele (`/proc/<pid>/environ`); `/tokenize`; fluxo com uso;
+  a vaga livre (`/slots`) depois de fechar a conexão; parada pelo app; e o programa morrendo quando o app é morto com SIGKILL.
+- **Só com o `llama-server` falso** (`tests/fixtures/fake-llama-server`, na bateria): o `LocalModelSession` (a leitura do fluxo, o corte
+  do histórico por `/apply-template` e `/tokenize`, o esforço, o parar e retomar, a pasta privada do histórico), a tela inteira e as
+  mensagens de cada erro, o ocioso e a troca de modelo do `LlamaHost`.
+- **Não provado**: placas gráficas (CUDA, Vulkan, ROCm); outros textos de falta de memória além do `bad_alloc` (os demais padrões são as
+  mensagens conhecidas dos backends); os quatro modelos do catálogo rodando; os níveis de esforço (o modelo pequeno devolve a lista
+  vazia, então o caminho "só se o modelo aceita" só foi visto no falso); o `LocalModelSession` contra o programa real.
+
+Outros limites:
+
+- O histórico local não é cifrado e fica em texto puro (só com permissão privada).
 - A conversa de um modelo só continua na máquina onde o histórico está; em outra ela se lê.
 - Um modelo trocado no meio da conversa recebe o histórico em texto, sem o raciocínio do anterior.
 - O `llama-server` vem da máquina (instalado pela pessoa): o app não instala nem atualiza nada.
-- No Android e no web a conversa mostra o nome do modelo (`local.model`), sem a marca da empresa: o contrato não leva a empresa e o
-  TypeScript não nomeia modelo. A empresa está no catálogo para a #532.
+- **A marca de quem fez o modelo não aparece na linha da conversa** no web nem no Android: o contrato leva só o nome do modelo
+  (`local.model`) e o TypeScript não nomeia modelo. Mostrá-la pede um campo novo no relato, na API, no web, no Android e nas fixtures. A empresa
+  já está no catálogo (`companyId`, o mesmo id que o seletor do web usa para a marca), e a escolha do modelo no app a mostra; a #532 cuida
+  das marcas no seletor, não das linhas das conversas.
 - O nome interno `claude*` das abas e do diálogo (dívida de nome da ADR 0089) segue.
 
 ## Consequências
 
 - A #531 baixa os arquivos do catálogo, confere o sha256, grava a marca e acrescenta o "cabe na memória"; a #532 relata os modelos que a
-  máquina tem (usando `LocalModels::downloaded()`) e mostra a marca da empresa; a #533 espelha no Android.
+  máquina tem (usando `LocalModels::downloaded()`, com a empresa de cada um) e os mostra no web, com a marca da empresa no seletor; a #533
+  espelha no Android. A marca na linha da conversa não está em nenhum desses tickets.
 - O programa novo da lista (Codex, #529) não muda nada aqui: a regra de `reportedAsAgent` e `needsFolder` está na linha.
 - Atualizar o `llama-server` não pede nada ao app; um modelo novo no catálogo pede ler de novo a página oficial.

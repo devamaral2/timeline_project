@@ -25,6 +25,10 @@ date: 2026-12-07
 > desktop é por conta, programa e sessão. O app nunca aprova uma permissão sozinho: se não consegue fazer o programa perguntar, a
 > conversa não abre. O contrato da API não mudou.
 
+> Emendada pela [ADR 0091](./0091-modelos-locais-rodam-na-maquina-pelo-llama-server-e-o-servidor-nao-os-usa.md) (spec #524, #530): o
+> `program` `local-model` é a conversa com um modelo que roda no computador (`llama-server`), sem pasta, sem ferramenta e sem
+> arquivo; o relato leva o nome do modelo em todo turno e o histórico fica guardado no computador. O contrato da API não mudou.
+
 Spec #282, entregue em fatias (#283 a #288); este ADR nasce com a fatia da API (#284). Altera a
 [ADR 0026](./0026-tarefa-de-chat.md) (a rota `local` entra, e quem executa a conversa deixa de ser sempre a API) e continua
 a [ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md) (o status no card de agente e a gaveta Contínuas no desktop;

@@ -193,6 +193,37 @@ private slots:
         l.h.claudeOpen.cancel();
     }
 
+    void aProjectWithAFolderOffersTheModelAmongItsProgramsAndTheChatStillHasNoFolder() {
+        Lm l({{"turns", QJsonArray{turnOf({"ok"})}}});
+        const QString folder = l.h.dir.filePath("work/casa-app");
+        QDir().mkpath(folder);
+        l.start();
+        QVERIFY(l.h.folderLinks.link(kCasa.id, folder));
+        QVERIFY(l.h.claudeOpen.openForProject(kCasa, folder));
+        QTRY_VERIFY(laidOut(l.h, "openFolderStart"));
+        QVERIFY(laidOut(l.h, "openFolderChosen")); // the folder is shown for the programs that work in it
+        QStringList ids;
+        for (const QVariant &program : l.h.claudeOpen.programs())
+            ids << program.toMap().value("id").toString();
+        QVERIFY(ids.contains("claude"));
+        QVERIFY(ids.contains("local-model"));
+        QVERIFY(!ids.contains("server")); // that choice is only for a project that has no folder
+        QTRY_VERIFY(laidOut(l.h, "openFolderProgram-local-model"));
+        l.h.click(l.h.find("openFolderProgram-local-model"));
+        QTRY_VERIFY(laidOut(l.h, "openFolderModels"));
+        QVERIFY(!l.h.shown("openFolderChosen")); // a model chat needs no folder: it is not shown
+        l.h.click(l.h.find("openFolderStart"));
+        QTRY_COMPARE_WITH_TIMEOUT(l.h.chat.activeClaude().value("live").toString(), QString("idle"), 10000);
+        QCOMPARE(l.h.chat.activeProgram(), QString("local-model"));
+        QCOMPARE(l.h.chat.activeClaude().value("cwd").toString(), QString()); // not the folder of the project
+        l.send("oi");
+        QTRY_VERIFY_WITH_TIMEOUT(l.statuses().contains("completed"), 15000);
+        QCOMPARE(l.h.api.localReports().first().report.program, QString("local-model"));
+        QCOMPARE(l.h.api.localReports().first().report.projectId, kCasa.id);
+        QCOMPARE(l.h.api.localReports().last().report.turns.last().model, QString("Bonsai 2 9B"));
+        QVERIFY_NO_QML_WARNINGS(l.h);
+    }
+
     void theLastModelOfAProjectIsTheOneOfferedNextTime() {
         Lm l({turnOf({"ok"})});
         l.start();
