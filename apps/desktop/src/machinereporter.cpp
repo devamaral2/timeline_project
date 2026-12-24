@@ -6,6 +6,7 @@
 #include <QUuid>
 #include <memory>
 
+#include "machinemodels.h"
 #include "session.h"
 
 namespace {
@@ -90,6 +91,9 @@ MachineReporter::MachineReporter(ApiClient *api, Session *session, QSettings *se
     m_heartbeat.setInterval(kHeartbeatMs);
     connect(&m_heartbeat, &QTimer::timeout, this, &MachineReporter::beat);
     m_heartbeat.start();
+    m_soon.setSingleShot(true);
+    m_soon.setInterval(kSoonMs);
+    connect(&m_soon, &QTimer::timeout, this, &MachineReporter::send);
     connect(m_session, &Session::stateChanged, this, &MachineReporter::onSession);
     connect(m_session, &Session::userChanged, this, &MachineReporter::onSession);
     onSession();
@@ -160,18 +164,65 @@ void MachineReporter::probe() {
     }
 }
 
-void MachineReporter::send() {
-    if (m_stopped || m_inFlight || !m_probed || m_session->state() != "signedIn")
+// Per person: the API counts the requests of each person's computer, and another person may sign in to this app.
+QString MachineReporter::handledKey() const {
+    return QStringLiteral("machine/handledRequest/") + m_session->userId();
+}
+
+void MachineReporter::setModels(MachineModels *models) {
+    m_models = models;
+    connect(m_models, &MachineModels::moved, this, &MachineReporter::sendSoon);
+}
+
+void MachineReporter::sendSoon() {
+    if (!m_soon.isActive())
+        m_soon.start();
+}
+
+void MachineReporter::deal(const QList<MachineModelRequest> &requests) {
+    if (!m_models)
         return;
+    qint64 handled = m_settings->value(handledKey(), 0).toLongLong();
+    bool dealt = false;
+    for (const MachineModelRequest &request : requests) {
+        if (request.id <= handled) // told again because the confirmation did not get there: done already
+            continue;
+        m_models->fulfil(request);
+        handled = request.id;
+        m_settings->setValue(handledKey(), handled);
+        dealt = true;
+    }
+    if (dealt)
+        sendSoon();
+}
+
+void MachineReporter::send() {
+    if (m_stopped || !m_probed || m_session->state() != "signedIn")
+        return;
+    if (m_inFlight) {
+        m_again = true;
+        return;
+    }
     m_inFlight = true;
-    m_api->reportMachine(m_machineId, m_report, [self = QPointer<MachineReporter>(this)](const ApiReply<MachineReportResult> &reply) {
+    m_again = false;
+    if (m_models) {
+        m_report.models = m_models->report();
+        m_report.handledRequestId = m_settings->value(handledKey(), 0).toLongLong();
+    }
+    const QString user = m_session->userId();
+    m_api->reportMachine(m_machineId, m_report, [self = QPointer<MachineReporter>(this), user](const ApiReply<MachineReportResult> &reply) {
         if (!self)
             return;
         self->m_inFlight = false;
-        if (reply.ok())
-            return;
-        if (reply.error.kind == ApiError::Invalid)
+        if (reply.error.kind == ApiError::Invalid && !reply.ok()) {
             self->m_stopped = true; // the app and the API disagree about the body: repeating it helps nobody
+            return;
+        }
+        if (self->m_again)
+            self->sendSoon();
+        // An answer that comes after the person left (or another one came in) asks nothing of this computer.
+        if (reply.ok() && self->m_session->state() == "signedIn" && self->m_session->userId() == user)
+            self->deal(reply.value.requests);
         // 401: the session's own flow signs in again and `onSession` reports. Anything else: the next beat.
     });
 }

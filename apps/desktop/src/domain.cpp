@@ -473,16 +473,38 @@ QJsonObject MachineProgramReport::toJson() const {
                        {"version", version.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(version)}};
 }
 
+QJsonObject MachineModelReport::toJson() const {
+    return QJsonObject{{"id", id},
+                       {"name", name},
+                       {"company", company},
+                       {"companyId", companyId},
+                       {"bytes", bytes},
+                       {"fit", fit},
+                       {"state", state},
+                       {"downloadedBytes", downloadedBytes < 0 ? QJsonValue(QJsonValue::Null) : QJsonValue(downloadedBytes)},
+                       {"failure", failure.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(failure)}};
+}
+
 QJsonObject MachineReport::toJson() const {
     QJsonArray list;
     for (const MachineProgramReport &program : programs)
         list << program.toJson();
-    return QJsonObject{{"name", name}, {"os", os}, {"appVersion", appVersion}, {"programs", list}};
+    QJsonArray modelList;
+    for (const MachineModelReport &model : models)
+        modelList << model.toJson();
+    return QJsonObject{{"name", name},          {"os", os},
+                       {"appVersion", appVersion}, {"programs", list},
+                       {"models", modelList},   {"handledRequestId", handledRequestId}};
 }
 
 MachineReportResult MachineReportResult::fromJson(const QJsonObject &object) {
     const QJsonObject machine = object.value("machine").toObject();
-    return {str(machine, "id"), machine.value("online").toBool()};
+    MachineReportResult result{str(machine, "id"), machine.value("online").toBool(), {}};
+    for (const QJsonValue &value : object.value("requests").toArray()) {
+        const QJsonObject request = value.toObject();
+        result.requests << MachineModelRequest{request.value("id").toInteger(), str(request, "modelId"), str(request, "action")};
+    }
+    return result;
 }
 
 TaskRequestRef TaskRequestRef::fromJson(const QJsonObject &object) {

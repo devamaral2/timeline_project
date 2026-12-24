@@ -10,7 +10,13 @@
 
 #include "fileserverfake.h"
 #include "llamafake.h"
+#include "fakeapiclient.h"
 #include "llamahost.h"
+#include "localmodels.h"
+#include "machinemodels.h"
+#include "machinereporter.h"
+#include "session.h"
+#include "sessionstore.h"
 #include "modellibrary.h"
 #include "tarbuilder.h"
 
@@ -190,6 +196,30 @@ private:
             qWarning("the program was not seen");
         return made;
     }
+    // The report of this computer over a fake API: what the web would read, and what it asks.
+    struct Far {
+        FakeApiClient api{"https://fake.invalid"};
+        MemorySessionStore store;
+        QSettings settings;
+        Session session{&api, &store, &settings, "https://fake.invalid"};
+        MachineModels models;
+        MachineReporter reporter;
+        Far(ModelLibrary *library, const QString &file, const QString &user = "01USER")
+            : settings(file, QSettings::IniFormat), models(library), reporter(&api, &session, &settings, {"pc", "someone", "0.1.0"}, {}) {
+            api.setAccount({user, "me@x.io", "Me"}, "right");
+            reporter.setModels(&models);
+            reporter.setHeartbeatInterval(60);
+            reporter.setSoonInterval(10);
+        }
+        void signIn() { session.login("me@x.io", "right"); }
+        MachineReport last() const { return api.machineReports().isEmpty() ? MachineReport() : api.machineReports().last().report; }
+        MachineModelReport model(const QString &id) const {
+            for (const MachineModelReport &model : last().models)
+                if (model.id == id)
+                    return model;
+            return {};
+        }
+    };
     static QVariantMap row(const Rig &r, const QString &id) { return r.library->modelOf(id); }
     static bool waitState(const Rig &r, const QString &id, const QString &state, int ms = 20000) {
         return QTest::qWaitFor([&] { return row(r, id).value("state").toString() == state; }, ms);
@@ -250,6 +280,119 @@ private slots:
         QCOMPARE(a["inUse"].toBool(), false);
         QCOMPARE(all[3].toMap()["fits"].toString(), QString("no"));
         QVERIFY(!r.library->anyReady());
+    }
+
+    // ---- What the API is told, and what the person asks from afar (ticket #532) ----
+
+    void aRowIsToldInTheWordsOfTheContract() {
+        auto told = [](const QVariantMap &extra, bool installing = false) {
+            QVariantMap row{{"id", "m"}, {"name", "M"}, {"company", "Acme"}, {"companyId", "acme"}, {"bytes", 100}, {"fits", "slow"}, {"downloadedBytes", 40}};
+            row.insert(extra);
+            const MachineModelReport model = MachineModels::reportOf(row, installing);
+            return QStringList{model.state, QString::number(model.downloadedBytes), model.failure};
+        };
+        QCOMPARE(told({{"state", "ready"}}), (QStringList{"ready", "-1", ""}));
+        QCOMPARE(told({{"state", "downloading"}}), (QStringList{"downloading", "40", ""}));
+        QCOMPARE(told({{"state", "downloading"}, {"downloadedBytes", 900}}), (QStringList{"downloading", "100", ""}));
+        QCOMPARE(told({{"state", "verifying"}}), (QStringList{"downloading", "40", ""}));
+        QCOMPARE(told({{"state", "queued"}}), (QStringList{"downloading", "40", ""}));
+        QCOMPARE(told({{"state", "queued"}, {"waitsProgram", true}}), (QStringList{"available", "-1", "needs_program"}));
+        QCOMPARE(told({{"state", "queued"}, {"waitsProgram", true}}, true), (QStringList{"downloading", "40", ""}));
+        QCOMPARE(told({{"state", "partial"}}), (QStringList{"available", "-1", ""}));
+        QCOMPARE(told({{"state", "notDownloaded"}, {"notice", "doesNotFit"}}), (QStringList{"available", "-1", "does_not_fit"}));
+        QCOMPARE(told({{"state", "partial"}, {"notice", "noSpace"}}), (QStringList{"available", "-1", "no_space"}));
+        QCOMPARE(told({{"state", "failed"}, {"error", "diskFull"}}), (QStringList{"available", "-1", "no_space"}));
+        QCOMPARE(told({{"state", "failed"}, {"error", "hash"}}), (QStringList{"available", "-1", "failed"}));
+    }
+
+    // The real catalog fits the schema of the API: a name or an id it refused would stop every report of this computer.
+    void theCatalogOfTheAppIsWhatTheApiAccepts() {
+        const QRegularExpression id("^[a-z0-9][a-z0-9._-]{0,39}$"), name("^[\\p{L}\\p{N}][\\p{L}\\p{N} ._()'\\x{2019}-]*$");
+        const QList<LocalModel> real = LocalModels::shipped();
+        QVERIFY(!real.isEmpty() && real.size() <= 24);
+        for (const LocalModel &model : real) {
+            QVERIFY2(id.match(model.id).hasMatch(), qPrintable(model.id));
+            QVERIFY2(id.match(model.companyId).hasMatch(), qPrintable(model.companyId));
+            QVERIFY2(name.match(model.name).hasMatch() && model.name.size() <= 40, qPrintable(model.name));
+            QVERIFY2(name.match(model.company).hasMatch() && model.company.size() <= 40, qPrintable(model.company));
+        }
+    }
+
+    void whatIsAskedFromAfarIsDoneOnceConfirmedAndTold() {
+        Rig r = readyRig();
+        Far far(r.library.get(), m_dir.filePath("far.ini"));
+        far.api.setMachineRequests({{7, "tiny-a", "download"}, {8, "tiny-huge", "download"}, {9, "nobody", "download"}, {10, "tiny-b", "stop"}});
+        far.signIn();
+        QTRY_VERIFY_WITH_TIMEOUT(far.model("tiny-a").state == "ready", 15000);
+        QCOMPARE(far.last().handledRequestId, qint64(10));
+        QCOMPARE(far.model("tiny-huge").state, QString("available"));
+        QCOMPARE(far.model("tiny-huge").failure, QString("does_not_fit"));
+        QCOMPARE(far.model("tiny-b").failure, QString());
+        QCOMPARE(far.api.machineReports().first().report.handledRequestId, qint64(0));
+        QCOMPARE(modelRequests(), QStringList{"/tiny-a/tiny-a.gguf"});
+
+        // An old request that comes again (its confirmation was lost) is not done twice.
+        QCOMPARE(r.library->remove("tiny-a"), ModelLibrary::Removal::Removed);
+        m_server.clearRequests();
+        const int before = int(far.api.machineReports().size());
+        far.api.setMachineRequests({{7, "tiny-a", "download"}});
+        QTRY_VERIFY(far.api.machineReports().size() > before + 1);
+        QTest::qWait(200);
+        QVERIFY(modelRequests().isEmpty());
+        QCOMPARE(far.model("tiny-a").state, QString("available"));
+    }
+
+    void aDownloadIsStoppedFromAfar() {
+        FakeFileServer::Route slow;
+        slow.body = m_bodyA;
+        slow.pieceBytes = 2048;
+        slow.pauseMs = 30;
+        m_server.serve("/tiny-a/tiny-a.gguf", slow);
+        Rig r = readyRig();
+        Far far(r.library.get(), m_dir.filePath("far-stop.ini"));
+        far.api.setMachineRequests({{1, "tiny-a", "download"}});
+        far.signIn();
+        QTRY_COMPARE(far.model("tiny-a").state, QString("downloading"));
+        QVERIFY(far.model("tiny-a").downloadedBytes >= 0);
+        far.api.setMachineRequests({{2, "tiny-a", "stop"}});
+        QTRY_COMPARE(far.model("tiny-a").state, QString("available"));
+        QTRY_COMPARE(far.last().handledRequestId, qint64(2));
+        QCOMPARE(far.model("tiny-a").failure, QString());
+        QCOMPARE(row(r, "tiny-a").value("state").toString(), QString("notDownloaded"));
+    }
+
+    void aRequestFromAfarNeverSetsTheProgramUp() {
+        const LlamaPackage package = servePackage();
+        noProgram();
+        Rig r = rig(withPackage(package));
+        QTRY_COMPARE(r.library->program().value("state").toString(), QString("missing"));
+        Far far(r.library.get(), m_dir.filePath("far-program.ini"));
+        far.api.setMachineRequests({{3, "tiny-a", "download"}});
+        far.signIn();
+        QTRY_COMPARE(far.model("tiny-a").failure, QString("needs_program"));
+        QTRY_COMPARE(far.last().handledRequestId, qint64(3));
+        QTest::qWait(300);
+        QVERIFY(m_server.requests().isEmpty()); // neither the program nor the model
+        QVERIFY(r.library->program().value("asking").toBool()); // the window asks the person
+    }
+
+    void whatWasDealtWithIsKeptPerPerson() {
+        Rig r = readyRig();
+        const QString file = m_dir.filePath("far-person.ini");
+        {
+            Far far(r.library.get(), file);
+            far.api.setMachineRequests({{5, "tiny-b", "stop"}});
+            far.signIn();
+            QTRY_COMPARE(far.last().handledRequestId, qint64(5));
+        }
+        Far again(r.library.get(), file);
+        again.signIn();
+        QTRY_VERIFY(!again.api.machineReports().isEmpty());
+        QCOMPARE(again.api.machineReports().first().report.handledRequestId, qint64(5));
+        Far other(r.library.get(), file, "01OTHER");
+        other.signIn();
+        QTRY_VERIFY(!other.api.machineReports().isEmpty());
+        QCOMPARE(other.api.machineReports().first().report.handledRequestId, qint64(0));
     }
 
     // ---- Downloading ----

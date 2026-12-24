@@ -361,20 +361,47 @@ struct MachineProgramReport {
     QJsonObject toJson() const;
 };
 
+// One model this computer can run by itself, as the app tells it (ticket #532): no path, link, hash or revision has a field here.
+struct MachineModelReport {
+    QString id;        // of the app's catalog
+    QString name;      // "Bonsai 2 9B"
+    QString company;   // "PrismML"
+    QString companyId; // the one the pickers use for the logo
+    qint64 bytes = 0;
+    QString fit;                 // "good", "slow" or "no"
+    QString state;               // "available", "downloading" or "ready"
+    qint64 downloadedBytes = -1; // only while downloading; -1 (null in the body) otherwise
+    QString failure;             // why the last request did not go on, only when "available": "no_space", "needs_program",
+                                 // "does_not_fit" or "failed"; empty (null) when there is nothing to say
+
+    QJsonObject toJson() const;
+    bool operator==(const MachineModelReport &other) const { return toJson() == other.toJson(); }
+};
+
+// What the person asked from afar, in the answer to a report. `id` grows per computer; it comes again until it is confirmed.
+struct MachineModelRequest {
+    qint64 id = 0;
+    QString modelId;
+    QString action; // "download" or "stop"
+};
+
 // What `PUT /api/ai/machines/{id}` carries (the API's strict `MachineReport`).
 struct MachineReport {
     QString name;
     QString os; // "linux"
     QString appVersion;
     QList<MachineProgramReport> programs;
+    QList<MachineModelReport> models;
+    qint64 handledRequestId = 0; // the highest request this computer has dealt with, for this person
 
     QJsonObject toJson() const;
 };
 
-// How the API answered: the machine it holds. Room to grow (a download request will come in it).
+// How the API answered: the machine it holds and what the person asked of it that is still to do, oldest first.
 struct MachineReportResult {
     QString machineId;
     bool online = false;
+    QList<MachineModelRequest> requests;
 
     static MachineReportResult fromJson(const QJsonObject &object);
 };

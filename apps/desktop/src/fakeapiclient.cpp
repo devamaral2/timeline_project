@@ -490,7 +490,10 @@ void FakeApiClient::reportLocalChat(const QString &sessionId, const LocalChatRep
 void FakeApiClient::reportMachine(const QString &machineId, const MachineReport &report, ApiCallback<MachineReportResult> done) {
     m_machineReports << MachineCall{machineId, report};
     answer<MachineReportResult>("reportMachine", {{"machineId", machineId}, {"body", report.toJson().toVariantMap()}},
-                                std::move(done), [machineId] { return MachineReportResult{machineId, true}; });
+                                std::move(done), [this, machineId, handled = report.handledRequestId] {
+                                    m_machineRequests.removeIf([handled](const MachineModelRequest &request) { return request.id <= handled; });
+                                    return MachineReportResult{machineId, true, m_machineRequests};
+                                });
 }
 
 QStringList FakeApiClient::localTurnStatuses(const QString &sessionId) const {

@@ -60,6 +60,9 @@ file(GLOB candeia_test_sources CONFIGURE_DEPENDS tests/*_tests.cpp)
 add_library(candeia_testsupport STATIC tests/testsupport.cpp tests/testsupport.h)
 target_include_directories(candeia_testsupport PUBLIC tests)
 target_link_libraries(candeia_testsupport PUBLIC candeia_core Qt6::Test)
+# The bodies both sides of the API are checked against (packages/contracts tests them against the schemas).
+target_compile_definitions(candeia_testsupport PUBLIC
+  CANDEIA_CONTRACT_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../packages/contracts/fixtures")
 foreach(test_source ${candeia_test_sources})
   get_filename_component(test_name ${test_source} NAME_WE)
   add_executable(${test_name} ${test_source} $<TARGET_OBJECTS:candeia_resources>)

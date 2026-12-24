@@ -356,6 +356,9 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   API) before a text is cut, kept or sent. Opened from the list, a Claude session (`localSessionId`)
   is resumed when it is on disk here and the project's folder exists; else the conversation is only read, from the API.
   The execution drawer lists only what the API reports, so a local chat is in it like any other chat task.
+- `machinereporter`, `machineprograms`, `machinemodels`: what the API is told of this computer (its programs and its models, ADR 0090) and the
+  downloads the person asks for, or stops, from the web. `machinemodels` is the only one that turns such a request into an action of
+  `modellibrary`, and it never sets a program up.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
 - `domain`: data from the API. Every project reference carries the project's mark in use, a glyph id and a hue

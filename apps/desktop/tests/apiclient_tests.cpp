@@ -423,7 +423,39 @@ private slots:
                               {"os", "linux"},
                               {"appVersion", "0.1.0"},
                               {"programs", QJsonArray{QJsonObject{{"program", "claude"}, {"state", "ready"}, {"version", "2.1.337"}},
-                                                      QJsonObject{{"program", "codex"}, {"state", "missing"}, {"version", QJsonValue::Null}}}}}));
+                                                      QJsonObject{{"program", "codex"}, {"state", "missing"}, {"version", QJsonValue::Null}}}},
+                              {"models", QJsonArray{}},
+                              {"handledRequestId", 0}}));
+    }
+
+    // Ticket 532: the bodies `packages/contracts` checks against the API's own schemas are the ones this app writes and reads.
+    void theMachineReportIsTheContractsOwnExample() {
+        auto fixture = [](const QString &name) {
+            QFile file(QStringLiteral(CANDEIA_CONTRACT_FIXTURES) + '/' + name);
+            return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
+        };
+        MachineReport report;
+        report.name = "estacao";
+        report.os = "linux";
+        report.appVersion = "0.5.0";
+        report.programs << MachineProgramReport{"opencode", "ready", "2.6.3"} << MachineProgramReport{"claude", "missing", {}};
+        report.models << MachineModelReport{"gemma-4-e2b", "Gemma 4 E2B", "Google", "google", 2600000000, "good", "ready", -1, {}}
+                      << MachineModelReport{"gemma-4-e4b", "Gemma 4 E4B", "Google", "google", 5200000000, "good", "downloading", 2600000000, {}}
+                      << MachineModelReport{"qwen-3-4b", "Qwen 3 4B", "Alibaba", "alibaba", 2500000000, "slow", "available", -1, "no_space"}
+                      << MachineModelReport{"llama-4-scout", "Llama 4 Scout", "Meta", "meta", 60000000000, "no", "available", -1, {}};
+        report.handledRequestId = 6;
+        const QJsonObject body = fixture("machine-report.json");
+        QVERIFY(!body.isEmpty());
+        QCOMPARE(report.toJson(), body);
+
+        const MachineReportResult answer = MachineReportResult::fromJson(fixture("machine-report-result.json"));
+        QVERIFY(!answer.machineId.isEmpty());
+        QCOMPARE(answer.requests.size(), 2);
+        QCOMPARE(answer.requests[0].id, qint64(7));
+        QCOMPARE(answer.requests[0].modelId, QString("qwen-3-4b"));
+        QCOMPARE(answer.requests[0].action, QString("download"));
+        QCOMPARE(answer.requests[1].id, qint64(8));
+        QCOMPARE(answer.requests[1].action, QString("stop"));
     }
 
     void theBaseUrlIsNormalised() {

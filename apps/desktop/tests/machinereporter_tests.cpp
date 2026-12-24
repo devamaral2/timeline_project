@@ -258,7 +258,7 @@ private slots:
         rig.signIn();
         QTRY_VERIFY(rig.reports() >= 1);
         const QJsonObject body = rig.api.machineReports().first().report.toJson();
-        QCOMPARE(body.keys(), (QStringList{"appVersion", "name", "os", "programs"}));
+        QCOMPARE(body.keys(), (QStringList{"appVersion", "handledRequestId", "models", "name", "os", "programs"}));
         for (const QJsonValue &program : body.value("programs").toArray())
             QCOMPARE(program.toObject().keys(), (QStringList{"program", "state", "version"}));
         const QString text = QString::fromUtf8(QJsonDocument(body).toJson());

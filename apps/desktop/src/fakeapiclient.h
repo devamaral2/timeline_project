@@ -136,6 +136,8 @@ public:
         MachineReport report;
     };
     const QList<MachineCall> &machineReports() const { return m_machineReports; }
+    // What the person asked from afar (ticket #532): in every answer until a report confirms its id, as the server does.
+    void setMachineRequests(const QList<MachineModelRequest> &requests) { m_machineRequests = requests; }
     // The statuses the server holds of the turns of a conversation, in order ("id:status").
     QStringList localTurnStatuses(const QString &sessionId) const;
     // The messages the server holds of those turns, in order.
@@ -189,6 +191,7 @@ private:
     QHash<QString, ProjectDetails> m_projectDetails;
     QList<LocalReport> m_localReports;
     QList<MachineCall> m_machineReports;
+    QList<MachineModelRequest> m_machineRequests;
     QHash<QString, QString> m_localTasks; // session id -> task id
     int m_localCount = 0;
     LocalChatResult applyLocalReport(const QString &sessionId, const LocalChatReport &report, ApiError *error);

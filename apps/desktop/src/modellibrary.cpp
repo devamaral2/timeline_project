@@ -129,6 +129,7 @@ QVariantMap ModelLibrary::modelOf(const QString &id) const {
                     {"notice", QString()},
                     {"needed", qint64(0)},
                     {"available", qint64(0)},
+                    {"waitsProgram", m_wanted.contains(id)},
                     {"inUse", m_host->leases() > 0 && m_host->modelId() == id}};
     if (state == QLatin1String("failed")) {
         row["needed"] = m_failed.value(id).needed;

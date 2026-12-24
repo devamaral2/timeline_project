@@ -45,6 +45,7 @@
 #include "modellibrary.h"
 #include "agentprograms.h"
 #include "machineprograms.h"
+#include "machinemodels.h"
 #include "machinereporter.h"
 #include "markcatalog.h"
 #include "codexclient.h"
@@ -260,6 +261,8 @@ int main(int argc, char *argv[]) {
     chat.setLocalReporter(&localChats);
     // Ticket 526: this computer and the programs it can talk to, told to the API on sign-in, when one
     // changes and on a heartbeat (the web lists the person's computers). `--demo` has no real computer to tell.
+    // The report carries the models of the computer too, and brings what the person asked of them from the web (ticket #532).
+    std::unique_ptr<MachineModels> machineModels;
     std::unique_ptr<MachineReporter> machines;
     if (!demo) {
         QString systemUser = qEnvironmentVariable("USER", qEnvironmentVariable("LOGNAME"));
@@ -270,6 +273,8 @@ int main(int argc, char *argv[]) {
             api.get(), &session, &settings,
             MachineReporter::Identity{QSysInfo::machineHostName(), systemUser, QCoreApplication::applicationVersion()},
             programs);
+        machineModels = std::make_unique<MachineModels>(&modelLibrary);
+        machines->setModels(machineModels.get());
     }
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);

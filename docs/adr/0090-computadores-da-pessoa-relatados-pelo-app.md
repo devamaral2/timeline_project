@@ -129,7 +129,10 @@ modelos (sem esses campos) é recusado com 400 até o app ser atualizado. Exempl
    `stop` só para um download; nada apaga arquivo nem escolhe modelo para uso.
 3. Se não puder cumprir (sem espaço, não cabe, falta o programa), confirma o pedido e relata `failure` no modelo. Instalar o
    programa que roda o modelo continua pedindo o ok da pessoa no computador (ADR 0091).
-4. Relata a cada batimento (60 s, item 5) enquanto há download ou pedido pendente, e o web relê a lista a cada 10 s nessas horas
+   Enquanto o ok não vem, o modelo segue com `needs_program`; o app guarda o pedido e a janela pergunta.
+4. Guarda o maior `id` tratado por pessoa (a API conta os pedidos por pessoa e computador) e não refaz um pedido que voltou.
+5. Relata a cada batimento (60 s, item 5) e, sem esperar por ele, cerca de 1 s depois de confirmar um pedido ou de um modelo mudar de estado
+   (o progresso em bytes vai só no batimento), e o web relê a lista a cada 10 s nessas horas
    (30 s no resto).
 
 ### O que a pessoa vê

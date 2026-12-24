@@ -58,6 +58,8 @@ constexpr int kDefaultContext = 16384;
 
 // In the order the screens list them: the Bonsai first.
 QList<LocalModel> all();
+// The catalog the app ships, whatever a test put in its place (`CatalogOverride`).
+const QList<LocalModel> &shipped();
 const LocalModel *find(const QString &id);
 // By the name reported to the API, for a conversation read back from it.
 const LocalModel *findByName(const QString &name);

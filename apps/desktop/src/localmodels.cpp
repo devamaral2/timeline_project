@@ -37,11 +37,15 @@ QList<LocalModel> build() {
 const QList<LocalModel> *g_override = nullptr;
 
 const QList<LocalModel> &catalog() {
-    static const QList<LocalModel> models = build();
-    return g_override ? *g_override : models;
+    return g_override ? *g_override : LocalModels::shipped();
 }
 
 } // namespace
+
+const QList<LocalModel> &LocalModels::shipped() {
+    static const QList<LocalModel> models = build();
+    return models;
+}
 
 LocalModels::CatalogOverride::CatalogOverride(const QList<LocalModel> &models) {
     delete g_override;

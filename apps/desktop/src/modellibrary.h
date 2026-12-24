@@ -25,7 +25,7 @@ class LlamaHost;
 // What a caller of #532 uses, and nothing else:
 //
 //  - `models()` / `modelOf(id)`: `[{id, name, company, companyId, bytes, fits, state, downloadedBytes, verifiedBytes, error, notice,
-//    needed, available, inUse}]`. `fits` is `good` ("roda bem"), `slow` ("fica lento") or `no` ("não cabe"), judged by `ModelFit` from
+//    needed, available, waitsProgram, inUse}]`. `waitsProgram`: it waits for the person's ok to set the program up (or for that set-up). `fits` is `good` ("roda bem"), `slow` ("fica lento") or `no` ("não cabe"), judged by `ModelFit` from
 //    the memory of the moment. `state` is `notDownloaded`, `partial` (a piece is on the disk, nothing running), `queued`, `downloading`,
 //    `verifying`, `ready` or `failed` (`error` says why: the kinds of `FileDownload`, `insecure` `space` `diskFull` `network` `http`
 //    `size` `hash` `file`). `notice` is the last answer that refused a request for this model (`doesNotFit` or `noSpace`, with the bytes
