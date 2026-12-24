@@ -1,5 +1,5 @@
-import type { MachineDto, MachinesDto } from "@repo/contracts";
-import { machinesSchema } from "@repo/contracts/schemas";
+import type { MachineDto, MachineModelDto, MachineRequestAction, MachineRequestResult, MachinesDto } from "@repo/contracts";
+import { machineModelRequestSchema, machineRequestResultSchema, machinesSchema } from "@repo/contracts/schemas";
 import type { FakeArea, FakeStore } from ".";
 
 /** Área dos computadores da pessoa (`/api/ai/machines`, ticket #526): a lista e a remoção; o relato é do app do computador. */
@@ -16,11 +16,31 @@ export function machineFixture(overrides: Partial<MachineDto> = {}): MachineDto 
     online: true,
     lastSeenAt: "2026-12-24T12:00:00.000Z",
     programs: [{ program: "claude", state: "ready", version: "2.1.88" }],
+    models: [],
+    ...overrides,
+  };
+}
+
+/** Um modelo ainda a baixar, como o app o relata e a API o devolve, sem pedido de longe. */
+export function machineModelFixture(overrides: Partial<MachineModelDto> = {}): MachineModelDto {
+  return {
+    id: "bonsai-2-9b",
+    name: "Bonsai 2 9B",
+    company: "PrismML",
+    companyId: "prismml",
+    bytes: 2_600_000_000,
+    fit: "good",
+    state: "available",
+    downloadedBytes: null,
+    failure: null,
+    request: null,
     ...overrides,
   };
 }
 
 export function machinesArea(seed: readonly MachineDto[] = []): FakeArea {
+  /** O relogio do pedido: os testes o fixam. */
+  const requestedAt = "2026-12-24T12:00:00.000Z";
   const read = (store: FakeStore): MachineDto[] => {
     const table = store.table<{ id: string; machines: MachineDto[] }>(STATE);
     let state = table.get(STATE);
@@ -40,6 +60,22 @@ export function machinesArea(seed: readonly MachineDto[] = []): FakeArea {
       {
         method: "GET", path: "/api/ai/machines", output: machinesSchema,
         handle: (_request, store) => ({ status: 200, body: { machines: read(store) } satisfies MachinesDto }),
+      },
+      {
+        // O corpo passa pelo mesmo esquema que a API usa, e a regra do pedido e a do dominio: so o que o computador relatou.
+        method: "PUT", path: "/api/ai/machines/:machineId/models/:modelId/request", input: machineModelRequestSchema, output: machineRequestResultSchema,
+        handle: (request, store) => {
+          const machines = read(store);
+          const machine = machines.find((entry) => entry.id === request.params.machineId);
+          if (!machine) return { status: 404 };
+          const model = machine.models.find((entry) => entry.id === request.params.modelId);
+          if (!model) return { status: 404, code: "model_not_on_machine" };
+          const action = (request.body as { action: MachineRequestAction }).action;
+          if (action === "download" && model.state === "available" && model.fit === "no") return { status: 409, code: "model_does_not_fit" };
+          const next = Math.max(0, ...machine.models.map((entry) => entry.request?.id ?? 0)) + 1;
+          if (!model.request || model.request.action !== action) model.request = { id: next, action, requestedAt };
+          return { status: 200, body: { machine: structuredClone(machine) } satisfies MachineRequestResult };
+        },
       },
       {
         method: "DELETE", path: "/api/ai/machines/:machineId",
