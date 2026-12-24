@@ -522,7 +522,7 @@ private slots:
 
     void theProgramGetsOnlyTheEnvironmentItNeedsAndNeverAKeyOrToken() {
         Cx c("reply");
-        c.env.set("OPENAI_API_KEY", "not-a-real-key");
+        c.env.set("PROVIDER_KEY_ONE", "not-a-real-key");
         c.env.set("CODEX_API_KEY", "not-a-real-key");
         c.env.set("CODEX_ACCESS_TOKEN", "not-a-real-token");
         c.env.set("GITHUB_TOKEN", "not-a-real-token");
@@ -554,7 +554,7 @@ private slots:
             QVERIFY2(names.contains("PATH"), qPrintable(process.first));
             QVERIFY2(names.contains("HOME"), qPrintable(process.first));
             QVERIFY2(names.contains("CODEX_HOME"), qPrintable(process.first)); // where the person's own login is: set by them
-            for (const QString forbidden : {"OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "GITHUB_TOKEN", "CANDEIA_SECRET_THING", "CANDEIA_CODEX"})
+            for (const QString forbidden : {"PROVIDER_KEY_ONE", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "GITHUB_TOKEN", "CANDEIA_SECRET_THING", "CANDEIA_CODEX"})
                 QVERIFY2(!names.contains(forbidden), qPrintable(process.first + ": " + forbidden));
         }
     }

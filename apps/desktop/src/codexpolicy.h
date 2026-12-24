@@ -34,8 +34,8 @@ QJsonObject turnPolicy();
 // The policy as one document (what policy.json holds).
 QJsonObject policyDocument();
 
-// What the program is started with: only the names of the allowed list (no key of the person's shell, no CODEX_API_KEY, no
-// OPENAI_API_KEY), plus CODEX_HOME when the person set one (where the program looks for its own login: the app never opens it).
+// What the program is started with: only the names of the allowed list (no key of the person's shell, no CODEX_API_KEY and no
+// access token), plus CODEX_HOME when the person set one (where the program looks for its own login: the app never opens it).
 QProcessEnvironment environment(const QProcessEnvironment &inherited);
 
 // "" when the answer of thread/start or thread/resume says the policy is the app's, else why not ("policy"). Also covers what the

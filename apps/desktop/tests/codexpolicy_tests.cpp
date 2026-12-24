@@ -210,7 +210,7 @@ private slots:
     void onlyTheNamedVariablesReachTheProgramAndNoKeyOrToken() {
         QProcessEnvironment inherited;
         for (const QString name : {"PATH", "HOME", "USER", "LANG", "LC_ALL", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "CODEX_HOME", "HTTPS_PROXY",
-                                    "OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "ANTHROPIC_API_KEY", "GITHUB_TOKEN",
+                                    "PROVIDER_KEY_ONE", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "PROVIDER_KEY_TWO", "GITHUB_TOKEN",
                                     "CANDEIA_CODEX", "CODEX_SANDBOX", "SOME_SECRET"})
             inherited.insert(name, "x");
         const QProcessEnvironment env = codex::environment(inherited);
