@@ -30,6 +30,7 @@ constexpr int kStderrKept = 2000;
 AcpSession::AcpSession(const AcpLaunch &launch, ClaudeConversation *conversation, const AgentOpenOptions &options, QObject *parent)
     : AgentSession(parent), m_launch(launch), m_conversation(conversation), m_options(options), m_sessionId(options.resumeId) {
     connect(&m_asks, &ClaudeAsks::reply, this, &AcpSession::onReply);
+    connect(&m_asks, &ClaudeAsks::changed, this, &AcpSession::changed);
     if (!options.cwd.isEmpty() && m_conversation)
         m_conversation->setCwd(options.cwd);
 }
