@@ -2,8 +2,9 @@ import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
 import { MODEL_EFFORTS } from "./agent/model.dto";
 import {
-  MACHINE_ID_PATTERN, MACHINE_NAME_PATTERN, MACHINE_PROGRAM_STATES, MACHINE_PROGRAMS, MACHINE_OSES, MACHINE_VERSION_PATTERN,
-  MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
+  MACHINE_ID_PATTERN, MACHINE_MODEL_FAILURES, MACHINE_MODEL_FITS, MACHINE_MODEL_ID_PATTERN, MACHINE_MODEL_STATES, MACHINE_NAME_PATTERN,
+  MACHINE_PROGRAM_STATES, MACHINE_PROGRAMS, MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MACHINE_VERSION_PATTERN, MAX_MACHINE_MODEL_BYTES,
+  MAX_MACHINE_MODELS, MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
 } from "./machines";
 import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
 import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
@@ -1243,8 +1244,38 @@ const machineProgramReportSchema = z
   .strict()
   .refine((entry) => entry.state !== "missing" || entry.version === null, { message: "a program that is not installed has no version" });
 
+const machineName = z.string().min(1).max(MAX_MACHINE_NAME).regex(MACHINE_NAME_PATTERN).refine((name) => name === name.trim(), { message: "no spaces at the ends" });
+
+/** Os modelos que a maquina roda (ticket #532): fechados; nem caminho, nem endereco, nem hash tem onde entrar. */
+const machineModelShape = {
+  id: z.string().regex(MACHINE_MODEL_ID_PATTERN),
+  name: machineName,
+  company: machineName,
+  companyId: z.string().regex(MACHINE_MODEL_ID_PATTERN),
+  bytes: z.number().int().min(1).max(MAX_MACHINE_MODEL_BYTES),
+  fit: z.enum(MACHINE_MODEL_FITS),
+  state: z.enum(MACHINE_MODEL_STATES),
+  downloadedBytes: z.number().int().min(0).max(MAX_MACHINE_MODEL_BYTES).nullable(),
+  failure: z.enum(MACHINE_MODEL_FAILURES).nullable(),
+};
+const modelRules = (model: { bytes: number; state: string; downloadedBytes: number | null; failure: string | null }) =>
+  (model.state === "downloading" ? model.downloadedBytes !== null && model.downloadedBytes <= model.bytes : model.downloadedBytes === null)
+  && (model.failure === null || model.state === "available");
+const MODEL_RULES_MESSAGE = { message: "downloaded bytes only while downloading, and a failure only on a model that is not downloaded" };
+const uniqueIds = (models: readonly { id: string }[]) => new Set(models.map(({ id }) => id)).size === models.length;
+
+const machineModelReportSchema = z.object(machineModelShape).strict().refine(modelRules, MODEL_RULES_MESSAGE);
+const machineRequestIdSchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
+const machineModelDtoSchema = z
+  .object({
+    ...machineModelShape,
+    request: z.object({ id: machineRequestIdSchema, action: z.enum(MACHINE_REQUEST_ACTIONS), requestedAt: z.string() }).strict().nullable(),
+  })
+  .strict()
+  .refine(modelRules, MODEL_RULES_MESSAGE);
+
 const machineShape = {
-  name: z.string().min(1).max(MAX_MACHINE_NAME).regex(MACHINE_NAME_PATTERN).refine((name) => name === name.trim(), { message: "no spaces at the ends" }),
+  name: machineName,
   os: z.enum(MACHINE_OSES),
   appVersion: z.string().min(1).max(MAX_MACHINE_VERSION).regex(MACHINE_VERSION_PATTERN),
   programs: z
@@ -1253,14 +1284,37 @@ const machineShape = {
     .refine((programs) => new Set(programs.map(({ program }) => program)).size === programs.length, { message: "a program is told once" }),
 };
 
-export const machineReportSchema = z.object(machineShape).strict();
+export const machineReportSchema = z
+  .object({
+    ...machineShape,
+    models: z.array(machineModelReportSchema).max(MAX_MACHINE_MODELS).refine(uniqueIds, { message: "a model is told once" }),
+    handledRequestId: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  })
+  .strict();
 
 export const machineDtoSchema = z
-  .object({ id: z.string().regex(MACHINE_ID_PATTERN), ...machineShape, online: z.boolean(), lastSeenAt: z.string() })
+  .object({
+    id: z.string().regex(MACHINE_ID_PATTERN),
+    ...machineShape,
+    models: z.array(machineModelDtoSchema).max(MAX_MACHINE_MODELS).refine(uniqueIds, { message: "a model is told once" }),
+    online: z.boolean(),
+    lastSeenAt: z.string(),
+  })
   .strict();
 
 export const machinesSchema = z.object({ machines: z.array(machineDtoSchema) }).strict();
-export const machineReportResultSchema = z.object({ machine: machineDtoSchema }).strict();
+export const machineReportResultSchema = z
+  .object({
+    machine: machineDtoSchema,
+    requests: z
+      .array(z.object({ id: machineRequestIdSchema, modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN), action: z.enum(MACHINE_REQUEST_ACTIONS) }).strict())
+      .max(MAX_MACHINE_MODELS),
+  })
+  .strict();
+
+/** `PUT /api/ai/machines/:machineId/models/:modelId/request`: so a acao; o modelo e o do proprio computador, nunca um arquivo ou endereco. */
+export const machineModelRequestSchema = z.object({ action: z.enum(MACHINE_REQUEST_ACTIONS) }).strict();
+export const machineRequestResultSchema = z.object({ machine: machineDtoSchema }).strict();
 
 /** Os agentes da pessoa (`/api/ai/agents`). Os limites de texto quem recusa e o dominio, com o `code` de cada um. */
 const personAgentIconSchema = z.enum(PERSON_AGENT_ICONS);
