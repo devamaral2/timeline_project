@@ -11,7 +11,6 @@ export const MACHINE_TEXTS = {
   waySignedOut: (machine: string) => `No ${machine}, entre na conta pelo terminal`,
   wayMissing: (machine: string) => `Não instalado no ${machine}`,
   wayOff: (machine: string, seen: string) => `No ${machine}, desligado, ${seen}`,
-  wayOffNote: "Ligue o computador para usar.",
   ready: "Pronto",
   copy: "Copiar",
   copied: "Copiado",

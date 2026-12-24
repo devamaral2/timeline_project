@@ -1,6 +1,7 @@
 #include "machinereporter.h"
 
 #include <QDateTime>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QUuid>
 #include <memory>
@@ -130,12 +131,15 @@ void MachineReporter::probe() {
     auto collect = std::make_shared<Collect>();
     collect->left = m_programs.size();
     collect->found.resize(m_programs.size());
-    auto finish = [this, collect] {
-        m_probing = false;
-        m_report.programs = collect->found;
-        m_probed = true;
-        m_probedAt = QDateTime::currentMSecsSinceEpoch();
-        send();
+    // A probe is a process and a report is a request: either may answer after the window closed.
+    auto finish = [self = QPointer<MachineReporter>(this), collect] {
+        if (!self)
+            return;
+        self->m_probing = false;
+        self->m_report.programs = collect->found;
+        self->m_probed = true;
+        self->m_probedAt = QDateTime::currentMSecsSinceEpoch();
+        self->send();
     };
     if (m_programs.isEmpty()) {
         finish();
@@ -157,13 +161,14 @@ void MachineReporter::send() {
     if (m_stopped || m_inFlight || !m_probed || m_session->state() != "signedIn")
         return;
     m_inFlight = true;
-    m_api->reportMachine(m_machineId, m_report, [this](const ApiReply<MachineReportResult> &reply) {
-        m_inFlight = false;
-        if (reply.ok()) {
+    m_api->reportMachine(m_machineId, m_report, [self = QPointer<MachineReporter>(this)](const ApiReply<MachineReportResult> &reply) {
+        if (!self)
             return;
-        }
+        self->m_inFlight = false;
+        if (reply.ok())
+            return;
         if (reply.error.kind == ApiError::Invalid)
-            m_stopped = true; // the app and the API disagree about the body: repeating it helps nobody
+            self->m_stopped = true; // the app and the API disagree about the body: repeating it helps nobody
         // 401: the session's own flow signs in again and `onSession` reports. Anything else: the next beat.
     });
 }

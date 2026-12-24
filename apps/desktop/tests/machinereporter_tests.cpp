@@ -227,6 +227,22 @@ private slots:
         QTRY_VERIFY(rig.reports() >= 2);
     }
 
+    void anAnswerThatArrivesAfterTheReporterIsGoneIsIgnored() {
+        Rig rig;
+        rig.signIn();
+        std::function<void(const MachineProgramReport &)> late;
+        auto reporter = std::make_unique<MachineReporter>(
+            &rig.api, &rig.session, &rig.settings, MachineReporter::Identity{"meu-pc", "someone", "0.1.0"},
+            QList<MachineProgram>{{"claude", [&late](auto done) { late = std::move(done); }}});
+        QVERIFY(late);
+        rig.reporter.reset();
+        reporter.reset();
+        const int before = rig.reports();
+        late({"claude", "ready", "2.1.337"});
+        QTest::qWait(60); // and the report the first one had sent answers to nobody
+        QCOMPARE(rig.reports(), before);
+    }
+
     void theLimitIsTriedAgainOnTheNextBeat() {
         Rig rig;
         rig.api.failNext("reportMachine", {ApiError::Conflict, 409, 0, "machine_limit_reached"}, 1);
