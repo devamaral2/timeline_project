@@ -20,6 +20,7 @@ export type * from "./agent/ports/entity-batch-writer";
 export type * from "./idempotency/ports/idempotency-store";
 export type * from "./vault/ports/vault-key-store";
 export type * from "./vault/ports/model-preference-store";
+export type * from "./machines/ports/machine-store";
 export type * from "./person-agents/ports/person-agent-store";
 export type * from "./agent/ports/created-by-run-query";
 export type * from "./agent/ports/transcription-planner";

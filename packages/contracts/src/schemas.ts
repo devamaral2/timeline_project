@@ -1,6 +1,10 @@
 import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
 import { MODEL_EFFORTS } from "./agent/model.dto";
+import {
+  MACHINE_ID_PATTERN, MACHINE_NAME_PATTERN, MACHINE_PROGRAM_STATES, MACHINE_PROGRAMS, MACHINE_SYSTEMS, MACHINE_VERSION_PATTERN,
+  MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
+} from "./machines";
 import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
 import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
 import { artifactViewSchema } from "./artifact-view-schema";
@@ -1228,6 +1232,35 @@ export const routerModelSchema = z
     providers: z.array(z.string()),
   })
   .strict();
+
+/** As maquinas da pessoa (`/api/ai/machines`, ticket #526): fechadas, para credencial, caminho e usuario nao terem onde entrar. */
+const machineProgramReportSchema = z
+  .object({
+    program: z.enum(MACHINE_PROGRAMS),
+    state: z.enum(MACHINE_PROGRAM_STATES),
+    version: z.string().min(1).max(MAX_MACHINE_VERSION).regex(MACHINE_VERSION_PATTERN).nullable(),
+  })
+  .strict()
+  .refine((entry) => entry.state !== "missing" || entry.version === null, { message: "a program that is not installed has no version" });
+
+const machineShape = {
+  name: z.string().min(1).max(MAX_MACHINE_NAME).regex(MACHINE_NAME_PATTERN).refine((name) => name === name.trim(), { message: "no spaces at the ends" }),
+  system: z.enum(MACHINE_SYSTEMS),
+  appVersion: z.string().min(1).max(MAX_MACHINE_VERSION).regex(MACHINE_VERSION_PATTERN),
+  programs: z
+    .array(machineProgramReportSchema)
+    .max(MACHINE_PROGRAMS.length)
+    .refine((programs) => new Set(programs.map(({ program }) => program)).size === programs.length, { message: "a program is told once" }),
+};
+
+export const machineReportSchema = z.object(machineShape).strict();
+
+export const machineDtoSchema = z
+  .object({ id: z.string().regex(MACHINE_ID_PATTERN), ...machineShape, online: z.boolean(), lastSeenAt: z.string() })
+  .strict();
+
+export const machinesSchema = z.object({ machines: z.array(machineDtoSchema) }).strict();
+export const machineReportResultSchema = z.object({ machine: machineDtoSchema }).strict();
 
 /** Os agentes da pessoa (`/api/ai/agents`). Os limites de texto quem recusa e o dominio, com o `code` de cada um. */
 const personAgentIconSchema = z.enum(PERSON_AGENT_ICONS);

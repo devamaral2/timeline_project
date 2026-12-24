@@ -21,6 +21,8 @@ export interface Ids {
   chaveDeAcesso: string;
   conexao: string;
   agente: string;
+  /** O computador da dona na lista dela (spec #501). */
+  maquina: string;
   /** A execucao de uma conversa da dona que parou numa pergunta com opcoes. */
   pergunta: string;
   /** A propria dona, para o pedido que se diz dela. */
@@ -62,6 +64,7 @@ export const INEXISTENTES: Ids = {
   chaveDeAcesso: AUSENTE("Q"),
   conexao: "conexao-que-nao-existe",
   agente: AUSENTE("S"),
+  maquina: "ffffffff-ffff-4fff-8fff-ffffffffffff",
   pergunta: AUSENTE("T"),
   pessoa: AUSENTE("V"),
 };
@@ -114,6 +117,8 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   await criar(mundo, "POST", "/api/tasks/transcription-requests", s, { url: VIDEO });
   const reserva = await criar<{ requestId: string; leaseToken: string }>(mundo, "POST", "/api/transcription-worker/next", ana.transcricao);
   const { id: agente } = await criar<{ id: string }>(mundo, "POST", "/api/ai/agents", s, { name: MARCA, icon: "bot", when: MARCA, how: MARCA });
+  const maquina = "a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0";
+  await criar(mundo, "PUT", `/api/ai/machines/${maquina}`, s, { name: MARCA, system: "linux", appVersion: "0.1.0", programs: [{ program: "claude", state: "ready", version: "2.1.88" }] });
   return {
     tarefa, artefato, treino, alimento, recorrencia, projeto, execucao, pedido, thread, agendada, sessaoLocal, conversaLocal, deploy, relatoDeDeploy,
     transcricao: reserva.requestId,
@@ -122,6 +127,7 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
     // Sem o Composio no teste nao ha conexao a criar.
     conexao: "conexao-da-ana",
     agente,
+    maquina,
     pessoa: ana.userId,
   };
 }

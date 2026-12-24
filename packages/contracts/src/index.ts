@@ -45,6 +45,7 @@ export * from "./agent/prompt-injection";
 export * from "./agent/run-error-text";
 export type * from "./providers";
 export * from "./person-agents";
+export * from "./machines";
 export type * from "./agent/composio-connection.dto";
 export type * from "./agent-runs/agent-run.dto";
 export * from "./agent-runs/agent-run-status";

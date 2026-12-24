@@ -258,6 +258,13 @@ export const API: Matriz = {
   "POST /api/ai/agents": linha(um("401 201 403 403 403 401 401 401", em("/api/ai/agents", { name: "do bruno", icon: "bot", when: "do bruno" }))),
   "PATCH /api/ai/agents/:agentId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/agents/${ids.agente}`, corpo: { when: "outra" } }))),
   "DELETE /api/ai/agents/:agentId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/agents/${ids.agente}` }))),
+  // Os computadores da pessoa (spec #501): so a sessao dela os le, relata e remove; o id e dela, e o mesmo id em outra pessoa e outra linha.
+  "GET /api/ai/machines": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/machines"))),
+  // O DELETE vem antes do PUT: o PUT do Bruno cria o computador dele com o mesmo id (outra linha, a da Ana fica), e depois disso o DELETE dele acharia o dele.
+  "DELETE /api/ai/machines/:machineId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}` }))),
+  "PUT /api/ai/machines/:machineId": linha(
+    um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}`, corpo: { name: "do-bruno", system: "linux", appVersion: "0.1.0", programs: [] } })),
+  ),
   "GET /api/computer/screen": linha(um("401 200 403 403 403 401 401 401", em("/api/computer/screen"))),
   // A documentacao da API: pelo gateway quem responde sao as do auth, nas linhas dele.
   "GET /docs": linha(um("200 200 200 200 200 200 200 200", em("/docs"))),
