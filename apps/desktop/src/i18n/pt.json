@@ -445,5 +445,16 @@
   "%1 answers here, on this computer": "%1 responde aqui, neste computador",
   "Program": "Programa",
   "%1 asks you a question": "%1 faz uma pergunta",
-  "%1 asks permission to use %2": "%1 pede permissão para usar %2"
+  "%1 asks permission to use %2": "%1 pede permissão para usar %2",
+  "llama-server is not installed on this computer. Install llama.cpp, then try again.": "O llama-server não está instalado neste computador. Instale o llama.cpp e tente de novo.",
+  "This version of llama-server (build %1) is too old for the models of the app. Install a newer one, then try again.": "Esta versão do llama-server (build %1) é antiga demais para os modelos do app. Instale uma mais nova e tente de novo.",
+  "The file of the model is missing or incomplete. Download the model again.": "O arquivo do modelo está faltando ou incompleto. Baixe o modelo de novo.",
+  "There is not enough memory to open this model. Close other programs or choose a smaller model.": "Não há memória suficiente para abrir este modelo. Feche outros programas ou escolha um modelo menor.",
+  "The program of the model stopped before the answer was done. Try again.": "O programa do modelo parou antes de terminar a resposta. Tente de novo.",
+  "This message does not fit the context of the model. Write a shorter one.": "Esta mensagem não cabe no contexto do modelo. Escreva uma mais curta.",
+  "Opening the model…": "Abrindo o modelo…",
+  "The model answers on this computer, without a server.": "O modelo responde neste computador, sem servidor.",
+  "Model on this computer": "Modelo neste computador",
+  "The answer stopped here: the context of the model is full.": "A resposta parou aqui: o contexto do modelo está cheio.",
+  "%n older messages did not fit the context of the model and were left out of this answer": {"one": "%n mensagem antiga não coube no contexto do modelo e ficou fora desta resposta", "many": "%n mensagens antigas não couberam no contexto do modelo e ficaram fora desta resposta", "other": "%n mensagens antigas não couberam no contexto do modelo e ficaram fora desta resposta"}
 }

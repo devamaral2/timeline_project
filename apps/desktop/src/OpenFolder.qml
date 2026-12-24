@@ -82,10 +82,11 @@ Rectangle {
                 visible: root.step === "options"
                 spacing: 12
 
-                // The folder of a project's chat is its linked one; it is changed there.
+                // The folder of a project's chat is its linked one; it is changed there. A model of this computer needs none.
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
+                    visible: claudeOpen.folder !== "" && claudeOpen.programNeedsFolder
 
                     Icon {
                         name: "files"
@@ -148,6 +149,44 @@ Rectangle {
                         Item {
                             Layout.fillWidth: true
                         }
+                    }
+                }
+
+                // The model of this computer that answers: the ones already downloaded, each with who made it.
+                ColumnLayout {
+                    objectName: "openFolderModels"
+                    Layout.fillWidth: true
+                    visible: claudeOpen.models.length > 0
+                    spacing: 4
+
+                    Text {
+                        text: qsTr("Model")
+                        color: theme.muted
+                        font.pixelSize: theme.textSmall
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Repeater {
+                            model: claudeOpen.models
+
+                            DialogButton {
+                                required property var modelData
+                                objectName: "openFolderModel-" + modelData.id
+                                primary: claudeOpen.model === modelData.id
+                                label: modelData.name + " · " + modelData.company
+                                Accessible.checked: claudeOpen.model === modelData.id
+                                onClicked: claudeOpen.model = modelData.id
+                            }
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: qsTr("The model answers on this computer, without a server.")
+                        color: theme.muted
+                        font.pixelSize: theme.textSmall
+                        wrapMode: Text.Wrap
                     }
                 }
 

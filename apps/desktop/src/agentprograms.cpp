@@ -1,5 +1,6 @@
 #include "agentprograms.h"
 
+#include <QObject>
 #include <QFileInfo>
 #include <QStandardPaths>
 
@@ -9,15 +10,28 @@ QList<AgentProgram> build() {
     return {
         AgentProgram{"claude", "Claude Code", "Claude (local)", "claude", "CANDEIA_CLAUDE", "claude auth login", true, true, true},
         AgentProgram{"opencode", "OpenCode", "OpenCode (local)", "opencode", "CANDEIA_OPENCODE", "opencode auth login", false, false, false},
+        // A model that runs on this computer (ADR 0091): `llama-server`, no login, no folder, never reported as an agent.
+        AgentProgram{"local-model", "Model on this computer", "Model on this computer", "llama-server", "CANDEIA_LLAMA_SERVER", {}, false, false, true,
+                     false, false},
     };
 }
 
 } // namespace
 
+// Claude Code, OpenCode and the like are brand names: the same in every language. The model of this computer is a phrase.
+QString AgentProgram::displayName() const {
+    return id == QLatin1String("local-model") ? QObject::tr("Model on this computer") : name;
+}
+
+QString AgentProgram::displayLabel() const {
+    return id == QLatin1String("local-model") ? QObject::tr("Model on this computer") : label;
+}
+
 QVariantMap AgentProgram::toVariant() const {
     return {{"id", id},
-            {"name", name},
-            {"label", label},
+            {"name", displayName()},
+            {"label", displayLabel()},
+            {"needsFolder", needsFolder},
             {"executable", executable},
             {"loginCommand", loginCommand},
             {"startOptions", startOptions}};
@@ -42,7 +56,7 @@ QString AgentPrograms::defaultId() {
 
 QString AgentPrograms::labelOf(const QString &id) {
     const AgentProgram *program = find(id);
-    return program ? program->label : id;
+    return program ? program->displayLabel() : id;
 }
 
 QString AgentPrograms::executableOf(const AgentProgram &program) {

@@ -78,6 +78,8 @@ public:
 
     // ---- What a program may not offer ----
     virtual bool creatingWorktree() const { return false; }
+    // The program is loading the model (a local model takes seconds to minutes to open): the window says so.
+    virtual bool opening() const { return false; }
     virtual int elapsedSeconds() const { return 0; }
     virtual void adoptFolder(const QString &) {}
     virtual bool restarting() const { return false; }
@@ -169,6 +171,14 @@ public:
     // Is the program there, is it a version the app can use, can it be made to ask, is it signed in (read only: no password is
     // ever asked, no file of its login is read). `done` runs later, once.
     virtual void checkSetup(std::function<void(const AgentSetup &)> done) = 0;
+    // Whether the conversation `sessionId` can be continued from what this computer keeps (a program that keeps its own sessions
+    // always can; a local model only when its history is here).
+    virtual bool canResume(const QString &sessionId) const {
+        Q_UNUSED(sessionId)
+        return true;
+    }
+    // Whether a new chat can be made with it now (a local model: at least one model is downloaded). The new chat dialog lists only these.
+    virtual bool offered() const { return true; }
 
 protected:
     explicit AgentClient(QObject *parent = nullptr) : QObject(parent) {}

@@ -843,7 +843,8 @@ Item {
                 text: chat.activeClaude.setup === "missing"
                       ? wording.programError("missing", "")
                       : chat.activeClaude.setup === "unsupported"
-                        ? qsTr("This version of %1 (%2) was not tried with this app, so it is not used. Install a version the app supports, then send again.").arg(wording.programName()).arg(chat.activeClaude.setupDetail)
+                        ? (wording.program() === "local-model" ? wording.programError("version", chat.activeClaude.setupDetail)
+                           : qsTr("This version of %1 (%2) was not tried with this app, so it is not used. Install a version the app supports, then send again.").arg(wording.programName()).arg(chat.activeClaude.setupDetail))
                         : qsTr("%1 is not signed in. Run `%2` in a terminal, then send again.").arg(wording.programName()).arg(wording.loginCommand())
                 color: theme.destructive
                 font.pixelSize: theme.textBody

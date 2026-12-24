@@ -168,7 +168,7 @@ private slots:
         QStringList ids;
         for (const AgentProgram &p : all)
             ids << p.id;
-        QCOMPARE(ids, (QStringList{"claude", "opencode"}));
+        QCOMPARE(ids, (QStringList{"claude", "opencode", "local-model"}));
         QCOMPARE(AgentPrograms::defaultId(), QString("claude"));
         QCOMPARE(AgentPrograms::labelOf("claude"), QString("Claude (local)"));
         QCOMPARE(AgentPrograms::labelOf("opencode"), QString("OpenCode (local)"));
@@ -178,6 +178,12 @@ private slots:
         QCOMPARE(AgentPrograms::find("opencode")->loginCommand, QString("opencode auth login"));
         QCOMPARE(AgentPrograms::find("claude")->loginCommand, QString("claude auth login"));
         QCOMPARE(AgentPrograms::find("claude")->toVariant().value("name").toString(), QString("Claude Code"));
+        // A model of this computer is no agent of it and needs no folder (ADR 0091); the others are agents that work in one.
+        QVERIFY(!AgentPrograms::find("local-model")->reportedAsAgent);
+        QVERIFY(!AgentPrograms::find("local-model")->needsFolder);
+        QVERIFY(AgentPrograms::find("claude")->reportedAsAgent && AgentPrograms::find("claude")->needsFolder);
+        QVERIFY(AgentPrograms::find("opencode")->reportedAsAgent && AgentPrograms::find("opencode")->needsFolder);
+        QCOMPARE(AgentPrograms::labelOf("local-model"), QString("Model on this computer"));
     }
 
     void theVariableOfAProgramPointsAtItsExecutable() {

@@ -39,7 +39,9 @@
 #include "inspector.h"
 #include "links.h"
 #include "layoutguard.h"
+#include "llamahost.h"
 #include "localchatreporter.h"
+#include "localmodelclient.h"
 #include "agentprograms.h"
 #include "machineprograms.h"
 #include "machinereporter.h"
@@ -204,6 +206,11 @@ int main(int argc, char *argv[]) {
     OpenCodeClient realOpenCode;
     if (!demo)
         chat.setAgentClient(&realOpenCode);
+    // Spec #524, ticket #530: a model that runs on this computer, by `llama-server` ($CANDEIA_LLAMA_SERVER, else PATH). `--demo` has none.
+    LlamaHost llamaHost;
+    LocalModelClient localModels(&llamaHost);
+    if (!demo)
+        chat.setAgentClient(&localModels);
     // Ticket 274: a turn that ends, or a question, while the window is inactive reaches the user
     // through the desktop's notifications (`--demo` shows none).
     if (!demo)
@@ -242,10 +249,7 @@ int main(int argc, char *argv[]) {
         QString systemUser = qEnvironmentVariable("USER", qEnvironmentVariable("LOGNAME"));
         if (systemUser.isEmpty())
             systemUser = QDir::home().dirName();
-        QList<MachineProgram> programs;
-        for (const AgentProgram &program : AgentPrograms::all())
-            if (AgentClient *client = chat.clientOf(program.id))
-                programs << MachinePrograms::of(client);
+        const QList<MachineProgram> programs = MachinePrograms::reported([&chat](const QString &id) { return chat.clientOf(id); });
         machines = std::make_unique<MachineReporter>(
             api.get(), &session, &settings,
             MachineReporter::Identity{QSysInfo::machineHostName(), systemUser, QCoreApplication::applicationVersion()},

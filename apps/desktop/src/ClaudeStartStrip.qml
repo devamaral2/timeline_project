@@ -14,6 +14,8 @@ Rectangle {
 
     readonly property var info: chat.activeClaude
     readonly property bool creating: info.creatingWorktree === true
+    // A local model is being loaded into memory: seconds, or minutes for a large one.
+    readonly property bool opening: info.opening === true
     readonly property var problem: info.startError !== undefined ? info.startError : ({})
     readonly property bool failed: problem.kind !== undefined
     // Whole seconds since the process started: the clock is the live session's (C++).
@@ -43,7 +45,7 @@ Rectangle {
     }
 
     objectName: "claudeStartStrip"
-    visible: chat.activeKind === "claude" && (creating || failed)
+    visible: chat.activeKind === "claude" && (creating || opening || failed)
     implicitHeight: column.implicitHeight + 20
     color: theme.surface
 
@@ -89,6 +91,25 @@ Rectangle {
             color: theme.muted
             font.pixelSize: theme.textSmall
             wrapMode: Text.Wrap
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            visible: root.opening
+
+            PulseDot {
+                running: root.opening
+            }
+            Text {
+                objectName: "claudeOpeningText"
+                Layout.fillWidth: true
+                text: qsTr("Opening the model…")
+                color: theme.fg
+                font.pixelSize: theme.textBody
+                font.weight: Font.Medium
+                elide: Text.ElideRight
+            }
         }
 
         RowLayout {

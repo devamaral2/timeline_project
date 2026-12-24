@@ -9,6 +9,7 @@
 
 #include "agentprograms.h"
 #include "chat.h"
+#include "localmodels.h"
 #include "workspace.h"
 
 namespace {
@@ -18,6 +19,11 @@ constexpr auto kConfirmedKey = "claude/confirmedFolders";
 // The program a project's last chat used (kept by the project, in this app's own settings).
 QString lastProgramKey(const QString &projectId) {
     return QStringLiteral("agent/lastProgram/") + projectId;
+}
+
+// The model a project's last chat used (by id).
+QString lastModelKey(const QString &projectId) {
+    return QStringLiteral("agent/lastModel/") + projectId;
 }
 
 QString clean(const QString &path) {
@@ -111,7 +117,45 @@ void ClaudeOpener::setName(const QString &name) {
 }
 
 QVariantList ClaudeOpener::programs() const {
-    return m_chat->availablePrograms();
+    const QVariantList all = m_chat->availablePrograms();
+    if (!m_folder.isEmpty())
+        return all;
+    // A project with no folder: the server answers (as it always did) or a model of this computer does. The programs that work on a
+    // folder are not offered.
+    QVariantList out;
+    out << QVariantMap{{"id", QString::fromLatin1(kServerProgram)},
+                       {"name", tr("Assistant")},
+                       {"label", tr("Assistant")},
+                       {"needsFolder", false}};
+    for (const QVariant &item : all)
+        if (!item.toMap().value("needsFolder").toBool())
+            out << item;
+    return out;
+}
+
+bool ClaudeOpener::programNeedsFolder() const {
+    const AgentProgram *row = AgentPrograms::find(m_program);
+    return row && row->needsFolder; // "server" is no row of AgentPrograms: the server needs no folder of this computer
+}
+
+QVariantList ClaudeOpener::models() const {
+    QVariantList out;
+    if (const AgentProgram *row = AgentPrograms::find(m_program); !row || row->needsFolder)
+        return out;
+    for (const LocalModel &model : LocalModels::downloaded())
+        out << QVariantMap{{"id", model.id}, {"name", model.name}, {"company", model.company}};
+    return out;
+}
+
+void ClaudeOpener::setModel(const QString &model) {
+    if (model == m_model)
+        return;
+    for (const QVariant &item : models())
+        if (item.toMap().value("id").toString() == model) {
+            m_model = model;
+            emit stateChanged();
+            return;
+        }
 }
 
 bool ClaudeOpener::programStartOptions() const {
@@ -132,7 +176,23 @@ void ClaudeOpener::setProgram(const QString &program) {
         m_name.clear();
         m_useWorktree = false;
     }
+    chooseModel();
     emit stateChanged();
+}
+
+// The model offered when the program is a model of this computer: the last one this project used, else the first downloaded.
+void ClaudeOpener::chooseModel() {
+    m_model.clear();
+    const QVariantList list = models();
+    if (list.isEmpty())
+        return;
+    m_model = list.first().toMap().value("id").toString();
+    if (m_settings && !m_project.id.isEmpty()) {
+        const QString last = m_settings->value(lastModelKey(m_project.id)).toString();
+        for (const QVariant &item : list)
+            if (!last.isEmpty() && item.toMap().value("id").toString() == last)
+                m_model = last;
+    }
 }
 
 void ClaudeOpener::setUseWorktree(bool value) {
@@ -145,6 +205,7 @@ void ClaudeOpener::setUseWorktree(bool value) {
 void ClaudeOpener::reset() {
     m_step = "options";
     m_program = AgentPrograms::defaultId();
+    m_model.clear();
     m_folder.clear();
     m_name.clear();
     m_isGit = false;
@@ -170,6 +231,27 @@ bool ClaudeOpener::openForProject(const Project &project, const QString &folder)
             if (!last.isEmpty() && item.toMap().value("id").toString() == last)
                 m_program = last;
     }
+    chooseModel();
+    emit stateChanged();
+    m_workspace->setOpenFolderOpen(true);
+    return true;
+}
+
+bool ClaudeOpener::openForProjectWithoutFolder(const Project &project) {
+    reset();
+    m_project = project;
+    // Offered only when a model is ready: the chat of a project with no folder goes to the server otherwise.
+    const QVariantList offered = programs();
+    if (offered.size() < 2)
+        return false;
+    m_program = QString::fromLatin1(kServerProgram);
+    if (m_settings) {
+        const QString last = m_settings->value(lastProgramKey(project.id)).toString();
+        for (const QVariant &item : offered)
+            if (!last.isEmpty() && item.toMap().value("id").toString() == last)
+                m_program = last;
+    }
+    chooseModel();
     emit stateChanged();
     m_workspace->setOpenFolderOpen(true);
     return true;
@@ -189,11 +271,11 @@ void ClaudeOpener::back() {
 }
 
 void ClaudeOpener::submit() {
-    if (m_step != "options" || m_folder.isEmpty())
+    if (m_step != "options" || (m_folder.isEmpty() && programNeedsFolder()))
         return;
     // The question about an unknown folder is Claude Code's own (its trust dialog is skipped in print mode); another program
     // asks nothing here: what it may do is decided by the permission cards.
-    if (m_known || !programStartOptions()) {
+    if (m_known || !programStartOptions() || m_folder.isEmpty()) {
         start();
         return;
     }
@@ -219,8 +301,18 @@ void ClaudeOpener::start() {
     const bool worktree = m_useWorktree && m_isGit && programStartOptions();
     const Project project = m_project;
     const QString program = m_program;
-    if (m_settings && !project.id.isEmpty())
+    const QString model = m_model;
+    if (m_settings && !project.id.isEmpty()) {
         m_settings->setValue(lastProgramKey(project.id), program);
+        if (!model.isEmpty() && !programNeedsFolder())
+            m_settings->setValue(lastModelKey(project.id), model);
+    }
     m_workspace->setOpenFolderOpen(false);
-    emit started(m_chat->openNewLocalChat(project, folder, program, name, worktree, worktree ? worktreeNameFor(name) : QString()));
+    if (program == QLatin1String(kServerProgram)) {
+        emit started(m_chat->openNewChat(project, QString()));
+        return;
+    }
+    const bool pure = !programNeedsFolder();
+    emit started(m_chat->openNewLocalChat(project, pure ? QString() : folder, program, name, worktree,
+                                          worktree ? worktreeNameFor(name) : QString(), pure ? model : QString()));
 }

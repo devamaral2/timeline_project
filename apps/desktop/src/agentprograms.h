@@ -28,7 +28,15 @@ struct AgentProgram {
     // The app makes the id of a new session (Claude Code takes `--session-id`); else the program does and the app learns it
     // when the session opens, so nothing is reported to the API before that.
     bool appMakesSessionId = false;
+    // The program is told to the API as an agent of this computer (`MachineReporter`: Claude, OpenCode, Codex). A local model is not
+    // one: the contract has no such program, and the models of a computer are the next ticket's report (#532).
+    bool reportedAsAgent = true;
+    // The chat needs a folder of this computer to run in (the programs that read and write files). A model chat is pure.
+    bool needsFolder = true;
 
+    // `name` and `label` in the language of the window (a brand name has no entry in the catalogs and shows as it is).
+    QString displayName() const;
+    QString displayLabel() const;
     QVariantMap toVariant() const;
 };
 
