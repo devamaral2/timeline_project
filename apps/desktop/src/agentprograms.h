@@ -25,6 +25,9 @@ struct AgentProgram {
     bool startOptions = false;
     // The program's own session store on disk can be read to show a conversation without it (Claude Code).
     bool readsSessionFiles = false;
+    // The app makes the id of a new session (Claude Code takes `--session-id`); else the program does and the app learns it
+    // when the session opens, so nothing is reported to the API before that.
+    bool appMakesSessionId = false;
 
     QVariantMap toVariant() const;
 };

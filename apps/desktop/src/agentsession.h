@@ -66,8 +66,10 @@ public:
     // [{uuid, text}] sent during a turn and not started yet, oldest first.
     virtual QVariantList queue() const = 0;
     // {} or {kind, detail, command, turnId, retryable}: kind is `auth`, `usage`, `server`, `network`, `model`, `request`, `notFound`,
-    // `missing`, `process`, `permission` (the program would not ask: nothing ran on its word), `version`, `worktree`, `worktreeTimeout`
-    // or `other`; detail is the program's own text; command is what to run in a terminal (auth).
+    // `missing`, `process`, `version` (not one the app was proven on: detail is the version), `permission` (the program could not be
+    // made to ask: detail says why and the conversation did not open), `ranUnasked` (it ran a tool without asking: detail is the tool;
+    // it was stopped), `worktree`, `worktreeTimeout` or `other`; detail is the program's own text; command is what to run in a
+    // terminal (auth).
     virtual QVariantMap error() const = 0;
     // {inputTokens, outputTokens, cacheReadTokens, cacheCreationTokens, contextTokens, contextWindow, costUsd, totalCostUsd,
     // durationMs, model}; {} before the first turn ended.
@@ -127,9 +129,47 @@ struct AgentSetup {
         Missing,      // not installed (not on PATH, or the path variable is wrong)
         NotLoggedIn,  // no account connected: run the program's login command
         Unsupported,  // a version the app was not proven on (OpenCode): `version` says which
-        Unsafe,       // the program cannot be made to ask before it acts: `detail` says why
     };
     State state = Ready;
     QString version;
-    QString detail;
+};
+
+// What a session is opened with. Every program takes the folder and the session to resume; what only one of them
+// offers (a worktree, a name, a permission mode, a session made here) the others ignore.
+struct AgentOpenOptions {
+    // The folder the program runs in.
+    QString cwd;
+    // The session to continue (same id). Empty: a new one.
+    QString resumeId;
+    // Claude Code: the copy of `resumeId` is a fork, and its id is `sessionId`; a new session gets `sessionId` too.
+    bool fork = false;
+    QString sessionId;
+    QString name;
+    bool useWorktree = false;
+    QString worktree;
+    // Empty leaves the program's own defaults.
+    QString model;
+    QString effort;
+    QString permissionMode;
+};
+
+class ClaudeConversation;
+
+// The way to a program of this computer: asks whether it can be used and opens a session with it. One per row of
+// AgentPrograms (spec #501): Claude Code behind `ClaudeAgentClient`, an ACP program behind `OpenCodeClient`. The chat holds
+// them by program and nothing after `openSession` knows which one answered.
+class AgentClient : public QObject {
+    Q_OBJECT
+
+public:
+    // The row of AgentPrograms this client talks to.
+    virtual QString program() const = 0;
+    // A session of that program for `conversation` (which it feeds). Never null. The caller owns it.
+    virtual AgentSession *openSession(ClaudeConversation *conversation, const AgentOpenOptions &options, QObject *parent) = 0;
+    // Is the program there, is it a version the app can use, can it be made to ask, is it signed in (read only: no password is
+    // ever asked, no file of its login is read). `done` runs later, once.
+    virtual void checkSetup(std::function<void(const AgentSetup &)> done) = 0;
+
+protected:
+    explicit AgentClient(QObject *parent = nullptr) : QObject(parent) {}
 };

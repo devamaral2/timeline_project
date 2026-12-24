@@ -50,6 +50,15 @@
 // or MultiEdit, the diff it would make. `cwd` shortens the paths.
 TraceEntry claudeToolPreview(const QString &name, const QJsonObject &input, const QString &cwd);
 
+// The same for a tool call of a program that tells it in the Agent Client Protocol (ADR 0089): `name` and `kind`
+// (execute, edit, read, search, fetch, ...) say what it is, `title` is the program's own words for it, `rawInput`
+// its arguments, `content` what it says it will do or did (diff blocks of an edit). The entry is pending.
+TraceEntry agentToolEntry(const QString &id, const QString &name, const QString &kind, const QString &title, const QJsonObject &rawInput,
+                          const QJsonArray &content, const QString &cwd);
+// The sections the answer of such a tool adds: its output (text of `content`, else `rawOutput`) and, for an edit, its diff when
+// the entry has none yet.
+QList<TraceSection> agentToolResult(const QString &kind, const QJsonArray &content, const QJsonValue &rawOutput, bool hasDiff);
+
 class ClaudeConversation : public QObject {
     Q_OBJECT
 
@@ -124,6 +133,29 @@ public:
     // (`get_context_usage` `maxTokens`). 0 forgets it.
     void setContextWindow(qint64 tokens);
     Usage usage() const { return m_usage; }
+    // ---- What a program that is not Claude Code tells (ADR 0089) ----
+    // It does not write Claude's stream-json lines: its client calls these, which draw the same turns.
+    // The turn the answer belongs to is the last one (`addPrompt` made it).
+    // Text the program is writing now: shown at the end of the answer as it comes.
+    void streamAnswer(const QString &delta);
+    // The text streamed so far is whole: it joins the answer (or, when a tool follows, becomes narration).
+    void sealAnswer();
+    // A thought of the model, whole.
+    void addThought(const QString &text);
+    // A tool the program started (an entry of `agentToolEntry`). Nothing happens for an id already drawn.
+    void startTool(const TraceEntry &entry);
+    // The tool answered: `failed`, and the sections its answer adds.
+    void finishTool(const QString &id, bool failed, const QList<TraceSection> &sections);
+    // The program told more about a tool that has no answer yet (its arguments came after its start): the entry's summary and
+    // sections become the ones of `fresh`.
+    void refreshTool(const TraceEntry &fresh);
+    bool hasTool(const QString &id) const { return m_positions.contains(id); }
+    // The model that answers the last turn: `provider` and `model` as the program names them.
+    void setAnsweredBy(const QString &provider, const QString &model);
+    // The folder paths are shown relative to.
+    void setCwd(const QString &cwd) { m_cwd = cwd; }
+    // The last turn failed before it could be answered (the program ended, would not ask): `code` is for the screen.
+    void failLastTurn(const QString &code);
     // Emits changed() when anything changed since the last commit.
     void commit();
     // Forgets the turns (a file that shrank is read again from the start).
