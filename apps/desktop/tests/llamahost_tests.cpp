@@ -117,8 +117,8 @@ private slots:
         app.insert("LLAMA_ARG_API_KEY", "weak");    // would change the key
         app.insert("LLAMA_ARG_WEBUI", "1");         // would bring the web interface back
         app.insert("LLAMA_API_KEY", "from the shell");
-        app.insert("ANTHROPIC_API_KEY", "secret");
-        app.insert("GITHUB_TOKEN", "secret");
+        app.insert("TOKEN_EXPORTED_IN_THE_SHELL", "secret");
+        app.insert("ANOTHER_SECRET_IN_THE_SHELL", "secret");
         app.insert("HTTPS_PROXY", "http://proxy");
         const QProcessEnvironment given = LlamaHost::environmentFor(app, "thekey");
         QStringList names = given.keys();

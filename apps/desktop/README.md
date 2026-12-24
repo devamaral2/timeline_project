@@ -218,7 +218,9 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   `ClaudeConversation` reducer, stop, trimming by the server's own tokenizer, effort only when the template accepts it. The
   history is `LocalChatStore`. `tests/fixtures/fake-llama-server` is a `llama-server` of the tests (script in
   `$FAKE_LLAMA_SCRIPT`, log in `$FAKE_LLAMA_LOG`) used by `llamahost_tests`, `localmodels_tests` and, through the real window,
-  `localmodel_ui_tests`; no real server or model runs in the suite.
+  `localmodel_ui_tests`; no real server or model runs in the suite. `llamareal_tests` is the one that would: it is skipped unless
+  `CANDEIA_REAL_LLAMA_SERVER` (a llama.cpp release) and `CANDEIA_REAL_LLAMA_MODEL` (a small public `.gguf`) are set, and then
+  runs `LlamaHost` against the real program (key, loopback, stream, cancel, death with the app killed). It downloads nothing.
 - `claudeasks`: what the CLI asks the host in the middle of a turn. A `can_use_tool` request becomes a card in the
   turn (permission with the tool and what it will do, a multiple choice question as buttons plus a free-text "Other" field, the plan of plan mode) and
   its answer becomes the control response: allow once, allow always for the session (only an `addRules` rule with the
