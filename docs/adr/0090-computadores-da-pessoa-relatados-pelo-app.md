@@ -51,4 +51,4 @@ na nuvem (ADR 0065), então a máquina dela precisa de outro termo no código e 
 - O web e o Android não leem arquivo nem processo da máquina: só o que o app relatou. Uma máquina sem sinal fica desligada na
   lista (com o "visto há") até o app voltar ou a pessoa remover.
 - O app só relata programas que sabe usar: a lista que ele recebe hoje tem só o Claude; o #528 a troca pela lista única.
-- Android: textos e fixtures (`machines-*`) prontos; a tela vem no #527 (`docs/mobile-parity.md`).
+- Android (#527): lê a lista e remove, com as regras e os textos conferidos pelas fixtures `machines-*`; o `claude_code` já não liga o "Claude (local)" lá (`docs/mobile-parity.md`).

@@ -1,6 +1,8 @@
 package app.braid.mobile.ui.models
 
 import app.braid.mobile.data.chat.DefaultChatRepository
+import app.braid.mobile.data.machines.DefaultMachinesRepository
+import app.braid.mobile.data.machines.MachinesApi
 import app.braid.mobile.data.providers.DefaultProvidersRepository
 import app.braid.mobile.data.providers.ProvidersApi
 import app.braid.mobile.data.requests.RequestsApi
@@ -16,6 +18,7 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.session.SessionState
+import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.InMemoryModelSelectionStore
 import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
@@ -48,12 +51,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 
 private const val PROVIDERS = "/api/ai/providers"
 private const val DEFAULT_MODEL = "/api/ai/default-model"
 private const val FREE_USAGE = "/api/ai/free-usage"
 private const val OPTIONS = "/api/requests/model/options"
 private const val AGENTS = "/api/ai/agents"
+private const val MACHINES = "/api/ai/machines"
 private const val GROQ = "/api/ai/vault/groq"
 private const val OPENAI = "/api/ai/vault/openai"
 private const val OPENROUTER = "/api/ai/vault/openrouter"
@@ -76,6 +81,7 @@ class ModelsViewModelTest {
         backend.route("GET", FREE_USAGE, fixture("free-usage-some"))
         backend.route("GET", OPTIONS, fixture("model-picker-options"))
         backend.route("GET", AGENTS, fixture("model-picker-agents"))
+        backend.route("GET", MACHINES, fixture("machines-list-empty"))
         backend.route("PUT", GROQ, fixture("vault-saved", code = 202))
     }
 
@@ -92,6 +98,8 @@ class ModelsViewModelTest {
             DefaultVaultRepository(graph.apis.create(VaultApi::class.java)),
             ModelSelector(DefaultChatRepository(graph.apis.create(RequestsApi::class.java)), InMemoryModelSelectionStore()),
             graph.personAgents(),
+            DefaultMachinesRepository(graph.apis.create(MachinesApi::class.java)),
+            AppClock { Instant.parse("2026-12-24T12:00:00Z") },
         ).also(created::add)
 
     /** A página montada: o catálogo, as opções do seletor e os agentes lidos. */
@@ -519,13 +527,15 @@ class ModelsViewModelTest {
         runTest {
             backend.route("GET", PROVIDERS, fixture("providers-none-connected"))
             backend.route("GET", FREE_USAGE, fixture("free-usage-spent"))
+            backend.route("GET", MACHINES, fixture("machines-list"))
             val viewModel = newViewModel()
 
-            val state = viewModel.settled()
+            viewModel.settled()
+            val state = viewModel.state.first { it.machines is MachinesState.Ready }
 
             assertEquals(CurrentModel.Warning(ModelsTexts.freeSpent(10), ModelsTexts.FREE_SPENT_TEXT), state.card)
-            // O Claude (local) segue ligado; o resto é oferecido com os de quem acabou o grátis na frente.
-            assertEquals(listOf("anthropic"), state.linked.map { it.id })
+            // Os programas locais prontos seguem ligados; o resto é oferecido com os de quem acabou o grátis na frente.
+            assertEquals(listOf("anthropic", "opencode"), state.linked.map { it.id })
             assertEquals(listOf("openai", "openrouter"), state.suggested.take(2).map { it.id })
             assertEquals(4, state.suggested.size)
         }

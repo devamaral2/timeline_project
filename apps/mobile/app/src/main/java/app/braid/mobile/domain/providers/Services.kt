@@ -5,6 +5,7 @@ import app.braid.mobile.domain.agents.PersonAgentKind
 import app.braid.mobile.domain.chat.PickerTexts
 import app.braid.mobile.domain.chat.findChoice
 import app.braid.mobile.domain.chat.thinkLevel
+import app.braid.mobile.domain.machines.localWayName
 import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelEffort
@@ -54,7 +55,7 @@ private val SUGGESTED_SPENT = listOf("anthropic", "openai", "openrouter")
 private const val SHOWN = 3
 private const val SHOWN_SPENT = 4
 
-/** Um serviço da lista: o que junta o provedor da chave, o do plano e o Claude (local). */
+/** Um serviço da lista: o que junta o provedor da chave, o do plano e o programa local. */
 data class Service(
     val id: String,
     val name: String,
@@ -68,7 +69,7 @@ data class Service(
     val api: Provider?,
     /** O provedor do plano (OpenCode Go). */
     val plan: Provider?,
-    /** O Claude (local), que só o dono da máquina tem. */
+    /** Um programa local (Claude, OpenCode ou Codex) pronto num computador ligado da pessoa. */
     val local: Boolean,
     /** Entra em "Ligados": há chave em uso ou recusada, ou o programa local. Uma chave só conferindo ainda não conta. */
     val connected: Boolean,
@@ -79,16 +80,17 @@ data class Service(
 /** Uma chave que o serviço já aceitou um dia, ou que ele recusou. */
 private val Provider.settled: Boolean get() = current != null || candidate?.status == VaultKeyStatus.Rejected
 
+/** [locals] são os serviços com um programa local pronto num computador ligado (`servicesWithLocalProgram`). */
 fun serviceList(
     providers: List<Provider>,
-    claudeLocal: Boolean,
+    locals: List<String>,
 ): List<Service> {
     val byId = providers.associateBy { it.id }
     val others = providers.map { it.id }.filter { it != PLAN_PROVIDER && it !in ORDER }
     return (ORDER + others).mapNotNull { id ->
         val api = byId[id]
         val plan = if (id == OPENCODE_PROVIDER) byId[PLAN_PROVIDER] else null
-        val local = id == "anthropic" && claudeLocal
+        val local = id in locals
         if (api == null && plan == null && !local) return@mapNotNull null
         val name = api?.name ?: id
         val names = NAMES[id] ?: ServiceNames(name, "de $name", "o serviço", "Por $name")
@@ -131,7 +133,7 @@ fun searchServices(
         (if (service.name.lowercase(Locale.ROOT).startsWith(first)) 0 else 2) + (if (service.connected) 0 else 1)
     return services
         .filter { service ->
-            val typed = "${service.name} ${ALIASES[service.id].orEmpty()} ${if (service.local) ModelsTexts.LOCAL_WAY else ""}"
+            val typed = "${service.name} ${ALIASES[service.id].orEmpty()} ${if (service.local) localWayName(service.id).orEmpty() else ""}"
             val words = typed.lowercase(Locale.ROOT).split(WORD_BREAKS)
             terms.all { term -> words.any { it.startsWith(term) } }
         }.sortedBy(::score)
@@ -182,7 +184,7 @@ fun rowBadges(service: Service): List<RowBadge> {
                 add(RowBadge(lastFour ?: ModelsTexts.KEY_SAVED, BadgeIcon.Key, mono = lastFour != null))
             }
             if (plan?.current != null && !plan.refused) add(RowBadge(ModelsTexts.PLAN_BADGE, BadgeIcon.Account))
-            if (service.local) add(RowBadge(ModelsTexts.LOCAL_WAY, BadgeIcon.Computer))
+            if (service.local) add(RowBadge(localWayName(service.id).orEmpty(), BadgeIcon.Computer))
         }
     if (badges.isNotEmpty()) return badges
     val pending = service.providers.map { it.candidate?.candidateState }
@@ -314,7 +316,7 @@ fun currentModel(
         }
         return CurrentModel.Model(ModelsTexts.FREE_MODEL, ModelsTexts.BY_APP)
     }
-    val service = serviceList(providers, claudeLocal = false).firstOrNull { choice.provider in it.providers.map(Provider::id) }
+    val service = serviceList(providers, emptyList()).firstOrNull { choice.provider in it.providers.map(Provider::id) }
     val name = modelName(choice.provider, choice.model, providers, companies)
     if (chosen.status == DefaultModelStatus.MissingKey) {
         return CurrentModel.Warning(ModelsTexts.noKeyTitle(name), ModelsTexts.noKeyText(service?.of ?: "desse serviço"))

@@ -5,6 +5,11 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.agents.PersonAgentsStore
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.PickerMemory
+import app.braid.mobile.domain.machines.MACHINES_POLL_MS
+import app.braid.mobile.domain.machines.MachineNotFoundException
+import app.braid.mobile.domain.machines.MachineTexts
+import app.braid.mobile.domain.machines.MachinesRepository
+import app.braid.mobile.domain.machines.MachinesSessionExpiredException
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.providers.DefaultChoice
 import app.braid.mobile.domain.providers.KeyWay
@@ -20,6 +25,7 @@ import app.braid.mobile.domain.providers.serviceList
 import app.braid.mobile.domain.providers.serviceNews
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.vault.VAULT_KEY_MAX_LENGTH
 import app.braid.mobile.domain.vault.VAULT_KEY_MIN_LENGTH
 import app.braid.mobile.domain.vault.VaultInvalidKeyException
@@ -55,16 +61,22 @@ class ModelsViewModel
         private val vault: VaultRepository,
         private val selector: ModelSelector,
         private val agents: PersonAgentsStore,
+        private val machines: MachinesRepository,
+        private val clock: AppClock,
     ) : ViewModel() {
         private val mutableState = MutableStateFlow(ModelsUiState(selector = selector.state.value, agents = agents.state.value))
         val state: StateFlow<ModelsUiState> = mutableState.asStateFlow()
 
         private val polling = PollingLoop(viewModelScope, PROVIDERS_POLL_MS)
+        private val machinesPolling = PollingLoop(viewModelScope, MACHINES_POLL_MS)
         private var visible = false
         private var left = false
 
         /** Sobe a cada leitura e a cada gravação que deu certo: uma leitura mais velha que isso é descartada. */
         private var round = 0
+
+        /** Sobe a cada leitura dos computadores e a cada remoção: uma leitura começada antes de uma remoção não a desfaz. */
+        private var machinesRound = 0
 
         /** O que se pediu no seletor de "Trocar" além do que vai no pedido; volta na próxima abertura. */
         private var pickMemory = PickerMemory()
@@ -73,6 +85,7 @@ class ModelsViewModel
             viewModelScope.launch { selector.state.collect { read -> mutableState.update { it.copy(selector = read) } } }
             viewModelScope.launch { agents.state.collect { read -> mutableState.update { it.copy(agents = read) } } }
             viewModelScope.launch { load() }
+            viewModelScope.launch { loadMachines() }
             viewModelScope.launch {
                 selector.reload()
                 mutableState.update { it.copy(optionsRead = true) }
@@ -89,8 +102,10 @@ class ModelsViewModel
                 left = false
                 agents.load()
                 viewModelScope.launch { readAll() }
+                viewModelScope.launch { loadMachines() }
             }
             syncPolling()
+            syncMachinesPolling()
         }
 
         /** O puxar para atualizar. */
@@ -98,9 +113,73 @@ class ModelsViewModel
             mutableState.update { it.copy(refreshing = true) }
             agents.load()
             viewModelScope.launch {
-                readAll()
+                coroutineScope {
+                    launch { readAll() }
+                    launch { loadMachines() }
+                }
                 mutableState.update { it.copy(refreshing = false) }
             }
+        }
+
+        /** "Tentar de novo" da seção dos computadores: só ela volta a carregar, o resto da página segue. */
+        fun retryMachines() {
+            mutableState.update { it.copy(machines = MachinesState.Loading) }
+            viewModelScope.launch { loadMachines() }
+        }
+
+        /** "Remover" de um computador: pede a confirmação. */
+        fun askRemoveMachine(id: String) {
+            val machine = mutableState.value.computers.firstOrNull { it.id == id } ?: return
+            mutableState.update { it.copy(machineRemoval = MachineRemoval(machine), announcement = "") }
+        }
+
+        /** Cancelar fecha a confirmação e o foco volta ao botão de onde ela saiu. */
+        fun cancelRemoveMachine() {
+            val removal = mutableState.value.machineRemoval ?: return
+            if (removal.busy) return
+            mutableState.update { it.copy(machineRemoval = null, machineFocus = MachineFocus.Remove(removal.machine.id)) }
+        }
+
+        fun removeMachine() {
+            val removal = mutableState.value.machineRemoval ?: return
+            if (removal.busy) return
+            val machine = removal.machine
+            mutableState.update { it.copy(machineRemoval = removal.copy(busy = true, failed = false)) }
+            viewModelScope.launch {
+                try {
+                    machines.remove(machine.id)
+                    machinesRound++
+                    mutableState.update {
+                        val current = it.machines
+                        it.copy(
+                            machines =
+                                if (current is MachinesState.Ready) {
+                                    MachinesState.Ready(current.machines.filter { entry -> entry.id != machine.id })
+                                } else {
+                                    current
+                                },
+                            machineRemoval = null,
+                            announcement = MachineTexts.removed(machine.name),
+                            // O botão saiu junto com a linha: o foco vai para o título da seção.
+                            machineFocus = MachineFocus.Title,
+                        )
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: MachinesSessionExpiredException) {
+                    expire()
+                } catch (_: MachineNotFoundException) {
+                    // Já tinha saído: a lista se corrige e não há o que repetir.
+                    mutableState.update { it.copy(machineRemoval = null) }
+                    loadMachines()
+                } catch (_: Exception) {
+                    mutableState.update { it.copy(machineRemoval = removal.copy(busy = false, failed = true)) }
+                }
+            }
+        }
+
+        fun machineFocused() {
+            mutableState.update { it.copy(machineFocus = null) }
         }
 
         /** "Tentar de novo" e "Entrar de novo": lê tudo outra vez; a renovação recusada leva ao login, como no Vault. */
@@ -108,6 +187,7 @@ class ModelsViewModel
             mutableState.update { it.copy(phase = ModelsPhase.Loading) }
             agents.load()
             viewModelScope.launch { readAll() }
+            viewModelScope.launch { loadMachines() }
         }
 
         fun search(query: String) {
@@ -139,7 +219,7 @@ class ModelsViewModel
 
         /** Sair da página apaga o que foi digitado sem enviar e fecha o que estava por cima. */
         fun leave() {
-            mutableState.update { it.copy(form = null, removal = null, picking = null) }
+            mutableState.update { it.copy(form = null, removal = null, picking = null, machineRemoval = null) }
         }
 
         fun openForm(provider: String) {
@@ -319,7 +399,10 @@ class ModelsViewModel
         }
 
         private fun expire() {
-            mutableState.update { it.copy(phase = ModelsPhase.Expired, form = null, removal = null, picking = null) }
+            mutableState.update {
+                it.copy(phase = ModelsPhase.Expired, form = null, removal = null, picking = null, machineRemoval = null)
+            }
+            syncMachinesPolling()
         }
 
         private suspend fun readAll() {
@@ -354,6 +437,29 @@ class ModelsViewModel
                 }
             }
             syncPolling()
+            syncMachinesPolling()
+        }
+
+        /**
+         * Só a seção dos computadores mostra a falha: um erro aqui não derruba a página, e uma falha na releitura por trás
+         * mantém a lista que já está na tela.
+         */
+        private suspend fun loadMachines() {
+            val started = ++machinesRound
+            try {
+                val list = machines.list()
+                if (started == machinesRound) {
+                    mutableState.update { it.copy(machines = MachinesState.Ready(list), now = clock.now()) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: MachinesSessionExpiredException) {
+                if (started == machinesRound) expire()
+            } catch (_: Exception) {
+                if (started == machinesRound) {
+                    mutableState.update { if (it.machines is MachinesState.Ready) it else it.copy(machines = MachinesState.Failed) }
+                }
+            }
         }
 
         private fun patch(
@@ -376,7 +482,7 @@ class ModelsViewModel
                 if (before == null) {
                     emptyList()
                 } else {
-                    serviceNews(serviceList(before.providers, false), serviceList(next.providers, false))
+                    serviceNews(serviceList(before.providers, emptyList()), serviceList(next.providers, emptyList()))
                 }
             mutableState.update {
                 val form = it.form
@@ -393,6 +499,11 @@ class ModelsViewModel
 
         private fun syncPolling() {
             polling.sync(active = { visible && conferring() }) { load() }
+        }
+
+        /** Os computadores se relêem a cada 30 s, só com a página à vista e a sessão em pé. */
+        private fun syncMachinesPolling() {
+            machinesPolling.sync(active = { visible && mutableState.value.phase != ModelsPhase.Expired }) { loadMachines() }
         }
 
         private fun conferring(): Boolean {

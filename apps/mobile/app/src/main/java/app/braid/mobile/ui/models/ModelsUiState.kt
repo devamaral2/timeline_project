@@ -7,6 +7,11 @@ import app.braid.mobile.domain.agents.PersonAgentsState
 import app.braid.mobile.domain.chat.ModelSelectorState
 import app.braid.mobile.domain.chat.PickerTargetKind
 import app.braid.mobile.domain.chat.allowedCompanies
+import app.braid.mobile.domain.machines.LocalWay
+import app.braid.mobile.domain.machines.Machine
+import app.braid.mobile.domain.machines.SERVICE_PROGRAM
+import app.braid.mobile.domain.machines.localWays
+import app.braid.mobile.domain.machines.servicesWithLocalProgram
 import app.braid.mobile.domain.providers.CurrentModel
 import app.braid.mobile.domain.providers.DefaultModel
 import app.braid.mobile.domain.providers.DefaultModelStatus
@@ -22,13 +27,40 @@ import app.braid.mobile.domain.providers.pendingCheck
 import app.braid.mobile.domain.providers.searchServices
 import app.braid.mobile.domain.providers.serviceList
 import app.braid.mobile.domain.request.FreeUsage
-import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.vault.VAULT_KEY_MIN_LENGTH
 import app.braid.mobile.domain.vault.VaultKeyStatus
 import app.braid.mobile.ui.picker.EmbeddedPick
 import app.braid.mobile.ui.secret.SecretDraft
+import java.time.Instant
 
 enum class ModelsPhase { Loading, Ready, Failed, Expired }
+
+/** O que a página sabe dos computadores: ainda lendo, não deu para ler, ou a lista (que pode ser vazia). */
+sealed interface MachinesState {
+    data object Loading : MachinesState
+
+    data object Failed : MachinesState
+
+    data class Ready(
+        val machines: List<Machine>,
+    ) : MachinesState
+}
+
+/** A confirmação de remover um computador. */
+data class MachineRemoval(
+    val machine: Machine,
+    val busy: Boolean = false,
+    val failed: Boolean = false,
+)
+
+/** Onde o foco volta depois da confirmação: no botão de remover de onde se saiu, ou no título da seção quando a linha saiu. */
+sealed interface MachineFocus {
+    data object Title : MachineFocus
+
+    data class Remove(
+        val id: String,
+    ) : MachineFocus
+}
 
 /** A linha aberta e a seção em que ela estava ao abrir. */
 data class OpenRow(
@@ -94,11 +126,16 @@ data class ModelsUiState(
     val chosen: DefaultModel? = null,
     /** O uso grátis; `null` quando não deu para ler, e a página segue sem o saldo. */
     val free: FreeUsage? = null,
-    /** As opções do seletor: dizem se há Claude (local), o nome do modelo em uso e o que "Trocar" oferece. */
+    /** As opções do seletor: dizem o nome do modelo em uso e o que "Trocar" oferece. */
     val selector: ModelSelectorState = ModelSelectorState(),
     /** A primeira leitura das opções já voltou, com ou sem elas. */
     val optionsRead: Boolean = false,
     val agents: PersonAgentsState = PersonAgentsState(),
+    val machines: MachinesState = MachinesState.Loading,
+    val machineRemoval: MachineRemoval? = null,
+    val machineFocus: MachineFocus? = null,
+    /** O relógio do "visto há": o instante da última leitura dos computadores. */
+    val now: Instant = Instant.EPOCH,
     val query: String = "",
     val open: OpenRow? = null,
     val showAll: Boolean = false,
@@ -117,13 +154,13 @@ data class ModelsUiState(
 
     val providers: List<Provider> get() = catalog?.providers.orEmpty()
 
-    private val claudeLocal: Boolean
-        get() =
-            selector.options?.companies.orEmpty().any { company ->
-                company.models.any { model -> model.connections.any { it.provider == ModelProvider.ClaudeCode } }
-            }
+    /** Os computadores lidos; vazio enquanto lê ou quando não deu para ler. */
+    val computers: List<Machine> get() = (machines as? MachinesState.Ready)?.machines.orEmpty()
 
-    val services: List<Service> by lazy { serviceList(providers, claudeLocal) }
+    val services: List<Service> by lazy { serviceList(providers, servicesWithLocalProgram(computers)) }
+
+    /** O programa local deste serviço em cada computador da pessoa que o conhece. */
+    fun localWaysOf(service: Service): List<LocalWay> = SERVICE_PROGRAM[service.id]?.let { localWays(it, computers) }.orEmpty()
 
     /** Em "Ligados"? A linha aberta não muda de seção enquanto o formulário está aberto ou a chave confere. */
     fun sectionOf(service: Service): Boolean {

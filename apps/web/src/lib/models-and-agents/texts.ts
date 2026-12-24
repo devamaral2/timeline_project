@@ -53,10 +53,6 @@ export const MODELS_TEXTS = {
   noAnswerBadge: "Sem resposta do serviço",
   keyWay: "Chave de API",
 
-  // Os dois textos abaixo seguem só até o Android trocar pelos de `lib/machines/texts.ts` (#527); o web já não os usa.
-  localWay: "Claude (local)",
-  localConnected: "No seu computador, conectado agora",
-  ready: "Pronto",
   planWay: "Plano OpenCode Go",
   planEmpty: "Cole a chave da assinatura",
   planEndsWith: (lastFour: string) => `Chave termina em ${lastFour}`,

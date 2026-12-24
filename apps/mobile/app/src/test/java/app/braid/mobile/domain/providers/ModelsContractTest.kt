@@ -54,12 +54,12 @@ class ModelsContractTest {
                 .decodeFromJsonElement(ListSerializer(ModelCompanyDto.serializer()), rules.getValue("companies"))
                 .map { it.toDomain() }
 
-    private fun services(case: JsonObject): List<Service> = serviceList(providers(case.getValue("providers")), case.flag("claudeLocal"))
+    private fun services(case: JsonObject): List<Service> = serviceList(providers(case.getValue("providers")), case.texts("locals"))
 
     @Test
     fun `the services, their rows and what is offered first are the ones of the web`() {
         for (case in cases("services")) {
-            val name = "${case.text("name")}, local ${case.flag("claudeLocal")}"
+            val name = "${case.text("name")}, local ${case.texts("locals")}"
             val services = services(case)
             val expected = case.getValue("result").jsonArray.map { it.jsonObject }
             assertEquals(name, expected.map { it.text("id") }, services.map { it.id })
@@ -126,8 +126,8 @@ class ModelsContractTest {
     @Test
     fun `the same changes are announced`() {
         for (case in cases("news")) {
-            val previous = serviceList(providers(case.getValue("previous")), false)
-            val next = serviceList(providers(case.getValue("next")), false)
+            val previous = serviceList(providers(case.getValue("previous")), emptyList())
+            val next = serviceList(providers(case.getValue("next")), emptyList())
             assertEquals(case.toString(), case.texts("result"), serviceNews(previous, next))
         }
     }
@@ -211,9 +211,6 @@ class ModelsContractTest {
                 "checkingBadge" to ModelsTexts.CHECKING_BADGE,
                 "noAnswerBadge" to ModelsTexts.NO_ANSWER_BADGE,
                 "keyWay" to ModelsTexts.KEY_WAY,
-                "localWay" to ModelsTexts.LOCAL_WAY,
-                "localConnected" to ModelsTexts.LOCAL_CONNECTED,
-                "ready" to ModelsTexts.READY,
                 "planWay" to ModelsTexts.PLAN_WAY,
                 "planEmpty" to ModelsTexts.PLAN_EMPTY,
                 "keyEmpty" to ModelsTexts.KEY_EMPTY,

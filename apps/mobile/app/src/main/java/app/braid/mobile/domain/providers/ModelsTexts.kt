@@ -49,9 +49,6 @@ object ModelsTexts {
     const val NO_ANSWER_BADGE = "Sem resposta do serviço"
     const val KEY_WAY = "Chave de API"
 
-    const val LOCAL_WAY = "Claude (local)"
-    const val LOCAL_CONNECTED = "No seu computador, conectado agora"
-    const val READY = "Pronto"
     const val PLAN_WAY = "Plano OpenCode Go"
     const val PLAN_EMPTY = "Cole a chave da assinatura"
     const val KEY_EMPTY = "Você paga pelo uso"

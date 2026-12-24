@@ -47,17 +47,28 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import app.braid.mobile.core.designsystem.Motion
-import app.braid.mobile.domain.providers.ModelsTexts
 
 private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 private const val VEIL_ALPHA = 0.5f
 private const val WIDE_SCREEN_DP = 768
 private val Corner = 18.dp
 
-/** A confirmação de remover uma chave: folha no celular, caixa no meio da tela larga. O foco começa em "Cancelar". */
+/** Os textos de uma confirmação de remover: o da chave e o do computador usam a mesma folha. */
+internal data class ConfirmRemoveTexts(
+    val title: String,
+    val warning: String,
+    val confirm: String,
+    val busy: String,
+    val failed: String,
+    val cancel: String,
+)
+
+/** A confirmação de remover algo: folha no celular, caixa no meio da tela larga. O foco começa em "Cancelar". */
 @Composable
-internal fun RemoveKeyDialog(
-    removal: KeyRemoval,
+internal fun ConfirmRemoveDialog(
+    texts: ConfirmRemoveTexts,
+    busy: Boolean,
+    failed: Boolean,
     reduced: Boolean,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
@@ -75,7 +86,7 @@ internal fun RemoveKeyDialog(
         val entrance = remember { Animatable(if (reduced) 1f else 0f) }
         LaunchedEffect(Unit) { entrance.animateTo(1f, tween(Motion.DURATION_SCREEN_MS, easing = EaseOut)) }
         LaunchedEffect(Unit) { cancel.requestFocus() }
-        val title = ModelsTexts.removeQuestion(removal.of)
+        val title = texts.title
         val shape = if (wide) RoundedCornerShape(Corner) else RoundedCornerShape(topStart = Corner, topEnd = Corner)
 
         Box(Modifier.fillMaxSize(), contentAlignment = if (wide) Alignment.Center else Alignment.BottomCenter) {
@@ -112,15 +123,15 @@ internal fun RemoveKeyDialog(
                         ),
                 )
                 Text(
-                    ModelsTexts.REMOVE_WARNING,
+                    texts.warning,
                     Modifier.padding(bottom = 8.dp),
                     color = scheme.onSurfaceVariant,
                     fontSize = 16.sp,
                     lineHeight = 24.sp,
                 )
-                if (removal.failed) {
+                if (failed) {
                     Text(
-                        ModelsTexts.REMOVE_FAILED,
+                        texts.failed,
                         Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                         color = scheme.error,
                         fontSize = 14.sp,
@@ -128,13 +139,13 @@ internal fun RemoveKeyDialog(
                     )
                 }
                 ModelsButton(
-                    if (removal.busy) ModelsTexts.REMOVING else ModelsTexts.CONFIRM_REMOVE,
+                    if (busy) texts.busy else texts.confirm,
                     ButtonTone.Destructive,
                     onClick = onConfirm,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 ModelsButton(
-                    ModelsTexts.CANCEL,
+                    texts.cancel,
                     ButtonTone.Ghost,
                     onClick = onCancel,
                     modifier = Modifier.fillMaxWidth().focusRequester(cancel),
