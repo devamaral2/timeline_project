@@ -9,6 +9,7 @@ import { agentPickerKind } from "@/lib/person-agents/form";
 import type { ModelOptionsDto, ModelSelection, PersonAgentDto } from "@repo/contracts";
 import { useCallback, useEffect, useState } from "react";
 import type { AgentMenuItem } from "./agent-menu";
+import { useComputerPicker } from "@/lib/machines/use-computer-picker";
 import { ModelPickerSheet } from "./model-picker-sheet";
 
 const CONVERSATION: PickerTarget & { key: string } = { key: "conversation", kind: "conversation", name: TEXTS.conversation, icon: "conversation" };
@@ -22,6 +23,7 @@ function agentTarget({ id, kind, name, icon, origin }: PersonAgentDto): PickerTa
 export function ChatModelPicker({ picker, options, selection }: { picker: ModelPickerState; options: ModelOptionsDto; selection: ModelSelection }) {
   const { controls, agents: withAgents } = picker;
   const { data, failed, unsaved } = usePersonAgentsState();
+  const computer = useComputerPicker();
   const [role, setRole] = useState(CONVERSATION.key);
   /** A ficha aberta pelo menu, por cima do seletor; `agent` nulo cria um. */
   const [form, setForm] = useState<{ agent: PersonAgentDto | null } | null>(null);
@@ -86,6 +88,7 @@ export function ChatModelPicker({ picker, options, selection }: { picker: ModelP
       memory={view.memory}
       conversation={conversation}
       favorites={controls.favorites}
+      computer={computer}
       error={unsaved.has(target.key) ? TEXTS.saveFailed : undefined}
       menu={menu}
       returnFocus={picker.returnFocus}

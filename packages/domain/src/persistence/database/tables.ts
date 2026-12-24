@@ -1,4 +1,4 @@
-import { MACHINE_OSES, MODEL_EFFORTS, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
+import { MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MODEL_EFFORTS, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
 import { ROLES } from "@repo/contracts/agent-runs";
 import { DATA_ORIGINS } from "@repo/contracts/data-origin";
 import { c, defineTable, type RowOf } from "@repo/sqlite";
@@ -243,8 +243,22 @@ export const machines = defineTable("machines", {
   os: c.oneOf(MACHINE_OSES),
   appVersion: c.text,
   programs: c.json<unknown[]>(),
+  /** Os modelos do ultimo relato (ticket #532). */
+  models: c.json<unknown[]>(),
+  /** O ultimo numero de pedido de longe dado a esta maquina. */
+  requestSeq: c.integer,
   lastSeenAt: c.timestamp,
   createdAt: c.timestamp,
+});
+
+/** O pedido de longe de baixar ou parar um modelo (ticket #532): um por modelo, o ultimo vale. */
+export const machineModelRequests = defineTable("machine_model_requests", {
+  userId: c.text,
+  machineId: c.text,
+  modelId: c.text,
+  id: c.integer,
+  action: c.oneOf(MACHINE_REQUEST_ACTIONS),
+  requestedAt: c.timestamp,
 });
 
 /** O modelo padrao da pessoa: no maximo uma linha por pessoa. */

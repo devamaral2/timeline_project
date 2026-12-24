@@ -5,6 +5,8 @@ import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
 import { findChoice, thinkLevel } from "@/lib/model-picker/rules";
 import { PICKER_TEXTS } from "@/lib/model-picker/texts";
 import { SERVICE_PROGRAM } from "@/lib/machines/machines";
+import { COMPUTER_MODELS_ID, type ComputerGroup, computerBadges, computerConnected, modelsSearchWords } from "@/lib/machines/models";
+import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
 import { MODELS_TEXTS as TEXTS } from "./texts";
 
@@ -44,7 +46,7 @@ const NAMES: Readonly<Record<string, ServiceNames>> = {
 const ALIASES: Readonly<Record<string, string>> = { opencode: "go zen plano", xai: "grok" };
 
 /** Os primeiros de "Para ligar"; o número deles é quantos aparecem antes de "Ver todos os serviços". */
-const SUGGESTED = { normal: ["openai", "xai", "google"], spent: ["anthropic", "openai", "openrouter"] };
+const SUGGESTED = { normal: ["openai", "xai", "google"], spent: ["anthropic", "openai", "openrouter", COMPUTER_MODELS_ID] };
 const SHOWN = { normal: 3, spent: 4 };
 
 export interface Service extends ServiceNames {
@@ -57,6 +59,14 @@ export interface Service extends ServiceNames {
   local: boolean;
   /** Entra em "Ligados": há chave em uso ou recusada, ou o programa local. Uma chave só conferindo ainda não conta. */
   connected: boolean;
+  /** Só a linha "Modelos no computador" (spec #524): os computadores com modelos, e quantos computadores a pessoa tem na lista. */
+  computer?: ComputerModelsInput | undefined;
+}
+
+/** O que a página sabe dos modelos dos computadores. */
+export interface ComputerModelsInput {
+  groups: readonly ComputerGroup[];
+  machines: number;
 }
 
 /** Uma chave que o serviço já aceitou um dia, ou que ele recusou. */
@@ -70,10 +80,10 @@ export function localWayName(serviceId: string): string | undefined {
 }
 
 /** `locals` são os serviços com um programa local pronto num computador ligado (`servicesWithLocalProgram`). */
-export function serviceList(providers: readonly ProviderDto[], locals: readonly string[]): Service[] {
+export function serviceList(providers: readonly ProviderDto[], locals: readonly string[], computer?: ComputerModelsInput): Service[] {
   const byId = new Map(providers.map((provider) => [provider.id, provider]));
   const others = providers.map((provider) => provider.id).filter((id) => id !== PLAN_PROVIDER && !ORDER.includes(id));
-  return [...ORDER, ...others].flatMap((id) => {
+  const services = [...ORDER, ...others].flatMap((id) => {
     const api = byId.get(id);
     const plan = id === OPENCODE_PROVIDER ? byId.get(PLAN_PROVIDER) : undefined;
     const local = locals.includes(id);
@@ -82,6 +92,10 @@ export function serviceList(providers: readonly ProviderDto[], locals: readonly 
     const names = NAMES[id] ?? { name, of: `de ${name}`, who: "o serviço", by: `Por ${name}` };
     return [{ id, ...names, api, plan, local, connected: local || settled(api) || settled(plan) }];
   });
+  // "Modelos no computador" é a última do catálogo: vem do que os computadores relataram, não de um provedor.
+  if (!computer) return services;
+  const title = COMPUTER_MODEL_TEXTS.title;
+  return [...services, { id: COMPUTER_MODELS_ID, name: title, of: title, who: title, by: title, local: false, connected: computerConnected(computer.groups), computer }];
 }
 
 /** "Para ligar": os sugeridos na frente, e quantos aparecem sem "Ver todos os serviços". Recebe os que vão nessa seção. */
@@ -100,7 +114,8 @@ export function searchServices(services: readonly Service[], query: string): Ser
   const score = (service: Service) => (service.name.toLowerCase().startsWith(first) ? 0 : 2) + (service.connected ? 0 : 1);
   return services
     .filter((service) => {
-      const words = `${service.name} ${ALIASES[service.id] ?? ""} ${service.local ? (localWayName(service.id) ?? "") : ""}`
+      const extra = service.computer ? modelsSearchWords(service.computer.groups) : (ALIASES[service.id] ?? "");
+      const words = `${service.name} ${extra} ${service.local ? (localWayName(service.id) ?? "") : ""}`
         .toLowerCase().split(/[\s()]+/);
       return terms.every((term) => words.some((word) => word.startsWith(term)));
     })
@@ -127,7 +142,9 @@ export interface RowBadge {
   alert?: boolean;
 }
 
-export function rowBadges(service: Service): RowBadge[] {
+/** `spent`: o grátis acabou, e a linha dos modelos do computador convida a instalar o app. */
+export function rowBadges(service: Service, spent = false): RowBadge[] {
+  if (service.computer) return computerBadges(service.computer.groups, spent);
   const { api, plan } = service;
   const providers = [api, plan].filter((provider) => provider !== undefined);
   const badges: RowBadge[] = [];

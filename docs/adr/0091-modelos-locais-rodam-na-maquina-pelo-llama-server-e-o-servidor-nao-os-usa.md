@@ -26,7 +26,7 @@ computador". Também seria um modelo fixo no TypeScript, que `test/arquitetura/m
    migrações), relatada pelo mesmo `PUT /api/requests/local/{sessionId}`. O web e o Android a leem com o nome do modelo, como já
    faziam. **Conversa pura**: sem ferramenta, pasta, arquivo nem imagem; o `reportedAsAgent` da linha em `AgentPrograms` é falso, então
    o relato do computador (`MachineReporter`, ADR 0090) nunca diz `local-model` (o contrato só aceita claude, opencode e codex ali). Os
-   modelos que a máquina tem são o relato da #532.
+   modelos que a máquina tem (e os do catálogo que ela ainda não baixou) são o relato da #532, no contrato do ADR 0090, "Os modelos do computador".
 2. **Catálogo em C++** (`src/localmodels.*`), um lugar só: id, nome, empresa, repositório e **revisão fixada** no Hugging Face,
    arquivo, tamanho, sha256, licença, build mínimo e contexto. Ordem: Bonsai 2 9B, Gemma 4 E4B, Qwen3.5-9B, gpt-oss-20b. Todo valor foi
    lido em 2026-12-24 na página oficial (a API do repositório com `?blobs=true` e o cartão do modelo); o que não se leu lá ficou fora (o
@@ -169,9 +169,10 @@ Outros limites:
 
 ## Consequências
 
-- A #531 baixa os arquivos do catálogo, confere o sha256, grava a marca e diz o "cabe na memória" (decisões 12 a 18); a #532 relata os modelos que a
-  máquina tem (usando `ModelLibrary::models()`, com a empresa de cada um) e os mostra no web, com a marca da empresa no seletor, e pede
-  o download por `ModelLibrary::download(id)`; a #533 espelha no Android. A marca na linha da conversa não está em nenhum desses tickets.
+- A #531 baixa os arquivos do catálogo, confere o sha256, grava a marca e diz o "cabe na memória" (decisões 12 a 18). O app relata todo o
+  catálogo (`ModelLibrary::models()`, traduzido por `src/machinemodels.cpp`) e cumpre os pedidos de baixar e parar que vêm do web, no contrato
+  do ADR 0090 ("Os modelos do computador"); um pedido de longe nunca instala o programa. A #532 os mostra no web, com a marca da empresa no
+  seletor; a #533 espelha no Android. A marca na linha da conversa não está em nenhum desses tickets.
 - O programa novo da lista (Codex, #529) não muda nada aqui: a regra de `reportedAsAgent` e `needsFolder` está na linha.
 - Um modelo novo no catálogo pede ler de novo a página oficial; uma release nova do llama.cpp pede ler de novo a lista de arquivos, o
   tamanho e o sha256 dela (o pacote fixado vive em `src/llamainstall.cpp`).

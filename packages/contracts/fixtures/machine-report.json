@@ -1,0 +1,64 @@
+{
+  "name": "estacao",
+  "os": "linux",
+  "appVersion": "0.5.0",
+  "programs": [
+    {
+      "program": "opencode",
+      "state": "ready",
+      "version": "2.6.3"
+    },
+    {
+      "program": "claude",
+      "state": "missing",
+      "version": null
+    }
+  ],
+  "models": [
+    {
+      "id": "gemma-4-e2b",
+      "name": "Gemma 4 E2B",
+      "company": "Google",
+      "companyId": "google",
+      "bytes": 2600000000,
+      "fit": "good",
+      "state": "ready",
+      "downloadedBytes": null,
+      "failure": null
+    },
+    {
+      "id": "gemma-4-e4b",
+      "name": "Gemma 4 E4B",
+      "company": "Google",
+      "companyId": "google",
+      "bytes": 5200000000,
+      "fit": "good",
+      "state": "downloading",
+      "downloadedBytes": 2600000000,
+      "failure": null
+    },
+    {
+      "id": "qwen-3-4b",
+      "name": "Qwen 3 4B",
+      "company": "Alibaba",
+      "companyId": "alibaba",
+      "bytes": 2500000000,
+      "fit": "slow",
+      "state": "available",
+      "downloadedBytes": null,
+      "failure": "no_space"
+    },
+    {
+      "id": "llama-4-scout",
+      "name": "Llama 4 Scout",
+      "company": "Meta",
+      "companyId": "meta",
+      "bytes": 60000000000,
+      "fit": "no",
+      "state": "available",
+      "downloadedBytes": null,
+      "failure": null
+    }
+  ],
+  "handledRequestId": 6
+}

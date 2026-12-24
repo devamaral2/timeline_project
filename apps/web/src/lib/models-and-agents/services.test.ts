@@ -2,6 +2,8 @@ import type { PersonAgentDto } from "@repo/contracts";
 import type { DefaultModelDto, ProviderDto } from "@repo/contracts/providers";
 import type { VaultKeyDto } from "@repo/contracts/vault";
 import { describe, expect, test } from "vitest";
+import { computerGroups } from "@/lib/machines/models";
+import { machineFixture, machineModelFixture } from "@/test/fake-api/machines";
 import {
   agentsSummary, currentModel, offeredServices, rowBadges, searchServices, serviceList, serviceNews, wayStatus,
 } from "./services";
@@ -200,4 +202,45 @@ test("o resumo dos agentes diz o primeiro e quantos mais", () => {
   expect(agentsSummary([agent("Programador")])).toBe("Programador");
   expect(agentsSummary([agent("Verificador", "checker"), agent("Programador"), agent("Subagente", "helper")])).toBe("Programador e mais 2");
   expect(agentsSummary([agent("Verificador", "checker")])).toBe("Verificador");
+});
+
+describe("a linha Modelos no computador", () => {
+  const NOW = new Date("2026-12-24T12:00:00.000Z");
+  const groupsOf = (...models: ReturnType<typeof machineModelFixture>[]) => computerGroups([machineFixture({ models })], NOW);
+  const withComputer = (groups = groupsOf(), machines = groups.length) => serviceList(PUBLISHED, [], { groups, machines });
+
+  test("é o último serviço, e só entra quando a tela a pede", () => {
+    expect(names(withComputer()).at(-1)).toBe("Modelos no computador");
+    expect(names(serviceList(PUBLISHED, []))).not.toContain("Modelos no computador");
+  });
+
+  test("fica em Ligados com um modelo pronto num computador ligado; sem isso, em Para ligar", () => {
+    const computer = (groups: ReturnType<typeof groupsOf>) => withComputer(groups).at(-1)!;
+    expect(computer([]).connected).toBe(false);
+    expect(computer(groupsOf(machineModelFixture())).connected).toBe(false);
+    expect(computer(groupsOf(machineModelFixture({ state: "downloading", downloadedBytes: 5 }))).connected).toBe(false);
+    expect(computer(groupsOf(machineModelFixture({ state: "ready" }))).connected).toBe(true);
+  });
+
+  test("os selos mostram o modelo pronto ou convidam a baixar; esgotado, a instalar o app", () => {
+    const badges = (groups: ReturnType<typeof groupsOf>, spent = false) => rowBadges(withComputer(groups).at(-1)!, spent).map((badge) => badge.text);
+    expect(badges(groupsOf(machineModelFixture({ state: "ready" })))).toEqual(["Bonsai 2 9B"]);
+    expect(badges([])).toEqual(["Baixe e rode no seu computador"]);
+    expect(badges([], true)).toEqual(["Com o app no computador"]);
+  });
+
+  test("a busca acha pelo nome da linha, por 'local' e 'baixar' e pelo nome de cada modelo", () => {
+    const services = withComputer(groupsOf(machineModelFixture(), machineModelFixture({ id: "g", name: "Gemma 4 E4B" })));
+    for (const query of ["modelos", "comp", "local", "baixar", "bonsai", "gemma 4", "e4b"]) {
+      expect(names(searchServices(services, query))).toContain("Modelos no computador");
+    }
+    expect(names(searchServices(services, "qwen"))).not.toContain("Modelos no computador");
+  });
+
+  test("esgotado o grátis, ela é a quarta sugestão, depois da Anthropic, OpenAI e OpenRouter", () => {
+    const spent = offeredServices(withComputer(), true);
+    expect(names(spent.all).slice(0, 4)).toEqual(["Anthropic", "OpenAI", "OpenRouter", "Modelos no computador"]);
+    expect(spent.shown).toBe(4);
+    expect(names(offeredServices(withComputer(), false).all).slice(0, 3)).toEqual(["OpenAI", "xAI", "Google"]);
+  });
 });

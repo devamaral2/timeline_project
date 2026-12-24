@@ -1,10 +1,11 @@
 import { BrandMark, companyMark, providerMark } from "@/components/marks/brand-mark";
-import type { ModelBlock, ModelEntry } from "@/lib/model-picker/rules";
+import { COMPUTER_BLOCK, FAVORITES_BLOCK, type ModelBlock, type ModelEntry } from "@/lib/model-picker/rules";
+import type { ComputerPickerGroup } from "@/lib/machines/models";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
 import { freeRowNote } from "@/lib/providers/free-usage";
 import type { CompanyModelDto, ModelConnectionDto, ModelOptionsDto, ModelSelection } from "@repo/contracts";
 import { Check, Link2, Star } from "lucide-react";
-import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from "react";
 import styles from "./model-list.module.css";
 
 interface RowActions {
@@ -22,6 +23,8 @@ interface ModelListProps extends RowActions {
   blocks: readonly ModelBlock[];
   /** Com texto na busca, os resultados tomam o lugar dos blocos. */
   results: readonly ModelEntry[] | null;
+  /** Os modelos dos computadores da pessoa: visíveis, sem como escolher. Ausente quando não há nenhum pronto. */
+  computer?: ComputerPickerGroup | null | undefined;
   /** A linha "Igual à conversa" (ou "Modelo do app"); ausente na conversa. */
   follow?: { label: string; chosen: boolean; onPick: () => void } | undefined;
   onScrollTo?: (scrollTop: number) => void;
@@ -31,7 +34,7 @@ interface ModelListProps extends RowActions {
  * A lista única de modelos (ou os resultados da busca, de baixo para cima). Só uma linha está na ordem do Tab; ↑, ↓, Home e
  * End andam entre os modelos.
  */
-export function ModelList({ listRef, blocks, results, follow, onScrollTo, ...actions }: ModelListProps) {
+export function ModelList({ listRef, blocks, results, follow, computer, onScrollTo, ...actions }: ModelListProps) {
   const [active, setActive] = useState<string | null>(null);
   const keys = results
     ? results.map((entry) => `results|${entry.model.id}`)
@@ -79,7 +82,7 @@ export function ModelList({ listRef, blocks, results, follow, onScrollTo, ...act
           {follow.chosen ? <Check className={styles.check} aria-hidden /> : null}
         </button>
       ) : null}
-      {blocks.map((block) => (
+      {blocks.flatMap((block) => [
         // biome-ignore lint/a11y/useSemanticElements: o fieldset não serve de âncora de rolagem.
         <div key={block.id} role="group" aria-label={block.name} className={styles.block} data-block={block.id}>
           <h3 className={styles.head}>
@@ -87,8 +90,9 @@ export function ModelList({ listRef, blocks, results, follow, onScrollTo, ...act
             {block.count === undefined ? null : <span className={styles.count}>{block.count}</span>}
           </h3>
           {block.rows.map((entry) => row(`${block.id}|${entry.model.id}`, entry, block.logos))}
-        </div>
-      ))}
+        </div>,
+        ...(block.id === FAVORITES_BLOCK && computer ? [<ComputerBlock key={COMPUTER_BLOCK} group={computer} />] : []),
+      ])}
       <div className={styles.spacer} data-spacer aria-hidden />
     </div>
   );
@@ -152,6 +156,44 @@ function Row({ rowKey, entry, logo, first, tabbable, onFocus, options, asked, ch
           ))}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * "No seu computador": os modelos prontos nos computadores da pessoa. Ficam à vista, e as setas e o leitor de tela chegam a eles,
+ * mas não se escolhem: a conversa com eles é no app do computador, e a explicação está logo abaixo do título para não parecer defeito.
+ */
+function ComputerBlock({ group }: { group: ComputerPickerGroup }) {
+  const explanation = useId();
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: o fieldset não serve de âncora de rolagem.
+    <div role="group" aria-label={group.title} className={styles.block} data-block={COMPUTER_BLOCK}>
+      <h3 className={styles.head}>
+        <span>{group.title}</span>
+        <span className={styles.count}>{group.rows.length}</span>
+      </h3>
+      <p id={explanation} className={styles.explanation}>{group.explanation}</p>
+      {group.rows.map((entry) => (
+        <div key={entry.key} className={styles.row} data-row={`${COMPUTER_BLOCK}|${entry.key}`} data-logo="true">
+          <div className={styles.line}>
+            <button
+              type="button"
+              className={styles.pick}
+              data-model-row
+              data-computer-model
+              aria-disabled="true"
+              aria-label={`${entry.name}, ${entry.detail}`}
+              aria-describedby={explanation}
+              tabIndex={-1}
+            >
+              <BrandMark mark={companyMark(entry.companyId)} size={22} />
+              <span className={styles.name}>{entry.name}</span>
+              <span className={styles.detail}>{entry.detail}</span>
+            </button>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

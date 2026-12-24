@@ -136,7 +136,7 @@ import { SearchPlacesUseCase } from "../features/search-places/search-places.use
 import { getDefaultModelRoute, setDefaultModelRoute } from "../features/default-model/default-model.route";
 import { DefaultModelUseCase } from "../features/default-model/default-model.usecase";
 import { claudeLocalProblem } from "../features/person-agents/claude-local-problem";
-import { listMachinesRoute, removeMachineRoute, reportMachineRoute } from "../features/machines/machines.route";
+import { listMachinesRoute, removeMachineRoute, reportMachineRoute, requestMachineModelRoute } from "../features/machines/machines.route";
 import { MachinesUseCase } from "../features/machines/machines.usecase";
 import { createPersonAgentRoute, listPersonAgentsRoute, removePersonAgentRoute, updatePersonAgentRoute } from "../features/person-agents/person-agents.route";
 import { PersonAgentsUseCase } from "../features/person-agents/person-agents.usecase";
@@ -534,6 +534,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       clearRouterModelRoute(routerModel),
       listMachinesRoute(machines),
       reportMachineRoute(machines),
+      requestMachineModelRoute(machines),
       removeMachineRoute(machines),
       listPersonAgentsRoute(personAgents),
       createPersonAgentRoute(personAgents),

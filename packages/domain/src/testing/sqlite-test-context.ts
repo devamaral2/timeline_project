@@ -23,6 +23,7 @@ const TABLES = [
   "model_preferences",
   "router_model_preferences",
   "person_agents",
+  "machine_model_requests",
   "machines",
   "vault_keys",
   "vault_saves",

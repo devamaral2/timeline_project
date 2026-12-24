@@ -6,7 +6,7 @@ import { resetPersonAgentsStore } from "@/lib/model-picker/person-agents-store";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { setReadOnly } from "@/lib/session/read-only-store";
 import { type FakeApi, type FakeResult, createFakeApi } from "@/test/fake-api";
-import { machineFixture, machinesArea } from "@/test/fake-api/machines";
+import { machineFixture, machineModelFixture, machinesArea } from "@/test/fake-api/machines";
 import { personAgentsArea, personAgentsFixture } from "@/test/fake-api/person-agents";
 import { providerFixture, providerKeyFixture, providersArea, type ProvidersSeed, settleKey } from "@/test/fake-api/providers";
 import { modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
@@ -108,7 +108,7 @@ test("mostra o modelo em uso, o saldo grátis, os agentes, os ligados e três se
   expect(row("Anthropic")).toHaveAccessibleName("Anthropic Chave que termina em 4f2a");
   expect(services("Para ligar")).toEqual(["openai", "xai", "google"]);
   press("Ver todos os serviços");
-  expect(services("Para ligar")).toEqual(["openai", "xai", "google", "opencode", "openrouter", "groq"]);
+  expect(services("Para ligar")).toEqual(["openai", "xai", "google", "opencode", "openrouter", "groq", "computer-models"]);
   await waitFor(() => expect(row("OpenCode")).toHaveFocus());
   expect(screen.queryByRole("button", { name: "Ver todos os serviços" })).not.toBeInTheDocument();
 });
@@ -121,7 +121,7 @@ test("com o grátis acabado e sem modelo, avisa e põe Anthropic, OpenAI e OpenR
   expect(card).toHaveTextContent("Ligue um serviço abaixo para continuar.");
   expect(within(card).queryByRole("button")).not.toBeInTheDocument();
   expect(screen.queryByText(/^Restam/)).not.toBeInTheDocument();
-  expect(services("Para ligar")).toEqual(["anthropic", "openai", "openrouter", "opencode"]);
+  expect(services("Para ligar")).toEqual(["anthropic", "openai", "openrouter", "computer-models"]);
   expect(screen.queryByRole("list", { name: "Ligados" })).not.toBeInTheDocument();
 });
 
@@ -147,7 +147,7 @@ test("cada serviço abre só com as formas de ligar que funcionam, um de cada ve
   press(/^OpenAI/);
   const openai = row("OpenAI").closest("li")!;
   expect(within(openai).getAllByRole("listitem")).toHaveLength(1);
-  expect(screen.queryByText(/Codex|ChatGPT|Entrar com|OpenCode \(local\)|no computador/)).not.toBeInTheDocument();
+  expect(within(openai).queryByText(/Codex|ChatGPT|Entrar com|OpenCode \(local\)|no computador/)).not.toBeInTheDocument();
 });
 
 test("colar uma chave: confere, liga, mostra só os quatro últimos e não a guarda em lugar nenhum", async () => {
@@ -558,4 +558,185 @@ test("buscar um serviço esconde a lista dos computadores, e o programa local en
 
   expect(services("Resultados")).toEqual(["anthropic"]);
   expect(screen.queryByRole("region", { name: "Computadores" })).not.toBeInTheDocument();
+});
+
+
+/** Os modelos que o computador relatou: o de baixar, o que baixa, o pronto e o que não cabe. */
+const GEMMA = { id: "gemma-4-e4b", name: "Gemma 4 E4B", company: "Google", companyId: "google", bytes: 4_600_000_000 };
+const catalog = () => [
+  machineModelFixture(),
+  machineModelFixture({ ...GEMMA }),
+  machineModelFixture({ id: "qwen", name: "Qwen3.5-9B", company: "Alibaba", companyId: "qwen", bytes: 5_700_000_000, state: "ready" }),
+  machineModelFixture({ id: "gpt-oss-20b", name: "gpt-oss-20b", company: "OpenAI", companyId: "openai", bytes: 12_100_000_000, fit: "slow" }),
+  machineModelFixture({ id: "enorme", name: "Modelo enorme", company: "Acme", companyId: "acme", bytes: 19_400_000_000, fit: "no" }),
+];
+const models = (name = "mesa-linux") => within(screen.getByRole("list", { name: `Modelos no ${name}` }));
+const computerRow = () => screen.getByRole("button", { name: /^Modelos no computador/ });
+/** A linha só aparece sem "Ver todos os serviços" quando já tem modelo pronto (Ligados); senão ela é a última de Para ligar. */
+function openComputerRow() {
+  const all = screen.queryByRole("button", { name: "Ver todos os serviços" });
+  if (all) fireEvent.click(all);
+  fireEvent.click(computerRow());
+}
+
+test("sem computador, a linha Modelos no computador convida a baixar e, aberta, diz como instalar o app", async () => {
+  await open();
+
+  press("Ver todos os serviços");
+  expect(services("Para ligar")).toContain("computer-models");
+  expect(computerRow()).toHaveAccessibleName("Modelos no computador Baixe e rode no seu computador");
+  press(/^Modelos no computador/);
+  expect(screen.getByText("Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.")).toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: /^Modelos no / })).not.toBeInTheDocument();
+});
+
+test("com o grátis acabado, a linha é a quarta sugestão e convida a instalar o app", async () => {
+  await open({ model: "off", freeUsage: limited(0) });
+
+  expect(services("Para ligar")).toEqual(["anthropic", "openai", "openrouter", "computer-models"]);
+  expect(computerRow()).toHaveAccessibleName("Modelos no computador Com o app no computador");
+});
+
+test("cada modelo mostra o tamanho, se roda bem, fica lento ou não cabe, e só os que cabem têm Baixar", async () => {
+  await open({ machines: [machineFixture({ models: catalog() })] });
+  openComputerRow();
+
+  expect(screen.getByText("Rodam no mesa-linux e não cobram por pedido.")).toBeInTheDocument();
+  expect(screen.getByText("mesa-linux, ligado")).toBeInTheDocument();
+  const list = models();
+  expect(list.getByText("2,6 GB, roda bem")).toBeInTheDocument();
+  expect(list.getByText("12,1 GB, fica lento")).toBeInTheDocument();
+  expect(list.getByText("19,4 GB, não cabe")).toBeInTheDocument();
+  expect(list.getByText("5,7 GB, pronto")).toBeInTheDocument();
+  expect(list.getByRole("button", { name: "Baixar o Bonsai 2 9B, 2,6 GB" })).toBeInTheDocument();
+  expect(list.getByRole("button", { name: "Baixar o gpt-oss-20b, 12,1 GB" })).toBeInTheDocument();
+  expect(list.queryByRole("button", { name: /Modelo enorme/ })).not.toBeInTheDocument();
+  expect(list.queryByRole("button", { name: /Qwen3/ })).not.toBeInTheDocument();
+  // Escolher o modelo é no app do computador: o web não tem "Usar".
+  expect(screen.queryByRole("button", { name: /^Usar/ })).not.toBeInTheDocument();
+});
+
+test("a linha vai para Ligados quando há modelo pronto num computador ligado, e o selo diz qual", async () => {
+  await open({ machines: [machineFixture({ models: catalog() })] });
+
+  expect(services("Ligados")).toContain("computer-models");
+  expect(computerRow()).toHaveAccessibleName("Modelos no computador Qwen3.5-9B");
+});
+
+test("baixar pede ao computador: o pedido é enviado, o botão passa a cancelar e o leitor de tela é avisado", async () => {
+  await open({ machines: [machineFixture({ models: catalog() })] });
+  openComputerRow();
+
+  press("Baixar o Bonsai 2 9B, 2,6 GB");
+
+  await waitFor(() => expect(models().getByText("Pedido enviado. O computador o lê em até 1 minuto.")).toBeInTheDocument());
+  expect(writes()).toEqual([expect.objectContaining({ method: "PUT", pathname: "/api/ai/machines/00000000-0000-4000-8000-000000000001/models/bonsai-2-9b/request", body: { action: "download" } })]);
+  expect(notice()).toBe("Pedido enviado: baixar o Bonsai 2 9B.");
+  expect(models().queryByRole("button", { name: "Baixar o Bonsai 2 9B, 2,6 GB" })).not.toBeInTheDocument();
+  expect(models().getByRole("button", { name: "Cancelar o pedido de baixar o Bonsai 2 9B" })).toBeInTheDocument();
+});
+
+test("cancelar o pedido e parar um download pedem 'stop' ao computador", async () => {
+  const downloading = machineModelFixture({ ...GEMMA, state: "downloading", downloadedBytes: 2_300_000_000 });
+  await open({ machines: [machineFixture({ models: [machineModelFixture(), downloading] })] });
+  openComputerRow();
+
+  expect(models().getByText("Baixando 2,3 de 4,6 GB, 50%")).toBeInTheDocument();
+  press("Parar de baixar o Gemma 4 E4B");
+
+  await waitFor(() => expect(models().getByText("Pedido para parar enviado. O computador o lê em até 1 minuto.")).toBeInTheDocument());
+  expect(writes().at(-1)).toMatchObject({ method: "PUT", body: { action: "stop" } });
+  expect(notice()).toBe("Pedido enviado: parar o Gemma 4 E4B.");
+  expect(models().queryByRole("button", { name: /Gemma/ })).not.toBeInTheDocument();
+});
+
+test("o pedido enviado a um computador desligado diz que ele o lê quando ligar", async () => {
+  const off = machineFixture({ online: false, lastSeenAt: "2026-12-24T09:50:00.000Z", models: [machineModelFixture()] });
+  await open({ machines: [off] });
+  openComputerRow();
+
+  expect(screen.getByText(/^mesa-linux, desligado, visto há/)).toBeInTheDocument();
+  press("Baixar o Bonsai 2 9B, 2,6 GB");
+
+  await waitFor(() =>
+    expect(models().getByText("Pedido enviado. O computador está desligado: ele o lê quando ligar, e o pedido vale por 24 horas.")).toBeInTheDocument());
+});
+
+test("a falha do último pedido diz o motivo e o que fazer, e deixa pedir de novo", async () => {
+  const failed = [
+    machineModelFixture({ failure: "no_space" }),
+    machineModelFixture({ ...GEMMA, failure: "needs_program" }),
+    machineModelFixture({ id: "g", name: "gpt-oss-20b", failure: "failed" }),
+  ];
+  await open({ machines: [machineFixture({ models: failed })] });
+  openComputerRow();
+
+  expect(models().getByText("Sem espaço no disco do computador. Libere espaço nele e peça de novo.")).toBeInTheDocument();
+  expect(models().getByText(/Falta o programa que roda o modelo, e instalá-lo pede o seu ok no computador/)).toBeInTheDocument();
+  expect(models().getByText("O download falhou. Confira a internet do computador e peça de novo.")).toBeInTheDocument();
+  expect(models().getByRole("button", { name: "Baixar o Bonsai 2 9B, 2,6 GB" })).toBeInTheDocument();
+});
+
+test("com mais de um computador, cada um tem o seu grupo e o botão diz de qual", async () => {
+  const desk = machineFixture({ models: [machineModelFixture()] });
+  const laptop = machineFixture({ id: "00000000-0000-4000-8000-000000000002", name: "notebook", models: [machineModelFixture()] });
+  await open({ machines: [desk, laptop] });
+  openComputerRow();
+
+  expect(screen.getByText("Rodam nos seus computadores e não cobram por pedido.")).toBeInTheDocument();
+  press("Baixar o Bonsai 2 9B, 2,6 GB, no notebook");
+
+  await waitFor(() => expect(models("notebook").getByText(/^Pedido enviado/)).toBeInTheDocument());
+  expect(models("mesa-linux").queryByText(/^Pedido enviado/)).not.toBeInTheDocument();
+  expect(writes().at(-1)).toMatchObject({ pathname: "/api/ai/machines/00000000-0000-4000-8000-000000000002/models/bonsai-2-9b/request" });
+});
+
+test("uma falha ao pedir diz que não deu e deixa pedir de novo; o modelo que sumiu do computador atualiza a lista", async () => {
+  await open({
+    machines: [machineFixture({ models: [machineModelFixture()] })],
+    answer: (method) => (method === "PUT" ? { status: 500 } : undefined),
+  });
+  openComputerRow();
+  press("Baixar o Bonsai 2 9B, 2,6 GB");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível enviar o pedido. Confira a internet e tente de novo.");
+  expect(models().getByRole("button", { name: "Baixar o Bonsai 2 9B, 2,6 GB" })).toBeInTheDocument();
+});
+
+test("o modelo que o computador não tem mais: o aviso, e a lista é lida de novo", async () => {
+  await open({
+    machines: [machineFixture({ models: [machineModelFixture()] })],
+    answer: (method) => (method === "PUT" ? { status: 404, code: "model_not_on_machine" } : undefined),
+  });
+  openComputerRow();
+  press("Baixar o Bonsai 2 9B, 2,6 GB");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Esse computador não tem mais esse modelo na lista dele. A lista foi atualizada.");
+  expect(api.calls.filter((call) => call.method === "GET" && call.pathname === "/api/ai/machines").length).toBeGreaterThan(1);
+});
+
+test("a busca acha os modelos: lista só os que casam, abre a linha e a contagem soma os modelos", async () => {
+  await open({ machines: [machineFixture({ models: catalog() })] });
+
+  type(screen.getByRole("searchbox", { name: "Buscar serviço" }), "gemma");
+
+  expect(services("Resultados")).toEqual(["computer-models"]);
+  expect(models().getAllByRole("listitem")).toHaveLength(1);
+  expect(models().getByText("4,6 GB, roda bem")).toBeInTheDocument();
+  expect(screen.getByText("1", { selector: "[aria-hidden]" })).toBeInTheDocument();
+
+  type(screen.getByRole("searchbox", { name: "Buscar serviço" }), "baixar");
+  expect(models().getAllByRole("listitem")).toHaveLength(5);
+});
+
+test("o progresso é relido sozinho enquanto algo baixa", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  await open({ machines: [machineFixture({ models: [machineModelFixture({ state: "downloading", downloadedBytes: 260_000_000 })] })] });
+  openComputerRow();
+  expect(models().getByText("Baixando 0,3 de 2,6 GB, 10%")).toBeInTheDocument();
+
+  api.store.table<{ id: string; machines: MachineDto[] }>("machines").get("machines")!.machines[0]!.models[0]!.downloadedBytes = 1_300_000_000;
+  await act(() => vi.advanceTimersByTimeAsync(10_500));
+
+  expect(models().getByText("Baixando 1,3 de 2,6 GB, 50%")).toBeInTheDocument();
 });

@@ -7,7 +7,7 @@ import { getThread, listThreads, setThreadSituation, threadsRoutes } from "./thr
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, setArtifactBookmark, artifactsRoutes } from "./artifacts";
 import { createPersonAgent, listPersonAgents, personAgentsRoutes, removePersonAgent, updatePersonAgent } from "./person-agents";
-import { listMachines, machinesRoutes, removeMachine } from "./machines";
+import { listMachines, machinesRoutes, removeMachine, requestMachineModel } from "./machines";
 import { placesRoutes, searchPlaces } from "./places";
 import { computerRoutes, getComputerScreenState } from "./computer";
 import { connectionsRoutes, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
@@ -268,6 +268,7 @@ const cases: Case[] = [
   }),
   ...casesOf("computadores da pessoa", machinesRoutes, {
     listMachines: () => listMachines(),
+    requestMachineModel: () => requestMachineModel("ID", "ID", "download"),
     removeMachine: () => removeMachine("ID"),
   }),
 ];

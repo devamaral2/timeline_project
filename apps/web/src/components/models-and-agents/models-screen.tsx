@@ -12,10 +12,12 @@ import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
 import { currentModelOptions, loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
-import { listMachines, removeMachine } from "@/lib/api/machines";
+import { listMachines, removeMachine, requestMachineModel } from "@/lib/api/machines";
 import { getDefaultModel, getFreeUsage, listProviders, setDefaultModel } from "@/lib/api/providers";
 import { deleteVaultKey, saveVaultKey, VaultNotReadyError, VaultRateLimitError } from "@/lib/api/vault";
 import { localWays, SERVICE_PROGRAM, servicesWithLocalProgram } from "@/lib/machines/machines";
+import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
+import { COMPUTER_MODELS_ID, type ComputerModel, computerGroups, searchCount } from "@/lib/machines/models";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
 import { loadPersonAgents, usePersonAgentsState } from "@/lib/model-picker/person-agents-store";
 import { allowedCompanies } from "@/lib/model-picker/rules";
@@ -24,6 +26,7 @@ import { agentsSummary, currentModel, type KeyWay, modelName, offeredServices, p
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { vaultWaitLabel } from "@/lib/vault/labels";
+import { ComputerModelsRow } from "./computer-models-row";
 import { ConfirmRemoveDialog } from "./confirm-remove-dialog";
 import { type MachinesState, MachinesSection } from "./machines-section";
 import { RemoveKeyDialog } from "./remove-key-dialog";
@@ -34,6 +37,8 @@ import styles from "./models-screen.module.css";
 const POLL_MS = 1000;
 /** De quanto em quanto se relê os computadores: o "ligado" e o "visto há" mudam sozinhos. */
 const MACHINES_POLL_MS = 30_000;
+/** Enquanto um modelo baixa ou um pedido espera o computador, o estado muda mais depressa. */
+const MACHINES_BUSY_POLL_MS = 10_000;
 
 interface Data {
   catalog: ProvidersDto;
@@ -90,6 +95,9 @@ export function ModelsScreen({ userId }: { userId: string }) {
   const [announcement, setAnnouncement] = useState("");
   const [machines, setMachines] = useState<MachinesState>({ status: "loading" });
   const [machineRemoval, setMachineRemoval] = useState<MachineRemoval | null>(null);
+  /** Os pedidos de baixar e parar a caminho (`computador|modelo`) e a falha do último de cada modelo. */
+  const [sending, setSending] = useState<ReadonlySet<string>>(() => new Set());
+  const [modelErrors, setModelErrors] = useState<Readonly<Record<string, string>>>({});
   const [now, setNow] = useState(() => new Date());
 
   const roundRef = useRef(0);
@@ -151,11 +159,13 @@ export function ModelsScreen({ userId }: { userId: string }) {
     void loadMachines();
   }, [load, loadMachines, readOnly]);
 
+  const busyComputers = machines.status === "ready" && machines.machines.some((machine) =>
+    machine.models.some((model) => model.state === "downloading" || model.request !== null));
   useEffect(() => {
     if (readOnly) return;
-    const timer = window.setInterval(() => void loadMachines(), MACHINES_POLL_MS);
+    const timer = window.setInterval(() => void loadMachines(), busyComputers ? MACHINES_BUSY_POLL_MS : MACHINES_POLL_MS);
     return () => window.clearInterval(timer);
-  }, [loadMachines, readOnly]);
+  }, [busyComputers, loadMachines, readOnly]);
 
   usePullRefresh(refresh, !readOnly);
 
@@ -174,9 +184,13 @@ export function ModelsScreen({ userId }: { userId: string }) {
     if (provider && !provider.candidate && provider.current?.status === "valid") setForm(null);
   }, [data, form]);
 
-  const computers = machines.status === "ready" ? machines.machines : [];
+  const computers = useMemo(() => (machines.status === "ready" ? machines.machines : []), [machines]);
   const locals = useMemo(() => servicesWithLocalProgram(computers), [computers]);
-  const services = useMemo(() => serviceList(data?.catalog.providers ?? [], locals), [data, locals]);
+  const groups = useMemo(() => computerGroups(computers, now), [computers, now]);
+  const services = useMemo(
+    () => serviceList(data?.catalog.providers ?? [], locals, { groups, machines: computers.length }),
+    [data, locals, groups, computers],
+  );
 
   /** A linha aberta não muda de seção enquanto o formulário está aberto ou a chave confere. */
   function sectionOf(service: Service): boolean {
@@ -337,13 +351,70 @@ export function ModelsScreen({ userId }: { userId: string }) {
     }
   }
 
+  /** Pede ao computador, de longe, que baixe um modelo ou pare o download. O computador o lê no próximo relato dele. */
+  async function askComputer(model: ComputerModel, action: "download" | "stop") {
+    setSending((current) => new Set(current).add(model.key));
+    setModelErrors(({ [model.key]: _gone, ...rest }) => rest);
+    setAnnouncement("");
+    try {
+      const { machine } = await requestMachineModel(model.machineId, model.id, action);
+      setMachines((current) => current.status === "ready"
+        ? { status: "ready", machines: current.machines.map((entry) => (entry.id === machine.id ? machine : entry)) }
+        : current);
+      setNow(new Date());
+      setAnnouncement(action === "download" ? COMPUTER_MODEL_TEXTS.requested(model.name) : COMPUTER_MODEL_TEXTS.stopRequested(model.name));
+      // O botão que pediu foi trocado (ou saiu): o foco fica no que o substituiu, ou na linha do modelo.
+      requestAnimationFrame(() => {
+        const key = CSS.escape(model.key);
+        (document.querySelector<HTMLElement>(`[data-model-action="${key}"]`) ?? document.querySelector<HTMLElement>(`[data-model="${key}"]`))?.focus();
+      });
+    } catch (error) {
+      if (sessionExpired(error)) return setState("expired");
+      const refused = error instanceof ApiRequestError ? error : null;
+      const gone = refused?.kind === "not_found";
+      const tooBig = refused?.code === "model_does_not_fit";
+      setModelErrors((current) => ({
+        ...current,
+        [model.key]: gone ? COMPUTER_MODEL_TEXTS.requestGone : tooBig ? COMPUTER_MODEL_TEXTS.requestDoesNotFit : COMPUTER_MODEL_TEXTS.requestFailed,
+      }));
+      // O computador mudou de lista (ou o modelo não cabe mais): a lista de agora é a que vale.
+      if (gone || tooBig) void loadMachines();
+    } finally {
+      setSending((current) => {
+        const next = new Set(current);
+        next.delete(model.key);
+        return next;
+      });
+    }
+  }
+
   function cancelMachineRemoval() {
     const id = machineRemoval?.machine.id;
     setMachineRemoval(null);
     if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-remove-machine="${CSS.escape(id)}"]`)?.focus());
   }
 
-  const row = (service: Service) => (
+  const spentNow = (() => {
+    const unset = !data?.chosen.default || data.chosen.status === "unset";
+    return unset && data?.free?.status === "limited" && data.free.remaining <= 0;
+  })();
+
+  const row = (service: Service) => service.computer ? (
+    <ComputerModelsRow
+      key={service.id}
+      service={service}
+      spent={spentNow}
+      open={open?.id === service.id}
+      query={query.trim()}
+      sending={sending}
+      errors={modelErrors}
+      onToggle={() => {
+        show(open?.id === service.id ? null : { id: service.id, connected: service.connected });
+        requestAnimationFrame(() => focusService(service.id));
+      }}
+      onRequest={(model, action) => void askComputer(model, action)}
+    />
+  ) : (
     <ServiceRow
       key={service.id}
       service={service}
@@ -378,6 +449,8 @@ export function ModelsScreen({ userId }: { userId: string }) {
     : offered.all.filter((service, index) => index < offered.shown || service.id === open?.id);
   const linked = services.filter(sectionOf);
   const results = searching ? searchServices(services, query) : [];
+  // A contagem soma os modelos do computador que casaram, não a linha deles.
+  const resultCount = results.reduce((sum, service) => sum + (service.computer ? (service.computer.groups.length === 0 ? 1 : searchCount(service.computer.groups, query)) : 1), 0);
   const receivers = agents.data?.agents.filter((agent) => agent.kind === "receiver") ?? [];
   const summary = agents.data ? agentsSummary(agents.data.agents) : agents.failed ? TEXTS.agentsFailed : TEXTS.agentsLoading;
 
@@ -527,7 +600,7 @@ export function ModelsScreen({ userId }: { userId: string }) {
             />
             {searching ? (
               <>
-                <span className={styles.count} aria-hidden>{results.length}</span>
+                <span className={styles.count} aria-hidden>{resultCount}</span>
                 <button type="button" className={styles.clear} aria-label={TEXTS.clearSearch} onClick={() => { search(""); searchRef.current?.focus(); }}>
                   <X aria-hidden />
                 </button>

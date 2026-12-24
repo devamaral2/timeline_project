@@ -1,0 +1,1247 @@
+{
+  "now": "2026-12-24T12:00:00.000Z",
+  "gb": [
+    {
+      "bytes": 0,
+      "result": "0,0"
+    },
+    {
+      "bytes": 950000000,
+      "result": "0,9"
+    },
+    {
+      "bytes": 2600000000,
+      "result": "2,6"
+    },
+    {
+      "bytes": 60000000000,
+      "result": "60,0"
+    }
+  ],
+  "cases": [
+    {
+      "name": "none",
+      "machines": [],
+      "groups": [],
+      "badges": {
+        "free": [
+          {
+            "text": "Baixe e rode no seu computador"
+          }
+        ],
+        "spent": [
+          {
+            "text": "Com o app no computador"
+          }
+        ]
+      },
+      "connected": false,
+      "note": "Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.",
+      "searchWords": "local baixar",
+      "queries": [
+        {
+          "query": "",
+          "groups": [],
+          "count": 0
+        },
+        {
+          "query": "gemma",
+          "groups": [],
+          "count": 0
+        },
+        {
+          "query": "gemma 4 e2",
+          "groups": [],
+          "count": 0
+        },
+        {
+          "query": "qwen",
+          "groups": [],
+          "count": 0
+        },
+        {
+          "query": "llama",
+          "groups": [],
+          "count": 0
+        },
+        {
+          "query": "nada",
+          "groups": [],
+          "count": 0
+        }
+      ]
+    },
+    {
+      "name": "no-models-reported",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "name": "recem-ligado",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "groups": [],
+      "badges": {
+        "free": [
+          {
+            "text": "Baixe e rode no seu computador"
+          }
+        ],
+        "spent": [
+          {
+            "text": "Com o app no computador"
+          }
+        ]
+      },
+      "connected": false,
+      "note": "O app do computador ainda não informou os modelos. Abra o app e atualize-o, se for preciso.",
+      "searchWords": "local baixar",
+      "queries": [
+        {
+          "query": "",
+          "groups": [],
+          "count": 0
+        },
+        {
+          "query": "gemma",
+          "groups": [],
+          "count": 0
+        },
+        {
+          "query": "gemma 4 e2",
+          "groups": [],
+          "count": 0
+        },
+        {
+          "query": "qwen",
+          "groups": [],
+          "count": 0
+        },
+        {
+          "query": "llama",
+          "groups": [],
+          "count": 0
+        },
+        {
+          "query": "nada",
+          "groups": [],
+          "count": 0
+        }
+      ]
+    },
+    {
+      "name": "all-states",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "name": "estação",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [
+            {
+              "program": "opencode",
+              "state": "ready",
+              "version": "2.6.3"
+            }
+          ],
+          "models": [
+            {
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 2600000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": null
+            },
+            {
+              "id": "baixando",
+              "name": "Gemma 4 E4B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 5200000000,
+              "fit": "good",
+              "state": "downloading",
+              "downloadedBytes": 2600000000,
+              "failure": null,
+              "request": null
+            },
+            {
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "bytes": 2500000000,
+              "fit": "slow",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": null
+            },
+            {
+              "id": "nao-cabe",
+              "name": "Llama 4 Scout",
+              "company": "Meta",
+              "companyId": "meta",
+              "bytes": 60000000000,
+              "fit": "no",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": null
+            },
+            {
+              "id": "sem-espaco",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "bytes": 2200000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": "no_space",
+              "request": null
+            },
+            {
+              "id": "pedido-baixar",
+              "name": "Mistral Small",
+              "company": "Mistral",
+              "companyId": "mistral",
+              "bytes": 4100000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": {
+                "id": 7,
+                "action": "download",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            },
+            {
+              "id": "pedido-parar",
+              "name": "Gemma 4 E12B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 7400000000,
+              "fit": "good",
+              "state": "downloading",
+              "downloadedBytes": 1100000000,
+              "failure": null,
+              "request": {
+                "id": 8,
+                "action": "stop",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            },
+            {
+              "id": "pedido-cancelado",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "bytes": 2200000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": {
+                "id": 9,
+                "action": "stop",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            }
+          ],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "groups": [
+        {
+          "machineId": "00000000-0000-4000-8000-000000000004",
+          "machineName": "estação",
+          "online": true,
+          "status": "ligado",
+          "models": [
+            {
+              "key": "00000000-0000-4000-8000-000000000004|pronto",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "state": "ready",
+              "ready": true,
+              "percent": null,
+              "status": "2,6 GB, pronto",
+              "action": null,
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|baixando",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "baixando",
+              "name": "Gemma 4 E4B",
+              "company": "Google",
+              "companyId": "google",
+              "state": "downloading",
+              "ready": false,
+              "percent": 50,
+              "status": "Baixando 2,6 de 5,2 GB, 50%",
+              "action": {
+                "kind": "stop",
+                "label": "Parar de baixar o Gemma 4 E4B",
+                "text": "Parar"
+              },
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|para-baixar",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "2,5 GB, fica lento",
+              "action": {
+                "kind": "download",
+                "label": "Baixar o Qwen 3 4B, 2,5 GB",
+                "text": "Baixar"
+              },
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|nao-cabe",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "nao-cabe",
+              "name": "Llama 4 Scout",
+              "company": "Meta",
+              "companyId": "meta",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "60,0 GB, não cabe",
+              "action": null,
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|sem-espaco",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "sem-espaco",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "2,2 GB, roda bem",
+              "action": {
+                "kind": "download",
+                "label": "Baixar o Phi 5 Mini, 2,2 GB",
+                "text": "Baixar"
+              },
+              "pending": null,
+              "failure": "Sem espaço no disco do computador. Libere espaço nele e peça de novo."
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|pedido-baixar",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "pedido-baixar",
+              "name": "Mistral Small",
+              "company": "Mistral",
+              "companyId": "mistral",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "4,1 GB, roda bem",
+              "action": {
+                "kind": "stop",
+                "label": "Cancelar o pedido de baixar o Mistral Small",
+                "text": "Cancelar"
+              },
+              "pending": "Pedido enviado. O computador o lê em até 1 minuto.",
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|pedido-parar",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "pedido-parar",
+              "name": "Gemma 4 E12B",
+              "company": "Google",
+              "companyId": "google",
+              "state": "downloading",
+              "ready": false,
+              "percent": 14,
+              "status": "Baixando 1,1 de 7,4 GB, 14%",
+              "action": null,
+              "pending": "Pedido para parar enviado. O computador o lê em até 1 minuto.",
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|pedido-cancelado",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "pedido-cancelado",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "2,2 GB, roda bem",
+              "action": {
+                "kind": "download",
+                "label": "Baixar o Phi 5 Mini, 2,2 GB",
+                "text": "Baixar"
+              },
+              "pending": "Pedido para parar enviado. O computador o lê em até 1 minuto.",
+              "failure": null
+            }
+          ]
+        }
+      ],
+      "badges": {
+        "free": [
+          {
+            "icon": "computer",
+            "text": "Gemma 4 E2B"
+          },
+          {
+            "text": "Baixando 2 modelos"
+          }
+        ],
+        "spent": [
+          {
+            "icon": "computer",
+            "text": "Gemma 4 E2B"
+          },
+          {
+            "text": "Baixando 2 modelos"
+          }
+        ]
+      },
+      "connected": true,
+      "note": "Rodam no estação e não cobram por pedido.",
+      "searchWords": "local baixar Gemma 4 E2B Gemma 4 E4B Qwen 3 4B Llama 4 Scout Phi 5 Mini Mistral Small Gemma 4 E12B",
+      "queries": [
+        {
+          "query": "",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "models": [
+                "pronto",
+                "baixando",
+                "para-baixar",
+                "nao-cabe",
+                "sem-espaco",
+                "pedido-baixar",
+                "pedido-parar",
+                "pedido-cancelado"
+              ]
+            }
+          ],
+          "count": 8
+        },
+        {
+          "query": "gemma",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "models": [
+                "pronto",
+                "baixando",
+                "pedido-parar"
+              ]
+            }
+          ],
+          "count": 3
+        },
+        {
+          "query": "gemma 4 e2",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "models": [
+                "pronto"
+              ]
+            }
+          ],
+          "count": 1
+        },
+        {
+          "query": "qwen",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "models": [
+                "para-baixar"
+              ]
+            }
+          ],
+          "count": 1
+        },
+        {
+          "query": "llama",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "models": [
+                "nao-cabe"
+              ]
+            }
+          ],
+          "count": 1
+        },
+        {
+          "query": "nada",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "models": [
+                "pronto",
+                "baixando",
+                "para-baixar",
+                "nao-cabe",
+                "sem-espaco",
+                "pedido-baixar",
+                "pedido-parar",
+                "pedido-cancelado"
+              ]
+            }
+          ],
+          "count": 8
+        }
+      ]
+    },
+    {
+      "name": "offline-with-ready",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "name": "notebook-velho",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [
+            {
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 2600000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": null
+            },
+            {
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "bytes": 2500000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": null
+            }
+          ],
+          "online": false,
+          "lastSeenAt": "2026-12-24T09:50:00.000Z"
+        }
+      ],
+      "groups": [
+        {
+          "machineId": "00000000-0000-4000-8000-000000000005",
+          "machineName": "notebook-velho",
+          "online": false,
+          "status": "desligado, visto há 2 h",
+          "models": [
+            {
+              "key": "00000000-0000-4000-8000-000000000005|pronto",
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "machineName": "notebook-velho",
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "state": "ready",
+              "ready": true,
+              "percent": null,
+              "status": "2,6 GB, pronto",
+              "action": null,
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000005|para-baixar",
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "machineName": "notebook-velho",
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "2,5 GB, roda bem",
+              "action": {
+                "kind": "download",
+                "label": "Baixar o Qwen 3 4B, 2,5 GB",
+                "text": "Baixar"
+              },
+              "pending": null,
+              "failure": null
+            }
+          ]
+        }
+      ],
+      "badges": {
+        "free": [
+          {
+            "icon": "computer",
+            "text": "Computador desligado"
+          }
+        ],
+        "spent": [
+          {
+            "icon": "computer",
+            "text": "Computador desligado"
+          }
+        ]
+      },
+      "connected": false,
+      "note": "Rodam no notebook-velho e não cobram por pedido.",
+      "searchWords": "local baixar Gemma 4 E2B Qwen 3 4B",
+      "queries": [
+        {
+          "query": "",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "models": [
+                "pronto",
+                "para-baixar"
+              ]
+            }
+          ],
+          "count": 2
+        },
+        {
+          "query": "gemma",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "models": [
+                "pronto"
+              ]
+            }
+          ],
+          "count": 1
+        },
+        {
+          "query": "gemma 4 e2",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "models": [
+                "pronto"
+              ]
+            }
+          ],
+          "count": 1
+        },
+        {
+          "query": "qwen",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "models": [
+                "para-baixar"
+              ]
+            }
+          ],
+          "count": 1
+        },
+        {
+          "query": "llama",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "models": [
+                "pronto",
+                "para-baixar"
+              ]
+            }
+          ],
+          "count": 2
+        },
+        {
+          "query": "nada",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "models": [
+                "pronto",
+                "para-baixar"
+              ]
+            }
+          ],
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "several",
+      "machines": [
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "name": "notebook-velho",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [],
+          "models": [
+            {
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 2600000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": null
+            },
+            {
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "bytes": 2500000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": null
+            }
+          ],
+          "online": false,
+          "lastSeenAt": "2026-12-24T09:50:00.000Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "name": "estação",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [
+            {
+              "program": "opencode",
+              "state": "ready",
+              "version": "2.6.3"
+            }
+          ],
+          "models": [
+            {
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 2600000000,
+              "fit": "good",
+              "state": "ready",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": null
+            },
+            {
+              "id": "baixando",
+              "name": "Gemma 4 E4B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 5200000000,
+              "fit": "good",
+              "state": "downloading",
+              "downloadedBytes": 2600000000,
+              "failure": null,
+              "request": null
+            },
+            {
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "bytes": 2500000000,
+              "fit": "slow",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": null
+            },
+            {
+              "id": "nao-cabe",
+              "name": "Llama 4 Scout",
+              "company": "Meta",
+              "companyId": "meta",
+              "bytes": 60000000000,
+              "fit": "no",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": null
+            },
+            {
+              "id": "sem-espaco",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "bytes": 2200000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": "no_space",
+              "request": null
+            },
+            {
+              "id": "pedido-baixar",
+              "name": "Mistral Small",
+              "company": "Mistral",
+              "companyId": "mistral",
+              "bytes": 4100000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": {
+                "id": 7,
+                "action": "download",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            },
+            {
+              "id": "pedido-parar",
+              "name": "Gemma 4 E12B",
+              "company": "Google",
+              "companyId": "google",
+              "bytes": 7400000000,
+              "fit": "good",
+              "state": "downloading",
+              "downloadedBytes": 1100000000,
+              "failure": null,
+              "request": {
+                "id": 8,
+                "action": "stop",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            },
+            {
+              "id": "pedido-cancelado",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "bytes": 2200000000,
+              "fit": "good",
+              "state": "available",
+              "downloadedBytes": null,
+              "failure": null,
+              "request": {
+                "id": 9,
+                "action": "stop",
+                "requestedAt": "2026-12-24T11:55:00.000Z"
+              }
+            }
+          ],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "mesa-linux",
+          "os": "linux",
+          "appVersion": "0.4.2",
+          "programs": [
+            {
+              "program": "claude",
+              "state": "ready",
+              "version": "2.1.88"
+            }
+          ],
+          "models": [],
+          "online": true,
+          "lastSeenAt": "2026-12-24T12:00:00.000Z"
+        }
+      ],
+      "groups": [
+        {
+          "machineId": "00000000-0000-4000-8000-000000000004",
+          "machineName": "estação",
+          "online": true,
+          "status": "ligado",
+          "models": [
+            {
+              "key": "00000000-0000-4000-8000-000000000004|pronto",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "state": "ready",
+              "ready": true,
+              "percent": null,
+              "status": "2,6 GB, pronto",
+              "action": null,
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|baixando",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "baixando",
+              "name": "Gemma 4 E4B",
+              "company": "Google",
+              "companyId": "google",
+              "state": "downloading",
+              "ready": false,
+              "percent": 50,
+              "status": "Baixando 2,6 de 5,2 GB, 50%",
+              "action": {
+                "kind": "stop",
+                "label": "Parar de baixar o Gemma 4 E4B no estação",
+                "text": "Parar"
+              },
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|para-baixar",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "2,5 GB, fica lento",
+              "action": {
+                "kind": "download",
+                "label": "Baixar o Qwen 3 4B, 2,5 GB, no estação",
+                "text": "Baixar"
+              },
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|nao-cabe",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "nao-cabe",
+              "name": "Llama 4 Scout",
+              "company": "Meta",
+              "companyId": "meta",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "60,0 GB, não cabe",
+              "action": null,
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|sem-espaco",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "sem-espaco",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "2,2 GB, roda bem",
+              "action": {
+                "kind": "download",
+                "label": "Baixar o Phi 5 Mini, 2,2 GB, no estação",
+                "text": "Baixar"
+              },
+              "pending": null,
+              "failure": "Sem espaço no disco do computador. Libere espaço nele e peça de novo."
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|pedido-baixar",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "pedido-baixar",
+              "name": "Mistral Small",
+              "company": "Mistral",
+              "companyId": "mistral",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "4,1 GB, roda bem",
+              "action": {
+                "kind": "stop",
+                "label": "Cancelar o pedido de baixar o Mistral Small no estação",
+                "text": "Cancelar"
+              },
+              "pending": "Pedido enviado. O computador o lê em até 1 minuto.",
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|pedido-parar",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "pedido-parar",
+              "name": "Gemma 4 E12B",
+              "company": "Google",
+              "companyId": "google",
+              "state": "downloading",
+              "ready": false,
+              "percent": 14,
+              "status": "Baixando 1,1 de 7,4 GB, 14%",
+              "action": null,
+              "pending": "Pedido para parar enviado. O computador o lê em até 1 minuto.",
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000004|pedido-cancelado",
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "machineName": "estação",
+              "id": "pedido-cancelado",
+              "name": "Phi 5 Mini",
+              "company": "Microsoft",
+              "companyId": "microsoft",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "2,2 GB, roda bem",
+              "action": {
+                "kind": "download",
+                "label": "Baixar o Phi 5 Mini, 2,2 GB, no estação",
+                "text": "Baixar"
+              },
+              "pending": "Pedido para parar enviado. O computador o lê em até 1 minuto.",
+              "failure": null
+            }
+          ]
+        },
+        {
+          "machineId": "00000000-0000-4000-8000-000000000005",
+          "machineName": "notebook-velho",
+          "online": false,
+          "status": "desligado, visto há 2 h",
+          "models": [
+            {
+              "key": "00000000-0000-4000-8000-000000000005|pronto",
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "machineName": "notebook-velho",
+              "id": "pronto",
+              "name": "Gemma 4 E2B",
+              "company": "Google",
+              "companyId": "google",
+              "state": "ready",
+              "ready": true,
+              "percent": null,
+              "status": "2,6 GB, pronto",
+              "action": null,
+              "pending": null,
+              "failure": null
+            },
+            {
+              "key": "00000000-0000-4000-8000-000000000005|para-baixar",
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "machineName": "notebook-velho",
+              "id": "para-baixar",
+              "name": "Qwen 3 4B",
+              "company": "Alibaba",
+              "companyId": "alibaba",
+              "state": "available",
+              "ready": false,
+              "percent": null,
+              "status": "2,5 GB, roda bem",
+              "action": {
+                "kind": "download",
+                "label": "Baixar o Qwen 3 4B, 2,5 GB, no notebook-velho",
+                "text": "Baixar"
+              },
+              "pending": null,
+              "failure": null
+            }
+          ]
+        }
+      ],
+      "badges": {
+        "free": [
+          {
+            "icon": "computer",
+            "text": "Gemma 4 E2B"
+          },
+          {
+            "text": "Baixando 2 modelos"
+          }
+        ],
+        "spent": [
+          {
+            "icon": "computer",
+            "text": "Gemma 4 E2B"
+          },
+          {
+            "text": "Baixando 2 modelos"
+          }
+        ]
+      },
+      "connected": true,
+      "note": "Rodam nos seus computadores e não cobram por pedido.",
+      "searchWords": "local baixar Gemma 4 E2B Gemma 4 E4B Qwen 3 4B Llama 4 Scout Phi 5 Mini Mistral Small Gemma 4 E12B",
+      "queries": [
+        {
+          "query": "",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "models": [
+                "pronto",
+                "baixando",
+                "para-baixar",
+                "nao-cabe",
+                "sem-espaco",
+                "pedido-baixar",
+                "pedido-parar",
+                "pedido-cancelado"
+              ]
+            },
+            {
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "models": [
+                "pronto",
+                "para-baixar"
+              ]
+            }
+          ],
+          "count": 10
+        },
+        {
+          "query": "gemma",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "models": [
+                "pronto",
+                "baixando",
+                "pedido-parar"
+              ]
+            },
+            {
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "models": [
+                "pronto"
+              ]
+            }
+          ],
+          "count": 4
+        },
+        {
+          "query": "gemma 4 e2",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "models": [
+                "pronto"
+              ]
+            },
+            {
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "models": [
+                "pronto"
+              ]
+            }
+          ],
+          "count": 2
+        },
+        {
+          "query": "qwen",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "models": [
+                "para-baixar"
+              ]
+            },
+            {
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "models": [
+                "para-baixar"
+              ]
+            }
+          ],
+          "count": 2
+        },
+        {
+          "query": "llama",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "models": [
+                "nao-cabe"
+              ]
+            }
+          ],
+          "count": 1
+        },
+        {
+          "query": "nada",
+          "groups": [
+            {
+              "machineId": "00000000-0000-4000-8000-000000000004",
+              "models": [
+                "pronto",
+                "baixando",
+                "para-baixar",
+                "nao-cabe",
+                "sem-espaco",
+                "pedido-baixar",
+                "pedido-parar",
+                "pedido-cancelado"
+              ]
+            },
+            {
+              "machineId": "00000000-0000-4000-8000-000000000005",
+              "models": [
+                "pronto",
+                "para-baixar"
+              ]
+            }
+          ],
+          "count": 10
+        }
+      ]
+    }
+  ]
+}

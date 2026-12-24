@@ -8,7 +8,7 @@ import {
   defaultModelSchema,
   freeUsageSchema,
   routerModelSchema,
-  routerModelSelectionSchema, createPersonAgentInputSchema, machineReportResultSchema, machineReportSchema, machinesSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
+  routerModelSelectionSchema, createPersonAgentInputSchema, machineModelRequestSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
   agentRunSchema,
@@ -116,6 +116,8 @@ export const documentedSchemas = {
   Machines: machinesSchema,
   MachineReport: machineReportSchema,
   MachineReportResult: machineReportResultSchema,
+  MachineModelRequest: machineModelRequestSchema,
+  MachineRequestResult: machineRequestResultSchema,
   PersonAgents: personAgentsSchema,
   PersonAgent: personAgentSchema,
   CreatePersonAgentInput: createPersonAgentInputSchema,
@@ -629,19 +631,32 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/ai/machines": {
     tag: "Computadores da pessoa",
     summary: "Lista os computadores da pessoa",
-    description: "Os computadores em que o app `candeia` da pessoa já relatou, o que mais deu sinal primeiro. Cada um traz o nome, o sistema, a versão do app, `online` (com sinal nos últimos 3 minutos; calculado ao ler, sem status guardado), `lastSeenAt` e, por programa (`claude`, `opencode`, `codex`), a situação: `ready` (instalado e com a conta ligada), `signed_out` (instalado, sem conta) ou `missing` (não instalado). Nunca traz credencial, e-mail da conta, plano, caminho de arquivo nem o nome de usuário do sistema. Só sessão.",
+    description: "Os computadores em que o app `candeia` da pessoa já relatou, o que mais deu sinal primeiro. Cada um traz o nome, o sistema, a versão do app, `online` (com sinal nos últimos 3 minutos; calculado ao ler, sem status guardado), `lastSeenAt` e, por programa (`claude`, `opencode`, `codex`), a situação: `ready` (instalado e com a conta ligada), `signed_out` (instalado, sem conta) ou `missing` (não instalado). Cada um traz também os modelos que roda sozinho (`models`: nome, empresa, tamanho, se cabe, o estado, os bytes baixados e a falha do último pedido) e, em cada modelo, o `request` de longe que o app ainda não leu (`null` se não há; um pedido que venceu não aparece). Nunca traz credencial, e-mail da conta, plano, caminho de arquivo nem o nome de usuário do sistema. Só sessão.",
     success: { status: 200, description: "Os computadores.", schema: "Machines" },
   },
 
   "PUT /api/ai/machines/{machineId}": {
     tag: "Computadores da pessoa",
     summary: "O app do computador relata a máquina",
-    description: "O app relata ao abrir, quando algo muda e a cada minuto (o sinal de vida). `machineId` é um UUID que o app gera e guarda; repetir o relato atualiza a mesma linha e o último sinal. O corpo é fechado: `name` (até 40 caracteres, sem barra, arroba nem dois pontos), `os` (`linux`, `macos` ou `windows`), `appVersion` e `programs` (no máximo um por programa, com `state` e `version`; um programa `missing` não tem versão). Campo a mais é recusado. Cada pessoa guarda até 10 computadores; o 11º é recusado. Um computador removido que relata de novo volta à lista. Só sessão.",
+    description: "O app relata ao abrir, quando algo muda e a cada minuto (o sinal de vida). `machineId` é um UUID que o app gera e guarda; repetir o relato atualiza a mesma linha e o último sinal. O corpo é fechado: `name` (até 40 caracteres, sem barra, arroba nem dois pontos), `os` (`linux`, `macos` ou `windows`), `appVersion` e `programs` (no máximo um por programa, com `state` e `version`; um programa `missing` não tem versão), `models` (obrigatório, pode ser vazio, até 24, sem repetir o `id`) e `handledRequestId` (o maior número de pedido de longe que o app já tratou, 0 se nenhum). Campo a mais é recusado e o formato sem `models` também. A resposta traz `requests`: os pedidos de baixar ou parar que o app deve cumprir (os não confirmados que ainda valem, por 24 h), que voltam a cada relato até o app confirmar com `handledRequestId`. Cada pessoa guarda até 10 computadores; o 11º é recusado. Um computador removido que relata de novo volta à lista. Só sessão.",
     body: "MachineReport",
     success: { status: 200, description: "O computador como ficou guardado.", schema: "MachineReportResult" },
     errors: {
       400: "Corpo inválido ou id que não é um UUID.",
       409: "A pessoa já tem o máximo de computadores e este é novo (`code: machine_limit_reached`).",
+    },
+  },
+
+  "PUT /api/ai/machines/{machineId}/models/{modelId}/request": {
+    tag: "Computadores da pessoa",
+    summary: "Pede de longe que o computador baixe um modelo ou pare o download",
+    description: "A pessoa grava um desejo, um por modelo (o último vale): `{ action: \"download\" | \"stop\" }`. O modelo é o `id` que o próprio app relatou; não há como mandar endereço, arquivo ou caminho, nem instalar programa, apagar ou escolher o modelo. O app lê o pedido na resposta do próximo relato e confirma com `handledRequestId`; o resultado é o estado do modelo no relato seguinte (baixando, pronto, parado ou parado com a `failure`). Repetir o mesmo pedido devolve o mesmo, sem número novo; baixar o que já está pronto ou baixando e parar o que não baixa não grava nada. Sem o app lendo por 24 h o pedido vence. Só sessão.",
+    body: "MachineModelRequest",
+    success: { status: 200, description: "O computador como ficou, com o pedido no modelo.", schema: "MachineRequestResult" },
+    errors: {
+      400: "Corpo inválido, id de computador que não é um UUID ou id de modelo fora do formato.",
+      404: "O computador não existe para esta pessoa, ou ele não relatou esse modelo (`code: model_not_on_machine`).",
+      409: "O modelo não cabe nesse computador (`code: model_does_not_fit`).",
     },
   },
 

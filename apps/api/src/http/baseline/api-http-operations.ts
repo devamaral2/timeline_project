@@ -66,6 +66,7 @@ export const API_HTTP_OPERATIONS: readonly ApiHttpOperation[] = [
   { method: "DELETE", path: "/api/ai/router-model", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "GET", path: "/api/ai/machines", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "PUT", path: "/api/ai/machines/{machineId}", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
+  { method: "PUT", path: "/api/ai/machines/{machineId}/models/{modelId}/request", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "DELETE", path: "/api/ai/machines/{machineId}", successStatuses: [204], responseFormat: "empty", authentication: "gateway-session" },
   { method: "GET", path: "/api/ai/agents", successStatuses: [200], responseFormat: "json", authentication: "gateway-session" },
   { method: "POST", path: "/api/ai/agents", successStatuses: [201], responseFormat: "json", authentication: "gateway-session" },

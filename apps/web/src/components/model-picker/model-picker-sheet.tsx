@@ -5,10 +5,12 @@ import { BrandMark, companyMark } from "@/components/marks/brand-mark";
 import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
 import {
   allowedCompanies, blockAtScroll, chooseConnection, chooseEntry, chooseLevel, chooseSwitch, chooseThinking, effortControl, findChoice,
-  IN_USE_BLOCK, FAVORITES_BLOCK, isRestricted, modelBlocks, type Picked, pickerSubtitle, pickerSwitches, pickerTitle, type PickerMemory,
+  COMPUTER_BLOCK, IN_USE_BLOCK, FAVORITES_BLOCK, isRestricted, modelBlocks, type Picked, pickerSubtitle, pickerSwitches, pickerTitle, type PickerMemory,
   type PickerTarget, searchModels,
 } from "@/lib/model-picker/rules";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
+import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
+import type { ComputerPickerGroup } from "@/lib/machines/models";
 import type { CompanyModelDto, ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
 import { ChevronDown, Search, X } from "lucide-react";
 import {
@@ -37,6 +39,8 @@ export interface PickerSheetProps {
   /** O que a conversa usa agora, para quem a segue. */
   conversation: ModelSelection | null;
   favorites: readonly string[];
+  /** Os modelos prontos dos computadores da pessoa; só se leem (a conversa com eles é no app do computador). */
+  computer?: ComputerPickerGroup | null | undefined;
   error?: string | undefined;
   /** O menu dos agentes; sem ele o botão do alvo não abre nada. */
   menu?: (AgentMenuProps & { onSelect: (key: string) => void }) | undefined;
@@ -50,7 +54,7 @@ export interface PickerSheetProps {
 }
 
 export function ModelPickerSheet({
-  id, target, options, privateProviders, asked, memory, conversation, favorites, error, menu, covered, returnFocus, onChange, onToggleFavorite, onClose,
+  id, target, options, privateProviders, asked, memory, conversation, favorites, computer, error, menu, covered, returnFocus, onChange, onToggleFavorite, onClose,
 }: PickerSheetProps) {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -81,7 +85,11 @@ export function ModelPickerSheet({
   const control = effortControl({ kind: target.kind, asked, companies, memory, conversation: followed });
   const switches = pickerSwitches(target.kind, asked, companies);
   const total = companies.reduce((sum, company) => sum + company.models.length, 0);
-  const strip = blocks.filter((block) => block.id !== IN_USE_BLOCK);
+  const listed = blocks.filter((block) => block.id !== IN_USE_BLOCK);
+  // "Computador" vem logo depois dos favoritos, na faixa como na lista.
+  const strip: typeof blocks = computer
+    ? [...listed.slice(0, 1), { id: COMPUTER_BLOCK, name: COMPUTER_MODEL_TEXTS.pickerStrip, rows: [], count: computer.rows.length, logos: false }, ...listed.slice(1)]
+    : listed;
 
   // Com o teclado aberto (a busca), a folha fica acima dele e o esforço sai, para os resultados aparecerem.
   useKeyboardViewport(overlayRef, true);
@@ -314,6 +322,7 @@ export function ModelPickerSheet({
         <ModelList
           listRef={listRef}
           blocks={blocks}
+          computer={computer}
           results={results}
           options={options}
           asked={asked}
