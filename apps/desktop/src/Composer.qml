@@ -839,9 +839,11 @@ Item {
                 objectName: "composerClaudeSetup"
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
-                visible: root.claude && (chat.activeClaude.setup === "missing" || chat.activeClaude.setup === "notLoggedIn" || chat.activeClaude.setup === "unsupported")
+                visible: root.claude && (chat.activeClaude.setup === "missing" || chat.activeClaude.setup === "notLoggedIn" || chat.activeClaude.setup === "unsupported" || chat.activeClaude.setup === "outdated")
                 text: chat.activeClaude.setup === "missing"
                       ? wording.programError("missing", "")
+                      : chat.activeClaude.setup === "outdated"
+                        ? wording.programError("outdated", chat.activeClaude.setupDetail)
                       : chat.activeClaude.setup === "unsupported"
                         ? qsTr("This version of %1 (%2) was not tried with this app, so it is not used. Install a version the app supports, then send again.").arg(wording.programName()).arg(chat.activeClaude.setupDetail)
                         : qsTr("%1 is not signed in. Run `%2` in a terminal, then send again.").arg(wording.programName()).arg(wording.loginCommand())
