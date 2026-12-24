@@ -6,6 +6,7 @@ import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
+import app.braid.mobile.domain.request.AnswerTo
 import app.braid.mobile.domain.request.CacheTtlKind
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.EntityKind
@@ -29,7 +30,9 @@ import app.braid.mobile.domain.request.TraceKind
 import app.braid.mobile.domain.request.TraceRunStatus
 import app.braid.mobile.domain.request.TraceSection
 import app.braid.mobile.domain.request.TraceStatus
+import app.braid.mobile.domain.request.TurnAgent
 import app.braid.mobile.domain.request.TurnCacheSummary
+import app.braid.mobile.domain.request.TurnOption
 import app.braid.mobile.domain.request.TurnResponder
 import app.braid.mobile.domain.task.TaskKind
 import app.braid.mobile.domain.task.TaskSituation
@@ -76,6 +79,11 @@ data class RequestDto(
     /** Só na conversa (`kind: "chat"`): "Guardada"; ausente vale desligada. */
     val bookmarked: Boolean? = null,
     val scheduledTasks: List<RequestScheduledTaskDto> = emptyList(),
+    /** Só na conversa: o turno que o topo do pedido espelha. */
+    val turnId: String? = null,
+    /** A pergunta do Roteador em que o topo parou: as respostas prontas (spec #509). */
+    val options: List<TurnOptionDto> = emptyList(),
+    val local: LocalResponderDto? = null,
 )
 
 /** `PUT /api/requests/{id}/skip-review` com a escolha da conversa: `reviewed`, `bookmarked` ou `to_review`. */
@@ -99,6 +107,34 @@ data class ConversationSkipReviewDto(
 data class TurnResponderDto(
     val provider: String,
     val model: String? = null,
+    val effort: String? = null,
+)
+
+/** `TurnAgentDto`: o agente da pessoa como era quando atendeu o turno. */
+@Serializable
+data class TurnAgentDto(
+    val id: String,
+    val name: String,
+    val icon: String,
+) {
+    fun toDomain(): TurnAgent = TurnAgent(id, name, icon)
+}
+
+/** `turnOptionSchema`: uma resposta pronta da pergunta do Roteador; sem `agent`, quem atende é a Conversa. */
+@Serializable
+data class TurnOptionDto(
+    val id: String,
+    val text: String,
+    val agent: TurnAgentDto? = null,
+) {
+    fun toDomain(): TurnOption = TurnOption(id, text, agent?.toDomain())
+}
+
+/** `answerToSchema`: a execução que perguntou e a opção tocada. */
+@Serializable
+data class AnswerToDto(
+    val runId: String,
+    val optionId: String,
 )
 
 /** `requestScheduledTaskSchema`; a lista some do contrato quando o pedido não criou nenhuma. */
@@ -130,6 +166,12 @@ data class RequestTurnDto(
     val progress: String? = null,
     val trace: RequestTraceDto? = null,
     val answeredBy: TurnResponderDto? = null,
+    /** O agente da pessoa que atendeu; ausente quando foi a Conversa ou um destino do app. */
+    val agent: TurnAgentDto? = null,
+    /** Só no turno em que o Roteador perguntou (a pergunta está em `message`). */
+    val options: List<TurnOptionDto> = emptyList(),
+    /** Só no turno que nasceu de uma opção tocada: a pergunta que ele responde. */
+    val answerTo: AnswerToDto? = null,
     val cache: TurnCacheSummaryDto? = null,
     val scheduledTasks: List<RequestScheduledTaskDto> = emptyList(),
 )
@@ -186,6 +228,7 @@ data class RequestTraceDto(
     val durationMs: Double? = null,
     val fields: List<TraceFieldDto> = emptyList(),
     val entries: List<TraceEntryDto> = emptyList(),
+    val local: LocalResponderDto? = null,
 )
 
 @Serializable
@@ -227,6 +270,8 @@ data class StartRequestBody(
     val context: ScreenContextDto? = null,
     /** A escolha que o campo do chat mostra; ausente, vale o modelo do servidor. */
     val model: ModelSelectionDto? = null,
+    /** A opção tocada de uma pergunta do Roteador; o texto é o dela e a sessão é a conversa que perguntou. */
+    val answerTo: AnswerToDto? = null,
 )
 
 @Serializable
@@ -376,8 +421,11 @@ fun RequestDto.toDomain(): AgentRequest =
         project = project.toDomain(),
         situation = TaskSituation.fromCode(situation),
         turns = turns.map { it.toDomain() },
+        turnId = turnId,
+        options = options.map { it.toDomain() },
         skipReview = skipReview != false,
         bookmarked = bookmarked == true,
+        local = local?.toDomain(),
     )
 
 fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code, fast.takeIf { it }, ultracode.takeIf { it })
@@ -439,6 +487,7 @@ private fun RequestTraceDto.toDomain() =
             },
         startedAt = startedAt?.let(::instantOrNull),
         durationMs = durationMs,
+        local = local?.toDomain(),
         fields = fields.map { TraceField(it.label, it.value) },
         entries = entries.mapNotNull { it.toDomain() },
     )
@@ -459,7 +508,14 @@ private fun RequestTurnDto.toDomain() =
         errorCode = errorCode,
         progress = progress,
         trace = trace?.toDomain(),
-        answeredBy = answeredBy?.let { by -> ModelProvider.fromCodeOrNull(by.provider)?.let { TurnResponder(it, by.model) } },
+        // Um esforço que este app não conhece só some do rodapé: quem respondeu continua dito.
+        answeredBy =
+            answeredBy?.let { by ->
+                ModelProvider.fromCodeOrNull(by.provider)?.let { TurnResponder(it, by.model, ModelEffort.fromCodeOrNull(by.effort)) }
+            },
+        agent = agent?.toDomain(),
+        options = options.map { it.toDomain() },
+        answerTo = answerTo?.let { AnswerTo(it.runId, it.optionId) },
         cache = cache?.toDomain(),
     )
 

@@ -5,7 +5,6 @@ import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
-import java.util.Locale
 
 /** A escolha da memória do seletor: a atual e o último modelo de cada provedor (a troca de provedor o retoma). */
 data class StoredModelSelection(
@@ -37,7 +36,7 @@ fun providerOffText(provider: ModelProvider): String =
 /** Sem nenhum provedor ligado (o `GET /api/requests/model/options` responde 404): o chat explica e leva a Configurações. */
 const val MODEL_OFF_TEXT = FreeUsageTexts.CHAT_OFF
 
-/** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva à tela de Provedores. */
+/** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva à página "Modelos e agentes". */
 const val MODEL_SETTINGS_LINK_TEXT = "Abrir Configurações"
 
 /** O aviso de quando o modo modelo liga: o nome do modelo, o do provedor e como voltar. */
@@ -73,15 +72,6 @@ fun providerName(
         ?.name
         ?.takeIf { it.isNotEmpty() } ?: id.code
 
-/** O rodapé de uma resposta: "sonnet 5.5 · médio · anthropic"; no Claude Code da assinatura, "… · claude code". */
-fun modelFooter(
-    options: ModelOptions?,
-    selection: ModelSelection,
-): String {
-    val provider = if (selection.provider == ModelProvider.ClaudeCode) "claude code" else selection.provider.code
-    return "${modelName(options, selection)} · ${selection.effort.label} · $provider".lowercase(Locale.ROOT)
-}
-
 /** A escolha roda pelo Claude Code da assinatura (ADR 0037): o chat oferece os comandos `/` dele. */
 fun isClaudeCode(selection: ModelSelection?): Boolean = selection?.provider == ModelProvider.ClaudeCode
 
@@ -90,10 +80,11 @@ fun pendingLabelOf(
     agent: ChatAgent,
     selection: ModelSelection?,
     options: ModelOptions?,
+    local: LocalResponder? = null,
 ): String =
     when (agent) {
         ChatAgent.Model -> if (selection != null) "Falando com ${modelName(options, selection)}" else "Falando com o modelo"
-        ChatAgent.Local -> "Lendo $LOCAL_ROUTE_NAME"
+        ChatAgent.Local -> "Lendo ${localName(local)}"
     }
 
 /** O modelo de um provedor: o lembrado, se ele ainda o oferece; senão o padrão dele, ou o primeiro. */

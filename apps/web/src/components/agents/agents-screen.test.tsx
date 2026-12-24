@@ -224,7 +224,7 @@ test("sem modelos para oferecer, o seletor não trava a ficha, que diz por quê 
   tap(agentRow("Revisor"));
   fireEvent.click(within(form()).getByRole("button", { name: /^Trocar o modelo/ }));
 
-  expect(await within(form()).findByText("Não deu para abrir os modelos. Confira se há um provedor ligado e tente de novo.")).toBeInTheDocument();
+  expect(await within(form()).findByText("Não deu para abrir os modelos. Confira se há um serviço ligado e tente de novo.")).toBeInTheDocument();
   expect(screen.queryByRole("dialog", { name: "Escolha do modelo" })).not.toBeInTheDocument();
   press("Salvar");
   await waitFor(() => expect(sheet()).not.toBeInTheDocument());

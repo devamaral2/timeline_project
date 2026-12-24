@@ -295,6 +295,7 @@ RequestDto RequestDto::fromJson(const QJsonObject &object) {
     request.model = ModelChoice::fromJson(object.value("model").toObject());
     request.turnId = str(object, "turnId");
     request.localSessionId = str(object, "localSessionId");
+    request.localProgram = str(object.value("local").toObject(), "program");
     request.createdAt = str(object, "createdAt");
     request.updatedAt = str(object, "updatedAt");
     for (const QJsonValue &value : object.value("turns").toArray())
@@ -444,7 +445,7 @@ LocalTurnReport LocalTurnReport::fromJson(const QJsonObject &object) {
 }
 
 QJsonObject LocalChatReport::toJson() const {
-    QJsonObject object;
+    QJsonObject object{{"program", program}};
     if (!projectId.isEmpty())
         object.insert("projectId", projectId);
     if (!title.isEmpty())

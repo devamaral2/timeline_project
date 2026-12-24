@@ -5,7 +5,8 @@
  * execucao com o nome dele, em vez de o agente seguir com outro.
  */
 import { type AgentCapability, createSubAgentCapability, MODEL_RETIRED_CODE, RunFailedError, streamAtEffort, type SubAgentModel } from "@repo/agents";
-import type { RunKeys } from "../run-keys/run-keys";
+import { HELPER_PROVIDER_REFUSAL, helperRunsOn } from "@repo/contracts";
+import type { RunKeys, VaultKeyRefusedError } from "../run-keys/run-keys";
 import { cleanForModel } from "../sensitive-data/sensitive-data";
 import { agentModelFailure, namingAgent } from "./agent-model";
 import type { PersonModels } from "./person-models";
@@ -28,12 +29,14 @@ export function createHelper({ models, userId, keys }: { models: PersonModels; u
     const wanted = helper.model;
     if (!wanted) return { model: caller.model, streamFn: caller.streamFn, ...instructions };
     try {
-      if (wanted.provider === "claude_code") {
-        throw namingAgent(new RunFailedError(`${MODEL_RETIRED_CODE}: O Claude (local) não roda como Subagente. Escolha outro modelo para o agente.`, false), helper.name);
+      if (!helperRunsOn(wanted.provider)) {
+        throw namingAgent(new RunFailedError(`${MODEL_RETIRED_CODE}: ${HELPER_PROVIDER_REFUSAL}`, false), helper.name);
       }
       const failure = agentModelFailure(helper.name, await models.decide(userId, undefined, wanted));
       if (failure) throw failure;
-      const resolved = await models.resolve({ provider: wanted.provider, model: wanted.model }, keys).catch((error: unknown) => {
+      // Recusada no meio da chamada, o erro que derruba a execucao e este mesmo objeto: ele ganha o nome do Subagente aqui.
+      const named: RunKeys = { ...keys, refused: async (service) => namingAgent(await keys.refused(service), helper.name) as VaultKeyRefusedError | undefined };
+      const resolved = await models.resolve({ provider: wanted.provider, model: wanted.model }, named).catch((error: unknown) => {
         throw namingAgent(error, helper.name);
       });
       return { model: resolved.model, streamFn: await streamAtEffort({ ...resolved, effort: wanted.effort }), ...instructions };

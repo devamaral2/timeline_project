@@ -114,7 +114,7 @@ export function vaultFixtures() {
     "vault-refusal-invalid": { error: "Envie só \"value\": a chave, de 8 a 4096 caracteres, sem espaços nem acentos." },
     "vault-refusal-limit": { error: "Muitas chaves salvas na última hora. Tente de novo mais tarde.", retryAfterSeconds: 1800 },
     "vault-refusal-limit-without-wait": { error: "Muitas chaves salvas na última hora. Tente de novo mais tarde." },
-    "vault-refusal-not-ready": { error: "O vault não está pronto neste ambiente.", code: VAULT_NOT_READY_CODE },
+    "vault-refusal-not-ready": { error: "Não dá para salvar chaves agora. Avise quem administra o app.", code: VAULT_NOT_READY_CODE },
     "vault-texts": {
       plain: plainTexts,
       limits: { min: VAULT_KEY_MIN_LENGTH, max: VAULT_KEY_MAX_LENGTH },

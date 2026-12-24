@@ -45,8 +45,6 @@ data class TaskDetailDto(
     val artifacts: List<TaskArtifactDto> = emptyList(),
     /** O provedor, o modelo e o esforço do pedido; o detalhe da tarefa `chat` mostra o provedor. */
     val model: ModelSelectionDto? = null,
-    /** `local: true` do contrato: a conversa com o Claude Code da máquina de origem (ADR 0032), só para leitura. */
-    val local: Boolean = false,
     /** Só na tarefa agendada (`cron`, ADR 0036). */
     val schedule: ScheduleDto? = null,
     val createdAt: String? = null,
@@ -80,7 +78,6 @@ fun TaskDetailDto.toDomain(): TaskDetail =
                 project = project.toDomain(),
                 situation = TaskSituation.fromCode(situation),
                 model = model?.toDomain(),
-                local = local,
                 schedule = schedule?.toDomain(),
             ),
         priority = TaskPriority.fromCode(priority),

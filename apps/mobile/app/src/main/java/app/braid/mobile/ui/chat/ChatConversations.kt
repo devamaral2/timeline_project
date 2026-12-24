@@ -4,6 +4,7 @@ import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
+import app.braid.mobile.domain.chat.ReplyTexts
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
 import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.toggledReviewChoice
@@ -74,45 +75,86 @@ internal class ChatConversations(
         val sent = epoch
         openingId = id
         scope.launch {
-            val view =
-                try {
-                    repository.request(id)
-                } catch (failure: ChatRequestException) {
-                    if (epoch != sent || openingId != id) return@launch
-                    openingId = null
-                    val code =
-                        if (failure.failure ==
-                            ChatFailureCode.SessionExpired
-                        ) {
-                            failure.failure
-                        } else {
-                            ChatFailureCode.ConnectionFailed
-                        }
-                    store.commit {
-                        it.copy(
-                            messages =
-                                it.messages +
-                                    ChatMessage.Error(
-                                        "open-$id-error",
-                                        chatFailureText(code),
-                                        "",
-                                        id,
-                                        reuseMessageId = false,
-                                        failureCode = code,
-                                    ),
-                        )
+            if (load(id, sent) && wantsTarget) requestOpenTarget(runId, focus)
+        }
+    }
+
+    /** Lê a conversa e a põe na tela; `false` quando a leitura falhou (com o aviso) ou a tela já é de outra. */
+    private suspend fun load(
+        id: String,
+        sent: Int,
+    ): Boolean {
+        val view =
+            try {
+                repository.request(id)
+            } catch (failure: ChatRequestException) {
+                if (epoch != sent || openingId != id) return false
+                openingId = null
+                val code =
+                    if (failure.failure ==
+                        ChatFailureCode.SessionExpired
+                    ) {
+                        failure.failure
+                    } else {
+                        ChatFailureCode.ConnectionFailed
                     }
-                    return@launch
+                store.commit {
+                    it.copy(
+                        messages =
+                            it.messages +
+                                ChatMessage.Error(
+                                    "open-$id-error",
+                                    chatFailureText(code),
+                                    "",
+                                    id,
+                                    reuseMessageId = false,
+                                    failureCode = code,
+                                ),
+                    )
                 }
-            // Outro "+" ou outra conversa pedida no meio da leitura: esta já não é a da tela.
-            if (epoch != sent || openingId != id) return@launch
-            leaveScreen()
-            // A conversa que o chat acompanhava por trás passa a ser a da tela.
-            background -= id
-            mutableState.update { it.copy(others = it.others.filter { other -> other.id != id }) }
-            sessionId = id
-            showConversation(id, view)
-            if (wantsTarget) requestOpenTarget(runId, focus)
+                return false
+            }
+        // Outro "+" ou outra conversa pedida no meio da leitura: esta já não é a da tela.
+        if (epoch != sent || openingId != id) return false
+        leaveScreen()
+        // A conversa que o chat acompanhava por trás passa a ser a da tela.
+        background -= id
+        mutableState.update { it.copy(others = it.others.filter { other -> other.id != id }) }
+        sessionId = id
+        showConversation(id, view)
+        return true
+    }
+
+    /**
+     * A pergunta já tinha sido respondida (409): a tentativa [messageId] sai, a conversa [id] é lida de novo, com o que foi
+     * respondido, e o chat diz o que aconteceu.
+     */
+    fun reloadAnswered(
+        messageId: String,
+        id: String,
+    ) {
+        following -= messageId
+        store.commit {
+            it.copy(
+                pending = if (it.pending?.id == messageId) null else it.pending,
+                messages = it.messages.filter { message -> message.id != messageId },
+            )
+        }
+        val sent = epoch
+        openingId = id
+        scope.launch {
+            load(id, sent)
+            if (sessionId != id) return@launch
+            val notice =
+                ChatMessage.Error(
+                    "$messageId-error",
+                    ReplyTexts.ANSWERED,
+                    "",
+                    messageId,
+                    reuseMessageId = false,
+                    failureCode = ChatFailureCode.Conflict,
+                )
+            store.commit { it.copy(messages = it.messages + notice) }
         }
     }
 
@@ -148,7 +190,7 @@ internal class ChatConversations(
             val success = isTurnAnswered(turn.status, turn.message)
             val code = if (open || success) null else ChatFailureCode.fromCode(endCode(turn.status) ?: turn.errorCode)
             val stopped = code == ChatFailureCode.Cancelled || code == ChatFailureCode.Interrupted
-            opened += ChatMessage.User(turn.id, turn.text, failed = code != null && !stopped)
+            opened += ChatMessage.User(turn.id, turn.text, failed = code != null && !stopped, answerTo = turn.answerTo)
             if (agent == null) opened += ChatMessage.Process("${turn.id}-process", view.asTurn(turn))
             if (success &&
                 agent != null
@@ -157,7 +199,7 @@ internal class ChatConversations(
                     ChatMessage.Assistant(
                         "${turn.id}-answer",
                         turn.message.orEmpty(),
-                        model = view.model,
+                        model = answererOf(turn.route, turn.answeredBy, view.model),
                         scheduledTasks = turn.scheduledTasks,
                     )
             }
@@ -203,7 +245,7 @@ internal class ChatConversations(
                     },
                 agentMode = shownMode,
                 taskId = id,
-                conversation = OpenedConversation(id, view.title, view.model, local),
+                conversation = OpenedConversation(id, view.title, view.model, local, view.local),
                 conversationModel = view.model,
                 conversationRoute = ConversationRoute(shownMode),
                 review = view.reviewChoice,

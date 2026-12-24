@@ -18,7 +18,7 @@ import {
 import Link from "next/link";
 import { RunsNavIcon } from "@/components/ui/nav-icons";
 import { formatTime } from "@repo/timeline";
-import { CHAT_TEXT_MAX_LENGTH } from "@repo/contracts";
+import { CHAT_TEXT_MAX_LENGTH, isSuccessRequestStatus } from "@repo/contracts";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import field from "@/components/detail/entity-ai-edit-bar.module.css";
 import { HermesComposer } from "@/components/ui/hermes-composer";
@@ -38,7 +38,7 @@ import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-
 import type { ClaudeCommandDto, ModelCompanyDto, RequestScreenContext, TaskSituation, TurnOptionDto } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { useSessionState } from "@/lib/session/use-session";
-import { LOCAL_READ_ONLY_TEXT, LOCAL_ROUTE_NAME } from "@/lib/tasks/local-chat";
+import { LOCAL_READ_ONLY_TEXT, localName } from "@/lib/tasks/local-chat";
 import { useSpeechRecognition } from "@/lib/speech/use-speech-recognition";
 import { requestAgendaRefresh } from "@/components/agenda/agenda-refresh";
 import { TaskSituationGlyph } from "@/components/tasks/task-situation";
@@ -58,7 +58,7 @@ import styles from "@/components/shell/shell.module.css";
 
 /** Quem responde na conversa: o assistente da agenda ou o modelo (pelo nome, numa conversa que fixou um). */
 function responderName(chat: ReturnType<typeof useAgentChat>): string {
-  if (chat.readOnly) return LOCAL_ROUTE_NAME;
+  if (chat.readOnly) return localName(chat.localResponder);
   if (!chat.agentMode) return "Assistente";
   if (chat.agentMode === "model" && chat.conversation?.model) return modelName(chat.model.options, chat.conversation.model);
   return "Modelo";
@@ -324,7 +324,9 @@ export function AgentChatPanel({
     if (message?.role !== "process" || !message.request?.options) return undefined;
     const { id: conversation, status, runId } = message.request;
     const reply = replyText(chat.messages, index, pendingId);
-    const waiting = reply === undefined && status === "waiting" && conversation === chat.taskId && !chat.readOnly && !chat.agentMode;
+    // Relida a conversa, a pergunta que um turno sem resposta fechou chega como concluída e segue aceitando resposta.
+    const open = status === "waiting" || isSuccessRequestStatus(status);
+    const waiting = reply === undefined && open && conversation === chat.taskId && !chat.readOnly && !chat.agentMode;
     const onAnswer = waiting && chat.ready && !chat.pending && runId
       ? (option: TurnOptionDto) => {
         if (listening) cancel();

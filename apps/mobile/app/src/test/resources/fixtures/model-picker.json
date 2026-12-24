@@ -17,6 +17,15 @@
         "result": "Trocar o agente, agora: Conversa"
       }
     ],
+    "createAgent": "Criar agente",
+    "editAgent": [
+      {
+        "args": [
+          "Nutrição"
+        ],
+        "result": "Editar Nutrição"
+      }
+    ],
     "agentsLoading": "Carregando...",
     "agentsFailed": "Não deu para carregar os agentes.",
     "retry": "Tentar de novo",

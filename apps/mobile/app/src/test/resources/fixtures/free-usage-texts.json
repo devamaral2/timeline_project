@@ -1,50 +1,8 @@
 {
   "plain": {
-    "title": "Uso grátis",
-    "intro": "O app oferece um total de pedidos grátis para você começar sem chave. Cada mensagem ao agente, tarefa agendada e transcrição conta um pedido; título, resumo e nova tentativa não contam.",
-    "available": "O modelo grátis aparece no seletor do chat enquanto houver pedidos, mesmo com a sua chave salva.",
-    "unlimited": "Você administra o app: não tem limite de pedidos e pode usar qualquer modelo do OpenRouter com a chave do app.",
-    "connect": "Ligar um provedor",
-    "badgeAvailable": "Grátis",
-    "badgeSpent": "Esgotado",
-    "badgeUnlimited": "Sem limite",
     "rowUnlimited": "sem limite",
     "chatOff": "Nenhum provedor de modelos está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
   },
-  "used": [
-    {
-      "args": [
-        3,
-        10,
-        7
-      ],
-      "result": "Você usou 3 de 10 pedidos grátis. Restam 7."
-    },
-    {
-      "args": [
-        9,
-        10,
-        1
-      ],
-      "result": "Você usou 9 de 10 pedidos grátis. Resta 1."
-    },
-    {
-      "args": [
-        0,
-        10,
-        10
-      ],
-      "result": "Você usou 0 de 10 pedidos grátis. Restam 10."
-    }
-  ],
-  "spent": [
-    {
-      "args": [
-        10
-      ],
-      "result": "Você usou os seus 10 pedidos grátis. Salve a chave de um provedor abaixo para continuar."
-    }
-  ],
   "rowRemaining": [
     {
       "args": [
@@ -71,104 +29,6 @@
         10
       ],
       "result": "Você já usou os seus 10 pedidos grátis e nenhum provedor está ligado. Salve a chave de um provedor em Configurações para usar o modelo no chat."
-    }
-  ],
-  "view": [
-    {
-      "name": "fresh",
-      "usage": {
-        "status": "limited",
-        "model": "~deepseek/deepseek-flash-latest",
-        "used": 0,
-        "limit": 10,
-        "remaining": 10
-      },
-      "result": {
-        "state": "available",
-        "tone": "ok",
-        "badge": "Grátis",
-        "text": "Você usou 0 de 10 pedidos grátis. Restam 10.",
-        "hint": "O modelo grátis aparece no seletor do chat enquanto houver pedidos, mesmo com a sua chave salva.",
-        "used": 0,
-        "limit": 10
-      }
-    },
-    {
-      "name": "some",
-      "usage": {
-        "status": "limited",
-        "model": "~deepseek/deepseek-flash-latest",
-        "used": 3,
-        "limit": 10,
-        "remaining": 7
-      },
-      "result": {
-        "state": "available",
-        "tone": "ok",
-        "badge": "Grátis",
-        "text": "Você usou 3 de 10 pedidos grátis. Restam 7.",
-        "hint": "O modelo grátis aparece no seletor do chat enquanto houver pedidos, mesmo com a sua chave salva.",
-        "used": 3,
-        "limit": 10
-      }
-    },
-    {
-      "name": "last",
-      "usage": {
-        "status": "limited",
-        "model": "~deepseek/deepseek-flash-latest",
-        "used": 9,
-        "limit": 10,
-        "remaining": 1
-      },
-      "result": {
-        "state": "available",
-        "tone": "ok",
-        "badge": "Grátis",
-        "text": "Você usou 9 de 10 pedidos grátis. Resta 1.",
-        "hint": "O modelo grátis aparece no seletor do chat enquanto houver pedidos, mesmo com a sua chave salva.",
-        "used": 9,
-        "limit": 10
-      }
-    },
-    {
-      "name": "spent",
-      "usage": {
-        "status": "limited",
-        "model": "~deepseek/deepseek-flash-latest",
-        "used": 10,
-        "limit": 10,
-        "remaining": 0
-      },
-      "result": {
-        "state": "spent",
-        "tone": "warning",
-        "badge": "Esgotado",
-        "text": "Você usou os seus 10 pedidos grátis. Salve a chave de um provedor abaixo para continuar.",
-        "used": 10,
-        "limit": 10
-      }
-    },
-    {
-      "name": "unlimited",
-      "usage": {
-        "status": "unlimited",
-        "model": "~deepseek/deepseek-flash-latest"
-      },
-      "result": {
-        "state": "unlimited",
-        "tone": "ok",
-        "badge": "Sem limite",
-        "text": "Você administra o app: não tem limite de pedidos e pode usar qualquer modelo do OpenRouter com a chave do app.",
-        "hint": "O modelo grátis aparece no seletor do chat enquanto houver pedidos, mesmo com a sua chave salva."
-      }
-    },
-    {
-      "name": "off",
-      "usage": {
-        "status": "off"
-      },
-      "result": null
     }
   ],
   "rowNote": [

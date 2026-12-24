@@ -10,7 +10,10 @@ import app.braid.mobile.domain.chat.agentChatStepsOf
 import app.braid.mobile.domain.chat.chatFailureText
 import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.request.AgentRequest
+import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestRoute
+import app.braid.mobile.domain.request.TurnResponder
+import app.braid.mobile.domain.request.currentTurn
 import app.braid.mobile.domain.request.endCode
 import app.braid.mobile.domain.request.explainedByServer
 import app.braid.mobile.domain.request.isTurnAnswered
@@ -23,6 +26,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/**
+ * Quem a resposta do agente diz que respondeu: o registro do turno ou, sem ele, a escolha do pedido (`answererOf` do web). O
+ * chat local é respondido no computador da pessoa: segue sem o registro, ao abrir e ao terminar na tela.
+ */
+internal fun answererOf(
+    route: RequestRoute,
+    answeredBy: TurnResponder?,
+    model: ModelSelection?,
+): TurnResponder? = answeredBy?.takeIf { route != RequestRoute.Local } ?: model?.let { TurnResponder(it.provider, it.model, it.effort) }
 
 /**
  * Acompanhar um pedido até o fim: reler o pedido a cada [ChatPolling.intervalMs], mostrar o estado na caixa de processo e no
@@ -131,7 +144,7 @@ internal class ChatFollower(
                 if (agent != null) {
                     current.messages.filter { it.id != processId }
                 } else {
-                    current.messages.map { if (it.id == processId) ChatMessage.Process(processId, view) else it }
+                    current.messages.map { if (it.id == processId) ChatMessage.Process(processId, view.currentTurn()) else it }
                 }
             // O modelo não grava passos: os pensamentos e as ferramentas vêm do rastro, ao vivo e depois do fim.
             if (agent != null) {
@@ -209,7 +222,7 @@ internal class ChatFollower(
                             ChatMessage.Assistant(
                                 "$id-answer",
                                 view.message.orEmpty(),
-                                model = view.model,
+                                model = view.currentTurn().let { answererOf(it.route, it.answeredBy, view.model) },
                                 scheduledTasks = view.scheduledTasks,
                             ),
                         )
@@ -235,12 +248,14 @@ internal class ChatFollower(
 
     /**
      * [text] troca o texto do código pelo que o servidor escreveu (o aviso do agente desligado, o da recusa). Recusada por
-     * dado sensível, a mensagem não tem "Tentar de novo": o que foi escrito volta ao campo, para a pessoa corrigir.
+     * dado sensível, a mensagem não tem "Tentar de novo": o que foi escrito volta ao campo, para a pessoa corrigir. [final]
+     * também o tira, quando reenviar não adianta.
      */
     fun fail(
         id: String,
         code: ChatFailureCode,
         text: String? = null,
+        final: Boolean = false,
     ) {
         if (id !in following) return
         following -= id
@@ -259,7 +274,7 @@ internal class ChatFollower(
                         ChatMessage.Error(
                             id = "$id-error",
                             text = text ?: chatFailureText(code),
-                            retryText = if (refused) "" else request?.text.orEmpty(),
+                            retryText = if (refused || final) "" else request?.text.orEmpty(),
                             messageId = id,
                             reuseMessageId = code.resumable,
                             failureCode = code,

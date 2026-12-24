@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -88,6 +90,7 @@ import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.chat.CommandSubmit
 import app.braid.mobile.domain.chat.LOCAL_READ_ONLY_TEXT
 import app.braid.mobile.domain.chat.ModelSelectorStatus
+import app.braid.mobile.domain.chat.ReplyTexts
 import app.braid.mobile.domain.chat.commandItems
 import app.braid.mobile.domain.chat.commandSubmit
 import app.braid.mobile.domain.chat.completedClaudeCommand
@@ -95,10 +98,13 @@ import app.braid.mobile.domain.chat.end
 import app.braid.mobile.domain.chat.modelWaiting
 import app.braid.mobile.domain.chat.parseClaudeCommand
 import app.braid.mobile.domain.chat.parseCommand
+import app.braid.mobile.domain.chat.replierOf
+import app.braid.mobile.domain.chat.replyFooter
 import app.braid.mobile.domain.chat.start
 import app.braid.mobile.domain.request.chatOffText
 import app.braid.mobile.domain.request.chatTextCutNotice
 import app.braid.mobile.domain.request.isModelCommand
+import app.braid.mobile.domain.request.isTurnRunning
 import app.braid.mobile.domain.request.joinTranscript
 import app.braid.mobile.domain.request.keepChatText
 import app.braid.mobile.domain.request.restoreRefused
@@ -150,6 +156,7 @@ fun ChatOverlay(
         onSend = chat::submit,
         onChoose = { chat.send(it) },
         onRetry = chat::retry,
+        onAnswer = { processId, optionId -> chat.answer(processId, optionId) },
         onToggleReview = chat::toggleReview,
         onActivate = chat::activateScheduledTask,
         onConsumeOpenTarget = chat::consumeOpenTarget,
@@ -206,6 +213,8 @@ fun ChatScreen(
     /** Um toque em Revisada ou Guardada, embaixo da última resposta. */
     onToggleReview: (TaskSituation) -> Unit = {},
     onActivate: (String) -> Unit = {},
+    /** Um toque numa opção da pergunta do Roteador: a caixa dela e o id da opção. */
+    onAnswer: (String, String) -> Unit = { _, _ -> },
     /** A conversa cumpriu o pedido de turno e de foco (`state.openTarget`): a tela o tira, para o destaque e o foco valerem uma vez. */
     onConsumeOpenTarget: () -> Unit = {},
     /** O texto recusado (`state.refusedText`) voltou ao campo. */
@@ -327,11 +336,13 @@ fun ChatScreen(
                             state,
                             status,
                             links,
-                            onChoose,
-                            onRetry,
-                            onToggleReview,
+                            agents = model.agents,
+                            onAnswer = onAnswer,
+                            onChoose = onChoose,
+                            onRetry = onRetry,
+                            onToggleReview = onToggleReview,
                             onActivate = onActivate,
-                            onClose,
+                            onClose = onClose,
                             onFocusField = { runCatching { fieldFocus.requestFocus() } },
                             onConsumeOpenTarget = onConsumeOpenTarget,
                         )
@@ -343,6 +354,7 @@ fun ChatScreen(
                 // Com a conversa à vista, a linha de status vai logo abaixo da última mensagem; no início, nos comandos e
                 // na aba "Processo" ela fica em cima do campo.
                 status = status.takeUnless { statusInLog },
+                agents = model.agents,
                 prompt = shown,
                 cutNotice = chatTextCutNotice(written),
                 modelNotice = modelWaiting,
@@ -357,8 +369,8 @@ fun ChatScreen(
                 onSubmit = ::submit,
                 onCancel = onCancel,
                 onClearWindow = onClearWindow,
-                onOpenProviders =
-                    links.openProviders?.let { open ->
+                onOpenModels =
+                    links.openModels?.let { open ->
                         {
                             onClose()
                             open()
@@ -752,6 +764,9 @@ private fun Conversation(
     /** Nula com a conversa parada. */
     status: ChatStatus?,
     links: ChatEntityLinks,
+    /** Os agentes que olham enquanto o Roteador escolhe. */
+    agents: AgentActions?,
+    onAnswer: (String, String) -> Unit,
     onChoose: (String) -> Unit,
     onRetry: (String) -> Unit,
     onToggleReview: (TaskSituation) -> Unit,
@@ -763,6 +778,19 @@ private fun Conversation(
     onConsumeOpenTarget: () -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val entrances = remember { ReplyEntrances() }
+    val still = rememberReducedMotion()
+    SideEffect {
+        for (message in state.messages) {
+            if (message is ChatMessage.Process && message.request?.let { isTurnRunning(it.status, it.message) } != false) {
+                entrances.running(message.id)
+            }
+        }
+    }
+    val companies =
+        state.model.options
+            ?.companies
+            .orEmpty()
     val last = state.messages.lastOrNull()
     val lastId = last?.id
     val free = state.pending == null
@@ -817,33 +845,49 @@ private fun Conversation(
                 is ChatMessage.User -> UserBubble(message, flashed = message.id == flashed)
                 is ChatMessage.Assistant ->
                     Column {
-                        // A fala é só o texto: sem o robô e o nome sobre ela, sem copiar e sem o atalho dos passos.
+                        // A fala é só o texto: sem o robô sobre ela, sem copiar e sem o atalho dos passos.
                         // Os botões de escolha só valem na última mensagem, com o chat livre.
                         val choosable = message.id == lastId && state.ready && !state.readOnly && free
+                        // Só a resposta de um modelo leva o nome sobre ela: os avisos do app não.
+                        if (message.model != null) ReplyHeader(replierOf())
                         ChatAnswer(message.text, onChoose = if (choosable) onChoose else null)
                         EntityRows(message.entities, links, onClose)
                         ScheduledTaskCards(message.scheduledTasks, state.activations, links, onClose, onActivate)
-                        message.model?.let { ModelFooter(state.model.options, it) }
+                        message.model?.let { replyFooter(companies, it) }?.let { ReplyFooter(it) }
                     }
                 is ChatMessage.Process ->
                     message.request?.let {
                         val choosable = message.id == lastId && state.ready && !state.readOnly && free
-                        ProcessAnswer(
-                            it,
-                            links,
-                            onClose,
-                            onChoose = if (choosable) onChoose else null,
-                            activations = state.activations,
-                            onActivate = onActivate,
-                        )
+                        val fresh = remember { !still && entrances.isNew(message.id) }
+                        val entrance = rememberEntrance(fresh)
+                        SideEffect { entrances.entered(message.id) }
+                        Box(
+                            Modifier.graphicsLayer {
+                                alpha = entrance.value
+                                translationY = -6.dp.toPx() * (1f - entrance.value)
+                            },
+                        ) {
+                            ProcessAnswer(
+                                it,
+                                links,
+                                onClose,
+                                onChoose = if (choosable) onChoose else null,
+                                activations = state.activations,
+                                onActivate = onActivate,
+                                question = state.questions[message.id],
+                                onAnswer = { option -> onAnswer(message.id, option) },
+                                companies = companies,
+                                fresh = fresh,
+                            )
+                        }
                     }
                 is ChatMessage.AgentSteps -> Unit
                 is ChatMessage.Error ->
                     ErrorBubble(
                         message,
                         onRetry = if (free) ({ onRetry(message.id) }) else null,
-                        onOpenProviders =
-                            links.openProviders?.let { open ->
+                        onOpenModels =
+                            links.openModels?.let { open ->
                                 {
                                     onClose()
                                     open()
@@ -871,7 +915,7 @@ private fun Conversation(
         // Revisada e Guardada, embaixo da última resposta, à direita.
         marks?.let { choice -> item(key = "review") { ReviewMarks(choice, onToggleReview) } }
         // O status (ouvindo, o passo do pedido) fica logo abaixo da última mensagem; com a conversa parada não existe.
-        status?.let { item(key = "status") { HermesStatusLine(it.mark, it.text, role = MarkRole.Chat, plain = true) } }
+        status?.let { item(key = "status") { ChatStatusLine(it, agents) } }
     }
 }
 
@@ -879,7 +923,21 @@ private fun Conversation(
 private data class ChatStatus(
     val mark: BotState,
     val text: String,
+    /** O Roteador está escolhendo quem atende: a linha é outra. */
+    val choosing: Boolean = false,
 )
+
+@Composable
+private fun ChatStatusLine(
+    status: ChatStatus,
+    agents: AgentActions?,
+) {
+    if (status.choosing) {
+        ChoosingAgentLine(agents)
+    } else {
+        HermesStatusLine(status.mark, status.text, role = MarkRole.Chat, plain = true)
+    }
+}
 
 private fun chatStatus(state: ChatUiState): ChatStatus? {
     if (!state.statusShown) return null
@@ -901,7 +959,7 @@ private fun chatStatus(state: ChatUiState): ChatStatus? {
             // O convite só existe antes da primeira mensagem (`statusShown`).
             else -> "Esperando o seu pedido"
         }
-    return ChatStatus(mark, text)
+    return ChatStatus(mark, text, state.choosing)
 }
 
 @Composable
@@ -910,6 +968,7 @@ private fun ChatField(
     focus: FocusRequester,
     /** A linha de status em cima do campo; nula quando ela está na conversa, abaixo da última mensagem, ou com a conversa parada. */
     status: ChatStatus?,
+    agents: AgentActions?,
     prompt: String,
     /** O aviso de que o texto passou do limite e foi cortado. */
     cutNotice: String?,
@@ -920,8 +979,8 @@ private fun ChatField(
     onSubmit: () -> Unit,
     onCancel: () -> Unit,
     onClearWindow: () -> Unit,
-    /** O atalho para a tela de Provedores, quando existe. */
-    onOpenProviders: (() -> Unit)?,
+    /** O atalho para a página "Modelos e agentes", quando existe. */
+    onOpenModels: (() -> Unit)?,
     composerActions: @Composable RowScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -948,7 +1007,7 @@ private fun ChatField(
         if (state.model.status == ModelSelectorStatus.Off && state.ready && !state.readOnly) {
             Column(Modifier.padding(start = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
                 Text(text = chatOffText(state.model.free), color = scheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
-                onOpenProviders?.let { ModelSettingsLink(it) }
+                onOpenModels?.let { ModelSettingsLink(it) }
             }
         }
         for (notice in listOfNotNull(state.voice.notice, cutNotice, modelNotice)) {
@@ -960,7 +1019,7 @@ private fun ChatField(
                 lineHeight = 20.sp,
             )
         }
-        if (status != null) HermesStatusLine(status.mark, status.text, role = MarkRole.Chat, plain = true)
+        if (status != null) ChatStatusLine(status, agents)
         HermesComposer(
             draft =
                 HermesDraft(
@@ -969,6 +1028,7 @@ private fun ChatField(
                     placeholder =
                         when {
                             state.readOnly -> "Conversa só para leitura"
+                            state.asking -> ReplyTexts.WRITE_YOUR_OWN
                             window != null -> "Diga o que quer fazer nesse tempo"
                             else -> "Diga ou escreva o que precisa"
                         },

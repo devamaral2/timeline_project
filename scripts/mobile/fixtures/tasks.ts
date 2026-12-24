@@ -80,8 +80,8 @@ export function tasksFixtures(): Record<string, unknown> {
         agentCard({ id: "model-openai", name: "Com a OpenAI", status: "completed", startedAt: "2026-09-14T14:00:00.000Z", model: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } }),
         agentCard({ id: "model-openrouter", name: "Com o OpenRouter", status: "queued", startedAt: "2026-09-14T14:57:00.000Z", model: { provider: "openrouter", model: "google/gemini-4-neon", effort: "low" } }),
         agentCard({ id: "model-none", name: "Sem escolha de modelo", status: "failed", startedAt: "2026-09-14T13:00:00.000Z" }),
-        /** O chat local (rota `local`, ADR 0032): o cartão traz `local: true` e a linha diz "Claude (local)". */
-        agentCard({ id: "chat-local", name: "Ajustar o desktop", status: "completed", local: true, startedAt: "2026-09-14T14:30:00.000Z" }),
+        /** A conversa sem escolha de modelo (o chat local, rota `local`, ADR 0032): o cartão não traz modelo. */
+        agentCard({ id: "chat-local", name: "Ajustar o desktop", status: "completed", startedAt: "2026-09-14T14:30:00.000Z" }),
         agentCard({ id: "chat-model", name: "Roteiro de viagem", status: "running", startedAt: "2026-09-14T14:45:00.000Z", model: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } }),
       ],
     },

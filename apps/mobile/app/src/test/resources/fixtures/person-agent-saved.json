@@ -1,0 +1,11 @@
+{
+  "id": "ag-financas",
+  "kind": "receiver",
+  "origin": null,
+  "name": "Finanças",
+  "icon": "wallet",
+  "when": "Contas, gastos e orçamento do mês",
+  "how": "",
+  "access": "organizador",
+  "model": null
+}

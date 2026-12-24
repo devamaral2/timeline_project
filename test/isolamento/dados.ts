@@ -106,7 +106,7 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   const { taskId: agendada } = await criar<{ taskId: string }>(mundo, "POST", "/api/requests/scheduled", s, { name: MARCA, description: MARCA, schedule: AGENDAMENTO });
   const sessaoLocal = "sessao-da-ana";
   const { taskId: conversaLocal } = await criar<{ taskId: string }>(mundo, "PUT", `/api/requests/local/${sessaoLocal}`, s, {
-    projectId: projeto, title: MARCA, turns: [{ id: "turno-1", message: MARCA, status: "completed", answer: MARCA }],
+    program: "claude", projectId: projeto, title: MARCA, turns: [{ id: "turno-1", message: MARCA, status: "completed", answer: MARCA }],
   });
   const relatoDeDeploy = "deploy-da-ana";
   const { taskId: deploy } = await criar<{ taskId: string }>(mundo, "PUT", `/api/deploy-report/runs/${relatoDeDeploy}`, ana.deploy, RELATO_DE_DEPLOY(MARCA));

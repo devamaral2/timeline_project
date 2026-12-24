@@ -1,0 +1,409 @@
+package app.braid.mobile.ui.models
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.braid.mobile.core.designsystem.BRAND_ART
+import app.braid.mobile.core.designsystem.BraidIcons
+import app.braid.mobile.core.designsystem.BraidMonoFont
+import app.braid.mobile.core.designsystem.Motion
+import app.braid.mobile.core.designsystem.SvgIcon
+import app.braid.mobile.core.designsystem.SvgPart
+import app.braid.mobile.core.designsystem.svgCircle
+import app.braid.mobile.domain.chat.providerMarkId
+import app.braid.mobile.domain.providers.BadgeIcon
+import app.braid.mobile.domain.providers.KeyWay
+import app.braid.mobile.domain.providers.ModelsTexts
+import app.braid.mobile.domain.providers.Provider
+import app.braid.mobile.domain.providers.RowBadge
+import app.braid.mobile.domain.providers.Service
+import app.braid.mobile.domain.providers.rowBadges
+import app.braid.mobile.domain.providers.wayStatus
+import app.braid.mobile.ui.picker.BrandMark
+import app.braid.mobile.ui.secret.SecretKeyField
+import app.braid.mobile.ui.settings.SettingsIcons
+
+internal val TRIANGLE_ICON =
+    listOf(
+        SvgPart("m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"),
+        SvgPart("M12 9v4"),
+        SvgPart("M12 17h.01"),
+    )
+private val PERSON_ICON = listOf(SvgPart(svgCircle(12f, 8f, 5f)), SvgPart("M20 21a8 8 0 0 0-16 0"))
+
+private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+private val OpenDrop = 6.dp
+private val PlateCorner = 10.dp
+private val FieldShape = RoundedCornerShape(8.dp)
+
+/** O que a linha pede à página. */
+internal data class ServiceRowActions(
+    val onToggle: (String) -> Unit,
+    val onOpenForm: (String) -> Unit,
+    val onType: (String) -> Unit,
+    val onSave: () -> Unit,
+    val onCloseForm: () -> Unit,
+    val onAskRemove: (String, KeyWay) -> Unit,
+    val onFocused: () -> Unit,
+)
+
+/** Um serviço: o logo, o nome e os selos; aberta, as vias de ligar, cada uma com a sua situação. */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun ServiceRow(
+    service: Service,
+    open: Boolean,
+    /** O formulário de chave aberto nesta linha. */
+    form: KeyForm?,
+    /** Sem o vault não há como salvar. */
+    canSave: Boolean,
+    takesFocus: Boolean,
+    reduced: Boolean,
+    actions: ServiceRowActions,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val focus = remember { FocusRequester() }
+    val view = remember { BringIntoViewRequester() }
+    // A linha que abre perto do pé sobe para não ficar atrás da busca.
+    LaunchedEffect(open) {
+        if (!open) return@LaunchedEffect
+        // Um quadro depois, com as vias já medidas: a linha inteira sobe, não só o nome.
+        withFrameNanos {}
+        view.bringIntoView()
+    }
+    LaunchedEffect(takesFocus) {
+        if (!takesFocus) return@LaunchedEffect
+        focus.requestFocus()
+        view.bringIntoView()
+        actions.onFocused()
+    }
+    val turned by animateFloatAsState(if (open) 180f else 0f, if (reduced) snap() else tween(Motion.DURATION_SLOW_MS))
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(view)) {
+        Hairline()
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .focusRequester(focus)
+                .clickable(role = Role.Button) { actions.onToggle(service.id) }
+                .semantics {
+                    if (open) {
+                        collapse {
+                            actions.onToggle(service.id)
+                            true
+                        }
+                    } else {
+                        expand {
+                            actions.onToggle(service.id)
+                            true
+                        }
+                    }
+                }.padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Plate(service, reduced)
+            Column(Modifier.weight(1f)) {
+                Text(service.name, color = scheme.onBackground, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    for (badge in rowBadges(service)) Badge(badge)
+                }
+            }
+            SvgIcon(BraidIcons.chevronDown, Modifier.rotate(turned), size = 20.dp, color = scheme.onSurfaceVariant)
+        }
+        if (open) Ways(service, form, canSave, reduced, actions)
+    }
+}
+
+/** O quadro do logo: tracejado enquanto não ligado, e o traço se fecha quando liga. */
+@Composable
+private fun Plate(
+    service: Service,
+    reduced: Boolean,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val line = scheme.outlineVariant
+    val gap by animateDpAsState(
+        if (service.connected) 0.dp else 3.dp,
+        if (reduced) snap() else tween(Motion.DURATION_SCREEN_MS, easing = EaseOut),
+    )
+    val mark = if (service.local && service.api == null) "claude_code" else service.id
+    Box(
+        Modifier
+            .size(40.dp)
+            .background(scheme.surface, RoundedCornerShape(PlateCorner))
+            .drawBehind {
+                val width = 1.dp.toPx()
+                val dash = if (gap > 0.dp) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), gap.toPx())) else null
+                drawRoundRect(
+                    line,
+                    topLeft = Offset(width / 2, width / 2),
+                    size = Size(size.width - width, size.height - width),
+                    cornerRadius = CornerRadius(PlateCorner.toPx()),
+                    style = Stroke(width, pathEffect = dash),
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        BrandMark(providerMarkId(mark, BRAND_ART.keys), 22.dp)
+    }
+}
+
+@Composable
+private fun Badge(badge: RowBadge) {
+    val scheme = MaterialTheme.colorScheme
+    val color = if (badge.alert) scheme.error else scheme.onSurfaceVariant
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        val icon =
+            when (badge.icon) {
+                BadgeIcon.Alert -> TRIANGLE_ICON
+                BadgeIcon.Key -> SettingsIcons.key
+                BadgeIcon.Account -> PERSON_ICON
+                BadgeIcon.Computer -> SettingsIcons.monitor
+                null -> null
+            }
+        if (icon != null) SvgIcon(icon, size = 16.dp, color = color)
+        Text(
+            badge.text,
+            // O final da chave sozinho não diz o que é ao leitor de tela.
+            Modifier.semantics { if (badge.mono) contentDescription = "Chave que termina em ${badge.text}" },
+            color = color,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            fontFamily = if (badge.mono) BraidMonoFont else null,
+        )
+    }
+}
+
+@Composable
+private fun Ways(
+    service: Service,
+    form: KeyForm?,
+    canSave: Boolean,
+    reduced: Boolean,
+    actions: ServiceRowActions,
+) {
+    val entrance = remember { Animatable(if (reduced) 1f else 0f) }
+    LaunchedEffect(Unit) { entrance.animateTo(1f, tween(Motion.DURATION_SLOW_MS, easing = EaseOut)) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                alpha = entrance.value
+                translationY = -OpenDrop.toPx() * (1f - entrance.value)
+            }.padding(start = 52.dp, bottom = 12.dp),
+    ) {
+        if (service.local) {
+            Way {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    WayLine(SettingsIcons.monitor, ModelsTexts.LOCAL_WAY, ModelsTexts.LOCAL_CONNECTED, Modifier.weight(1f))
+                    Ready()
+                }
+            }
+        }
+        service.plan?.let { KeyWayItem(service, KeyWay.Plan, it, form, canSave, actions) }
+        service.api?.let { KeyWayItem(service, KeyWay.Key, it, form, canSave, actions) }
+    }
+}
+
+@Composable
+private fun Way(content: @Composable () -> Unit) {
+    Hairline(MaterialTheme.colorScheme.outline)
+    Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+}
+
+@Composable
+private fun WayLine(
+    icon: List<SvgPart>,
+    title: String,
+    status: String,
+    modifier: Modifier = Modifier,
+    alert: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SvgIcon(icon, size = 20.dp, color = scheme.onSurfaceVariant)
+        Column {
+            Text(title, color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(status, color = if (alert) scheme.error else scheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
+        }
+    }
+}
+
+@Composable
+private fun Ready() {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.heightIn(min = 44.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SvgIcon(BraidIcons.check, size = 16.dp, color = scheme.onBackground)
+        Text(ModelsTexts.READY, color = scheme.onBackground, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun KeyWayItem(
+    service: Service,
+    way: KeyWay,
+    entry: Provider,
+    form: KeyForm?,
+    canSave: Boolean,
+    actions: ServiceRowActions,
+) {
+    val mine = form?.takeIf { it.provider == entry.id }
+    val of = if (way == KeyWay.Plan) ModelsTexts.PLAN_ACTION_OF else service.of
+    val verb = if (entry.hasKey) ModelsTexts.REPLACE else ModelsTexts.PASTE
+    val status = wayStatus(way, entry)
+    val icon = if (way == KeyWay.Plan) PERSON_ICON else SettingsIcons.key
+    val title = if (way == KeyWay.Plan) ModelsTexts.PLAN_WAY else ModelsTexts.KEY_WAY
+
+    val paste: @Composable () -> Unit = {
+        ModelsButton(
+            verb,
+            ButtonTone.Outline,
+            onClick = { actions.onOpenForm(entry.id) },
+            description = ModelsTexts.keyAction(verb, of),
+            enabled = canSave,
+        )
+    }
+
+    Way {
+        when {
+            mine != null -> WayLine(icon, title, status.text, alert = status.alert)
+            // Os dois botões não cabem ao lado do texto no celular: vão para baixo, à direita.
+            entry.hasKey -> {
+                WayLine(icon, title, status.text, alert = status.alert)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
+                    paste()
+                    ModelsButton(
+                        ModelsTexts.REMOVE,
+                        ButtonTone.Ghost,
+                        onClick = { actions.onAskRemove(entry.id, way) },
+                        description = ModelsTexts.removeLabel(of),
+                    )
+                }
+            }
+            else ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    WayLine(icon, title, status.text, Modifier.weight(1f), status.alert)
+                    paste()
+                }
+        }
+        if (mine != null) KeyFormFields(service, way, entry, mine, canSave, actions)
+    }
+}
+
+/** Onde a chave é colada. O valor não volta a ser mostrado nem sai da memória além do envio. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun KeyFormFields(
+    service: Service,
+    way: KeyWay,
+    entry: Provider,
+    form: KeyForm,
+    canSave: Boolean,
+    actions: ServiceRowActions,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val reading = form.view(entry, canSave)
+    val label = ModelsTexts.keyField(if (way == KeyWay.Plan) ModelsTexts.PLAN_OF else service.of)
+    val field = remember { FocusRequester() }
+    val view = remember { BringIntoViewRequester() }
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(Unit) { field.requestFocus() }
+    // O formulário inteiro, com "Ligar", fica acima do teclado e da busca: ao abrir e quando um aviso o faz crescer.
+    LaunchedEffect(reading.message, keyboard) {
+        withFrameNanos {}
+        view.bringIntoView()
+    }
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(view), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+        SecretKeyField(
+            value = form.draft.value,
+            onValueChange = actions.onType,
+            description = label,
+            onDone = actions.onSave,
+            modifier = Modifier.focusRequester(field),
+            placeholder = ModelsTexts.KEY_PLACEHOLDER,
+            shape = FieldShape,
+            minHeight = 48.dp,
+            invalid = reading.message != null,
+        )
+        reading.message?.let {
+            Text(
+                it,
+                Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                color = scheme.error,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+            )
+        }
+        Text(
+            if (way == KeyWay.Plan) ModelsTexts.PLAN_HELP else ModelsTexts.keyHelp(service.who),
+            color = scheme.onSurfaceVariant,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ModelsButton(reading.button, ButtonTone.Primary, onClick = actions.onSave, enabled = reading.enabled)
+            ModelsButton(ModelsTexts.CANCEL, ButtonTone.Ghost, onClick = actions.onCloseForm)
+        }
+    }
+}

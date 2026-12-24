@@ -3,7 +3,7 @@ package app.braid.mobile.domain.request
 // Os erros do modelo da pessoa (spec #434, #479) e do uso grátis (spec #436, #494); porte de `run-error-text.ts` e
 // `model.dto.ts` dos contratos: a chave do provedor do modelo foi apagada ou recusada, o modelo foi aposentado, o total grátis
 // acabou, o pedido grátis chegou ao teto de passos, o app está sem a chave grátis ou o modelo é só do administrador. O worker
-// escreve o erro da execução como `<código>: <texto>`; as telas mostram o texto e um atalho para a tela de Provedores.
+// escreve o erro da execução como `<código>: <texto>`; as telas mostram o texto e um atalho para a página "Modelos e agentes".
 
 const val MODEL_KEY_MISSING_CODE = "model_key_missing"
 const val MODEL_KEY_REFUSED_CODE = "model_key_refused"
@@ -13,7 +13,7 @@ const val FREE_STEP_LIMIT_CODE = "free_step_limit"
 const val FREE_UNAVAILABLE_CODE = "free_unavailable"
 const val ADMIN_ONLY_MODEL_CODE = "admin_only_model"
 
-/** O `429` de quem já tem execuções abertas demais (na fila ou rodando); não é um erro do modelo nem leva a Provedores. */
+/** O `429` de quem já tem execuções abertas demais (na fila ou rodando); não é um erro do modelo nem leva a "Modelos e agentes". */
 const val OPEN_RUN_LIMIT_CODE = "open_run_limit"
 
 private val MODEL_ERROR_CODES =

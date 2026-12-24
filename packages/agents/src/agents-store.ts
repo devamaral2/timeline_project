@@ -53,6 +53,8 @@ export interface EnqueueTurnInput {
   maxAttempts?: number;
   /** O registro de uso do turno (ver `EnqueueRunInput.usage`). */
   usage?: UsageReservation;
+  /** A execucao cuja pergunta o turno responde (ver `EnqueueRunInput.answers`). */
+  answers?: string;
 }
 
 /** O pedido atomico de geracao do guia inicial de um servico do Composio. */
@@ -172,6 +174,7 @@ export class AgentsStore {
       concurrencyKey: conversationId,
       maxAttempts: input.maxAttempts,
       usage: input.usage,
+      answers: input.answers,
     });
     if (enqueued.created) {
       // A mensagem e a resposta a pergunta que o agente fez (ADR 0046): a execucao que perguntou fecha concluida, no instante

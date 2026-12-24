@@ -1,11 +1,14 @@
 package app.braid.mobile.ui.chat
 
+import app.braid.mobile.domain.chat.AnswerRefusal
+import app.braid.mobile.domain.chat.AnswerRefusedException
 import app.braid.mobile.domain.chat.CHAT_LEAVE_TEXT
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatModeCommand
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ChatRequestException
+import app.braid.mobile.domain.chat.ReplyTexts
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
 import app.braid.mobile.domain.chat.connectionsOf
 import app.braid.mobile.domain.chat.isClaudeCode
@@ -13,6 +16,7 @@ import app.braid.mobile.domain.chat.modelEnterText
 import app.braid.mobile.domain.chat.parseChatCommand
 import app.braid.mobile.domain.chat.providerOffText
 import app.braid.mobile.domain.markdown.soleYouTubeVideoLink
+import app.braid.mobile.domain.request.AnswerTo
 import app.braid.mobile.domain.request.EntityKind
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelProvider
@@ -45,6 +49,7 @@ internal class ChatSender(
     private val follower: ChatFollower,
     private val repository: ChatRepository,
     private val transcription: TranscriptionRepository,
+    private val conversations: ChatConversations,
     private val scope: CoroutineScope,
 ) {
     private val mutableState = store.mutableState
@@ -60,14 +65,29 @@ internal class ChatSender(
     /** Envia uma mensagem; `false` quando está vazia, sem usuário ou com um pedido em andamento. */
     fun send(text: String): Boolean = dispatch(text, newMessageId())
 
+    /** O toque numa opção da pergunta que a caixa [processId] mostra: sai o texto dela, com a referência da pergunta. */
+    fun answer(
+        processId: String,
+        optionId: String,
+    ): Boolean {
+        val state = mutableState.value
+        if (state.questions[processId]?.tappable != true) return false
+        val request = (state.messages.firstOrNull { it.id == processId } as? ChatMessage.Process)?.request ?: return false
+        val option = request.options.firstOrNull { it.id == optionId } ?: return false
+        val runId = request.runId ?: return false
+        return dispatch(option.text, newMessageId(), AnswerTo(runId, option.id))
+    }
+
     fun dispatch(
         text: String,
         id: String,
+        answerTo: AnswerTo? = null,
     ): Boolean {
         val trimmed = text.trim()
         // O chat local só se lê: nada sai dele.
         if (trimmed.isEmpty() || userId == null || mutableState.value.pending != null || mutableState.value.readOnly) return false
-        val command = parseChatCommand(trimmed)
+        // O texto de uma opção tocada nunca é comando nem link: ele é a resposta.
+        val command = if (answerTo == null) parseChatCommand(trimmed) else null
         val notice = { text: String -> ChatMessage.Assistant("$id-notice", text) }
 
         // `/app` desliga o modo e não vai ao servidor.
@@ -86,11 +106,15 @@ internal class ChatSender(
         // A mensagem é da conversa em que foi escrita, mesmo que o envio comece depois de ler as opções.
         val sentEpoch = epoch
         following += id
-        store.commit { it.copy(messages = it.messages + ChatMessage.User(id, trimmed), pending = ChatPending(id, null)) }
+        store.commit {
+            val kept = if (answerTo == null) it.messages else withoutUnsentAnswers(it.messages, answerTo.runId)
+            it.copy(messages = kept + ChatMessage.User(id, trimmed, answerTo = answerTo), pending = ChatPending(id, null))
+        }
         // O link de um vídeo do YouTube sozinho, em qualquer modo, vai direto ao pedido de transcrição (spec #39).
-        val videoLink = if (command == null) soleYouTubeVideoLink(trimmed) else null
+        val videoLink = if (command == null && answerTo == null) soleYouTubeVideoLink(trimmed) else null
         val run = {
             when {
+                answerTo != null -> runRequest(id, trimmed, sentEpoch, answerTo = answerTo)
                 videoLink != null -> runTranscription(id, videoLink)
                 command is ChatModeCommand.Model -> enterModelMode(id, command.provider, command.text)
                 agent != null -> runAgent(agent, id, trimmed)
@@ -141,6 +165,7 @@ internal class ChatSender(
         text: String,
         sentEpoch: Int = epoch,
         chosen: ChosenSelection? = null,
+        answerTo: AnswerTo? = null,
     ) {
         val user = userId ?: return
         val sent = sentEpoch
@@ -152,7 +177,16 @@ internal class ChatSender(
             val selection = if (chosen != null) chosen.selection else models.selectionForRequest()
             val requestId =
                 try {
-                    repository.start(user, text, session, id, selection)
+                    repository.start(user, text, session, id, selection, answerTo)
+                } catch (refused: AnswerRefusedException) {
+                    // Um "+" no meio do envio descarta a recusa: a pergunta já não está na tela.
+                    if (epoch != sent) return@launch
+                    when (refused.refusal) {
+                        AnswerRefusal.Answered -> if (session != null) conversations.reloadAnswered(id, session)
+                        AnswerRefusal.Gone ->
+                            follower.fail(id, ChatFailureCode.InvalidInput, ReplyTexts.QUESTION_GONE, final = true)
+                    }
+                    return@launch
                 } catch (failure: ChatRequestException) {
                     follower.fail(id, failure.failure, failure.text)
                     return@launch
@@ -345,6 +379,9 @@ internal class ChatSender(
     fun retry(errorId: String) {
         val error = mutableState.value.messages.firstOrNull { it.id == errorId } as? ChatMessage.Error ?: return
         if (mutableState.value.pending != null) return
+        val failed = mutableState.value.messages.firstOrNull { it.id == error.messageId } as? ChatMessage.User
+        // A opção segue resposta à pergunta: o turno que falhou não a fecha, e a API recusa a que já foi respondida.
+        val answerTo = failed?.answerTo
         store.commit { current ->
             current.copy(
                 messages =
@@ -357,6 +394,6 @@ internal class ChatSender(
                 turns = current.turns.filter { it.id != error.messageId },
             )
         }
-        dispatch(error.retryText, if (error.reuseMessageId) error.messageId else newMessageId())
+        dispatch(error.retryText, if (error.reuseMessageId) error.messageId else newMessageId(), answerTo)
     }
 }

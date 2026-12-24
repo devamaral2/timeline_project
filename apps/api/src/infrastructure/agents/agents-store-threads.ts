@@ -1,10 +1,13 @@
 import type { AgentsStore, AgentThread, ThreadSummary } from "@repo/agents/store";
 import type { AgentRunRecord } from "../../api-core/agent-runs/agent-runtime-client";
 import type { ThreadListQuery, ThreadRecord, ThreadStore } from "../../api-core/threads/thread-store";
+import { localOf } from "../../api-core/local-chat/local-responder";
 import { toAgentRunRecord } from "./agents-store.runtime-client";
 
 function toRecord({ thread, schedule, lastRun, runCount, lastActivityAt }: ThreadSummary): ThreadRecord {
+  const local = thread.kind === "local" && lastRun ? localOf(lastRun) : undefined;
   return {
+    ...(local ? { local } : {}),
     id: thread.id,
     userId: thread.userId,
     kind: thread.kind,

@@ -14,7 +14,7 @@ import {
   runningStepLabel,
   stepProgress,
 } from "../../../apps/web/src/lib/tasks/agent-request-model";
-import { LOCAL_READ_ONLY_TEXT, LOCAL_ROUTE_NAME } from "../../../apps/web/src/lib/tasks/local-chat";
+import { LOCAL_READ_ONLY_TEXT, localName } from "../../../apps/web/src/lib/tasks/local-chat";
 import { AGENT_SKILLS_PROJECT, PERSONAL_PROJECT } from "./project";
 
 type RequestInput = Record<string, unknown> & { id: string };
@@ -198,16 +198,30 @@ export function agentRequestFixtures(): Record<string, unknown> {
     "chat-open-steps": openConversation({ turns: openSteps }),
     /** O chat local (ADR 0032): os turnos na rota `local`, respondidos pelo Claude da máquina de origem; o chat só os lê. */
     "chat-open-local": openConversation({
-      route: "local",
+      route: "local", local: { program: "claude" },
       turns: openSteps.map((turn) => ({ ...turn, route: "local", answeredBy: { provider: "anthropic", model: "claude-opus-5" } })),
     }),
     /** O chat local com o turno rodando na máquina de origem: o chat o acompanha, mas não o cancela. */
     "chat-open-local-running": openConversation({
-      route: "local", status: "running", message: undefined,
+      route: "local", local: { program: "claude" }, status: "running", message: undefined,
       turns: [{ id: "t1", route: "local", status: "running", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z", steps: [], entities: [] }],
     }),
-    /** Os textos do chat local, pelas constantes do web (`lib/tasks/local-chat.ts`). */
-    "local-chat-text": { routeName: LOCAL_ROUTE_NAME, readOnlyText: LOCAL_READ_ONLY_TEXT },
+    /** O chat local de outro programa, com o turno andando: o nome vai no título, no passo em curso e no processo. */
+    "chat-open-local-codex": openConversation({
+      route: "local", local: { program: "codex" }, status: "running", message: undefined,
+      turns: [{ id: "t1", route: "local", status: "running", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z", steps: [], entities: [], trace: { route: "local", local: { program: "codex" }, status: "running", fields: [], entries: [] } }],
+    }),
+    /** O mesmo turno terminado: quem respondeu vem relatado, e o chat local segue sem rodapé. */
+    "chat-open-local-codex-done": openConversation({
+      route: "local", local: { program: "codex" },
+      turns: [{ ...openTurn(1, "monte meus treinos da semana", "Criei os três treinos.", "local"), answeredBy: { provider: "openai", model: "gpt-x" } }],
+    }),
+    /** Os textos do chat local, pelo web (`lib/tasks/local-chat.ts`): o nome de cada programa que responde e a explicação. */
+    "local-chat-text": {
+      names: ([{ program: "claude" }, { program: "opencode", model: "openai/gpt-x" }, { program: "codex" }, { program: "local-model", model: "qwen3-8b" }, { program: "local-model" }, undefined] as const)
+        .map((local) => ({ ...(local ? { local } : {}), name: localName(local) })),
+      readOnlyText: LOCAL_READ_ONLY_TEXT,
+    },
     /**
      * A conversa antiga da rota `hermes` (S27b/S31b, spec 346): o servidor de antes a devolvia com esse codigo, que o app nao conhece e o contrato de hoje recusa (nao passa pelo schema). Ela
      * abre como a do assistente, sem modo, o mesmo que o web e o desktop fazem.
@@ -242,7 +256,7 @@ export function agentRequestFixtures(): Record<string, unknown> {
     }),
     /** A conversa local (S24): so conversa, na rota `local`; o app so a le. */
     "request-conversation-local": openConversation({
-      id: CONVERSATION_ONLY_ID, route: "local", situation: "reviewed",
+      id: CONVERSATION_ONLY_ID, route: "local", local: { program: "claude" }, situation: "reviewed",
       turns: openSteps.map((turn) => ({ ...turn, route: "local", answeredBy: { provider: "anthropic", model: "claude-opus-5" } })),
     }),
     "chat-open-bookmarked": openConversation({ turns: openSteps, skipReview: false, bookmarked: true, situation: "bookmarked" }),

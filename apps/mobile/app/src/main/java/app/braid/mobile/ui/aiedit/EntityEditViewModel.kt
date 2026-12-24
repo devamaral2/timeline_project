@@ -13,6 +13,7 @@ import app.braid.mobile.domain.request.EDIT_LISTENING_TEXT
 import app.braid.mobile.domain.request.EDIT_LOST_TEXT
 import app.braid.mobile.domain.request.EDIT_TIMEOUT_TEXT
 import app.braid.mobile.domain.request.EditEntityType
+import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.PROMPT_MAX_LENGTH
 import app.braid.mobile.domain.request.RequestFollow
 import app.braid.mobile.domain.request.SENSITIVE_DATA_CODE
@@ -59,6 +60,8 @@ data class EntityEditUiState(
     val picker: ModelPicker? = null,
     /** Em que pé está a leitura das opções do seletor. */
     val modelStatus: ModelSelectorStatus = ModelSelectorStatus.Idle,
+    /** O saldo grátis, que o aviso de quem não tem provedor diz. */
+    val freeUsage: FreeUsage? = null,
 ) {
     val busy: Boolean get() = phase == EditPhase.Sending || phase == EditPhase.Running
     val canDismiss: Boolean get() = phase == EditPhase.Done || phase == EditPhase.Failed
@@ -129,7 +132,7 @@ class EntityEditViewModel
         init {
             viewModelScope.launch {
                 models.state.collect { model ->
-                    mutableState.update { it.copy(picker = model.picker, modelStatus = model.status) }
+                    mutableState.update { it.copy(picker = model.picker, modelStatus = model.status, freeUsage = model.free) }
                 }
             }
             // A barra apareceu: lê o que o servidor oferece. Sem as opções o campo fica simples e o pedido vai sem escolha.

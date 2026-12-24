@@ -1,0 +1,76 @@
+{
+  "id": "R00000000000000000000000A1",
+  "kind": "chat",
+  "route": "steps",
+  "status": "failed",
+  "title": "Viagem",
+  "project": {
+    "id": "project-personal",
+    "name": "diario",
+    "personal": true,
+    "glyph": "wave",
+    "hue": null,
+    "glyphChosen": false
+  },
+  "createdAt": "2026-09-14T14:48:00.000Z",
+  "updatedAt": "2026-09-14T14:48:00.000Z",
+  "text": "Pesquisar voos e hotéis",
+  "steps": [],
+  "entities": [],
+  "errorCode": "internal",
+  "turnId": "t2",
+  "turns": [
+    {
+      "id": "t1",
+      "runId": "run-t1",
+      "route": "steps",
+      "status": "completed",
+      "text": "Veja a viagem para Recife",
+      "createdAt": "2026-09-14T14:48:00.000Z",
+      "finishedAt": "2026-09-14T14:48:00.000Z",
+      "steps": [],
+      "entities": [],
+      "message": "O que você quer fazer com a viagem para Recife?",
+      "options": [
+        {
+          "id": "1",
+          "text": "Pesquisar voos e hotéis",
+          "agent": {
+            "id": "ag-researcher",
+            "name": "Pesquisador",
+            "icon": "search"
+          }
+        },
+        {
+          "id": "2",
+          "text": "Conferir o roteiro pronto",
+          "agent": {
+            "id": "ag-gone",
+            "name": "Roteirista",
+            "icon": "plane"
+          }
+        },
+        {
+          "id": "3",
+          "text": "Pôr as datas na agenda"
+        }
+      ]
+    },
+    {
+      "id": "t2",
+      "runId": "run-t2",
+      "route": "steps",
+      "status": "failed",
+      "text": "Pesquisar voos e hotéis",
+      "createdAt": "2026-09-14T14:48:00.000Z",
+      "finishedAt": "2026-09-14T14:48:00.000Z",
+      "steps": [],
+      "entities": [],
+      "errorCode": "internal",
+      "answerTo": {
+        "runId": "run-t1",
+        "optionId": "1"
+      }
+    }
+  ]
+}

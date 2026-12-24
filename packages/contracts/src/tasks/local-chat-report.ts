@@ -1,9 +1,21 @@
 /**
- * O contrato do relato do chat local do desktop com a API (spec #282, ADR 0032). O chat local e a conversa com o Claude
- * Code da maquina da pessoa: a API nao executa nada, so a registra. Quem relata e o desktop, com a sessao do usuario que
- * ja esta no app (sem chave de dispositivo). O relato e um *upsert* pela identidade da conversa (o id da sessao do Claude
- * Code, no caminho): reenviar e seguro, e o turno que a API ja tem fechado nunca e reaberto.
+ * O contrato do relato do chat local do desktop com a API (spec #282, ADR 0032). O chat local e a conversa com um programa
+ * da maquina da pessoa: a API nao executa nada, so a registra. Quem relata e o desktop, com a sessao do usuario que ja esta
+ * no app (sem chave de dispositivo). O relato e um *upsert* pela identidade da conversa (pessoa, programa e sessao, esta no
+ * caminho): reenviar e seguro, e o turno que a API ja tem fechado nunca e reaberto.
  */
+
+/**
+ * Os programas da maquina da pessoa que o app do computador pode abrir: o Claude, o OpenCode, o Codex e o modelo que roda no
+ * proprio computador. Cada conversa e de um so, do primeiro turno ao ultimo, e dois programas podem repetir o id de sessao.
+ */
+export type LocalProgram = "claude" | "opencode" | "codex" | "local-model";
+
+/** Numa conversa local, quem respondeu: o programa e, quando se sabe, o modelo (no do computador, e o nome dele na tela). */
+export interface LocalResponderDto {
+  program: LocalProgram;
+  model?: string;
+}
 
 /**
  * O status de um turno relatado: os da tabela de transicoes de agente que o Claude Code local usa (ADR 0023 e 0032).
@@ -25,17 +37,17 @@ export interface LocalChatUsage {
   costUsd?: number;
 }
 
-/** Um turno da conversa local: a mensagem da pessoa e o que o Claude Code fez com ela. */
+/** Um turno da conversa local: a mensagem da pessoa e o que o programa fez com ela. */
 export interface LocalChatTurnReport {
   /** Estavel por turno (o desktop o escolhe): e a chave do *upsert*, entao reenviar nao duplica o turno. */
   id: string;
   message: string;
   status: LocalChatTurnStatus;
-  /** A resposta de texto do Claude; so e gravada quando o turno termina. */
+  /** A resposta de texto do programa; so e gravada quando o turno termina. */
   answer?: string;
   /** O rastro resumido; so e gravado quando o turno termina. */
   trace?: LocalChatTraceItem[];
-  /** O modelo que valeu no turno. */
+  /** O modelo que valeu no turno, como o programa o chama; obrigatorio em todo turno do modelo do computador. */
   model?: string;
   effort?: string;
   usage?: LocalChatUsage;
@@ -51,6 +63,8 @@ export interface LocalChatTurnReport {
  * fechado na API e ignorado, e um turno que nao vem no corpo nunca e apagado.
  */
 export interface LocalChatReport {
+  /** Que programa da maquina respondeu: parte da identidade da conversa, com a pessoa e a sessao. */
+  program: LocalProgram;
   /** Obrigatorio na primeira chamada; depois e ignorado (mudar o projeto da conversa e outra operacao). */
   projectId?: string;
   /** O titulo curto que o desktop gerou: so vale enquanto o nome da conversa ainda e o por codigo. */

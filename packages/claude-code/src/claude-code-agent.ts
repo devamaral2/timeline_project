@@ -99,7 +99,7 @@ export interface ClaudeCodeAgentConfig {
 
 /** Um turno de codigo pode rodar testes e builds: meia hora antes de desistir. */
 const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000;
-const PROVIDER_NAME = "Claude Code (assinatura)";
+const PROVIDER_NAME = "Claude (local)";
 const EFFORT_NAMES: Record<ModelEffort, string> = {
   none: "Nenhum", minimal: "Mínimo", low: "Baixo", medium: "Médio", high: "Alto", xhigh: "Alto extra", max: "Máximo",
 };

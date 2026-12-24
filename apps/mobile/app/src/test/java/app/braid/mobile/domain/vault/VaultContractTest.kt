@@ -19,6 +19,7 @@ import org.junit.Test
 
 private const val TEXTS = "vault-texts"
 private const val LABELS = "vault-labels"
+private const val SAVED_AT = "2026-12-10T12:00:00.000Z"
 
 /** O contrato do vault e a tela do web: os DTOs abrem as respostas, e os textos e rótulos dizem o mesmo que `lib/vault`. */
 class VaultContractTest {
@@ -36,16 +37,16 @@ class VaultContractTest {
             mixed.entries.map { it.name },
         )
         val byName = mixed.entries.associateBy { it.name }
-        assertEquals(VaultKey("or01", VaultKeyStatus.Valid, false), byName.getValue("openrouter").current)
+        assertEquals(VaultKey("or01", VaultKeyStatus.Valid, false, SAVED_AT), byName.getValue("openrouter").current)
         assertEquals(VaultKeyStatus.Rejected, byName.getValue("anthropic").current?.status)
-        assertEquals(VaultKey("oa04", VaultKeyStatus.Checking, false), byName.getValue("openai").candidate)
+        assertEquals(VaultKey("oa04", VaultKeyStatus.Checking, false, SAVED_AT), byName.getValue("openai").candidate)
         assertEquals(true, byName.getValue("exa").candidate?.checkFailed)
         assertNull(byName.getValue("firecrawl").current?.lastFour)
         assertEquals(false, byName.getValue("github").hasKey)
         assertEquals(false, list("vault-not-ready").ready)
 
         val saved = entry(Fixtures.text("vault-saved"))
-        assertEquals(VaultEntry("openrouter", null, VaultKey("z9z9", VaultKeyStatus.Checking, false)), saved)
+        assertEquals(VaultEntry("openrouter", null, VaultKey("z9z9", VaultKeyStatus.Checking, false, SAVED_AT)), saved)
     }
 
     @Test

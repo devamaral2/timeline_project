@@ -57,9 +57,13 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactTypeHue
 import app.braid.mobile.domain.artifact.artifactTypeLabel
+import app.braid.mobile.domain.chat.ReplyTexts
 import app.braid.mobile.domain.chat.chatEntityText
+import app.braid.mobile.domain.chat.replierOf
+import app.braid.mobile.domain.chat.replyFooter
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.EntityKind
+import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
@@ -81,8 +85,8 @@ class ChatEntityLinks(
     val openThread: ((String) -> Unit)? = null,
     /** A tela do computador, pelo atalho da conversa. */
     val openComputer: (() -> Unit)? = null,
-    /** A tela de Provedores, pelo atalho dos erros do modelo da pessoa e da falta de provedor. */
-    val openProviders: (() -> Unit)? = null,
+    /** A página "Modelos e agentes", pelo atalho dos erros do modelo da pessoa e da falta de provedor. */
+    val openModels: (() -> Unit)? = null,
 ) {
     fun opener(entity: RequestEntity): (() -> Unit)? {
         if (entity.operation == RequestOperation.Delete) return null
@@ -169,8 +173,8 @@ internal fun Modifier.bleed(by: Dp): Modifier =
 internal fun ErrorBubble(
     message: ChatMessage.Error,
     onRetry: (() -> Unit)?,
-    /** O atalho para Provedores, oferecido nos erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado). */
-    onOpenProviders: (() -> Unit)? = null,
+    /** O atalho para "Modelos e agentes", oferecido nos erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado). */
+    onOpenModels: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(
@@ -180,7 +184,7 @@ internal fun ErrorBubble(
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Text(text = message.text, color = scheme.error, fontSize = 13.sp, lineHeight = 20.sp)
-        if (onOpenProviders != null && message.failureCode?.modelSettings == true) ModelSettingsLink(onOpenProviders)
+        if (onOpenModels != null && message.failureCode?.modelSettings == true) ModelSettingsLink(onOpenModels)
         if (onRetry != null && message.retryText.isNotEmpty()) {
             Row(
                 Modifier
@@ -350,16 +354,35 @@ internal fun ProcessAnswer(
     onChoose: ((String) -> Unit)? = null,
     activations: Map<String, ScheduledActivation> = emptyMap(),
     onActivate: (String) -> Unit = {},
+    /** A pergunta do Roteador que este turno é, com o que já foi respondido. */
+    question: QuestionState? = null,
+    /** Toca numa opção da pergunta, pelo id dela. */
+    onAnswer: ((String) -> Unit)? = null,
+    companies: List<ModelCompany> = emptyList(),
+    /** A resposta acaba de chegar: o ícone de quem respondeu se desenha. */
+    fresh: Boolean = false,
 ) {
     val query = request.steps.firstOrNull { it.result != null }?.result
     val text = processText(request)
+    val answered = isTurnAnswered(request.status, request.message)
+    val options = if (answered) request.options else emptyList()
     Column(Modifier.fillMaxWidth()) {
+        if (answered && (text != null || query != null)) ReplyHeader(replierOf(options, request.agent), draw = fresh)
         if (text != null || query != null) {
-            if (text != null) ChatAnswer(text, onChoose = onChoose)
+            if (options.isNotEmpty()) {
+                RouterQuestion(text.orEmpty(), options, question?.reply, onAnswer.takeIf { question?.tappable == true })
+            } else if (text != null) {
+                ChatAnswer(text, onChoose = onChoose)
+            }
             if (query != null) QueryRows(query, Modifier.padding(top = if (text != null) 8.dp else 0.dp))
         }
         EntityRows(request.entities, links, onOpenEntity)
         ScheduledTaskCards(request.scheduledTasks, activations, links, onOpenEntity, onActivate)
+        if (options.isNotEmpty()) {
+            if (question?.waiting == true) ReplyFooter(ReplyTexts.AWAITING)
+        } else if (answered) {
+            request.answeredBy?.let { replyFooter(companies, it) }?.let { ReplyFooter(it) }
+        }
     }
 }
 

@@ -141,6 +141,14 @@
           "id": "deepseek/v5-flash",
           "name": "DeepSeek V5 Flash",
           "efforts": []
+        },
+        {
+          "id": "qwen/qwen-5",
+          "name": "Qwen 5",
+          "efforts": [
+            "none",
+            "high"
+          ]
         }
       ],
       "connected": true,

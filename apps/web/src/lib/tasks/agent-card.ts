@@ -22,8 +22,6 @@ export interface AgentCard extends Omit<TaskCardDto, "actor" | "kind" | "status"
   situation?: TaskSituation;
   /** A escolha de provedor, modelo e esforco do pedido; a lista so desenha o simbolo do provedor. */
   model?: ModelSelection;
-  /** So na conversa com o Claude Code da maquina da pessoa (rota `local`). */
-  local?: true;
   /** So na tarefa agendada: o agendamento, para a lista escrever a regra. */
   schedule?: Schedule;
 }

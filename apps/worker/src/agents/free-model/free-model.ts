@@ -183,7 +183,7 @@ async function complete<T>(options: FreeModelOptions, call: Call, format: Format
 /** A porta que o worker usa, com o que a config leu; sem a chave, o aviso do que deixa de funcionar. */
 export function createWorkerFreeModel(options: FreeModelOptions, logger: { warn(message: string): void }): ChoiceCompletion {
   if (!options.apiKey?.trim()) {
-    logger.warn("FREE_MODEL_API_KEY nao esta definida: a roteadora manda os pedidos ao agente geral, o caminho rapido do banco nao roda, e o conteudo externo (web, MCPs, navegador, arquivos do box e Gmail) fica retido e nao chega ao agente, salvo para quem escolheu um modelo para o Verificador");
+    logger.warn("FREE_MODEL_API_KEY nao esta definida: o Roteador manda os pedidos ao agente geral, o caminho rapido do banco nao roda, e o conteudo externo (web, MCPs, navegador, arquivos do box e Gmail) fica retido e nao chega ao agente, salvo para quem escolheu um modelo para o Verificador");
   }
   return createFreeModel(options);
 }

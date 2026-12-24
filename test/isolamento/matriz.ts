@@ -209,8 +209,8 @@ export const API: Matriz = {
   ),
   "PUT /api/requests/:requestId/skip-review": linha(um("401 404 403 404 404 401 401 401", (ids) => ({ caminho: `/api/requests/${ids.pedido}/skip-review`, corpo: { skipReview: true } }))),
   "PUT /api/requests/local/:sessionId": linha(
-    um("401 200 403 403 403 401 401 401", (ids, meus) => ({ caminho: `/api/requests/local/${ids.sessaoLocal}`, corpo: { projectId: meus.projeto, turns: [{ id: `turno-${ids.sessaoLocal}`, message: "do bruno", status: "completed" }] } })),
-    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: "/api/requests/local/sessao-do-bruno", corpo: { projectId: ids.projeto, turns: [{ id: "turno-do-bruno", message: "do bruno", status: "completed" }] } })),
+    um("401 200 403 403 403 401 401 401", (ids, meus) => ({ caminho: `/api/requests/local/${ids.sessaoLocal}`, corpo: { program: "claude", projectId: meus.projeto, turns: [{ id: `turno-${ids.sessaoLocal}`, message: "do bruno", status: "completed" }] } })),
+    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: "/api/requests/local/sessao-do-bruno", corpo: { program: "claude", projectId: ids.projeto, turns: [{ id: "turno-do-bruno", message: "do bruno", status: "completed" }] } })),
   ),
 
   "GET /api/requests/scheduled": linha(um("401 200 403 403 403 401 401 401", em("/api/requests/scheduled"))),

@@ -25,6 +25,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentDataType
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalView
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BraidMonoFont
@@ -60,6 +62,10 @@ fun SecretKeyField(
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     enabled: Boolean = true,
+    shape: Shape = FieldCorner,
+    minHeight: Dp = 44.dp,
+    /** A borda na cor de erro: o que está no campo não foi aceito. */
+    invalid: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val tokens = braidTokens()
@@ -101,10 +107,17 @@ fun SecretKeyField(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .background(scheme.surface, FieldCorner)
-                        .border(if (focused) 2.dp else 1.dp, if (focused) tokens.brand else scheme.outline, FieldCorner)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .heightIn(min = minHeight)
+                        .background(scheme.surface, shape)
+                        .border(
+                            if (focused) 2.dp else 1.dp,
+                            when {
+                                invalid -> scheme.error
+                                focused -> tokens.brand
+                                else -> scheme.outline
+                            },
+                            shape,
+                        ).padding(horizontal = 12.dp, vertical = 8.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     if (value.isEmpty() && placeholder != null) {

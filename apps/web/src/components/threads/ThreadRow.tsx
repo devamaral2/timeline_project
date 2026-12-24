@@ -7,6 +7,7 @@ import { agentStatusNames } from "@/components/tasks/agent-status-names";
 import { useActivateScheduledTask } from "@/components/tasks/use-activate-scheduled-task";
 import { agentRunStatusName } from "@/lib/agent-runs/run-list";
 import { whenLabel } from "@/lib/notes/notes-model";
+import { localName } from "@/lib/tasks/local-chat";
 import { type SwipeAction, swipeTarget, threadTitle } from "@/lib/threads/thread-groups";
 import { RunStatusIcon } from "../agent-runs/RunStatusIcon";
 import parts from "../agent-runs/run-parts.module.css";
@@ -78,6 +79,7 @@ export function ThreadRow({ thread, userId, project, now, onSwipe, onSwipeChange
         <span className={styles.threadMeta}>
           {waiting ? <span className={styles.waiting}>{agentStatusNames.awaiting_activation}</span> : null}
           {project ? <ProjectLine project={project} markFirst /> : null}
+          {thread.local ? <span>{localName(thread.local)}</span> : null}
           <span className={parts.when}>{when}</span>
         </span>
       </Link>

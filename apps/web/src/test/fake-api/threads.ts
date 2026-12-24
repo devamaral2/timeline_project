@@ -36,6 +36,7 @@ function allThreads(store: FakeStore): ThreadDetailDto[] {
     return {
       id,
       kind,
+      ...(extra?.local ? { local: extra.local } : {}),
       title: extra?.title ?? (first ? first.prompt.slice(0, 80) || null : null),
       projectId: extra?.projectId ?? first?.projectId ?? FAKE_DEFAULT_PROJECT,
       situation: extra?.situation ?? bornIn,

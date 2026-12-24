@@ -102,6 +102,7 @@ class ModelPickerFixturesTest {
                 "agentsLoading" to PickerTexts.AGENTS_LOADING,
                 "agentsFailed" to PickerTexts.AGENTS_FAILED,
                 "retry" to PickerTexts.RETRY,
+                "createAgent" to PickerTexts.CREATE_AGENT,
                 "saveFailed" to PickerTexts.SAVE_FAILED,
                 "followConversation" to PickerTexts.FOLLOW_CONVERSATION,
                 "appModel" to PickerTexts.APP_MODEL,
@@ -129,6 +130,7 @@ class ModelPickerFixturesTest {
             )
         val functions: Map<String, (JsonElement) -> String> =
             mapOf(
+                "editAgent" to { arg -> PickerTexts.editAgent(arg.jsonPrimitive.content) },
                 "switchAgent" to { arg -> PickerTexts.switchAgent(arg.jsonPrimitive.content) },
                 "modelCount" to { arg -> PickerTexts.modelCount(arg.jsonPrimitive.int) },
                 "favorite" to { arg -> PickerTexts.favorite(arg.jsonPrimitive.content) },

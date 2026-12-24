@@ -1,0 +1,6176 @@
+{
+  "replierOf": [
+    {
+      "args": [
+        {}
+      ],
+      "result": {
+        "name": "Conversa",
+        "icon": "conversation"
+      }
+    },
+    {
+      "args": [
+        {
+          "agent": {
+            "id": "ag-researcher",
+            "name": "Pesquisador",
+            "icon": "search"
+          }
+        }
+      ],
+      "result": {
+        "name": "Pesquisador",
+        "icon": "search"
+      }
+    },
+    {
+      "args": [
+        {
+          "agent": {
+            "id": "ag-gone",
+            "name": "Roteirista",
+            "icon": "plane"
+          }
+        }
+      ],
+      "result": {
+        "name": "Roteirista",
+        "icon": "plane"
+      }
+    },
+    {
+      "args": [
+        {
+          "options": [
+            {
+              "id": "1",
+              "text": "Pesquisar voos e hotéis",
+              "agent": {
+                "id": "ag-researcher",
+                "name": "Pesquisador",
+                "icon": "search"
+              }
+            },
+            {
+              "id": "2",
+              "text": "Conferir o roteiro pronto",
+              "agent": {
+                "id": "ag-gone",
+                "name": "Roteirista",
+                "icon": "plane"
+              }
+            },
+            {
+              "id": "3",
+              "text": "Pôr as datas na agenda"
+            }
+          ]
+        }
+      ],
+      "result": {
+        "name": "Roteador",
+        "icon": "router"
+      }
+    },
+    {
+      "args": [
+        {
+          "options": [
+            {
+              "id": "1",
+              "text": "Pesquisar voos e hotéis",
+              "agent": {
+                "id": "ag-researcher",
+                "name": "Pesquisador",
+                "icon": "search"
+              }
+            },
+            {
+              "id": "2",
+              "text": "Conferir o roteiro pronto",
+              "agent": {
+                "id": "ag-gone",
+                "name": "Roteirista",
+                "icon": "plane"
+              }
+            },
+            {
+              "id": "3",
+              "text": "Pôr as datas na agenda"
+            }
+          ],
+          "agent": {
+            "id": "ag-researcher",
+            "name": "Pesquisador",
+            "icon": "search"
+          }
+        }
+      ],
+      "result": {
+        "name": "Roteador",
+        "icon": "router"
+      }
+    }
+  ],
+  "replyFooter": [
+    {
+      "args": [
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  },
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "haiku",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "medium"
+        }
+      ],
+      "result": "claude haiku 5.5 · médio · anthropic"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  },
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "haiku",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        {
+          "provider": "openrouter",
+          "model": "x-ai/grok-4.7",
+          "effort": "high"
+        }
+      ],
+      "result": "x-ai/grok-4.7 · alto"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  },
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "haiku",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        {
+          "provider": "claude_code",
+          "model": "haiku",
+          "effort": "low"
+        }
+      ],
+      "result": "claude haiku 5.5 · baixo · claude (local)"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  },
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "haiku",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        {
+          "provider": "claude_code",
+          "model": "opus"
+        }
+      ],
+      "result": "opus · claude (local)"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  },
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "haiku",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5"
+        }
+      ],
+      "result": "claude haiku 5.5 · anthropic"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  },
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "haiku",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        {
+          "provider": "groq",
+          "model": "llama-9",
+          "effort": "xhigh"
+        }
+      ],
+      "result": "llama-9 · alto extra"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  },
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "haiku",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        {
+          "provider": "anthropic"
+        }
+      ],
+      "result": null
+    }
+  ],
+  "replyText": [
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        1,
+        null
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        1,
+        "m2"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        1,
+        "m3"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          }
+        ],
+        1,
+        null
+      ],
+      "result": "Quero só o hotel"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          }
+        ],
+        1,
+        "m2"
+      ],
+      "result": "Quero só o hotel"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          }
+        ],
+        1,
+        "m3"
+      ],
+      "result": "Quero só o hotel"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          }
+        ],
+        1,
+        null
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          }
+        ],
+        1,
+        "m2"
+      ],
+      "result": "Quero só o hotel"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          }
+        ],
+        1,
+        "m3"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          }
+        ],
+        1,
+        null
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          }
+        ],
+        1,
+        "m2"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          }
+        ],
+        1,
+        "m3"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "Pôr as datas na agenda",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          }
+        ],
+        1,
+        null
+      ],
+      "result": "Pôr as datas na agenda"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "Pôr as datas na agenda",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          }
+        ],
+        1,
+        "m2"
+      ],
+      "result": "Pôr as datas na agenda"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "Pôr as datas na agenda",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          }
+        ],
+        1,
+        "m3"
+      ],
+      "result": "Pôr as datas na agenda"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          }
+        ],
+        1,
+        null
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          }
+        ],
+        1,
+        "m2"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          }
+        ],
+        1,
+        "m3"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": true
+          }
+        ],
+        1,
+        null
+      ],
+      "result": "Quero só o hotel"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": true
+          }
+        ],
+        1,
+        "m2"
+      ],
+      "result": "Quero só o hotel"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": true
+          }
+        ],
+        1,
+        "m3"
+      ],
+      "result": "Quero só o hotel"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "Só o hotel, por favor"
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m3",
+            "reuseMessageId": false
+          }
+        ],
+        1,
+        null
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "Só o hotel, por favor"
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m3",
+            "reuseMessageId": false
+          }
+        ],
+        1,
+        "m2"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "Só o hotel, por favor"
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m3",
+            "reuseMessageId": false
+          }
+        ],
+        1,
+        "m3"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "E o voo?"
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m3",
+            "reuseMessageId": false
+          }
+        ],
+        1,
+        null
+      ],
+      "result": "Quero só o hotel"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "E o voo?"
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m3",
+            "reuseMessageId": false
+          }
+        ],
+        1,
+        "m2"
+      ],
+      "result": "Quero só o hotel"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "E o voo?"
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m3",
+            "reuseMessageId": false
+          }
+        ],
+        1,
+        "m3"
+      ],
+      "result": "Quero só o hotel"
+    }
+  ],
+  "withoutUnsentAnswers": [
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "run-t1"
+      ],
+      "result": [
+        "m1",
+        "m1-process"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "run-outro"
+      ],
+      "result": [
+        "m1",
+        "m1-process"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          }
+        ],
+        "run-t1"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2",
+        "m2-process"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          }
+        ],
+        "run-outro"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2",
+        "m2-process"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          }
+        ],
+        "run-t1"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          }
+        ],
+        "run-outro"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          }
+        ],
+        "run-t1"
+      ],
+      "result": [
+        "m1",
+        "m1-process"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          }
+        ],
+        "run-outro"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2",
+        "m2-error"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "Pôr as datas na agenda",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          }
+        ],
+        "run-t1"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m3",
+        "m3-process"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "Pôr as datas na agenda",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          }
+        ],
+        "run-outro"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2",
+        "m2-error",
+        "m3",
+        "m3-process"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          }
+        ],
+        "run-t1"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2",
+        "m2-process",
+        "m2-error"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          }
+        ],
+        "run-outro"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2",
+        "m2-process",
+        "m2-error"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": true
+          }
+        ],
+        "run-t1"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2",
+        "m2-process",
+        "m2-error"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": true
+          }
+        ],
+        "run-outro"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2",
+        "m2-process",
+        "m2-error"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "Só o hotel, por favor"
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m3",
+            "reuseMessageId": false
+          }
+        ],
+        "run-t1"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2",
+        "m2-process",
+        "m2-error",
+        "m3",
+        "m3-process",
+        "m3-error"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m2-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m2",
+            "reuseMessageId": false
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "Só o hotel, por favor"
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m3",
+            "reuseMessageId": false
+          }
+        ],
+        "run-outro"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2",
+        "m2-process",
+        "m2-error",
+        "m3",
+        "m3-process",
+        "m3-error"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "E o voo?"
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m3",
+            "reuseMessageId": false
+          }
+        ],
+        "run-t1"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2",
+        "m2-process",
+        "m3",
+        "m3-process",
+        "m3-error"
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Veja"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "waiting",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "Veja a viagem para Recife",
+              "steps": [],
+              "entities": [],
+              "message": "O que você quer fazer com a viagem para Recife?",
+              "options": [
+                {
+                  "id": "1",
+                  "text": "Pesquisar voos e hotéis",
+                  "agent": {
+                    "id": "ag-researcher",
+                    "name": "Pesquisador",
+                    "icon": "search"
+                  }
+                },
+                {
+                  "id": "2",
+                  "text": "Conferir o roteiro pronto",
+                  "agent": {
+                    "id": "ag-gone",
+                    "name": "Roteirista",
+                    "icon": "plane"
+                  }
+                },
+                {
+                  "id": "3",
+                  "text": "Pôr as datas na agenda"
+                }
+              ],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "waiting",
+                  "text": "Veja a viagem para Recife",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "message": "O que você quer fazer com a viagem para Recife?",
+                  "options": [
+                    {
+                      "id": "1",
+                      "text": "Pesquisar voos e hotéis",
+                      "agent": {
+                        "id": "ag-researcher",
+                        "name": "Pesquisador",
+                        "icon": "search"
+                      }
+                    },
+                    {
+                      "id": "2",
+                      "text": "Conferir o roteiro pronto",
+                      "agent": {
+                        "id": "ag-gone",
+                        "name": "Roteirista",
+                        "icon": "plane"
+                      }
+                    },
+                    {
+                      "id": "3",
+                      "text": "Pôr as datas na agenda"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "m2",
+            "role": "user",
+            "text": "Quero só o hotel"
+          },
+          {
+            "id": "m2-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3",
+            "role": "user",
+            "text": "E o voo?"
+          },
+          {
+            "id": "m3-process",
+            "role": "process",
+            "request": null
+          },
+          {
+            "id": "m3-error",
+            "role": "error",
+            "text": "Não deu",
+            "retryText": "x",
+            "messageId": "m3",
+            "reuseMessageId": false
+          }
+        ],
+        "run-outro"
+      ],
+      "result": [
+        "m1",
+        "m1-process",
+        "m2",
+        "m2-process",
+        "m3",
+        "m3-process",
+        "m3-error"
+      ]
+    }
+  ],
+  "choosingAgent": [
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Monte o jantar"
+          }
+        ],
+        "m1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Monte o jantar"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": null
+          }
+        ],
+        "m1"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Monte o jantar"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "running",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "x",
+              "steps": [],
+              "entities": [],
+              "trace": {
+                "route": "steps",
+                "status": "running",
+                "startedAt": "2026-09-14T14:48:00.000Z",
+                "durationMs": 1,
+                "fields": [],
+                "entries": [
+                  {
+                    "id": "r",
+                    "kind": "routing",
+                    "label": "Roteamento do pedido",
+                    "status": "running",
+                    "startedAt": "2026-09-14T14:48:00.000Z"
+                  }
+                ]
+              },
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "running",
+                  "text": "x",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "finishedAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "trace": {
+                    "route": "steps",
+                    "status": "running",
+                    "startedAt": "2026-09-14T14:48:00.000Z",
+                    "durationMs": 1,
+                    "fields": [],
+                    "entries": [
+                      {
+                        "id": "r",
+                        "kind": "routing",
+                        "label": "Roteamento do pedido",
+                        "status": "running",
+                        "startedAt": "2026-09-14T14:48:00.000Z"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "m1"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Monte o jantar"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "running",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "x",
+              "steps": [],
+              "entities": [],
+              "trace": {
+                "route": "steps",
+                "status": "running",
+                "startedAt": "2026-09-14T14:48:00.000Z",
+                "durationMs": 1,
+                "fields": [],
+                "entries": [
+                  {
+                    "id": "r",
+                    "kind": "routing",
+                    "label": "Roteamento do pedido",
+                    "status": "done",
+                    "startedAt": "2026-09-14T14:48:00.000Z"
+                  }
+                ]
+              },
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "running",
+                  "text": "x",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "finishedAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": [],
+                  "trace": {
+                    "route": "steps",
+                    "status": "running",
+                    "startedAt": "2026-09-14T14:48:00.000Z",
+                    "durationMs": 1,
+                    "fields": [],
+                    "entries": [
+                      {
+                        "id": "r",
+                        "kind": "routing",
+                        "label": "Roteamento do pedido",
+                        "status": "done",
+                        "startedAt": "2026-09-14T14:48:00.000Z"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "m1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Monte o jantar"
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": {
+              "id": "R00000000000000000000000A1",
+              "kind": "chat",
+              "route": "steps",
+              "status": "running",
+              "title": "Viagem",
+              "project": {
+                "id": "project-personal",
+                "name": "diario",
+                "personal": true,
+                "glyph": "wave",
+                "hue": null,
+                "glyphChosen": false
+              },
+              "createdAt": "2026-09-14T14:48:00.000Z",
+              "updatedAt": "2026-09-14T14:48:00.000Z",
+              "text": "x",
+              "steps": [],
+              "entities": [],
+              "turnId": "t1",
+              "turns": [
+                {
+                  "id": "t1",
+                  "runId": "run-t1",
+                  "route": "steps",
+                  "status": "running",
+                  "text": "x",
+                  "createdAt": "2026-09-14T14:48:00.000Z",
+                  "finishedAt": "2026-09-14T14:48:00.000Z",
+                  "steps": [],
+                  "entities": []
+                }
+              ]
+            }
+          }
+        ],
+        "m1"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Pesquisar voos e hotéis",
+            "answerTo": {
+              "runId": "run-t1",
+              "optionId": "1"
+            }
+          },
+          {
+            "id": "m1-process",
+            "role": "process",
+            "request": null
+          }
+        ],
+        "m1"
+      ],
+      "result": false
+    }
+  ]
+}

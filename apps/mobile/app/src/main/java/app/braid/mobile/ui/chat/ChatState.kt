@@ -6,18 +6,21 @@ import app.braid.mobile.domain.chat.AgentChatStep
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ClaudeCommand
-import app.braid.mobile.domain.chat.LOCAL_ROUTE_NAME
+import app.braid.mobile.domain.chat.LocalResponder
 import app.braid.mobile.domain.chat.ModelPicker
 import app.braid.mobile.domain.chat.ModelSelectorState
 import app.braid.mobile.domain.chat.isClaudeCode
+import app.braid.mobile.domain.chat.localName
 import app.braid.mobile.domain.chat.modelName
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
+import app.braid.mobile.domain.request.AnswerTo
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.RequestScheduledTask
 import app.braid.mobile.domain.request.TurnCacheSummary
+import app.braid.mobile.domain.request.TurnResponder
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.ui.taskedit.ScheduledActivation
@@ -30,6 +33,8 @@ sealed interface ChatMessage {
         override val id: String,
         val text: String,
         val failed: Boolean = false,
+        /** A mensagem é o toque numa opção da pergunta do Roteador (spec #509). */
+        val answerTo: AnswerTo? = null,
     ) : ChatMessage
 
     /** A resposta (ou um aviso do chat, como o do modo Hermes): markdown, sempre texto puro. */
@@ -37,8 +42,8 @@ sealed interface ChatMessage {
         override val id: String,
         val text: String,
         val entities: List<RequestEntity> = emptyList(),
-        /** A escolha que atendeu a resposta (modo modelo): a conversa a mostra no rodapé dela. */
-        val model: ModelSelection? = null,
+        /** Quem respondeu (modo modelo): a conversa a encabeça como "Conversa" e o diz no rodapé dela. */
+        val model: TurnResponder? = null,
         /** As tarefas agendadas que a resposta criou ou alterou. */
         val scheduledTasks: List<RequestScheduledTask> = emptyList(),
     ) : ChatMessage
@@ -109,6 +114,8 @@ data class OpenedConversation(
     val model: ModelSelection? = null,
     /** O chat local (rota `local`, ADR 0032): a conversa só se lê aqui; o campo fica desligado e só a situação muda. */
     val local: Boolean = false,
+    /** No chat local, o programa do computador que respondeu. */
+    val responder: LocalResponder? = null,
 )
 
 /**
@@ -213,6 +220,15 @@ data class ChatUiState(
 ) {
     val isConversation: Boolean get() = messages.isNotEmpty()
 
+    /** As perguntas do Roteador na conversa (spec #509), pelo id da caixa de processo de cada uma. */
+    val questions: Map<String, QuestionState> by lazy { questionsOf(this) }
+
+    /** Há uma pergunta do Roteador esperando: o campo convida a responder escrevendo. */
+    val asking: Boolean get() = questions.values.any { it.waiting }
+
+    /** A linha de status diz "Escolhendo o agente..." em vez do passo do pedido. */
+    val choosing: Boolean get() = !voice.listening && pending != null && choosingAgent(messages, pending.id)
+
     /**
      * O [run] só vale enquanto a mensagem dele é a última da pessoa na conversa da tela (o "+" e outra conversa o escondem), e
      * anda enquanto o turno dela roda.
@@ -246,7 +262,7 @@ data class ChatUiState(
         get() {
             val fixed = conversation?.model
             return when {
-                readOnly -> LOCAL_ROUTE_NAME
+                readOnly -> localName(conversation?.responder)
                 agentMode == null -> "Assistente"
                 agentMode == ChatAgent.Model && fixed != null -> modelName(model.options, fixed)
                 else -> agentMode.title

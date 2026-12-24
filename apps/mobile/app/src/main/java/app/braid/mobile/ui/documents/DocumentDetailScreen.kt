@@ -81,6 +81,8 @@ fun DocumentDetailPage(
     onEdit: (String) -> Unit,
     onDeleted: () -> Unit,
     onOpenProject: (String) -> Unit,
+    /** O atalho do `/model` sem provedor, na barra de edição: a tela "Modelos e agentes". */
+    onOpenModels: () -> Unit = {},
     viewModel: DocumentDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -103,7 +105,7 @@ fun DocumentDetailPage(
         onConfirmDelete = viewModel::confirmDelete,
         footer =
             (state as? DocumentDetailUiState.Ready)?.editType?.let { type ->
-                { EditFooter(state as DocumentDetailUiState.Ready, type, onEdited = viewModel::refresh) }
+                { EditFooter(state as DocumentDetailUiState.Ready, type, onEdited = viewModel::refresh, onOpenModels = onOpenModels) }
             },
     )
 }
@@ -114,6 +116,7 @@ private fun EditFooter(
     ready: DocumentDetailUiState.Ready,
     type: EditEntityType,
     onEdited: () -> Unit,
+    onOpenModels: () -> Unit,
 ) {
     val artifact = ready.artifact
     EntityEditBar(
@@ -121,6 +124,7 @@ private fun EditFooter(
         entityId = artifact.id,
         onEdited = onEdited,
         disabledReason = if (ready.pendingMeal) PENDING_MEAL_EDIT_TEXT else null,
+        onOpenModels = onOpenModels,
     )
 }
 

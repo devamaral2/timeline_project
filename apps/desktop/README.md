@@ -203,14 +203,15 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   computer goes through the options of `claudeopener` (`ClaudeOpener::openForProject`: session name, new git worktree, the
   question about a folder Claude Code does not know) and runs the local `claude` there. It is a chat task of route `local`; without a
   folder the server's routes are used, and the Claude of the VPS is never offered: the assistant and model mode leave out
-  the `anthropic` provider and the `anthropic/*` models for a new chat and for one that never used them (a conversation
+  the `anthropic` and `claude_code` providers and the `anthropic/*` models for a new chat and for one that never used them (a conversation
   that already did keeps them). `LocalChatReporter` sends each turn to
-  `PUT /api/requests/local/{sessionId}`: preparing, running, waiting, completed, failed, cancelled (Esc) or interrupted (the
+  `PUT /api/requests/local/{sessionId}`, saying which program answered (`program`, today always `claude`; a conversation is
+  person, program and session): preparing, running, waiting, completed, failed, cancelled (Esc) or interrupted (the
   process died or the tab was closed), at once and then about once a minute while open. The title is sent only when the
   person named the session. What the network lost is sent again in order; what the API refuses for good (any 4xx but 401,
   408 and 429) is dropped; what was not settled is kept in the local settings per account, and a turn left open by a
   previous run is reported interrupted at the next sign-in. Known secret shapes are masked (`redaction`, the rules of the
-  API) before a text is cut, kept or sent. Opened from the list, the session (`localSessionId`)
+  API) before a text is cut, kept or sent. Opened from the list, a Claude session (`localSessionId`)
   is resumed when it is on disk here and the project's folder exists; else the conversation is only read, from the API.
   The execution drawer lists only what the API reports, so a local chat is in it like any other chat task.
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.

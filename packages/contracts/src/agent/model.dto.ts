@@ -117,15 +117,15 @@ export interface ModelCompanyDto {
   models: CompanyModelDto[];
 }
 
-/** A conexao de uma escolha nas opcoes agrupadas; `undefined` quando a pessoa nao a tem. */
-export function connectionOf(
+/** Onde esta uma escolha nas opcoes agrupadas (empresa, modelo e conexao); `undefined` quando a pessoa nao a tem. */
+export function findChoice(
   companies: readonly ModelCompanyDto[],
   { provider, model }: Pick<ModelSelection, "provider" | "model">,
-): ModelConnectionDto | undefined {
+): { company: ModelCompanyDto; model: CompanyModelDto; connection: ModelConnectionDto } | undefined {
   for (const company of companies) {
     for (const entry of company.models) {
-      const found = entry.connections.find((connection) => connection.provider === provider && connection.model === model);
-      if (found) return found;
+      const connection = entry.connections.find((item) => item.provider === provider && item.model === model);
+      if (connection) return { company, model: entry, connection };
     }
   }
   return undefined;
@@ -136,7 +136,7 @@ export function connectionOf(
  * nivel pedido, que volta num modelo que o aceita. Sem a conexao nas opcoes, vai como esta.
  */
 export function effectiveSelection(selection: ModelSelection, companies: readonly ModelCompanyDto[]): ModelSelection {
-  const connection = connectionOf(companies, selection);
+  const connection = findChoice(companies, selection)?.connection;
   if (!connection) return selection;
   return {
     provider: selection.provider,

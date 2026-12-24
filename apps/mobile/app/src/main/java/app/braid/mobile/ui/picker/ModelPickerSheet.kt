@@ -356,7 +356,8 @@ internal fun ModelPickerSheet(
                     }
                     if (menu != null && menuOpen) {
                         AgentMenu(
-                            menu = menu,
+                            // A ficha abre por cima do seletor, com o menu já fechado.
+                            menu = menu.closing { menuOpen = false },
                             current = target.key,
                             width = minOf(334.dp, sheetWidth - 24.dp),
                             maxHeight = sheetHeight - 90.dp,

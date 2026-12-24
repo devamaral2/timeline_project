@@ -12,7 +12,7 @@ import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.ModelSelectorState
 import app.braid.mobile.domain.chat.StoredModelSelection
-import app.braid.mobile.domain.chat.modelFooter
+import app.braid.mobile.domain.chat.replyFooter
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
@@ -154,7 +154,10 @@ class ChatClaudeCodeTest {
             assertNull(done.agentMode)
             val answer = done.messages.last() as ChatMessage.Assistant
             assertEquals("Contexto: 12% usado.", answer.text)
-            assertEquals("padrão do claude code · médio · claude code", modelFooter(done.model.options, requireNotNull(answer.model)))
+            assertEquals(
+                "padrão do claude code · médio · claude (local)",
+                replyFooter(requireNotNull(done.model.options).companies, requireNotNull(answer.model)),
+            )
 
             chat.send("e agora?")
             chat.until { it.answered() && it.messages.size >= 4 }

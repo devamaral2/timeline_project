@@ -4,11 +4,12 @@ import type { ProjectDto } from "../tasks/task.dto";
 import type { TaskSituation } from "../tasks/task-types";
 import type { AgentTraceDto } from "./agent-trace.dto";
 import type { ModelEffort, ModelProvider, ModelSelection } from "./model.dto";
+import type { LocalResponderDto } from "../tasks/local-chat-report";
 
 /**
  * Por onde o pedido anda: `steps` desdobra o pedido em passos de agentes de
  * entidade (ADR 003); `model` conversa com o modelo que o usuario escolheu, que usa a agenda pelo MCP (ADR 0019); `voice`
- * transforma uma fala numa tarefa; `food` calcula os nutrientes de um alimento; `local` e a conversa com o Claude Code da
+ * transforma uma fala numa tarefa; `food` calcula os nutrientes de um alimento; `local` e a conversa com um programa da
  * maquina da pessoa (ADR 0032): a API nao a executa, so a registra pelo relato do desktop.
  */
 export type RequestRoute = "steps" | "model" | "voice" | "food" | "local";
@@ -196,6 +197,8 @@ export interface RequestTurnDto {
   agent?: TurnAgentDto;
   /** So no turno em que o Roteador perguntou (a pergunta esta em `message`): as respostas prontas. */
   options?: TurnOptionDto[];
+  /** So no turno que nasceu de uma opcao tocada: a pergunta que ele responde, para "Tentar de novo" manda-la de volta. */
+  answerTo?: AnswerToInput;
   /** Consumo, cache e economia acumulados no turno. */
   cache?: TurnCacheSummaryDto;
 }
@@ -248,8 +251,10 @@ export interface RequestDto {
    */
   turns?: RequestTurnDto[];
   turnId?: string;
+  /** So na conversa local (`route: "local"`): o programa da maquina que respondeu e o modelo do ultimo turno. */
+  local?: LocalResponderDto;
   /**
-   * So na conversa local (`route: "local"`): o id da sessao do Claude Code que a identifica (a chave do relato), para o
+   * So na conversa local (`route: "local"`): o id da sessao no programa, que com ele a identifica (a chave do relato), para o
    * desktop de origem retomar a mesma sessao. Ausente nas demais.
    */
   localSessionId?: string;

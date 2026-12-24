@@ -264,7 +264,7 @@ const windowCases = [
 ];
 const numberCases = [{ runCount: 3, loaded: 3, index: 1 }, { runCount: 250, loaded: 200, index: 0 }, { runCount: 250, loaded: 200, index: 199 }];
 const kindCases = [
-  { kind: "routine", runKinds: [] }, { kind: "local", runKinds: ["local-chat-turn"] }, { kind: "run", runKinds: ["general-agent"] }, { kind: "run", runKinds: ["deploy"] }, { kind: "chat", runKinds: ["chat-turn"] },
+  { kind: "routine", runKinds: [] }, { kind: "local", runKinds: ["local-chat-turn"], local: { program: "claude" } }, { kind: "local", runKinds: ["local-chat-turn"], local: { program: "local-model", model: "qwen3-8b" } }, { kind: "run", runKinds: ["general-agent"] }, { kind: "run", runKinds: ["deploy"] }, { kind: "chat", runKinds: ["chat-turn"] },
 ] as const;
 
 const derivedThread = (item: (typeof threads)[number]) => ({
@@ -380,9 +380,14 @@ export function agentRunFixtures(): Record<string, unknown> {
       pageSize: CONVERSATION_PAGE_SIZE,
       windows: windowCases.map((input) => ({ ...input, start: conversationStart(input) })),
       numbers: numberCases.map((input) => ({ ...input, number: blockNumber(input) })),
-      kinds: kindCases.map(({ kind, runKinds }) => ({ kind, runKinds, label: threadKindLabel(kind, runKinds.map((runKind) => ({ kind: runKind }))), reads: opensReading(kind) })),
+      kinds: kindCases.map((item) => {
+        const local = "local" in item ? item.local : undefined;
+        return { kind: item.kind, runKinds: item.runKinds, ...(local ? { local } : {}), label: threadKindLabel(item.kind, item.runKinds.map((runKind) => ({ kind: runKind })), local), reads: opensReading(item.kind) };
+      }),
     },
     "agent-runs-list": runs,
+    /** A conversa local: a thread diz que programa do computador respondeu. */
+    "thread-detail-local": threadDetailSchema.parse({ ...threadOf({ id: "thread-local", kind: "local", title: "Revisar o PR", situation: "awaiting_review", updatedAt: at("12:00:00") }, null, 0), local: { program: "opencode", model: "openai/gpt-x" }, runs: [] }),
     "agent-runs-empty": [],
     "agent-run-deploy": detailDeploy,
     "agent-run-scheduled": detailScheduled,

@@ -368,19 +368,99 @@ describe("a pergunta do Roteador", () => {
     expect(bodies()[2]).toMatchObject({ answerTo: { optionId: "3" } });
   });
 
-  test("aceita a resposta e falhou a execucao: a pergunta fica respondida e Tentar de novo e uma mensagem comum", async () => {
+  /** As opcoes aceitam o toque, a pergunta diz que espera e o campo convida a escrever. */
+  function expectOpen(group: HTMLElement) {
+    for (const button of optionsIn(group)) {
+      expect(button).not.toHaveAttribute("aria-disabled");
+      expect(button).not.toHaveAttribute("aria-pressed");
+    }
+    expect(within(log()).getByText("aguardando resposta")).toBeInTheDocument();
+    expect(field()).toHaveAttribute("placeholder", "Ou escreva do seu jeito");
+  }
+
+  const retries = () => within(log()).findAllByRole("button", { name: "Tentar de novo" });
+
+  test.each(["failed", "cancelled"] as const)("aceita a opcao e o turno terminou em %s: a pergunta segue aberta e Tentar de novo manda a mesma resposta", async (status) => {
+    const group = await askedByRouter();
+    fireEvent.click(option("Pesquisar voos e hotéis", group));
+    await answer(2, { status, errorCode: status === "failed" ? "internal" : "cancelled" });
+
+    const [retry] = await retries();
+    expectOpen(group);
+
+    fireEvent.click(retry as HTMLElement);
+    await accepted(3);
+    expect(bodies()[2]).toMatchObject({ text: "Pesquisar voos e hotéis", answerTo: bodies()[1]?.answerTo });
+    await answer(3, { status: "completed", message: "Achei três voos." });
+    await within(log()).findByText("Achei três voos.");
+    expect(option("Pesquisar voos e hotéis", group)).toHaveAttribute("aria-pressed", "true");
+    for (const button of optionsIn(group)) expect(button).toHaveAttribute("aria-disabled", "true");
+  });
+
+  test("a resposta escrita que falhou deixa a pergunta aberta: da para escrever ou tocar, e Tentar de novo segue mensagem comum", async () => {
+    const group = await askedByRouter();
+    ask("Quero só o hotel");
+    await answer(2, { status: "failed", errorCode: "internal" });
+
+    const [retry] = await retries();
+    expectOpen(group);
+
+    fireEvent.click(retry as HTMLElement);
+    await accepted(3);
+    expect(bodies()[2]).toMatchObject({ text: "Quero só o hotel" });
+    expect(bodies()[2]).not.toHaveProperty("answerTo");
+    await answer(3, { status: "failed", errorCode: "internal" });
+    await retries();
+
+    fireEvent.click(option("Pôr as datas na agenda", group));
+    await accepted(4);
+    expect(bodies()[3]).toMatchObject({ answerTo: { optionId: "3" } });
+    expect(await within(log()).findByRole("button", { name: /^Pôr as datas na agenda/, pressed: true })).toBeInTheDocument();
+  });
+
+  test("duas falhas seguidas: a pergunta segue aberta e cada tentativa manda a referencia", async () => {
     const group = await askedByRouter();
     fireEvent.click(option("Pesquisar voos e hotéis", group));
     await answer(2, { status: "failed", errorCode: "internal" });
+    fireEvent.click((await retries())[0] as HTMLElement);
+    await answer(3, { status: "failed", errorCode: "internal" });
 
-    const retry = await within(log()).findByRole("button", { name: "Tentar de novo" });
+    await retries();
+    expectOpen(group);
+    fireEvent.click((await retries())[0] as HTMLElement);
+    await accepted(4);
+    expect(bodies()[3]).toMatchObject({ answerTo: bodies()[1]?.answerTo });
+  });
+
+  test("respondida com sucesso, a pergunta nao reabre quando um turno depois falha", async () => {
+    const group = await askedByRouter();
+    fireEvent.click(option("Pesquisar voos e hotéis", group));
+    await answer(2, { status: "completed", message: "Achei três voos." });
+    await within(log()).findByText("Achei três voos.");
+    ask("e o hotel?");
+    await answer(3, { status: "failed", errorCode: "internal" });
+    await retries();
+
     expect(option("Pesquisar voos e hotéis", group)).toHaveAttribute("aria-pressed", "true");
     for (const button of optionsIn(group)) expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(within(log()).queryByText("aguardando resposta")).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(retry);
-    await accepted(3);
-    expect(bodies()[2]).toMatchObject({ text: "Pesquisar voos e hotéis" });
-    expect(bodies()[2]).not.toHaveProperty("answerTo");
+  test("reaberta a conversa depois da falha, a pergunta segue aberta e Tentar de novo manda a referencia", async () => {
+    setup({
+      turns: [
+        turn({ id: "t1", text: "Veja a viagem", message: QUESTION, options: OPTIONS }),
+        turn({ id: "t2", text: "Pôr as datas na agenda", status: "failed", errorCode: "internal", answerTo: { runId: "run-t1", optionId: "3" } }),
+      ],
+    });
+    render(<Harness pollMs={60_000} />);
+    await act(async () => { await open(CHAT); });
+
+    const group = screen.getByRole("group", { name: "Escolha uma resposta" });
+    expectOpen(group);
+    fireEvent.click((await retries())[0] as HTMLElement);
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(bodies()[0]).toMatchObject({ sessionId: CHAT, text: "Pôr as datas na agenda", answerTo: { runId: "run-t1", optionId: "3" } });
   });
 
   test("a pergunta ja respondida em outro lugar: o chat diz, rele a conversa e mostra o que foi escolhido", async () => {

@@ -1,19 +1,13 @@
 package app.braid.mobile.ui.chat
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.braid.mobile.core.designsystem.BraidMonoFont
-import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.agents.PersonAgent
 import app.braid.mobile.domain.agents.PersonAgentKind
 import app.braid.mobile.domain.agents.PersonAgentsState
@@ -28,11 +22,13 @@ import app.braid.mobile.domain.chat.PickerTargetKind
 import app.braid.mobile.domain.chat.PickerTexts
 import app.braid.mobile.domain.chat.findChoice
 import app.braid.mobile.domain.chat.isRestricted
-import app.braid.mobile.domain.chat.modelFooter
 import app.braid.mobile.domain.chat.storedView
 import app.braid.mobile.domain.request.ModelCompany
-import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.ui.agents.AgentFormHost
+import app.braid.mobile.ui.agents.AgentFormResult
+import app.braid.mobile.ui.agents.AgentFormViewModel
+import app.braid.mobile.ui.picker.AgentMenuEdit
 import app.braid.mobile.ui.picker.AgentMenuItem
 import app.braid.mobile.ui.picker.AgentMenuModel
 import app.braid.mobile.ui.picker.AgentsStatus
@@ -84,6 +80,8 @@ internal fun ModelSheet(
     var role by rememberSaveable { mutableStateOf(CONVERSATION_TARGET) }
     val agents = agentActions?.state?.collectAsStateWithLifecycle()?.value
     LaunchedEffect(Unit) { agentActions?.onLoad?.invoke() }
+    // A ficha aberta pelo menu, por cima do seletor; só quem tem agentes a usa.
+    val form: AgentFormViewModel? = if (agentActions == null) null else hiltViewModel()
     val data = agents?.data
     val companies = picker.options.companies
     val agent = data?.agents?.firstOrNull { it.id == role }
@@ -147,6 +145,8 @@ internal fun ModelSheet(
                     },
                 onRetry = it.onLoad,
                 onSelect = { key -> role = key },
+                onCreate = { form?.openNew(withModel = false) },
+                edit = agent?.let { current -> AgentMenuEdit(current.name) { form?.openEdit(current, withModel = false) } },
             )
         }
 
@@ -170,20 +170,12 @@ internal fun ModelSheet(
         onToggleFavorite = actions.onFavorite,
         onClose = onClose,
     )
-}
-
-/** O rodapé de uma resposta do modo modelo: "sonnet 5.5 · médio · anthropic", em mono. */
-@Composable
-internal fun ModelFooter(
-    options: ModelOptions?,
-    selection: ModelSelection,
-) {
-    Text(
-        text = modelFooter(options, selection),
-        modifier = Modifier.padding(top = 8.dp),
-        color = braidTokens().faint,
-        fontFamily = BraidMonoFont,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-    )
+    if (form != null) {
+        AgentFormHost(form) { result ->
+            when (result) {
+                is AgentFormResult.Saved -> if (result.created) role = result.agent.id
+                is AgentFormResult.Removed -> role = CONVERSATION_TARGET
+            }
+        }
+    }
 }

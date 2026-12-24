@@ -17,8 +17,8 @@ object VaultTexts {
     const val SESSION_EXPIRED = "Sua sessão venceu. Entre de novo para ver as suas chaves."
     const val SIGN_IN_AGAIN = "Entrar de novo"
     const val NOT_READY =
-        "O vault não está pronto neste servidor. Não é possível salvar chaves agora; fale com quem cuida da instalação."
-    const val NOT_READY_SAVE = "O vault não está pronto neste servidor. Nada foi gravado."
+        "Não dá para salvar chaves agora. Avise quem administra o app."
+    const val NOT_READY_SAVE = "Não dá para salvar chaves agora, e nada foi gravado. Avise quem administra o app."
 
     const val SERVICES_TITLE = "Serviços"
     const val NO_KEY_SAVED = "Nenhuma chave salva."

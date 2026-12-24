@@ -2,7 +2,7 @@
  * Os agentes da pessoa (spec #509): o que `/api/ai/agents` fala. Os limites, os icones e os codigos tambem sao valores,
  * que as telas perguntam em vez de repetir.
  */
-import type { ModelSelection } from "./agent/model.dto";
+import type { ModelProvider, ModelSelection } from "./agent/model.dto";
 import type { AgentRole } from "./agent-runs/updates";
 import type { RouterModelDto } from "./providers";
 
@@ -17,6 +17,10 @@ export type PersonAgentIcon = (typeof PERSON_AGENT_ICONS)[number];
 /** `receiver` recebe pedidos do Roteador; `checker` (Verificador) e `helper` (Subagente) trabalham por tras. */
 export const PERSON_AGENT_KINDS = ["receiver", "checker", "helper"] as const;
 export type PersonAgentKind = (typeof PERSON_AGENT_KINDS)[number];
+
+/** O Subagente nao roda no Claude (local): o worker falharia toda delegacao. */
+export const helperRunsOn = (provider: ModelProvider): boolean => provider !== "claude_code";
+export const HELPER_PROVIDER_REFUSAL = "O Claude (local) não roda como Subagente. Escolha outro modelo para o agente.";
 
 /** Os agentes que vem com o app. Um agente criado pela pessoa nao tem origem. */
 export const PERSON_AGENT_ORIGINS = ["programmer", "researcher", "reviewer", "checker", "helper"] as const;

@@ -104,8 +104,8 @@ fun TaskDetailPage(
     onEdit: (String) -> Unit = {},
     /** A linha "Projeto" abre os detalhes do projeto: a única entrada para eles. */
     onOpenProject: (String) -> Unit,
-    /** O atalho do pedido de transcrição recusado pelo uso grátis: a tela de Provedores. */
-    onOpenProviders: () -> Unit = {},
+    /** O atalho do pedido de transcrição recusado pelo uso grátis: a página "Modelos e agentes". */
+    onOpenModels: () -> Unit = {},
     viewModel: TaskDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -140,7 +140,7 @@ fun TaskDetailPage(
                 onHide = viewModel.addVideo::hide,
                 onType = viewModel.addVideo::type,
                 onSubmit = viewModel.addVideo::submit,
-                onOpenProviders = onOpenProviders,
+                onOpenModels = onOpenModels,
             ),
         footer =
             (state as? TaskDetailUiState.Content)?.let { content ->
@@ -149,6 +149,7 @@ fun TaskDetailPage(
                         entityType = EditEntityType.Task,
                         entityId = content.task.id,
                         onEdited = viewModel::reload,
+                        onOpenModels = onOpenModels,
                     )
                 }
             },

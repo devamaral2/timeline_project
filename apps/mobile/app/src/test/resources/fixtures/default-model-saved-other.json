@@ -1,8 +1,0 @@
-{
-  "default": {
-    "provider": "openai",
-    "model": "gpt-6.2-sol",
-    "effort": "low"
-  },
-  "status": "ready"
-}

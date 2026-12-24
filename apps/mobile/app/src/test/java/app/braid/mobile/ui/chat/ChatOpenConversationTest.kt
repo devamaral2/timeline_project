@@ -10,11 +10,13 @@ import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.chat.routeTitle
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.RequestScheduledTask
+import app.braid.mobile.domain.request.TurnResponder
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.InMemoryModelSelectionStore
@@ -251,7 +253,7 @@ class ChatOpenConversationTest {
             assertEquals(sonnet, open.conversation?.model)
             // Sem as opções do servidor, o nome é o id do modelo.
             assertEquals("claude-sonnet-5-5", open.responderName)
-            assertEquals(sonnet, (open.messages.last() as ChatMessage.Assistant).model)
+            assertEquals(TurnResponder(sonnet.provider, sonnet.model, sonnet.effort), (open.messages.last() as ChatMessage.Assistant).model)
         }
 
     @Test
@@ -277,6 +279,33 @@ class ChatOpenConversationTest {
             assertNull(open.agentMode)
             assertEquals("Claude (local)", open.responderName)
             assertTrue(open.turns.all { it.route == RequestRoute.Local })
+        }
+
+    @Test
+    fun `a local chat of another program is titled, followed and traced by its name`() =
+        runTest {
+            serve("chat-open-local-codex")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val open = chat.until { it.conversation != null }
+
+            assertEquals("Codex (local)", open.responderName)
+            assertEquals("Lendo Codex (local)", open.pending?.label)
+            val turn = open.turns.single()
+            assertEquals("Codex (local)", routeTitle(turn.route, turn.trace))
+        }
+
+    @Test
+    fun `a local turn that ends on screen has no footer, as when the conversation is reopened`() =
+        runTest {
+            serve("chat-open-local-codex", "chat-open-local-codex-done")
+            val chat = newViewModel()
+
+            chat.openConversation(chatId)
+            val done = chat.until { state -> state.messages.lastOrNull() is ChatMessage.Assistant }
+
+            assertNull((done.messages.last() as ChatMessage.Assistant).model)
         }
 
     @Test

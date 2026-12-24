@@ -31,6 +31,7 @@ import app.braid.mobile.domain.settings.isBlack
 import app.braid.mobile.domain.settings.isDark
 import app.braid.mobile.domain.task.TaskChanges
 import app.braid.mobile.ui.navigation.AppNavHost
+import app.braid.mobile.ui.navigation.launchRequest
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -59,9 +60,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedTask = intent.requestedTaskId()
-        // Recriada (girar a tela, tema) a Activity relê o mesmo Intent: só a abertura de verdade pede o chat.
-        requestedChat = savedInstanceState == null && intent.wantsChat()
+        val request =
+            launchRequest(
+                recreated = savedInstanceState != null,
+                intentTask = intent.requestedTaskId(),
+                pendingTask = savedInstanceState?.getString(PENDING_TASK),
+                intentChat = intent.wantsChat(),
+            )
+        requestedTask = request.task
+        requestedChat = request.chat
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
@@ -111,6 +118,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PENDING_TASK, requestedTask)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -125,6 +137,8 @@ class MainActivity : ComponentActivity() {
     private fun Intent.wantsChat(): Boolean = action == Intent.ACTION_ASSIST || getBooleanExtra(EXTRA_OPEN_CHAT, false)
 
     companion object {
+        private const val PENDING_TASK = "pending-task"
+
         /** O extra que a notificação do lembrete leva: o id da tarefa cujo detalhe abrir. */
         const val EXTRA_TASK_ID = "app.braid.mobile.TASK_ID"
 

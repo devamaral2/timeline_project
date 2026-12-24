@@ -403,9 +403,11 @@ LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const 
     };
     if (report.turns.isEmpty() || report.turns.size() > 8)
         return refuse(ApiError::Invalid, 400, "1 to 8 turns");
+    if (report.program.isEmpty())
+        return refuse(ApiError::Invalid, 400, "program is required");
     RequestDto *chat = nullptr;
     for (RequestDto &existing : m_requests)
-        if (existing.route == "local" && existing.localSessionId == sessionId)
+        if (existing.route == "local" && existing.localProgram == report.program && existing.localSessionId == sessionId)
             chat = &existing;
     if (!chat) {
         if (report.projectId.isEmpty())
@@ -420,6 +422,7 @@ LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const 
         created.id = QStringLiteral("01FAKELOCAL%1").arg(++m_localCount, 6, 10, QChar('0'));
         created.kind = "chat";
         created.route = "local";
+        created.localProgram = report.program;
         created.localSessionId = sessionId;
         created.project = project;
         // The name the person gave, else the server's own title of the first message.
@@ -499,13 +502,15 @@ QStringList FakeApiClient::localTurnTexts(const QString &sessionId) const {
     return texts;
 }
 
-void FakeApiClient::seedLocalChat(const QString &sessionId, const Project &project, const QList<LocalTurnReport> &turns) {
+void FakeApiClient::seedLocalChat(const QString &sessionId, const Project &project, const QList<LocalTurnReport> &turns,
+                                  const QString &program) {
     bool known = false;
     for (const Project &candidate : std::as_const(m_projects))
         known = known || candidate.id == project.id;
     if (!known)
         m_projects << project;
     LocalChatReport report;
+    report.program = program;
     report.projectId = project.id;
     report.turns = turns;
     ApiError error;

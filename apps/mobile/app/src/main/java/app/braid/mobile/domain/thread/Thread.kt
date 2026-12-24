@@ -2,6 +2,7 @@ package app.braid.mobile.domain.thread
 
 import app.braid.mobile.domain.agentrun.AgentRun
 import app.braid.mobile.domain.agentrun.AgentRunStatus
+import app.braid.mobile.domain.chat.LocalResponder
 import app.braid.mobile.domain.task.Schedule
 import app.braid.mobile.domain.timeline.scheduleLabel
 import java.time.Instant
@@ -110,6 +111,8 @@ data class Thread(
     val runCount: Int,
     val createdAt: Instant,
     val updatedAt: Instant,
+    /** Na conversa local, o programa do computador que respondeu. */
+    val local: LocalResponder? = null,
 ) {
     val awaitingActivation: Boolean get() = schedule?.awaitingActivation == true
 

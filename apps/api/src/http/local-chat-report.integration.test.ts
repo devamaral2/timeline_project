@@ -53,8 +53,12 @@ const createProject = async (userId: string, name = `Projeto ${randomUUID().slic
 
 const turn = (overrides: Record<string, unknown> = {}) => ({ id: newTurnId(), message: "Corrija o teste do desktop", status: "running", ...overrides });
 
-const report = (userId: string, sessionId: string, body: unknown) =>
+/** O relato como ele vai no corpo, sem nada acrescentado. */
+const reportBody = (userId: string, sessionId: string, body: unknown) =>
   call("PUT", `/api/requests/local/${sessionId}`, { headers: session(userId), body });
+
+/** O relato do Claude da maquina, que e o que a maioria dos casos usa; `program` no corpo troca o programa. */
+const report = (userId: string, sessionId: string, body: object) => reportBody(userId, sessionId, { program: "claude", ...body });
 
 interface ReportResult {
   taskId: string;
@@ -64,13 +68,14 @@ interface ReportResult {
 
 interface TurnView {
   id: string; route: string; status: string; text: string; message?: string; finishedAt?: string; errorCode?: string;
-  trace?: { route: string; status: string; fields: { label: string; value: string }[]; entries: { kind: string; label: string; summary?: string; source?: string }[] };
+  trace?: { route: string; status: string; local?: { program: string; model?: string }; fields: { label: string; value: string }[]; entries: { kind: string; label: string; summary?: string; source?: string }[] };
   steps: { label: string; agent: string }[];
   answeredBy?: { provider: string; model?: string };
 }
 
 interface RequestView {
   id: string; kind: string; route: string; status: string; title: string; situation?: string; localSessionId?: string;
+  local?: { program: string; model?: string }; trace?: TurnView["trace"];
   project: { id: string; name: string }; turns?: TurnView[]; message?: string; skipReview?: boolean; turnId?: string;
 }
 
@@ -121,7 +126,7 @@ describe("a conversa local nasce e se atualiza pelo relato", () => {
     expect(created.status).toBe(200);
     const result = created.json as ReportResult;
     expect(result).toMatchObject({ created: true, turns: [{ id: first.id, status: "running" }] });
-    expect(await agents.conversations.get(result.taskId, user)).toMatchObject({ kind: "local", externalKey: sessionId, projectId });
+    expect(await agents.conversations.get(result.taskId, user)).toMatchObject({ kind: "local", externalKey: `claude:${sessionId}`, projectId });
     const request = await requestOf(user, result.taskId);
     expect(request).toMatchObject({
       kind: "chat", route: "local", status: "running", title: "Corrija o teste do desktop", localSessionId: sessionId,
@@ -142,6 +147,87 @@ const openChat = async (userId: string, first = turn(), extra: Record<string, un
   const created = (await report(userId, sessionId, { projectId, turns: [first], ...extra })).json as ReportResult;
   return { projectId, sessionId, taskId: created.taskId, first };
 };
+
+describe("o relato diz que programa da máquina respondeu (#525)", () => {
+  test.each([
+    ["sem o programa", {}],
+    ["com um programa que o contrato não conhece", { program: "grok" }],
+  ])("um relato %s é recusado (400), sem criar conversa", async (_name, program) => {
+    const user = newUser();
+    const projectId = await createProject(user);
+
+    const refused = await reportBody(user, newSession(), { ...program, projectId, turns: [turn()] });
+
+    expect(refused.status).toBe(400);
+    expect(await agents.conversations.list(user, { kind: "local" })).toHaveLength(0);
+  });
+
+  test("a mesma sessão e o mesmo turno em dois programas são duas conversas, cada uma com o seu programa e a sessão crua", async () => {
+    const user = newUser();
+    const projectId = await createProject(user);
+    const sessionId = newSession();
+    const first = turn({ message: "Oi" });
+
+    const claude = (await report(user, sessionId, { projectId, turns: [first] })).json as ReportResult;
+    const codex = (await report(user, sessionId, { program: "codex", projectId, turns: [first] })).json as ReportResult;
+
+    expect(codex).toMatchObject({ created: true, turns: [{ id: first.id, status: "running" }] });
+    expect(codex.taskId).not.toBe(claude.taskId);
+    expect(await requestOf(user, claude.taskId)).toMatchObject({ local: { program: "claude" }, localSessionId: sessionId });
+    expect(await requestOf(user, codex.taskId)).toMatchObject({ local: { program: "codex" }, localSessionId: sessionId });
+    const listed = (await call("GET", "/api/requests", { headers: session(user) })).json as RequestView[];
+    expect(listed.map((item) => [item.id, item.local?.program]).sort()).toEqual([[claude.taskId, "claude"], [codex.taskId, "codex"]].sort());
+
+    const more = (await report(user, sessionId, { program: "codex", turns: [turn({ message: "De novo" })] })).json as ReportResult;
+    expect(more).toMatchObject({ taskId: codex.taskId, created: false });
+    expect((await requestOf(user, claude.taskId)).turns).toHaveLength(1);
+  });
+
+  test.each([
+    ["claude", "claude-opus-5-5", { provider: "anthropic", model: "claude-opus-5-5" }, "Anthropic"],
+    ["codex", "gpt-6.2-sol", { provider: "openai", model: "gpt-6.2-sol" }, "OpenAI"],
+    ["opencode", "openrouter/qwen/qwen4-max", { provider: "openrouter", model: "qwen/qwen4-max" }, "OpenRouter"],
+    ["opencode", "big-pickle", { provider: "opencode", model: "big-pickle" }, "OpenCode"],
+    ["local-model", "Gemma 4 E4B", { provider: "local-model", model: "Gemma 4 E4B" }, "No seu computador"],
+  ])("quem respondeu no %s com %s vem do programa e do modelo relatados, também no rastro", async (program, model, answeredBy, providerName) => {
+    const user = newUser();
+    const projectId = await createProject(user);
+    const sessionId = newSession();
+
+    const { taskId } = (await report(user, sessionId, { program, projectId, turns: [turn({ status: "completed", answer: "Pronto.", model })] })).json as ReportResult;
+
+    const request = await requestOf(user, taskId);
+    expect(request.local).toEqual({ program, model });
+    expect(request.turns?.[0]?.answeredBy).toEqual(answeredBy);
+    expect(request.turns?.[0]?.trace?.local).toEqual({ program, model });
+    expect(request.turns?.[0]?.trace?.fields).toEqual(expect.arrayContaining([{ label: "Provedor", value: providerName }]));
+  });
+
+  test("o turno do modelo do computador traz o modelo desde o começo (400 sem ele), e a conversa aberta já o diz", async () => {
+    const user = newUser();
+    const projectId = await createProject(user);
+    const sessionId = newSession();
+
+    expect((await report(user, sessionId, { program: "local-model", projectId, turns: [turn()] })).status).toBe(400);
+    const open = turn({ model: "Qwen3.5 9B" });
+    const { taskId } = (await report(user, sessionId, { program: "local-model", projectId, turns: [open] })).json as ReportResult;
+
+    expect((await requestOf(user, taskId)).local).toEqual({ program: "local-model", model: "Qwen3.5 9B" });
+  });
+
+  test("a lista de threads diz o programa da conversa local", async () => {
+    const user = newUser();
+    const projectId = await createProject(user);
+    const { taskId } = (await report(user, newSession(), { program: "opencode", projectId, turns: [turn()] })).json as ReportResult;
+
+    const page = (await call("GET", "/api/threads", { headers: session(user) })).json as { items: { id: string; kind: string; local?: unknown }[] };
+    const detail = (await call("GET", `/api/threads/${taskId}`, { headers: session(user) })).json as { local?: unknown; runs: { meta: { program?: string } }[] };
+
+    expect(page.items).toEqual([expect.objectContaining({ id: taskId, kind: "local", local: { program: "opencode" } })]);
+    expect(detail.local).toEqual({ program: "opencode" });
+    expect(detail.runs[0]?.meta.program).toBe("opencode");
+  });
+});
 
 describe("o relato é idempotente e não duplica turnos", () => {
   test("reenviar o mesmo relato devolve a mesma conversa, sem criar de novo e sem repetir o turno", async () => {
@@ -188,12 +274,12 @@ describe("o relato é idempotente e não duplica turnos", () => {
     const { sessionId, taskId, first } = await openChat(user);
     const second = turn({ message: "Faça aquilo" });
     const chats = new AgentsStoreLocalChats(agents, { find: async () => ({}) as never });
-    await chats.report({ userId: user, sessionId, report: { turns: [second] } as never });
+    await chats.report({ userId: user, sessionId, report: { program: "claude", turns: [second] } as never });
     // O segundo relato leu a execucao antes de o primeiro grava-la: para ele, o turno ainda e novo.
     const find = agents.runs.findByExternalKey.bind(agents.runs);
-    agents.runs.findByExternalKey = async (userId, kind, key) => (key === second.id ? undefined : find(userId, kind, key));
+    agents.runs.findByExternalKey = async (userId, kind, key) => (key === `claude:${second.id}` ? undefined : find(userId, kind, key));
     try {
-      await chats.report({ userId: user, sessionId, report: { turns: [second] } as never });
+      await chats.report({ userId: user, sessionId, report: { program: "claude", turns: [second] } as never });
     } finally {
       agents.runs.findByExternalKey = find;
     }
@@ -326,7 +412,7 @@ describe("o status do turno segue a tabela de transições", () => {
     // O que o desktop relatou fica na execucao: a resposta, o rastro, o modelo, o esforco e o uso.
     const [run] = await agents.runs.list(user, { conversationId: taskId, kind: "local-chat-turn" });
     expect(run).toMatchObject({
-      status: "succeeded", phase: "completed", externalKey: first.id,
+      status: "succeeded", phase: "completed", externalKey: `claude:${first.id}`,
       payload: { message: first.message, answer: "Corrigi o teste e ele passa.", model: "claude-sonnet-5-5", effort: "high", usage: { inputTokens: 1200 } },
       result: { text: "Corrigi o teste e ele passa." },
     });
@@ -552,7 +638,7 @@ describe("o título curto do desktop", () => {
 describe("o turno aberto sem sinal de vida vira interrompido", () => {
   /** O instante do ultimo sinal de vida do turno: o que a varredura do worker le (`updated_at`). */
   const lifeSign = async (userId: string, turnId: string): Promise<number> => {
-    const run = await agents.runs.findByExternalKey(userId, "local-chat-turn", turnId);
+    const run = await agents.runs.findByExternalKey(userId, "local-chat-turn", `claude:${turnId}`);
     expect(run).toBeDefined();
     return (run as { updatedAt: Date }).updatedAt.getTime();
   };
@@ -643,7 +729,7 @@ describe("sem o agents.db a rota responde 503", () => {
       const { id } = (await created.json()) as { id: string };
 
       const response = await fetch(`${bare.url}/api/requests/local/${newSession()}`, {
-        method: "PUT", headers: { ...session(user), "content-type": "application/json" }, body: JSON.stringify({ projectId: id, turns: [turn()] }),
+        method: "PUT", headers: { ...session(user), "content-type": "application/json" }, body: JSON.stringify({ program: "claude", projectId: id, turns: [turn()] }),
       });
 
       expect(response.status).toBe(503);

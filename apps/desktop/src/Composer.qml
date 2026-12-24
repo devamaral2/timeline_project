@@ -721,7 +721,7 @@ Item {
                 Layout.bottomMargin: 4
                 visible: root.readOnly
                 text: root.elsewhereChat
-                      ? qsTr("Read only. This chat runs with the Claude Code of a computer, and its session or the project's folder is not on this one.")
+                      ? qsTr("Read only. This chat runs on a computer, and its session or the project's folder is not on this one.")
                       : chat.activeClaude.canContinueHere === true
                       ? qsTr("Read only. This Claude Code Session is open in another program, and two processes must not write the same history. Continue here to work on a copy in Candeia.")
                       : qsTr("Read only. This Claude Code Session is shown as it is on disk, live, and cannot be written to from here.")

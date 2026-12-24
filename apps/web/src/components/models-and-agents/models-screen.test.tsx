@@ -219,7 +219,7 @@ test("a chave recusada diz isso ao lado do campo, e a sem resposta pede para col
 test.each([
   ["sem rede", "offline", "Não foi possível salvar a chave. Confira a internet e tente de novo."],
   ["com o limite de gravações", { status: 429, code: "rate_limited" }, /Você salvou chaves demais em pouco tempo\./],
-  ["sem o vault", { status: 503, code: "vault_not_ready" }, "O vault não está pronto neste servidor. Nada foi gravado."],
+  ["sem o vault", { status: 503, code: "vault_not_ready" }, "Não dá para salvar chaves agora, e nada foi gravado. Avise quem administra o app."],
 ] as const)("salvar %s diz por quê e mantém o que foi digitado", async (_case, response, text) => {
   await open({ answer: (method) => (method === "PUT" ? response : undefined) });
   press(/^OpenAI/);
@@ -375,7 +375,7 @@ test("quem veio pelo link da agenda vê só o aviso, sem busca nem pedidos ao se
 test("sem o vault pronto, não dá para colar chave", async () => {
   await open({ seed: { ready: false } });
 
-  expect(screen.getByRole("alert")).toHaveTextContent("O vault não está pronto neste servidor.");
+  expect(screen.getByRole("alert")).toHaveTextContent("Não dá para salvar chaves agora. Avise quem administra o app.");
   press(/^OpenAI/);
   expect(screen.getByRole("button", { name: "Colar a chave da OpenAI" })).toBeDisabled();
 });

@@ -19,4 +19,32 @@ internal class AgentMenuModel(
     val status: AgentsStatus,
     val onRetry: () -> Unit,
     val onSelect: (String) -> Unit,
+    /** O pé do menu, com os agentes lidos: criar um agente e, no agente atual, editar. */
+    val onCreate: () -> Unit,
+    val edit: AgentMenuEdit? = null,
 )
+
+internal class AgentMenuEdit(
+    val name: String,
+    val onEdit: () -> Unit,
+)
+
+/** O mesmo menu, que se fecha antes de abrir a ficha. */
+internal fun AgentMenuModel.closing(close: () -> Unit) =
+    AgentMenuModel(
+        groups = groups,
+        status = status,
+        onRetry = onRetry,
+        onSelect = onSelect,
+        onCreate = {
+            close()
+            onCreate()
+        },
+        edit =
+            edit?.let {
+                AgentMenuEdit(it.name) {
+                    close()
+                    it.onEdit()
+                }
+            },
+    )
