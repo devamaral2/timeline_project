@@ -117,9 +117,6 @@
   "checkingBadge": "Conferindo a chave...",
   "noAnswerBadge": "Sem resposta do serviço",
   "keyWay": "Chave de API",
-  "localWay": "Claude (local)",
-  "localConnected": "No seu computador, conectado agora",
-  "ready": "Pronto",
   "planWay": "Plano OpenCode Go",
   "planEmpty": "Cole a chave da assinatura",
   "planEndsWith": [
