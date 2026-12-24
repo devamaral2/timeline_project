@@ -217,10 +217,12 @@ private slots:
         m.server.serve("/tiny-a/tiny-a.gguf", route);
         m.start();
         m.open();
+        QTRY_VERIFY(laidOut(m.h, "modelDownload-tiny-a"));
         m.h.click(m.h.find("modelDownload-tiny-a"));
         QTRY_VERIFY_WITH_TIMEOUT(m.state("tiny-a") == "downloading" && m.h.modelLibrary.modelOf("tiny-a").value("downloadedBytes").toLongLong() > 0, 15000);
         QTRY_VERIFY(textOf(m.h, "modelState-tiny-a").startsWith("Downloading"));
         QTRY_VERIFY(laidOut(m.h, "modelProgress-tiny-a"));
+        QTRY_VERIFY(laidOut(m.h, "modelStop-tiny-a")); // placed, not only created: a click goes where the button is
         QCOMPARE(accessibleName(m.h, "modelStop-tiny-a"), QString("Stop downloading Tiny tiny-a"));
         m.h.click(m.h.find("modelStop-tiny-a"));
         QCOMPARE(m.state("tiny-a"), QString("notDownloaded"));
@@ -228,6 +230,7 @@ private slots:
         QVERIFY(!m.h.shown("modelStop-tiny-a"));
 
         m.server.serve("/tiny-a/tiny-a.gguf", m.bodyA);
+        QTRY_VERIFY(laidOut(m.h, "modelDownload-tiny-a")); // the button is back before it is pressed
         m.h.click(m.h.find("modelDownload-tiny-a"));
         QTRY_COMPARE_WITH_TIMEOUT(m.state("tiny-a"), QString("ready"), 15000);
         QTRY_COMPARE(textOf(m.h, "modelState-tiny-a"), QString("0.0 GB, ready"));
@@ -328,6 +331,7 @@ private slots:
         m.open();
         QTRY_COMPARE(m.h.modelLibrary.program().value("state").toString(), QString("missing"));
         QVERIFY(!m.h.shown("modelsProgram"));
+        QTRY_VERIFY(laidOut(m.h, "modelDownload-tiny-a"));
         m.h.click(m.h.find("modelDownload-tiny-a"));
         QTRY_VERIFY(laidOut(m.h, "modelsProgram"));
         QVERIFY(textOf(m.h, "modelsProgramText").startsWith("To run Tiny tiny-a this computer needs the llama.cpp program."));
@@ -351,6 +355,7 @@ private slots:
         m.start();
         m.open();
         QTRY_COMPARE(m.h.modelLibrary.program().value("state").toString(), QString("missing"));
+        QTRY_VERIFY(laidOut(m.h, "modelDownload-tiny-a"));
         m.h.click(m.h.find("modelDownload-tiny-a"));
         QTRY_VERIFY(laidOut(m.h, "modelsProgramOk"));
         m.h.click(m.h.find("modelsProgramOk"));
