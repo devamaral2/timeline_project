@@ -14,6 +14,7 @@
 #include <QUrl>
 #include <functional>
 
+#include "agentsession.h"
 #include "apiclient.h"
 #include "imageattach.h"
 #include "session.h"
@@ -21,7 +22,7 @@
 
 class ClaudeCode;
 class ClaudeConversation;
-class ClaudeLiveSession;
+class AgentSession;
 class ClaudeStore;
 class ClaudeTranscriptFollower;
 class FolderLinks;
@@ -238,7 +239,7 @@ public:
     void setClaudeCode(ClaudeCode *code);
     // The live process of a session tab, null until its first message (later tickets
     // read `process()`, `options()` and the signals from it).
-    ClaudeLiveSession *claudeLive(const QString &claudeId) const;
+    AgentSession *claudeLive(const QString &claudeId) const;
     // "Continuar aqui": a session open somewhere else is copied (a fork, with a new id)
     // into a new tab that can be written to, as a new local chat of the same project; the original
     // stays as it is. Returns the new tab's key.
@@ -405,7 +406,7 @@ private:
         // "<turn id>\n<entry id>" of the trace entries opened.
         QSet<QString> openEntries;
         // Ticket 272
-        QPointer<ClaudeLiveSession> live;
+        QPointer<AgentSession> live;
         qint64 ownedPid = 0; // the last pid of this tab's own process (it is not "elsewhere")
         QString forkFrom;    // the session a fork was made from, until the copy exists
         QString setupProblem; // "", "missing" or "notLoggedIn": what the last check found
@@ -470,7 +471,7 @@ private:
     void performClaudeSend(const QString &key, const QString &text);
     // `draft` is the composer's text exactly as it was when the send began.
     void performClaudeSend(const QString &key, const QString &text, const QList<ImageAttachment> &images, const QString &draft);
-    ClaudeLiveSession *ensureLive(Tab &tab);
+    AgentSession *ensureLive(Tab &tab);
     void notifyClaude(const QString &key, const QString &body);
     bool interceptClaudeCommand(Tab &tab, const QString &text);
     void removeTab(const QString &key);

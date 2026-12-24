@@ -44,7 +44,7 @@ QString kindOf(const QString &assistantError, const QString &startupFailure, con
 
 ClaudeLiveSession::ClaudeLiveSession(ClaudeCode *code, ClaudeConversation *conversation,
                                      const ClaudeStartOptions &options, QObject *parent)
-    : QObject(parent), m_code(code), m_conversation(conversation), m_options(options),
+    : AgentSession(parent), m_code(code), m_conversation(conversation), m_options(options),
       m_permissionMode(options.permissionMode) {
     // Always ask for a mode: without a flag the user's own settings would choose, and a
     // `bypassPermissions` there would run this session without asking anything.

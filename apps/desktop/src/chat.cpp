@@ -1260,7 +1260,7 @@ void Chat::setClaudeCode(ClaudeCode *code) {
     emit composerChanged();
 }
 
-ClaudeLiveSession *Chat::claudeLive(const QString &claudeId) const {
+AgentSession *Chat::claudeLive(const QString &claudeId) const {
     for (const Tab &candidate : m_tabs)
         if (candidate.isClaude() && candidate.claudeId == claudeId)
             return candidate.live;
@@ -1275,7 +1275,7 @@ int Chat::claudeRunningCount() const {
     return count;
 }
 
-ClaudeLiveSession *Chat::ensureLive(Tab &t) {
+AgentSession *Chat::ensureLive(Tab &t) {
     if (t.live || !m_code || !t.isClaude() || !t.conversation)
         return t.live;
     ClaudeStartOptions options;
@@ -1297,7 +1297,7 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
     auto *live = new ClaudeLiveSession(m_code, t.conversation, options, this);
     t.live = live;
     const QString key = t.key;
-    connect(live, &ClaudeLiveSession::changed, this, [this, key, live] {
+    connect(live, &AgentSession::changed, this, [this, key, live] {
         const QString kind = live->error().value("kind").toString();
         if (kind == "auth" || kind == "missing")
             m_setup = "unknown"; // check again at the next message
@@ -1307,11 +1307,11 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
             refreshActive();
         emit composerChanged();
     });
-    connect(live, &ClaudeLiveSession::elapsedChanged, this, [this, key] {
+    connect(live, &AgentSession::elapsedChanged, this, [this, key] {
         if (activeKey() == key)
             refreshClaudeInfo();
     });
-    connect(live, &ClaudeLiveSession::turnFinished, this, [this, key, live](bool failed, bool interrupted) {
+    connect(live, &AgentSession::turnFinished, this, [this, key, live](bool failed, bool interrupted) {
         reportLocal(key);
         // A message whose turn never began (the process could not start) must not stay open.
         if (const Tab *owner = tab(key); failed && owner && owner->local && m_reporter && !live->running())
@@ -1326,11 +1326,11 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
                           : kind == "plan"   ? tr("Claude waits for your approval of the plan")
                                              : tr("Claude asks permission to use %1").arg(card.value("tool").toString()));
     });
-    connect(live, &ClaudeLiveSession::pidChanged, this, [this, key](qint64 pid) {
+    connect(live, &AgentSession::pidChanged, this, [this, key](qint64 pid) {
         if (Tab *owner = tab(key); owner && pid)
             owner->ownedPid = pid; // its registration is this tab's own, not "open elsewhere"
     });
-    connect(live, &ClaudeLiveSession::sessionIdChanged, this, [this, key](const QString &id, const QString &previous) {
+    connect(live, &AgentSession::sessionIdChanged, this, [this, key](const QString &id, const QString &previous) {
         // `/clear`: the process is another conversation now.
         if (Tab *owner = tab(key)) {
             owner->claudeId = id;
@@ -1353,12 +1353,12 @@ ClaudeLiveSession *Chat::ensureLive(Tab &t) {
         if (activeKey() == key)
             refreshActive();
     });
-    connect(live, &ClaudeLiveSession::settingRefused, this, [this, key](const QString &what) {
+    connect(live, &AgentSession::settingRefused, this, [this, key](const QString &what) {
         if (Tab *owner = tab(key))
             owner->sendError = what == "model" ? "modelRefused" : "effortRefused";
         emit composerChanged();
     });
-    connect(live, &ClaudeLiveSession::sessionConfirmed, this, [this, key] {
+    connect(live, &AgentSession::sessionConfirmed, this, [this, key] {
         if (Tab *owner = tab(key))
             owner->forkFrom.clear(); // the copy exists: a restart resumes it
         refreshClaudeInfo();
@@ -1432,7 +1432,7 @@ void Chat::performClaudeSend(const QString &key, const QString &text, const QLis
         refreshClaudeInfo();
         return;
     }
-    ClaudeLiveSession *live = ensureLive(*owner);
+    AgentSession *live = ensureLive(*owner);
     if (!live)
         return;
     const bool idle = !live->running(); // a message behind a running turn is told once it starts
@@ -1743,7 +1743,7 @@ void Chat::startFreshProcess(const QString &key) {
     Tab *owner = tab(key);
     if (!owner)
         return;
-    if (ClaudeLiveSession *live = ensureLive(*owner))
+    if (AgentSession *live = ensureLive(*owner))
         live->start();
     emit composerChanged();
     changed();
@@ -1899,7 +1899,7 @@ QVariantMap Chat::claudeModelInfo() const {
     const Tab *t = front();
     if (!t || !t->isClaude() || !t->live)
         return out;
-    const ClaudeLiveSession *live = t->live;
+    const AgentSession *live = t->live;
     const QString current = live->modelValue();
     QVariantList models;
     QVariantMap model{{"value", current}, {"name", current == "default" ? QString() : current}};
@@ -1939,7 +1939,7 @@ void Chat::prepareClaude() {
             refreshClaudeInfo();
             return;
         }
-        if (ClaudeLiveSession *live = ensureLive(*owner))
+        if (AgentSession *live = ensureLive(*owner))
             live->prepare();
         emit composerChanged();
     };
@@ -2062,7 +2062,7 @@ void Chat::chooseClaudeModel(const QString &value) {
     if (!t || !t->isClaude() || !claudeWritable(*t))
         return;
     t->sendError.clear();
-    if (ClaudeLiveSession *live = ensureLive(*t))
+    if (AgentSession *live = ensureLive(*t))
         live->setModel(value);
     emit composerChanged();
 }
@@ -2072,7 +2072,7 @@ void Chat::chooseClaudeEffort(const QString &level) {
     if (!t || !t->isClaude() || !claudeWritable(*t))
         return;
     t->sendError.clear();
-    if (ClaudeLiveSession *live = ensureLive(*t))
+    if (AgentSession *live = ensureLive(*t))
         live->setEffort(level);
     emit composerChanged();
 }
