@@ -142,7 +142,7 @@
 .copy:hover { background: var(--accent); color: var(--foreground); }
 .page .command svg { width: 18px; height: 18px; }
 
-/* Modelos no computador (ticket #532): o que cada computador tem e o que se pede a ele. */
+/* Modelos no computador: o que cada computador tem e o que se pede a ele. */
 .page .plate .plateGlyph { width: 22px; height: 22px; }
 .computerNote { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 20px; text-wrap: pretty; }
 .models { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
