@@ -42,7 +42,9 @@ que alguém tinha rodado os testes.
    falha se um arquivo de teste do repositório ficar fora de todas as suítes.
 2. **O comprovante é do conteúdo, não do commit.** A chave é o hash da árvore do git. Rodar antes de commitar vale para o
    commit que sair dali, e mudar um byte exige outra bateria. Mora no `.git`, comum às worktrees.
-3. **O `pre-push` cobra o comprovante.** É o ponto por onde todo PR passa, com qualquer agente.
+3. **O `pre-push` cobra o comprovante, de qualquer branch.** É o ponto por onde todo PR feito nesta máquina passa, com
+   qualquer agente. A branch anterior à bateria também é recusada, até receber a `main`: em 24/12/2026 eram 20 das 24
+   worktrees, e deixá-las passar deixaria a regra sem efeito.
 4. **A fila limita a máquina, não o agente.** São 3 vagas pesadas aqui (uma a cada 4 núcleos e 12 GB) e 2 rápidas, por ordem
    de chegada. A tarefa pesada também espera haver 6 GB livres.
 5. **Cada tarefa ficou menor.** Vitest com 4 workers; Gradle sem daemon e com o cache de build comum às worktrees; turbo com
@@ -59,6 +61,8 @@ que alguém tinha rodado os testes.
   quebraram.
 - **Trocar as ferramentas por outras em Rust.** O biome e o turbo já são. O peso está em executar o código da aplicação, no
   Chromium e no Next, e isso não muda com o executor.
+- **Status obrigatório no GitHub.** Fecharia também o push feito fora desta máquina, mas o dono do repo preferiu a trava
+  local (24/12/2026).
 
 ## Consequências
 
@@ -66,8 +70,9 @@ que alguém tinha rodado os testes.
   typecheck sem cache e um `test:related`), usaram no máximo 7,5 GB, com 9,5 núcleos em média, e todas passaram em 8min30s.
   Somando os picos medidos um a um na configuração antiga, seriam uns 35 GB.
 - A entrega fica mais lenta: a bateria leva de 8 minutos (com o cache quente) a uns 13, e mais quando há fila.
-- O `git push --no-verify` ainda existe para uma pessoa. O hook do Claude Code o bloqueia; nos outros agentes vale a regra
-  do `AGENTS.md`. A trava que ninguém pula seria um status obrigatório no GitHub, ainda não configurado.
+- O `git push --no-verify` ainda existe para uma pessoa. O Claude Code e o OpenCode, os agentes usados aqui, o bloqueiam,
+  assim como a troca de `core.hooksPath`. Num agente novo vale a regra do `AGENTS.md` até ele ganhar o mesmo bloqueio.
+- Sessão na nuvem e commit feito pelo site do GitHub não passam pelo hook. O que vier deles precisa da bateria nesta
+  máquina antes do merge, e isso é regra, não trava.
 - O `apps/desktop` é testado num container Ubuntu 24.04 (a base do Linux Mint 22, o sistema mais antigo que ele aceita) quando
   a máquina não tem CMake e Qt 6. Sem Docker também, a bateria recusa a branch que mexe nele e avisa nas demais.
-- Uma branch sem a bateria (anterior a esta decisão) não é cobrada até receber a `main`.

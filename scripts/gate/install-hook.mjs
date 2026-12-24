@@ -1,30 +1,28 @@
-// Instala o `pre-push` que exige o comprovante da bateria. O git tem uma pasta de hooks so para todas as worktrees do
-// clone, entao ele so repassa para o script da worktree que esta empurrando; numa branch anterior a bateria (sem o
-// script) ele nao faz nada. Idempotente: roda no provisionamento da worktree e a cada `pnpm gate`.
+// Instala o `pre-push` que exige o comprovante da bateria (pre-push.sh) na pasta de hooks do clone, que e uma so para todas
+// as worktrees. Idempotente: roda no provisionamento da worktree e a cada `pnpm gate`.
 //
 // Uso: node scripts/gate/install-hook.mjs
 
 import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const MARK = "# braid-gate";
-const HOOK = `#!/bin/sh
-${MARK}: exige o comprovante da bateria (pnpm gate). Gerado por scripts/gate/install-hook.mjs.
-[ -f scripts/gate/pre-push.mjs ] || exit 0
-exec node scripts/gate/pre-push.mjs "$@"
-`;
+const HOOK = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "pre-push.sh"), "utf8");
+
+/** A versao de um hook da bateria: 1 para o primeiro, que so repassava para a pasta e levava outra marca; 0 se nao e nosso. */
+const version = (hook) => Number(/^# bateria-braid (\d+)$/m.exec(hook)?.[1] ?? (hook.includes("# braid-gate") ? 1 : 0));
 
 /** @returns {{ path: string, problem?: string }} `problem` quando ja ha um pre-push de outra origem, que nao e tocado. */
 export function installHook(root) {
   const dir = resolve(root, execFileSync("git", ["-C", root, "rev-parse", "--git-path", "hooks"], { encoding: "utf8" }).trim());
   const path = join(dir, "pre-push");
   const current = existsSync(path) ? readFileSync(path, "utf8") : "";
-  if (current && !current.includes(MARK)) {
-    return { path, problem: `${path} ja existe e nao e o da bateria. Chame \`node scripts/gate/pre-push.mjs "$@"\` de dentro dele.` };
+  if (current && !version(current)) {
+    return { path, problem: `${path} ja existe e nao e o da bateria. Chame \`sh scripts/gate/pre-push.sh\` de dentro dele, com a mesma entrada padrao.` };
   }
-  if (current !== HOOK) {
+  // Uma worktree atrasada nao troca o hook de todas por um mais velho.
+  if (current !== HOOK && version(current) <= version(HOOK)) {
     mkdirSync(dir, { recursive: true });
     writeFileSync(path, HOOK);
   }

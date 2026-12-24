@@ -47,9 +47,15 @@ As etapas de um grupo rodam juntas, e a primeira falha derruba as outras. Os tes
 - **Onde ficam:** `.git/braid-gate/<árvore>/` do clone principal, com os logs e, se o e2e falhar, o rastro. Saem depois de
   7 dias.
 
-O `git push` de uma branch confere o comprovante do commit (`scripts/gate/pre-push.mjs`). O hook é instalado no
-provisionamento da worktree e a cada `pnpm gate`; à mão, `node scripts/gate/install-hook.mjs`. Apagar branch remota,
-empurrar tag e branch anterior à bateria passam sem comprovante.
+O `git push` de uma branch confere o comprovante do commit (`scripts/gate/pre-push.sh`, copiado para a pasta de hooks do
+clone, que vale para todas as worktrees). O hook é instalado no provisionamento da worktree e a cada `pnpm gate`; à mão,
+`node scripts/gate/install-hook.mjs`. Só passam sem comprovante apagar branch remota e empurrar tag.
+
+**Branch anterior à bateria** (sem `scripts/gate`) também é recusada. Traga a `main` e rode `pnpm gate`. Enquanto a `main`
+não tem a bateria, traga a `feat/agente-b` (PR 419).
+
+Claude Code e OpenCode recusam os comandos que pulariam o hook, `git push --no-verify` e a troca de `core.hooksPath`
+(`.claude/hooks/block-destructive.sh` e `.opencode/plugins/bateria`).
 
 ## A fila
 
