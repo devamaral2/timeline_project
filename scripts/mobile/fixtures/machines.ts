@@ -4,17 +4,17 @@
  * em cada estado: nenhum computador, ligado, desligado, sem conta e não instalado. O "agora" é fixo para o "visto há".
  */
 import "../css-stub";
-import { MACHINE_ERROR_MESSAGES, MACHINE_PROGRAMS, MACHINE_OFFLINE_AFTER_SECONDS, MAX_MACHINES } from "../../../packages/contracts/src/machines";
-import type { MachineDto, MachineModelDto } from "../../../packages/contracts/src/machines";
-import {
-  machineDtoSchema, machineModelRequestSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema,
-} from "../../../packages/contracts/src/schemas";
 import { localWays, machineRow, SERVICE_PROGRAM, seenText, servicesWithLocalProgram, wayText } from "../../../apps/web/src/lib/machines/machines";
-import { MACHINE_TEXTS } from "../../../apps/web/src/lib/machines/texts";
 import { COMPUTER_MODEL_TEXTS } from "../../../apps/web/src/lib/machines/model-texts";
 import {
   computerBadges, computerConnected, computerGroups, computerNote, computerPickerGroup, formatGb, modelsSearchWords, narrowToQuery, searchCount,
 } from "../../../apps/web/src/lib/machines/models";
+import { MACHINE_TEXTS } from "../../../apps/web/src/lib/machines/texts";
+import type { MachineDto, MachineModelDto } from "../../../packages/contracts/src/machines";
+import { MACHINE_ERROR_MESSAGES, MACHINE_OFFLINE_AFTER_SECONDS, MACHINE_PROGRAMS, MAX_MACHINES } from "../../../packages/contracts/src/machines";
+import {
+  machineDtoSchema, machineModelRequestSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema,
+} from "../../../packages/contracts/src/schemas";
 
 const NOW = "2026-12-24T12:00:00.000Z";
 const ago = (minutes: number) => new Date(Date.parse(NOW) - minutes * 60_000).toISOString();
