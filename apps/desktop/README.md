@@ -60,6 +60,13 @@ Local chats run the `claude` of this machine: `$CANDEIA_CLAUDE` if set, else `cl
 run). Tests and `--demo` never start it; `--demo --claude-scene continue|streaming|error|missing|mention|images|commands|models|permission|question|plan|bypass` shows a
 local chat with a made-up one (`commands`: the `/` list, `models`: the model list).
 
+The OpenCode of this machine is the second program a local chat can talk to (ADR 0089): `$CANDEIA_OPENCODE` if set, else
+`opencode` from `PATH`, run as `opencode acp`. The program is chosen when the chat opens (the "Program" row of the
+new chat, shown only when more than one program is installed in the app) and each project remembers the last one. When
+`opencode` is missing or has no account (`opencode auth list --standalone`) the composer shows `opencode auth login`;
+a version the app was not proven on (`2.6.x`) is not used. The app never approves a tool by itself: if it cannot make
+the program ask first, the conversation does not open and the screen says why.
+
 `CANDEIA_URL` is the **auth gateway** address (it serves `/auth/*` and `/api/*`); the default is
 `http://127.0.0.1:3002`, the main checkout's `AUTH_PORT`. An address typed without `http://` or
 `https://` is taken as https, so write the scheme for a local gateway. The login view has an editable
@@ -102,6 +109,16 @@ The texts on screen come from agents, so the app treats them as not trusted.
   (`GH_TOKEN`, an API key) does not reach it, and without the session bus and display variables its commands may
   not find the system keyring, open a window or use the clipboard. The terminal panel is yours and keeps the
   whole environment.
+- **OpenCode.** It allows everything by default, so the app makes it ask (ADR 0089): it sends a configuration in
+  `OPENCODE_CONFIG_CONTENT` (`tests/fixtures/opencode/config-content.json`) whose `policies` deny tools without a
+  question and never save a rule. Before a session it reads `opencode debug config --standalone` in the folder and
+  refuses to open when another source of configuration has `policies` of its own; a tool that changes things and ends
+  without the person having allowed it stops the conversation. Permission cards offer "allow once" and "deny", never
+  "always". The program gets only `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `TERM`, `COLORTERM`, `LANG`, `LANGUAGE`,
+  `TZ`, `TMPDIR`, `TMP`, `TEMP`, `SSH_AUTH_SOCK`, the proxy and certificate variables, `LC_*` and `XDG_*` (not
+  `XDG_RUNTIME_DIR`) and our `OPENCODE_CONFIG_CONTENT` and `OPENCODE_DISABLE_AUTOUPDATE`. The app never reads its login file.
+  `tests/opencode-probe/permission_probe.py` repeats, by hand, against the installed program (no model call, an isolated
+  folder and `HOME`), the proof the configuration rests on.
 
 The app is not sandboxed: it reads and writes as your user.
 
@@ -164,6 +181,16 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   runs it, `FakeClaudeCode` replays recorded fixtures and records what was sent. `ClaudeLiveSession` is one per
   tab: it starts the process on the first message, queues messages sent during a turn, interrupts (`Esc`),
   resumes the same session, forks (`Continue here`) and ends the turn with status, usage and cost.
+- `agentsession.h`, `agentprograms`, `claudeagent`, `acpclient`, `acpsession`, `opencodeclient`, `opencodepolicy`: the common
+  client interface and the programs behind it (ADR 0089). `AgentSession` is a live conversation (what `Chat` calls on
+  `ClaudeLiveSession` before) and `AgentClient` makes one and checks the program is usable (`checkSetup`); `Chat` knows
+  only these, so nothing after them knows which program runs. `ClaudeAgentClient` puts Claude Code behind them;
+  `OpenCodeClient` runs `opencode acp` (`AcpClient`: JSON-RPC over stdin/stdout; `AcpSession`: ACP into the same
+  `ClaudeConversation` reducer, permission cards and queue). `agentprograms` is the one list of programs (id, screen name,
+  executable and its variable, login command); `opencodepolicy` holds the configuration that makes OpenCode ask, the proven
+  versions, the judgement of the other sources of configuration and the environment allowlist. A new program (Codex,
+  a local model) is one more `AgentClient` and one more row there. `tests/fixtures/fake-opencode` is an `opencode` that
+  speaks ACP from a script (`tests/fixtures/opencode/*.json`), used through the real window by `opencode_ui_tests`.
 - `claudeasks`: what the CLI asks the host in the middle of a turn. A `can_use_tool` request becomes a card in the
   turn (permission with the tool and what it will do, a multiple choice question as buttons plus a free-text "Other" field, the plan of plan mode) and
   its answer becomes the control response: allow once, allow always for the session (only an `addRules` rule with the
@@ -237,8 +264,8 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   folder the server's routes are used, and the Claude of the VPS is never offered: the assistant and model mode leave out
   the `anthropic` and `claude_code` providers and the `anthropic/*` models for a new chat and for one that never used them (a conversation
   that already did keeps them). `LocalChatReporter` sends each turn to
-  `PUT /api/requests/local/{sessionId}`, saying which program answered (`program`, today always `claude`; a conversation is
-  person, program and session): preparing, running, waiting, completed, failed, cancelled (Esc) or interrupted (the
+  `PUT /api/requests/local/{sessionId}`, saying which program answered (`program`: `claude` or `opencode`, as the tab says; a conversation is
+  person, program and session; the outbox entries carry it too): preparing, running, waiting, completed, failed, cancelled (Esc) or interrupted (the
   process died or the tab was closed), at once and then about once a minute while open. The title is sent only when the
   person named the session. What the network lost is sent again in order; what the API refuses for good (any 4xx but 401,
   408 and 429) is dropped; what was not settled is kept in the local settings per account, and a turn left open by a

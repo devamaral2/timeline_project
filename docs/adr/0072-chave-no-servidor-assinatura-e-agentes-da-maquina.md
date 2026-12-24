@@ -8,6 +8,11 @@ date: 2026-12-22
 Completa a [ADR 0067](./0067-chave-explicita-e-modelo-padrao-da-pessoa.md) (a chave é da pessoa) e estende a
 [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md) (o chat com o `claude` da máquina) a outros agentes.
 
+> Emendada pela [ADR 0089](./0089-opencode-da-maquina-pelo-acp-e-permissao-que-o-app-nunca-concede.md) (#528): o primeiro agente da
+> máquina além do Claude Code é o OpenCode, pelo ACP (`opencode acp`). O item 4 vale como está (programa oficial, sem modificá-lo,
+> login feito pela pessoa no programa, credencial que o app nunca lê), com uma regra a mais: o app só abre a conversa se conseguir
+> fazer o programa perguntar antes de agir, e passa a ele só o ambiente de que precisa.
+
 ## Contexto
 
 O Pi sabe entrar em provedores com chave de API e com a conta de uma assinatura. O app oferecia todos os provedores de chave única do

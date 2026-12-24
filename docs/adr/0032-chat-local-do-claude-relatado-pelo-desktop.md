@@ -18,6 +18,13 @@ date: 2026-12-07
 > `provedor/modelo`; `local-model`: a máquina), e a leitura traz `local: { program, model? }`: o nome na tela é "Claude (local)",
 > "OpenCode (local)", "Codex (local)" ou o nome do modelo. Os itens 1, 2, 6 e 12 mudam nesses pontos.
 
+> Emendada pela [ADR 0089](./0089-opencode-da-maquina-pelo-acp-e-permissao-que-o-app-nunca-concede.md) (spec #501, #528): o desktop
+> conversa com o OpenCode da máquina por uma interface comum de cliente (o Claude fica atrás dela, sem mudança). A pessoa escolhe o
+> programa ao abrir a conversa e cada projeto lembra o último; o relato leva o `program` verdadeiro e, no OpenCode, o modelo como
+> `provedor/modelo`, com o id de sessão que o próprio programa deu (o desktop só relata depois de recebê-lo). A fila de relato do
+> desktop é por conta, programa e sessão. O app nunca aprova uma permissão sozinho: se não consegue fazer o programa perguntar, a
+> conversa não abre. O contrato da API não mudou.
+
 Spec #282, entregue em fatias (#283 a #288); este ADR nasce com a fatia da API (#284). Altera a
 [ADR 0026](./0026-tarefa-de-chat.md) (a rota `local` entra, e quem executa a conversa deixa de ser sempre a API) e continua
 a [ADR 0023](./0023-tarefa-de-agente-status-situacao-gavetas.md) (o status no card de agente e a gaveta Contínuas no desktop;
