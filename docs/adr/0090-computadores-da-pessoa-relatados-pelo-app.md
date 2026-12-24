@@ -18,7 +18,7 @@ na nuvem (ADR 0065), então a máquina dela precisa de outro termo no código e 
 
 1. **Termo.** No código e na API é `machine` (`Máquina da pessoa` no glossário); na tela continua "computador". Rotas em
    `/api/ai/machines` (o auth já trata `/api/ai*` como o recurso `agent`; `/api/computer*` é o da nuvem e não se usa).
-2. **O app relata, a API guarda.** `PUT /api/ai/machines/{id}` com `{name, os, appVersion, programs[]}`, um objeto estrito
+2. **O app relata, a API guarda.** `PUT /api/ai/machines/{id}` com `{name, os, appVersion, programs[], models[], handledRequestId}` (os dois últimos vêm do #532), um objeto estrito
    (campo extra é 400). O id é um UUID que o app sorteia na primeira vez e guarda; o `machineUniqueId` do sistema não serve (vem do
    sistema, é o mesmo para qualquer programa que o leia e sobrevive à reinstalação). O id é da instalação do app: as contas que
    entram nela relatam o mesmo id, e a API o guarda por pessoa, sem nunca cruzá-lo entre pessoas. Por programa: `program`, `state` (`ready`, `signed_out`, `missing`) e `version`
@@ -43,8 +43,8 @@ na nuvem (ADR 0065), então a máquina dela precisa de outro termo no código e 
    máquinas relatadas, com o comando oficial de entrada quando falta a conta (`claude auth login`, `opencode auth login`,
    `codex login`). O `claude_code` da opção de modelos (ADR 0037, só no ambiente do dono) deixa de ligar o "Claude (local)" na
    página; a chave de modelo segue sendo a dele.
-9. **Cresce sem trocar de forma.** A resposta é `{machine}` (um objeto) para o #532 acrescentar o pedido de baixar modelos, e os
-   modelos entram neste mesmo registro. Nada disso existe ainda.
+9. **Os modelos entram no mesmo registro (#532).** Ver "Os modelos do computador" abaixo: o relato leva `models` e
+   `handledRequestId`, e a resposta é `{machine, requests}`.
 
 ## Consequências
 
@@ -52,3 +52,89 @@ na nuvem (ADR 0065), então a máquina dela precisa de outro termo no código e 
   lista (com o "visto há") até o app voltar ou a pessoa remover.
 - O app só relata programas que sabe usar: a lista que ele recebe hoje tem só o Claude; o #528 a troca pela lista única.
 - Android (#527): lê a lista e remove, com as regras e os textos conferidos pelas fixtures `machines-*`; o `claude_code` já não liga o "Claude (local)" lá (`docs/mobile-parity.md`).
+
+## Os modelos do computador (ticket #532, spec #524)
+
+O app relata os modelos que o computador sabe rodar (ADR 0091) no mesmo `PUT`, e a pessoa pede de longe, no web, baixar ou parar
+de baixar. O pedido é um **desejo gravado**: a API nunca fala com o computador; o app o lê na resposta do próximo relato.
+Nada aqui instala programa nem escolhe arquivo: o web só grava o desejo, e o app decide e cumpre.
+
+### O relato (`PUT /api/ai/machines/{id}`)
+
+`models` é obrigatório (lista, até 24, pode ser vazia) e `handledRequestId` também. Há um formato só: o relato de antes dos
+modelos (sem esses campos) é recusado com 400 até o app ser atualizado. Exemplo (também em
+`packages/contracts/fixtures/machine-report.json`, conferido contra o schema por teste):
+
+```json
+{
+  "name": "estacao", "os": "linux", "appVersion": "0.5.0",
+  "programs": [{ "program": "opencode", "state": "ready", "version": "2.6.3" }],
+  "models": [
+    { "id": "gemma-4-e4b", "name": "Gemma 4 E4B", "company": "Google", "companyId": "google", "bytes": 5200000000,
+      "fit": "good", "state": "downloading", "downloadedBytes": 2600000000, "failure": null },
+    { "id": "qwen-3-4b", "name": "Qwen 3 4B", "company": "Alibaba", "companyId": "alibaba", "bytes": 2500000000,
+      "fit": "slow", "state": "available", "downloadedBytes": null, "failure": "no_space" }
+  ],
+  "handledRequestId": 6
+}
+```
+
+- `id`: `^[a-z0-9][a-z0-9._-]{0,39}$`, único na lista; é o id do catálogo do ADR 0091. `name` e `company` seguem a regra de
+  nome da máquina (letras, números e poucos sinais). `companyId` é o id de empresa do seletor (a marca).
+- `bytes`: inteiro de 1 a 2^40. `fit`: `good` (roda bem), `slow` (fica lento) ou `no` (não cabe), pela memória do computador.
+- `state`: `available` (para baixar), `downloading` ou `ready`. `downloadedBytes` só existe enquanto baixa (inteiro, até `bytes`)
+  e é `null` nos outros estados. `failure` só existe com `available` e diz por que o último pedido não andou: `no_space`,
+  `needs_program` (falta o programa que roda o modelo, e instalá-lo pede o ok da pessoa no computador), `does_not_fit` ou `failed`.
+  Some quando o app tenta de novo ou o modelo muda de estado.
+- **Nunca** caminho de arquivo, usuário, URL de download nem dado da pessoa: o corpo é estrito e não há campo para isso.
+- Mandar `models` completo a cada relato: a API troca a lista inteira. Um modelo que sai da lista perde o pedido dele.
+
+### A resposta
+
+```json
+{
+  "machine": { "id": "...", "name": "estacao", "...": "...", "models": [{ "id": "qwen-3-4b", "...": "...",
+    "request": { "id": 7, "action": "download", "requestedAt": "2026-12-24T11:58:00.000Z" } }],
+    "online": true, "lastSeenAt": "2026-12-24T12:00:00.000Z" },
+  "requests": [{ "id": 7, "modelId": "qwen-3-4b", "action": "download" }, { "id": 8, "modelId": "gemma-4-e4b", "action": "stop" }]
+}
+```
+
+`requests` são os pedidos pendentes e ainda válidos, do mais antigo ao mais novo (`id` crescente). O exemplo completo está em
+`packages/contracts/fixtures/machine-report-result.json`.
+
+### A regra do desejo
+
+- **Um pedido por modelo, o último vence.** Pedir baixar e depois parar troca a linha; não há fila. O web chama
+  `PUT /api/ai/machines/{id}/models/{modelId}/request` com `{ "action": "download" | "stop" }` (só da dona da máquina, sessão;
+  chave de acesso e token por execução levam 403) e recebe `{ machine }`. 404 se a máquina não é dela ou o modelo não está no
+  último relato (`model_not_on_machine`); 409 `model_does_not_fit` ao baixar o que o relato diz que não cabe.
+- **Idempotente:** parar o que não baixa, baixar o que está pronto ou repetir o pedido já gravado não muda nada.
+- **Id por máquina, que nunca volta:** cada pedido novo leva `request_seq + 1` da máquina. Repetir o relato não o muda.
+- **Quem resolve é o app, por id, não por tempo.** `handledRequestId` é o maior id que o app já tratou. Na mesma transação do
+  relato, a API apaga os pedidos com `id <= handledRequestId`, os vencidos e os de modelos que saíram da lista, e devolve o que
+  sobrou. O pedido pendente volta em **todo** relato até o app o confirmar: se a resposta se perde, ele é entregue de novo.
+  Um app que acabou de ser instalado manda `handledRequestId: 0`; um app que perdeu o estado local pode mandar o maior `id` que
+  recebeu, sem nunca fazer a API recuar o contador.
+- **Validade:** 24 horas (`MACHINE_REQUEST_VALID_SECONDS`), contada na leitura (sem varredor). Pedido vencido não é entregue nem
+  aparece no web.
+- **O desfecho é o estado relatado**, não uma resposta: o app cumpre, e o relato seguinte mostra `downloading`, `ready` ou
+  `available` com `failure`. O web nunca marca um modelo como baixando por conta própria.
+
+### O que o app do computador cumpre
+
+1. Lê `requests` da resposta de cada relato, cumpre cada pedido e, no relato seguinte, manda `handledRequestId` com o maior `id` que
+   tratou (também os que recusou ou que não faziam nada).
+2. `stop` num modelo que não baixa é um não-fazer: confirma e segue. `download` num modelo `ready` ou já baixando também.
+   `stop` só para um download; nada apaga arquivo nem escolhe modelo para uso.
+3. Se não puder cumprir (sem espaço, não cabe, falta o programa), confirma o pedido e relata `failure` no modelo. Instalar o
+   programa que roda o modelo continua pedindo o ok da pessoa no computador (ADR 0091).
+4. Relata a cada batimento (60 s, item 5) enquanto há download ou pedido pendente, e o web relê a lista a cada 10 s nessas horas
+   (30 s no resto).
+
+### O que a pessoa vê
+
+No web, "Modelos e agentes" ganha a linha "Modelos no computador" (estado, percentual, "Baixar" e "Parar"; sem computador, como
+instalar o app) e o seletor de modelo mostra o grupo "No seu computador": os modelos prontos aparecem, sem como escolher, com a
+explicação de que a conversa com eles é no app do computador. O pedido a um computador desligado é aceito e vale 24 horas. As
+fixtures `machines-models-*` e `model-picker-local` levam o mesmo para o Android (#533).

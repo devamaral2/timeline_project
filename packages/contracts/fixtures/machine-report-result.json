@@ -1,0 +1,92 @@
+{
+  "machine": {
+    "id": "3f0b6c1e-5d2a-4a57-9a52-0c6a1d9e7b11",
+    "name": "estacao",
+    "os": "linux",
+    "appVersion": "0.5.0",
+    "programs": [
+      {
+        "program": "opencode",
+        "state": "ready",
+        "version": "2.6.3"
+      },
+      {
+        "program": "claude",
+        "state": "missing",
+        "version": null
+      }
+    ],
+    "models": [
+      {
+        "id": "gemma-4-e2b",
+        "name": "Gemma 4 E2B",
+        "company": "Google",
+        "companyId": "google",
+        "bytes": 2600000000,
+        "fit": "good",
+        "state": "ready",
+        "downloadedBytes": null,
+        "failure": null,
+        "request": null
+      },
+      {
+        "id": "gemma-4-e4b",
+        "name": "Gemma 4 E4B",
+        "company": "Google",
+        "companyId": "google",
+        "bytes": 5200000000,
+        "fit": "good",
+        "state": "downloading",
+        "downloadedBytes": 2600000000,
+        "failure": null,
+        "request": {
+          "id": 8,
+          "action": "stop",
+          "requestedAt": "2026-12-24T11:59:00.000Z"
+        }
+      },
+      {
+        "id": "qwen-3-4b",
+        "name": "Qwen 3 4B",
+        "company": "Alibaba",
+        "companyId": "alibaba",
+        "bytes": 2500000000,
+        "fit": "slow",
+        "state": "available",
+        "downloadedBytes": null,
+        "failure": "no_space",
+        "request": {
+          "id": 7,
+          "action": "download",
+          "requestedAt": "2026-12-24T11:58:00.000Z"
+        }
+      },
+      {
+        "id": "llama-4-scout",
+        "name": "Llama 4 Scout",
+        "company": "Meta",
+        "companyId": "meta",
+        "bytes": 60000000000,
+        "fit": "no",
+        "state": "available",
+        "downloadedBytes": null,
+        "failure": null,
+        "request": null
+      }
+    ],
+    "online": true,
+    "lastSeenAt": "2026-12-24T12:00:00.000Z"
+  },
+  "requests": [
+    {
+      "id": 7,
+      "modelId": "qwen-3-4b",
+      "action": "download"
+    },
+    {
+      "id": 8,
+      "modelId": "gemma-4-e4b",
+      "action": "stop"
+    }
+  ]
+}
