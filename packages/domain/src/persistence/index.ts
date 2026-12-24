@@ -20,6 +20,7 @@ export { sqlList } from "./database/schema/sets";
 export * from "./database/tables";
 export * from "./idempotency/sqlite-idempotency.store";
 export * from "./model-preferences/sqlite-model-preference.store";
+export * from "./machines/sqlite-machine.store";
 export * from "./person-agents/sqlite-person-agent.store";
 export * from "./projects/insert-project";
 export * from "./projects/project-mark-rows";

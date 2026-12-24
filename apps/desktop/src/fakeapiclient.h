@@ -127,6 +127,15 @@ public:
         LocalChatReport report;
     };
     const QList<LocalReport> &localReports() const { return m_localReports; }
+    // Ticket 526: PUT /api/ai/machines/{id}. The fake keeps what each call carried, in order, as sent
+    // (`machineReports()`), and answers with the machine; `failNext("reportMachine", ...)` makes it fail.
+    void reportMachine(const QString &machineId, const MachineReport &report,
+                       ApiCallback<MachineReportResult> done) override;
+    struct MachineCall {
+        QString machineId;
+        MachineReport report;
+    };
+    const QList<MachineCall> &machineReports() const { return m_machineReports; }
     // The statuses the server holds of the turns of a conversation, in order ("id:status").
     QStringList localTurnStatuses(const QString &sessionId) const;
     // The messages the server holds of those turns, in order.
@@ -179,6 +188,7 @@ private:
     QList<Artifact> m_artifacts;
     QHash<QString, ProjectDetails> m_projectDetails;
     QList<LocalReport> m_localReports;
+    QList<MachineCall> m_machineReports;
     QHash<QString, QString> m_localTasks; // session id -> task id
     int m_localCount = 0;
     LocalChatResult applyLocalReport(const QString &sessionId, const LocalChatReport &report, ApiError *error);

@@ -1,14 +1,15 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { FreeUsageDto, ModelOptionsDto } from "@repo/contracts";
+import type { FreeUsageDto, MachineDto, ModelOptionsDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { resetModelSelectionStore } from "@/lib/agent-chat/model-selection-store";
 import { resetPersonAgentsStore } from "@/lib/model-picker/person-agents-store";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { setReadOnly } from "@/lib/session/read-only-store";
 import { type FakeApi, type FakeResult, createFakeApi } from "@/test/fake-api";
+import { machineFixture, machinesArea } from "@/test/fake-api/machines";
 import { personAgentsArea, personAgentsFixture } from "@/test/fake-api/person-agents";
 import { providerFixture, providerKeyFixture, providersArea, type ProvidersSeed, settleKey } from "@/test/fake-api/providers";
-import { CLAUDE_CODE_PROVIDER, modelOptionsFixture, requestsArea, PROVIDERS_FIXTURE } from "@/test/fake-api/requests";
+import { modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
 import { ModelsScreen } from "./models-screen";
 
 const { net } = vi.hoisted(() => ({ net: { authedFetch: vi.fn() } }));
@@ -30,25 +31,24 @@ const withKey = (id: string, patch = providerKeyFixture()) =>
 
 const limited = (remaining: number): FreeUsageDto => ({ status: "limited", model: "gratis", used: 20 - remaining, limit: 20, remaining });
 
-function claudeOptions(): ModelOptionsDto {
-  return modelOptionsFixture({ providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER] });
-}
-
 interface Open {
   seed?: ProvidersSeed;
   modelOptions?: ModelOptionsDto;
+  /** Os computadores da pessoa; sem eles, a lista vem vazia. */
+  machines?: MachineDto[];
   model?: "on" | "off";
   freeUsage?: FreeUsageDto;
   /** Troca a resposta de uma chamada; `undefined` deixa a API falsa responder. */
   answer?: (method: string, path: string) => FakeResult | "offline" | undefined;
 }
 
-async function open({ seed, modelOptions, model = "on", freeUsage = { status: "off" }, answer }: Open = {}) {
+async function open({ seed, modelOptions, machines = [], model = "on", freeUsage = { status: "off" }, answer }: Open = {}) {
   api = createFakeApi({
     areas: [
       requestsArea({ model, freeUsage, ...(modelOptions ? { modelOptions } : {}) }),
       providersArea({ providers: CATALOG, ...seed }),
       personAgentsArea(personAgentsFixture()),
+      machinesArea(machines),
     ],
   });
   net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
@@ -126,13 +126,13 @@ test("com o grátis acabado e sem modelo, avisa e põe Anthropic, OpenAI e OpenR
 });
 
 test("cada serviço abre só com as formas de ligar que funcionam, um de cada vez", async () => {
-  await open({ modelOptions: claudeOptions() });
+  await open({ machines: [machineFixture()] });
 
   expect(services("Ligados")).toEqual(["anthropic"]);
   expect(row("Anthropic")).toHaveAccessibleName("Anthropic Claude (local)");
   press(/^Anthropic/);
   const anthropic = row("Anthropic").closest("li")!;
-  expect(anthropic).toHaveTextContent("No seu computador, conectado agora");
+  expect(anthropic).toHaveTextContent("No mesa-linux, conectado agora");
   expect(anthropic).toHaveTextContent("Pronto");
   expect(within(anthropic).getByRole("button", { name: "Colar a chave da Anthropic" })).toBeEnabled();
 
@@ -343,7 +343,7 @@ test("Trocar abre o seletor e muda o modelo padrão", async () => {
 
 test("falha ao ler mostra o aviso com nova tentativa, e a sessão vencida leva a entrar de novo", async () => {
   let failing: FakeResult | "offline" | undefined = "offline";
-  api = createFakeApi({ areas: [requestsArea({ model: "off" }), providersArea({ providers: CATALOG }), personAgentsArea(personAgentsFixture())] });
+  api = createFakeApi({ areas: [requestsArea({ model: "off" }), providersArea({ providers: CATALOG }), personAgentsArea(personAgentsFixture()), machinesArea()] });
   net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
     if (path === "/api/ai/providers" && failing === "offline") throw new TypeError("offline");
     if (path === "/api/ai/providers" && typeof failing === "object") throw new ApiError(failing.status, "recusado");
@@ -378,4 +378,184 @@ test("sem o vault pronto, não dá para colar chave", async () => {
   expect(screen.getByRole("alert")).toHaveTextContent("Não dá para salvar chaves agora. Avise quem administra o app.");
   press(/^OpenAI/);
   expect(screen.getByRole("button", { name: "Colar a chave da OpenAI" })).toBeDisabled();
+});
+
+// --- Os computadores da pessoa (ticket #526) ------------------------------------------------------------------------------
+
+const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+const notebook = machineFixture({
+  id: "00000000-0000-4000-8000-000000000002",
+  name: "notebook",
+  programs: [
+    { program: "claude", state: "signed_out", version: "2.1.88" },
+    { program: "opencode", state: "ready", version: "2.6.3" },
+    { program: "codex", state: "missing", version: null },
+  ],
+});
+const wayOf = (service: string, text: RegExp) => within(row(service).closest("li")!).getByText(text);
+
+test("sem nenhum computador a página diz como ligar um e nenhum serviço mostra programa local", async () => {
+  await open();
+
+  const section = screen.getByRole("region", { name: "Computadores" });
+  expect(section).toHaveTextContent("Nenhum computador por aqui. Instale o app no seu computador e entre com a mesma conta");
+  expect(within(section).queryByRole("list")).not.toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "Ligados" })).not.toBeInTheDocument();
+  press("Ver todos os serviços");
+  press(/^Anthropic/);
+  expect(row("Anthropic").closest("li")).not.toHaveTextContent("(local)");
+});
+
+test("enquanto lê os computadores a seção diz que carrega, e a página já funciona", async () => {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  api = createFakeApi({ areas: [requestsArea({ model: "off" }), providersArea({ providers: CATALOG }), personAgentsArea(personAgentsFixture()), machinesArea([machineFixture()])] });
+  net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path === "/api/ai/machines") await gate;
+    return api.authedFetch(path, init);
+  });
+  render(<ModelsScreen userId="user-1" />);
+  await screen.findByRole("heading", { level: 1, name: "Modelos e agentes" });
+
+  const section = screen.getByRole("region", { name: "Computadores" });
+  expect(section).toHaveTextContent("Carregando os computadores...");
+  expect(screen.queryByRole("list", { name: "Ligados" })).not.toBeInTheDocument();
+
+  release();
+  expect(await within(section).findByText("mesa-linux")).toBeInTheDocument();
+  expect(services("Ligados")).toEqual(["anthropic"]);
+});
+
+test("o computador ligado com o Claude pronto liga a Anthropic, com o nome dele e o selo Pronto", async () => {
+  await open({ machines: [machineFixture()] });
+
+  expect(services("Ligados")).toEqual(["anthropic"]);
+  expect(row("Anthropic")).toHaveAccessibleName("Anthropic Claude (local)");
+  press(/^Anthropic/);
+  const way = row("Anthropic").closest("li")!;
+  expect(way).toHaveTextContent("Claude (local)");
+  expect(way).toHaveTextContent("No mesa-linux, conectado agora");
+  expect(within(way).getByText("Pronto")).toBeInTheDocument();
+  expect(way).not.toHaveTextContent("claude auth login");
+});
+
+test("o programa sem conta mostra o comando oficial de entrar, com o botão de copiar", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  await open({ machines: [notebook] });
+
+  // OpenCode está pronto no notebook; o Claude, sem conta; o Codex, fora.
+  expect(services("Ligados")).toEqual(["opencode"]);
+  press("Ver todos os serviços");
+  press(/^Anthropic/);
+  const anthropic = row("Anthropic").closest("li")!;
+  expect(anthropic).toHaveTextContent("No notebook, entre na conta pelo terminal");
+  expect(within(anthropic).getByText("claude auth login")).toBeInTheDocument();
+  fireEvent.click(within(anthropic).getByRole("button", { name: "Copiar o comando claude auth login" }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith("claude auth login"));
+  expect(await within(anthropic).findByText("Copiado")).toBeInTheDocument();
+
+  press(/^OpenAI/);
+  const openai = row("OpenAI").closest("li")!;
+  expect(openai).toHaveTextContent("Não instalado no notebook");
+  expect(openai).not.toHaveTextContent("codex login");
+  press(/^OpenCode/);
+  expect(wayOf("OpenCode", /No notebook, conectado agora/)).toBeInTheDocument();
+});
+
+test("o comando do Codex sem conta é o oficial dele", async () => {
+  await open({ machines: [machineFixture({ programs: [{ program: "codex", state: "signed_out", version: "0.180.0" }] })] });
+
+  press(/^OpenAI/);
+  expect(within(row("OpenAI").closest("li")!).getByText("codex login")).toBeInTheDocument();
+});
+
+test("o computador desligado não liga serviço nenhum e diz desde quando não dá sinal", async () => {
+  await open({ machines: [machineFixture({ online: false, lastSeenAt: ago(2) })] });
+
+  expect(screen.queryByRole("list", { name: "Ligados" })).not.toBeInTheDocument();
+  press("Ver todos os serviços");
+  press(/^Anthropic/);
+  expect(row("Anthropic").closest("li")).toHaveTextContent("No mesa-linux, desligado, visto há 2 h");
+  const section = screen.getByRole("region", { name: "Computadores" });
+  expect(section).toHaveTextContent("mesa-linux");
+  expect(section).toHaveTextContent("Desligado, visto há 2 h");
+  expect(section).not.toHaveTextContent("Ligado");
+});
+
+test("a lista dos computadores mostra sistema, versão do app e a situação de cada programa", async () => {
+  await open({ machines: [machineFixture(), notebook] });
+
+  const section = screen.getByRole("region", { name: "Computadores" });
+  const items = within(within(section).getByRole("list", { name: "Computadores" })).getAllByRole("listitem", { name: "" })
+    .filter((item) => item.hasAttribute("data-machine"));
+  expect(items).toHaveLength(2);
+  expect(items[0]).toHaveTextContent("mesa-linux");
+  expect(items[0]).toHaveTextContent("Ligado");
+  expect(items[0]).toHaveTextContent("Linux, App 0.4.2");
+  expect(items[0]).toHaveTextContent("Claude: pronto");
+  expect(items[1]).toHaveTextContent("Claude: sem conta");
+  expect(items[1]).toHaveTextContent("OpenCode: pronto");
+  expect(items[1]).toHaveTextContent("Codex: não instalado");
+});
+
+test("não deu para ler os computadores: só a seção mostra o erro, com nova tentativa, e o resto da página funciona", async () => {
+  let failing = true;
+  await open({ answer: (method, path) => (failing && method === "GET" && path === "/api/ai/machines" ? "offline" : undefined) });
+
+  const section = await screen.findByRole("region", { name: "Computadores" });
+  expect(await within(section).findByRole("alert")).toHaveTextContent("Não foi possível ler os computadores.");
+  expect(screen.getByRole("heading", { level: 1, name: "Modelos e agentes" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /^Agentes/ })).toBeInTheDocument();
+
+  failing = false;
+  fireEvent.click(within(section).getByRole("button", { name: "Tentar de novo" }));
+  expect(await within(section).findByText(/Nenhum computador por aqui/)).toBeInTheDocument();
+});
+
+test("remover um computador pede confirmação, avisa que ele volta se o app seguir aberto e só então apaga", async () => {
+  await open({ machines: [machineFixture(), notebook] });
+
+  press("Remover o computador mesa-linux");
+  const dialog = screen.getByRole("alertdialog", { name: "Remover mesa-linux da lista?" });
+  expect(dialog).toHaveTextContent("volta à lista no próximo sinal");
+  expect(writes()).toEqual([]);
+  expect(within(dialog).getByRole("button", { name: "Cancelar" })).toHaveFocus();
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  expect(writes()).toEqual([]);
+
+  press("Remover o computador mesa-linux");
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remover o computador" }));
+
+  await waitFor(() => expect(writes()).toEqual([expect.objectContaining({ method: "DELETE", pathname: "/api/ai/machines/00000000-0000-4000-8000-000000000001" })]));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  const section = screen.getByRole("region", { name: "Computadores" });
+  expect(section).not.toHaveTextContent("mesa-linux");
+  expect(section).toHaveTextContent("notebook");
+  expect(notice()).toBe("mesa-linux saiu da lista.");
+  expect(services("Ligados")).toEqual(["opencode"]);
+});
+
+test("se a remoção falha, o computador continua na lista e o aviso fica na confirmação", async () => {
+  await open({
+    machines: [machineFixture()],
+    answer: (method) => (method === "DELETE" ? "offline" : undefined),
+  });
+
+  press("Remover o computador mesa-linux");
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remover o computador" }));
+
+  expect(await within(screen.getByRole("alertdialog")).findByRole("alert")).toHaveTextContent("Não foi possível remover o computador. Ele continua na lista");
+  expect(screen.getByRole("region", { name: "Computadores" })).toHaveTextContent("mesa-linux");
+});
+
+test("buscar um serviço esconde a lista dos computadores, e o programa local entra na busca", async () => {
+  await open({ machines: [machineFixture()] });
+
+  fireEvent.change(screen.getByRole("searchbox", { name: "Buscar serviço" }), { target: { value: "claude" } });
+
+  expect(services("Resultados")).toEqual(["anthropic"]);
+  expect(screen.queryByRole("region", { name: "Computadores" })).not.toBeInTheDocument();
 });

@@ -1,0 +1,55 @@
+{
+  "programWay": {
+    "claude": "Claude (local)",
+    "opencode": "OpenCode (local)",
+    "codex": "Codex (local)"
+  },
+  "program": {
+    "claude": "Claude",
+    "opencode": "OpenCode",
+    "codex": "Codex"
+  },
+  "loginCommand": {
+    "claude": "claude auth login",
+    "opencode": "opencode auth login",
+    "codex": "codex login"
+  },
+  "ready": "Pronto",
+  "copy": "Copiar",
+  "copied": "Copiado",
+  "title": "Computadores",
+  "loading": "Carregando os computadores...",
+  "failed": "Não foi possível ler os computadores. Confira a internet e tente de novo.",
+  "retry": "Tentar de novo",
+  "empty": "Nenhum computador por aqui. Instale o app no seu computador e entre com a mesma conta: ele aparece aqui sozinho.",
+  "online": "Ligado",
+  "os": {
+    "linux": "Linux",
+    "macos": "macOS",
+    "windows": "Windows"
+  },
+  "programState": {
+    "ready": "pronto",
+    "signed_out": "sem conta",
+    "missing": "não instalado"
+  },
+  "remove": "Remover",
+  "removeNote": "Se o app dele continuar aberto com a sua conta, o computador volta à lista no próximo sinal. Para parar, saia da conta no app.",
+  "confirmRemove": "Remover o computador",
+  "removing": "Removendo...",
+  "removeFailed": "Não foi possível remover o computador. Ele continua na lista: tente de novo.",
+  "seenNow": "visto agora há pouco",
+  "samples": {
+    "wayReady": "No mesa-linux, conectado agora",
+    "waySignedOut": "No notebook, entre na conta pelo terminal",
+    "wayMissing": "Não instalado no notebook",
+    "wayOff": "No antigo, desligado, visto há 2 h",
+    "offline": "Desligado, visto há 2 h",
+    "appVersion": "App 0.4.2",
+    "programLine": "Claude: pronto",
+    "copyLabel": "Copiar o comando codex login",
+    "removeLabel": "Remover o computador mesa-linux",
+    "removeQuestion": "Remover mesa-linux da lista?",
+    "removed": "mesa-linux saiu da lista."
+  }
+}

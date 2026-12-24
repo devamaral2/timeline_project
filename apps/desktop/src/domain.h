@@ -346,6 +346,38 @@ struct LocalChatResult {
     static LocalChatResult fromJson(const QJsonObject &object);
 };
 
+// ---- The person's computer (ticket 526, ADR 0090) ----
+
+// One program of this computer as the app tells it: `state` is "ready" (installed and signed in),
+// "signed_out" (installed, no account) or "missing" (not installed); `version` is only the version
+// token ("2.1.337"), empty when it is not known or the program is missing. Nothing else about the
+// program leaves the computer: no account, no plan, no path.
+struct MachineProgramReport {
+    QString program; // "claude", "opencode", "codex"
+    QString state;
+    QString version;
+
+    QJsonObject toJson() const;
+};
+
+// What `PUT /api/ai/machines/{id}` carries (the API's strict `MachineReport`).
+struct MachineReport {
+    QString name;
+    QString os; // "linux"
+    QString appVersion;
+    QList<MachineProgramReport> programs;
+
+    QJsonObject toJson() const;
+};
+
+// How the API answered: the machine it holds. Room to grow (a download request will come in it).
+struct MachineReportResult {
+    QString machineId;
+    bool online = false;
+
+    static MachineReportResult fromJson(const QJsonObject &object);
+};
+
 // ---- Agenda and artifacts (ticket 262) ----
 
 // What `GET /api/tasks/{id}` says about the chat/request tasks that created or

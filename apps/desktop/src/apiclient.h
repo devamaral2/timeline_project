@@ -153,6 +153,14 @@ public:
     virtual void reportLocalChat(const QString &sessionId, const LocalChatReport &report,
                                  ApiCallback<LocalChatResult> done) = 0;
 
+    // ---- The person's computer (ticket 526, ADR 0090) ----
+
+    // PUT /api/ai/machines/{machineId}: this computer and the programs it can talk to (an upsert: sending
+    // it again is the sign of life, and a removed computer comes back). 400 invalid (a body the API's
+    // contract refuses), 409 `machine_limit_reached` for a new one past the person's limit, 401 no session.
+    virtual void reportMachine(const QString &machineId, const MachineReport &report,
+                               ApiCallback<MachineReportResult> done) = 0;
+
     // ---- Project mark (ticket 298, ADR 0034) ----
 
     // GET /api/projects/mark-catalog: the glyphs, categories and colours of the project mark, the

@@ -1,4 +1,4 @@
-import { MODEL_EFFORTS, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
+import { MACHINE_OSES, MODEL_EFFORTS, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
 import { ROLES } from "@repo/contracts/agent-runs";
 import { DATA_ORIGINS } from "@repo/contracts/data-origin";
 import { c, defineTable, type RowOf } from "@repo/sqlite";
@@ -233,6 +233,18 @@ export const personAgents = defineTable("person_agents", {
   removedAt: c.timestamp.nullable(),
   createdAt: c.timestamp,
   updatedAt: c.timestamp,
+});
+
+/** As maquinas da pessoa (spec #501): o relato do app e o ultimo sinal; ligada ou desligada se calcula ao ler. */
+export const machines = defineTable("machines", {
+  userId: c.text,
+  id: c.text,
+  name: c.text,
+  os: c.oneOf(MACHINE_OSES),
+  appVersion: c.text,
+  programs: c.json<unknown[]>(),
+  lastSeenAt: c.timestamp,
+  createdAt: c.timestamp,
 });
 
 /** O modelo padrao da pessoa: no maximo uma linha por pessoa. */

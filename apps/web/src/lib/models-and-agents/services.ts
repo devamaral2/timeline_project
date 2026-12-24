@@ -4,6 +4,8 @@ import type { VaultKeyDto } from "@repo/contracts/vault";
 import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
 import { findChoice, thinkLevel } from "@/lib/model-picker/rules";
 import { PICKER_TEXTS } from "@/lib/model-picker/texts";
+import { SERVICE_PROGRAM } from "@/lib/machines/machines";
+import { MACHINE_TEXTS } from "@/lib/machines/texts";
 import { MODELS_TEXTS as TEXTS } from "./texts";
 
 /**
@@ -51,7 +53,7 @@ export interface Service extends ServiceNames {
   api?: ProviderDto | undefined;
   /** O provedor do plano (OpenCode Go). */
   plan?: ProviderDto | undefined;
-  /** O Claude (local), que só o dono da máquina tem. */
+  /** Um programa local (Claude, OpenCode ou Codex) pronto num computador ligado da pessoa. */
   local: boolean;
   /** Entra em "Ligados": há chave em uso ou recusada, ou o programa local. Uma chave só conferindo ainda não conta. */
   connected: boolean;
@@ -61,13 +63,20 @@ export interface Service extends ServiceNames {
 const settled = (provider: ProviderDto | undefined) =>
   Boolean(provider && (provider.current || provider.candidate?.status === "rejected"));
 
-export function serviceList(providers: readonly ProviderDto[], claudeLocal: boolean): Service[] {
+/** O nome do programa local de um serviço ("Claude (local)"), ou `undefined` quando o serviço não tem programa local. */
+export function localWayName(serviceId: string): string | undefined {
+  const program = SERVICE_PROGRAM[serviceId];
+  return program ? MACHINE_TEXTS.programWay[program] : undefined;
+}
+
+/** `locals` são os serviços com um programa local pronto num computador ligado (`servicesWithLocalProgram`). */
+export function serviceList(providers: readonly ProviderDto[], locals: readonly string[]): Service[] {
   const byId = new Map(providers.map((provider) => [provider.id, provider]));
   const others = providers.map((provider) => provider.id).filter((id) => id !== PLAN_PROVIDER && !ORDER.includes(id));
   return [...ORDER, ...others].flatMap((id) => {
     const api = byId.get(id);
     const plan = id === OPENCODE_PROVIDER ? byId.get(PLAN_PROVIDER) : undefined;
-    const local = id === "anthropic" && claudeLocal;
+    const local = locals.includes(id);
     if (!api && !plan && !local) return [];
     const name = api?.name ?? id;
     const names = NAMES[id] ?? { name, of: `de ${name}`, who: "o serviço", by: `Por ${name}` };
@@ -91,7 +100,7 @@ export function searchServices(services: readonly Service[], query: string): Ser
   const score = (service: Service) => (service.name.toLowerCase().startsWith(first) ? 0 : 2) + (service.connected ? 0 : 1);
   return services
     .filter((service) => {
-      const words = `${service.name} ${ALIASES[service.id] ?? ""} ${service.local ? TEXTS.localWay : ""}`
+      const words = `${service.name} ${ALIASES[service.id] ?? ""} ${service.local ? (localWayName(service.id) ?? "") : ""}`
         .toLowerCase().split(/[\s()]+/);
       return terms.every((term) => words.some((word) => word.startsWith(term)));
     })
@@ -128,7 +137,7 @@ export function rowBadges(service: Service): RowBadge[] {
     badges.push(lastFour ? { icon: "key", text: lastFour, mono: true } : { icon: "key", text: TEXTS.keySaved });
   }
   if (plan?.current && !isRefused(plan)) badges.push({ icon: "account", text: TEXTS.planBadge });
-  if (service.local) badges.push({ icon: "computer", text: TEXTS.localWay });
+  if (service.local) badges.push({ icon: "computer", text: localWayName(service.id) ?? "" });
   if (badges.length > 0) return badges;
   const pending = providers.map((provider) => candidateState(provider.candidate));
   if (pending.includes("checking")) return [{ text: TEXTS.checkingBadge }];
@@ -205,7 +214,7 @@ export function currentModel(
     }
     return { kind: "model", name: TEXTS.freeModel, note: TEXTS.byApp };
   }
-  const services = serviceList(providers, false);
+  const services = serviceList(providers, []);
   const service = services.find((entry) => entry.api?.id === selection.provider || entry.plan?.id === selection.provider);
   const provider = providers.find((entry) => entry.id === selection.provider);
   const model = provider?.models.find((entry) => entry.id === selection.model);

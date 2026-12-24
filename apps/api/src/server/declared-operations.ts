@@ -67,6 +67,7 @@ import {
 } from "../features/vault-keys/vault-keys.route";
 import { getDefaultModelOperation, setDefaultModelOperation } from "../features/default-model/default-model.route";
 import { getFreeUsageOperation } from "../features/free-usage/free-usage.route";
+import { listMachinesOperation, removeMachineOperation, reportMachineOperation } from "../features/machines/machines.route";
 import { createPersonAgentOperation, listPersonAgentsOperation, removePersonAgentOperation, updatePersonAgentOperation } from "../features/person-agents/person-agents.route";
 import { clearRouterModelOperation, getRouterModelOperation, setRouterModelOperation } from "../features/router-model/router-model.route";
 import { listProvidersOperation } from "../features/providers/providers.route";
@@ -139,6 +140,9 @@ export const DECLARED_API_OPERATIONS: readonly ApiRouteOperation[] = [
   getRouterModelOperation,
   setRouterModelOperation,
   clearRouterModelOperation,
+  listMachinesOperation,
+  reportMachineOperation,
+  removeMachineOperation,
   listPersonAgentsOperation,
   createPersonAgentOperation,
   updatePersonAgentOperation,

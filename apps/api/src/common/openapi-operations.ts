@@ -8,7 +8,7 @@ import {
   defaultModelSchema,
   freeUsageSchema,
   routerModelSchema,
-  routerModelSelectionSchema, createPersonAgentInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
+  routerModelSelectionSchema, createPersonAgentInputSchema, machineReportResultSchema, machineReportSchema, machinesSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
   agentRunSchema,
@@ -113,6 +113,9 @@ export const documentedSchemas = {
   SetDefaultModelInput: modelSelectionSchema,
   RouterModel: routerModelSchema,
   SetRouterModelInput: routerModelSelectionSchema,
+  Machines: machinesSchema,
+  MachineReport: machineReportSchema,
+  MachineReportResult: machineReportResultSchema,
   PersonAgents: personAgentsSchema,
   PersonAgent: personAgentSchema,
   CreatePersonAgentInput: createPersonAgentInputSchema,
@@ -216,6 +219,7 @@ export const documentedTags = [
   { name: "Computador", description: "A tela do computador da própria pessoa (ADR 0065)." },
   { name: "Conexões", description: "Contas de serviços externos ligadas no Composio para os agentes usarem." },
   { name: "Vault", description: "As chaves de IA e de serviços que cada pessoa guarda, cifradas (ADR 0066). Só sessão." },
+  { name: "Computadores da pessoa", description: "Os computadores em que o app da pessoa roda e os programas de agente de cada um (spec #501). Só sessão." },
   { name: "Agentes da pessoa", description: "Os agentes que cada pessoa tem, entre os quais o Roteador escolhe (spec #509). Só sessão." },
   { name: "Artefatos", description: "O conteúdo que as tarefas criam e usam: texto, alimento, sono e treino." },
   { name: "Projetos", description: "Onde cada tarefa fica guardada. Toda tarefa tem um projeto; sem escolha, é o `diario`." },
@@ -620,6 +624,33 @@ export const documentedOperations: Record<string, OperationDoc> = {
     summary: "Volta o roteador ao modelo do app",
     description: "Apaga a escolha da pessoa. Só sessão.",
     success: { status: 200, description: "Sem escolha.", schema: "RouterModel" },
+  },
+
+  "GET /api/ai/machines": {
+    tag: "Computadores da pessoa",
+    summary: "Lista os computadores da pessoa",
+    description: "Os computadores em que o app `candeia` da pessoa já relatou, o que mais deu sinal primeiro. Cada um traz o nome, o sistema, a versão do app, `online` (com sinal nos últimos 3 minutos; calculado ao ler, sem status guardado), `lastSeenAt` e, por programa (`claude`, `opencode`, `codex`), a situação: `ready` (instalado e com a conta ligada), `signed_out` (instalado, sem conta) ou `missing` (não instalado). Nunca traz credencial, e-mail da conta, plano, caminho de arquivo nem o nome de usuário do sistema. Só sessão.",
+    success: { status: 200, description: "Os computadores.", schema: "Machines" },
+  },
+
+  "PUT /api/ai/machines/{machineId}": {
+    tag: "Computadores da pessoa",
+    summary: "O app do computador relata a máquina",
+    description: "O app relata ao abrir, quando algo muda e a cada minuto (o sinal de vida). `machineId` é um UUID que o app gera e guarda; repetir o relato atualiza a mesma linha e o último sinal. O corpo é fechado: `name` (até 40 caracteres, sem barra, arroba nem dois pontos), `os` (`linux`, `macos` ou `windows`), `appVersion` e `programs` (no máximo um por programa, com `state` e `version`; um programa `missing` não tem versão). Campo a mais é recusado. Cada pessoa guarda até 10 computadores; o 11º é recusado. Um computador removido que relata de novo volta à lista. Só sessão.",
+    body: "MachineReport",
+    success: { status: 200, description: "O computador como ficou guardado.", schema: "MachineReportResult" },
+    errors: {
+      400: "Corpo inválido ou id que não é um UUID.",
+      409: "A pessoa já tem o máximo de computadores e este é novo (`code: machine_limit_reached`).",
+    },
+  },
+
+  "DELETE /api/ai/machines/{machineId}": {
+    tag: "Computadores da pessoa",
+    summary: "Remove um computador da lista",
+    description: "Só a dona remove, e remover é esquecer: se o app daquele computador continua aberto, o próximo sinal o põe de volta na lista. Só sessão.",
+    success: { status: 204, description: "Removido." },
+    errors: { 404: "O computador não existe para esta pessoa." },
   },
 
   "GET /api/ai/agents": {

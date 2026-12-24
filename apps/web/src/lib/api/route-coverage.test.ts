@@ -7,6 +7,7 @@ import { getThread, listThreads, setThreadSituation, threadsRoutes } from "./thr
 import { agentFilesRoutes, listAgentFiles, listAgentFileBackups, readAgentFileText, requestAgentFileEdit, restoreAgentFileBackup } from "./agent-files";
 import { createArtifact, deleteArtifact, editArtifact, getArtifact, listArtifacts, setArtifactBookmark, artifactsRoutes } from "./artifacts";
 import { createPersonAgent, listPersonAgents, personAgentsRoutes, removePersonAgent, updatePersonAgent } from "./person-agents";
+import { listMachines, machinesRoutes, removeMachine } from "./machines";
 import { placesRoutes, searchPlaces } from "./places";
 import { computerRoutes, getComputerScreenState } from "./computer";
 import { connectionsRoutes, deleteConnection, getConnectionToolkitDetail, listConnections, refreshConnectionToolkitGuide, searchConnectionToolkits, startConnection } from "./connections";
@@ -57,6 +58,7 @@ const declaredRoutes: string[] = [
   ...Object.values(vaultRoutes),
   ...Object.values(providersRoutes),
   ...Object.values(personAgentsRoutes),
+  ...Object.values(machinesRoutes),
 ];
 
 /**
@@ -78,6 +80,7 @@ const otherClientRoutes: string[] = [
   "PUT /api/deploy-report/runs/{runId}/steps/{stepId}/log",
   "PUT /api/requests/{requestId}/project",
   "PUT /api/requests/local/{sessionId}",
+  "PUT /api/ai/machines/{machineId}",
 ];
 
 test("o leitor do catálogo acha as rotas documentadas", () => {
@@ -262,6 +265,10 @@ const cases: Case[] = [
     createPersonAgent: () => createPersonAgent(anyBody()),
     updatePersonAgent: () => updatePersonAgent("ID", anyBody()),
     removePersonAgent: () => removePersonAgent("ID"),
+  }),
+  ...casesOf("computadores da pessoa", machinesRoutes, {
+    listMachines: () => listMachines(),
+    removeMachine: () => removeMachine("ID"),
   }),
 ];
 

@@ -1,9 +1,11 @@
 "use client";
 
 import type { ProviderDto } from "@repo/contracts/providers";
-import { Check, ChevronDown, KeyRound, Monitor, TriangleAlert, UserRound } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { Check, ChevronDown, Copy, KeyRound, Monitor, TriangleAlert, UserRound } from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { BrandMark, providerMark } from "@/components/marks/brand-mark";
+import { type LocalWay, wayText } from "@/lib/machines/machines";
+import { MACHINE_TEXTS } from "@/lib/machines/texts";
 import { type BadgeIcon, type KeyWay, rowBadges, type Service, wayStatus } from "@/lib/models-and-agents/services";
 import { MODELS_TEXTS as TEXTS } from "@/lib/models-and-agents/texts";
 import { KeyForm } from "./key-form";
@@ -18,6 +20,10 @@ export interface KeyFormState {
 
 export interface ServiceRowProps {
   service: Service;
+  /** O programa local deste serviço em cada computador da pessoa que o conhece. */
+  localWays: readonly LocalWay[];
+  /** O relógio do "visto há". */
+  now: Date;
   open: boolean;
   /** O formulário de chave aberto nesta linha. */
   form: KeyFormState | null;
@@ -77,18 +83,45 @@ export function ServiceRow(props: ServiceRowProps) {
       </button>
       {open ? (
         <ul id={id} className={styles.ways}>
-          {service.local ? (
-            <li className={styles.way}>
-              <WayLine icon={<Monitor aria-hidden />} title={TEXTS.localWay} status={TEXTS.localConnected}>
-                <span className={styles.ready}><Check aria-hidden />{TEXTS.ready}</span>
-              </WayLine>
-            </li>
-          ) : null}
+          {props.localWays.map((way) => <LocalWayItem key={way.machineId} way={way} now={props.now} />)}
           {service.plan ? <KeyWayItem {...props} way="plan" provider={service.plan} /> : null}
           {service.api ? <KeyWayItem {...props} way="key" provider={service.api} /> : null}
         </ul>
       ) : null}
     </li>
+  );
+}
+
+/** O programa local de um computador: pronto, sem conta (com o comando oficial de entrar), não instalado ou com o computador desligado. */
+function LocalWayItem({ way, now }: { way: LocalWay; now: Date }) {
+  return (
+    <li className={styles.way} data-local-way={way.state}>
+      <WayLine icon={<Monitor aria-hidden />} title={MACHINE_TEXTS.programWay[way.program]} status={wayText(way, now)}>
+        {way.state === "ready" ? <span className={styles.ready}><Check aria-hidden />{MACHINE_TEXTS.ready}</span> : null}
+      </WayLine>
+      {way.command ? <CommandBox command={way.command} /> : null}
+    </li>
+  );
+}
+
+/** O comando para a pessoa rodar no terminal, com o botão de copiar. */
+function CommandBox({ command }: { command: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className={styles.command}>
+      <code className={styles.commandText}>{command}</code>
+      <button
+        type="button"
+        className={styles.copy}
+        aria-label={MACHINE_TEXTS.copyLabel(command)}
+        onClick={() => {
+          void navigator.clipboard?.writeText(command).then(() => setCopied(true), () => undefined);
+        }}
+      >
+        {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+        <span className={styles.srOnly} role="status">{copied ? MACHINE_TEXTS.copied : ""}</span>
+      </button>
+    </div>
   );
 }
 

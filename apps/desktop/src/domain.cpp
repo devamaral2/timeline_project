@@ -466,6 +466,24 @@ LocalChatResult LocalChatResult::fromJson(const QJsonObject &object) {
     return result;
 }
 
+QJsonObject MachineProgramReport::toJson() const {
+    return QJsonObject{{"program", program},
+                       {"state", state},
+                       {"version", version.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(version)}};
+}
+
+QJsonObject MachineReport::toJson() const {
+    QJsonArray list;
+    for (const MachineProgramReport &program : programs)
+        list << program.toJson();
+    return QJsonObject{{"name", name}, {"os", os}, {"appVersion", appVersion}, {"programs", list}};
+}
+
+MachineReportResult MachineReportResult::fromJson(const QJsonObject &object) {
+    const QJsonObject machine = object.value("machine").toObject();
+    return {str(machine, "id"), machine.value("online").toBool()};
+}
+
 TaskRequestRef TaskRequestRef::fromJson(const QJsonObject &object) {
     return {object.value("id").toString(), object.value("name").toString(), object.value("kind").toString()};
 }

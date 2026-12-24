@@ -26,7 +26,7 @@ const names = (services: readonly { name: string }[]) => services.map((service) 
 
 describe("os serviços", () => {
   test("seguem a ordem do desenho, os demais na ordem de nome, com OpenCode Zen e Go num serviço só", () => {
-    const services = serviceList(PUBLISHED, false);
+    const services = serviceList(PUBLISHED, []);
     expect(names(services)).toEqual(["Anthropic", "OpenCode", "OpenRouter", "Groq", "OpenAI", "xAI", "Google", "Ant Ling", "Zeta"]);
     const opencode = services[1]!;
     expect(opencode.plan?.id).toBe("opencode-go");
@@ -34,14 +34,14 @@ describe("os serviços", () => {
   });
 
   test("o Claude (local) entra na Anthropic, mesmo sem a chave dela no catálogo", () => {
-    const services = serviceList([provider("groq", "Groq")], true);
+    const services = serviceList([provider("groq", "Groq")], ["anthropic"]);
     expect(names(services)).toEqual(["Anthropic", "Groq"]);
     expect(services[0]).toMatchObject({ local: true, connected: true });
-    expect(serviceList([], false)).toEqual([]);
+    expect(serviceList([], [])).toEqual([]);
   });
 
   test("ligado é quem tem chave aceita, chave recusada ou o programa local; só conferindo ainda não é", () => {
-    const connected = (patch: Partial<ProviderDto>) => serviceList([provider("groq", "Groq", patch)], false)[0]!.connected;
+    const connected = (patch: Partial<ProviderDto>) => serviceList([provider("groq", "Groq", patch)], [])[0]!.connected;
     expect(connected({ current: key() })).toBe(true);
     expect(connected({ current: key({ status: "rejected" }) })).toBe(true);
     expect(connected({ candidate: key({ status: "rejected" }) })).toBe(true);
@@ -50,7 +50,7 @@ describe("os serviços", () => {
   });
 
   test("para ligar: OpenAI, xAI e Google na frente e três à vista; com o grátis acabado, quatro, Anthropic na frente", () => {
-    const services = serviceList(PUBLISHED, false);
+    const services = serviceList(PUBLISHED, []);
     const normal = offeredServices(services, false);
     expect(names(normal.all).slice(0, 5)).toEqual(["OpenAI", "xAI", "Google", "Anthropic", "OpenCode"]);
     expect(normal.shown).toBe(3);
@@ -60,14 +60,14 @@ describe("os serviços", () => {
   });
 
   test("um serviço da frente já ligado dá o lugar ao seguinte", () => {
-    const services = serviceList(PUBLISHED.map((item) => (item.id === "openai" ? { ...item, current: key() } : item)), false);
+    const services = serviceList(PUBLISHED.map((item) => (item.id === "openai" ? { ...item, current: key() } : item)), []);
     const unlinked = services.filter((service) => !service.connected);
     expect(names(offeredServices(unlinked, false).all).slice(0, 3)).toEqual(["xAI", "Google", "Anthropic"]);
   });
 });
 
 describe("a busca", () => {
-  const services = serviceList(PUBLISHED.map((item) => (item.id === "openrouter" ? { ...item, current: key() } : item)), true);
+  const services = serviceList(PUBLISHED.map((item) => (item.id === "openrouter" ? { ...item, current: key() } : item)), ["anthropic"]);
 
   test("cada termo é o início de uma palavra; quem começa com o primeiro vem antes, depois os ligados", () => {
     expect(names(searchServices(services, "open"))).toEqual(["OpenRouter", "OpenCode", "OpenAI"]);
@@ -90,7 +90,15 @@ describe("a busca", () => {
 
 describe("os selos da linha", () => {
   const badges = (patch: Partial<ProviderDto>, local = false) =>
-    rowBadges(serviceList([provider("anthropic", "Anthropic", patch)], local)[0]!).map((badge) => badge.text);
+    rowBadges(serviceList([provider("anthropic", "Anthropic", patch)], local ? ["anthropic"] : [])[0]!).map((badge) => badge.text);
+
+  test("cada serviço mostra o programa local dele: Claude, OpenCode ou Codex", () => {
+    const local = (id: string, name: string) => rowBadges(serviceList([provider(id, name)], [id])[0]!).map((badge) => badge.text);
+    expect(local("anthropic", "Anthropic")).toEqual(["Claude (local)"]);
+    expect(local("opencode", "OpenCode Zen")).toEqual(["OpenCode (local)"]);
+    expect(local("openai", "OpenAI")).toEqual(["Codex (local)"]);
+    expect(serviceList([provider("openai", "OpenAI")], ["openai"])[0]).toMatchObject({ local: true, connected: true });
+  });
 
   test("mostram os quatro últimos caracteres da chave aceita, o Claude local e a recusa", () => {
     expect(badges({ current: key() })).toEqual(["4f2a"]);
@@ -109,7 +117,7 @@ describe("os selos da linha", () => {
   });
 
   test("o plano do OpenCode tem o selo próprio", () => {
-    const service = serviceList([provider("opencode-go", "OpenCode Go", { current: key() })], false)[0]!;
+    const service = serviceList([provider("opencode-go", "OpenCode Go", { current: key() })], [])[0]!;
     expect(rowBadges(service).map((badge) => badge.text)).toEqual(["Plano Go"]);
   });
 });
@@ -178,8 +186,8 @@ describe("o modelo em uso", () => {
 });
 
 test("as novidades entre duas leituras: a chave aceita liga o serviço, a recusada e a sem resposta avisam", () => {
-  const before = serviceList([provider("groq", "Groq", { candidate: key({ status: "checking", checkedAt: null }) })], false);
-  const after = (patch: Partial<ProviderDto>) => serviceNews(before, serviceList([provider("groq", "Groq", patch)], false));
+  const before = serviceList([provider("groq", "Groq", { candidate: key({ status: "checking", checkedAt: null }) })], []);
+  const after = (patch: Partial<ProviderDto>) => serviceNews(before, serviceList([provider("groq", "Groq", patch)], []));
   expect(after({ current: key() })).toEqual(["Groq ligada."]);
   expect(after({ candidate: key({ status: "rejected" }) })).toEqual(["Groq: chave recusada."]);
   expect(after({ candidate: key({ status: "checking", checkFailed: true, checkedAt: null }) })).toEqual(["Groq: o serviço não respondeu."]);
