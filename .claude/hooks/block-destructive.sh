@@ -59,7 +59,7 @@ PATTERNS=(
   "git push$ARGS (-d|--delete|--mirror|--prune)$END"
   "git push$ARGS :[^ ]+"                                 # refspec :branch (apaga)
   "git push$ARGS ([^ :]*:)?(refs/heads/)?(main|master)$END"  # push direto na main
-  "git push$ARGS --no-verify$END"                        # pularia a bateria (pre-push, ADR 0088)
+  "git push$ARGS --no-veri[a-z]*$END"                    # pularia a bateria (pre-push, ADR 0088)
   # --- git: descartar trabalho local ---
   "git reset$ARGS --hard"
   "git clean$ARGS (-[a-zA-Z]*f[a-zA-Z]*|--force)$END"
@@ -110,6 +110,10 @@ RESTORE_WORKTREE="git restore$ARGS (-[a-zA-Z]*W[a-zA-Z]*|--w[a-z]*)$END"   # --w
 for pattern in "${PATTERNS[@]}"; do
   grep -qE -- "$pattern" <<<"$NORMALIZED" && block "$pattern"
 done
+# Trocar a pasta de hooks também pularia a bateria. No comando inteiro, porque o `NORMALIZED` já
+# perdeu o `git -c chave=valor`; ler a configuração (sem valor depois da chave) passa.
+HOOKS_PATH="git [^;&|]*core\.hookspath(=|[\"']? +[^ ;&|0-9>])"
+grep -qiE -- "$HOOKS_PATH" < <(printf '%s\n' "$JOINED" "$UNQUOTED" | tr -s '[:blank:]' ' ') && block "$HOOKS_PATH"
 # A exceção do `--staged` vale por comando simples: `restore --staged . && restore -- .`
 # não pode passar.
 while IFS= read -r simple; do

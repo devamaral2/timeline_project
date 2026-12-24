@@ -5,16 +5,15 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import openCodePlugin, { skipsBattery } from "../../.opencode/plugins/bateria/index.js";
 import { batteryGroups, canTestDesktop, touchesDesktop } from "./battery.mjs";
 import { runBattery } from "./gate.mjs";
 import { installHook } from "./install-hook.mjs";
-import { pushedCommits, withoutReceipt } from "./pre-push.mjs";
 import { commitTree, pruneReceipts, receiptFor, receiptsRoot, workingTree } from "./receipts.mjs";
 import { scriptTests } from "./script-tests.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../..");
-const ZERO = "0".repeat(40);
 let base;
 let repo;
 
@@ -142,55 +141,80 @@ test("uma bateria por worktree, e encerrar a entrada encerra a bateria e solta a
   }
 });
 
-test("do push so interessam as branches que recebem commit", () => {
-  const input = [
-    `refs/heads/x ${"a".repeat(40)} refs/heads/x ${ZERO}`,
-    `(delete) ${ZERO} refs/heads/velha ${"b".repeat(40)}`,
-    `refs/tags/v1 ${"c".repeat(40)} refs/tags/v1 ${ZERO}`,
-    "",
-  ].join("\n");
-  assert.deepEqual(pushedCommits(input), [{ commit: "a".repeat(40), branch: "x" }]);
-});
-
-test("o push de um conteudo sem comprovante e recusado, e com comprovante passa", () => {
+/** Um remoto vazio com o hook instalado; `push` empurra da pasta do clone, ou de outra worktree dele. */
+function pushable() {
   const origin = join(base, "origin.git");
   git(base, "init", "--quiet", "--bare", origin);
   git(repo, "remote", "add", "origin", origin);
-  for (const name of ["pre-push.mjs", "receipts.mjs"]) write(`scripts/gate/${name}`, readFileSync(join(HERE, name), "utf8"));
-  commit("bateria");
   installHook(repo);
-  const push = (...args) => spawnSync("git", ["-C", repo, "push", "origin", ...args], { encoding: "utf8" });
+  const push = (args, dir = repo) => spawnSync("git", ["-C", dir, "push", "origin", ...args], { encoding: "utf8" });
+  return { origin, push };
+}
 
-  const refused = push("main");
+test("o push de um conteudo sem comprovante e recusado, e com comprovante passa", () => {
+  const { origin, push } = pushable();
+  const refused = push(["main"]);
   assert.notEqual(refused.status, 0);
-  assert.match(refused.stderr, /nao passou na bateria/);
+  assert.match(refused.stderr, /main \([0-9a-f]{12}\) nao passou na bateria/);
+  assert.doesNotMatch(refused.stderr, /anterior a bateria/);
   assert.equal(git(origin, "for-each-ref"), "");
 
   passed(workingTree(repo));
-  assert.equal(push("main:x").status, 0);
+  assert.equal(push(["main:x"]).status, 0);
   // A mesma arvore com outra mensagem continua valendo; um byte a mais, nao.
   git(repo, "commit", "--quiet", "--amend", "--message", "outra mensagem");
-  assert.equal(push("main:y").status, 0);
+  assert.equal(push(["main:y"]).status, 0);
   write("a.txt", "tres\n");
   commit("mais um");
-  assert.notEqual(push("main:z").status, 0);
-  assert.equal(push("--delete", "x").status, 0);
+  assert.notEqual(push(["main:z"]).status, 0);
+  // Uma branch sem comprovante segura o push inteiro, mesmo junto de outra que passou.
+  assert.notEqual(push(["main~1:w", "main:z"]).status, 0);
+  git(repo, "tag", "v1");
+  assert.equal(push(["v1"]).status, 0, "tag nao entrega codigo");
+  assert.equal(push(["--delete", "x"]).status, 0);
+  assert.equal(git(origin, "for-each-ref", "--format=%(refname)"), "refs/heads/y\nrefs/tags/v1");
 });
 
-test("branch anterior a bateria nao e cobrada", () => {
-  git(repo, "rm", "--quiet", "scripts/gate/gate.mjs");
-  const old = commit("sem a bateria");
-  assert.deepEqual(withoutReceipt(repo, [{ commit: old, branch: "velha" }]), []);
+test("a branch anterior a bateria tambem e recusada, de qualquer worktree, e o aviso diz o que trazer", () => {
+  const { push } = pushable();
+  const old = join(base, "antiga");
+  git(repo, "worktree", "add", "--quiet", old, "-b", "antiga");
+  git(old, "rm", "--quiet", "-r", "scripts/gate");
+  git(old, "commit", "--quiet", "--message", "sem a bateria");
+  const refused = push(["antiga"], old);
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /anterior a bateria: traga a main/);
+  assert.notEqual(push(["antiga"]).status, 0);
 });
 
-test("o hook e instalado uma vez e nao toma o lugar de um de outra origem", () => {
+test("o hook e instalado uma vez, troca o antigo e nao toma o lugar de um mais novo ou de outra origem", () => {
   const { path } = installHook(repo);
   const content = readFileSync(path, "utf8");
-  assert.equal(installHook(repo).problem, undefined);
-  assert.equal(readFileSync(path, "utf8"), content);
-  writeFileSync(path, "#!/bin/sh\necho meu\n");
-  assert.match(installHook(repo).problem, /ja existe/);
-  assert.equal(readFileSync(path, "utf8"), "#!/bin/sh\necho meu\n");
+  const after = (hook) => {
+    writeFileSync(path, hook);
+    const { problem } = installHook(repo);
+    return { problem, hook: readFileSync(path, "utf8") };
+  };
+  assert.deepEqual(after(content), { problem: undefined, hook: content });
+  assert.equal(after("#!/bin/sh\n# braid-gate: o primeiro\n").hook, content);
+  const newer = "#!/bin/sh\n# bateria-braid 99\n";
+  assert.deepEqual(after(newer), { problem: undefined, hook: newer });
+  const foreign = after("#!/bin/sh\necho meu\n");
+  assert.match(foreign.problem, /ja existe/);
+  assert.equal(foreign.hook, "#!/bin/sh\necho meu\n");
+});
+
+test("no OpenCode, o comando que pularia a bateria e barrado antes de rodar", async () => {
+  const skips = ["git push --no-verify", "git push origin x --no-veri", "cd x && git -C y push \\\n  --no-verify", "git -c core.hooksPath=/dev/null push", 'git config core.hooksPath "/tmp/x"'];
+  const allowed = ["git push -u origin x", "git commit --no-verify -m x", "git config --get core.hooksPath 2>/dev/null", "git push; echo --no-verify", "pnpm gate"];
+  assert.deepEqual(skips.filter((command) => !skipsBattery(command)), []);
+  assert.deepEqual(allowed.filter(skipsBattery), []);
+
+  const hooks = {};
+  await openCodePlugin.setup({ tool: { hook: async (name, callback) => Object.assign(hooks, { [name]: callback }) } });
+  assert.throws(() => hooks["execute.before"]({ tool: "shell", input: { command: skips[0] } }), /BLOQUEADO/);
+  assert.equal(hooks["execute.before"]({ tool: "shell", input: { command: allowed[0] } }), undefined);
+  assert.equal(hooks["execute.before"]({ tool: "read", input: { path: "x" } }), undefined);
 });
 
 test("o desktop roda com o Qt da maquina ou num container, e a falta dos dois so importa se a branch mexe nele", () => {
