@@ -36,6 +36,9 @@ struct LocalModel {
     int minServerBuild = 0;
     // The context the app opens it with (`-c`): the app's choice, never the most the model can do (that would exhaust the memory).
     int contextTokens = 0;
+    // Where the file is downloaded from INSTEAD of Hugging Face: "" in the catalog, always. Only a test sets it (a fake file server
+    // on 127.0.0.1, with `CatalogOverride`); the download itself still refuses a link that is not https unless its policy says so.
+    QString urlBase;
 
     // Where the file is downloaded from.
     QString url() const;
@@ -58,6 +61,16 @@ QList<LocalModel> all();
 const LocalModel *find(const QString &id);
 // By the name reported to the API, for a conversation read back from it.
 const LocalModel *findByName(const QString &name);
+
+// Tests only: for as long as it lives, `all()`, `find()`, `findByName()` and `downloaded()` answer from this list and not from the
+// catalog (small files, a fake file server). Nothing in the app makes one, and it cannot be set from outside the process.
+class CatalogOverride {
+public:
+    explicit CatalogOverride(const QList<LocalModel> &models);
+    ~CatalogOverride();
+    CatalogOverride(const CatalogOverride &) = delete;
+    CatalogOverride &operator=(const CatalogOverride &) = delete;
+};
 
 // `$XDG_DATA_HOME/candeia/models` (else `~/.local/share/candeia/models`): where the app keeps the models, one folder per model.
 // The folder is the app's own and holds nothing else.

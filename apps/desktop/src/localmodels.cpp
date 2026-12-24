@@ -33,9 +33,29 @@ QList<LocalModel> build() {
     };
 }
 
+// The list the screens use: the catalog, or the one a test put in its place.
+const QList<LocalModel> *g_override = nullptr;
+
+const QList<LocalModel> &catalog() {
+    static const QList<LocalModel> models = build();
+    return g_override ? *g_override : models;
+}
+
 } // namespace
 
+LocalModels::CatalogOverride::CatalogOverride(const QList<LocalModel> &models) {
+    delete g_override;
+    g_override = new QList<LocalModel>(models);
+}
+
+LocalModels::CatalogOverride::~CatalogOverride() {
+    delete g_override;
+    g_override = nullptr;
+}
+
 QString LocalModel::url() const {
+    if (!urlBase.isEmpty())
+        return urlBase + '/' + file;
     return QStringLiteral("https://huggingface.co/%1/resolve/%2/%3").arg(repository, revision, file);
 }
 
@@ -44,21 +64,18 @@ int LocalModel::requiredBuild() const {
 }
 
 QList<LocalModel> LocalModels::all() {
-    static const QList<LocalModel> models = build();
-    return models;
+    return catalog();
 }
 
 const LocalModel *LocalModels::find(const QString &id) {
-    static const QList<LocalModel> models = build();
-    for (const LocalModel &model : models)
+    for (const LocalModel &model : catalog())
         if (model.id == id)
             return &model;
     return nullptr;
 }
 
 const LocalModel *LocalModels::findByName(const QString &name) {
-    static const QList<LocalModel> models = build();
-    for (const LocalModel &model : models)
+    for (const LocalModel &model : catalog())
         if (model.name == name)
             return &model;
     return nullptr;

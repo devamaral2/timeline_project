@@ -60,6 +60,7 @@ public:
         m_routes[path] = route;
     }
     QList<Request> requests() const { return m_requests; }
+    void clearRequests() { m_requests.clear(); }
     QList<Request> requestsFor(const QString &path) const {
         QList<Request> out;
         for (const Request &request : m_requests)
