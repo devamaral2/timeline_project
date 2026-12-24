@@ -29,8 +29,10 @@
 #include "folderlinks.h"
 #include "inspector.h"
 #include "links.h"
+#include "llamahost.h"
 #include "localchatreporter.h"
 #include "markcatalog.h"
+#include "modellibrary.h"
 #include "newchat.h"
 #include "filetree.h"
 #include "preview.h"
@@ -113,6 +115,10 @@ public:
     // `.claude.json` (`claudeJson`, in `dir`; write it to make a folder known) and never the real one.
     QString claudeJson;
     ClaudeOpener claudeOpen;
+    // Ticket #531: the models of this computer, as `modelLibrary`, over a host of its own (it never starts a model here). It looks at the
+    // program only when the screen opens or `refresh()` is called; its downloads may go to 127.0.0.1 and have all the room in the world.
+    LlamaHost modelHost;
+    ModelLibrary modelLibrary;
     // Ticket 286: the folders linked to projects on this computer, as `folderLinks` (kept in `settings`).
     FolderLinks folderLinks;
     // Ticket 285: the new chat flow (the left bar's icon, the "+" and Alt+T), as `newChat`.

@@ -149,8 +149,17 @@ void Workspace::setNewChatOpen(bool value) {
     emit newChatOpenChanged();
 }
 
+void Workspace::setModelsOpen(bool value) {
+    if (value == m_modelsOpen)
+        return;
+    m_modelsOpen = value;
+    emit modelsOpenChanged();
+}
+
 bool Workspace::escape() {
-    if (m_newChatOpen) {
+    if (m_modelsOpen) {
+        setModelsOpen(false);
+    } else if (m_newChatOpen) {
         setNewChatOpen(false);
     } else if (m_openFolderOpen) {
         setOpenFolderOpen(false);

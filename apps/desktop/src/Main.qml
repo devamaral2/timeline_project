@@ -240,6 +240,15 @@ ApplicationWindow {
             }
         }
 
+        // The models of this computer: download, check and delete them (ticket #531). Loaded only while open, like the ones above.
+        Loader {
+            anchors.fill: parent
+            active: win.signedIn && workspace.modelsOpen
+            sourceComponent: ModelsView {
+                anchors.fill: parent
+            }
+        }
+
         // A Claude Code turn is running and a tab or the app is closing (ticket 272).
         CloseConfirm {
             anchors.fill: parent
