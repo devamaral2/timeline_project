@@ -12,7 +12,7 @@ import { blockExternalBrowserRequests } from "./browser-network";
 import type { E2eUser } from "./create-file-user";
 import { signInThroughScreen } from "./login-screen";
 import { signedInTest } from "./signed-in-test";
-import { sessionChange, webUrl } from "./web-url";
+import { fromApp, sessionChange, webUrl } from "./web-url";
 
 /**
  * A tela do computador pelo caminho inteiro (app → auth → API → box, ADR 0065), com duas pessoas e dois boxes de verdade. So o
@@ -145,7 +145,7 @@ const tryScreen = (page: Page, protocols: string[], query = "") =>
   );
 
 async function ticketFor(page: Page, query = "", body: Record<string, string> = {}): Promise<string> {
-  const response = await page.request.post(webUrl(`/api/computer/screen-ticket${query}`), { data: body });
+  const response = await page.request.post(webUrl(`/api/computer/screen-ticket${query}`), { headers: fromApp(), data: body });
   expect(response.status()).toBe(201);
   return `bilhete.${((await response.json()) as { ticket: string }).ticket}`;
 }
@@ -221,7 +221,7 @@ test("duas pessoas, dois boxes: cada uma so ve a sua, e nenhuma variacao do pedi
   const visitor = await context.newPage();
   await blockExternalBrowserRequests(visitor);
   await visitor.goto(webUrl("/login"));
-  expect((await visitor.request.post(webUrl("/api/computer/screen-ticket"), { data: {} })).status()).toBe(401);
+  expect((await visitor.request.post(webUrl("/api/computer/screen-ticket"), { headers: fromApp(), data: {} })).status()).toBe(401);
   expect(await tryScreen(visitor, ["binary", await ticketFor(page)])).toBe("recusada");
   await context.close();
 });

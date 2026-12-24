@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 import { waitForRun, withAgentsStore } from "./agent-runs-seam";
 import { readArtifactThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
-import { webUrl } from "./web-url";
+import { fromApp, webUrl } from "./web-url";
 
 /**
  * A geracao dos nutrientes de um alimento depois do corte da S22b (#352): o alimento criado pela API nasce `pending`, a API
@@ -14,7 +14,7 @@ const { test } = signedInTest(__filename, { model: true });
 test("a food created through the API is filled by the worker and its request ends completed", async ({ page, owner }) => {
   const created = await page.request.post(webUrl("/api/artifacts"), {
     data: { type: "food", data: { inputText: `alimento-http-arroz ${Date.now()}` } },
-    headers: { "Idempotency-Key": crypto.randomUUID() },
+    headers: { ...fromApp(), "Idempotency-Key": crypto.randomUUID() },
   });
   expect(created.status()).toBe(201);
   const artifactId = ((await created.json()) as { artifactId: string }).artifactId;

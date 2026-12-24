@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { readArtifactThroughApi } from "./task-api";
 import { signedInTest } from "./signed-in-test";
-import { webUrl } from "./web-url";
+import { fromApp, webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
 
@@ -108,10 +108,11 @@ test("another user can neither edit nor delete an artifact of the owner, and not
   const read = await otherPage.request.get(webUrl(`/api/artifacts/${artifactId}`));
   expect(read.status()).toBe(404);
   const edit = await otherPage.request.patch(webUrl(`/api/artifacts/${artifactId}`), {
+    headers: fromApp(),
     data: { expectedRevision: before.revision, name: "Invadido", type: "text", data: { body: "Invadido pelo outro usuário." } },
   });
   expect(edit.status()).toBe(404);
-  const remove = await otherPage.request.delete(webUrl(`/api/artifacts/${artifactId}`));
+  const remove = await otherPage.request.delete(webUrl(`/api/artifacts/${artifactId}`), { headers: fromApp() });
   expect(remove.status()).toBe(404);
 
   // Pela interface: a leitura e a edição, abertas pelo outro usuário, não mostram nada do artefato nem oferecem ação.

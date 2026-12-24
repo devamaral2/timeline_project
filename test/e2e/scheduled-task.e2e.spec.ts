@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import { signedInTest } from "./signed-in-test";
-import { webUrl } from "./web-url";
+import { fromApp, webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename, { model: true });
 
@@ -118,7 +118,7 @@ test("a scheduled task is created, listed, run now, edited and deleted through t
     },
   };
 
-  const created = await page.request.post(webUrl("/api/requests/scheduled"), { data: body, headers: { "idempotency-key": crypto.randomUUID() } });
+  const created = await page.request.post(webUrl("/api/requests/scheduled"), { data: body, headers: { ...fromApp(), "idempotency-key": crypto.randomUUID() } });
   expect(created.status()).toBe(201);
   const { taskId } = (await created.json()) as { taskId: string };
 
@@ -127,16 +127,16 @@ test("a scheduled task is created, listed, run now, edited and deleted through t
   const tracked = (await (await page.request.get(webUrl("/api/tasks/tracked"))).json()) as { name: string }[];
   expect(tracked.map((task) => task.name)).not.toContain(name);
 
-  const started = await page.request.post(webUrl(`/api/requests/scheduled/${taskId}/runs`));
+  const started = await page.request.post(webUrl(`/api/requests/scheduled/${taskId}/runs`), { headers: fromApp() });
   expect(started.status()).toBe(202);
   // O 409 de quem ja tem execucao aberta e provado nos testes de integracao da API: aqui o worker pode ja ter fechado a execucao.
 
   const renamed = `${name} editado`;
-  expect((await page.request.put(webUrl(`/api/requests/scheduled/${taskId}`), { data: { ...body, name: renamed } })).status()).toBe(204);
+  expect((await page.request.put(webUrl(`/api/requests/scheduled/${taskId}`), { headers: fromApp(), data: { ...body, name: renamed } })).status()).toBe(204);
   const detail = (await (await page.request.get(webUrl(`/api/requests/scheduled/${taskId}`))).json()) as { name: string; runs: unknown[] };
   expect(detail.name).toBe(renamed);
   expect(detail.runs).toHaveLength(1);
 
-  expect((await page.request.delete(webUrl(`/api/requests/scheduled/${taskId}`))).status()).toBe(204);
+  expect((await page.request.delete(webUrl(`/api/requests/scheduled/${taskId}`), { headers: fromApp() })).status()).toBe(204);
   expect((await page.request.get(webUrl(`/api/requests/scheduled/${taskId}`))).status()).toBe(404);
 });

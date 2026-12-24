@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import { readRun, waitForRun } from "./agent-runs-seam";
 import { signedInTest } from "./signed-in-test";
-import { webUrl } from "./web-url";
+import { fromApp, webUrl } from "./web-url";
 
 /**
  * Fumaca do worker no e2e: a execucao nasce pela API (a mesma que a tela chama), o worker de verdade (processo a parte, subido
@@ -19,7 +19,7 @@ test("a run created through the API is taken by the separate worker process, cal
 
   const created = await page.request.post(webUrl("/api/agent-runs"), {
     data: { prompt: `fumaca-worker-tarefa ${Date.now()}` },
-    headers: { "Idempotency-Key": crypto.randomUUID() },
+    headers: { ...fromApp(), "Idempotency-Key": crypto.randomUUID() },
   });
   expect(created.status()).toBe(201);
   const runId = ((await created.json()) as { id: string }).id;

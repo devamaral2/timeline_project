@@ -3,7 +3,7 @@ import { chat } from "./chat";
 import { connectModel } from "./connect-model";
 import { AGENT_DEFAULT_ANSWER, AGENT_PROVIDER } from "./model-mocks.mjs";
 import { signedInTest } from "./signed-in-test";
-import { webUrl } from "./web-url";
+import { fromApp, webUrl } from "./web-url";
 
 const { test } = signedInTest(__filename);
 
@@ -24,7 +24,7 @@ test("apagar a chave mostra o erro próprio com atalho no chat e numa execução
   await chat(page).getByRole("button", { name: "Enviar mensagem" }).click();
   await expect(log.getByText(AGENT_DEFAULT_ANSWER)).toBeVisible({ timeout: 20_000 });
 
-  const deleted = await page.request.delete(webUrl(`/api/ai/vault/${AGENT_PROVIDER}`));
+  const deleted = await page.request.delete(webUrl(`/api/ai/vault/${AGENT_PROVIDER}`), { headers: fromApp() });
   expect(deleted.status()).toBe(204);
   // Com saldo do uso grátis (spec #436) a pessoa sem chave ainda tem opções; o padrão dela é que deixou de existir.
   await expect

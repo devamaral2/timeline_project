@@ -8,7 +8,7 @@ import { createE2eInviteForFile } from "./create-invite";
 import { signedInTest } from "./signed-in-test";
 import { connectModel } from "./connect-model";
 import { AGENT_PROVIDER } from "./model-mocks.mjs";
-import { webUrl } from "./web-url";
+import { fromApp, webUrl } from "./web-url";
 
 /**
  * Varredura de páginas: cada `page.tsx` do web abre sem erro de página, sem `console.error` e sem requisição para
@@ -291,12 +291,12 @@ function seedOnce(page: Page, userId: string): Promise<Seed> {
     const runPrompt = `Execução da varredura ${stamp}`;
     // A execução usa o modelo de quem a pede (#480). A chave sai em seguida: as telas do vault e dos provedores são vazias.
     await connectModel(page);
-    const created = await page.request.post(webUrl("/api/agent-runs"), { data: { prompt: runPrompt, projectId }, headers: { "Idempotency-Key": crypto.randomUUID() } });
+    const created = await page.request.post(webUrl("/api/agent-runs"), { data: { prompt: runPrompt, projectId }, headers: { ...fromApp(), "Idempotency-Key": crypto.randomUUID() } });
     expect(created.status()).toBe(201);
     const runId = ((await created.json()) as { id: string }).id;
     // O worker de verdade a roda com o modelo simulado (resposta padrao): a varredura abre a execucao ja concluida.
     expect((await waitForRun(runId)).status).toBe("succeeded");
-    expect((await page.request.delete(webUrl(`/api/ai/vault/${AGENT_PROVIDER}`))).ok()).toBeTruthy();
+    expect((await page.request.delete(webUrl(`/api/ai/vault/${AGENT_PROVIDER}`), { headers: fromApp() })).ok()).toBeTruthy();
     const scheduledName = `Agendada da varredura ${stamp}`;
     const scheduled = await page.request.post(webUrl("/api/requests/scheduled"), {
       data: {
@@ -305,7 +305,7 @@ function seedOnce(page: Page, userId: string): Promise<Seed> {
         projectId,
         schedule: { mode: "repeat", date: "2030-01-01", time: "07:00", frequency: "daily", interval: 1, weekdays: 0, monthDay: 1, expression: "0 7 * * *", timeZone: "America/Sao_Paulo" },
       },
-      headers: { "Idempotency-Key": crypto.randomUUID() },
+      headers: { ...fromApp(), "Idempotency-Key": crypto.randomUUID() },
     });
     expect(scheduled.status()).toBe(201);
     const scheduledId = ((await scheduled.json()) as { taskId: string }).taskId;
