@@ -169,6 +169,17 @@ def main():
     r = out(*touch, error_reply=True)
     check("a request the app answers with a JSON-RPC error does not run the command", not ran(r), (r.items, r.status))
 
+    # ---- a file change (a patch) asks too, and with its own request ----
+    patch = "*** Begin Patch\n*** Add File: p.txt\n+ola\n*** End Patch\n"
+    change = ("exec_command", {"cmd": "apply_patch <<'EOF'\n" + patch + "EOF"})
+    r = out(*change, answer="decline")
+    files = [p for m, p in r.asked if m == "item/fileChange/requestApproval"]
+    check("a patch asks with `item/fileChange/requestApproval` (not a command question), and `decline` leaves the file unwritten",
+          len(files) == 1 and "itemId" in files[0] and not ran(r, "p.txt") and ("fileChange", "declined") in r.items, (r.asked, r.items))
+    print("     (the request carries:", ", ".join(sorted(files[0])) if files else "-", ")")
+    r = out(*change, answer="accept")
+    check("`accept` writes the patch inside the workspace", ran(r, "p.txt") and ("fileChange", "completed") in r.items, (r.asked, r.items))
+
     # ---- the sandbox retry: the one question that leaves the sandbox ----
     outside = ("exec_command", {"cmd": "echo hi > ../outside.txt"})
     r = out(*outside, answers=["accept", "decline"])

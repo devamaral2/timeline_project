@@ -30,7 +30,7 @@ tem opção para desligar as regras da pessoa (`codex exec` tem `--ignore-rules`
 3. **A prova** (`tests/codex-probe/permission_probe.py`, contra o `codex` 0.180.0 real, em `HOME`/`CODEX_HOME` descartáveis, com um
    provedor falso em 127.0.0.1 e **sem rota para a Internet** (o script se reexecuta em `unshare -rn` e recusa rodar com rota de saída);
    nenhum login nem provedor real). Provado: a política volta repetida na resposta (`thread/start`, `thread/resume`); todo comando
-   pergunta; `decline` nega e o turno segue, `cancel` nega e interrompe, `accept` roda dentro do sandbox; uma resposta de erro a um
+   pergunta, e um patch pergunta à parte (`item/fileChange/requestApproval`, com `itemId`, `reason` e `grantRoot`); `decline` nega e o turno segue, `cancel` nega e interrompe, `accept` roda dentro do sandbox; uma resposta de erro a um
    pedido de aprovação **não** roda o comando (falha fechada). **Não vencem a política**: configuração hostil do usuário
    (`approval_policy = never`, sandbox aberto, revisor automático), perfil hostil, `default_permissions`, projeto confiável com
    `.codex/config.toml` hostil, o recurso `guardian_approval`, `ignore_rules` na configuração da thread, regras `prompt`, gancho
