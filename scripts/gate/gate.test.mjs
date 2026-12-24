@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { batteryGroups, hasDesktopToolchain, touchesDesktop } from "./battery.mjs";
+import { batteryGroups, canTestDesktop, touchesDesktop } from "./battery.mjs";
 import { runBattery } from "./gate.mjs";
 import { installHook } from "./install-hook.mjs";
 import { pushedCommits, withoutReceipt } from "./pre-push.mjs";
@@ -193,17 +193,26 @@ test("o hook e instalado uma vez e nao toma o lugar de um de outra origem", () =
   assert.equal(readFileSync(path, "utf8"), "#!/bin/sh\necho meu\n");
 });
 
-test("o desktop so roda onde ha CMake e Qt, e a falta deles so importa se a branch mexe nele", () => {
+test("o desktop roda com o Qt da maquina ou num container, e a falta dos dois so importa se a branch mexe nele", () => {
   const bin = join(base, "bin");
   mkdirSync(bin);
-  const tool = (name) => {
-    writeFileSync(join(bin, name), "");
+  // So o que o desktop.sh usa para decidir, para o resultado nao depender do que esta maquina tem instalado.
+  symlinkSync("/usr/bin/dirname", join(bin, "dirname"));
+  const tool = (name, content = "exit 0") => {
+    writeFileSync(join(bin, name), `#!/bin/sh\n${content}\n`);
     chmodSync(join(bin, name), 0o755);
   };
+  const how = () => spawnSync("/bin/bash", [join(HERE, "desktop.sh"), "--how"], { env: { PATH: bin }, encoding: "utf8" }).stdout.trim();
   tool("cmake");
-  assert.equal(hasDesktopToolchain(bin), false);
+  assert.equal(how(), "nada", "CMake sem Qt nao compila");
+  assert.equal(canTestDesktop({ PATH: bin }), false);
+  tool("docker", "exit 1");
+  assert.equal(how(), "nada", "Docker instalado e parado nao serve");
+  tool("docker");
+  assert.equal(how(), "container");
+  assert.equal(canTestDesktop({ PATH: bin }), true);
   tool("qmake6");
-  assert.equal(hasDesktopToolchain(bin), true);
+  assert.equal(how(), "maquina");
 
   assert.equal(touchesDesktop(repo), true, "sem origin/main, supoe que mexe");
   git(repo, "update-ref", "refs/remotes/origin/main", "HEAD");

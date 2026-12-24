@@ -68,5 +68,6 @@ que alguém tinha rodado os testes.
 - A entrega fica mais lenta: a bateria leva de 8 minutos (com o cache quente) a uns 13, e mais quando há fila.
 - O `git push --no-verify` ainda existe para uma pessoa. O hook do Claude Code o bloqueia; nos outros agentes vale a regra
   do `AGENTS.md`. A trava que ninguém pula seria um status obrigatório no GitHub, ainda não configurado.
-- O `apps/desktop` só é testado onde há CMake e Qt 6. Sem eles, a bateria recusa a branch que mexe nele e avisa nas demais.
+- O `apps/desktop` é testado num container Ubuntu 24.04 (a base do Linux Mint 22, o sistema mais antigo que ele aceita) quando
+  a máquina não tem CMake e Qt 6. Sem Docker também, a bateria recusa a branch que mexe nele e avisa nas demais.
 - Uma branch sem a bateria (anterior a esta decisão) não é cobrada até receber a `main`.

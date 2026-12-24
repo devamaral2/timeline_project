@@ -26,7 +26,7 @@ pnpm gate --fresh    # roda de novo o que já tinha passado
 
 | Grupo | Etapas |
 | --- | --- |
-| 1 | `biome`, `typecheck`, `scripts` (todo `*.test.mjs` e `*.test.sh`), `agentes` (`agents:validate`), `mobile` (ktlint, lint e testes) e `desktop`, onde há CMake e Qt 6 |
+| 1 | `biome`, `typecheck`, `scripts` (todo `*.test.mjs` e `*.test.sh`), `agentes` (`agents:validate`), `mobile` (ktlint, lint e testes) e `desktop` (C++ e Qt) |
 | 2 | `unit` e `build` |
 | 3 | `integration` |
 | 4 | `e2e` |
@@ -34,6 +34,11 @@ pnpm gate --fresh    # roda de novo o que já tinha passado
 As etapas de um grupo rodam juntas, e a primeira falha derruba as outras. Os testes que chamam modelos pagos
 (`vitest.eval.workspace.ts`) ficam de fora: rodam a pedido.
 
+- **`desktop`:** usa o CMake e o Qt 6 da máquina ou, sem eles, um container Ubuntu 24.04 com os pacotes do
+  `apps/desktop/bin/setup-mint`. A primeira vez monta a imagem (uns 3 minutos, 1,9 GB) e compila tudo (outros 3); depois,
+  com o cache de compilação comum às worktrees (`~/.cache/braid/desktop-ccache`), leva menos de 1 minuto. Só ela:
+  `bash scripts/gate/slot.sh bash scripts/gate/desktop.sh -R nome_do_teste`. Sem Docker e sem Qt, a bateria recusa a branch
+  que mexe em `apps/desktop` e avisa nas demais.
 - **O que o comprovante cobre:** o conteúdo exato da pasta, inclusive arquivo novo ainda fora do git. Commitar, refazer o
   commit ou mudar a mensagem não o invalida. Editar, trazer a `main` ou deixar um arquivo de fora do commit, sim.
 - **Interrompida**, a próxima chamada retoma do que faltava, se nada mudou.
@@ -78,6 +83,9 @@ Limita a 66% da memória (`BRAID_AGENTS_MEMORY` muda) os agentes do T3 Code soma
 já tem um teto próprio, de memória total menos 4 GB, que não deixa lugar para o navegador e o resto; vale o menor dos dois.
 Passando do teto, o núcleo encerra o maior processo do grupo, e a conversa continua. Vale na hora, também para os agentes já
 abertos.
+
+Container do Docker fica fora desse teto. Quem compila ou testa num deles à mão põe o limite no comando:
+`bash scripts/gate/slot.sh docker run --memory 6g --cpus 4 ...`.
 
 Um teste que morre com `Killed` ou código 137 bateu no teto: veja `pnpm agents:limit status` e pare os servidores de dev das
 worktrees que ninguém está usando (`pnpm worktree:stop-dev`).

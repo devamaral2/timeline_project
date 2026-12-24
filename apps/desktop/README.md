@@ -37,6 +37,9 @@ bin/test             # builds, then runs every test offscreen (QTest drives the 
 cmake --install build --prefix ~/.local   # the binary, the .desktop entry and the icon (app launcher)
 ```
 
+Without CMake and Qt 6, `bash scripts/gate/slot.sh bash scripts/gate/desktop.sh` (from the monorepo root) does the same as
+`bin/test` in an Ubuntu 24.04 container; `pnpm gate` always runs it.
+
 On the Omarchy machine the heavy commands go through the machine-wide lock described in
 `.agents/local/desktop-omarchy/` of the monorepo checkout (`heavy.sh bin/build`).
 

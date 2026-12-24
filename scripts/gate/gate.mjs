@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { withE2eTrace } from "../pipeline/e2e-trace.mjs";
 import { runGroup } from "../pipeline/run.mjs";
-import { batteryGroups, hasDesktopToolchain, touchesDesktop } from "./battery.mjs";
+import { batteryGroups, canTestDesktop, touchesDesktop } from "./battery.mjs";
 import { installHook } from "./install-hook.mjs";
 import { pruneReceipts, receiptFor, uncommitted, workingTree } from "./receipts.mjs";
 
@@ -68,9 +68,9 @@ async function main(args) {
     return 0;
   }
 
-  const desktop = hasDesktopToolchain();
+  const desktop = canTestDesktop();
   if (!desktop && touchesDesktop(root)) {
-    console.error("A branch mexe em apps/desktop e esta maquina nao tem CMake e Qt 6 para testa-lo. Rode a bateria na maquina que tem.");
+    console.error("A branch mexe em apps/desktop e aqui nao ha como testa-lo: falta o Docker, ou CMake e Qt 6 (apps/desktop/bin/setup-mint os instala no Linux Mint 22).");
     return 1;
   }
 
@@ -78,7 +78,7 @@ async function main(args) {
   pruneReceipts(root);
   receipt.prepare();
   console.log(`Bateria da arvore ${tree.slice(0, 12)}. Logs: ${receipt.logs}`);
-  if (!desktop) console.log("  desktop: fora desta rodada (sem CMake e Qt 6 nesta maquina, e a branch nao mexe nele)");
+  if (!desktop) console.log("  desktop: fora desta rodada (sem Docker nem CMake e Qt 6 nesta maquina, e a branch nao mexe nele)");
 
   const interruption = new AbortController();
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(signal, () => interruption.abort());
