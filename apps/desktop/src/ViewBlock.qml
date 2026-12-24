@@ -292,38 +292,38 @@ Loader {
 
     Component {
         id: linesBlock
-        ColumnLayout {
-            spacing: 0
+        // A Column, not a layout: lines of wrapped text in nested layouts loop on Qt 6.4 (README, "Keeping Qt 6.4 working").
+        Column {
             // The divided bar over the parts of a whole.
-            RowLayout {
+            Column {
                 visible: root.block.type === "parts" && root.block.bar !== "none"
-                Layout.fillWidth: true
-                Layout.bottomMargin: 10
-                spacing: 2
-                Repeater {
-                    model: root.block.type === "parts" ? root.items.filter(item => item.weight > 0) : []
-                    delegate: Rectangle {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 2
-                        Layout.preferredWidth: modelData.weight * 1000
-                        implicitHeight: root.block.bar === "thick" ? 12 : 5
-                        radius: 2
-                        color: root.tint(modelData.color)
+                bottomPadding: 10
+                RowLayout {
+                    width: root.width
+                    spacing: 2
+                    Repeater {
+                        model: root.block.type === "parts" ? root.items.filter(item => item.weight > 0) : []
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 2
+                            Layout.preferredWidth: modelData.weight * 1000
+                            implicitHeight: root.block.bar === "thick" ? 12 : 5
+                            radius: 2
+                            color: root.tint(modelData.color)
+                        }
                     }
                 }
             }
             Repeater {
                 model: root.lines()
-                delegate: ColumnLayout {
+                delegate: Column {
                     id: line
                     required property var modelData
-                    Layout.fillWidth: true
-                    spacing: 0
+                    topPadding: 9
+                    spacing: 9
                     RowLayout {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 9
-                        Layout.bottomMargin: 9
+                        width: root.width
                         spacing: 8
                         Rectangle {
                             visible: line.modelData.dot !== undefined
@@ -357,7 +357,7 @@ Loader {
                         }
                     }
                     Hairline {
-                        Layout.fillWidth: true
+                        width: root.width
                     }
                 }
             }
@@ -477,14 +477,14 @@ Loader {
 
     Component {
         id: scaleBlock
-        ColumnLayout {
+        Column {
             spacing: 12
             Repeater {
                 model: root.items
                 delegate: RowLayout {
                     id: note
                     required property var modelData
-                    Layout.fillWidth: true
+                    width: root.width
                     spacing: 12
                     Words {
                         Layout.preferredWidth: root.width * 0.28
