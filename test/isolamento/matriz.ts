@@ -59,6 +59,9 @@ export const SEM_DONO: Record<string, string> = {
   "sessions.id": "um item de dentro do relato",
   "sessions.steps.id": "um item de dentro do relato",
   "POST /api/ai/config/restore backupId": "a copia e de um arquivo da instalacao, e so o admin o alcanca",
+  "PUT /api/ai/machines/:machineId models.id": "um item de dentro do relato do app, que o proprio app da maquina inventa (o catalogo dele)",
+  "PUT /api/ai/machines/:machineId models.companyId": "o nome da marca de quem fez o modelo, o mesmo para qualquer pessoa",
+  "PUT /api/ai/machines/:machineId handledRequestId": "so um numero: o do ultimo pedido que o app tratou, dentro da propria maquina da dona (contado por maquina)",
 };
 
 /** As rotas da API, pedidas pelo gateway. */
@@ -260,6 +263,12 @@ export const API: Matriz = {
   "DELETE /api/ai/agents/:agentId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/agents/${ids.agente}` }))),
   // Os computadores da pessoa (spec #501): so a sessao dela os le, relata e remove; o id e dela, e o mesmo id em outra pessoa e outra linha.
   "GET /api/ai/machines": linha(um("401 200 403 403 403 401 401 401", em("/api/ai/machines"))),
+  // O pedido de longe vem antes do DELETE e do PUT, que tiram ou trocam a maquina e os modelos dela. O do Bruno e 404 de qualquer jeito: o
+  // modelo e da maquina da Ana, e a dele (mesmo id) nao o relatou.
+  // O pedido de longe do Bruno e 404 de qualquer jeito: o modelo e da maquina da Ana, e a dela (mesmo id) nao o relatou.
+  "PUT /api/ai/machines/:machineId/models/:modelId/request": linha(
+    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/models/modelo-da-ana/request`, corpo: { action: "download" } })),
+  ),
   // O DELETE vem antes do PUT: o PUT do Bruno cria o computador dele com o mesmo id (outra linha, a da Ana fica), e depois disso o DELETE dele acharia o dele.
   "DELETE /api/ai/machines/:machineId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}` }))),
   "PUT /api/ai/machines/:machineId": linha(
