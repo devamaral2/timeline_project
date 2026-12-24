@@ -5,7 +5,13 @@ import app.braid.mobile.domain.agents.PersonAgentKind
 import app.braid.mobile.domain.chat.PickerTexts
 import app.braid.mobile.domain.chat.findChoice
 import app.braid.mobile.domain.chat.thinkLevel
+import app.braid.mobile.domain.machines.COMPUTER_MODELS_ID
+import app.braid.mobile.domain.machines.ComputerGroup
+import app.braid.mobile.domain.machines.ComputerModelTexts
+import app.braid.mobile.domain.machines.computerBadges
+import app.braid.mobile.domain.machines.computerConnected
 import app.braid.mobile.domain.machines.localWayName
+import app.braid.mobile.domain.machines.modelsSearchWords
 import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelEffort
@@ -51,7 +57,7 @@ private val ALIASES = mapOf("opencode" to "go zen plano", "xai" to "grok")
 
 /** Os primeiros de "Para ligar"; o número deles é quantos aparecem antes de "Ver todos os serviços". */
 private val SUGGESTED = listOf("openai", "xai", "google")
-private val SUGGESTED_SPENT = listOf("anthropic", "openai", "openrouter")
+private val SUGGESTED_SPENT = listOf("anthropic", "openai", "openrouter", COMPUTER_MODELS_ID)
 private const val SHOWN = 3
 private const val SHOWN_SPENT = 4
 
@@ -73,30 +79,47 @@ data class Service(
     val local: Boolean,
     /** Entra em "Ligados": há chave em uso ou recusada, ou o programa local. Uma chave só conferindo ainda não conta. */
     val connected: Boolean,
+    /** Só a linha "Modelos no computador" (spec #524): os computadores com modelos, e quantos computadores a pessoa tem na lista. */
+    val computer: ComputerModelsInput? = null,
 ) {
     val providers: List<Provider> get() = listOfNotNull(api, plan)
 }
 
+/** O que a página sabe dos modelos dos computadores. */
+data class ComputerModelsInput(
+    val groups: List<ComputerGroup>,
+    val machines: Int,
+)
+
 /** Uma chave que o serviço já aceitou um dia, ou que ele recusou. */
 private val Provider.settled: Boolean get() = current != null || candidate?.status == VaultKeyStatus.Rejected
 
-/** [locals] são os serviços com um programa local pronto num computador ligado (`servicesWithLocalProgram`). */
+/**
+ * [locals] são os serviços com um programa local pronto num computador ligado (`servicesWithLocalProgram`). Com [computer], a
+ * linha "Modelos no computador" é a última do catálogo: vem do que os computadores relataram, não de um provedor.
+ */
 fun serviceList(
     providers: List<Provider>,
     locals: List<String>,
+    computer: ComputerModelsInput? = null,
 ): List<Service> {
     val byId = providers.associateBy { it.id }
     val others = providers.map { it.id }.filter { it != PLAN_PROVIDER && it !in ORDER }
-    return (ORDER + others).mapNotNull { id ->
-        val api = byId[id]
-        val plan = if (id == OPENCODE_PROVIDER) byId[PLAN_PROVIDER] else null
-        val local = id in locals
-        if (api == null && plan == null && !local) return@mapNotNull null
-        val name = api?.name ?: id
-        val names = NAMES[id] ?: ServiceNames(name, "de $name", "o serviço", "Por $name")
-        val connected = local || api?.settled == true || plan?.settled == true
-        Service(id, names.name, names.of, names.who, names.by, api, plan, local, connected)
-    }
+    val services =
+        (ORDER + others).mapNotNull { id ->
+            val api = byId[id]
+            val plan = if (id == OPENCODE_PROVIDER) byId[PLAN_PROVIDER] else null
+            val local = id in locals
+            if (api == null && plan == null && !local) return@mapNotNull null
+            val name = api?.name ?: id
+            val names = NAMES[id] ?: ServiceNames(name, "de $name", "o serviço", "Por $name")
+            val connected = local || api?.settled == true || plan?.settled == true
+            Service(id, names.name, names.of, names.who, names.by, api, plan, local, connected)
+        }
+    if (computer == null) return services
+    val title = ComputerModelTexts.TITLE
+    return services +
+        Service(COMPUTER_MODELS_ID, title, title, title, title, null, null, false, computerConnected(computer.groups), computer)
 }
 
 /** "Para ligar": os sugeridos na frente, e quantos aparecem sem "Ver todos os serviços". */
@@ -133,7 +156,8 @@ fun searchServices(
         (if (service.name.lowercase(Locale.ROOT).startsWith(first)) 0 else 2) + (if (service.connected) 0 else 1)
     return services
         .filter { service ->
-            val typed = "${service.name} ${ALIASES[service.id].orEmpty()} ${if (service.local) localWayName(service.id).orEmpty() else ""}"
+            val extra = service.computer?.let { modelsSearchWords(it.groups) } ?: ALIASES[service.id].orEmpty()
+            val typed = "${service.name} $extra ${if (service.local) localWayName(service.id).orEmpty() else ""}"
             val words = typed.lowercase(Locale.ROOT).split(WORD_BREAKS)
             terms.all { term -> words.any { it.startsWith(term) } }
         }.sortedBy(::score)
@@ -172,7 +196,14 @@ data class RowBadge(
     val alert: Boolean = false,
 )
 
-fun rowBadges(service: Service): List<RowBadge> {
+/** [spent]: o grátis acabou, e a linha dos modelos do computador convida a instalar o app. */
+fun rowBadges(
+    service: Service,
+    spent: Boolean = false,
+): List<RowBadge> {
+    service.computer?.let { computer ->
+        return computerBadges(computer.groups, spent).map { RowBadge(it.text, if (it.computer) BadgeIcon.Computer else null) }
+    }
     val api = service.api
     val plan = service.plan
     val badges =

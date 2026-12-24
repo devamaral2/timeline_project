@@ -127,6 +127,8 @@ fun ModelsScreen(
                 onCloseForm = viewModel::closeForm,
                 onAskRemove = viewModel::askRemove,
                 onFocused = viewModel::focused,
+                onRequestModel = viewModel::requestModel,
+                onModelFocused = viewModel::modelFocused,
             )
         }
 
@@ -140,6 +142,11 @@ fun ModelsScreen(
             open = open,
             form = state.form.takeIf { open },
             canSave = state.catalog?.ready == true,
+            spent = state.spent,
+            computer =
+                service.computer?.let {
+                    ComputerRowState(state.query.trim(), state.sending, state.modelErrors, state.modelFocus)
+                },
             takesFocus = state.focusRow == service.id,
             reduced = reduced,
             actions = actions,
@@ -542,7 +549,7 @@ private fun SearchDock(
                     }
                     if (state.searching) {
                         Text(
-                            state.results.size.toString(),
+                            state.resultCount.toString(),
                             Modifier.clearAndSetSemantics {},
                             color = scheme.onSurfaceVariant,
                             fontSize = 14.sp,

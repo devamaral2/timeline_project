@@ -1,0 +1,333 @@
+package app.braid.mobile.domain.machines
+
+import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.machines.MachineDto
+import app.braid.mobile.data.machines.MachineResultDto
+import app.braid.mobile.data.machines.MachinesDto
+import app.braid.mobile.data.machines.ModelRequestBodyDto
+import app.braid.mobile.data.machines.toDomain
+import app.braid.mobile.domain.chat.COMPUTER_BLOCK
+import app.braid.mobile.domain.chat.FAVORITES_BLOCK
+import app.braid.mobile.domain.chat.IN_USE_BLOCK
+import app.braid.mobile.domain.chat.ModelBlock
+import app.braid.mobile.domain.chat.withComputerBlock
+import app.braid.mobile.support.Fixtures
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Instant
+
+/**
+ * Os modelos do computador contra o que `lib/machines/models.ts` do web devolveu (spec #524, ticket #533): estados, textos,
+ * selos, nota, busca e o grupo do seletor, caso a caso, pelas fixtures `machines-models-*` e `model-picker-local`.
+ */
+class ComputerModelsContractTest {
+    private val rules = Fixtures.json("machines-models-rules").jsonObject
+    private val now = Instant.parse(rules.getValue("now").jsonPrimitive.content)
+
+    private fun JsonObject.text(name: String): String = getValue(name).jsonPrimitive.content
+
+    private fun JsonObject.textOrNull(name: String): String? = this[name]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
+
+    private fun JsonObject.objects(name: String): List<JsonObject> = getValue(name).jsonArray.map { it.jsonObject }
+
+    private fun JsonObject.bool(name: String): Boolean = getValue(name).jsonPrimitive.content.toBoolean()
+
+    private fun machines(element: JsonElement): List<Machine> =
+        element.jsonArray.map { BraidJson.decodeFromJsonElement(MachineDto.serializer(), it).toDomain() }
+
+    private val cases: List<JsonObject> = rules.objects("cases")
+
+    @Test
+    fun `every state of the web is a case`() {
+        assertEquals(listOf("none", "no-models-reported", "all-states", "offline-with-ready", "several"), cases.map { it.text("name") })
+    }
+
+    @Test
+    fun `gigabytes read like toFixed with a comma, rounding half up`() {
+        for (entry in rules.objects("gb")) {
+            assertEquals(entry.toString(), entry.text("result"), formatGb(entry.getValue("bytes").jsonPrimitive.long))
+        }
+        // O tamanho de um arquivo que cai no meio de duas casas: o `toFixed` olha o valor exato do double, e o 0,25 é exato.
+        assertEquals("0,3", formatGb(250_000_000))
+        assertEquals("2,6", formatGb(2_550_000_001))
+    }
+
+    @Test
+    fun `each computer group, each model, its state, percent, status, button and hints are the ones of the web`() {
+        for (case in cases) {
+            val expected = case.objects("groups")
+            val actual = computerGroups(machines(case.getValue("machines")), now)
+            val name = case.text("name")
+            assertEquals(name, expected.map { it.text("machineId") }, actual.map { it.machineId })
+            for ((group, told) in actual.zip(expected)) {
+                assertEquals(name, told.text("machineName"), group.machineName)
+                assertEquals(name, told.bool("online"), group.online)
+                assertEquals(name, told.text("status"), group.status)
+                val models = told.objects("models")
+                assertEquals(name, models.map { it.text("key") }, group.models.map { it.key })
+                for ((model, wants) in group.models.zip(models)) {
+                    val label = "$name ${model.key}"
+                    assertEquals(label, wants.text("machineId"), model.machineId)
+                    assertEquals(label, wants.text("machineName"), model.machineName)
+                    assertEquals(label, wants.text("id"), model.id)
+                    assertEquals(label, wants.text("name"), model.name)
+                    assertEquals(label, wants.text("company"), model.company)
+                    assertEquals(label, wants.text("companyId"), model.companyId)
+                    assertEquals(label, wants.text("state"), model.state.code)
+                    assertEquals(label, wants.bool("ready"), model.ready)
+                    assertEquals(label, wants["percent"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.int, model.percent)
+                    assertEquals(label, wants.text("status"), model.status)
+                    assertEquals(label, wants.textOrNull("pending"), model.pending)
+                    assertEquals(label, wants.textOrNull("failure"), model.failure)
+                    val action = wants["action"]?.takeUnless { it is JsonNull }?.jsonObject
+                    assertEquals(label, action?.text("kind"), model.action?.kind?.code)
+                    assertEquals(label, action?.text("label"), model.action?.label)
+                    assertEquals(label, action?.text("text"), model.action?.text)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `the badges, the connected flag, the hint and the search words are the ones of the web`() {
+        for (case in cases) {
+            val list = machines(case.getValue("machines"))
+            val groups = computerGroups(list, now)
+            val name = case.text("name")
+            val badges = case.getValue("badges").jsonObject
+
+            fun told(side: String) = badges.getValue(side).jsonArray.map { it.jsonObject.text("text") to (it.jsonObject["icon"] != null) }
+
+            assertEquals(name, told("free"), computerBadges(groups, false).map { it.text to it.computer })
+            assertEquals(name, told("spent"), computerBadges(groups, true).map { it.text to it.computer })
+            assertEquals(name, case.bool("connected"), computerConnected(groups))
+            assertEquals(name, case.text("note"), computerHint(groups, list.size))
+            assertEquals(name, case.text("searchWords"), modelsSearchWords(groups))
+        }
+    }
+
+    @Test
+    fun `a search narrows the row to the models that match, and counts them, as the web does`() {
+        for (case in cases) {
+            val groups = computerGroups(machines(case.getValue("machines")), now)
+            for (told in case.objects("queries")) {
+                val label = "${case.text("name")} \"${told.text("query")}\""
+                val narrowed = narrowToQuery(groups, told.text("query"))
+                val expected = told.objects("groups")
+                assertEquals(label, expected.map { it.text("machineId") }, narrowed.map { it.machineId })
+                assertEquals(
+                    label,
+                    expected.map { it.getValue("models").jsonArray.map(JsonElement::textOf) },
+                    narrowed.map { g ->
+                        g.models.map { it.id }
+                    },
+                )
+                assertEquals(label, told.getValue("count").jsonPrimitive.int, searchCount(groups, told.text("query")))
+            }
+        }
+    }
+
+    @Test
+    fun `the picker group is the ready models of the computers, or none`() {
+        val local = Fixtures.json("model-picker-local").jsonObject
+        assertEquals(now, Instant.parse(local.text("now")))
+        assertEquals(cases.map { it.text("name") }, local.objects("cases").map { it.text("name") })
+        for (case in local.objects("cases")) {
+            val group = computerPickerGroup(machines(case.getValue("machines")))
+            val told = case["group"]?.takeUnless { it is JsonNull }?.jsonObject
+            val name = case.text("name")
+            if (told == null) {
+                assertNull(name, group)
+                continue
+            }
+            requireNotNull(group) { name }
+            assertEquals(name, told.text("title"), group.title)
+            assertEquals(name, told.text("explanation"), group.explanation)
+            val rows = told.objects("rows")
+            assertEquals(name, rows.map { it.text("key") }, group.rows.map { it.key })
+            for ((row, wants) in group.rows.zip(rows)) {
+                assertEquals(name, wants.text("name"), row.name)
+                assertEquals(name, wants.text("companyId"), row.companyId)
+                assertEquals(name, wants.text("detail"), row.detail)
+            }
+        }
+        assertTrue(local.objects("cases").any { it["group"] is JsonNull })
+    }
+
+    @Test
+    fun `the picker puts the computer group right after the favorites, in the strip and in the list`() {
+        val local = Fixtures.json("model-picker-local").jsonObject
+        val group = computerPickerGroup(machines(local.objects("cases").single { it.text("name") == "several" }.getValue("machines")))
+        val blocks =
+            listOf(
+                ModelBlock(IN_USE_BLOCK, "Em uso", emptyList(), count = null, logos = true),
+                ModelBlock(FAVORITES_BLOCK, "Favoritos", emptyList(), count = 0, logos = true),
+                ModelBlock("google", "Google", emptyList(), count = 3, logos = false),
+            )
+
+        val with = withComputerBlock(blocks, group)
+
+        assertEquals(listOf(IN_USE_BLOCK, FAVORITES_BLOCK, COMPUTER_BLOCK, "google"), with.map { it.id })
+        val computer = with[2]
+        assertEquals(ComputerModelTexts.PICKER_TITLE, computer.name)
+        assertEquals(2, computer.count)
+        // O cabeçalho da lista é o título; depois dele vêm a explicação e os dois modelos: é o que o salto da faixa conta.
+        assertEquals(3, computer.extra)
+        assertEquals(blocks, withComputerBlock(blocks, null))
+        assertEquals(listOf(FAVORITES_BLOCK, COMPUTER_BLOCK), withComputerBlock(blocks.subList(1, 2), group).map { it.id })
+    }
+
+    @Test
+    fun `every text is the one of the web`() {
+        val texts = Fixtures.json("machines-models-texts").jsonObject
+        val plain =
+            mapOf(
+                "title" to ComputerModelTexts.TITLE,
+                "searchWords" to ComputerModelTexts.SEARCH_WORDS,
+                "badgeIdle" to ComputerModelTexts.BADGE_IDLE,
+                "badgeIdleSpent" to ComputerModelTexts.BADGE_IDLE_SPENT,
+                "badgeOff" to ComputerModelTexts.BADGE_OFF,
+                "noteInstall" to ComputerModelTexts.HINT_INSTALL,
+                "noteNoModels" to ComputerModelTexts.HINT_NO_MODELS,
+                "noteMany" to ComputerModelTexts.HINT_MANY,
+                "machineOn" to ComputerModelTexts.MACHINE_ON,
+                "download" to ComputerModelTexts.DOWNLOAD,
+                "stop" to ComputerModelTexts.STOP,
+                "cancelRequest" to ComputerModelTexts.CANCEL_REQUEST,
+                "requestDownloadOn" to ComputerModelTexts.REQUEST_DOWNLOAD_ON,
+                "requestDownloadOff" to ComputerModelTexts.REQUEST_DOWNLOAD_OFF,
+                "requestStopOn" to ComputerModelTexts.REQUEST_STOP_ON,
+                "requestStopOff" to ComputerModelTexts.REQUEST_STOP_OFF,
+                "requestFailed" to ComputerModelTexts.REQUEST_FAILED,
+                "requestGone" to ComputerModelTexts.REQUEST_GONE,
+                "requestDoesNotFit" to ComputerModelTexts.REQUEST_DOES_NOT_FIT,
+                "pickerTitle" to ComputerModelTexts.PICKER_TITLE,
+                "pickerStrip" to ComputerModelTexts.PICKER_STRIP,
+                "pickerExplanation" to ComputerModelTexts.PICKER_EXPLANATION,
+            )
+        // Um texto que o web acrescentar sem o Android deixa este teste vermelho.
+        assertEquals(texts.keys, plain.keys + setOf("fit", "failure", "samples"))
+        for ((name, value) in plain) assertEquals(name, texts.text(name), value)
+
+        fun map(name: String): Map<String, String> = texts.getValue(name).jsonObject.mapValues { it.value.jsonPrimitive.content }
+        assertEquals(map("fit"), ModelFit.entries.associate { it.code to it.text })
+        assertEquals(map("failure"), ModelFailure.entries.associate { it.code to ComputerModelTexts.failure(it) })
+
+        val samples = texts.getValue("samples").jsonObject.mapValues { it.value.jsonPrimitive.content }
+        assertEquals(
+            mapOf(
+                "badgeReadyOne" to ComputerModelTexts.badgeReady(1, "Gemma 4 E2B"),
+                "badgeReadyMany" to ComputerModelTexts.badgeReady(2, "Gemma 4 E2B"),
+                "badgeDownloadingOne" to ComputerModelTexts.badgeDownloading(42, 1),
+                "badgeDownloadingMany" to ComputerModelTexts.badgeDownloading(42, 2),
+                "noteOne" to ComputerModelTexts.hintOne("estação"),
+                "machineOff" to ComputerModelTexts.machineOff("visto há 2 h"),
+                "machineHeading" to ComputerModelTexts.machineHeading("estação", "ligado"),
+                "machineModels" to ComputerModelTexts.machineModels("estação"),
+                "gb" to ComputerModelTexts.gb("2,6"),
+                "statusAvailable" to ComputerModelTexts.statusAvailable("2,6", "roda bem"),
+                "statusDownloading" to ComputerModelTexts.statusDownloading("1,3", "2,6", 50),
+                "statusReady" to ComputerModelTexts.statusReady("2,6"),
+                "downloadLabel" to ComputerModelTexts.downloadLabel("Qwen 3 4B", "2,5", "estação"),
+                "stopLabel" to ComputerModelTexts.stopLabel("Qwen 3 4B", "estação"),
+                "cancelLabel" to ComputerModelTexts.cancelLabel("Qwen 3 4B", "estação"),
+                "requested" to ComputerModelTexts.requested("Qwen 3 4B"),
+                "stopRequested" to ComputerModelTexts.stopRequested("Qwen 3 4B"),
+                "pickerDetail" to ComputerModelTexts.pickerDetail("2,6", "estação", true),
+            ),
+            samples,
+        )
+    }
+
+    @Test
+    fun `the list, the request answer and the report answer decode into the model without losing a state`() {
+        val list =
+            BraidJson
+                .decodeFromJsonElement(
+                    MachinesDto.serializer(),
+                    Fixtures.json("machines-models-list"),
+                ).machines
+                .map { it.toDomain() }
+        assertEquals(listOf("notebook-velho", "estação", "mesa-linux"), list.map { it.name })
+        val desk = list.single { it.name == "estação" }
+        assertEquals(
+            listOf(
+                "pronto",
+                "baixando",
+                "para-baixar",
+                "nao-cabe",
+                "sem-espaco",
+                "pedido-baixar",
+                "pedido-parar",
+                "pedido-cancelado",
+            ),
+            desk.models.map {
+                it.id
+            },
+        )
+        val downloading = desk.models.single { it.id == "baixando" }
+        assertEquals(ModelState.Downloading, downloading.state)
+        assertEquals(5_200_000_000L, downloading.bytes)
+        assertEquals(2_600_000_000L, downloading.downloadedBytes)
+        assertEquals(60_000_000_000L, desk.models.single { it.id == "nao-cabe" }.bytes)
+        assertEquals(ModelFit.No, desk.models.single { it.id == "nao-cabe" }.fit)
+        assertEquals(ModelFailure.NoSpace, desk.models.single { it.id == "sem-espaco" }.failure)
+        val asked = desk.models.single { it.id == "pedido-baixar" }.request
+        assertEquals(ModelRequestAction.Download, asked?.action)
+        assertEquals(7L, asked?.id)
+        assertEquals(Instant.parse("2026-12-24T11:55:00Z"), asked?.requestedAt)
+        assertTrue(list.single { it.name == "mesa-linux" }.models.isEmpty())
+
+        val request = Fixtures.json("machines-models-request").jsonObject
+        assertEquals(
+            request.getValue("download").toString(),
+            BraidJson.encodeToString(ModelRequestBodyDto.serializer(), ModelRequestBodyDto(ModelRequestAction.Download.code)),
+        )
+        assertEquals(
+            request.getValue("stop").toString(),
+            BraidJson.encodeToString(ModelRequestBodyDto.serializer(), ModelRequestBodyDto(ModelRequestAction.Stop.code)),
+        )
+        val answered = BraidJson.decodeFromJsonElement(MachineResultDto.serializer(), request.getValue("result")).machine.toDomain()
+        assertEquals(desk.models, answered.models)
+
+        // O relato é do app do computador: o Android só lê a máquina da resposta e confere que cada pedido a cumprir está no modelo.
+        val result = Fixtures.json("machines-models-report-result").jsonObject
+        val reported = BraidJson.decodeFromJsonElement(MachineDto.serializer(), result.getValue("machine")).toDomain()
+        val pending = result.getValue("requests").jsonArray.map { it.jsonObject }
+        assertEquals(
+            pending.map { it.text("modelId") to it.getValue("id").jsonPrimitive.long },
+            reported.models.mapNotNull { model -> model.request?.let { model.id to it.id } },
+        )
+        assertTrue(Fixtures.json("machines-models-report").jsonObject.getValue("models") is JsonArray)
+    }
+
+    @Test
+    fun `a state this app does not know leaves the model out, a failure or request it does not know leaves only that out`() {
+        val machine =
+            BraidJson
+                .decodeFromString(
+                    MachineDto.serializer(),
+                    """{"id":"m","name":"novo","os":"linux","appVersion":"1","online":true,"lastSeenAt":"2026-12-24T12:00:00.000Z","programs":[],
+                "models":[
+                {"id":"a","name":"A","company":"X","companyId":"x","bytes":1,"fit":"good","state":"paused","downloadedBytes":null,"failure":null,"request":null},
+                {"id":"b","name":"B","company":"X","companyId":"x","bytes":1,"fit":"good","state":"available","downloadedBytes":null,"failure":"stalled",
+                "request":{"id":3,"action":"pause","requestedAt":"2026-12-24T12:00:00.000Z"}}]}""",
+                ).toDomain()
+        assertEquals(listOf("b"), machine.models.map { it.id })
+        assertNull(machine.models.single().failure)
+        assertNull(machine.models.single().request)
+    }
+}
+
+private fun JsonElement.textOf(): String = jsonPrimitive.content

@@ -63,7 +63,7 @@ internal class PickerScroll(
         var index = if (follow()) 1 else 0
         for (block in blocks()) {
             if (headerKey(block.id) == key) return index
-            index += 1
+            index += 1 + block.extra
             for (entry in block.rows) {
                 if (rowKey(block.id, entry.model.id) == key) return index
                 index += 1

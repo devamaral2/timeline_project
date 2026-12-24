@@ -156,7 +156,7 @@ class ModelsViewModelTest {
 
             assertTrue(state.loaded)
             assertEquals(listOf("anthropic", "openrouter", "openai", "cerebras", "mistral"), state.linked.map { it.id })
-            assertEquals(listOf("groq"), state.suggested.map { it.id })
+            assertEquals(listOf("groq", "computer-models"), state.suggested.map { it.id })
             assertNull(state.nextHidden)
             assertEquals(CurrentModel.Model(ModelsTexts.FREE_MODEL, ModelsTexts.BY_APP), state.card)
             assertTrue(state.pickable)
@@ -228,7 +228,7 @@ class ModelsViewModelTest {
 
             assertEquals(ModelsTexts.refusedNews("Groq"), refused.announcement)
             assertEquals(KeyFormView(ModelsTexts.REFUSED_NEXT, ModelsTexts.CONNECT, false), viewModel.formView("groq"))
-            assertEquals(listOf("groq"), refused.suggested.map { it.id })
+            assertEquals(listOf("groq", "computer-models"), refused.suggested.map { it.id })
             viewModel.closeForm()
             assertTrue(
                 viewModel.state.value.linked

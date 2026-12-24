@@ -1,5 +1,6 @@
 package app.braid.mobile.domain.chat
 
+import app.braid.mobile.domain.machines.ComputerPickerGroup
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.FREE_PROVIDER
 import app.braid.mobile.domain.request.ModelCompany
@@ -381,6 +382,9 @@ fun pickerSubtitle(
 const val IN_USE_BLOCK = "in-use"
 const val FAVORITES_BLOCK = "favorites"
 
+/** O grupo "No seu computador": modelos que só se leem, a conversa com eles é no app do computador (ticket #533). */
+const val COMPUTER_BLOCK = "computer"
+
 /** Um bloco da lista única: "Em uso", "Favoritos" ou uma empresa. */
 data class ModelBlock(
     val id: String,
@@ -390,7 +394,23 @@ data class ModelBlock(
     val count: Int?,
     /** As linhas levam o logo: fora do bloco da empresa não se sabe de quem é. */
     val logos: Boolean,
+    /** Itens da lista, depois do cabeçalho, que não são [rows]: no grupo do computador, a explicação e os modelos dele. */
+    val extra: Int = 0,
 )
+
+/**
+ * O grupo "No seu computador" logo depois dos favoritos, na faixa como na lista. Sem [group] (nenhum modelo pronto, sem computador
+ * ou a leitura falhou) os blocos ficam como estão.
+ */
+fun withComputerBlock(
+    blocks: List<ModelBlock>,
+    group: ComputerPickerGroup?,
+): List<ModelBlock> {
+    if (group == null) return blocks
+    val at = blocks.indexOfFirst { it.id == FAVORITES_BLOCK }.let { if (it < 0) 0 else it + 1 }
+    val computer = ModelBlock(COMPUTER_BLOCK, group.title, emptyList(), group.rows.size, logos = false, extra = 1 + group.rows.size)
+    return blocks.take(at) + computer + blocks.drop(at)
+}
 
 /** Os blocos da lista: "Em uso" (só se o escolhido não é favorito), os favoritos na ordem guardada e as empresas. */
 fun modelBlocks(
