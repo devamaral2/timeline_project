@@ -250,6 +250,8 @@ public:
     // The client of another program of AgentPrograms (OpenCode): a program with no client is not offered. One client per
     // program; the Claude Code one is made by `setClaudeCode`.
     void setAgentClient(AgentClient *client);
+    // The client of a program of this computer, or null when this computer's chat has none.
+    AgentClient *clientOf(const QString &program) const;
     // [{id, name, label, executable, loginCommand, startOptions}] of the programs that have a client, in the order of the list.
     QVariantList availablePrograms() const;
     // The live process of a session tab, null until its first message (later tickets
@@ -481,7 +483,6 @@ private:
     void claudeStoreChanged();
     void nameLocalTabs(const QVariantMap &names);
     QVariantMap claudeInfo(const Tab &tab) const;
-    AgentClient *clientOf(const QString &program) const;
     QString setupOf(const QString &program) const { return m_setups.value(program, QStringLiteral("unknown")); }
     // Records what a check found for the tab's program and the tab's own problem; true when the program is ready.
     bool noteSetup(Tab &tab, const AgentSetup &setup);

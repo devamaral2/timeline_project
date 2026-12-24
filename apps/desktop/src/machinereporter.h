@@ -13,7 +13,8 @@ class Session;
 
 // One program this app can talk to, as the reporter sees it: an id of the API's contract ("claude") and a
 // probe that says what state it is in (installed? signed in? which version?). The list is given to the
-// reporter; it reports exactly the programs in it, so a program the app cannot talk to is never reported.
+// reporter; it reports only programs in it, so a program the app cannot talk to is never reported. A probe that answers with an
+// empty state leaves its program out of the report.
 struct MachineProgram {
     QString id;
     std::function<void(std::function<void(const MachineProgramReport &)>)> probe;

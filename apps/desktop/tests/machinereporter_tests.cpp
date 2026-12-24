@@ -4,6 +4,7 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include "claudeagent.h"
 #include "fakeapiclient.h"
 #include "fakeclaudecode.h"
 #include "machineprograms.h"
@@ -270,7 +271,8 @@ private slots:
 
     void theClaudeProbeMapsTheSetupState() {
         FakeClaudeCode code;
-        const MachineProgram claude = MachinePrograms::claude(&code);
+        ClaudeAgentClient client(&code);
+        const MachineProgram claude = MachinePrograms::of(&client);
         QCOMPARE(claude.id, QString("claude"));
         auto probe = [&]() -> MachineProgramReport {
             MachineProgramReport got;
@@ -293,6 +295,26 @@ private slots:
         MachineProgramReport missing = probe();
         QCOMPARE(missing.state, QString("missing"));
         QVERIFY(missing.version.isEmpty());
+    }
+
+    void aVersionTheAppDoesNotOpenIsLeftOutOfTheReport() {
+        // Neither ready, nor missing, nor waiting for a login: the person's list says nothing of it.
+        class OldProgram : public AgentClient {
+        public:
+            QString program() const override { return "opencode"; }
+            AgentSession *openSession(ClaudeConversation *, const AgentOpenOptions &, QObject *) override { return nullptr; }
+            void checkSetup(std::function<void(const AgentSetup &)> done) override { done({AgentSetup::Unsupported, "9.9.9"}); }
+        } old;
+        FakeClaudeCode code;
+        code.setSetup(ClaudeSetup::Ready, "2.1.337 (Claude Code)");
+        ClaudeAgentClient client(&code);
+        Rig rig;
+        rig.signIn();
+        MachineReporter both(&rig.api, &rig.session, &rig.settings, {"meu-pc", "someone", "0.1.0"},
+                             {MachinePrograms::of(&client), MachinePrograms::of(&old)});
+        QTRY_VERIFY(!both.currentReport().programs.isEmpty());
+        QCOMPARE(both.currentReport().programs.size(), 1);
+        QCOMPARE(both.currentReport().programs.first().program, QString("claude"));
     }
 
     void theVersionIsOnlyTheToken() {

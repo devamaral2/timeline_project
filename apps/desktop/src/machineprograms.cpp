@@ -2,7 +2,7 @@
 
 #include <QRegularExpression>
 
-#include "claudecode.h"
+#include "agentsession.h"
 
 namespace MachinePrograms {
 
@@ -13,23 +13,24 @@ QString versionToken(const QString &text) {
     return found.size() <= 32 ? found : QString(); // the API's MAX_MACHINE_VERSION
 }
 
-MachineProgram claude(ClaudeCode *code) {
-    return {QStringLiteral("claude"), [code](std::function<void(const MachineProgramReport &)> done) {
-                code->checkSetup([done = std::move(done)](const ClaudeSetup &setup) {
+MachineProgram of(AgentClient *client) {
+    return {client->program(), [client](std::function<void(const MachineProgramReport &)> done) {
+                client->checkSetup([done = std::move(done)](const AgentSetup &setup) {
                     MachineProgramReport report;
-                    report.program = QStringLiteral("claude");
                     switch (setup.state) {
-                    case ClaudeSetup::Ready:
+                    case AgentSetup::Ready:
                         report.state = QStringLiteral("ready");
                         break;
-                    case ClaudeSetup::NotLoggedIn:
+                    case AgentSetup::NotLoggedIn:
                         report.state = QStringLiteral("signed_out");
                         break;
-                    case ClaudeSetup::Missing:
+                    case AgentSetup::Missing:
                         report.state = QStringLiteral("missing");
                         break;
+                    case AgentSetup::Unsupported:
+                        break;
                     }
-                    if (setup.state != ClaudeSetup::Missing)
+                    if (setup.state != AgentSetup::Missing)
                         report.version = versionToken(setup.version);
                     done(report);
                 });

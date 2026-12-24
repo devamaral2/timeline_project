@@ -136,7 +136,10 @@ void MachineReporter::probe() {
         if (!self)
             return;
         self->m_probing = false;
-        self->m_report.programs = collect->found;
+        self->m_report.programs.clear();
+        for (const MachineProgramReport &found : std::as_const(collect->found))
+            if (!found.state.isEmpty()) // no state the API knows: the program is left out
+                self->m_report.programs << found;
         self->m_probed = true;
         self->m_probedAt = QDateTime::currentMSecsSinceEpoch();
         self->send();

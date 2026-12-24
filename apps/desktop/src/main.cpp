@@ -40,6 +40,7 @@
 #include "links.h"
 #include "layoutguard.h"
 #include "localchatreporter.h"
+#include "agentprograms.h"
 #include "machineprograms.h"
 #include "machinereporter.h"
 #include "markcatalog.h"
@@ -241,10 +242,14 @@ int main(int argc, char *argv[]) {
         QString systemUser = qEnvironmentVariable("USER", qEnvironmentVariable("LOGNAME"));
         if (systemUser.isEmpty())
             systemUser = QDir::home().dirName();
+        QList<MachineProgram> programs;
+        for (const AgentProgram &program : AgentPrograms::all())
+            if (AgentClient *client = chat.clientOf(program.id))
+                programs << MachinePrograms::of(client);
         machines = std::make_unique<MachineReporter>(
             api.get(), &session, &settings,
             MachineReporter::Identity{QSysInfo::machineHostName(), systemUser, QCoreApplication::applicationVersion()},
-            QList<MachineProgram>{MachinePrograms::claude(&realClaude)});
+            programs);
     }
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
