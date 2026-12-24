@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
@@ -36,8 +37,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,12 +53,15 @@ import app.braid.mobile.core.designsystem.Motion
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
+import app.braid.mobile.domain.chat.COMPUTER_BLOCK
 import app.braid.mobile.domain.chat.ModelBlock
 import app.braid.mobile.domain.chat.ModelEntry
 import app.braid.mobile.domain.chat.PickerTexts
 import app.braid.mobile.domain.chat.companyMarkId
 import app.braid.mobile.domain.chat.connectionKey
 import app.braid.mobile.domain.chat.providerMarkId
+import app.braid.mobile.domain.machines.ComputerPickerGroup
+import app.braid.mobile.domain.machines.ComputerPickerRow
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelOptions
@@ -82,6 +89,8 @@ internal fun rowKey(
 internal fun blockOfKey(key: Any?): String? =
     (key as? String)?.takeIf { it != FOLLOW_KEY && it != SPACER_KEY }?.removePrefix("head|")?.substringBefore('|')
 
+private const val EXPLANATION_KEY = "explanation"
+
 private val HeadHeight = 44.dp
 private val RowHeight = 48.dp
 
@@ -95,6 +104,8 @@ internal fun ModelList(
     asked: ModelSelection?,
     chosen: String?,
     favorites: List<String>,
+    /** Os modelos dos computadores da pessoa: visíveis, sem como escolher. `null` quando não há nenhum pronto. */
+    computer: ComputerPickerGroup?,
     follow: FollowRow?,
     reduced: Boolean,
     onPick: (CompanyModel, String) -> Unit,
@@ -150,6 +161,10 @@ internal fun ModelList(
             if (follow != null) item(key = FOLLOW_KEY) { Follow(follow) }
             blocks.forEachIndexed { at, block ->
                 item(key = headerKey(block.id)) { BlockHead(block, first = at == 0) }
+                if (block.id == COMPUTER_BLOCK && computer != null) {
+                    item(key = rowKey(COMPUTER_BLOCK, EXPLANATION_KEY)) { Explanation(computer.explanation) }
+                    items(computer.rows, key = { rowKey(COMPUTER_BLOCK, it.key) }) { ComputerRow(it, computer.explanation) }
+                }
                 itemsIndexed(block.rows, key = { _, entry -> rowKey(block.id, entry.model.id) }) { _, entry ->
                     row(rowKey(block.id, entry.model.id), entry, block.logos, false)
                 }
@@ -201,6 +216,49 @@ private fun BlockHead(
             block.count?.let { Text("$it", color = scheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp) }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(braidTokens().hairline))
+    }
+}
+
+/** Por que os modelos do computador não se escolhem aqui: a conversa com eles é no app do computador. */
+@Composable
+private fun Explanation(text: String) {
+    Text(text, Modifier.padding(top = 8.dp, bottom = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
+}
+
+/** Um modelo do computador: o logo, o nome e o tamanho. Fica à vista e o leitor de tela o lê, mas não se escolhe nem se favorita. */
+@Composable
+private fun ComputerRow(
+    entry: ComputerPickerRow,
+    explanation: String,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = RowHeight)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    disabled()
+                    contentDescription = "${entry.name}, ${entry.detail}"
+                    stateDescription = explanation
+                },
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BrandMark(companyMarkId(entry.companyId, BRAND_ART.keys), 22.dp)
+            Text(
+                entry.name,
+                Modifier.weight(1f),
+                color = scheme.onBackground,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(entry.detail, color = scheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
     }
 }
 

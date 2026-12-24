@@ -9,9 +9,13 @@ import app.braid.mobile.domain.chat.PickerTargetKind
 import app.braid.mobile.domain.chat.allowedCompanies
 import app.braid.mobile.domain.machines.LocalWay
 import app.braid.mobile.domain.machines.Machine
+import app.braid.mobile.domain.machines.ModelState
 import app.braid.mobile.domain.machines.SERVICE_PROGRAM
+import app.braid.mobile.domain.machines.computerGroups
 import app.braid.mobile.domain.machines.localWays
+import app.braid.mobile.domain.machines.searchCount
 import app.braid.mobile.domain.machines.servicesWithLocalProgram
+import app.braid.mobile.domain.providers.ComputerModelsInput
 import app.braid.mobile.domain.providers.CurrentModel
 import app.braid.mobile.domain.providers.DefaultModel
 import app.braid.mobile.domain.providers.DefaultModelStatus
@@ -136,6 +140,12 @@ data class ModelsUiState(
     val machineFocus: MachineFocus? = null,
     /** O relógio do "visto há": o instante da última leitura dos computadores. */
     val now: Instant = Instant.EPOCH,
+    /** Os pedidos de baixar e parar a caminho (`computador|modelo`): o botão deles espera. */
+    val sending: Set<String> = emptySet(),
+    /** A falha do último pedido da pessoa, por modelo (`computador|modelo`). */
+    val modelErrors: Map<String, String> = emptyMap(),
+    /** O modelo (`computador|modelo`) que recebe o foco depois de um pedido: o botão que tomou o lugar, ou a linha dele. */
+    val modelFocus: String? = null,
     val query: String = "",
     val open: OpenRow? = null,
     val showAll: Boolean = false,
@@ -157,7 +167,17 @@ data class ModelsUiState(
     /** Os computadores lidos; vazio enquanto lê ou quando não deu para ler. */
     val computers: List<Machine> get() = (machines as? MachinesState.Ready)?.machines.orEmpty()
 
-    val services: List<Service> by lazy { serviceList(providers, servicesWithLocalProgram(computers)) }
+    /** Enquanto um modelo baixa ou um pedido espera o computador, o estado muda mais depressa e a página relê mais vezes. */
+    val computersBusy: Boolean
+        get() = computers.any { machine -> machine.models.any { it.state == ModelState.Downloading || it.request != null } }
+
+    val services: List<Service> by lazy {
+        serviceList(
+            providers,
+            servicesWithLocalProgram(computers),
+            ComputerModelsInput(computerGroups(computers, now), computers.size),
+        )
+    }
 
     /** O programa local deste serviço em cada computador da pessoa que o conhece. */
     fun localWaysOf(service: Service): List<LocalWay> = SERVICE_PROGRAM[service.id]?.let { localWays(it, computers) }.orEmpty()
@@ -170,7 +190,8 @@ data class ModelsUiState(
 
     val linked: List<Service> get() = services.filter { sectionOf(it) }
 
-    private val spent: Boolean
+    /** O grátis acabou e não há padrão: a linha dos modelos do computador convida a instalar o app. */
+    val spent: Boolean
         get() {
             val unset = chosen?.choice == null || chosen.status == DefaultModelStatus.Unset
             return unset && free is FreeUsage.Limited && free.remaining <= 0
@@ -192,6 +213,18 @@ data class ModelsUiState(
 
     /** O melhor primeiro. */
     val results: List<Service> get() = if (searching) searchServices(services, query) else emptyList()
+
+    /** A contagem soma os modelos do computador que casaram, não a linha deles. */
+    val resultCount: Int
+        get() =
+            results.sumOf { service ->
+                val computer = service.computer
+                when {
+                    computer == null -> 1
+                    computer.groups.isEmpty() -> 1
+                    else -> searchCount(computer.groups, query)
+                }
+            }
 
     /** "Trocar" só existe quando há modelo para escolher. */
     val pickable: Boolean

@@ -1,0 +1,357 @@
+{
+  "before": {
+    "machines": [
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "name": "estação",
+        "os": "linux",
+        "appVersion": "0.4.2",
+        "programs": [
+          {
+            "program": "opencode",
+            "state": "ready",
+            "version": "2.6.3"
+          }
+        ],
+        "models": [
+          {
+            "id": "pronto",
+            "name": "Gemma 4 E2B",
+            "company": "Google",
+            "companyId": "google",
+            "bytes": 2600000000,
+            "fit": "good",
+            "state": "ready",
+            "downloadedBytes": null,
+            "failure": null,
+            "request": null
+          },
+          {
+            "id": "baixando",
+            "name": "Gemma 4 E4B",
+            "company": "Google",
+            "companyId": "google",
+            "bytes": 5200000000,
+            "fit": "good",
+            "state": "downloading",
+            "downloadedBytes": 2600000000,
+            "failure": null,
+            "request": null
+          },
+          {
+            "id": "para-baixar",
+            "name": "Qwen 3 4B",
+            "company": "Alibaba",
+            "companyId": "alibaba",
+            "bytes": 2500000000,
+            "fit": "slow",
+            "state": "available",
+            "downloadedBytes": null,
+            "failure": null,
+            "request": null
+          },
+          {
+            "id": "nao-cabe",
+            "name": "Llama 4 Scout",
+            "company": "Meta",
+            "companyId": "meta",
+            "bytes": 60000000000,
+            "fit": "no",
+            "state": "available",
+            "downloadedBytes": null,
+            "failure": null,
+            "request": null
+          },
+          {
+            "id": "sem-espaco",
+            "name": "Phi 5 Mini",
+            "company": "Microsoft",
+            "companyId": "microsoft",
+            "bytes": 2200000000,
+            "fit": "good",
+            "state": "available",
+            "downloadedBytes": null,
+            "failure": "no_space",
+            "request": null
+          },
+          {
+            "id": "pedido-baixar",
+            "name": "Mistral Small",
+            "company": "Mistral",
+            "companyId": "mistral",
+            "bytes": 4100000000,
+            "fit": "good",
+            "state": "available",
+            "downloadedBytes": null,
+            "failure": null,
+            "request": null
+          },
+          {
+            "id": "pedido-parar",
+            "name": "Gemma 4 E12B",
+            "company": "Google",
+            "companyId": "google",
+            "bytes": 7400000000,
+            "fit": "good",
+            "state": "downloading",
+            "downloadedBytes": 1100000000,
+            "failure": null,
+            "request": null
+          },
+          {
+            "id": "pedido-cancelado",
+            "name": "Phi 5 Mini",
+            "company": "Microsoft",
+            "companyId": "microsoft",
+            "bytes": 2200000000,
+            "fit": "good",
+            "state": "available",
+            "downloadedBytes": null,
+            "failure": null,
+            "request": null
+          }
+        ],
+        "online": true,
+        "lastSeenAt": "2026-12-24T12:00:00.000Z"
+      }
+    ]
+  },
+  "download": {
+    "machine": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "estação",
+      "os": "linux",
+      "appVersion": "0.4.2",
+      "programs": [
+        {
+          "program": "opencode",
+          "state": "ready",
+          "version": "2.6.3"
+        }
+      ],
+      "models": [
+        {
+          "id": "pronto",
+          "name": "Gemma 4 E2B",
+          "company": "Google",
+          "companyId": "google",
+          "bytes": 2600000000,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": null
+        },
+        {
+          "id": "baixando",
+          "name": "Gemma 4 E4B",
+          "company": "Google",
+          "companyId": "google",
+          "bytes": 5200000000,
+          "fit": "good",
+          "state": "downloading",
+          "downloadedBytes": 2600000000,
+          "failure": null,
+          "request": null
+        },
+        {
+          "id": "para-baixar",
+          "name": "Qwen 3 4B",
+          "company": "Alibaba",
+          "companyId": "alibaba",
+          "bytes": 2500000000,
+          "fit": "slow",
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": {
+            "id": 10,
+            "action": "download",
+            "requestedAt": "2026-12-24T12:00:00.000Z"
+          }
+        },
+        {
+          "id": "nao-cabe",
+          "name": "Llama 4 Scout",
+          "company": "Meta",
+          "companyId": "meta",
+          "bytes": 60000000000,
+          "fit": "no",
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": null
+        },
+        {
+          "id": "sem-espaco",
+          "name": "Phi 5 Mini",
+          "company": "Microsoft",
+          "companyId": "microsoft",
+          "bytes": 2200000000,
+          "fit": "good",
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": "no_space",
+          "request": null
+        },
+        {
+          "id": "pedido-baixar",
+          "name": "Mistral Small",
+          "company": "Mistral",
+          "companyId": "mistral",
+          "bytes": 4100000000,
+          "fit": "good",
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": null
+        },
+        {
+          "id": "pedido-parar",
+          "name": "Gemma 4 E12B",
+          "company": "Google",
+          "companyId": "google",
+          "bytes": 7400000000,
+          "fit": "good",
+          "state": "downloading",
+          "downloadedBytes": 1100000000,
+          "failure": null,
+          "request": null
+        },
+        {
+          "id": "pedido-cancelado",
+          "name": "Phi 5 Mini",
+          "company": "Microsoft",
+          "companyId": "microsoft",
+          "bytes": 2200000000,
+          "fit": "good",
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": null
+        }
+      ],
+      "online": true,
+      "lastSeenAt": "2026-12-24T12:00:00.000Z"
+    }
+  },
+  "stop": {
+    "machine": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "estação",
+      "os": "linux",
+      "appVersion": "0.4.2",
+      "programs": [
+        {
+          "program": "opencode",
+          "state": "ready",
+          "version": "2.6.3"
+        }
+      ],
+      "models": [
+        {
+          "id": "pronto",
+          "name": "Gemma 4 E2B",
+          "company": "Google",
+          "companyId": "google",
+          "bytes": 2600000000,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": null
+        },
+        {
+          "id": "baixando",
+          "name": "Gemma 4 E4B",
+          "company": "Google",
+          "companyId": "google",
+          "bytes": 5200000000,
+          "fit": "good",
+          "state": "downloading",
+          "downloadedBytes": 2600000000,
+          "failure": null,
+          "request": {
+            "id": 11,
+            "action": "stop",
+            "requestedAt": "2026-12-24T12:00:00.000Z"
+          }
+        },
+        {
+          "id": "para-baixar",
+          "name": "Qwen 3 4B",
+          "company": "Alibaba",
+          "companyId": "alibaba",
+          "bytes": 2500000000,
+          "fit": "slow",
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": null
+        },
+        {
+          "id": "nao-cabe",
+          "name": "Llama 4 Scout",
+          "company": "Meta",
+          "companyId": "meta",
+          "bytes": 60000000000,
+          "fit": "no",
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": null
+        },
+        {
+          "id": "sem-espaco",
+          "name": "Phi 5 Mini",
+          "company": "Microsoft",
+          "companyId": "microsoft",
+          "bytes": 2200000000,
+          "fit": "good",
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": "no_space",
+          "request": null
+        },
+        {
+          "id": "pedido-baixar",
+          "name": "Mistral Small",
+          "company": "Mistral",
+          "companyId": "mistral",
+          "bytes": 4100000000,
+          "fit": "good",
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": null
+        },
+        {
+          "id": "pedido-parar",
+          "name": "Gemma 4 E12B",
+          "company": "Google",
+          "companyId": "google",
+          "bytes": 7400000000,
+          "fit": "good",
+          "state": "downloading",
+          "downloadedBytes": 1100000000,
+          "failure": null,
+          "request": null
+        },
+        {
+          "id": "pedido-cancelado",
+          "name": "Phi 5 Mini",
+          "company": "Microsoft",
+          "companyId": "microsoft",
+          "bytes": 2200000000,
+          "fit": "good",
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": null
+        }
+      ],
+      "online": true,
+      "lastSeenAt": "2026-12-24T12:00:00.000Z"
+    }
+  }
+}

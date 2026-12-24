@@ -5,11 +5,17 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.agents.PersonAgentsStore
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.PickerMemory
+import app.braid.mobile.domain.machines.ComputerModel
+import app.braid.mobile.domain.machines.ComputerModelTexts
+import app.braid.mobile.domain.machines.MACHINES_BUSY_POLL_MS
 import app.braid.mobile.domain.machines.MACHINES_POLL_MS
 import app.braid.mobile.domain.machines.MachineNotFoundException
 import app.braid.mobile.domain.machines.MachineTexts
 import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.machines.MachinesSessionExpiredException
+import app.braid.mobile.domain.machines.ModelDoesNotFitException
+import app.braid.mobile.domain.machines.ModelNotOnMachineException
+import app.braid.mobile.domain.machines.ModelRequestAction
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.providers.DefaultChoice
 import app.braid.mobile.domain.providers.KeyWay
@@ -69,6 +75,9 @@ class ModelsViewModel
 
         private val polling = PollingLoop(viewModelScope, PROVIDERS_POLL_MS)
         private val machinesPolling = PollingLoop(viewModelScope, MACHINES_POLL_MS)
+
+        /** Com um modelo baixando ou um pedido esperando o computador, os computadores se relêem mais depressa. */
+        private val busyMachinesPolling = PollingLoop(viewModelScope, MACHINES_BUSY_POLL_MS)
         private var visible = false
         private var left = false
 
@@ -180,6 +189,72 @@ class ModelsViewModel
 
         fun machineFocused() {
             mutableState.update { it.copy(machineFocus = null) }
+        }
+
+        /**
+         * "Baixar", "Parar" e "Cancelar" de um modelo do computador (ticket #533): pede de longe, ao computador, que baixe ou pare.
+         * O computador lê o pedido no próximo relato dele; o desfecho é o estado que ele relatar, nunca um palpite daqui.
+         */
+        fun requestModel(model: ComputerModel) {
+            val action = model.action?.kind ?: return
+            val key = model.key
+            if (key in mutableState.value.sending) return
+            mutableState.update {
+                it.copy(sending = it.sending + key, modelErrors = it.modelErrors - key, announcement = "")
+            }
+            viewModelScope.launch {
+                try {
+                    val machine = machines.requestModel(model.machineId, model.id, action)
+                    machinesRound++
+                    mutableState.update {
+                        val current = it.machines
+                        it.copy(
+                            machines =
+                                if (current is MachinesState.Ready) {
+                                    MachinesState.Ready(current.machines.map { entry -> if (entry.id == machine.id) machine else entry })
+                                } else {
+                                    current
+                                },
+                            now = clock.now(),
+                            announcement =
+                                if (action == ModelRequestAction.Download) {
+                                    ComputerModelTexts.requested(model.name)
+                                } else {
+                                    ComputerModelTexts.stopRequested(model.name)
+                                },
+                            // O botão que pediu foi trocado (ou saiu): o foco fica no que o substituiu, ou na linha do modelo.
+                            modelFocus = key,
+                        )
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: MachinesSessionExpiredException) {
+                    expire()
+                } catch (_: ModelNotOnMachineException) {
+                    // O computador mudou de lista: a lista de agora é a que vale.
+                    failRequest(key, ComputerModelTexts.REQUEST_GONE)
+                    loadMachines()
+                } catch (_: ModelDoesNotFitException) {
+                    failRequest(key, ComputerModelTexts.REQUEST_DOES_NOT_FIT)
+                    loadMachines()
+                } catch (_: Exception) {
+                    failRequest(key, ComputerModelTexts.REQUEST_FAILED)
+                } finally {
+                    mutableState.update { it.copy(sending = it.sending - key) }
+                }
+                syncMachinesPolling()
+            }
+        }
+
+        fun modelFocused() {
+            mutableState.update { it.copy(modelFocus = null) }
+        }
+
+        private fun failRequest(
+            key: String,
+            message: String,
+        ) {
+            mutableState.update { it.copy(modelErrors = it.modelErrors + (key to message)) }
         }
 
         /** "Tentar de novo" e "Entrar de novo": lê tudo outra vez; a renovação recusada leva ao login, como no Vault. */
@@ -450,6 +525,7 @@ class ModelsViewModel
                 val list = machines.list()
                 if (started == machinesRound) {
                     mutableState.update { it.copy(machines = MachinesState.Ready(list), now = clock.now()) }
+                    syncMachinesPolling()
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -501,9 +577,14 @@ class ModelsViewModel
             polling.sync(active = { visible && conferring() }) { load() }
         }
 
-        /** Os computadores se relêem a cada 30 s, só com a página à vista e a sessão em pé. */
+        /**
+         * Os computadores se relêem a cada 30 s, ou a cada 10 s quando um modelo baixa ou um pedido espera o computador; só
+         * com a página à vista e a sessão em pé. Cada leitura e cada pedido confere de novo qual dos dois ritmos vale.
+         */
         private fun syncMachinesPolling() {
-            machinesPolling.sync(active = { visible && mutableState.value.phase != ModelsPhase.Expired }) { loadMachines() }
+            val watching = { visible && mutableState.value.phase != ModelsPhase.Expired }
+            machinesPolling.sync(active = { watching() && !mutableState.value.computersBusy }) { loadMachines() }
+            busyMachinesPolling.sync(active = { watching() && mutableState.value.computersBusy }) { loadMachines() }
         }
 
         private fun conferring(): Boolean {

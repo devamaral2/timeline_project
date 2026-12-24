@@ -77,6 +77,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.braid.mobile.core.designsystem.BRAND_ART
 import app.braid.mobile.core.designsystem.BraidDisplayFont
 import app.braid.mobile.core.designsystem.BraidIcons
@@ -88,6 +90,7 @@ import app.braid.mobile.core.designsystem.svgCircle
 import app.braid.mobile.domain.chat.FAVORITES_BLOCK
 import app.braid.mobile.domain.chat.Followed
 import app.braid.mobile.domain.chat.IN_USE_BLOCK
+import app.braid.mobile.domain.chat.withComputerBlock
 import app.braid.mobile.domain.chat.Picked
 import app.braid.mobile.domain.chat.PickerMemory
 import app.braid.mobile.domain.chat.PickerTarget
@@ -150,6 +153,10 @@ internal fun ModelPickerSheet(
     onToggleFavorite: (String) -> Unit,
     onClose: () -> Unit,
 ) {
+    // Os modelos prontos dos computadores da pessoa, lidos a cada abertura: sem a leitura, o seletor segue sem o grupo.
+    val computerPicker: ComputerPickerViewModel = hiltViewModel()
+    val computer by computerPicker.group.collectAsStateWithLifecycle()
+    LaunchedEffect(computerPicker) { computerPicker.load() }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var searchFocused by remember { mutableStateOf(false) }
@@ -185,7 +192,7 @@ internal fun ModelPickerSheet(
                 allowedCompanies(options.companies, target.target.kind, privateProviders)
             }
         val chosen = asked?.let { findChoice(companies, it)?.model?.id }
-        val blocks = remember(companies, favorites, chosen) { modelBlocks(companies, favorites, chosen) }
+        val blocks = remember(companies, favorites, chosen, computer) { withComputerBlock(modelBlocks(companies, favorites, chosen), computer) }
         val results = remember(companies, favorites, query) { if (query.isBlank()) null else searchModels(companies, favorites, query) }
         val followed = conversation?.let { Followed(it, options.companies) }
         val kind = target.target.kind
@@ -314,6 +321,7 @@ internal fun ModelPickerSheet(
                             asked = asked,
                             chosen = chosen,
                             favorites = favorites,
+                            computer = computer,
                             follow =
                                 FollowRow(
                                     label = if (kind.isRestricted) PickerTexts.APP_MODEL else PickerTexts.FOLLOW_CONVERSATION,

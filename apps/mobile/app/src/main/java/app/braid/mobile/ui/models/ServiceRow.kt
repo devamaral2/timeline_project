@@ -68,6 +68,7 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.svgCircle
 import app.braid.mobile.domain.chat.providerMarkId
+import app.braid.mobile.domain.machines.ComputerModel
 import app.braid.mobile.domain.machines.LocalWay
 import app.braid.mobile.domain.machines.MachineTexts
 import app.braid.mobile.domain.machines.WayState
@@ -110,6 +111,20 @@ internal data class ServiceRowActions(
     val onCloseForm: () -> Unit,
     val onAskRemove: (String, KeyWay) -> Unit,
     val onFocused: () -> Unit,
+    val onRequestModel: (ComputerModel) -> Unit,
+    val onModelFocused: () -> Unit,
+)
+
+/** O que a linha "Modelos no computador" precisa além do serviço: o que a página sabe dos pedidos a caminho. */
+internal data class ComputerRowState(
+    /** O texto da busca; com ele a linha lista só os modelos que casam. */
+    val query: String,
+    /** Os pedidos a caminho (`computador|modelo`): o botão deles espera. */
+    val sending: Set<String>,
+    /** A falha do último pedido da pessoa, por modelo. */
+    val errors: Map<String, String>,
+    /** O modelo que recebe o foco depois de um pedido. */
+    val focus: String?,
 )
 
 /** Um serviço: o logo, o nome e os selos; aberta, as vias de ligar, cada uma com a sua situação. */
@@ -126,6 +141,10 @@ internal fun ServiceRow(
     form: KeyForm?,
     /** Sem o vault não há como salvar. */
     canSave: Boolean,
+    /** O grátis acabou: o selo da linha dos modelos do computador convida a instalar o app. */
+    spent: Boolean,
+    /** Só na linha "Modelos no computador". */
+    computer: ComputerRowState?,
     takesFocus: Boolean,
     reduced: Boolean,
     actions: ServiceRowActions,
@@ -175,12 +194,19 @@ internal fun ServiceRow(
             Column(Modifier.weight(1f)) {
                 Text(service.name, color = scheme.onBackground, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for (badge in rowBadges(service)) Badge(badge)
+                    for (badge in rowBadges(service, spent)) Badge(badge)
                 }
             }
             SvgIcon(BraidIcons.chevronDown, Modifier.rotate(turned), size = 20.dp, color = scheme.onSurfaceVariant)
         }
-        if (open) Ways(service, localWays, now, form, canSave, reduced, actions)
+        if (open) {
+            val models = service.computer
+            if (models != null && computer != null) {
+                ComputerWays(models, computer, reduced, actions)
+            } else {
+                Ways(service, localWays, now, form, canSave, reduced, actions)
+            }
+        }
     }
 }
 
@@ -197,6 +223,7 @@ private fun Plate(
         if (reduced) snap() else tween(Motion.DURATION_SCREEN_MS, easing = EaseOut),
     )
     val mark = if (service.local && service.api == null) "claude_code" else service.id
+    val computer = service.computer != null
     Box(
         Modifier
             .size(40.dp)
@@ -214,7 +241,11 @@ private fun Plate(
             },
         contentAlignment = Alignment.Center,
     ) {
-        BrandMark(providerMarkId(mark, BRAND_ART.keys), 22.dp)
+        if (computer) {
+            SvgIcon(SettingsIcons.monitor, size = 22.dp, color = scheme.onBackground)
+        } else {
+            BrandMark(providerMarkId(mark, BRAND_ART.keys), 22.dp)
+        }
     }
 }
 
@@ -244,15 +275,11 @@ private fun Badge(badge: RowBadge) {
     }
 }
 
+/** O que abre embaixo da linha: entra de cima, 6 dp, com o recuo do logo. */
 @Composable
-private fun Ways(
-    service: Service,
-    localWays: List<LocalWay>,
-    now: Instant,
-    form: KeyForm?,
-    canSave: Boolean,
+internal fun WaysFrame(
     reduced: Boolean,
-    actions: ServiceRowActions,
+    content: @Composable () -> Unit,
 ) {
     val entrance = remember { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(Unit) { entrance.animateTo(1f, tween(Motion.DURATION_SLOW_MS, easing = EaseOut)) }
@@ -264,6 +291,21 @@ private fun Ways(
                 translationY = -OpenDrop.toPx() * (1f - entrance.value)
             }.padding(start = 52.dp, bottom = 12.dp),
     ) {
+        content()
+    }
+}
+
+@Composable
+private fun Ways(
+    service: Service,
+    localWays: List<LocalWay>,
+    now: Instant,
+    form: KeyForm?,
+    canSave: Boolean,
+    reduced: Boolean,
+    actions: ServiceRowActions,
+) {
+    WaysFrame(reduced) {
         for (way in localWays) key(way.machineId) { LocalWayItem(way, now) }
         service.plan?.let { KeyWayItem(service, KeyWay.Plan, it, form, canSave, actions) }
         service.api?.let { KeyWayItem(service, KeyWay.Key, it, form, canSave, actions) }
@@ -324,7 +366,7 @@ private fun CommandBox(command: String) {
 }
 
 @Composable
-private fun Way(content: @Composable () -> Unit) {
+internal fun Way(content: @Composable () -> Unit) {
     Hairline(MaterialTheme.colorScheme.outline)
     Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
 }

@@ -55,6 +55,10 @@ const MODELS: MachineModelDto[] = [
   model({ id: "pedido-cancelado", name: "Phi 5 Mini", company: "Microsoft", companyId: "microsoft", bytes: gb(2.2), request: { id: 9, action: "stop", requestedAt: REQUESTED_AT } }),
 ];
 const WITH_MODELS = machine({ id: ID(4), name: "estação", programs: [{ program: "opencode", state: "ready", version: "2.6.3" }], models: MODELS });
+/** O computador antes de qualquer pedido, e como ele fica com o pedido de baixar o "Qwen 3 4B" ou o de parar o "Gemma 4 E4B". */
+const NO_REQUESTS = machine({ ...WITH_MODELS, models: MODELS.map((entry) => ({ ...entry, request: null })) });
+const asked = (id: string, request: NonNullable<MachineModelDto["request"]>) =>
+  machine({ ...NO_REQUESTS, models: NO_REQUESTS.models.map((entry) => (entry.id === id ? { ...entry, request } : entry)) });
 const WITH_MODELS_OFF = machine({
   id: ID(5), name: "notebook-velho", online: false, lastSeenAt: ago(130),
   models: [model({ id: "pronto", name: "Gemma 4 E2B", state: "ready" }), model({ id: "para-baixar", name: "Qwen 3 4B", company: "Alibaba", companyId: "alibaba", bytes: gb(2.5) })],
@@ -162,6 +166,12 @@ export function machinesFixtures(): Record<string, unknown> {
     "machines-models-errors": {
       notOnMachine: { error: MACHINE_ERROR_MESSAGES.model_not_on_machine, code: "model_not_on_machine" },
       doesNotFit: { error: MACHINE_ERROR_MESSAGES.model_does_not_fit, code: "model_does_not_fit" },
+    },
+    /** O pedido de longe pela rede: a lista de antes e a resposta de cada pedido (`PUT .../models/:modelId/request`). */
+    "machines-models-asked": {
+      before: machinesSchema.parse({ machines: [NO_REQUESTS] }),
+      download: machineRequestResultSchema.parse({ machine: asked("para-baixar", { id: 10, action: "download", requestedAt: NOW }) }),
+      stop: machineRequestResultSchema.parse({ machine: asked("baixando", { id: 11, action: "stop", requestedAt: NOW }) }),
     },
     "machines-models-list": machinesSchema.parse({ machines: [WITH_MODELS_OFF, WITH_MODELS, READY] }),
     "machines-models-texts": {

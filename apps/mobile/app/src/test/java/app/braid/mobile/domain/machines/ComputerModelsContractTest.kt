@@ -1,6 +1,11 @@
 package app.braid.mobile.domain.machines
 
 import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.domain.chat.COMPUTER_BLOCK
+import app.braid.mobile.domain.chat.FAVORITES_BLOCK
+import app.braid.mobile.domain.chat.IN_USE_BLOCK
+import app.braid.mobile.domain.chat.ModelBlock
+import app.braid.mobile.domain.chat.withComputerBlock
 import app.braid.mobile.data.machines.MachineDto
 import app.braid.mobile.data.machines.MachineResultDto
 import app.braid.mobile.data.machines.MachinesDto
@@ -152,6 +157,29 @@ class ComputerModelsContractTest {
             }
         }
         assertTrue(local.objects("cases").any { it["group"] is JsonNull })
+    }
+
+    @Test
+    fun `the picker puts the computer group right after the favorites, in the strip and in the list`() {
+        val local = Fixtures.json("model-picker-local").jsonObject
+        val group = computerPickerGroup(machines(local.objects("cases").single { it.text("name") == "several" }.getValue("machines")))
+        val blocks =
+            listOf(
+                ModelBlock(IN_USE_BLOCK, "Em uso", emptyList(), count = null, logos = true),
+                ModelBlock(FAVORITES_BLOCK, "Favoritos", emptyList(), count = 0, logos = true),
+                ModelBlock("google", "Google", emptyList(), count = 3, logos = false),
+            )
+
+        val with = withComputerBlock(blocks, group)
+
+        assertEquals(listOf(IN_USE_BLOCK, FAVORITES_BLOCK, COMPUTER_BLOCK, "google"), with.map { it.id })
+        val computer = with[2]
+        assertEquals(ComputerModelTexts.PICKER_TITLE, computer.name)
+        assertEquals(2, computer.count)
+        // O cabeçalho da lista é o título; depois dele vêm a explicação e os dois modelos: é o que o salto da faixa conta.
+        assertEquals(3, computer.extra)
+        assertEquals(blocks, withComputerBlock(blocks, null))
+        assertEquals(listOf(FAVORITES_BLOCK, COMPUTER_BLOCK), withComputerBlock(blocks.subList(1, 2), group).map { it.id })
     }
 
     @Test
