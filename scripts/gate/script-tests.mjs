@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 export function scriptTests(root) {
   const files = execFileSync("git", ["-C", root, "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.test.mjs", "*.test.cjs", "*.test.js", "*.test.sh"], { encoding: "utf8" });
-  const usesVitest = (file) => /from ["']vitest["']/.test(readFileSync(join(root, file), "utf8"));
+  const usesVitest = (file) => /^import .* from ["']vitest["']/m.test(readFileSync(join(root, file), "utf8"));
   // O arquivo apagado e ainda nao commitado continua na lista do git.
   const all = [...new Set(files.split("\n").filter((file) => file && existsSync(join(root, file)) && !usesVitest(file)))].sort();
   return { node: all.filter((file) => !file.endsWith(".sh")), shell: all.filter((file) => file.endsWith(".sh")) };
