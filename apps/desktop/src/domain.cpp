@@ -476,7 +476,7 @@ QJsonObject MachineReport::toJson() const {
     QJsonArray list;
     for (const MachineProgramReport &program : programs)
         list << program.toJson();
-    return QJsonObject{{"name", name}, {"system", system}, {"appVersion", appVersion}, {"programs", list}};
+    return QJsonObject{{"name", name}, {"os", os}, {"appVersion", appVersion}, {"programs", list}};
 }
 
 MachineReportResult MachineReportResult::fromJson(const QJsonObject &object) {

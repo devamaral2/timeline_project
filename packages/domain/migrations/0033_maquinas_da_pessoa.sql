@@ -7,7 +7,7 @@ CREATE TABLE machines (
   user_id TEXT NOT NULL,
   id TEXT NOT NULL,
   name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 40),
-  system TEXT NOT NULL CHECK (system IN ('linux', 'macos', 'windows')),
+  os TEXT NOT NULL CHECK (os IN ('linux', 'macos', 'windows')),
   app_version TEXT NOT NULL CHECK (length(app_version) BETWEEN 1 AND 32),
   programs TEXT NOT NULL CHECK (json_valid(programs) AND json_type(programs) = 'array'),
   last_seen_at TEXT NOT NULL,

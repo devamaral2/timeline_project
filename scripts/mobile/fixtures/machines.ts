@@ -14,7 +14,7 @@ const NOW = "2026-12-24T12:00:00.000Z";
 const ago = (minutes: number) => new Date(Date.parse(NOW) - minutes * 60_000).toISOString();
 
 const machine = (patch: Partial<MachineDto> & Pick<MachineDto, "id" | "name">): MachineDto =>
-  machineDtoSchema.parse({ system: "linux", appVersion: "0.4.2", online: true, lastSeenAt: ago(0), programs: [], ...patch });
+  machineDtoSchema.parse({ os: "linux", appVersion: "0.4.2", online: true, lastSeenAt: ago(0), programs: [], ...patch });
 
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const READY = machine({ id: ID(1), name: "mesa-linux", programs: [{ program: "claude", state: "ready", version: "2.1.88" }] });
@@ -56,7 +56,7 @@ export function machinesFixtures(): Record<string, unknown> {
       retry: MACHINE_TEXTS.retry,
       empty: MACHINE_TEXTS.empty,
       online: MACHINE_TEXTS.online,
-      system: MACHINE_TEXTS.system,
+      os: MACHINE_TEXTS.os,
       programState: MACHINE_TEXTS.programState,
       remove: MACHINE_TEXTS.remove,
       removeNote: MACHINE_TEXTS.removeNote,
@@ -90,7 +90,7 @@ export function machinesFixtures(): Record<string, unknown> {
     "machines-list-empty": machinesSchema.parse({ machines: [] }),
     "machines-report": machineReportSchema.parse({
       name: "mesa-linux",
-      system: "linux",
+      os: "linux",
       appVersion: "0.4.2",
       programs: [{ program: "claude", state: "ready", version: "2.1.88" }, { program: "codex", state: "missing", version: null }],
     }),

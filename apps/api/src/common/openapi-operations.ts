@@ -636,7 +636,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "PUT /api/ai/machines/{machineId}": {
     tag: "Computadores da pessoa",
     summary: "O app do computador relata a máquina",
-    description: "O app relata ao abrir, quando algo muda e a cada minuto (o sinal de vida). `machineId` é um UUID que o app gera e guarda; repetir o relato atualiza a mesma linha e o último sinal. O corpo é fechado: `name` (até 40 caracteres, sem barra, arroba nem dois pontos), `system` (`linux`, `macos` ou `windows`), `appVersion` e `programs` (no máximo um por programa, com `state` e `version`; um programa `missing` não tem versão). Campo a mais é recusado. Cada pessoa guarda até 10 computadores; o 11º é recusado. Um computador removido que relata de novo volta à lista. Só sessão.",
+    description: "O app relata ao abrir, quando algo muda e a cada minuto (o sinal de vida). `machineId` é um UUID que o app gera e guarda; repetir o relato atualiza a mesma linha e o último sinal. O corpo é fechado: `name` (até 40 caracteres, sem barra, arroba nem dois pontos), `os` (`linux`, `macos` ou `windows`), `appVersion` e `programs` (no máximo um por programa, com `state` e `version`; um programa `missing` não tem versão). Campo a mais é recusado. Cada pessoa guarda até 10 computadores; o 11º é recusado. Um computador removido que relata de novo volta à lista. Só sessão.",
     body: "MachineReport",
     success: { status: 200, description: "O computador como ficou guardado.", schema: "MachineReportResult" },
     errors: {

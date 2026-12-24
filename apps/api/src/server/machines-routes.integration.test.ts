@@ -42,7 +42,7 @@ async function call(method: string, path: string, { userId = "ana", body, header
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const report = (overrides: Record<string, unknown> = {}) => ({
   name: "mesa-linux",
-  system: "linux",
+  os: "linux",
   appVersion: "0.4.2",
   programs: [
     { program: "claude", state: "ready", version: "2.1.88" },
@@ -101,7 +101,7 @@ describe("o relato", () => {
       report({ programs: [{ program: "claude", state: "ready", version: "2.1.88 (Claude Code)" }] }),
       report({ programs: [{ program: "gemini", state: "ready", version: "1.0.0" }] }),
       report({ programs: [{ program: "codex", state: "missing", version: "1.0.0" }] }),
-      report({ system: "Linux 6.8" }),
+      report({ os: "Linux 6.8" }),
       report({ name: "x".repeat(5000) }),
     ]) {
       expect((await put(1, bad)).status).toBe(400);
@@ -168,7 +168,7 @@ describe("quem ve e quem remove", () => {
     const [row] = (await ctx.query<{ programs: string; name: string }>("SELECT name, programs FROM machines WHERE user_id = 'ana'")).rows;
     expect(JSON.parse(row?.programs ?? "[]")).toEqual(report().programs);
     expect(Object.keys((await ctx.query("SELECT * FROM machines")).rows[0] ?? {}).sort()).toEqual(
-      ["app_version", "created_at", "id", "last_seen_at", "name", "programs", "system", "user_id"],
+      ["app_version", "created_at", "id", "last_seen_at", "name", "os", "programs", "user_id"],
     );
     await ctx.database.execute(sql`SELECT 1`);
   });

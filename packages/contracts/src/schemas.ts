@@ -2,7 +2,7 @@ import { DATA_ORIGINS } from "./data-origin";
 import { z } from "zod";
 import { MODEL_EFFORTS } from "./agent/model.dto";
 import {
-  MACHINE_ID_PATTERN, MACHINE_NAME_PATTERN, MACHINE_PROGRAM_STATES, MACHINE_PROGRAMS, MACHINE_SYSTEMS, MACHINE_VERSION_PATTERN,
+  MACHINE_ID_PATTERN, MACHINE_NAME_PATTERN, MACHINE_PROGRAM_STATES, MACHINE_PROGRAMS, MACHINE_OSES, MACHINE_VERSION_PATTERN,
   MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
 } from "./machines";
 import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
@@ -1245,7 +1245,7 @@ const machineProgramReportSchema = z
 
 const machineShape = {
   name: z.string().min(1).max(MAX_MACHINE_NAME).regex(MACHINE_NAME_PATTERN).refine((name) => name === name.trim(), { message: "no spaces at the ends" }),
-  system: z.enum(MACHINE_SYSTEMS),
+  os: z.enum(MACHINE_OSES),
   appVersion: z.string().min(1).max(MAX_MACHINE_VERSION).regex(MACHINE_VERSION_PATTERN),
   programs: z
     .array(machineProgramReportSchema)

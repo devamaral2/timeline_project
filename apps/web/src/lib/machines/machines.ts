@@ -71,7 +71,7 @@ export function seenText(lastSeenAt: string, now: Date): string {
 export interface MachineRow {
   id: string;
   name: string;
-  system: string;
+  os: string;
   appVersion: string;
   online: boolean;
   /** "Ligado" ou "Desligado, visto há 2 h". */
@@ -85,7 +85,7 @@ export function machineRow(machine: MachineDto, now: Date): MachineRow {
   return {
     id: machine.id,
     name: machine.name,
-    system: TEXTS.system[machine.system],
+    os: TEXTS.os[machine.os],
     appVersion: TEXTS.appVersion(machine.appVersion),
     online: machine.online,
     status: machine.online ? TEXTS.online : TEXTS.offline(seenText(machine.lastSeenAt, now)),

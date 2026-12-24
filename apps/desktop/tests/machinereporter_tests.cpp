@@ -131,7 +131,7 @@ private slots:
         const auto call = rig.api.machineReports().first();
         QCOMPARE(call.machineId, rig.reporter->machineId());
         QCOMPARE(call.report.name, QString("desktop"));
-        QCOMPARE(call.report.system, QString("linux"));
+        QCOMPARE(call.report.os, QString("linux"));
         QCOMPARE(call.report.appVersion, QString("0.1.0"));
         QCOMPARE(call.report.programs.size(), 1);
         QCOMPARE(call.report.programs.first().program, QString("claude"));
@@ -241,7 +241,7 @@ private slots:
         rig.signIn();
         QTRY_VERIFY(rig.reports() >= 1);
         const QJsonObject body = rig.api.machineReports().first().report.toJson();
-        QCOMPARE(body.keys(), (QStringList{"appVersion", "name", "programs", "system"}));
+        QCOMPARE(body.keys(), (QStringList{"appVersion", "name", "os", "programs"}));
         for (const QJsonValue &program : body.value("programs").toArray())
             QCOMPARE(program.toObject().keys(), (QStringList{"program", "state", "version"}));
         const QString text = QString::fromUtf8(QJsonDocument(body).toJson());

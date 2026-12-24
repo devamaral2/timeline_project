@@ -5,7 +5,7 @@ import { LOCAL_PROGRAMS, machineDtoSchema, machineReportSchema, machinesSchema }
 const ID = "0b7f3a52-6c1e-4d8a-9a43-2f1d5c8e7b90";
 const report = {
   name: "mesa-linux",
-  system: "linux",
+  os: "linux",
   appVersion: "0.4.2",
   programs: [
     { program: "claude", state: "ready", version: "2.1.88" },
@@ -63,8 +63,8 @@ describe("o relato da maquina", () => {
   });
 
   it("o sistema e de uma lista fechada", () => {
-    expect(machineReportSchema.safeParse({ ...report, system: "linux" }).success).toBe(true);
-    expect(machineReportSchema.safeParse({ ...report, system: "Linux 6.8 x86_64" }).success).toBe(false);
+    expect(machineReportSchema.safeParse({ ...report, os: "linux" }).success).toBe(true);
+    expect(machineReportSchema.safeParse({ ...report, os: "Linux 6.8 x86_64" }).success).toBe(false);
   });
 });
 

@@ -127,7 +127,7 @@
   .frame rect, .page .chevron, .primary, .outline, .ghost, .destructive, .signIn { transition: none; }
 }
 
-/* Os computadores da pessoa e o comando de entrar na conta de um programa local (ticket #526). */
+/* Os computadores da pessoa e o comando de entrar na conta de um programa local. */
 .machinesNote { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 0; padding: 4px 0 8px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; text-wrap: pretty; }
 .machine { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--hairline); }
 .machine > .ghost { flex: none; align-self: center; margin-left: auto; }

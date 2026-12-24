@@ -1,4 +1,4 @@
-import { MACHINE_SYSTEMS, MODEL_EFFORTS, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
+import { MACHINE_OSES, MODEL_EFFORTS, PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "@repo/contracts";
 import { ROLES } from "@repo/contracts/agent-runs";
 import { DATA_ORIGINS } from "@repo/contracts/data-origin";
 import { c, defineTable, type RowOf } from "@repo/sqlite";
@@ -240,7 +240,7 @@ export const machines = defineTable("machines", {
   userId: c.text,
   id: c.text,
   name: c.text,
-  system: c.oneOf(MACHINE_SYSTEMS),
+  os: c.oneOf(MACHINE_OSES),
   appVersion: c.text,
   programs: c.json<unknown[]>(),
   lastSeenAt: c.timestamp,

@@ -84,7 +84,7 @@ MachineReporter::MachineReporter(ApiClient *api, Session *session, QSettings *se
         m_settings->setValue(kIdKey, m_machineId);
     }
     m_report.name = nameFor(m_identity.hostName, m_identity.systemUser);
-    m_report.system = QStringLiteral("linux");
+    m_report.os = QStringLiteral("linux");
     m_report.appVersion = m_identity.appVersion;
     m_heartbeat.setInterval(kHeartbeatMs);
     connect(&m_heartbeat, &QTimer::timeout, this, &MachineReporter::beat);

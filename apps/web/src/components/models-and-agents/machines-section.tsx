@@ -45,7 +45,7 @@ export function MachinesSection({ state, now, removing, onRemove, onRetry }: {
                     <span className={styles.machineDot} aria-hidden />
                     {row.status}
                   </span>
-                  <span className={styles.badges}>{`${row.system}, ${row.appVersion}`}</span>
+                  <span className={styles.badges}>{`${row.os}, ${row.appVersion}`}</span>
                   {row.programs.length > 0 ? (
                     <ul className={styles.machinePrograms} aria-label={`Programas de ${row.name}`}>
                       {row.programs.map((program) => <li key={program}>{program}</li>)}

@@ -27,7 +27,7 @@
         {
           "id": "00000000-0000-4000-8000-000000000001",
           "name": "mesa-linux",
-          "system": "linux",
+          "os": "linux",
           "appVersion": "0.4.2",
           "programs": [
             {
@@ -71,7 +71,7 @@
         {
           "id": "00000000-0000-4000-8000-000000000001",
           "name": "mesa-linux",
-          "system": "Linux",
+          "os": "Linux",
           "appVersion": "App 0.4.2",
           "online": true,
           "status": "Ligado",
@@ -87,7 +87,7 @@
         {
           "id": "00000000-0000-4000-8000-000000000003",
           "name": "antigo",
-          "system": "linux",
+          "os": "linux",
           "appVersion": "0.4.2",
           "programs": [
             {
@@ -129,7 +129,7 @@
         {
           "id": "00000000-0000-4000-8000-000000000003",
           "name": "antigo",
-          "system": "Linux",
+          "os": "Linux",
           "appVersion": "App 0.4.2",
           "online": false,
           "status": "Desligado, visto há 2 h",
@@ -145,7 +145,7 @@
         {
           "id": "00000000-0000-4000-8000-000000000002",
           "name": "notebook",
-          "system": "linux",
+          "os": "linux",
           "appVersion": "0.4.2",
           "programs": [
             {
@@ -219,7 +219,7 @@
         {
           "id": "00000000-0000-4000-8000-000000000002",
           "name": "notebook",
-          "system": "Linux",
+          "os": "Linux",
           "appVersion": "App 0.4.2",
           "online": true,
           "status": "Ligado",
@@ -237,7 +237,7 @@
         {
           "id": "00000000-0000-4000-8000-000000000003",
           "name": "antigo",
-          "system": "linux",
+          "os": "linux",
           "appVersion": "0.4.2",
           "programs": [
             {
@@ -252,7 +252,7 @@
         {
           "id": "00000000-0000-4000-8000-000000000002",
           "name": "notebook",
-          "system": "linux",
+          "os": "linux",
           "appVersion": "0.4.2",
           "programs": [
             {
@@ -277,7 +277,7 @@
         {
           "id": "00000000-0000-4000-8000-000000000001",
           "name": "mesa-linux",
-          "system": "linux",
+          "os": "linux",
           "appVersion": "0.4.2",
           "programs": [
             {
@@ -360,7 +360,7 @@
         {
           "id": "00000000-0000-4000-8000-000000000003",
           "name": "antigo",
-          "system": "Linux",
+          "os": "Linux",
           "appVersion": "App 0.4.2",
           "online": false,
           "status": "Desligado, visto há 2 h",
@@ -371,7 +371,7 @@
         {
           "id": "00000000-0000-4000-8000-000000000002",
           "name": "notebook",
-          "system": "Linux",
+          "os": "Linux",
           "appVersion": "App 0.4.2",
           "online": true,
           "status": "Ligado",
@@ -384,7 +384,7 @@
         {
           "id": "00000000-0000-4000-8000-000000000001",
           "name": "mesa-linux",
-          "system": "Linux",
+          "os": "Linux",
           "appVersion": "App 0.4.2",
           "online": true,
           "status": "Ligado",

@@ -29,7 +29,7 @@ struct MachineProgram {
 //    off in the person's list after three minutes of silence.
 //
 // What leaves is only the machine id (random, made once and kept here), a name with the system user name
-// taken out, the system, the version of the app and, per program, its state and version token. Never a
+// taken out, the operating system, the version of the app and, per program, its state and version token. Never a
 // credential, an account, a plan, or a path (`MachineReport` has no field for any of them).
 //
 // One call at a time. A 401 waits for the session (the app's own expiry flow); a 400 means the app and the

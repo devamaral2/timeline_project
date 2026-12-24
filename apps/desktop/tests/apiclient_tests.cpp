@@ -405,7 +405,7 @@ private slots:
         client.setSession(oldSession(server.url()));
         MachineReport report;
         report.name = "desktop";
-        report.system = "linux";
+        report.os = "linux";
         report.appVersion = "0.1.0";
         report.programs << MachineProgramReport{"claude", "ready", "2.1.337"} << MachineProgramReport{"codex", "missing", {}};
         std::optional<ApiReply<MachineReportResult>> answer;
@@ -420,7 +420,7 @@ private slots:
         QCOMPARE(bearer(sent), QByteArray("Bearer old-access"));
         QCOMPARE(QJsonDocument::fromJson(sent.body).object(),
                  (QJsonObject{{"name", "desktop"},
-                              {"system", "linux"},
+                              {"os", "linux"},
                               {"appVersion", "0.1.0"},
                               {"programs", QJsonArray{QJsonObject{{"program", "claude"}, {"state", "ready"}, {"version", "2.1.337"}},
                                                       QJsonObject{{"program", "codex"}, {"state", "missing"}, {"version", QJsonValue::Null}}}}}));

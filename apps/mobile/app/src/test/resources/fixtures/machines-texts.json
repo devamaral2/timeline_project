@@ -23,7 +23,7 @@
   "retry": "Tentar de novo",
   "empty": "Nenhum computador por aqui. Instale o app no seu computador e entre com a mesma conta: ele aparece aqui sozinho.",
   "online": "Ligado",
-  "system": {
+  "os": {
     "linux": "Linux",
     "macos": "macOS",
     "windows": "Windows"

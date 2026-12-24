@@ -85,7 +85,7 @@ describe("visto há", () => {
 describe("a linha de um computador", () => {
   test("ligado: sistema, versão do app e a situação de cada programa que ele falou", () => {
     expect(machineRow(laptop, NOW)).toEqual({
-      id: laptop.id, name: "notebook", system: "Linux", appVersion: "App 0.4.2", online: true, status: "Ligado",
+      id: laptop.id, name: "notebook", os: "Linux", appVersion: "App 0.4.2", online: true, status: "Ligado",
       programs: ["Claude: sem conta", "Codex: não instalado"],
     });
   });

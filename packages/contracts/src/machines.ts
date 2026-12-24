@@ -9,8 +9,8 @@ export const MACHINE_PROGRAMS = ["claude", "opencode", "codex"] as const;
 export type MachineProgram = (typeof MACHINE_PROGRAMS)[number];
 
 /** Em que sistema o app roda. */
-export const MACHINE_SYSTEMS = ["linux", "macos", "windows"] as const;
-export type MachineSystem = (typeof MACHINE_SYSTEMS)[number];
+export const MACHINE_OSES = ["linux", "macos", "windows"] as const;
+export type MachineOs = (typeof MACHINE_OSES)[number];
 
 /**
  * A situacao de um programa na maquina, numa palavra so (nao ha "sem instalar e com conta"): `ready` esta instalado e com a
@@ -64,7 +64,7 @@ export interface MachineProgramReport {
  */
 export interface MachineReport {
   name: string;
-  system: MachineSystem;
+  os: MachineOs;
   appVersion: string;
   programs: MachineProgramReport[];
 }

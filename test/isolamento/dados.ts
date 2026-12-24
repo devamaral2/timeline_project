@@ -118,7 +118,7 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   const reserva = await criar<{ requestId: string; leaseToken: string }>(mundo, "POST", "/api/transcription-worker/next", ana.transcricao);
   const { id: agente } = await criar<{ id: string }>(mundo, "POST", "/api/ai/agents", s, { name: MARCA, icon: "bot", when: MARCA, how: MARCA });
   const maquina = "a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0";
-  await criar(mundo, "PUT", `/api/ai/machines/${maquina}`, s, { name: MARCA, system: "linux", appVersion: "0.1.0", programs: [{ program: "claude", state: "ready", version: "2.1.88" }] });
+  await criar(mundo, "PUT", `/api/ai/machines/${maquina}`, s, { name: MARCA, os: "linux", appVersion: "0.1.0", programs: [{ program: "claude", state: "ready", version: "2.1.88" }] });
   return {
     tarefa, artefato, treino, alimento, recorrencia, projeto, execucao, pedido, thread, agendada, sessaoLocal, conversaLocal, deploy, relatoDeDeploy,
     transcricao: reserva.requestId,

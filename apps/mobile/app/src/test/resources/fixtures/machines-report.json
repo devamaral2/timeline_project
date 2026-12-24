@@ -1,6 +1,6 @@
 {
   "name": "mesa-linux",
-  "system": "linux",
+  "os": "linux",
   "appVersion": "0.4.2",
   "programs": [
     {

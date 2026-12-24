@@ -11,7 +11,7 @@ export function machineFixture(overrides: Partial<MachineDto> = {}): MachineDto 
   return {
     id: "00000000-0000-4000-8000-000000000001",
     name: "mesa-linux",
-    system: "linux",
+    os: "linux",
     appVersion: "0.4.2",
     online: true,
     lastSeenAt: "2026-12-24T12:00:00.000Z",

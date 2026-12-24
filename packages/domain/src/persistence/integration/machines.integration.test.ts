@@ -18,7 +18,7 @@ afterAll(() => ctx.stop());
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const report = (overrides: Partial<MachineReport> = {}): MachineReport => ({
   name: "mesa-linux",
-  system: "linux",
+  os: "linux",
   appVersion: "0.4.2",
   programs: [{ program: "claude", state: "ready", version: "2.1.88" }],
   ...overrides,
@@ -109,7 +109,7 @@ describe("o registro de maquinas", () => {
   });
 
   it("o banco recusa um sistema ou um nome fora do contrato, mesmo que o codigo falhe", async () => {
-    await expect(ctx.query("INSERT INTO machines (user_id, id, name, system, app_version, programs, last_seen_at, created_at) VALUES ('a', 'x', 'n', 'beos', '1', '[]', '', '')")).rejects.toThrow();
-    await expect(ctx.query("INSERT INTO machines (user_id, id, name, system, app_version, programs, last_seen_at, created_at) VALUES ('a', 'x', 'n', 'linux', '1', '{}', '', '')")).rejects.toThrow();
+    await expect(ctx.query("INSERT INTO machines (user_id, id, name, os, app_version, programs, last_seen_at, created_at) VALUES ('a', 'x', 'n', 'beos', '1', '[]', '', '')")).rejects.toThrow();
+    await expect(ctx.query("INSERT INTO machines (user_id, id, name, os, app_version, programs, last_seen_at, created_at) VALUES ('a', 'x', 'n', 'linux', '1', '{}', '', '')")).rejects.toThrow();
   });
 });

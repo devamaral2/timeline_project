@@ -263,7 +263,7 @@ export const API: Matriz = {
   // O DELETE vem antes do PUT: o PUT do Bruno cria o computador dele com o mesmo id (outra linha, a da Ana fica), e depois disso o DELETE dele acharia o dele.
   "DELETE /api/ai/machines/:machineId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}` }))),
   "PUT /api/ai/machines/:machineId": linha(
-    um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}`, corpo: { name: "do-bruno", system: "linux", appVersion: "0.1.0", programs: [] } })),
+    um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}`, corpo: { name: "do-bruno", os: "linux", appVersion: "0.1.0", programs: [] } })),
   ),
   "GET /api/computer/screen": linha(um("401 200 403 403 403 401 401 401", em("/api/computer/screen"))),
   // A documentacao da API: pelo gateway quem responde sao as do auth, nas linhas dele.

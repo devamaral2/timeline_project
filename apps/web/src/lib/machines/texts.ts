@@ -25,7 +25,7 @@ export const MACHINE_TEXTS = {
   listLabel: "Computadores",
   online: "Ligado",
   offline: (seen: string) => `Desligado, ${seen}`,
-  system: { linux: "Linux", macos: "macOS", windows: "Windows" },
+  os: { linux: "Linux", macos: "macOS", windows: "Windows" },
   appVersion: (version: string) => `App ${version}`,
   programState: {
     ready: "pronto",

@@ -363,7 +363,7 @@ struct MachineProgramReport {
 // What `PUT /api/ai/machines/{id}` carries (the API's strict `MachineReport`).
 struct MachineReport {
     QString name;
-    QString system; // "linux"
+    QString os; // "linux"
     QString appVersion;
     QList<MachineProgramReport> programs;
 

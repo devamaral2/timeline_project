@@ -18,7 +18,7 @@ na nuvem (ADR 0065), então a máquina dela precisa de outro termo no código e 
 
 1. **Termo.** No código e na API é `machine` (`Máquina da pessoa` no glossário); na tela continua "computador". Rotas em
    `/api/ai/machines` (o auth já trata `/api/ai*` como o recurso `agent`; `/api/computer*` é o da nuvem e não se usa).
-2. **O app relata, a API guarda.** `PUT /api/ai/machines/{id}` com `{name, system, appVersion, programs[]}`, um objeto estrito
+2. **O app relata, a API guarda.** `PUT /api/ai/machines/{id}` com `{name, os, appVersion, programs[]}`, um objeto estrito
    (campo extra é 400). O id é um UUID que o app sorteia na primeira vez e guarda; o `machineUniqueId` do sistema não serve (é
    estável entre usuários e vazaria a máquina). Por programa: `program`, `state` (`ready`, `signed_out`, `missing`) e `version`
    (nula só quando falta ou não deu para ler). **Nunca** credencial, e-mail, plano, caminho de arquivo nem usuário do sistema:
