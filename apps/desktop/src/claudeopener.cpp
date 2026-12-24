@@ -7,12 +7,18 @@
 #include <QJsonObject>
 #include <QUrl>
 
+#include "agentprograms.h"
 #include "chat.h"
 #include "workspace.h"
 
 namespace {
 
 constexpr auto kConfirmedKey = "claude/confirmedFolders";
+
+// The program a project's last chat used (kept by the project, in this app's own settings).
+QString lastProgramKey(const QString &projectId) {
+    return QStringLiteral("agent/lastProgram/") + projectId;
+}
 
 QString clean(const QString &path) {
     QString out = QDir::cleanPath(path);
@@ -104,6 +110,31 @@ void ClaudeOpener::setName(const QString &name) {
     emit stateChanged();
 }
 
+QVariantList ClaudeOpener::programs() const {
+    return m_chat->availablePrograms();
+}
+
+bool ClaudeOpener::programStartOptions() const {
+    const AgentProgram *row = AgentPrograms::find(m_program);
+    return row && row->startOptions;
+}
+
+void ClaudeOpener::setProgram(const QString &program) {
+    if (program == m_program)
+        return;
+    bool offered = false;
+    for (const QVariant &item : programs())
+        offered = offered || item.toMap().value("id").toString() == program;
+    if (!offered)
+        return;
+    m_program = program;
+    if (!programStartOptions()) {
+        m_name.clear();
+        m_useWorktree = false;
+    }
+    emit stateChanged();
+}
+
 void ClaudeOpener::setUseWorktree(bool value) {
     if (value == m_useWorktree)
         return;
@@ -113,6 +144,7 @@ void ClaudeOpener::setUseWorktree(bool value) {
 
 void ClaudeOpener::reset() {
     m_step = "options";
+    m_program = AgentPrograms::defaultId();
     m_folder.clear();
     m_name.clear();
     m_isGit = false;
@@ -131,6 +163,13 @@ bool ClaudeOpener::openForProject(const Project &project, const QString &folder)
     m_folder = path;
     m_isGit = m_gitProbe ? m_gitProbe(path) : isGitFolder(path);
     m_known = confirmedFolders().contains(path) || trustedInClaudeJson(m_claudeJson, path);
+    // The program this project used last, when this computer still has it.
+    if (m_settings) {
+        const QString last = m_settings->value(lastProgramKey(project.id)).toString();
+        for (const QVariant &item : programs())
+            if (!last.isEmpty() && item.toMap().value("id").toString() == last)
+                m_program = last;
+    }
     emit stateChanged();
     m_workspace->setOpenFolderOpen(true);
     return true;
@@ -152,7 +191,9 @@ void ClaudeOpener::back() {
 void ClaudeOpener::submit() {
     if (m_step != "options" || m_folder.isEmpty())
         return;
-    if (m_known) {
+    // The question about an unknown folder is Claude Code's own (its trust dialog is skipped in print mode); another program
+    // asks nothing here: what it may do is decided by the permission cards.
+    if (m_known || !programStartOptions()) {
         start();
         return;
     }
@@ -175,8 +216,11 @@ void ClaudeOpener::confirm() {
 void ClaudeOpener::start() {
     const QString folder = m_folder;
     const QString name = m_name.trimmed();
-    const bool worktree = m_useWorktree && m_isGit;
+    const bool worktree = m_useWorktree && m_isGit && programStartOptions();
     const Project project = m_project;
+    const QString program = m_program;
+    if (m_settings && !project.id.isEmpty())
+        m_settings->setValue(lastProgramKey(project.id), program);
     m_workspace->setOpenFolderOpen(false);
-    emit started(m_chat->openNewLocalChat(project, folder, name, worktree, worktree ? worktreeNameFor(name) : QString()));
+    emit started(m_chat->openNewLocalChat(project, folder, program, name, worktree, worktree ? worktreeNameFor(name) : QString()));
 }

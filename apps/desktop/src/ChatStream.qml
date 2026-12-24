@@ -10,6 +10,10 @@ Item {
 
     objectName: "chatStream"
 
+    Wording {
+        id: wording
+    }
+
     // Follow the end of the conversation until the reader scrolls away.
     property bool stick: true
     readonly property string frontKey: chat.activeKey
@@ -42,7 +46,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             text: chat.activeLoading ? qsTr("Loading the conversation…")
-                  : root.claude ? qsTr("Claude Code answers here, on this computer")
+                  : root.claude ? qsTr("%1 answers here, on this computer").arg(wording.programName())
                                 : qsTr("Pick a task on the left, or press %1 to start a new one").arg("Alt+T")
             color: theme.muted
             font.pixelSize: theme.textLabel

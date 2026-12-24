@@ -12,6 +12,10 @@ ColumnLayout {
     objectName: "claudeProjectPanel"
     spacing: 14
 
+    Wording {
+        id: wording
+    }
+
     readonly property var claudeSession: inspector.claude
     readonly property bool inRepository: worktree.available
     readonly property string repositoryName: worktree.repoPath.split("/").pop()
@@ -38,7 +42,7 @@ ColumnLayout {
 
     Label {
         Layout.fillWidth: true
-        text: qsTr("Claude Code answers on this computer, in this folder: the worktree, commits, files, terminal and browser follow it.")
+        text: qsTr("%1 answers on this computer, in this folder: the worktree, commits, files, terminal and browser follow it.").arg(wording.programName())
         color: theme.muted
         font.pixelSize: theme.textBody
         wrapMode: Text.Wrap

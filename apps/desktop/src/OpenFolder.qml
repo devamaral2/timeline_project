@@ -117,8 +117,43 @@ Rectangle {
                     }
                 }
 
+                // Which program the chat is made with: only when this computer has more than one.
+                ColumnLayout {
+                    objectName: "openFolderPrograms"
+                    Layout.fillWidth: true
+                    visible: claudeOpen.programs.length > 1
+                    spacing: 4
+
+                    Text {
+                        text: qsTr("Program")
+                        color: theme.muted
+                        font.pixelSize: theme.textSmall
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Repeater {
+                            model: claudeOpen.programs
+
+                            DialogButton {
+                                required property var modelData
+                                objectName: "openFolderProgram-" + modelData.id
+                                primary: claudeOpen.program === modelData.id
+                                label: modelData.name
+                                Accessible.checked: claudeOpen.program === modelData.id
+                                onClicked: claudeOpen.program = modelData.id
+                            }
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
+                }
+
                 ColumnLayout {
                     Layout.fillWidth: true
+                    visible: claudeOpen.programStartOptions
                     spacing: 4
 
                     Text {
@@ -142,7 +177,7 @@ Rectangle {
                     id: worktreeRow
                     objectName: "openFolderWorktree"
                     Layout.fillWidth: true
-                    visible: claudeOpen.isGit
+                    visible: claudeOpen.isGit && claudeOpen.programStartOptions
                     spacing: 10
 
                     activeFocusOnTab: true

@@ -371,6 +371,7 @@ TaskItem TaskItem::fromRequest(const RequestDto &request) {
     task.startedAt = request.createdAt;
     task.modelProvider = request.model.provider;
     task.local = request.route == "local";
+    task.localProgram = request.localProgram;
     return task;
 }
 

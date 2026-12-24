@@ -43,8 +43,8 @@ Item {
         case "forbidden": return qsTr("Model mode is not allowed for this account");
         case "invalid": return qsTr("The server refused this message");
         case "terminalOnly": return qsTr("This command only works in the Claude Code terminal");
-        case "modelRefused": return qsTr("Claude Code did not accept this model");
-        case "effortRefused": return qsTr("Claude Code did not accept this effort level");
+        case "modelRefused": return qsTr("%1 did not accept this model").arg(wording.programName());
+        case "effortRefused": return qsTr("%1 did not accept this effort level").arg(wording.programName());
         default: return qsTr("Could not send. Try again");
         }
     }
@@ -826,7 +826,7 @@ Item {
                     Text {
                         visible: input.text === "" && input.preeditText === ""
                         width: parent.width
-                        text: root.claude ? qsTr("Message Claude Code… (@ for files, paste an image)")
+                        text: root.claude ? qsTr("Message %1… (@ for files, paste an image)").arg(wording.programName())
                                           : qsTr("Write to the agent or ask for something in the agenda, work or code… (@ to attach)")
                         color: theme.muted
                         font.pixelSize: theme.textTitle
@@ -839,10 +839,12 @@ Item {
                 objectName: "composerClaudeSetup"
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
-                visible: root.claude && (chat.activeClaude.setup === "missing" || chat.activeClaude.setup === "notLoggedIn")
+                visible: root.claude && (chat.activeClaude.setup === "missing" || chat.activeClaude.setup === "notLoggedIn" || chat.activeClaude.setup === "unsupported")
                 text: chat.activeClaude.setup === "missing"
-                      ? qsTr("Claude Code is not installed on this computer. Install it, then run `claude auth login` in a terminal.")
-                      : qsTr("Claude Code is not signed in. Run `claude auth login` in a terminal, then send again.")
+                      ? wording.programError("missing", "")
+                      : chat.activeClaude.setup === "unsupported"
+                        ? qsTr("This version of %1 (%2) was not tried with this app, so it is not used. Install a version the app supports, then send again.").arg(wording.programName()).arg(chat.activeClaude.setupDetail)
+                        : qsTr("%1 is not signed in. Run `%2` in a terminal, then send again.").arg(wording.programName()).arg(wording.loginCommand())
                 color: theme.destructive
                 font.pixelSize: theme.textBody
                 wrapMode: Text.Wrap
@@ -1027,7 +1029,7 @@ Item {
                 }
 
                 ClaudeModeChip {
-                    visible: root.claude
+                    visible: root.claude && chat.activeClaude.hasModes !== false
                 }
 
                 Item {

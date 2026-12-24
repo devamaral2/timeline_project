@@ -5,11 +5,59 @@ import QtQuick
 // and call it from a binding, so the text follows the language and the
 // number format live.
 QtObject {
+    // ---- The program that answers the local chat in front (spec #501, ADR 0089) ----
+    // What the texts that name it say: "Claude Code", "OpenCode", the command that signs in to it. With no local chat in front it is
+    // Claude Code, the one a chat is made with when nothing else is chosen.
+    function program() {
+        return chat.activeProgram !== "" ? chat.activeProgram : "claude";
+    }
+    function programName() {
+        return chat.programName(program());
+    }
+    // The short name some sentences use ("Claude asks you"): Claude Code is "Claude".
+    function shortName() {
+        return program() === "claude" ? "Claude" : programName();
+    }
+    function loginCommand() {
+        return chat.programLoginCommand(program());
+    }
+    // The sentence for an error of the program, whatever program it is: `kind` and `detail` are the session's own (`error()`).
+    function programError(kind, detail) {
+        const name = programName();
+        switch (kind) {
+        case "auth": return qsTr("%1 is not signed in. Run `%2` in a terminal, then try again.").arg(name).arg(loginCommand());
+        case "usage": return program() === "claude" ? qsTr("The usage limit of your Claude plan was reached. Try again when it resets.")
+                                                    : qsTr("The usage limit of your plan was reached. Try again when it resets.");
+        case "server": return program() === "claude" ? qsTr("The Claude servers are overloaded or failing. Try again in a moment.")
+                                                     : qsTr("The servers of the model are overloaded or failing. Try again in a moment.");
+        case "network": return program() === "claude" ? qsTr("Could not reach the Claude servers. Check the connection and try again.")
+                                                      : qsTr("Could not reach the servers of the model. Check the connection and try again.");
+        case "model": return qsTr("The model chosen for this session is not available.");
+        case "request": return qsTr("%1 refused the request.").arg(name);
+        case "notFound": return qsTr("%1 does not have this session any more.").arg(name);
+        case "missing": return qsTr("%1 is not installed on this computer. Install it, then run `%2` in a terminal.").arg(name).arg(loginCommand());
+        case "process": return qsTr("The %1 process ended before the turn did.").arg(name);
+        case "version": return qsTr("This version of %1 (%2) was not tried with this app, so it is not used. Install a version the app supports.").arg(name).arg(detail);
+        case "permission":
+            if (detail === "policies")
+                return qsTr("A setting of %1, in this folder or in your own configuration, lets its tools run without asking. The app cannot override it, so it did not open the conversation. Remove that setting, then try again.").arg(name);
+            if (detail === "outranked")
+                return qsTr("A setting of %1 that the app cannot override is in force on this computer, so the app cannot make it ask. The conversation was not opened.").arg(name);
+            return qsTr("The app could not confirm that %1 will ask before it acts, so it did not open the conversation.").arg(name);
+        case "ranUnasked": return qsTr("%1 ran a tool (%2) without asking you, so the app stopped it. Nothing more was sent in this conversation.").arg(name).arg(detail);
+        default: return qsTr("%1 reported an error.").arg(name);
+        }
+    }
+    // Whether the program's own words under the sentence add anything: not for the kinds whose sentence already says it.
+    function showsDetail(kind) {
+        return kind !== "permission" && kind !== "version" && kind !== "ranUnasked";
+    }
+
     function routeName(route) {
         if (route === "claude")
-            return "Claude Code";
+            return programName();
         if (route === "local")
-            return "Claude (local)";
+            return chat.programLabel(program());
         if (route === "model")
             return qsTr("Model");
         return qsTr("Assistant");

@@ -43,6 +43,7 @@
 #include "machineprograms.h"
 #include "machinereporter.h"
 #include "markcatalog.h"
+#include "opencodeclient.h"
 #include "preview.h"
 #include "privatefiles.h"
 #include "processclaudecode.h"
@@ -198,6 +199,10 @@ int main(int argc, char *argv[]) {
     ProcessClaudeCode realClaude;
     FakeClaudeCode fakeClaude;
     chat.setClaudeCode(demo ? static_cast<ClaudeCode *>(&fakeClaude) : &realClaude);
+    // Spec #501, ticket #528: the OpenCode of this machine ($CANDEIA_OPENCODE, else PATH), behind the same chat. `--demo` has none.
+    OpenCodeClient realOpenCode;
+    if (!demo)
+        chat.setAgentClient(&realOpenCode);
     // Ticket 274: a turn that ends, or a question, while the window is inactive reaches the user
     // through the desktop's notifications (`--demo` shows none).
     if (!demo)

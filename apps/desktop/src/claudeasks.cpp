@@ -67,6 +67,26 @@ bool ClaudeAsks::ask(const QString &requestId, const QJsonObject &request, const
     return true;
 }
 
+bool ClaudeAsks::askPermission(const QString &requestId, const QString &tool, const TraceEntry &entry, const QString &description,
+                               const QString &turnId) {
+    if (requestId.isEmpty() || tool.isEmpty() || find(requestId))
+        return false;
+    Card card;
+    card.id = requestId;
+    card.turnId = turnId;
+    card.kind = "permission";
+    card.tool = tool;
+    card.toolUseId = entry.id;
+    card.description = description;
+    card.canAlways = false;
+    card.entry = entry;
+    card.entry.id = QStringLiteral("card-") + requestId;
+    m_cards << card;
+    emit changed();
+    emit asked(variant(m_cards.last()));
+    return true;
+}
+
 ClaudeAsks::Card *ClaudeAsks::find(const QString &requestId) {
     for (Card &card : m_cards)
         if (card.id == requestId)

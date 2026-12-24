@@ -5,6 +5,8 @@
 #include <QJsonDocument>
 #include <QRegularExpression>
 
+#include <algorithm>
+
 #include "claudetranscript.h"
 #include "redaction.h"
 
@@ -187,6 +189,90 @@ TraceEntry claudeToolPreview(const QString &name, const QJsonObject &input, cons
             entry.sections << TraceSection{"diff", clip(diff), false, true};
     }
     return entry;
+}
+
+TraceEntry agentToolEntry(const QString &id, const QString &name, const QString &kind, const QString &title, const QJsonObject &rawInput,
+                          const QJsonArray &content, const QString &cwd) {
+    TraceEntry entry;
+    entry.id = id;
+    entry.status = "pending";
+    entry.kind = "tool";
+    entry.label = name.isEmpty() ? (kind.isEmpty() ? title : kind) : name;
+    entry.source = (name.isEmpty() ? kind : name).toLower();
+    const auto text = [&rawInput](std::initializer_list<const char *> keys) {
+        for (const char *key : keys)
+            if (const QString value = str(rawInput.value(key)); !value.isEmpty())
+                return value;
+        return QString();
+    };
+    const QString path = text({"path", "filePath", "file_path"});
+    if (kind == "execute") {
+        const QString command = text({"command", "cmd"});
+        entry.summary = firstLine(command.isEmpty() ? title : command);
+        if (!command.isEmpty())
+            entry.sections << TraceSection{"command", clip(command), true, false};
+    } else if (kind == "edit" || kind == "delete" || kind == "move") {
+        entry.summary = path.isEmpty() ? firstLine(title) : shortPath(path, cwd);
+        QString diff;
+        for (const QJsonValue &value : content) {
+            const QJsonObject block = value.toObject();
+            if (str(block.value("type")) != "diff")
+                continue;
+            const QString part = diffFromStrings(str(block.value("oldText")), str(block.value("newText")));
+            diff += (diff.isEmpty() || part.isEmpty() ? QString() : QStringLiteral("\n")) + part;
+        }
+        if (diff.isEmpty() && (!text({"newString"}).isEmpty() || !text({"oldString"}).isEmpty()))
+            diff = diffFromStrings(text({"oldString"}), text({"newString"}));
+        if (diff.isEmpty() && !text({"content"}).isEmpty())
+            diff = prefixed(text({"content"}), '+');
+        if (!diff.isEmpty())
+            entry.sections << TraceSection{"diff", clip(diff), false, true};
+    } else if (kind == "read") {
+        entry.summary = path.isEmpty() ? firstLine(title) : shortPath(path, cwd);
+    } else if (kind == "fetch") {
+        const QString url = text({"url"});
+        entry.summary = firstLine(url.isEmpty() ? title : url);
+    } else if (kind == "search") {
+        const QString what = text({"pattern", "query"});
+        entry.summary = firstLine(what.isEmpty() ? title : what);
+    } else {
+        entry.summary = firstLine(title);
+        if (!rawInput.isEmpty())
+            entry.sections << TraceSection{"input", clip(compactJson(rawInput)), true, false};
+    }
+    return entry;
+}
+
+QList<TraceSection> agentToolResult(const QString &kind, const QJsonArray &content, const QJsonValue &rawOutput, bool hasDiff) {
+    QStringList parts;
+    QString diff;
+    for (const QJsonValue &value : content) {
+        const QJsonObject block = value.toObject();
+        const QString type = str(block.value("type"));
+        if (type == "content") {
+            const QJsonObject inner = block.value("content").toObject();
+            if (str(inner.value("type")) == "text")
+                parts << str(inner.value("text"));
+        } else if (type == "diff" && !hasDiff) {
+            const QString part = diffFromStrings(str(block.value("oldText")), str(block.value("newText")));
+            diff += (diff.isEmpty() || part.isEmpty() ? QString() : QStringLiteral("\n")) + part;
+        }
+    }
+    QString text = parts.join('\n');
+    if (text.trimmed().isEmpty()) {
+        if (rawOutput.isString())
+            text = rawOutput.toString();
+        else if (rawOutput.isObject()) {
+            const QJsonObject object = rawOutput.toObject();
+            text = object.value("output").isString() ? object.value("output").toString() : QString();
+        }
+    }
+    QList<TraceSection> sections;
+    if (!diff.isEmpty())
+        sections << TraceSection{"diff", clip(diff), false, true};
+    if (!text.trimmed().isEmpty())
+        sections << TraceSection{kind == "execute" ? "output" : "result", clip(text), kind == "execute", false};
+    return sections;
 }
 
 // ---- Operations ----
@@ -640,6 +726,104 @@ QVariantMap ClaudeConversation::usageOf(const QString &turnId) const {
         if (state.turn.id == turnId)
             return state.usage;
     return {};
+}
+
+// ---- A program that is not Claude Code (ADR 0089) ----
+
+void ClaudeConversation::streamAnswer(const QString &delta) {
+    if (delta.isEmpty())
+        return;
+    m_partial += delta;
+    markDirty();
+}
+
+void ClaudeConversation::sealAnswer() {
+    if (m_partial.isEmpty())
+        return;
+    const QString text = m_partial;
+    m_partial.clear();
+    addText(text);
+    markDirty();
+}
+
+void ClaudeConversation::addThought(const QString &text) {
+    if (text.trimmed().isEmpty())
+        return;
+    sealAnswer();
+    TurnState *state = last();
+    if (!state) {
+        startTurn({}, {});
+        state = last();
+    }
+    flushNarration();
+    TraceEntry entry;
+    entry.id = QStringLiteral("think-%1").arg(state->turn.traceEntries.size());
+    entry.kind = "thought";
+    entry.status = "done";
+    entry.summary = firstLine(text);
+    entry.sections << TraceSection{"thought", clip(text), false, false};
+    state->turn.traceEntries << entry;
+    markDirty();
+}
+
+void ClaudeConversation::startTool(const TraceEntry &entry) {
+    if (entry.id.isEmpty() || m_positions.contains(entry.id))
+        return;
+    sealAnswer();
+    ToolState tool;
+    tool.startedMs = QDateTime::currentMSecsSinceEpoch();
+    tool.name = entry.label;
+    addEntry(entry, tool);
+    markDirty();
+}
+
+void ClaudeConversation::finishTool(const QString &id, bool failed, const QList<TraceSection> &sections) {
+    const auto where = m_positions.constFind(id);
+    if (where == m_positions.cend())
+        return;
+    TraceEntry &entry = m_turns[where->turn].turn.traceEntries[where->entry];
+    ToolState &tool = m_tools[id];
+    tool.resultSeen = true;
+    entry.status = failed ? "failed" : "done";
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (tool.startedMs > 0 && now >= tool.startedMs)
+        entry.durationMs = now - tool.startedMs;
+    for (const TraceSection &section : sections) {
+        const bool again = section.diff && std::any_of(entry.sections.cbegin(), entry.sections.cend(), [](const TraceSection &s) { return s.diff; });
+        if (!again)
+            entry.sections << section;
+    }
+    markDirty();
+}
+
+void ClaudeConversation::refreshTool(const TraceEntry &fresh) {
+    const auto where = m_positions.constFind(fresh.id);
+    if (where == m_positions.cend() || m_tools.value(fresh.id).resultSeen)
+        return;
+    TraceEntry &entry = m_turns[where->turn].turn.traceEntries[where->entry];
+    if (entry.summary == fresh.summary && entry.sections.size() == fresh.sections.size())
+        return;
+    entry.summary = fresh.summary;
+    entry.sections = fresh.sections;
+    markDirty();
+}
+
+void ClaudeConversation::setAnsweredBy(const QString &provider, const QString &model) {
+    if (TurnState *state = last(); state && !model.isEmpty()) {
+        state->turn.answeredBy = AnsweredBy{provider, model};
+        markDirty();
+    }
+}
+
+void ClaudeConversation::failLastTurn(const QString &code) {
+    TurnState *state = last();
+    if (!state)
+        return;
+    sealAnswer();
+    state->turn.status = "failed";
+    state->turn.errorCode = code.isEmpty() ? QStringLiteral("error") : code;
+    state->ended = true;
+    markDirty();
 }
 
 // ---- What the chat reads ----

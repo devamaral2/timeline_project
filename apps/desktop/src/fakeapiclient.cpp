@@ -216,6 +216,9 @@ RequestDto requestOfTask(const TaskItem &task) {
     request.project = {task.projectId, task.projectName, task.personal, task.projectGlyph, task.projectHue};
     request.createdAt = task.startedAt;
     request.model.provider = task.modelProvider;
+    // The server always says which program answered a local chat; a seeded one that does not say is the usual Claude.
+    if (task.local)
+        request.localProgram = task.localProgram.isEmpty() ? QStringLiteral("claude") : task.localProgram;
     return request;
 }
 
