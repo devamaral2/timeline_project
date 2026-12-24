@@ -5,7 +5,9 @@ talks to a network, a model or an account.
 
 What it does is told by a script, the JSON file named by $FAKE_OPENCODE_SCRIPT (see tests/fixtures/opencode/*.json), and
 what the app did is written to $FAKE_OPENCODE_LOG, one JSON object per line: `{"start": {...}}` once (argv, folder, the
-names of the environment it got, the OPENCODE_CONFIG_CONTENT it got) and `{"in": <message>}` for each message the app wrote.
+names of the environment it got, the OPENCODE_CONFIG_CONTENT it got), `{"short": argv, "env": [...]}` for each short command
+(with the names of the environment it got), `{"in": <message>}` for each message the app wrote, `{"asked": method, "id": id}`
+for each request the program made to the app (a permission) and `{"outcome": ...}` for the answer it got to it.
 
 Commands:
   --version                       "opencode v$FAKE_OPENCODE_VERSION" (default 2.6.3)
@@ -52,11 +54,12 @@ def say(obj):
 args = sys.argv[1:]
 
 if args[:1] == ["--version"]:
+    log({"short": args, "env": sorted(os.environ)})
     print("opencode v" + VERSION)
     sys.exit(0)
 
 if args[:2] == ["auth", "list"]:
-    log({"short": args})
+    log({"short": args, "env": sorted(os.environ), "config": os.environ.get("OPENCODE_CONFIG_CONTENT")})
     if os.environ.get("FAKE_OPENCODE_ACCOUNTS") == "none":
         print("No authenticated integrations")
     else:
@@ -64,7 +67,7 @@ if args[:2] == ["auth", "list"]:
     sys.exit(0)
 
 if args[:2] == ["debug", "config"]:
-    log({"short": args, "cwd": os.getcwd()})
+    log({"short": args, "cwd": os.getcwd(), "env": sorted(os.environ), "config": os.environ.get("OPENCODE_CONFIG_CONTENT")})
     if os.environ.get("FAKE_OPENCODE_CONFIG_BROKEN"):
         print("not json at all")
         sys.exit(0)

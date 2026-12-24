@@ -39,6 +39,7 @@ QVariantMap listRow(const TaskItem &task) {
             {"projectGlyph", task.projectGlyph},
             {"projectHue", task.projectHue},
             {"routeKind", route},
+            {"program", task.localProgram},
             {"provider", task.modelProvider}};
 }
 

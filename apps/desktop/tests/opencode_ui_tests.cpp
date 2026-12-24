@@ -237,10 +237,28 @@ private slots:
         QCOMPARE(last.model, QString("fake/m1"));
         QCOMPARE(last.answer, QString("Ola, mundo"));
         QVERIFY(!last.finishedAt.isEmpty());
-        // Opencode is the label of the chat in the task list, not Claude.
-        const QString task = o.h.api.localTaskId("ses_fakereply01");
-        QTRY_VERIFY(laidOut(o.h, "taskRow-" + task));
-        QCOMPARE(o.h.chat.programLabelOfTask(task), QString("OpenCode (local)"));
+    }
+
+    void theTaskListNamesTheProgramOfEachLocalChatEvenWhenNoTabHasItOpen() {
+        Oc o("reply");
+        LocalTurnReport turn;
+        turn.id = "turn-1";
+        turn.message = "oi";
+        turn.status = "completed";
+        turn.answer = "pronto";
+        turn.startedAt = "2026-12-06T10:00:00.000Z";
+        turn.finishedAt = "2026-12-06T10:00:05.000Z";
+        o.h.api.seedLocalChat("ses_fakeopen0001", kCasa, {turn}, "opencode");
+        o.h.api.seedLocalChat("5e55a10e-0288-4288-8288-000000000288", kCasa, {turn}, "claude");
+        o.start();
+        const QString opencode = o.h.api.localTaskId("ses_fakeopen0001");
+        const QString claude = o.h.api.localTaskId("5e55a10e-0288-4288-8288-000000000288");
+        QTRY_VERIFY(laidOut(o.h, "taskRow-" + opencode));
+        QTRY_VERIFY(laidOut(o.h, "taskRow-" + claude));
+        QCOMPARE(textOf(o.h.find("taskRow-" + opencode), "taskRouteLabel"), QString("OpenCode (local)"));
+        QCOMPARE(textOf(o.h.find("taskRow-" + claude), "taskRouteLabel"), QString("Claude (local)"));
+        QVERIFY(o.h.chat.tabs().size() <= 1); // none was opened
+        QVERIFY_NO_QML_WARNINGS(o.h);
     }
 
     // ---- Permission: the app never approves alone ----
@@ -366,8 +384,8 @@ private slots:
 
     void theProgramGetsOnlyTheEnvironmentItNeeds() {
         Oc o("reply");
-        o.env.set("ANTHROPIC_API_KEY", "not-a-real-key");
-        o.env.set("OPENAI_API_KEY", "not-a-real-key");
+        o.env.set("PROVIDER_KEY_TWO", "not-a-real-key");
+        o.env.set("PROVIDER_KEY_ONE", "not-a-real-key");
         o.env.set("GITHUB_TOKEN", "not-a-real-token");
         o.env.set("OPENCODE_PERMISSION", "{\"*\":\"allow\"}");
         o.env.set("OPENCODE_CONFIG", "/nowhere/opencode.json");
@@ -375,18 +393,41 @@ private slots:
         o.start();
         o.open();
         o.ready();
-        QStringList names;
-        for (const QJsonValue &name : o.start0().value("env").toArray())
-            names << name.toString();
-        QVERIFY(names.contains("PATH"));
-        QVERIFY(names.contains("HOME"));
-        QVERIFY(names.contains("OPENCODE_CONFIG_CONTENT"));
-        for (const QString forbidden : {"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GITHUB_TOKEN", "OPENCODE_PERMISSION", "OPENCODE_CONFIG",
-                                         "CANDEIA_SECRET_THING", "CANDEIA_OPENCODE"})
-            QVERIFY2(!names.contains(forbidden), qPrintable(forbidden));
-        for (const QString &name : names)
-            if (name.startsWith("OPENCODE_"))
-                QVERIFY2(name == "OPENCODE_CONFIG_CONTENT" || name == "OPENCODE_DISABLE_AUTOUPDATE", qPrintable(name));
+        // The process that speaks ACP and every short command the app ran (version, accounts, configuration).
+        QList<QPair<QString, QStringList>> processes;
+        const auto namesOf = [](const QJsonValue &list) {
+            QStringList names;
+            for (const QJsonValue &name : list.toArray())
+                names << name.toString();
+            return names;
+        };
+        processes << qMakePair(QString("acp"), namesOf(o.start0().value("env")));
+        QStringList shortCommands;
+        for (const QJsonObject &line : o.lines())
+            if (line.contains("short")) {
+                const QString command = line.value("short").toArray().first().toString();
+                shortCommands << command;
+                QVERIFY2(line.contains("env"), qPrintable(command));
+                processes << qMakePair(command, namesOf(line.value("env")));
+            }
+        shortCommands.sort();
+        QCOMPARE(shortCommands, (QStringList{"--version", "auth", "debug"}));
+        for (const auto &process : std::as_const(processes)) {
+            const QStringList &names = process.second;
+            QVERIFY2(names.contains("PATH"), qPrintable(process.first));
+            QVERIFY2(names.contains("HOME"), qPrintable(process.first));
+            for (const QString forbidden : {"PROVIDER_KEY_TWO", "PROVIDER_KEY_ONE", "GITHUB_TOKEN", "OPENCODE_PERMISSION",
+                                            "OPENCODE_CONFIG", "CANDEIA_SECRET_THING", "CANDEIA_OPENCODE"})
+                QVERIFY2(!names.contains(forbidden), qPrintable(process.first + ": " + forbidden));
+            for (const QString &name : names)
+                if (name.startsWith("OPENCODE_"))
+                    QVERIFY2(name == "OPENCODE_CONFIG_CONTENT" || name == "OPENCODE_DISABLE_AUTOUPDATE", qPrintable(process.first + ": " + name));
+        }
+        // The session and the check of the configuration judge the same configuration: both got ours.
+        QVERIFY(processes.first().second.contains("OPENCODE_CONFIG_CONTENT"));
+        for (const QJsonObject &line : o.lines())
+            if (line.value("short").toArray().first().toString() == "debug")
+                QVERIFY(line.value("env").toArray().contains(QJsonValue("OPENCODE_CONFIG_CONTENT")));
     }
 
     // ---- Cancelling ----

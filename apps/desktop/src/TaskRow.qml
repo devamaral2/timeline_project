@@ -141,7 +141,7 @@ Rectangle {
                     Text {
                         objectName: "taskRouteLabel"
                         Layout.fillWidth: true
-                        text: parent.kind === "local" ? chat.programLabelOfTask(root.rowId)
+                        text: parent.kind === "local" ? chat.programLabel(root.row.program)
                               : parent.kind === "provider" ? root.providerLabel(root.row.provider)
                               : parent.kind === "type" ? root.row.kind : qsTr("Assistant")
                         color: theme.muted

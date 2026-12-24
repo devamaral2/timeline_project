@@ -180,9 +180,6 @@ public:
     Q_INVOKABLE QString programName(const QString &program) const;
     Q_INVOKABLE QString programLabel(const QString &program) const;
     Q_INVOKABLE QString programLoginCommand(const QString &program) const;
-    // The label of the local chat that is the task `taskId`: the program of the tab that has it open, else the usual one (the
-    // task list does not say which program answered).
-    Q_INVOKABLE QString programLabelOfTask(const QString &taskId) const;
     bool routeLocked() const;
     QVariantList routes() const;
     bool modelApplies() const;

@@ -55,16 +55,16 @@ private slots:
         for (const char *name : {"PATH", "HOME", "USER", "LANG", "LC_ALL", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "TERM", "HTTPS_PROXY",
                                  "SSL_CERT_FILE"})
             shell.insert(name, "kept");
-        for (const char *name : {"OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GITHUB_TOKEN", "AWS_SECRET_ACCESS_KEY", "OPENCODE_CONFIG",
+        for (const char *name : {"PROVIDER_KEY_ONE", "PROVIDER_KEY_TWO", "GITHUB_TOKEN", "AWS_SECRET_ACCESS_KEY", "OPENCODE_CONFIG",
                                  "OPENCODE_CONFIG_DIR", "OPENCODE_PERMISSION", "OPENCODE_CONFIG_CONTENT", "XDG_RUNTIME_DIR",
-                                 "CANDEIA_CLAUDE", "DATABASE_URL"})
+                                 "CANDEIA_CLAUDE", "SOME_DB_URL"})
             shell.insert(name, "must-not-pass");
         const QProcessEnvironment env = opencode::environment(shell);
         for (const QString name : {"PATH", "HOME", "USER", "LANG", "LC_ALL", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "TERM", "HTTPS_PROXY",
                                     "SSL_CERT_FILE"})
             QCOMPARE(env.value(name), QString("kept"));
-        for (const QString name : {"OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GITHUB_TOKEN", "AWS_SECRET_ACCESS_KEY", "OPENCODE_CONFIG",
-                                    "OPENCODE_CONFIG_DIR", "OPENCODE_PERMISSION", "XDG_RUNTIME_DIR", "CANDEIA_CLAUDE", "DATABASE_URL"})
+        for (const QString name : {"PROVIDER_KEY_ONE", "PROVIDER_KEY_TWO", "GITHUB_TOKEN", "AWS_SECRET_ACCESS_KEY", "OPENCODE_CONFIG",
+                                    "OPENCODE_CONFIG_DIR", "OPENCODE_PERMISSION", "XDG_RUNTIME_DIR", "CANDEIA_CLAUDE", "SOME_DB_URL"})
             QVERIFY2(!env.contains(name), qPrintable(name));
         // The only OPENCODE_* are ours.
         QCOMPARE(env.value("OPENCODE_CONFIG_CONTENT").toUtf8(), opencode::configContent());

@@ -392,15 +392,6 @@ QString Chat::programLoginCommand(const QString &program) const {
     return row ? row->loginCommand : QString();
 }
 
-QString Chat::programLabelOfTask(const QString &taskId) const {
-    for (const Tab &candidate : m_tabs)
-        if (!taskId.isEmpty() && (candidate.taskId == taskId || candidate.id == taskId) && candidate.local)
-            return AgentPrograms::labelOf(candidate.isClaude() ? candidate.program
-                                          : candidate.request.localProgram.isEmpty() ? AgentPrograms::defaultId()
-                                                                                     : candidate.request.localProgram);
-    return AgentPrograms::labelOf(AgentPrograms::defaultId());
-}
-
 QString Chat::route() const {
     return front() ? effectiveRoute(*front()) : QString();
 }

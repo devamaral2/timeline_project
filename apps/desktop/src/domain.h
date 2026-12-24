@@ -281,7 +281,8 @@ struct TaskItem {
     QString startedAt; // ISO-8601, empty when it never started
     QString estimatedFinishAt; // ISO-8601, the end of an agenda block, empty when none
     QString modelProvider; // "anthropic" | "openai" | "openrouter", empty without a model choice
-    bool local = false; // a chat of the Claude Code of a computer (route `local`, ADR 0032)
+    bool local = false; // a chat with a program of a computer (route `local`, ADR 0032)
+    QString localProgram; // which one answered it (`claude`, `opencode`...), as the API lists it; empty when the list did not say
 
     static TaskItem fromJson(const QJsonObject &object);
     // The card the left bar draws for a conversation of GET /api/requests (S32a): its id is the conversation's,
