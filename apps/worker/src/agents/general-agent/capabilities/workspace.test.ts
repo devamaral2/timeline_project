@@ -1,7 +1,7 @@
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import { describe, expect, it } from "vitest";
-import { isOutage, isRequestOverrun } from "./workspace";
+import { isOutage, isRequestOverrun, withOutageRetry } from "./workspace";
 
 /** O erro do `fetch` do Node: `TypeError: fetch failed` com o erro do undici (e o `code` dele) em `cause`. */
 const fetchFailed = (code: string) => Object.assign(new TypeError("fetch failed"), { cause: Object.assign(new Error(code), { code }) });
@@ -40,5 +40,40 @@ describe("isRequestOverrun", () => {
     expect(isRequestOverrun(fetchFailed("UND_ERR_BODY_TIMEOUT"))).toBe(true);
     expect(isRequestOverrun(fetchFailed("ECONNREFUSED"))).toBe(false);
     expect(isRequestOverrun(new Error("algo quebrou"))).toBe(false);
+  });
+});
+
+describe("withOutageRetry", () => {
+  const overrun = () => new McpError(ErrorCode.RequestTimeout, "Request timed out");
+
+  it("com o box vivo e a requisicao cortada na hora, repete com pausa: nao vira um laco de requisicoes", async () => {
+    let attempts = 0;
+    const endsAt = Date.now() + 700;
+    const outcome = await withOutageRetry(
+      async () => {
+        attempts += 1;
+        if (Date.now() < endsAt) throw overrun();
+        return "pronto";
+      },
+      { retryMs: 100, reattach: async () => true },
+    );
+
+    expect(outcome).toBe("pronto");
+    expect(attempts).toBeLessThanOrEqual(6);
+  });
+
+  it("o cancelamento interrompe a pausa", async () => {
+    const controller = new AbortController();
+    const cancelled = new Error("cancelada");
+    const pending = withOutageRetry(() => Promise.reject(overrun()), {
+      retryMs: 100,
+      signal: controller.signal,
+      reattach: async () => {
+        setTimeout(() => controller.abort(cancelled), 20);
+        return true;
+      },
+    });
+
+    await expect(pending).rejects.toBe(cancelled);
   });
 });

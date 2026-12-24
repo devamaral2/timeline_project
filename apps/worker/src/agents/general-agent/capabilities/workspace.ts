@@ -106,10 +106,11 @@ export function isRequestOverrun(error: unknown): boolean {
 /**
  * Repete `attempt` enquanto o box estiver fora do ar, por no maximo `retryMs` desde a primeira queda. O cancelamento da execucao
  * nao e queda: sobe na hora com a razao dele (um desligamento do worker nao pode esperar o box). Um prazo de requisicao estourado
- * com o box vivo (`reattach` diz que sim) repete na hora e nao conta contra o prazo: a repeticao com a mesma chave se liga ao
- * comando que segue rodando. Com o box sem responder, o prazo estourado conta como queda.
+ * com o box vivo (`reattach` diz que sim) repete depois de uma pausa curta e nao conta contra o prazo: a repeticao com a mesma chave
+ * se liga ao comando que segue rodando. A pausa evita um laco de requisicoes quando algo no caminho as corta na hora. Com o box sem
+ * responder, o prazo estourado conta como queda.
  */
-async function withOutageRetry<T>(
+export async function withOutageRetry<T>(
   attempt: () => Promise<T>,
   options: { retryMs: number; signal?: AbortSignal; reattach?: (error: unknown) => Promise<boolean> },
 ): Promise<T> {
@@ -120,7 +121,10 @@ async function withOutageRetry<T>(
       return await attempt();
     } catch (error) {
       if (options.signal?.aborted) throw options.signal.reason ?? error;
-      if (isRequestOverrun(error) && (await options.reattach?.(error))) continue;
+      if (isRequestOverrun(error) && (await options.reattach?.(error))) {
+        await sleep(FIRST_DELAY_MS, options.signal);
+        continue;
+      }
       if (!isOutage(error) && !isRequestOverrun(error)) throw error;
       deadline ??= Date.now() + options.retryMs;
       if (Date.now() + delay > deadline) {

@@ -341,8 +341,9 @@ One file per `idempotency-key: <runId>:<toolCallId>` in `.box/journal`: `running
 
 - Repeated and `done`: the stored result, nothing runs again.
 - Repeated and in flight in this process: it waits for the first.
-- `running` from a process that no longer exists (the box restarted, each process has its own boot id): the tool error "A chamada
-  foi interrompida por um reinício do box; o resultado é desconhecido: confira o estado antes de repetir."
+- `running` with nothing in flight (the box restarted, or writing the result failed): the command may have run, so it never runs
+  again. The tool error is "A chamada começou, mas o box não guardou o resultado, que é desconhecido: confira o estado antes de
+  repetir."
 - The call does not depend on the HTTP request: if the client closes the connection, the command goes on and the result goes to the
   journal. Without a key the call runs with no journal (a repeat is another call), and it also goes on if the client leaves; only
   `POST /v1/runs/self/cancel` stops a command.

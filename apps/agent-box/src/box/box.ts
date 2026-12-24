@@ -45,8 +45,8 @@ export const DEFAULT_CONTROL_GRACE_MS = 60_000;
 /** A pasta em que o `agent-desktop` guarda as leituras da tela (as refs), dentro da pasta pessoal. */
 const DESKTOP_STATE_FOLDER = ".agent-desktop";
 
-/** O que o modelo recebe quando o box reiniciou com a chamada no ar: o comando pode ter rodado, e o resultado se perdeu. */
-export const INTERRUPTED_MESSAGE = "A chamada foi interrompida por um reinício do box; o resultado é desconhecido: confira o estado antes de repetir.";
+/** O que o modelo recebe quando a chamada comecou e o resultado nao foi guardado (o box reiniciou, ou o diario falhou): o comando pode ter rodado. */
+export const INTERRUPTED_MESSAGE = "A chamada começou, mas o box não guardou o resultado, que é desconhecido: confira o estado antes de repetir.";
 
 export interface BoxOptions {
   /** `WORKSPACE_ROOT`: cada projeto tem uma pasta aqui, e o estado do box fica em `.box/`. */
@@ -292,7 +292,7 @@ export class Box {
 
   /**
    * Executa uma chamada. A mesma chave em andamento devolve a promessa da primeira; uma chave que ja acabou devolve o resultado do
-   * diario; uma chave que ficou `running` de um box anterior devolve o erro de resultado desconhecido.
+   * diario; uma chave que ficou `running` sem ninguem a executando devolve o erro de resultado desconhecido.
    */
   callTool(call: ToolCall): Promise<CallResult> {
     const { key } = call;
@@ -346,8 +346,8 @@ export class Box {
     if (key !== undefined) {
       const entry = await this.journal.read(runId, key);
       if (entry?.state === "done" && entry.result) return entry.result;
-      // `running` sem a chamada viva neste processo (o `byKey` cobre as que vivem aqui): ficou de um box que reiniciou (`bootId`
-      // diferente do deste), e o comando pode ter rodado sem deixar o resultado.
+      // `running` sem a chamada viva neste processo (o `byKey` cobre as que vivem aqui): ficou de um box que reiniciou, ou
+      // deste, quando gravar o resultado falhou. Nos dois casos o comando pode ter rodado: nunca roda de novo.
       if (entry?.state === "running") {
         const interrupted = failure(INTERRUPTED_MESSAGE);
         await this.journal.finish(runId, key, interrupted, entry.startedAt);
