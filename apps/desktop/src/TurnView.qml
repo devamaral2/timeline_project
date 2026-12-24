@@ -38,20 +38,6 @@ Item {
         default: return qsTr("Artifacts");
         }
     }
-    function errorSentence(kind) {
-        switch (kind) {
-        case "auth": return qsTr("Claude Code is not signed in. Run `claude auth login` in a terminal, then try again.");
-        case "usage": return qsTr("The usage limit of your Claude plan was reached. Try again when it resets.");
-        case "server": return qsTr("The Claude servers are overloaded or failing. Try again in a moment.");
-        case "network": return qsTr("Could not reach the Claude servers. Check the connection and try again.");
-        case "model": return qsTr("The model chosen for this session is not available.");
-        case "request": return qsTr("Claude Code refused the request.");
-        case "notFound": return qsTr("Claude Code does not have this session any more.");
-        case "missing": return qsTr("Claude Code is not installed on this computer. Install it, then run `claude auth login` in a terminal.");
-        case "process": return qsTr("The Claude Code process ended before the turn did.");
-        default: return qsTr("Claude Code reported an error.");
-        }
-    }
     function tokens(count) {
         return count >= 1000 ? (count / 1000).toFixed(1) + "k" : String(count);
     }
@@ -392,7 +378,7 @@ Item {
                 Text {
                     objectName: "turnClaudeErrorText"
                     Layout.fillWidth: true
-                    text: root.errorSentence(root.claudeError.kind)
+                    text: wording.programError(root.claudeError.kind, root.claudeError.detail)
                     color: theme.destructive
                     font.pixelSize: theme.textBody
                     wrapMode: Text.Wrap
@@ -401,6 +387,7 @@ Item {
                     objectName: "turnClaudeErrorDetail"
                     Layout.fillWidth: true
                     visible: root.claudeError.detail !== undefined && root.claudeError.detail !== "" && root.claudeError.detail !== root.turn.message
+                             && wording.showsDetail(root.claudeError.kind)
                     text: root.claudeError.detail !== undefined ? root.claudeError.detail : ""
                     color: theme.muted
                     font.family: theme.mono

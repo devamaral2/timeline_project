@@ -4,6 +4,7 @@
 #include <QSettings>
 #include <QString>
 #include <QStringList>
+#include <QVariantList>
 #include <functional>
 
 #include "domain.h"
@@ -11,7 +12,7 @@
 class Chat;
 class Workspace;
 
-// What is asked before Claude Code starts in the folder of a project's new chat (tickets 277, 288).
+// What is asked before a program starts in the folder of a project's new chat (tickets 277, 288, spec #501).
 // The state of the small flow the window draws (OpenFolder.qml), as context object `claudeOpen`:
 //
 //   options -> the optional session name, and "new git worktree" when the folder is in a
@@ -44,6 +45,12 @@ class ClaudeOpener : public QObject {
     Q_PROPERTY(bool useWorktree READ useWorktree WRITE setUseWorktree NOTIFY stateChanged)
     // The name of the Project whose local chat starts.
     Q_PROPERTY(QString projectName READ projectName NOTIFY stateChanged)
+    // The programs of this computer the chat can be made with ([{id, name, label, ...}], AgentPrograms that have a client) and the one
+    // chosen: the last one this project used, else the usual one. The name, the worktree and the question about a folder are
+    // Claude Code's (`programStartOptions`); another program starts at once.
+    Q_PROPERTY(QVariantList programs READ programs NOTIFY stateChanged)
+    Q_PROPERTY(QString program READ program WRITE setProgram NOTIFY stateChanged)
+    Q_PROPERTY(bool programStartOptions READ programStartOptions NOTIFY stateChanged)
 
 public:
     // `claudeJson` is the file with the user's trusted folders (see claudeJsonPath()).
@@ -85,6 +92,10 @@ public:
     void setUseWorktree(bool value);
 
     QString projectName() const { return m_project.name; }
+    QVariantList programs() const;
+    QString program() const { return m_program; }
+    void setProgram(const QString &program);
+    bool programStartOptions() const;
     // The new chat of a project linked to `folder`: the flow opens at the options (the session
     // name, a new git worktree, then the question about a folder Claude Code does not know) and
     // ends in a local chat of that project (`Chat::openNewLocalChat`). False, with nothing on
@@ -114,6 +125,7 @@ private:
     Chat *m_chat;
     Workspace *m_workspace;
     QSettings *m_settings;
+    QString m_program = "claude";
     QString m_step = "options";
     QString m_folder;
     QString m_name;

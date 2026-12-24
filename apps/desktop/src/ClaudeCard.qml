@@ -10,6 +10,10 @@ Rectangle {
 
     required property var card
 
+    Wording {
+        id: wording
+    }
+
     readonly property bool pending: card.state === "pending"
     readonly property bool permission: card.kind === "permission"
     readonly property bool question: card.kind === "question"
@@ -57,9 +61,9 @@ Rectangle {
             Text {
                 objectName: "claudeCardTitle"
                 Layout.fillWidth: true
-                text: root.question ? qsTr("Claude asks you")
-                      : root.plan ? qsTr("Claude has a plan")
-                      : qsTr("Claude wants to use %1").arg(root.card.tool)
+                text: root.question ? qsTr("%1 asks you").arg(wording.shortName())
+                      : root.plan ? qsTr("%1 has a plan").arg(wording.shortName())
+                      : qsTr("%1 wants to use %2").arg(wording.shortName()).arg(root.card.tool)
                 color: theme.fg
                 font.pixelSize: theme.textLabel
                 font.weight: Font.Medium

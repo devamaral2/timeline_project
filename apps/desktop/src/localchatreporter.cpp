@@ -73,27 +73,27 @@ LocalChatReporter::LocalChatReporter(ApiClient *api, Session *session, Workspace
     adoptAccount();
 }
 
-LocalChatReporter::Chat *LocalChatReporter::chatOf(const QString &sessionId) {
+LocalChatReporter::Chat *LocalChatReporter::chatOf(const QString &program, const QString &sessionId) {
     for (Chat &chat : m_chats)
-        if (chat.sessionId == sessionId)
+        if (chat.program == program && chat.sessionId == sessionId)
             return &chat;
     return nullptr;
 }
 
-const LocalChatReporter::Chat *LocalChatReporter::chatOf(const QString &sessionId) const {
+const LocalChatReporter::Chat *LocalChatReporter::chatOf(const QString &program, const QString &sessionId) const {
     for (const Chat &chat : m_chats)
-        if (chat.sessionId == sessionId)
+        if (chat.program == program && chat.sessionId == sessionId)
             return &chat;
     return nullptr;
 }
 
-QString LocalChatReporter::taskIdOf(const QString &sessionId) const {
-    const Chat *chat = chatOf(sessionId);
+QString LocalChatReporter::taskIdOf(const QString &program, const QString &sessionId) const {
+    const Chat *chat = chatOf(program, sessionId);
     return chat ? chat->taskId : QString();
 }
 
-bool LocalChatReporter::hasOpenTurn(const QString &sessionId) const {
-    if (const Chat *chat = chatOf(sessionId))
+bool LocalChatReporter::hasOpenTurn(const QString &program, const QString &sessionId) const {
+    if (const Chat *chat = chatOf(program, sessionId))
         for (const Entry &entry : chat->turns)
             if (!entry.turn.isFinal())
                 return true;
@@ -110,13 +110,13 @@ int LocalChatReporter::unsent() const {
 
 // ---- What the chat tells ----
 
-void LocalChatReporter::report(const QString &sessionId, const QString &projectId, const LocalTurnReport &turn,
+void LocalChatReporter::report(const QString &program, const QString &sessionId, const QString &projectId, const LocalTurnReport &turn,
                                const QString &title) {
-    if (sessionId.isEmpty() || turn.id.isEmpty() || m_refused.contains(turn.id))
+    if (program.isEmpty() || sessionId.isEmpty() || turn.id.isEmpty() || m_refused.contains(turn.id))
         return;
-    Chat *chat = chatOf(sessionId);
+    Chat *chat = chatOf(program, sessionId);
     if (!chat) {
-        m_chats << Chat{sessionId, projectId, {}, {}, {}};
+        m_chats << Chat{program, sessionId, projectId, {}, {}, {}};
         chat = &m_chats.last();
     }
     if (chat->title.isEmpty() && !title.trimmed().isEmpty())
@@ -160,8 +160,8 @@ void LocalChatReporter::sendNow() {
     pump();
 }
 
-void LocalChatReporter::closeOpenTurns(const QString &sessionId, const QString &status) {
-    Chat *chat = chatOf(sessionId);
+void LocalChatReporter::closeOpenTurns(const QString &program, const QString &sessionId, const QString &status) {
+    Chat *chat = chatOf(program, sessionId);
     if (!chat)
         return;
     bool any = false;
@@ -197,7 +197,7 @@ void LocalChatReporter::pump() {
         if (chat->turns[i].dirty)
             picked << i;
     LocalChatReport body;
-    body.program = QStringLiteral("claude"); // the only program of this computer that answers today
+    body.program = chat->program;
     body.projectId = chat->projectId;
     if (chat->taskId.isEmpty())
         body.title = chat->title;
@@ -223,18 +223,19 @@ void LocalChatReporter::pump() {
     for (int n = 0; n < count; ++n)
         sent << qMakePair(chat->turns[picked[n]].turn.id, chat->turns[picked[n]].revision);
     m_inFlight = true;
+    const QString program = chat->program;
     const QString sessionId = chat->sessionId;
     QPointer<LocalChatReporter> self(this);
-    m_api->reportLocalChat(sessionId, body, [self, sessionId, sent](const ApiReply<LocalChatResult> &reply) {
+    m_api->reportLocalChat(sessionId, body, [self, program, sessionId, sent](const ApiReply<LocalChatResult> &reply) {
         if (self)
-            self->answered(sessionId, sent, reply);
+            self->answered(program, sessionId, sent, reply);
     });
 }
 
-void LocalChatReporter::answered(const QString &sessionId, const QList<QPair<QString, int>> &sent,
+void LocalChatReporter::answered(const QString &program, const QString &sessionId, const QList<QPair<QString, int>> &sent,
                                  const ApiReply<LocalChatResult> &reply) {
     m_inFlight = false;
-    Chat *chat = chatOf(sessionId);
+    Chat *chat = chatOf(program, sessionId);
     const auto settle = [&](const QString &turnId, const QString &serverStatus) {
         if (!chat)
             return;
@@ -261,7 +262,7 @@ void LocalChatReporter::answered(const QString &sessionId, const QList<QPair<QSt
         m_rateLimited = false;
         if (chat && chat->taskId != reply.value.taskId && !reply.value.taskId.isEmpty()) {
             chat->taskId = reply.value.taskId;
-            emit taskIdentified(sessionId, chat->taskId);
+            emit taskIdentified(program, sessionId, chat->taskId);
         }
         for (const LocalChatResult::Turn &turn : reply.value.turns)
             settle(turn.id, turn.status);
@@ -298,7 +299,7 @@ void LocalChatReporter::answered(const QString &sessionId, const QList<QPair<QSt
             m_refused.insert(pair.first);
             chat->turns.removeIf([&pair](const Entry &entry) { return entry.turn.id == pair.first; });
         }
-        emit refused(sessionId);
+        emit refused(program, sessionId);
     }
     prune();
     save();
@@ -360,7 +361,8 @@ void LocalChatReporter::save() {
         QJsonArray turns;
         for (const Entry &entry : chat.turns)
             turns << QJsonObject{{"turn", entry.turn.toJson()}, {"dirty", entry.dirty}};
-        chats << QJsonObject{{"sessionId", chat.sessionId},
+        chats << QJsonObject{{"program", chat.program},
+                             {"sessionId", chat.sessionId},
                              {"projectId", chat.projectId},
                              {"taskId", chat.taskId},
                              {"title", chat.title}, // redacted already, like the turns
@@ -381,8 +383,8 @@ void LocalChatReporter::load() {
     const QJsonArray chats = QJsonDocument::fromJson(m_settings->value(storageKey(m_account)).toString().toUtf8()).array();
     for (const QJsonValue &value : chats) {
         const QJsonObject object = value.toObject();
-        Chat chat{object.value("sessionId").toString(), object.value("projectId").toString(), object.value("taskId").toString(), {},
-                  object.value("title").toString()};
+        Chat chat{object.value("program").toString(),   object.value("sessionId").toString(), object.value("projectId").toString(),
+                  object.value("taskId").toString(), {},                                      object.value("title").toString()};
         for (const QJsonValue &item : object.value("turns").toArray()) {
             Entry entry{LocalTurnReport::fromJson(item.toObject().value("turn").toObject()), 1, item.toObject().value("dirty").toBool()};
             if (!entry.turn.isFinal()) {
@@ -392,7 +394,7 @@ void LocalChatReporter::load() {
             }
             chat.turns << entry;
         }
-        if (!chat.sessionId.isEmpty() && !chat.turns.isEmpty())
+        if (!chat.program.isEmpty() && !chat.sessionId.isEmpty() && !chat.turns.isEmpty())
             m_chats << chat;
     }
     prune();

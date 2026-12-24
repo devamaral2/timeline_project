@@ -444,7 +444,7 @@ private slots:
         l.process()->playThroughResult();
         QTRY_VERIFY(l.h.chat.claudeLive(before) == nullptr);
         QTRY_COMPARE(l.held(), (QStringList{"completed", "completed"}));
-        QVERIFY(!l.h.localChats.hasOpenTurn(before));
+        QVERIFY(!l.h.localChats.hasOpenTurn("claude", before));
         const int sent = l.h.api.callCount("reportLocalChat");
         QTest::qWait(150);
         QCOMPARE(l.h.api.callCount("reportLocalChat"), sent); // no sign of life for a turn that is over
@@ -694,7 +694,7 @@ private slots:
         Local l;
         const QString account = QString::fromLatin1(QUrl::toPercentEncoding(l.h.session.baseUrl() + "|01USER00000000000000000000"));
         l.h.settings.setValue("localChat/outbox/" + account,
-                              QString("[{\"sessionId\":\"%1\",\"projectId\":\"%2\",\"taskId\":\"\",\"turns\":[{\"dirty\":false,"
+                              QString("[{\"program\":\"claude\",\"sessionId\":\"%1\",\"projectId\":\"%2\",\"taskId\":\"\",\"turns\":[{\"dirty\":false,"
                                       "\"turn\":{\"id\":\"turn-1\",\"message\":\"oi\",\"status\":\"running\","
                                       "\"startedAt\":\"2026-12-06T10:00:00.000Z\"}}]}]")
                                   .arg(kSession, kCasa.id));

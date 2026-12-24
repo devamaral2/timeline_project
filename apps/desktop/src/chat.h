@@ -20,6 +20,7 @@
 #include "session.h"
 #include "workspace.h"
 
+class AgentClient;
 class ClaudeCode;
 class ClaudeConversation;
 class AgentSession;
@@ -112,6 +113,9 @@ class Chat : public QObject {
     Q_PROPERTY(QString draft READ draft WRITE setDraft NOTIFY draftChanged)
     // "steps" (Assistente) | "model"; fixed once the tab has a conversation.
     Q_PROPERTY(QString route READ route NOTIFY composerChanged)
+    // The program that answers the local chat in front (a row of AgentPrograms: "claude", "opencode"), "" for a tab that is no
+    // local chat. A chat read from the list is the program its report names.
+    Q_PROPERTY(QString activeProgram READ activeProgram NOTIFY composerChanged)
     Q_PROPERTY(bool routeLocked READ routeLocked NOTIFY composerChanged)
     // [{id, available}] in the order the chip cycles.
     Q_PROPERTY(QVariantList routes READ routes NOTIFY composerChanged)
@@ -170,6 +174,15 @@ public:
     QString draft() const;
     void setDraft(const QString &text);
     QString route() const;
+    QString activeProgram() const;
+    // How the window says a program: "Claude Code", "Claude (local)" (a chat task of it), the command that signs in to it.
+    // A program this build does not know is its own id.
+    Q_INVOKABLE QString programName(const QString &program) const;
+    Q_INVOKABLE QString programLabel(const QString &program) const;
+    Q_INVOKABLE QString programLoginCommand(const QString &program) const;
+    // The label of the local chat that is the task `taskId`: the program of the tab that has it open, else the usual one (the
+    // task list does not say which program answered).
+    Q_INVOKABLE QString programLabelOfTask(const QString &taskId) const;
     bool routeLocked() const;
     QVariantList routes() const;
     bool modelApplies() const;
@@ -237,6 +250,11 @@ public:
     // The client that starts `claude` (main.cpp and the test Harness set it; without
     // one every session tab stays read only).
     void setClaudeCode(ClaudeCode *code);
+    // The client of another program of AgentPrograms (OpenCode): a program with no client is not offered. One client per
+    // program; the Claude Code one is made by `setClaudeCode`.
+    void setAgentClient(AgentClient *client);
+    // [{id, name, label, executable, loginCommand, startOptions}] of the programs that have a client, in the order of the list.
+    QVariantList availablePrograms() const;
     // The live process of a session tab, null until its first message (later tickets
     // read `process()`, `options()` and the signals from it).
     AgentSession *claudeLive(const QString &claudeId) const;
@@ -245,7 +263,7 @@ public:
     // stays as it is. Returns the new tab's key.
     Q_INVOKABLE QString continueHere();
     // ---- Local chats (ticket 288, ADR 0032) ----
-    // A chat with the `claude` of this computer, in `folder`, as a chat task of `project` (route
+    // A chat with the `program` of this computer (`claude`, `opencode`: AgentPrograms), in `folder`, as a chat task of `project` (route
     // `local`), in a tab of its own (or the empty front one). Its session's id is made here
     // (`--session-id`), `name` is the session's name (`-n`, may be empty: the first message names the
     // chat then) and, with `useWorktree`, it runs in a new worktree made by Claude Code itself
@@ -254,7 +272,7 @@ public:
     // message. Its turns are reported to the API (`LocalChatReporter`) as they go: preparing while
     // the process or the worktree hook starts, running, waiting for a permission, a question or a plan,
     // and how it ended. Returns the tab's key, "" when there is no client.
-    QString openNewLocalChat(const Project &project, const QString &folder, const QString &name, bool useWorktree,
+    QString openNewLocalChat(const Project &project, const QString &folder, const QString &program, const QString &name, bool useWorktree,
                              const QString &worktree);
     // Where the turns of the local chats are told to the API (main.cpp and the test Harness set it; without
     // one nothing is reported).
@@ -400,6 +418,11 @@ private:
         QString kind = "task";
         bool isClaude() const { return kind == "claude"; }
         QString claudeId;
+        // Spec #501: the program that answers this tab (a row of AgentPrograms), and whether it still has to say the id of
+        // the session it made (nothing is reported to the API before it does).
+        QString program = "claude";
+        bool sessionPending = false;
+        QString setupDetail; // the version of a program the app was not proven on
         QString claudeCwd;
         QPointer<ClaudeConversation> conversation;
         QPointer<ClaudeTranscriptFollower> follower;
@@ -456,11 +479,15 @@ private:
     void updatePolling();
     void applyPollInterval();
     void markGone(const QString &key);
-    void startClaudeTab(Tab &tab, const QVariantMap &row);
+    void startClaudeTab(Tab &tab, const QVariantMap &row, const QString &program = QStringLiteral("claude"));
     void releaseClaudeTab(Tab &tab);
     void claudeStoreChanged();
     void nameLocalTabs(const QVariantMap &names);
     QVariantMap claudeInfo(const Tab &tab) const;
+    AgentClient *clientOf(const QString &program) const;
+    QString setupOf(const QString &program) const { return m_setups.value(program, QStringLiteral("unknown")); }
+    // Records what a check found for the tab's program and the tab's own problem; true when the program is ready.
+    bool noteSetup(Tab &tab, const AgentSetup &setup);
     void refreshClaudeInfo();
     bool openElsewhere(const Tab &tab) const;
     bool claudeWritable(const Tab &tab) const;
@@ -495,11 +522,13 @@ private:
     QVariantMap m_activeRequest;
     QVariantMap m_activeClaude;
     ClaudeStore *m_store = nullptr;
-    ClaudeCode *m_code = nullptr;
+    QHash<QString, AgentClient *> m_clients; // by program
+    AgentClient *m_claudeClient = nullptr;   // the one `setClaudeCode` made
     QVariantMap m_closeConfirm;
     Notifier m_notifier;
     QString m_closeKey;
-    QString m_setup = "unknown"; // unknown | ready (checked, until a start fails) | missing | notLoggedIn
+    // What the last check of each program found: unknown | ready (checked, until a start fails) | missing | notLoggedIn | unsupported
+    QHash<QString, QString> m_setups;
     QVariantList m_activeTurns;
     TurnModel m_turnsModel;
     QTimer m_poll;
