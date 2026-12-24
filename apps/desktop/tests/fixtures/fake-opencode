@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""An `opencode` for the tests of the desktop app (CANDEIA_OPENCODE points at it). It speaks ACP like the real one
+(`opencode acp`: JSON-RPC 2.0, one object per line) and answers the three short commands the app runs. Nothing here
+talks to a network, a model or an account.
+
+What it does is told by a script, the JSON file named by $FAKE_OPENCODE_SCRIPT (see tests/fixtures/opencode/*.json), and
+what the app did is written to $FAKE_OPENCODE_LOG, one JSON object per line: `{"start": {...}}` once (argv, folder, the
+names of the environment it got, the OPENCODE_CONFIG_CONTENT it got) and `{"in": <message>}` for each message the app wrote.
+
+Commands:
+  --version                       "opencode v$FAKE_OPENCODE_VERSION" (default 2.6.3)
+  auth list --standalone          "No authenticated integrations" when $FAKE_OPENCODE_ACCOUNTS=none, else a line per account
+  debug config --standalone       the sources of the configuration, as the real one lists them: $FAKE_OPENCODE_BEFORE (a JSON
+                                  list of sources), then OPENCODE_CONFIG_CONTENT as a document without a path, then
+                                  $FAKE_OPENCODE_AFTER; with $FAKE_OPENCODE_CONFIG_BROKEN a text that is not JSON
+  acp                             the protocol; exits when its input closes
+
+Script: {"version", "sessionId", "models": [{value, name}], "model", "efforts": [..] | null, "effort", "commands": [{name,
+description}], "history": [<session/update>...] (replayed by session/load), "initializeError", "newError",
+"turns": [{"steps": [...]}]}. A turn answers one session/prompt, the last one for every prompt after it.
+Steps: {"update": {...}} a session/update; {"permission": {toolCall, options}, "onSelected": {<optionId>: [steps],
+"cancelled": [steps]}} a session/request_permission, then the steps of the answer; {"sleep": seconds}; {"wait_cancel": true}
+(the turn ends when session/cancel arrives); {"write_file": name, "text": ...} a file made in the session's folder (a tool
+that really ran); {"result": {...}} the answer of the prompt (default: end_turn); {"error": {code, message}}; {"exit": code,
+"stderr": text}.
+"""
+import json
+import os
+import queue
+import sys
+import threading
+import time
+
+LOG = os.environ.get("FAKE_OPENCODE_LOG")
+VERSION = os.environ.get("FAKE_OPENCODE_VERSION", "2.6.3")
+
+
+def log(entry):
+    if not LOG:
+        return
+    with open(LOG, "a") as handle:
+        handle.write(json.dumps(entry) + "\n")
+
+
+def say(obj):
+    sys.stdout.write(json.dumps(obj) + "\n")
+    sys.stdout.flush()
+
+
+args = sys.argv[1:]
+
+if args[:1] == ["--version"]:
+    print("opencode v" + VERSION)
+    sys.exit(0)
+
+if args[:2] == ["auth", "list"]:
+    log({"short": args})
+    if os.environ.get("FAKE_OPENCODE_ACCOUNTS") == "none":
+        print("No authenticated integrations")
+    else:
+        print("Anthropic  oauth")
+    sys.exit(0)
+
+if args[:2] == ["debug", "config"]:
+    log({"short": args, "cwd": os.getcwd()})
+    if os.environ.get("FAKE_OPENCODE_CONFIG_BROKEN"):
+        print("not json at all")
+        sys.exit(0)
+    sources = json.loads(os.environ.get("FAKE_OPENCODE_BEFORE", "[]"))
+    content = os.environ.get("OPENCODE_CONFIG_CONTENT")
+    if content:
+        sources.append({"type": "document", "info": json.loads(content)})
+    sources += json.loads(os.environ.get("FAKE_OPENCODE_AFTER", "[]"))
+    print(json.dumps(sources, indent=2))
+    sys.exit(0)
+
+if args[:1] != ["acp"]:
+    sys.stderr.write("fake opencode: unknown command %s\n" % args)
+    sys.exit(2)
+
+script_path = os.environ.get("FAKE_OPENCODE_SCRIPT")
+script = json.load(open(script_path)) if script_path else {}
+log({"start": {"argv": args, "cwd": os.getcwd(), "env": sorted(os.environ),
+               "config": os.environ.get("OPENCODE_CONFIG_CONTENT")}})
+
+inbox = queue.Queue()
+
+
+def reader():
+    for raw in sys.stdin:
+        raw = raw.strip()
+        if raw:
+            message = json.loads(raw)
+            log({"in": message})
+            inbox.put(message)
+    inbox.put(None)
+
+
+threading.Thread(target=reader, daemon=True).start()
+
+state = {"cwd": os.getcwd(), "model": None, "effort": None, "session": script.get("sessionId", "ses_fake0001"), "prompts": 0,
+         "next_id": 1000}
+
+
+def config_options():
+    models = script.get("models") or [{"value": "fake/m1", "name": "Fake / M1"}, {"value": "fake/m2", "name": "Fake / M2"}]
+    state["model"] = state["model"] or script.get("model") or models[0]["value"]
+    options = [{"id": "model", "name": "Model", "category": "model", "type": "select", "currentValue": state["model"], "options": models}]
+    efforts = script.get("efforts")
+    if efforts:
+        state["effort"] = state["effort"] or script.get("effort") or "default"
+        options.append({"id": "effort", "name": "Effort", "description": "Available effort levels for this model", "category": "thought_level",
+                        "type": "select", "currentValue": state["effort"],
+                        "options": [{"value": e, "name": e.capitalize()} for e in efforts]})
+    options.append({"id": "mode", "name": "Session Mode", "category": "mode", "type": "select", "currentValue": "build",
+                    "options": [{"value": "build", "name": "Build"}, {"value": "plan", "name": "Plan"}]})
+    return options
+
+
+def update(update_body):
+    say({"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": state["session"], "update": update_body}})
+
+
+def announce_commands():
+    update({"sessionUpdate": "available_commands_update",
+            "availableCommands": script.get("commands", [{"name": "init", "description": "guided AGENTS.md setup"}])})
+
+
+def wait_message(match, timeout=10):
+    """The next message for which match(message) is true; the others wait in `stash`."""
+    end = time.time() + timeout
+    while time.time() < end:
+        for i, message in enumerate(stash):
+            if match(message):
+                return stash.pop(i)
+        try:
+            message = inbox.get(timeout=0.05)
+        except queue.Empty:
+            continue
+        if message is None:
+            sys.exit(0)
+        stash.append(message)
+    return None
+
+
+stash = []
+
+
+def cancel_arrived():
+    for i, message in enumerate(stash):
+        if message.get("method") == "session/cancel":
+            stash.pop(i)
+            return True
+    # drain what is waiting
+    while True:
+        try:
+            message = inbox.get_nowait()
+        except queue.Empty:
+            return False
+        if message is None:
+            sys.exit(0)
+        if message.get("method") == "session/cancel":
+            return True
+        stash.append(message)
+
+
+def run_steps(steps):
+    """Returns the answer of the prompt when a step ends it, else None."""
+    for step in steps:
+        if cancel_arrived():
+            return {"result": {"stopReason": "cancelled"}}
+        if "update" in step:
+            update(step["update"])
+        elif "sleep" in step:
+            end = time.time() + step["sleep"]
+            while time.time() < end:
+                if cancel_arrived():
+                    return {"result": {"stopReason": "cancelled"}}
+                time.sleep(0.02)
+        elif "wait_cancel" in step:
+            while True:
+                if cancel_arrived():
+                    return {"result": {"stopReason": "cancelled"}}
+                time.sleep(0.02)
+        elif "write_file" in step:
+            with open(os.path.join(state["cwd"], step["write_file"]), "w") as handle:
+                handle.write(step.get("text", ""))
+        elif "permission" in step:
+            state["next_id"] += 1
+            request_id = state["next_id"]
+            body = dict(step["permission"])
+            body["sessionId"] = state["session"]
+            say({"jsonrpc": "2.0", "id": request_id, "method": "session/request_permission", "params": body})
+            answer = wait_message(lambda m: m.get("id") == request_id and "result" in m, timeout=step.get("timeout", 10))
+            outcome = ((answer or {}).get("result") or {}).get("outcome") or {}
+            key = outcome.get("optionId") if outcome.get("outcome") == "selected" else "cancelled"
+            if answer is None:
+                key = "no-answer"
+            log({"outcome": key, "toolCallId": step["permission"].get("toolCall", {}).get("toolCallId")})
+            ended = run_steps(step.get("onSelected", {}).get(key, []))
+            if ended:
+                return ended
+        elif "result" in step:
+            return {"result": step["result"]}
+        elif "error" in step:
+            return {"error": step["error"]}
+        elif "exit" in step:
+            sys.stderr.write(step.get("stderr", "") + "\n")
+            sys.stderr.flush()
+            os._exit(step["exit"])
+    return None
+
+
+def handle(message):
+    method = message.get("method")
+    params = message.get("params") or {}
+    request_id = message.get("id")
+
+    def answer(result):
+        say({"jsonrpc": "2.0", "id": request_id, "result": result})
+
+    def fail(code, text):
+        say({"jsonrpc": "2.0", "id": request_id, "error": {"code": code, "message": text}})
+
+    if method == "initialize":
+        if script.get("initializeError"):
+            say({"jsonrpc": "2.0", "id": request_id, "error": script["initializeError"]})
+            return
+        answer({"protocolVersion": 1,
+                "agentCapabilities": {"loadSession": True, "mcpCapabilities": {"http": True, "sse": False},
+                                      "promptCapabilities": {"embeddedContext": True, "image": True},
+                                      "sessionCapabilities": {"close": {}, "resume": {}, "list": {}}},
+                "authMethods": [{"description": "Run `opencode auth login` in the terminal", "name": "Login with opencode", "id": "opencode-login"}],
+                "agentInfo": {"name": "OpenCode", "version": script.get("version", VERSION)}})
+    elif method in ("session/new", "session/load", "session/resume"):
+        if script.get("newError"):
+            say({"jsonrpc": "2.0", "id": request_id, "error": script["newError"]})
+            return
+        state["cwd"] = params.get("cwd", state["cwd"])
+        if method != "session/new":
+            state["session"] = params.get("sessionId", state["session"])
+        if method == "session/load":
+            for item in script.get("history", []):
+                update(item)
+        answer({"sessionId": state["session"], "configOptions": config_options()})
+        announce_commands()
+    elif method == "session/set_config_option":
+        if params.get("configId") == "model":
+            known = [m["value"] for m in (script.get("models") or [{"value": "fake/m1"}, {"value": "fake/m2"}])]
+            if params.get("value") not in known:
+                fail(-32602, "Invalid params: unknown model")
+                return
+            state["model"] = params["value"]
+        elif params.get("configId") == "effort":
+            state["effort"] = params["value"]
+        answer({"configOptions": config_options()})
+    elif method == "session/prompt":
+        turns = script.get("turns") or [{"steps": [{"update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "feito"}}}]}]
+        turn = turns[min(state["prompts"], len(turns) - 1)]
+        state["prompts"] += 1
+        ended = run_steps(turn.get("steps", []))
+        if ended and "error" in ended:
+            say({"jsonrpc": "2.0", "id": request_id, "error": ended["error"]})
+        else:
+            result = (ended or {}).get("result") or {"stopReason": "end_turn", "usage": {"inputTokens": 5, "outputTokens": 2, "totalTokens": 7}}
+            answer(result)
+    elif method == "session/cancel":
+        pass
+    elif request_id is not None:
+        fail(-32601, "Method not found: %s" % method)
+
+
+while True:
+    if stash:
+        item = stash.pop(0)
+    else:
+        item = inbox.get()
+    if item is None:
+        break
+    if item.get("method") or ("id" in item and "result" not in item and "error" not in item):
+        handle(item)
