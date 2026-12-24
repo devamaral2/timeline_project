@@ -7,8 +7,10 @@ namespace {
 
 QList<AgentProgram> build() {
     return {
-        AgentProgram{"claude", "Claude Code", "Claude (local)", "claude", "CANDEIA_CLAUDE", "claude auth login", true, true, true},
-        AgentProgram{"opencode", "OpenCode", "OpenCode (local)", "opencode", "CANDEIA_OPENCODE", "opencode auth login", false, false, false},
+        AgentProgram{"claude", "Claude Code", "Claude (local)", "claude", "CANDEIA_CLAUDE", "claude auth login", true, true, true, {}},
+        AgentProgram{"opencode", "OpenCode", "OpenCode (local)", "opencode", "CANDEIA_OPENCODE", "opencode auth login", false, false, false, {}},
+        AgentProgram{"codex", "Codex", "Codex (local)", "codex", "CANDEIA_CODEX", "codex login", false, false, false,
+                     "npm install -g @openai/codex@0.180"},
     };
 }
 
@@ -20,7 +22,8 @@ QVariantMap AgentProgram::toVariant() const {
             {"label", label},
             {"executable", executable},
             {"loginCommand", loginCommand},
-            {"startOptions", startOptions}};
+            {"startOptions", startOptions},
+            {"updateCommand", updateCommand}};
 }
 
 QList<AgentProgram> AgentPrograms::all() {

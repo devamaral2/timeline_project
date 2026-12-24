@@ -66,7 +66,7 @@ public:
     // [{uuid, text}] sent during a turn and not started yet, oldest first.
     virtual QVariantList queue() const = 0;
     // {} or {kind, detail, command, turnId, retryable}: kind is `auth`, `usage`, `server`, `network`, `model`, `request`, `notFound`,
-    // `missing`, `process`, `version` (not one the app was proven on: detail is the version), `permission` (the program could not be
+    // `missing`, `process`, `version` (not one the app was proven on: detail is the version), `outdated` (older than the proven ones: detail is the version), `permission` (the program could not be
     // made to ask: detail says why and the conversation did not open), `ranUnasked` (it ran a tool without asking: detail is the tool;
     // it was stopped), `worktree`, `worktreeTimeout` or `other`; detail is the program's own text; command is what to run in a
     // terminal (auth).
@@ -128,7 +128,8 @@ struct AgentSetup {
         Ready,
         Missing,      // not installed (not on PATH, or the path variable is wrong)
         NotLoggedIn,  // no account connected: run the program's login command
-        Unsupported,  // a version the app was not proven on (OpenCode): `version` says which
+        Unsupported,  // a version the app was not proven on (OpenCode, Codex): `version` says which
+        Outdated,     // older than the oldest one it was proven on (Codex): the person is told how to update
     };
     State state = Ready;
     QString version;

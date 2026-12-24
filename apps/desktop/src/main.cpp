@@ -44,6 +44,7 @@
 #include "machineprograms.h"
 #include "machinereporter.h"
 #include "markcatalog.h"
+#include "codexclient.h"
 #include "opencodeclient.h"
 #include "preview.h"
 #include "privatefiles.h"
@@ -204,6 +205,10 @@ int main(int argc, char *argv[]) {
     OpenCodeClient realOpenCode;
     if (!demo)
         chat.setAgentClient(&realOpenCode);
+    // Ticket 529: the Codex of this machine ($CANDEIA_CODEX, else PATH), over `codex app-server`. `--demo` has none.
+    CodexClient realCodex;
+    if (!demo)
+        chat.setAgentClient(&realCodex);
     // Ticket 274: a turn that ends, or a question, while the window is inactive reaches the user
     // through the desktop's notifications (`--demo` shows none).
     if (!demo)

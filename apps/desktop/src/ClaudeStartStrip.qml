@@ -34,6 +34,7 @@ Rectangle {
             return qsTr("%1 is not installed on this computer").arg(wording.programName());
         case "auth":
         case "version":
+        case "outdated":
         case "permission":
         case "ranUnasked":
             return wording.programError(kind, problem.detail);

@@ -38,7 +38,18 @@ QtObject {
         case "missing": return qsTr("%1 is not installed on this computer. Install it, then run `%2` in a terminal.").arg(name).arg(loginCommand());
         case "process": return qsTr("The %1 process ended before the turn did.").arg(name);
         case "version": return qsTr("This version of %1 (%2) was not tried with this app, so it is not used. Install a version the app supports.").arg(name).arg(detail);
+        case "outdated": return qsTr("This version of %1 (%2) is older than the app can open. Update it with `%3` in a terminal, then try again.").arg(name).arg(detail).arg(chat.programUpdateCommand(program()));
         case "permission":
+            if (detail === "rules")
+                return qsTr("A rule file of %1, in this folder or in your own configuration, lets commands run without asking. The app cannot override it, so it did not open the conversation. Remove the rule that allows them, then try again.").arg(name);
+            if (detail === "hooks")
+                return qsTr("A hook of %1 that you trusted lets commands run without asking. The app cannot override it, so it did not open the conversation. Remove the hook or take back its trust, then try again.").arg(name);
+            if (detail === "mcp")
+                return qsTr("A tool server set up in %1 approves its own tools without asking. The app cannot override it, so it did not open the conversation. Remove that setting, then try again.").arg(name);
+            if (detail === "auto-review")
+                return qsTr("%1 asked another model to approve commands in your place. The app stopped it: only you approve here.").arg(name);
+            if (detail === "policy")
+                return qsTr("%1 says a rule of this computer changes when it asks. The app cannot override it, so it did not open the conversation.").arg(name);
             if (detail === "policies")
                 return qsTr("A setting of %1, in this folder or in your own configuration, lets its tools run without asking. The app cannot override it, so it did not open the conversation. Remove that setting, then try again.").arg(name);
             if (detail === "outranked")
@@ -50,7 +61,7 @@ QtObject {
     }
     // Whether the program's own words under the sentence add anything: not for the kinds whose sentence already says it.
     function showsDetail(kind) {
-        return kind !== "permission" && kind !== "version" && kind !== "ranUnasked";
+        return kind !== "permission" && kind !== "version" && kind !== "outdated" && kind !== "ranUnasked";
     }
 
     function routeName(route) {

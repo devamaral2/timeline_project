@@ -1,0 +1,112 @@
+{
+ "id": 2,
+ "result": {
+  "thread": {
+   "id": "01a2a83a-263b-7270-801e-7ee4c5604fbf",
+   "environments": [
+    {
+     "environmentId": "local",
+     "cwd": "/work",
+     "runtimeWorkspaceRoots": [
+      "/work"
+     ]
+    }
+   ],
+   "extra": null,
+   "sessionId": "01a2a83a-263b-7270-801e-7ee4c5604fbf",
+   "forkedFromId": null,
+   "attachedToThreadId": null,
+   "parentThreadId": null,
+   "preview": "um",
+   "ephemeral": false,
+   "section": null,
+   "sectionEnteredAt": null,
+   "projectId": null,
+   "historyMode": "paginated",
+   "modelProvider": "fake",
+   "model": "fake-model",
+   "reasoningEffort": null,
+   "createdAt": 1798118712,
+   "updatedAt": 1798118773,
+   "recencyAt": 1798118712,
+   "status": {
+    "type": "idle"
+   },
+   "path": "/codex-home/sessions/2026/12/24/rollout-2026-12-24T10-25-12-01a2a83a-263b-7270-801e-7ee4c5604fbf.jsonl",
+   "cwd": "/work",
+   "cliVersion": "0.180.0",
+   "originator": "candeia",
+   "source": "vscode",
+   "canAcceptDirectInput": true,
+   "threadSource": null,
+   "agentNickname": null,
+   "agentRole": null,
+   "gitInfo": null,
+   "name": null,
+   "daybreakEnabled": null,
+   "daybreakProgramPropagationEnrolled": false,
+   "turns": [
+    {
+     "id": "01a2a83a-2671-7682-998f-407225e30d59",
+     "clientTurnId": null,
+     "rootTurnId": "01a2a83a-2671-7682-998f-407225e30d59",
+     "items": [
+      {
+       "type": "userMessage",
+       "id": "01a2a83a-268b-7623-b602-f743b379a992",
+       "clientId": null,
+       "content": [
+        {
+         "type": "text",
+         "text": "um",
+         "text_elements": []
+        }
+       ],
+       "startedAtMs": 1798118712971,
+       "completedAtMs": 1798118712971
+      }
+     ],
+     "itemsView": "full",
+     "status": "interrupted",
+     "error": null,
+     "startedAt": 1798118712,
+     "completedAt": 1798118773,
+     "durationMs": 60278
+    }
+   ]
+  },
+  "model": "fake-model",
+  "modelProvider": "fake",
+  "serviceTier": null,
+  "disabledPluginIds": [],
+  "cwd": "/work",
+  "runtimeWorkspaceRoots": [
+   "/work"
+  ],
+  "instructionSources": [],
+  "approvalPolicy": "untrusted",
+  "approvalsReviewer": "user",
+  "sandbox": {
+   "type": "workspaceWrite",
+   "writableRoots": [],
+   "networkAccess": false,
+   "excludeTmpdirEnvVar": false,
+   "excludeSlashTmp": false
+  },
+  "activePermissionProfile": null,
+  "reasoningEffort": null,
+  "collaborationMode": {
+   "mode": "default",
+   "settings": {
+    "model": "fake-model",
+    "reasoning_effort": null,
+    "developer_instructions": null
+   }
+  },
+  "multiAgentMode": "explicitRequestOnly",
+  "initialTurnsPage": null,
+  "turnsBackwardsCursor": "{\"requestedThreadId\":\"01a2a83a-263b-7270-801e-7ee4c5604fbf\",\"rolloutOrdinal\":1,\"includeAnchor\":true,\"scope\":{\"kind\":\"turns\"}}",
+  "itemsBackwardsCursor": "{\"requestedThreadId\":\"01a2a83a-263b-7270-801e-7ee4c5604fbf\",\"rolloutOrdinal\":8,\"includeAnchor\":true,\"scope\":{\"kind\":\"itemsByCreatedAtOrdinal\"}}",
+  "itemsRevision": "25DDE18D8B6370AF010161366753CE80"
+ }
+}
