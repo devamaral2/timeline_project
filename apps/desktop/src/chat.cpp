@@ -393,6 +393,11 @@ QString Chat::programLoginCommand(const QString &program) const {
     return row ? row->loginCommand : QString();
 }
 
+QString Chat::programUpdateCommand(const QString &program) const {
+    const AgentProgram *row = AgentPrograms::find(program);
+    return row ? row->updateCommand : QString();
+}
+
 QString Chat::route() const {
     return front() ? effectiveRoute(*front()) : QString();
 }
@@ -773,6 +778,7 @@ QVariantMap Chat::claudeInfo(const Tab &t) const {
             {"program", t.program},
             {"programName", AgentPrograms::find(t.program) ? AgentPrograms::find(t.program)->displayName() : t.program},
             {"loginCommand", AgentPrograms::find(t.program) ? AgentPrograms::find(t.program)->loginCommand : QString()},
+            {"updateCommand", AgentPrograms::find(t.program) ? AgentPrograms::find(t.program)->updateCommand : QString()},
             {"setupDetail", t.setupDetail},
             {"hasModes", t.program == "claude"},
             {"live", t.live ? t.live->state() : QString("none")},
@@ -1335,6 +1341,7 @@ bool Chat::noteSetup(Tab &t, const AgentSetup &setup) {
     }
     const QString name = setup.state == AgentSetup::Missing       ? QStringLiteral("missing")
                          : setup.state == AgentSetup::NotLoggedIn ? QStringLiteral("notLoggedIn")
+                         : setup.state == AgentSetup::Outdated    ? QStringLiteral("outdated")
                                                                   : QStringLiteral("unsupported");
     m_setups.insert(t.program, name);
     t.setupProblem = name; // the draft stays where it is
@@ -1382,7 +1389,7 @@ AgentSession *Chat::ensureLive(Tab &t) {
     const QString key = t.key;
     connect(live, &AgentSession::changed, this, [this, key, live] {
         const QString kind = live->error().value("kind").toString();
-        if (kind == "auth" || kind == "missing" || kind == "version" || kind == "permission")
+        if (kind == "auth" || kind == "missing" || kind == "version" || kind == "outdated" || kind == "permission")
             if (const Tab *owner = tab(key))
                 m_setups.remove(owner->program); // check again at the next message
         reportLocal(key);

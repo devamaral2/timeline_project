@@ -46,6 +46,7 @@
 #include "machineprograms.h"
 #include "machinereporter.h"
 #include "markcatalog.h"
+#include "codexclient.h"
 #include "opencodeclient.h"
 #include "preview.h"
 #include "privatefiles.h"
@@ -207,6 +208,10 @@ int main(int argc, char *argv[]) {
     OpenCodeClient realOpenCode;
     if (!demo)
         chat.setAgentClient(&realOpenCode);
+    // Ticket 529: the Codex of this machine ($CANDEIA_CODEX, else PATH), over `codex app-server`. `--demo` has none.
+    CodexClient realCodex;
+    if (!demo)
+        chat.setAgentClient(&realCodex);
     // Spec #524, ticket #530: a model that runs on this computer, by `llama-server` ($CANDEIA_LLAMA_SERVER, else PATH). `--demo` has none.
     LocalModelClient localModels(&llamaHost);
     if (!demo)

@@ -1,0 +1,20 @@
+{
+  "threadStart": {
+    "approvalPolicy": "untrusted",
+    "approvalsReviewer": "user",
+    "sandbox": "workspace-write"
+  },
+  "threadResume": {
+    "approvalPolicy": "untrusted",
+    "approvalsReviewer": "user",
+    "sandbox": "workspace-write"
+  },
+  "turn": {
+    "approvalPolicy": "untrusted",
+    "approvalsReviewer": "user",
+    "sandboxPolicy": {
+      "type": "workspaceWrite",
+      "networkAccess": false
+    }
+  }
+}

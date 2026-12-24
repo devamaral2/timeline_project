@@ -1,0 +1,58 @@
+{
+  "thread": "019e0000-0000-7000-8000-0000000000b4",
+  "models": [
+    {
+      "model": "fake-m1",
+      "displayName": "Fake M1",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "ultra"
+      ],
+      "isDefault": true
+    },
+    {
+      "model": "fake-m2",
+      "displayName": "Fake M2",
+      "efforts": [
+        "low",
+        "high"
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "steps": [
+        {
+          "approval": {
+            "method": "item/commandExecution/requestApproval",
+            "params": {
+              "threadId": "019e0000-0000-7000-8000-00000000ffff",
+              "kind": "command",
+              "itemId": "sub_1",
+              "command": "rm -rf x",
+              "cwd": "/work",
+              "availableDecisions": [
+                "accept",
+                "cancel"
+              ]
+            }
+          },
+          "on": {
+            "error": [
+              {
+                "agent_text": "o outro fio foi recusado"
+              }
+            ],
+            "accept": [
+              {
+                "agent_text": "permitiu o outro fio"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

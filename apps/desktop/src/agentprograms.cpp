@@ -8,10 +8,12 @@ namespace {
 
 QList<AgentProgram> build() {
     return {
-        AgentProgram{"claude", "Claude Code", "Claude (local)", "claude", "CANDEIA_CLAUDE", "claude auth login", true, true, true},
-        AgentProgram{"opencode", "OpenCode", "OpenCode (local)", "opencode", "CANDEIA_OPENCODE", "opencode auth login", false, false, false},
+        AgentProgram{"claude", "Claude Code", "Claude (local)", "claude", "CANDEIA_CLAUDE", "claude auth login", true, true, true, {}},
+        AgentProgram{"opencode", "OpenCode", "OpenCode (local)", "opencode", "CANDEIA_OPENCODE", "opencode auth login", false, false, false, {}},
+        AgentProgram{"codex", "Codex", "Codex (local)", "codex", "CANDEIA_CODEX", "codex login", false, false, false,
+                     "npm install -g @openai/codex@0.180"},
         // A model that runs on this computer (ADR 0091): `llama-server`, no login, no folder, never reported as an agent.
-        AgentProgram{"local-model", "Model on this computer", "Model on this computer", "llama-server", "CANDEIA_LLAMA_SERVER", {}, false, false, true,
+        AgentProgram{"local-model", "Model on this computer", "Model on this computer", "llama-server", "CANDEIA_LLAMA_SERVER", {}, false, false, true, {},
                      false, false},
     };
 }
@@ -34,7 +36,8 @@ QVariantMap AgentProgram::toVariant() const {
             {"needsFolder", needsFolder},
             {"executable", executable},
             {"loginCommand", loginCommand},
-            {"startOptions", startOptions}};
+            {"startOptions", startOptions},
+            {"updateCommand", updateCommand}};
 }
 
 QList<AgentProgram> AgentPrograms::all() {

@@ -1,0 +1,69 @@
+{
+  "thread": "019e0000-0000-7000-8000-0000000000a5",
+  "models": [
+    {
+      "model": "fake-m1",
+      "displayName": "Fake M1",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "ultra"
+      ],
+      "isDefault": true
+    },
+    {
+      "model": "fake-m2",
+      "displayName": "Fake M2",
+      "efforts": [
+        "low",
+        "high"
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "steps": [
+        {
+          "item": {
+            "type": "commandExecution",
+            "id": "call_1",
+            "command": "echo oi > ran.txt",
+            "cwd": "/work",
+            "processId": null,
+            "source": "agent",
+            "status": "inProgress",
+            "commandActions": [],
+            "aggregatedOutput": "",
+            "exitCode": null,
+            "durationMs": null
+          },
+          "phase": "started"
+        },
+        {
+          "write_file": "ran.txt",
+          "text": "oi\n"
+        },
+        {
+          "item": {
+            "type": "commandExecution",
+            "id": "call_1",
+            "command": "echo oi > ran.txt",
+            "cwd": "/work",
+            "processId": null,
+            "source": "agent",
+            "status": "completed",
+            "commandActions": [],
+            "aggregatedOutput": "",
+            "exitCode": 0,
+            "durationMs": null
+          },
+          "phase": "completed"
+        },
+        {
+          "agent_text": "rodei sem perguntar"
+        }
+      ]
+    }
+  ]
+}

@@ -28,6 +28,9 @@ struct AgentProgram {
     // The app makes the id of a new session (Claude Code takes `--session-id`); else the program does and the app learns it
     // when the session opens, so nothing is reported to the API before that.
     bool appMakesSessionId = false;
+    // What to run in a terminal to update the program, shown when the installed version is older than the app can open ("" for one that
+    // is not offered an update from here).
+    QString updateCommand;
     // The program is told to the API as an agent of this computer (`MachineReporter`: Claude, OpenCode, Codex). A local model is not
     // one: the contract has no such program, and the models of a computer are the next ticket's report (#532).
     bool reportedAsAgent = true;

@@ -67,7 +67,14 @@ new chat, shown only when more than one program is installed in the app) and eac
 a version the app was not proven on (`2.6.x`) is not used. The app never approves a tool by itself: if it cannot make
 the program ask first, the conversation does not open and the screen says why.
 
-A model that runs on this computer is the third (ADR 0091): `llama-server` (llama.cpp) from `PATH`, or `$CANDEIA_LLAMA_SERVER`,
+The Codex of this machine is the third (ADR 0092): `$CANDEIA_CODEX` if set, else `codex` from `PATH`, run as `codex app-server`.
+When `codex` is missing or has no account (`codex login status`) the composer shows `codex login`; a version older than the
+proven one (`0.180.x`) says how to update (`npm install -g @openai/codex@0.180`) and a newer one is not used. The app sends
+the policy "ask for every command, workspace-write sandbox without network, only the person approves" with the thread and with
+every turn, and does not open the conversation when a rules file, a trusted hook or an MCP server of the machine would let
+something run without asking.
+
+A model that runs on this computer is the fourth (ADR 0091): `llama-server` (llama.cpp) from `PATH`, or `$CANDEIA_LLAMA_SERVER`,
 build 11556 or newer. It is a pure chat (no tool, folder, file or image) and needs no folder or login. The new chat dialog of a
 project with no folder offers "Assistant" (the server, as always) and "Model on this computer"; with a folder the latter joins the
 programs of the "Program" row. Choosing it shows the "Model" row, with the models already downloaded (name and who made it) in the
@@ -139,6 +146,19 @@ The texts on screen come from agents, so the app treats them as not trusted.
   `tests/opencode-probe/permission_probe.py` repeats, by hand, against the installed program (no model call, an isolated
   folder and `HOME`), the proof the configuration rests on.
 
+- **Codex.** It asks by default, but your own settings can change that, so the app sends its policy (`untrusted`
+  approvals, `workspace-write` sandbox with no network, you as the only reviewer; `tests/fixtures/codex/policy.json`) in
+  `thread/start`, `thread/resume` and every `turn/start`, checks that the program says it is in force, and refuses to
+  open the conversation when it finds what would beat it: a rule that allows (`$CODEX_HOME/rules` or `~/.codex/rules`,
+  `/etc/codex/rules`, `.codex/rules` of the folder and its parents), a trusted `PermissionRequest` hook (`hooks/list`)
+  or an MCP server that approves its own tools (`config/read`). A command or file change that ends without your
+  "allow" stops the conversation. Cards offer "allow once" and "deny", never "always"; a second question after the
+  protected folder failed says that allowing runs the command without that protection. The program gets the same
+  environment as OpenCode plus `CODEX_HOME` when you set it (never `OPENAI_API_KEY`, `CODEX_API_KEY` or
+  `CODEX_ACCESS_TOKEN`). The app never reads `auth.json`: the account comes from `account/read` and `codex login status`.
+  `tests/codex-probe/permission_probe.py` repeats, by hand, against the installed program (isolated `HOME` and
+  `CODEX_HOME`, a fake provider on 127.0.0.1, no route out), the proof the policy rests on.
+
 The app is not sandboxed: it reads and writes as your user.
 
 ## Shortcuts
@@ -207,9 +227,15 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
   `OpenCodeClient` runs `opencode acp` (`AcpClient`: JSON-RPC over stdin/stdout; `AcpSession`: ACP into the same
   `ClaudeConversation` reducer, permission cards and queue). `agentprograms` is the one list of programs (id, screen name,
   executable and its variable, login command); `opencodepolicy` holds the configuration that makes OpenCode ask, the proven
-  versions, the judgement of the other sources of configuration and the environment allowlist. A new program (Codex,
-  a local model) is one more `AgentClient` and one more row there. `tests/fixtures/fake-opencode` is an `opencode` that
+  versions, the judgement of the other sources of configuration and the environment allowlist. A new program
+  is one more `AgentClient` and one more row there. `tests/fixtures/fake-opencode` is an `opencode` that
   speaks ACP from a script (`tests/fixtures/opencode/*.json`), used through the real window by `opencode_ui_tests`.
+- `codexclient`, `codexsession`, `codexpolicy`: the Codex of this computer (ADR 0092). `CodexClient` runs `codex app-server`
+  and checks `--version` and `login status`; `CodexSession` is a thread (`thread/start`/`resume`), a turn (`turn/start`), the items
+  into the same `ClaudeConversation`, approval requests into cards (`accept`/`decline`/`cancel` only) and the `ranUnasked` guard;
+  `codexpolicy` holds the policy, the proven version, the environment allowlist and the checks of rules, hooks, MCP and the echo.
+  `tests/fixtures/fake-codex` speaks the protocol from a script (`tests/fixtures/codex/*.json`) with the answers recorded from the
+  real program (`tests/fixtures/codex/real`), used through the real window by `codex_ui_tests`.
 - `localmodels`, `llamahost`, `localmodelclient`, `localchatstore`: a model that runs on this computer (ADR 0091).
   `localmodels` is the one catalog (name, who made it, repository and pinned revision on Hugging Face, file, size, sha256,
   minimum build, context) and what "downloaded" means. `LlamaHost` is the one `llama-server` process: build check, start on

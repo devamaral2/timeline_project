@@ -180,6 +180,8 @@ public:
     Q_INVOKABLE QString programName(const QString &program) const;
     Q_INVOKABLE QString programLabel(const QString &program) const;
     Q_INVOKABLE QString programLoginCommand(const QString &program) const;
+    // What to run in a terminal to update the program ("" when none is offered).
+    Q_INVOKABLE QString programUpdateCommand(const QString &program) const;
     bool routeLocked() const;
     QVariantList routes() const;
     bool modelApplies() const;
@@ -527,7 +529,7 @@ private:
     QVariantMap m_closeConfirm;
     Notifier m_notifier;
     QString m_closeKey;
-    // What the last check of each program found: unknown | ready (checked, until a start fails) | missing | notLoggedIn | unsupported
+    // What the last check of each program found: unknown | ready (checked, until a start fails) | missing | notLoggedIn | unsupported | outdated
     QHash<QString, QString> m_setups;
     QVariantList m_activeTurns;
     TurnModel m_turnsModel;

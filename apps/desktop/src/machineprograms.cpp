@@ -29,6 +29,7 @@ MachineProgram of(AgentClient *client) {
                         report.state = QStringLiteral("missing");
                         break;
                     case AgentSetup::Unsupported:
+                    case AgentSetup::Outdated:
                         break;
                     }
                     if (setup.state != AgentSetup::Missing)

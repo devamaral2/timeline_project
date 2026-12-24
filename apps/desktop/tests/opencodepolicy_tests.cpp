@@ -168,13 +168,16 @@ private slots:
         QStringList ids;
         for (const AgentProgram &p : all)
             ids << p.id;
-        QCOMPARE(ids, (QStringList{"claude", "opencode", "local-model"}));
+        QCOMPARE(ids, (QStringList{"claude", "opencode", "codex", "local-model"}));
         QCOMPARE(AgentPrograms::defaultId(), QString("claude"));
         QCOMPARE(AgentPrograms::labelOf("claude"), QString("Claude (local)"));
         QCOMPARE(AgentPrograms::labelOf("opencode"), QString("OpenCode (local)"));
         QCOMPARE(AgentPrograms::labelOf("other"), QString("other"));
         QVERIFY(AgentPrograms::find("opencode"));
-        QVERIFY(!AgentPrograms::find("codex"));
+        QCOMPARE(AgentPrograms::labelOf("codex"), QString("Codex (local)"));
+        QCOMPARE(AgentPrograms::find("codex")->loginCommand, QString("codex login"));
+        QVERIFY(!AgentPrograms::find("codex")->updateCommand.isEmpty());
+        QVERIFY(!AgentPrograms::find("other"));
         QCOMPARE(AgentPrograms::find("opencode")->loginCommand, QString("opencode auth login"));
         QCOMPARE(AgentPrograms::find("claude")->loginCommand, QString("claude auth login"));
         QCOMPARE(AgentPrograms::find("claude")->toVariant().value("name").toString(), QString("Claude Code"));

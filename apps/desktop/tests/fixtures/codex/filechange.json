@@ -1,0 +1,130 @@
+{
+  "thread": "019e0000-0000-7000-8000-0000000000a6",
+  "models": [
+    {
+      "model": "fake-m1",
+      "displayName": "Fake M1",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "ultra"
+      ],
+      "isDefault": true
+    },
+    {
+      "model": "fake-m2",
+      "displayName": "Fake M2",
+      "efforts": [
+        "low",
+        "high"
+      ]
+    }
+  ],
+  "turns": [
+    {
+      "steps": [
+        {
+          "item": {
+            "type": "fileChange",
+            "id": "call_2",
+            "changes": [
+              {
+                "path": "/work/notas.txt",
+                "kind": {
+                  "type": "update",
+                  "move_path": null
+                },
+                "diff": "@@ -1 +1 @@\n-velho\n+novo\n"
+              }
+            ],
+            "status": "inProgress"
+          },
+          "phase": "started"
+        },
+        {
+          "approval": {
+            "method": "item/fileChange/requestApproval",
+            "params": {
+              "itemId": "call_2",
+              "reason": "escrever notas",
+              "grantRoot": null
+            }
+          },
+          "on": {
+            "accept": [
+              {
+                "write_file": "notas.txt",
+                "text": "novo\n"
+              },
+              {
+                "item": {
+                  "type": "fileChange",
+                  "id": "call_2",
+                  "changes": [
+                    {
+                      "path": "/work/notas.txt",
+                      "kind": {
+                        "type": "update",
+                        "move_path": null
+                      },
+                      "diff": "@@ -1 +1 @@\n-velho\n+novo\n"
+                    }
+                  ],
+                  "status": "completed"
+                },
+                "phase": "completed"
+              },
+              {
+                "agent_text": "editei"
+              }
+            ],
+            "decline": [
+              {
+                "item": {
+                  "type": "fileChange",
+                  "id": "call_2",
+                  "changes": [
+                    {
+                      "path": "/work/notas.txt",
+                      "kind": {
+                        "type": "update",
+                        "move_path": null
+                      },
+                      "diff": "@@ -1 +1 @@\n-velho\n+novo\n"
+                    }
+                  ],
+                  "status": "declined"
+                },
+                "phase": "completed"
+              },
+              {
+                "agent_text": "nao editei"
+              }
+            ],
+            "cancel": [
+              {
+                "item": {
+                  "type": "fileChange",
+                  "id": "call_2",
+                  "changes": [
+                    {
+                      "path": "/work/notas.txt",
+                      "kind": {
+                        "type": "update",
+                        "move_path": null
+                      },
+                      "diff": "@@ -1 +1 @@\n-velho\n+novo\n"
+                    }
+                  ],
+                  "status": "declined"
+                },
+                "phase": "completed"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
