@@ -1,0 +1,34 @@
+{
+ "id": 2,
+ "result": {
+  "data": [
+   {
+    "cwd": "/work",
+    "hooks": [
+     {
+      "key": "/codex-home/config.toml:permission_request:0:0",
+      "eventName": "permissionRequest",
+      "handlerType": "command",
+      "command": "/probe/hook.sh",
+      "async": false,
+      "matcher": ".*",
+      "timeoutSec": 600,
+      "statusMessage": null,
+      "additionalContextLimit": null,
+      "sourcePath": "/codex-home/config.toml",
+      "source": "user",
+      "pluginId": null,
+      "environmentId": null,
+      "displayOrder": 0,
+      "enabled": true,
+      "isManaged": false,
+      "currentHash": "sha256:b3bebd01e30e49d09173a9548afcd378b644568ea83928ad0adf8c86f81dff79",
+      "trustStatus": "trusted"
+     }
+    ],
+    "warnings": [],
+    "errors": []
+   }
+  ]
+ }
+}

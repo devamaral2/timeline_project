@@ -1,0 +1,115 @@
+{
+ "id": 3,
+ "result": {
+  "config": {
+   "mcp_servers": {
+    "srv": {
+     "command": "true",
+     "args": [],
+     "environment_id": "local",
+     "enabled": true,
+     "tool_timeout_sec": null,
+     "default_tools_approval_mode": "approve"
+    }
+   }
+  },
+  "origins": {
+   "model": {
+    "name": {
+     "type": "user",
+     "file": "/codex-home/config.toml",
+     "profile": null
+    },
+    "version": "sha256:39312271dad1b55f5e436eaff0eb1063f1a824530507778743ab0e24967c5ee9"
+   },
+   "model_providers.fake.name": {
+    "name": {
+     "type": "user",
+     "file": "/codex-home/config.toml",
+     "profile": null
+    },
+    "version": "sha256:39312271dad1b55f5e436eaff0eb1063f1a824530507778743ab0e24967c5ee9"
+   },
+   "hooks.PermissionRequest.0.matcher": {
+    "name": {
+     "type": "user",
+     "file": "/codex-home/config.toml",
+     "profile": null
+    },
+    "version": "sha256:39312271dad1b55f5e436eaff0eb1063f1a824530507778743ab0e24967c5ee9"
+   },
+   "model_providers.fake.requires_openai_auth": {
+    "name": {
+     "type": "user",
+     "file": "/codex-home/config.toml",
+     "profile": null
+    },
+    "version": "sha256:39312271dad1b55f5e436eaff0eb1063f1a824530507778743ab0e24967c5ee9"
+   },
+   "hooks.PermissionRequest.0.hooks.0.type": {
+    "name": {
+     "type": "user",
+     "file": "/codex-home/config.toml",
+     "profile": null
+    },
+    "version": "sha256:39312271dad1b55f5e436eaff0eb1063f1a824530507778743ab0e24967c5ee9"
+   },
+   "model_providers.fake.base_url": {
+    "name": {
+     "type": "user",
+     "file": "/codex-home/config.toml",
+     "profile": null
+    },
+    "version": "sha256:39312271dad1b55f5e436eaff0eb1063f1a824530507778743ab0e24967c5ee9"
+   },
+   "mcp_servers.srv.default_tools_approval_mode": {
+    "name": {
+     "type": "user",
+     "file": "/codex-home/config.toml",
+     "profile": null
+    },
+    "version": "sha256:39312271dad1b55f5e436eaff0eb1063f1a824530507778743ab0e24967c5ee9"
+   },
+   "model_providers.fake.wire_api": {
+    "name": {
+     "type": "user",
+     "file": "/codex-home/config.toml",
+     "profile": null
+    },
+    "version": "sha256:39312271dad1b55f5e436eaff0eb1063f1a824530507778743ab0e24967c5ee9"
+   },
+   "model_provider": {
+    "name": {
+     "type": "user",
+     "file": "/codex-home/config.toml",
+     "profile": null
+    },
+    "version": "sha256:39312271dad1b55f5e436eaff0eb1063f1a824530507778743ab0e24967c5ee9"
+   },
+   "hooks.PermissionRequest.0.hooks.0.command": {
+    "name": {
+     "type": "user",
+     "file": "/codex-home/config.toml",
+     "profile": null
+    },
+    "version": "sha256:39312271dad1b55f5e436eaff0eb1063f1a824530507778743ab0e24967c5ee9"
+   },
+   "hooks.state./codex-home/config.toml:permission_request:0:0.trusted_hash": {
+    "name": {
+     "type": "user",
+     "file": "/codex-home/config.toml",
+     "profile": null
+    },
+    "version": "sha256:39312271dad1b55f5e436eaff0eb1063f1a824530507778743ab0e24967c5ee9"
+   },
+   "mcp_servers.srv.command": {
+    "name": {
+     "type": "user",
+     "file": "/codex-home/config.toml",
+     "profile": null
+    },
+    "version": "sha256:39312271dad1b55f5e436eaff0eb1063f1a824530507778743ab0e24967c5ee9"
+   }
+  }
+ }
+}
