@@ -398,6 +398,16 @@ void HttpApiClient::reportLocalChat(const QString &sessionId, const LocalChatRep
          });
 }
 
+// ---- The person's computer (ticket 526) ----
+
+void HttpApiClient::reportMachine(const QString &machineId, const MachineReport &report,
+                                  ApiCallback<MachineReportResult> done) {
+    call("PUT", "/api/ai/machines/" + QString::fromUtf8(QUrl::toPercentEncoding(machineId)), report.toJson(),
+         [done](const Result &result) {
+             done({result.error, result.error.ok() ? MachineReportResult::fromJson(result.json.object()) : MachineReportResult()});
+         });
+}
+
 // ---- Project mark (ticket 298) ----
 
 void HttpApiClient::markCatalog(const QString &version, ApiCallback<MarkCatalogAnswer> done) {

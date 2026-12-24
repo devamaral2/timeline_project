@@ -42,6 +42,8 @@ public:
     void createProject(const QString &name, ApiCallback<Project> done) override;
     void reportLocalChat(const QString &sessionId, const LocalChatReport &report,
                          ApiCallback<LocalChatResult> done) override;
+    void reportMachine(const QString &machineId, const MachineReport &report,
+                       ApiCallback<MachineReportResult> done) override;
     void markCatalog(const QString &version, ApiCallback<MarkCatalogAnswer> done) override;
 
 protected:

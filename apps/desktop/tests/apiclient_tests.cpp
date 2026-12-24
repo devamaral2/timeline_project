@@ -393,6 +393,39 @@ private slots:
                               {"finishedAt", "2026-12-06T10:00:05.000Z"}}));
     }
 
+    // Ticket 526: the machine goes under its id, with the strict body of the contract (a program that is
+    // not installed has a null version) and the machine the API holds comes back.
+    void reportingTheMachinePutsItUnderItsIdAndReadsTheMachine() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &) {
+            return HttpStub::Response{
+                200, R"({"machine":{"id":"0b7e6a3c-1111-4222-8333-944455556666","online":true,"lastSeenAt":"2026-12-24T10:00:00.000Z"}})", {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        MachineReport report;
+        report.name = "desktop";
+        report.system = "linux";
+        report.appVersion = "0.1.0";
+        report.programs << MachineProgramReport{"claude", "ready", "2.1.337"} << MachineProgramReport{"codex", "missing", {}};
+        std::optional<ApiReply<MachineReportResult>> answer;
+        client.reportMachine("0b7e6a3c-1111-4222-8333-944455556666", report,
+                             [&](const ApiReply<MachineReportResult> &r) { answer = r; });
+        QTRY_VERIFY(answer.has_value());
+        QVERIFY(answer->ok());
+        QCOMPARE(answer->value.machineId, QString("0b7e6a3c-1111-4222-8333-944455556666"));
+        QVERIFY(answer->value.online);
+        const HttpStub::Request sent = server.requestsTo("/api/ai/machines/0b7e6a3c-1111-4222-8333-944455556666").value(0);
+        QCOMPARE(sent.method, QByteArray("PUT"));
+        QCOMPARE(bearer(sent), QByteArray("Bearer old-access"));
+        QCOMPARE(QJsonDocument::fromJson(sent.body).object(),
+                 (QJsonObject{{"name", "desktop"},
+                              {"system", "linux"},
+                              {"appVersion", "0.1.0"},
+                              {"programs", QJsonArray{QJsonObject{{"program", "claude"}, {"state", "ready"}, {"version", "2.1.337"}},
+                                                      QJsonObject{{"program", "codex"}, {"state", "missing"}, {"version", QJsonValue::Null}}}}}));
+    }
+
     void theBaseUrlIsNormalised() {
         HttpApiClient client("http://127.0.0.1:3002/");
         QCOMPARE(client.baseUrl(), QString("http://127.0.0.1:3002"));

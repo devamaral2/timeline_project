@@ -1,6 +1,9 @@
 // candeia — the Candeia desktop app: chat tasks, agenda and artifacts of a Candeia server.
 
 #include <QGuiApplication>
+#include <QCoreApplication>
+#include <QDir>
+#include <QSysInfo>
 #include <memory>
 #include <QIcon>
 #include <QKeySequence>
@@ -37,6 +40,8 @@
 #include "links.h"
 #include "layoutguard.h"
 #include "localchatreporter.h"
+#include "machineprograms.h"
+#include "machinereporter.h"
 #include "markcatalog.h"
 #include "preview.h"
 #include "privatefiles.h"
@@ -224,6 +229,18 @@ int main(int argc, char *argv[]) {
     // the API as it goes. `--demo` keeps what is not sent in its throwaway file.
     LocalChatReporter localChats(api.get(), &session, &workspace, demo ? demoLinks.get() : &settings);
     chat.setLocalReporter(&localChats);
+    // Ticket 526: this computer and the programs it can talk to, told to the API on sign-in, when one
+    // changes and on a heartbeat (the web lists the person's computers). `--demo` has no real computer to tell.
+    std::unique_ptr<MachineReporter> machines;
+    if (!demo) {
+        QString systemUser = qEnvironmentVariable("USER", qEnvironmentVariable("LOGNAME"));
+        if (systemUser.isEmpty())
+            systemUser = QDir::home().dirName();
+        machines = std::make_unique<MachineReporter>(
+            api.get(), &session, &settings,
+            MachineReporter::Identity{QSysInfo::machineHostName(), systemUser, QCoreApplication::applicationVersion()},
+            QList<MachineProgram>{MachinePrograms::claude(&realClaude)});
+    }
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
     // Ticket 276: the `@` of a Claude Code Session lists the files of its folder (git, on the runner).
