@@ -196,6 +196,14 @@ Rectangle {
                     elide: Text.ElideRight
                     Layout.maximumWidth: Math.round(100 * theme.textScale)
                 }
+                IconButton {
+                    objectName: "sidebarModels"
+                    icon: "models"
+                    iconSize: 14
+                    outlined: false
+                    tip: qsTr("Models on this computer")
+                    onClicked: workspace.modelsOpen = true
+                }
             }
         }
     }

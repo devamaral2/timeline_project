@@ -10,6 +10,7 @@ environment or by argv, the parent pid), `{"request": {...}}` for each call (pat
 
 Commands:
   --version    "version: 1.2.0-dev (build <script version>, commit fake)" on stderr, as the real one writes it (default 13368)
+  --list-devices  "Available devices:" and the script's `devices` text (default "  (none)"), on stdout, as the real one writes it
   (otherwise)  the server; it exits when it gets SIGTERM
 
 Script: {"version": 13368, "load_seconds": 0.2, "load_error": {"stderr": "...", "code": 1, "signal": 9} | null,
@@ -42,9 +43,19 @@ def log(entry):
 
 args = sys.argv[1:]
 
+if LOG and args[:1] in (["--version"], ["--list-devices"]):
+    # The probes the app makes before it starts anything go to their own file, so the log of starts stays what the tests count.
+    with open(LOG + ".probes", "a") as handle:
+        handle.write(args[0] + "\n")
+
 if args[:1] == ["--version"]:
     # As the real one prints it, on stderr: "version: 1.2.0-dev (build 13368, commit 7b923e60a)" (probed on b13368).
     sys.stderr.write("version: 1.2.0-dev (build %s, commit fake)\nbuilt with a fake compiler for the tests\n" % SCRIPT.get("version", 13368))
+    sys.exit(0)
+
+
+if args[:1] == ["--list-devices"]:
+    sys.stdout.write("Available devices:\n" + SCRIPT.get("devices", "  (none)\n"))
     sys.exit(0)
 
 

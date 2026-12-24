@@ -22,6 +22,7 @@
 #include <unistd.h>
 
 #include "agentprograms.h"
+#include "llamainstall.h"
 
 namespace {
 
@@ -106,14 +107,27 @@ LlamaHost::~LlamaHost() {
 
 // ---- What is static ----
 
-QString LlamaHost::executable() {
+QList<LlamaHost::Candidate> LlamaHost::candidateList(const std::function<QString()> &app) {
     const AgentProgram *row = AgentPrograms::find(programId());
     if (!row)
         return {};
-    const QString chosen = AgentPrograms::executableOf(*row);
-    if (chosen.contains('/'))
-        return QFileInfo(chosen).isExecutable() ? chosen : QString();
-    return QStandardPaths::findExecutable(chosen);
+    // The tests' (or the person's own) variable names THE program: nothing else is looked at.
+    if (const QString chosen = qEnvironmentVariable(row->pathVariable.toUtf8().constData()); !chosen.isEmpty()) {
+        const QString path = chosen.contains('/') ? QFileInfo(chosen).absoluteFilePath() : QStandardPaths::findExecutable(chosen);
+        return !path.isEmpty() && QFileInfo(path).isExecutable() ? QList<Candidate>{{path, QStringLiteral("env")}} : QList<Candidate>{};
+    }
+    QList<Candidate> list;
+    if (const QString onPath = QStandardPaths::findExecutable(row->executable); !onPath.isEmpty())
+        list << Candidate{onPath, QStringLiteral("path")};
+    const QString own = app ? app() : LlamaInstall::appExecutable();
+    if (!own.isEmpty() && (list.isEmpty() || list.first().path != own))
+        list << Candidate{own, QStringLiteral("app")};
+    return list;
+}
+
+QString LlamaHost::executable() {
+    const QList<Candidate> list = candidateList({});
+    return list.isEmpty() ? QString() : list.first().path;
 }
 
 int LlamaHost::buildOf(const QString &versionText) {
@@ -180,44 +194,104 @@ QString LlamaHost::tidy(const QString &output) {
 
 // ---- The version ----
 
-void LlamaHost::ensureVersion(std::function<void(bool, int, const QString &)> then) {
-    if (m_versionRead) {
-        then(true, m_build, m_versionText);
-        return;
-    }
-    const QString program = executable();
-    if (program.isEmpty()) {
-        then(false, -1, {});
-        return;
-    }
+// Runs a program of the list and calls back with whether it started and what it said (both streams): the version, the devices.
+void LlamaHost::runProgram(const QString &path, const QStringList &arguments, int timeoutMs,
+                           std::function<void(bool started, const QString &text)> done) {
     auto *process = new QProcess(this);
-    process->setProcessChannelMode(QProcess::MergedChannels); // the real one writes it on stderr
+    process->setProcessChannelMode(QProcess::MergedChannels); // the real one writes the version on stderr
     process->setProcessEnvironment(environmentFor(QProcessEnvironment::systemEnvironment(), {}));
     process->setWorkingDirectory(QDir::tempPath());
     auto finished = std::make_shared<bool>(false);
     QPointer<LlamaHost> self(this);
-    auto finish = [self, process, then, finished](bool started) {
+    auto finish = [self, process, done, finished](bool started) {
         if (*finished)
             return;
         *finished = true;
         const QString text = QString::fromUtf8(process->readAll());
         process->deleteLater();
-        if (!self)
-            return;
-        const int build = started ? buildOf(text) : -1;
-        // Only a build the app can use is remembered: the person may install or update the program with the window open.
-        self->m_versionRead = build >= LocalModels::kMinServerBuild;
-        self->m_versionText = text;
-        self->m_build = build;
-        then(started, build, text);
+        if (self)
+            done(started, text);
     };
     connect(process, &QProcess::errorOccurred, process, [finish](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)
             finish(false);
     });
     connect(process, &QProcess::finished, process, [finish](int, QProcess::ExitStatus) { finish(true); });
-    QTimer::singleShot(15000, process, [process] { process->kill(); });
-    process->start(program, {QStringLiteral("--version")});
+    QTimer::singleShot(timeoutMs, process, [process] { process->kill(); });
+    process->start(path, arguments);
+}
+
+void LlamaHost::ensureVersion(std::function<void(bool, int, const QString &)> then) {
+    if (m_versionRead) {
+        then(true, m_build, m_versionText);
+        return;
+    }
+    const QList<Candidate> list = candidates();
+    if (list.isEmpty()) {
+        then(false, -1, {});
+        return;
+    }
+    tryProgram(list, 0, false, -1, {}, std::move(then));
+}
+
+// The person's program first; the next one only when it is not there or is a build the app does not use.
+void LlamaHost::tryProgram(QList<Candidate> list, int index, bool anyFound, int firstBuild, QString firstText,
+                           std::function<void(bool, int, const QString &)> then) {
+    QPointer<LlamaHost> self(this);
+    const QString path = list.at(index).path;
+    runProgram(path, {QStringLiteral("--version")}, 15000,
+               [self, list, index, anyFound, firstBuild, firstText, then](bool started, const QString &text) mutable {
+                   if (!self)
+                       return;
+                   const int build = started ? buildOf(text) : -1;
+                   if (build >= LocalModels::kMinServerBuild) {
+                       // Only a build the app can use is remembered: the person may install or update the program with the window open.
+                       const bool changed = self->m_program != list.at(index).path;
+                       self->m_versionRead = true;
+                       self->m_versionText = text;
+                       self->m_build = build;
+                       self->m_program = list.at(index).path;
+                       self->m_programBuild = build;
+                       self->m_programSource = list.at(index).source;
+                       if (changed)
+                           emit self->programChanged();
+                       then(true, build, text);
+                       return;
+                   }
+                   if (started && !anyFound) { // the first program that exists is the one the error is about
+                       anyFound = true;
+                       firstBuild = build;
+                       firstText = text;
+                   }
+                   if (index + 1 < list.size()) {
+                       self->tryProgram(list, index + 1, anyFound, firstBuild, firstText, then);
+                       return;
+                   }
+                   self->m_versionRead = false;
+                   self->m_versionText = firstText;
+                   self->m_build = firstBuild;
+                   if (!self->m_program.isEmpty()) {
+                       self->m_program.clear();
+                       self->m_programSource.clear();
+                       self->m_programBuild = -1;
+                       emit self->programChanged();
+                   }
+                   then(anyFound, firstBuild, firstText);
+               });
+}
+
+void LlamaHost::forgetProgram() {
+    m_versionRead = false;
+}
+
+void LlamaHost::listDevices(std::function<void(const QString &)> done) {
+    ensureVersion([this, done = std::move(done)](bool found, int build, const QString &) {
+        if (!found || build < LocalModels::kMinServerBuild || m_program.isEmpty()) {
+            done({});
+            return;
+        }
+        runProgram(m_program, {QStringLiteral("--list-devices")}, 30000, [done](bool started, const QString &text) { done(started ? text : QString()); });
+    });
 }
 
 void LlamaHost::checkSetup(std::function<void(const AgentSetup &)> done) {
@@ -243,8 +317,10 @@ void LlamaHost::acquire(const LocalModel &model, QObject *owner, std::function<v
 }
 
 void LlamaHost::release() {
-    if (m_leases > 0)
+    if (m_leases > 0) {
         --m_leases;
+        emit leasesChanged();
+    }
     if (m_leases > 0)
         return;
     if (m_state == State::Ready && m_waiters.isEmpty())
@@ -289,6 +365,7 @@ void LlamaHost::deliver() {
         ready.contextTokens = m_contextTokens;
         ready.efforts = m_efforts;
         ++m_leases;
+        emit leasesChanged();
         waiter.done(ready);
     }
     m_idle.stop();
@@ -356,7 +433,7 @@ void LlamaHost::startFor(const LocalModel &model) {
             if (self)
                 self->onFinished(process, code, status);
         });
-        process->start(executable(), argumentsFor(model, LocalModels::pathOf(model), self->m_port));
+        process->start(self->m_program, argumentsFor(model, LocalModels::pathOf(model), self->m_port));
         self->m_loadTimer.start(self->m_loadMs);
         self->m_pollTimer.start(self->m_pollMs);
     });

@@ -216,6 +216,166 @@ private slots:
         QCOMPARE(got.version, QString("11000"));
     }
 
+    // ---- Which program: the person's, else the one the app set up (ticket #531) ----
+
+    // A fake `llama-server` in `<dir>/<name>/llama-server` that says this build and these devices; its log is `<dir>/<name>.log`.
+    static QString fakeIn(const QTemporaryDir &dir, const QString &name, int version, const QString &devices = {}) {
+        QDir().mkpath(dir.filePath(name));
+        const QString script = dir.filePath(name + ".json");
+        QJsonObject object{{"version", version}};
+        if (!devices.isEmpty())
+            object["devices"] = devices;
+        if (!writeLlamaScript(script, object))
+            return {};
+        return fakeLlamaWith(dir.filePath(name), {{"FAKE_LLAMA_LOG", dir.filePath(name + ".log")}, {"FAKE_LLAMA_SCRIPT", script}});
+    }
+    // Whether the app ran this fake at all (it only asks `--version` before it starts anything).
+    static bool ran(const QTemporaryDir &dir, const QString &name) { return QFileInfo::exists(dir.filePath(name + ".log.probes")); }
+    static AgentSetup setupOf(LlamaHost &host) {
+        AgentSetup got{AgentSetup::NotLoggedIn, {}};
+        bool done = false;
+        host.checkSetup([&](const AgentSetup &setup) {
+            got = setup;
+            done = true;
+        });
+        QTest::qWaitFor([&] { return done; }, 15000);
+        return got;
+    }
+
+    void theProgramOfThePathWinsWhenItServes() {
+        QTemporaryDir dir;
+        EnvGuard env;
+        qunsetenv("CANDEIA_LLAMA_SERVER");
+        const QString onPath = fakeIn(dir, "path", 13368);
+        const QString own = fakeIn(dir, "own", 13368);
+        env.set("PATH", QFileInfo(onPath).absolutePath() + ":/usr/bin:/bin");
+        LlamaHost host;
+        host.setAppProgram([own] { return own; });
+        QCOMPARE(host.candidates().size(), qsizetype(2));
+        QCOMPARE(setupOf(host).state, AgentSetup::Ready);
+        QCOMPARE(host.program(), onPath);
+        QCOMPARE(host.programSource(), QString("path"));
+        QCOMPARE(host.programBuild(), 13368);
+        QVERIFY(!ran(dir, "own")); // the app's package was never even asked
+    }
+
+    void aProgramOfThePathBelowTheFloorGivesWayToTheOneTheAppSetUp() {
+        QTemporaryDir dir;
+        EnvGuard env;
+        qunsetenv("CANDEIA_LLAMA_SERVER");
+        const QString onPath = fakeIn(dir, "path", 11000);
+        const QString own = fakeIn(dir, "own", 13368);
+        env.set("PATH", QFileInfo(onPath).absolutePath() + ":/usr/bin:/bin");
+        LlamaHost host;
+        host.setAppProgram([own] { return own; });
+        QSignalSpy changed(&host, &LlamaHost::programChanged);
+        const AgentSetup setup = setupOf(host);
+        QCOMPARE(setup.state, AgentSetup::Ready);
+        QCOMPARE(host.program(), own);
+        QCOMPARE(host.programSource(), QString("app"));
+        QCOMPARE(changed.count(), 1);
+    }
+
+    void withNoProgramOnThePathTheOneTheAppSetUpIsUsed() {
+        QTemporaryDir dir;
+        EnvGuard env;
+        qunsetenv("CANDEIA_LLAMA_SERVER");
+        const QString own = fakeIn(dir, "own", 13368);
+        QDir().mkpath(dir.filePath("empty"));
+        env.set("PATH", dir.filePath("empty") + ":/usr/bin:/bin");
+        LlamaHost host;
+        host.setAppProgram([own] { return own; });
+        QCOMPARE(setupOf(host).state, AgentSetup::Ready);
+        QCOMPARE(host.programSource(), QString("app"));
+    }
+
+    void withNoneThatServesTheSetupSaysWhichProblemTheFirstOneHas() {
+        QTemporaryDir dir;
+        EnvGuard env;
+        qunsetenv("CANDEIA_LLAMA_SERVER");
+        const QString onPath = fakeIn(dir, "path", 11000);
+        env.set("PATH", QFileInfo(onPath).absolutePath() + ":/usr/bin:/bin");
+        LlamaHost host;
+        host.setAppProgram([] { return QString(); });
+        const AgentSetup old = setupOf(host);
+        QCOMPARE(old.state, AgentSetup::Unsupported);
+        QCOMPARE(old.version, QString("11000"));
+        QVERIFY(host.program().isEmpty());
+        // And with nothing at all: missing.
+        QDir().mkpath(dir.filePath("empty"));
+        env.set("PATH", dir.filePath("empty") + ":/usr/bin:/bin");
+        QCOMPARE(setupOf(host).state, AgentSetup::Missing);
+    }
+
+    void aPackageSetUpAfterTheCheckIsFoundOnceTheAppIsToldToLookAgain() {
+        QTemporaryDir dir;
+        EnvGuard env;
+        qunsetenv("CANDEIA_LLAMA_SERVER");
+        QDir().mkpath(dir.filePath("empty"));
+        env.set("PATH", dir.filePath("empty") + ":/usr/bin:/bin");
+        QString own;
+        LlamaHost host;
+        host.setAppProgram([&own] { return own; });
+        QCOMPARE(setupOf(host).state, AgentSetup::Missing);
+        own = fakeIn(dir, "own", 13368);
+        host.forgetProgram();
+        QCOMPARE(setupOf(host).state, AgentSetup::Ready);
+        QCOMPARE(host.program(), own);
+        // A program that served stays the one until it is forgotten: the answer is not read again for every message.
+        QFile probes(dir.filePath("own.log.probes"));
+        QVERIFY(probes.open(QIODevice::ReadOnly));
+        const QByteArray before = probes.readAll();
+        probes.close();
+        QCOMPARE(setupOf(host).state, AgentSetup::Ready);
+        QVERIFY(probes.open(QIODevice::ReadOnly));
+        QCOMPARE(probes.readAll(), before);
+    }
+
+    void theVariableNamesTheProgramAndNothingElseIsLookedAt() {
+        QTemporaryDir dir;
+        EnvGuard env;
+        const QString chosen = fakeIn(dir, "chosen", 13368);
+        const QString onPath = fakeIn(dir, "path", 13368);
+        env.set("CANDEIA_LLAMA_SERVER", chosen);
+        env.set("PATH", QFileInfo(onPath).absolutePath() + ":/usr/bin:/bin");
+        LlamaHost host;
+        host.setAppProgram([onPath] { return onPath; });
+        QCOMPARE(host.candidates().size(), qsizetype(1));
+        QCOMPARE(setupOf(host).state, AgentSetup::Ready);
+        QCOMPARE(host.programSource(), QString("env"));
+        QCOMPARE(host.program(), chosen);
+        QVERIFY(!ran(dir, "path"));
+    }
+
+    void theDevicesAreAskedOnlyOfTheProgramThatServes() {
+        QTemporaryDir dir;
+        EnvGuard env;
+        const QString text = "  Vulkan0: AMD Radeon RX 6600 (RADV NAVI23) (8192 MiB, 7252 MiB free)\n";
+        env.set("CANDEIA_LLAMA_SERVER", fakeIn(dir, "chosen", 13368, text));
+        LlamaHost host;
+        QString got;
+        bool done = false;
+        host.listDevices([&](const QString &devices) {
+            got = devices;
+            done = true;
+        });
+        QTRY_VERIFY_WITH_TIMEOUT(done, 15000);
+        QVERIFY(got.contains("Vulkan0: AMD Radeon RX 6600"));
+        // A program that does not serve is never asked.
+        env.set("CANDEIA_LLAMA_SERVER", fakeIn(dir, "old", 11000, text));
+        LlamaHost other;
+        done = false;
+        other.listDevices([&](const QString &devices) {
+            got = devices;
+            done = true;
+        });
+        QTRY_VERIFY_WITH_TIMEOUT(done, 15000);
+        QVERIFY(got.isEmpty());
+        QFile probes(dir.filePath("old.log.probes"));
+        QVERIFY(probes.open(QIODevice::ReadOnly));
+        QVERIFY2(!probes.readAll().contains("--list-devices"), "asked an old program");
+    }
+
     void aBuildAtTheFloorIsReady() {
         Fixture f({{"version", LocalModels::kMinServerBuild}});
         LlamaHost host;

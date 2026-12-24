@@ -42,6 +42,7 @@
 #include "llamahost.h"
 #include "localchatreporter.h"
 #include "localmodelclient.h"
+#include "modellibrary.h"
 #include "agentprograms.h"
 #include "machineprograms.h"
 #include "machinereporter.h"
@@ -185,6 +186,16 @@ int main(int argc, char *argv[]) {
     Agenda agenda(api.get(), &workspace, &session);
     ArtifactList artifacts(api.get(), &workspace, &session);
     LlamaHost llamaHost; // before the chat: its conversations give the program back when they go, so it has to outlive them
+    // Ticket #531: the models of this computer, downloaded, checked and deleted here. `--demo` downloads nothing: it has no room to.
+    ModelLibrary::Options libraryOptions;
+    QTemporaryDir demoLibraryRoot; // the program's folder of `--demo` is thrown away: the real one is never looked at
+    if (demo) {
+        libraryOptions.install.folder = demoLibraryRoot.filePath("llama");
+        libraryOptions.policy.freeSpace = [](const QString &) { return qint64(0); };
+        libraryOptions.install.policy.freeSpace = libraryOptions.policy.freeSpace;
+        libraryOptions.checkProgram = false;
+    }
+    ModelLibrary modelLibrary(&llamaHost, libraryOptions);
     Chat chat(api.get(), &session, &workspace);
     Inspector inspector(api.get(), &workspace, &chat);
     // Ticket 270: what Claude Code keeps on this machine ($CLAUDE_CONFIG_DIR or
@@ -262,6 +273,8 @@ int main(int argc, char *argv[]) {
     }
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
+    // A model that finishes downloading, or is deleted, shows in (or leaves) the dialog that asks which one answers, with no restart.
+    QObject::connect(&modelLibrary, &ModelLibrary::readyChanged, &claudeOpen, &ClaudeOpener::refreshModels);
     // Ticket 276: the `@` of a Claude Code Session lists the files of its folder (git, on the runner).
     FileMentions fileMentions(runner.get());
     // Ticket 298: the drawings of the project mark, from the server, with a copy in the cache folder
@@ -290,6 +303,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("chat", &chat);
     engine.rootContext()->setContextProperty("inspector", &inspector);
     engine.rootContext()->setContextProperty("claudeOpen", &claudeOpen);
+    engine.rootContext()->setContextProperty("modelLibrary", &modelLibrary);
     engine.rootContext()->setContextProperty("folderLinks", &folderLinks);
     engine.rootContext()->setContextProperty("newChat", &newChat);
     engine.rootContext()->setContextProperty("fileMentions", &fileMentions);

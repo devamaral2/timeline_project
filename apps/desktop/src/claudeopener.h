@@ -103,6 +103,9 @@ public:
     bool programStartOptions() const;
     bool programNeedsFolder() const;
     QVariantList models() const;
+    // The models downloaded are not the same any more (one finished, one was deleted: `ModelLibrary::readyChanged`): what is
+    // offered is read again, and a model that is gone is not the chosen one.
+    void refreshModels();
     QString model() const { return m_model; }
     void setModel(const QString &model);
     // The new chat of a project linked to `folder`: the flow opens at the options (the session

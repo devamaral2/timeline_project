@@ -470,6 +470,30 @@ FocusScope {
                     wrapMode: Text.Wrap
                 }
 
+                // Nobody has a model on this computer yet: the way to get one.
+                RowLayout {
+                    objectName: "newChatModels"
+                    Layout.fillWidth: true
+                    visible: !modelLibrary.anyReady
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: qsTr("No model runs on this computer yet.")
+                        color: theme.muted
+                        font.pixelSize: theme.textSmall
+                        wrapMode: Text.Wrap
+                    }
+                    DialogButton {
+                        objectName: "newChatModelsOpen"
+                        label: qsTr("Download a model")
+                        onClicked: {
+                            newChat.cancel();
+                            workspace.modelsOpen = true;
+                        }
+                    }
+                }
+
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8

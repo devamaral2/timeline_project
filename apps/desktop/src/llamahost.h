@@ -50,9 +50,28 @@ public:
     explicit LlamaHost(QObject *parent = nullptr);
     ~LlamaHost() override;
 
-    // The program: `$CANDEIA_LLAMA_SERVER` when set (the tests point it at a fake), else `llama-server` from PATH. Empty when
-    // there is none.
+    // The programs that may run the models, in the order they are tried: `$CANDEIA_LLAMA_SERVER` alone when it is set (the tests point it
+    // at a fake); else the `llama-server` of the PATH, and the one the app set up itself (`LlamaInstall`). The person's own wins when it
+    // is a build the app uses; the app's package is for when there is none that serves (ticket #531).
+    struct Candidate {
+        QString path;
+        QString source; // `env`, `path` or `app`
+    };
+    QList<Candidate> candidates() const { return candidateList(m_appProgram); }
+    static QList<Candidate> candidateList(const std::function<QString()> &app);
+    // The first of them (the one of `$CANDEIA_LLAMA_SERVER`, else the PATH's, else the app's), "" when there is none. Not proof it serves.
     static QString executable();
+    // Where the app's own package is when it is set up. The default reads the app's folder; the tests replace it.
+    void setAppProgram(std::function<QString()> finder) { m_appProgram = std::move(finder); }
+    // The program that was read and serves: its path, where it came from (`env`, `path` or `app`) and its build. Empty until `checkSetup`
+    // finds one.
+    QString program() const { return m_program; }
+    QString programSource() const { return m_programSource; }
+    int programBuild() const { return m_programBuild; }
+    // A program was set up or taken away: look again at the next use.
+    void forgetProgram();
+    // The cards of the program (`--list-devices`), for the "does it fit" rule: runs only the program that serves, nothing else.
+    void listDevices(std::function<void(const QString &)> done);
     // 13368 from "version: 1.2.0-dev (build 13368, commit 7b923e60a)" (what b13368 prints, on stderr); -1 when it says no build.
     static int buildOf(const QString &versionText);
     // The environment the program gets: what `allowed` lists (never a `LLAMA_ARG_*`, which can change its address and its key; no
@@ -102,6 +121,9 @@ public:
 
 signals:
     void stateChanged();
+    void programChanged();
+    // A lease was taken or given back (a screen that says "in use" looks again).
+    void leasesChanged();
 
 private:
     enum class State { Stopped, Starting, Ready, Stopping };
@@ -112,6 +134,9 @@ private:
     };
 
     void ensureVersion(std::function<void(bool found, int build, const QString &text)> then);
+    void tryProgram(QList<Candidate> list, int index, bool anyFound, int firstBuild, QString firstText,
+                    std::function<void(bool, int, const QString &)> then);
+    void runProgram(const QString &path, const QStringList &arguments, int timeoutMs, std::function<void(bool started, const QString &text)> done);
     void pump();
     void startFor(const LocalModel &model);
     void failStart(const QString &kind, const QString &detail);
@@ -138,6 +163,10 @@ private:
     bool m_versionRead = false;
     int m_build = -1;
     QString m_versionText;
+    QString m_program;
+    QString m_programSource;
+    int m_programBuild = -1;
+    std::function<QString()> m_appProgram;
     QTimer m_idle;
     QTimer m_loadTimer;
     QTimer m_pollTimer;

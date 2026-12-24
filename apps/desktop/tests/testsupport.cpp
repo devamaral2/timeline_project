@@ -75,6 +75,32 @@ void collect(QtMsgType type, const QMessageLogContext &context, const QString &m
 
 } // namespace
 
+// The models of the window: nothing is looked at until a test asks, downloads may use 127.0.0.1 and nothing is short of room, and the
+// computer has the memory of a big one (what fits is the rule's own business, tested in modelfit_tests).
+static ModelLibrary::Options libraryOptions(const QString &packageFolder) {
+    ModelLibrary::Options options;
+    options.install.folder = packageFolder;
+    options.checkProgram = false;
+    options.policy.allowLoopbackHttp = true;
+    options.policy.reserveBytes = 0;
+    options.policy.retryDelayMs = 20;
+    options.policy.progressMs = 0;
+    options.policy.freeSpace = [](const QString &) { return qint64(1) << 40; };
+    options.memory = [] {
+        Memory memory;
+        memory.ramTotal = 64LL << 30;
+        memory.ramAvailable = 48LL << 30;
+        return memory;
+    };
+    options.install.policy = options.policy;
+    // The program is never fetched from the internet here: the pinned packages, at a port nobody listens on.
+    options.install.arch = QStringLiteral("x86_64");
+    options.install.gpu = 0;
+    options.install.vulkan = 0;
+    options.install.urlOf = [](const LlamaPackage &package) { return QUrl(QStringLiteral("http://127.0.0.1:9/") + package.file); };
+    return options;
+}
+
 // The Material style must be chosen before the first window exists.
 static QDir preparedDir(const QTemporaryDir &dir) {
     QDir(dir.path()).mkpath("theme");
@@ -102,6 +128,7 @@ Harness::Harness()
       claudeStore(claudeFolder.data(), claudeFolder.proc(), &workspace),
       claudeJson(dir.filePath("claude.json")),
       claudeOpen(claudeJson, &chat, &workspace, &settings),
+      modelLibrary(&modelHost, libraryOptions(dir.filePath("llama-package"))),
       folderLinks(&session, &workspace, &settings),
       newChat(&api, &session, &chat, &workspace, &settings, &folderLinks),
       fileMentions(&runner),
@@ -110,6 +137,7 @@ Harness::Harness()
     chat.setLocalReporter(&localChats); // ticket 288
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
+    QObject::connect(&modelLibrary, &ModelLibrary::readyChanged, &claudeOpen, &ClaudeOpener::refreshModels);
     chat.setClaudeStore(&claudeStore); // ticket 271
     chat.setClaudeCode(&claudeCode); // ticket 272
     chat.setNotifier([this](const QString &title, const QString &body) { notifications << qMakePair(title, body); }); // ticket 274
@@ -159,6 +187,7 @@ Harness::Harness()
     setContext("artifacts", &artifacts);
     setContext("inspector", &inspector);
     setContext("claudeOpen", &claudeOpen);
+    setContext("modelLibrary", &modelLibrary);
     setContext("folderLinks", &folderLinks);
     setContext("newChat", &newChat);
     setContext("fileMentions", &fileMentions);

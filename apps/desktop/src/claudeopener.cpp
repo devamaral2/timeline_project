@@ -147,6 +147,17 @@ QVariantList ClaudeOpener::models() const {
     return out;
 }
 
+void ClaudeOpener::refreshModels() {
+    bool still = false;
+    for (const QVariant &item : models())
+        still = still || item.toMap().value("id").toString() == m_model;
+    if (!still && AgentPrograms::find(m_program) && !AgentPrograms::find(m_program)->needsFolder)
+        chooseModel();
+    else if (!still)
+        m_model.clear();
+    emit stateChanged();
+}
+
 void ClaudeOpener::setModel(const QString &model) {
     if (model == m_model)
         return;
