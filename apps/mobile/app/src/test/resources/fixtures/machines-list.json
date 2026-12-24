@@ -1,0 +1,59 @@
+{
+  "machines": [
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "antigo",
+      "system": "linux",
+      "appVersion": "0.4.2",
+      "programs": [
+        {
+          "program": "claude",
+          "state": "ready",
+          "version": "2.1.88"
+        }
+      ],
+      "online": false,
+      "lastSeenAt": "2026-12-24T09:50:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "notebook",
+      "system": "linux",
+      "appVersion": "0.4.2",
+      "programs": [
+        {
+          "program": "claude",
+          "state": "signed_out",
+          "version": "2.1.88"
+        },
+        {
+          "program": "opencode",
+          "state": "ready",
+          "version": "2.6.3"
+        },
+        {
+          "program": "codex",
+          "state": "missing",
+          "version": null
+        }
+      ],
+      "online": true,
+      "lastSeenAt": "2026-12-24T12:00:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "mesa-linux",
+      "system": "linux",
+      "appVersion": "0.4.2",
+      "programs": [
+        {
+          "program": "claude",
+          "state": "ready",
+          "version": "2.1.88"
+        }
+      ],
+      "online": true,
+      "lastSeenAt": "2026-12-24T12:00:00.000Z"
+    }
+  ]
+}

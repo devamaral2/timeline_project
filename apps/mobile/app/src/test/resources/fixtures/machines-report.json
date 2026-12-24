@@ -1,0 +1,17 @@
+{
+  "name": "mesa-linux",
+  "system": "linux",
+  "appVersion": "0.4.2",
+  "programs": [
+    {
+      "program": "claude",
+      "state": "ready",
+      "version": "2.1.88"
+    },
+    {
+      "program": "codex",
+      "state": "missing",
+      "version": null
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "programs": [
+    "claude",
+    "opencode",
+    "codex"
+  ],
+  "maxMachines": 10,
+  "offlineAfterSeconds": 180,
+  "serviceProgram": {
+    "anthropic": "claude",
+    "opencode": "opencode",
+    "openai": "codex"
+  }
+}

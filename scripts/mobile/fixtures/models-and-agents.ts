@@ -280,13 +280,13 @@ export function modelsAndAgentsFixtures() {
         name,
         claudeLocal,
         providers: asDto(providers),
-        result: serviceList(asDto(providers), claudeLocal).map(serviceRow),
-        badges: serviceList(asDto(providers), claudeLocal).map((service) =>
+        result: serviceList(asDto(providers), claudeLocal ? ["anthropic"] : []).map(serviceRow),
+        badges: serviceList(asDto(providers), claudeLocal ? ["anthropic"] : []).map((service) =>
           rowBadges(service).map((badge) => ({
             text: badge.text, icon: badge.icon ?? null, mono: Boolean(badge.mono), alert: Boolean(badge.alert),
           }))),
         offered: [false, true].map((spent) => {
-          const offered = offeredServices(serviceList(asDto(providers), claudeLocal).filter((service) => !service.connected), spent);
+          const offered = offeredServices(serviceList(asDto(providers), claudeLocal ? ["anthropic"] : []).filter((service) => !service.connected), spent);
           return { spent, ids: offered.all.map((service) => service.id), shown: offered.shown };
         }),
       })),
@@ -295,7 +295,7 @@ export function modelsAndAgentsFixtures() {
         claudeLocal,
         queries: QUERIES.map((query) => ({
           query,
-          result: searchServices(serviceList(asDto(providers), claudeLocal), query).map((service) => service.id),
+          result: searchServices(serviceList(asDto(providers), claudeLocal ? ["anthropic"] : []), query).map((service) => service.id),
         })),
       }))),
       wayStatus: (["key", "plan"] as KeyWay[]).flatMap((way) => CURRENT.flatMap((inUse) => CANDIDATE.map((candidate) => {
@@ -309,7 +309,7 @@ export function modelsAndAgentsFixtures() {
       news: NEWS.map(([previous, next]) => ({
         previous: asDto(previous),
         next: asDto(next),
-        result: serviceNews(serviceList(asDto(previous), false), serviceList(asDto(next), false)),
+        result: serviceNews(serviceList(asDto(previous), []), serviceList(asDto(next), [])),
       })),
       /** O catálogo e as empresas dos casos de `currentModel` e `modelName`, uma vez só para a fixture não inchar. */
       catalog: asDto(FULL),

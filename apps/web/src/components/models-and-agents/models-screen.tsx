@@ -1,6 +1,6 @@
 "use client";
 
-import type { FreeUsageDto, ModelSelection } from "@repo/contracts";
+import type { FreeUsageDto, MachineDto, ModelSelection } from "@repo/contracts";
 import type { DefaultModelDto, ProviderDto, ProvidersDto } from "@repo/contracts/providers";
 import { ChevronRight, Search, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
@@ -9,12 +9,14 @@ import { BackLink, DetailMessage, DetailNav } from "@/components/detail/detail-p
 import { AgentIcon } from "@/components/marks/agent-icon";
 import { EmbeddedModelPicker } from "@/components/model-picker/embedded-model-picker";
 import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
-import { connectionsOf } from "@/lib/agent-chat/model-selection";
 import { currentModelOptions, loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
+import { listMachines, removeMachine } from "@/lib/api/machines";
 import { getDefaultModel, getFreeUsage, listProviders, setDefaultModel } from "@/lib/api/providers";
 import { deleteVaultKey, saveVaultKey, VaultNotReadyError, VaultRateLimitError } from "@/lib/api/vault";
+import { localWays, SERVICE_PROGRAM, servicesWithLocalProgram } from "@/lib/machines/machines";
+import { MACHINE_TEXTS } from "@/lib/machines/texts";
 import { loadPersonAgents, usePersonAgentsState } from "@/lib/model-picker/person-agents-store";
 import { allowedCompanies } from "@/lib/model-picker/rules";
 import { MODELS_TEXTS as TEXTS } from "@/lib/models-and-agents/texts";
@@ -22,12 +24,16 @@ import { agentsSummary, currentModel, type KeyWay, modelName, offeredServices, p
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { vaultWaitLabel } from "@/lib/vault/labels";
+import { ConfirmRemoveDialog } from "./confirm-remove-dialog";
+import { type MachinesState, MachinesSection } from "./machines-section";
 import { RemoveKeyDialog } from "./remove-key-dialog";
 import { type KeyFormState, ServiceRow } from "./service-row";
 import styles from "./models-screen.module.css";
 
 /** De quanto em quanto se relê enquanto alguma chave confere. */
 const POLL_MS = 1000;
+/** De quanto em quanto se relê os computadores: o "ligado" e o "visto há" mudam sozinhos. */
+const MACHINES_POLL_MS = 30_000;
 
 interface Data {
   catalog: ProvidersDto;
@@ -45,6 +51,12 @@ interface OpenRow {
 interface Removal {
   provider: ProviderDto;
   of: string;
+  busy: boolean;
+  failed: boolean;
+}
+
+interface MachineRemoval {
+  machine: MachineDto;
   busy: boolean;
   failed: boolean;
 }
@@ -76,10 +88,12 @@ export function ModelsScreen({ userId }: { userId: string }) {
   const [saving, setSaving] = useState(false);
   const [modelFailed, setModelFailed] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [machines, setMachines] = useState<MachinesState>({ status: "loading" });
+  const [machineRemoval, setMachineRemoval] = useState<MachineRemoval | null>(null);
+  const [now, setNow] = useState(() => new Date());
 
   const roundRef = useRef(0);
   const previousRef = useRef<Data | null>(null);
-  const claudeLocal = options !== null && connectionsOf(options, "claude_code").length > 0;
   const dockRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const agentsRef = useRef<HTMLAnchorElement>(null);
@@ -101,16 +115,29 @@ export function ModelsScreen({ userId }: { userId: string }) {
     }
   }, []);
 
+  // Só a seção dos computadores mostra a falha: um erro aqui não derruba a página.
+  const loadMachines = useCallback(async () => {
+    try {
+      const { machines: list } = await listMachines();
+      setMachines({ status: "ready", machines: list });
+      setNow(new Date());
+    } catch (error) {
+      if (sessionExpired(error)) return setState("expired");
+      // Uma falha na releitura por trás mantém a lista que já está na tela.
+      setMachines((current) => (current.status === "ready" ? current : { status: "error" }));
+    }
+  }, []);
+
   const refresh = useCallback(async () => {
-    await Promise.all([load(), reloadOptions()]);
-  }, [load]);
+    await Promise.all([load(), reloadOptions(), loadMachines()]);
+  }, [load, loadMachines]);
 
   // Anuncia o que mudou entre duas leituras; uma chave resolvida muda também o padrão, o saldo e o que o chat oferece.
   useEffect(() => {
     const previous = previousRef.current;
     previousRef.current = data;
     if (!previous || !data) return;
-    const news = serviceNews(serviceList(previous.catalog.providers, false), serviceList(data.catalog.providers, false));
+    const news = serviceNews(serviceList(previous.catalog.providers, []), serviceList(data.catalog.providers, []));
     if (news.length === 0) return;
     setAnnouncement(news.join(" "));
     void refresh();
@@ -121,7 +148,14 @@ export function ModelsScreen({ userId }: { userId: string }) {
     void load();
     void reloadOptions().then(() => setOptionsRead(true));
     void loadPersonAgents();
-  }, [load, readOnly]);
+    void loadMachines();
+  }, [load, loadMachines, readOnly]);
+
+  useEffect(() => {
+    if (readOnly) return;
+    const timer = window.setInterval(() => void loadMachines(), MACHINES_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [loadMachines, readOnly]);
 
   usePullRefresh(refresh, !readOnly);
 
@@ -140,7 +174,9 @@ export function ModelsScreen({ userId }: { userId: string }) {
     if (provider && !provider.candidate && provider.current?.status === "valid") setForm(null);
   }, [data, form]);
 
-  const services = useMemo(() => serviceList(data?.catalog.providers ?? [], claudeLocal), [data, claudeLocal]);
+  const computers = machines.status === "ready" ? machines.machines : [];
+  const locals = useMemo(() => servicesWithLocalProgram(computers), [computers]);
+  const services = useMemo(() => serviceList(data?.catalog.providers ?? [], locals), [data, locals]);
 
   /** A linha aberta não muda de seção enquanto o formulário está aberto ou a chave confere. */
   function sectionOf(service: Service): boolean {
@@ -278,10 +314,41 @@ export function ModelsScreen({ userId }: { userId: string }) {
     }
   }
 
+  async function removeComputer() {
+    if (!machineRemoval) return;
+    const { machine } = machineRemoval;
+    setMachineRemoval({ ...machineRemoval, busy: true, failed: false });
+    try {
+      await removeMachine(machine.id);
+      setMachines((current) => current.status === "ready" ? { status: "ready", machines: current.machines.filter((entry) => entry.id !== machine.id) } : current);
+      setMachineRemoval(null);
+      setAnnouncement(MACHINE_TEXTS.removed(machine.name));
+      // O botão saiu junto com a linha: o foco vai para o título da seção.
+      requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-machines-title]")?.focus());
+    } catch (error) {
+      if (sessionExpired(error)) return setState("expired");
+      // Já tinha saído (outra aba, ou a lista velha): a lista se corrige e não há o que repetir.
+      if (error instanceof ApiRequestError && error.kind === "not_found") {
+        setMachineRemoval(null);
+        void loadMachines();
+        return;
+      }
+      setMachineRemoval({ machine, busy: false, failed: true });
+    }
+  }
+
+  function cancelMachineRemoval() {
+    const id = machineRemoval?.machine.id;
+    setMachineRemoval(null);
+    if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-remove-machine="${CSS.escape(id)}"]`)?.focus());
+  }
+
   const row = (service: Service) => (
     <ServiceRow
       key={service.id}
       service={service}
+      localWays={SERVICE_PROGRAM[service.id] ? localWays(SERVICE_PROGRAM[service.id]!, computers) : []}
+      now={now}
       open={open?.id === service.id}
       form={open?.id === service.id ? form : null}
       canSave={data?.catalog.ready ?? false}
@@ -423,6 +490,14 @@ export function ModelsScreen({ userId }: { userId: string }) {
             ) : null}
           </section>
         ) : null}
+
+        <MachinesSection
+          state={machines}
+          now={now}
+          removing={machineRemoval?.machine.id ?? null}
+          onRemove={(machine) => setMachineRemoval({ machine, busy: false, failed: false })}
+          onRetry={() => { setMachines({ status: "loading" }); void loadMachines(); }}
+        />
       </>
     );
   }
@@ -463,6 +538,23 @@ export function ModelsScreen({ userId }: { userId: string }) {
       ) : null}
 
       <p className={styles.srOnly} role="status" aria-live="polite">{announcement}</p>
+
+      {machineRemoval ? (
+        <ConfirmRemoveDialog
+          texts={{
+            title: MACHINE_TEXTS.removeQuestion(machineRemoval.machine.name),
+            note: MACHINE_TEXTS.removeNote,
+            confirm: MACHINE_TEXTS.confirmRemove,
+            busy: MACHINE_TEXTS.removing,
+            failed: MACHINE_TEXTS.removeFailed,
+            cancel: TEXTS.cancel,
+          }}
+          busy={machineRemoval.busy}
+          failed={machineRemoval.failed}
+          onConfirm={() => void removeComputer()}
+          onCancel={cancelMachineRemoval}
+        />
+      ) : null}
 
       {removal ? <RemoveKeyDialog of={removal.of} busy={removal.busy} failed={removal.failed} onConfirm={() => void remove()} onCancel={cancelRemoval} /> : null}
 
