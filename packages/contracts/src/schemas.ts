@@ -6,6 +6,7 @@ import {
   MACHINE_PROGRAM_STATES, MACHINE_PROGRAMS, MACHINE_OSES, MACHINE_REQUEST_ACTIONS, MACHINE_VERSION_PATTERN, MAX_MACHINE_MODEL_BYTES,
   MAX_MACHINE_MODELS, MAX_MACHINE_NAME, MAX_MACHINE_VERSION,
 } from "./machines";
+import { MACHINE_ORDER_REFUSALS, MACHINE_TURN_ID_PATTERN } from "./machine-turns";
 import { PERSON_AGENT_ICONS, PERSON_AGENT_KINDS, PERSON_AGENT_ORIGINS } from "./person-agents";
 import { VAULT_KEY_MAX_LENGTH, VAULT_KEY_MIN_LENGTH, VAULT_KEY_NAMES, VAULT_KEY_STATUSES } from "./vault";
 import { artifactViewSchema } from "./artifact-view-schema";
@@ -645,11 +646,17 @@ export const localChatTurnReportSchema = z.object({
 export const localChatReportSchema = z.object({
   program: localProgramSchema,
   projectId: z.string().min(1).optional(),
+  machineId: z.string().regex(MACHINE_ID_PATTERN).optional(),
   title: z.string().max(LOCAL_CHAT_LIMITS.titleChars).optional(),
   turns: z.array(localChatTurnReportSchema).min(1).max(LOCAL_CHAT_LIMITS.turnsPerReport),
 }).strict().superRefine((report, context) => {
+  // O computador que guarda o historico e coisa do modelo do computador: os outros programas nao o dizem (ADR 0093).
+  if (report.program !== "local-model") {
+    if (report.machineId !== undefined) context.addIssue({ code: "custom", path: ["machineId"], message: "only a local model names its computer" });
+    return;
+  }
+  if (report.machineId === undefined) context.addIssue({ code: "custom", path: ["machineId"], message: "machineId is required for a local model" });
   // O modelo do computador nao tem outro nome: sem ele, a conversa nao teria como ser chamada na tela.
-  if (report.program !== "local-model") return;
   report.turns.forEach((turn, index) => {
     if (!turn.model) context.addIssue({ code: "custom", path: ["turns", index, "model"], message: "model is required for a local model" });
   });
@@ -940,6 +947,7 @@ const requestTurnSchema = z.object({
   entities: z.array(requestEntitySchema),
   scheduledTasks: z.array(requestScheduledTaskSchema).optional(),
   message: z.string().optional(),
+  draft: z.string().optional(),
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
@@ -966,6 +974,7 @@ export const requestSchema = z.object({
   entities: z.array(requestEntitySchema),
   scheduledTasks: z.array(requestScheduledTaskSchema).optional(),
   message: z.string().optional(),
+  draft: z.string().optional(),
   errorCode: requestErrorCodeSchema.optional(),
   progress: z.string().optional(),
   trace: agentTraceSchema.optional(),
@@ -974,6 +983,7 @@ export const requestSchema = z.object({
   model: modelSelectionSchema.optional(),
   turnId: z.string().optional(),
   localSessionId: z.string().optional(),
+  localMachine: z.object({ id: z.string().regex(MACHINE_ID_PATTERN), name: z.string(), online: z.boolean() }).strict().optional(),
   local: localResponderSchema.optional(),
   skipReview: z.boolean().optional(),
   bookmarked: z.boolean().optional(),
@@ -1321,6 +1331,39 @@ export const machineReportResultSchema = z
 /** `PUT /api/ai/machines/:machineId/models/:modelId/request`: so a acao; o modelo e o do proprio computador, nunca um arquivo ou endereco. */
 export const machineModelRequestSchema = z.object({ action: z.enum(MACHINE_REQUEST_ACTIONS) }).strict();
 export const machineRequestResultSchema = z.object({ machine: machineDtoSchema }).strict();
+
+/** `POST /api/ai/machines/:machineId/turns` (ADR 0093): a mensagem, de um modelo pronto, a um computador ligado. */
+export const machineTurnInputSchema = z
+  .object({
+    id: z.string().regex(MACHINE_TURN_ID_PATTERN),
+    modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN),
+    message: z.string().min(1).max(LOCAL_CHAT_LIMITS.messageChars),
+    projectId: z.string().min(1).max(128).optional(),
+    sessionId: z.string().min(1).max(128).optional(),
+  })
+  .strict();
+export const machineTurnAcceptedSchema = z.object({ requestId: z.string().min(1), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), created: z.boolean() }).strict();
+
+/** Uma ordem ao app do computador, como cada frame do long poll a leva. */
+export const machineOrderSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      id: machineRequestIdSchema,
+      kind: z.literal("turn"),
+      turnId: z.string().regex(MACHINE_TURN_ID_PATTERN),
+      sessionId: z.string().regex(LOCAL_CHAT_ID_PATTERN),
+      modelId: z.string().regex(MACHINE_MODEL_ID_PATTERN),
+      message: z.string().min(1).max(LOCAL_CHAT_LIMITS.messageChars),
+      projectId: z.string().min(1).max(128),
+      resume: z.boolean(),
+    })
+    .strict(),
+  z.object({ id: machineRequestIdSchema, kind: z.literal("stop"), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), sessionId: z.string().regex(LOCAL_CHAT_ID_PATTERN) }).strict(),
+]);
+export const machineOrderAcceptanceSchema = z.union([
+  z.object({ accepted: z.literal(true) }).strict(),
+  z.object({ accepted: z.literal(false), reason: z.enum(MACHINE_ORDER_REFUSALS) }).strict(),
+]);
 
 /** Os agentes da pessoa (`/api/ai/agents`). Os limites de texto quem recusa e o dominio, com o `code` de cada um. */
 const personAgentIconSchema = z.enum(PERSON_AGENT_ICONS);
