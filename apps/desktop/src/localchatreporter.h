@@ -53,6 +53,10 @@ public:
     // How many turns the API has not accepted yet.
     int unsent() const;
 
+    // This computer's id (`MachineReporter::machineId`): the API requires it in every report of the program `local-model`, which is the
+    // only one that carries it. Without one those turns wait here, not sent, instead of being refused for good.
+    void setMachineId(const QString &machineId);
+
     // How often an open turn is sent again (a minute; tests shorten it).
     void setHeartbeatInterval(int milliseconds) { m_heartbeat.setInterval(milliseconds); }
     // The first wait after a failure (it doubles up to a minute; tests shorten it).
@@ -105,6 +109,7 @@ private:
     QSettings *m_settings;
     QList<Chat> m_chats;
     QString m_account;
+    QString m_machineId;
     bool m_inFlight = false;
     bool m_rateLimited = false; // the retry that is running is the wait a 429 asked for
     QSet<QString> m_refused;    // turns the API refused for good

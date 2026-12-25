@@ -1,0 +1,72 @@
+{
+  "catalog": [
+    {
+      "id": "bonsai-2-9b",
+      "name": "Bonsai 2 9B",
+      "company": "PrismML",
+      "companyId": "prism-ml",
+      "bytes": 2556640128
+    },
+    {
+      "id": "bonsai-2-4b",
+      "name": "Bonsai 2 4B",
+      "company": "PrismML",
+      "companyId": "prism-ml",
+      "bytes": 1212103520
+    }
+  ],
+  "groups": [
+    {
+      "machineId": "",
+      "machineName": "",
+      "online": false,
+      "status": "",
+      "models": [
+        {
+          "id": "bonsai-2-9b",
+          "name": "Bonsai 2 9B",
+          "company": "PrismML",
+          "companyId": "prism-ml",
+          "bytes": 2556640128,
+          "key": "|bonsai-2-9b",
+          "machineId": "",
+          "machineName": "",
+          "state": "available",
+          "ready": false,
+          "percent": null,
+          "status": "2,6 GB",
+          "action": {
+            "kind": "download",
+            "label": "Baixar o Bonsai 2 9B, 2,6 GB",
+            "text": "Baixar"
+          },
+          "pending": null,
+          "failure": null
+        },
+        {
+          "id": "bonsai-2-4b",
+          "name": "Bonsai 2 4B",
+          "company": "PrismML",
+          "companyId": "prism-ml",
+          "bytes": 1212103520,
+          "key": "|bonsai-2-4b",
+          "machineId": "",
+          "machineName": "",
+          "state": "available",
+          "ready": false,
+          "percent": null,
+          "status": "1,2 GB",
+          "action": {
+            "kind": "download",
+            "label": "Baixar o Bonsai 2 4B, 1,2 GB",
+            "text": "Baixar"
+          },
+          "pending": null,
+          "failure": null
+        }
+      ]
+    }
+  ],
+  "note": "Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.",
+  "noteWithMachine": "O app do computador ainda não informou os modelos. Abra o app e atualize-o, se for preciso."
+}

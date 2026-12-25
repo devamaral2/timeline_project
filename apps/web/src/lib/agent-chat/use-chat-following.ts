@@ -147,6 +147,15 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       if (label && turnRunning(view) && pendingRef.current?.id === id && pendingRef.current.label !== label) {
         commitPending({ ...pendingRef.current, label });
       }
+      // O modelo do computador escreve aos poucos: o texto até agora entra na conversa como um balão que o fim troca pela resposta.
+      if (view.route === "local") {
+        const draftId = `${id}-draft`;
+        const draft = turnRunning(view) ? currentTurnView(view).draft : undefined;
+        commitMessages((current) => {
+          const rest = current.filter((message) => message.id !== draftId);
+          return draft ? [...rest, { id: draftId, role: "assistant", text: draft, entities: [] }] : rest;
+        });
+      }
       // O modelo não grava passos: os pensamentos e as ferramentas vêm do rastro, ao vivo e depois do fim.
       if (agent) {
         const steps = agentChatStepsOf(view.trace?.entries);
@@ -196,7 +205,9 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
       // Um pedido que falhou ou foi cancelado pode ter gravado algo antes de parar.
       if (view.entities.length > 0) onEntitiesChangedRef.current?.();
       // O agente desligado e o dado sensivel: o servidor escreve o aviso, que diz mais que o texto do codigo.
-      const serverText = explainedByServer(view.errorCode) || (agentOf(view.route) && view.errorCode === "unavailable");
+      // No modelo do computador (ADR 0093) o motivo vem escrito pelo app, na mensagem do turno.
+      const serverText = explainedByServer(view.errorCode) || (agentOf(view.route) && view.errorCode === "unavailable")
+        || (view.route === "local" && Boolean(view.message?.trim()));
       fail(id, endCode(view.status) ?? view.errorCode ?? "internal", serverText ? view.message : undefined);
     },
     [applyView, commitMessages, commitPending, fail, followingRef, onEntitiesChangedRef, pendingRef],
@@ -215,7 +226,8 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
         try {
           const view = await getRequest(requestId);
           failures = 0;
-          if (isClaudeCode(view.model)) deadline = started + CLAUDE_CODE_TIMEOUT_MS;
+          // O modelo do computador pode ser lento (ele abre, carrega e escreve palavra a palavra): espera como o Claude Code.
+          if (isClaudeCode(view.model) || view.route === "local") deadline = started + CLAUDE_CODE_TIMEOUT_MS;
           if (disposedRef.current || !followingRef.current.has(id)) return;
           if (!turnRunning(view)) {
             finishRequest(id, view);

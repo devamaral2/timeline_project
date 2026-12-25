@@ -1,5 +1,8 @@
-import type { MachineReportResult, MachineRequestResult, MachinesDto } from "@repo/contracts";
-import type { ApiRoute, ApiRouteOperation } from "../../http/api-route";
+import type { MachineOrderAcceptance, MachineReportResult, MachineRequestResult, MachinesDto, MachineTurnAccepted } from "@repo/contracts";
+import { LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES } from "@repo/contracts/device-key";
+import { LOCAL_CHAT_LIMITS } from "@repo/contracts/schemas";
+import type { ApiRoute, ApiRouteOperation, ApiStreamRoute } from "../../http/api-route";
+import type { MachineTurnsUseCase } from "./machine-turns.usecase";
 import type { MachinesUseCase } from "./machines.usecase";
 
 const session = { authentication: "gateway-session", sessionOnly: true } as const;
@@ -33,4 +36,50 @@ export function requestMachineModelRoute(machines: MachinesUseCase): ApiRoute<Ma
 /** `DELETE /api/ai/machines/:machineId`: so a dona remove. */
 export function removeMachineRoute(machines: MachinesUseCase): ApiRoute<void> {
   return { ...removeMachineOperation, handler: ({ actor, params }) => machines.remove(actor.userId, params.machineId ?? "") };
+}
+
+/**
+ * `POST /api/ai/machines/:machineId/turns`: a pessoa manda uma mensagem a um modelo `ready` de um computador ligado (ADR 0093). O
+ * corpo e fechado (`id`, `modelId`, `message`, `projectId?`, `sessionId?`) e o `id` e a chave de idempotencia.
+ */
+export const sendMachineTurnOperation = {
+  method: "POST",
+  path: "/api/ai/machines/:machineId/turns",
+  status: 200,
+  inputLimits: { text: { message: LOCAL_CHAT_LIMITS.messageChars } },
+  bodyLimit: LOCAL_CHAT_REPORT_BODY_LIMIT_BYTES,
+  ...session,
+} as const satisfies ApiRouteOperation;
+
+export function sendMachineTurnRoute(turns: MachineTurnsUseCase): ApiRoute<MachineTurnAccepted> {
+  return { ...sendMachineTurnOperation, handler: ({ actor, params, body }) => turns.send(actor.userId, params.machineId ?? "", body) };
+}
+
+/**
+ * `GET /api/ai/machines/:machineId/orders`: o long poll do app do computador, como SSE. Cada frame `data:` e uma ordem; a resposta
+ * acaba na primeira ordem ou em cerca de 25 s sem nenhuma, e o app chama de novo. Fora do teto de streams por pessoa (`longPoll`).
+ */
+export const streamMachineOrdersOperation = {
+  method: "GET",
+  path: "/api/ai/machines/:machineId/orders",
+  status: 200,
+  longPoll: true,
+  ...session,
+} as const satisfies ApiRouteOperation;
+
+export function streamMachineOrdersRoute(turns: MachineTurnsUseCase): ApiStreamRoute {
+  return {
+    ...streamMachineOrdersOperation,
+    stream: ({ actor, params }, signal) => turns.orderFrames(actor.userId, params.machineId ?? "", signal),
+  };
+}
+
+/** `POST /api/ai/machines/:machineId/orders/:orderId/accept`: o "sim" da API; o app so roda a ordem se `accepted` for `true`. */
+export const acceptMachineOrderOperation = { method: "POST", path: "/api/ai/machines/:machineId/orders/:orderId/accept", status: 200, ...session } as const satisfies ApiRouteOperation;
+
+export function acceptMachineOrderRoute(turns: MachineTurnsUseCase): ApiRoute<MachineOrderAcceptance> {
+  return {
+    ...acceptMachineOrderOperation,
+    handler: ({ actor, params }) => turns.accept(actor.userId, params.machineId ?? "", params.orderId ?? ""),
+  };
 }

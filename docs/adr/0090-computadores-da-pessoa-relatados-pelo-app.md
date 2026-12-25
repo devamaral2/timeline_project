@@ -5,7 +5,8 @@ date: 2026-12-24
 
 # Os computadores da pessoa são relatados pelo app e guardados por pessoa
 
-Ticket #526, spec #501. Usa o desenho do relato do [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md) e
+Ticket #526, spec #501. Emendada pela [ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md) (a conversa com os modelos do computador também se pede pelo web).
+Usa o desenho do relato do [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md) e
 acompanha o [ADR 0072](./0072-chave-no-servidor-assinatura-e-agentes-da-maquina.md) (os agentes da máquina).
 
 ## Contexto
@@ -138,6 +139,7 @@ modelos (sem esses campos) é recusado com 400 até o app ser atualizado. Exempl
 ### O que a pessoa vê
 
 No web, "Provedores" ganha a linha "Modelos no computador" (estado, percentual, "Baixar" e "Parar"; sem computador, como
-instalar o app) e o seletor de modelo mostra o grupo "No seu computador": os modelos prontos aparecem, sem como escolher, com a
-explicação de que a conversa com eles é no app do computador. O pedido a um computador desligado é aceito e vale 24 horas. As
+instalar o app) e o seletor de modelo mostra o grupo "No seu computador": os modelos prontos aparecem. No seletor da conversa de um
+computador ligado eles se escolhem e a mensagem vai ao computador; nos do modelo padrão e dos agentes só se leem, com a explicação
+(ADR 0093 substitui a regra de que a conversa com eles é só no app do computador). O pedido a um computador desligado é aceito e vale 24 horas. As
 fixtures `machines-models-*` e `model-picker-local` levam o mesmo para o Android (#533).

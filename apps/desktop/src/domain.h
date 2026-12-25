@@ -328,6 +328,9 @@ struct LocalChatReport {
     QString program; // the program of this computer that answered; the API requires it
     QString projectId;
     QString title;
+    // This computer's id: the API requires it for `local-model` (the web asks the turns of such a conversation from it) and refuses it
+    // for the other programs.
+    QString machineId;
     QList<LocalTurnReport> turns; // 1 to 8
 
     QJsonObject toJson() const;
@@ -383,6 +386,30 @@ struct MachineModelRequest {
     qint64 id = 0;
     QString modelId;
     QString action; // "download" or "stop"
+};
+
+// What the person asked of this computer from the web (ADR 0093), as `GET /api/ai/machines/{id}/orders` brings it: to run a turn of a
+// conversation with a model that is here, or to stop the one that runs. `id` grows per computer and the order comes again until
+// the app confirms it with `acceptMachineOrder`.
+struct MachineOrder {
+    qint64 id = 0;
+    QString kind; // "turn" or "stop"
+    QString turnId;
+    QString sessionId;
+    QString modelId;   // turn orders
+    QString message;   // turn orders
+    QString projectId; // turn orders
+    bool resume = false; // turn orders: the conversation already has turns here, in this computer's history
+
+    static MachineOrder fromJson(const QJsonObject &object);
+};
+
+// The API's "yes", given once per order: the app runs nothing before it. `reason`: "expired", "cancelled" or "unknown".
+struct MachineOrderAcceptance {
+    bool accepted = false;
+    QString reason;
+
+    static MachineOrderAcceptance fromJson(const QJsonObject &object);
 };
 
 // What `PUT /api/ai/machines/{id}` carries (the API's strict `MachineReport`).

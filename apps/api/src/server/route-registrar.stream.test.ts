@@ -230,6 +230,25 @@ describe("rota de stream (SSE)", () => {
     for (const stream of [second, other, again]) stream.controller.abort();
   });
 
+  test("o long poll (`longPoll`) nao conta no teto por pessoa", async () => {
+    const url = await serve(
+      streamRoute(async (_request, signal) =>
+        (async function* (): AsyncGenerator<ApiStreamFrame> {
+          yield { comment: "aberto" };
+          await untilAborted(signal);
+        })(),
+        { longPoll: true },
+      ),
+      { maxStreamsPerUser: 1 },
+    );
+    const controllers = [new AbortController(), new AbortController(), new AbortController()];
+
+    const responses = await Promise.all(controllers.map((controller) => fetch(`${url}/api/stream/1`, { headers: badge("/api/stream/1"), signal: controller.signal })));
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200, 200]);
+    for (const controller of controllers) controller.abort();
+  });
+
   test("sem a opcao, o teto e o padrao de dez streams por pessoa: o decimo primeiro responde 429", async () => {
     const url = await serve(
       streamRoute(async (_request, signal) =>

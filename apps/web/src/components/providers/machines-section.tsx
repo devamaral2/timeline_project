@@ -1,13 +1,13 @@
 "use client";
 
-import type { MachineDto } from "@repo/contracts";
+import type { MachineCatalogModelDto, MachineDto } from "@repo/contracts";
 import { Monitor } from "lucide-react";
 import { machineRow } from "@/lib/machines/machines";
 import { MACHINE_TEXTS as TEXTS } from "@/lib/machines/texts";
 import styles from "./providers-screen.module.css";
 
 /** O que a página sabe dos computadores: ainda lendo, não deu para ler, ou a lista (que pode ser vazia). */
-export type MachinesState = { status: "loading" } | { status: "error" } | { status: "ready"; machines: readonly MachineDto[] };
+export type MachinesState = { status: "loading" } | { status: "error" } | { status: "ready"; machines: readonly MachineDto[]; catalog: readonly MachineCatalogModelDto[] };
 
 /**
  * "Computadores" (ticket #526): os computadores da pessoa, com se estão ligados e o que cada um tem de cada programa, e o botão

@@ -535,14 +535,18 @@ const models = (name = "mesa-linux") => within(screen.getByRole("list", { name: 
 const computerRow = () => screen.getByRole("button", { name: /^Modelos no computador/ });
 const openComputerRow = () => fireEvent.click(computerRow());
 
-test("sem computador, a linha Modelos no computador convida a baixar e, aberta, diz como instalar o app", async () => {
+test("sem computador, a linha Modelos no computador lista o catálogo, e Baixar diz que falta o app", async () => {
   await open();
 
   expect(services("Para ligar")).toContain("computer-models");
   expect(computerRow()).toHaveAccessibleName("Modelos no computador Baixe e rode no seu computador");
   press(/^Modelos no computador/);
   expect(screen.getByText("Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.")).toBeInTheDocument();
-  expect(screen.queryByRole("list", { name: /^Modelos no / })).not.toBeInTheDocument();
+  const list = within(screen.getByRole("list", { name: "Modelos para baixar" }));
+  expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Bonsai 2 9B2,6 GBBaixar", "Bonsai 2 4B1,2 GBBaixar"]);
+  press("Baixar o Bonsai 2 4B, 1,2 GB");
+  expect(list.getByRole("alert")).toHaveTextContent("Para baixar, abra o app Candeia no seu computador com a mesma conta.");
+  expect(writes()).toEqual([]);
 });
 
 test("cada modelo mostra o tamanho, se roda bem, fica lento ou não cabe, e só os que cabem têm Baixar", async () => {

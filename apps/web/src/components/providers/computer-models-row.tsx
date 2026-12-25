@@ -4,7 +4,7 @@ import { ChevronDown, Monitor, X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { BrandMark, companyMark } from "@/components/marks/brand-mark";
 import { COMPUTER_MODEL_TEXTS as TEXTS } from "@/lib/machines/model-texts";
-import { type ComputerModel, computerNote, narrowToQuery } from "@/lib/machines/models";
+import { type ComputerModel, computerNote, isCatalogGroup, narrowToQuery } from "@/lib/machines/models";
 import { rowBadges, type Service } from "@/lib/providers/services";
 import styles from "./providers-screen.module.css";
 
@@ -24,7 +24,7 @@ export interface ComputerModelsRowProps {
 
 /**
  * "Modelos no computador" (spec #524, ticket #532): o que cada computador tem, o estado de cada modelo e os pedidos de baixar e
- * parar. Aqui não há como escolher o modelo: a conversa com ele é no app do computador.
+ * parar. O modelo pronto se escolhe no seletor da conversa. Sem computador, a linha lista o catálogo.
  */
 export function ComputerModelsRow({ service, open, query, sending, errors, onToggle, onRequest }: ComputerModelsRowProps) {
   const id = useId();
@@ -70,11 +70,13 @@ export function ComputerModelsRow({ service, open, query, sending, errors, onTog
           </li>
           {groups.map((group) => (
             <li key={group.machineId} className={styles.way} data-computer={group.machineId}>
-              <p className={styles.machineStatus} data-online={group.online || undefined}>
-                <span className={styles.machineDot} aria-hidden />
-                {TEXTS.machineHeading(group.machineName, group.status)}
-              </p>
-              <ul className={styles.models} aria-label={TEXTS.machineModels(group.machineName)}>
+              {isCatalogGroup(group) ? null : (
+                <p className={styles.machineStatus} data-online={group.online || undefined}>
+                  <span className={styles.machineDot} aria-hidden />
+                  {TEXTS.machineHeading(group.machineName, group.status)}
+                </p>
+              )}
+              <ul className={styles.models} aria-label={isCatalogGroup(group) ? TEXTS.catalogModels : TEXTS.machineModels(group.machineName)}>
                 {group.models.map((model) => (
                   <ModelItem key={model.key} model={model} sending={sending.has(model.key)} error={errors[model.key]} onRequest={onRequest} />
                 ))}

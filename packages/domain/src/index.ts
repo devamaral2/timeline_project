@@ -46,6 +46,8 @@ export { youtubeSaveOf } from "./agent/youtube-save";
 
 export * from "./machines/errors/machine.errors";
 export * from "./machines/services/machines";
+export * from "./machines/ports/machine-order-store";
+export * from "./machines/services/machine-orders";
 export * from "./person-agents/errors/person-agent.errors";
 export * from "./person-agents/services/person-agents";
 export * from "./person-agents/types/default-person-agents";

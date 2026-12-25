@@ -161,6 +161,15 @@ public:
     virtual void reportMachine(const QString &machineId, const MachineReport &report,
                                ApiCallback<MachineReportResult> done) = 0;
 
+    // GET /api/ai/machines/{machineId}/orders (ADR 0093): the long poll of the orders the person gave this computer from the web. The
+    // answer ends at the first batch of orders or, with none, after about 25 seconds with an empty list (the app calls again at once).
+    // An order comes again in every poll until `acceptMachineOrder` confirms it. 404: this computer is not the person's (the app
+    // reports it first), 409 and the like: wait and ask again.
+    virtual void pollMachineOrders(const QString &machineId, ApiCallback<QList<MachineOrder>> done) = 0;
+    // POST /api/ai/machines/{machineId}/orders/{orderId}/accept: the API's "yes", and only then the app runs the order. Asking again
+    // for an order already accepted repeats the "yes". `accepted:false` says why: expired, cancelled, unknown.
+    virtual void acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) = 0;
+
     // ---- Project mark (ticket 298, ADR 0034) ----
 
     // GET /api/projects/mark-catalog: the glyphs, categories and colours of the project mark, the

@@ -1,5 +1,8 @@
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -22,7 +25,7 @@ private slots:
         QStringList ids;
         for (const LocalModel &model : LocalModels::all())
             ids << model.id;
-        QCOMPARE(ids, (QStringList{"bonsai-2-9b", "gemma-4-e4b", "qwen3-5-9b", "gpt-oss-20b"}));
+        QCOMPARE(ids, (QStringList{"bonsai-2-9b", "bonsai-2-4b", "gemma-4-e4b", "qwen3-5-9b", "gpt-oss-20b"}));
     }
 
     void everyEntryHasWhatADownloadAndACheckNeed() {
@@ -75,14 +78,52 @@ private slots:
         QVERIFY(!LocalModels::find("small"));
     }
 
-    void theBonsaiComesFirstAndIsTheOnlyOneWithABuildOfItsOwn() {
+    void theCatalogIsTheDataFileTheApiSharesNotACopyOfIt() {
+        // The app embeds `packages/contracts/src/local-models.json` (ADR 0093): the same bytes the API reads, so the list the web
+        // shows before any computer exists is the list this app downloads from.
+        QFile file(QFINDTESTDATA("../../../packages/contracts/src/local-models.json"));
+        QVERIFY2(file.open(QIODevice::ReadOnly), "the data file of the catalog");
+        QFile embedded(":/local-models.json");
+        QVERIFY(embedded.open(QIODevice::ReadOnly));
+        QCOMPARE(embedded.readAll(), file.readAll());
+        file.seek(0);
+        const QJsonArray models = QJsonDocument::fromJson(file.readAll()).object().value("models").toArray();
+        QCOMPARE(int(models.size()), int(LocalModels::shipped().size()));
+        for (int i = 0; i < models.size(); ++i) {
+            const QJsonObject row = models[i].toObject();
+            const LocalModel &model = LocalModels::shipped()[i];
+            QCOMPARE(model.id, row.value("id").toString());
+            QCOMPARE(model.name, row.value("name").toString());
+            QCOMPARE(model.bytes, row.value("bytes").toVariant().toLongLong());
+            QCOMPARE(model.sha256, row.value("sha256").toString());
+            QCOMPARE(model.revision, row.value("revision").toString());
+        }
+    }
+
+    void theSecondBonsaiIsTheFourBillionOneOnTheSamePinnedRevisionRules() {
+        const LocalModel *four = LocalModels::find("bonsai-2-4b");
+        QVERIFY(four);
+        QCOMPARE(four->name, QString("Bonsai 2 4B"));
+        QCOMPARE(four->companyId, LocalModels::find("bonsai-2-9b")->companyId);
+        QCOMPARE(four->company, LocalModels::find("bonsai-2-9b")->company);
+        QCOMPARE(four->repository, QString("prism-ml/Ternary-Bonsai-2-4B-gguf"));
+        QCOMPARE(four->revision, QString("50ebba61be85e5be07e8083db468ace0fc1bac43"));
+        QCOMPARE(four->file, QString("Ternary-Bonsai-2-4B-Q2_0.gguf")); // the Q2_0 file: PQ2_0 and PTQ1_0 only run on the fork
+        QCOMPARE(four->bytes, qint64(1212103520));
+        QCOMPARE(four->sha256, QString("64a5183b44921bdb5ac4a6f5f92007821d6ebe5c66997d3c147fd214ab9433d4"));
+        QCOMPARE(four->license, QString("Apache-2.0"));
+        QCOMPARE(four->requiredBuild(), 11556);
+        QCOMPARE(LocalModels::findByName("Bonsai 2 4B")->id, four->id);
+    }
+
+    void theBonsaiComesFirstAndTheOnlyOnesWithABuildOfTheirOwnAreTheBonsai() {
         const LocalModel *bonsai = LocalModels::find("bonsai-2-9b");
         QVERIFY(bonsai);
         QCOMPARE(bonsai->name, QString("Bonsai 2 9B"));
         QCOMPARE(bonsai->companyId, QString("prism-ml")); // the id the web's model picker draws the mark of
         QCOMPARE(bonsai->minServerBuild, 11556);
         for (const LocalModel &model : LocalModels::all())
-            if (model.id != bonsai->id)
+            if (!model.id.startsWith("bonsai-"))
                 QCOMPARE(model.minServerBuild, 0);
         QCOMPARE(LocalModels::findByName("Bonsai 2 9B")->id, bonsai->id);
         QVERIFY(!LocalModels::find("nao-existe"));

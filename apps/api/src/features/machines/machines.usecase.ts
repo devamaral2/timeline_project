@@ -1,5 +1,6 @@
 import type { MachineDto, MachineReportResult, MachineRequestResult, MachinesDto } from "@repo/contracts";
 import { MACHINE_ID_PATTERN, MACHINE_MODEL_ID_PATTERN } from "@repo/contracts";
+import { localModelCatalogItems } from "@repo/contracts/local-models";
 import { machineModelRequestSchema, machineReportSchema } from "@repo/contracts/schemas";
 import { listMachines, MachineError, MachineNotFoundError, type MachineStore, removeMachine, reportMachine, requestMachineModel } from "@repo/domain";
 import { BadRequestError, HttpError, NotFoundError } from "../../common/http-errors";
@@ -16,7 +17,8 @@ export class MachinesUseCase {
   ) {}
 
   async list(userId: string): Promise<MachinesDto> {
-    return { machines: await listMachines(this.store, userId, this.clock()) };
+    // O catalogo e o mesmo arquivo que o app embute: o web o mostra antes de existir computador (ADR 0093).
+    return { machines: await listMachines(this.store, userId, this.clock()), catalog: localModelCatalogItems() };
   }
 
   async report(userId: string, machineId: string, body: unknown): Promise<MachineReportResult> {

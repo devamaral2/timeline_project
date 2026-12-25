@@ -136,7 +136,10 @@ import { SearchPlacesUseCase } from "../features/search-places/search-places.use
 import { getDefaultModelRoute, setDefaultModelRoute } from "../features/default-model/default-model.route";
 import { DefaultModelUseCase } from "../features/default-model/default-model.usecase";
 import { claudeLocalProblem } from "../features/person-agents/claude-local-problem";
-import { listMachinesRoute, removeMachineRoute, reportMachineRoute, requestMachineModelRoute } from "../features/machines/machines.route";
+import {
+  acceptMachineOrderRoute, listMachinesRoute, removeMachineRoute, reportMachineRoute, requestMachineModelRoute, sendMachineTurnRoute, streamMachineOrdersRoute,
+} from "../features/machines/machines.route";
+import { MachineTurnsUseCase } from "../features/machines/machine-turns.usecase";
 import { MachinesUseCase } from "../features/machines/machines.usecase";
 import { createPersonAgentRoute, listPersonAgentsRoute, removePersonAgentRoute, updatePersonAgentRoute } from "../features/person-agents/person-agents.route";
 import { PersonAgentsUseCase } from "../features/person-agents/person-agents.usecase";
@@ -207,7 +210,7 @@ import { SqliteRecurrenceRepository } from "@repo/domain/persistence";
 import { SqliteTaskCardQuery } from "@repo/domain/persistence";
 import { SqliteTagRepository } from "@repo/domain/persistence";
 import { SqliteTaskRepository } from "@repo/domain/persistence";
-import { SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
+import { SqliteMachineOrderStore, SqliteMachineStore, SqliteModelPreferenceStore, SqlitePersonAgentStore, SqliteVaultKeyStore } from "@repo/domain/persistence";
 import { workerConnections } from "../features/composio-connections/person-connections";
 import { PhotonPlaceSearchGateway } from "../infrastructure/places/photon-place-search.gateway";
 import { AgentsStoreLocalChats } from "../infrastructure/agents/agents-store-local-chats";
@@ -267,6 +270,8 @@ export interface CreateApiRuntimeOptions {
    * Sem valor, o de verdade.
    */
   clock?: () => Date;
+  /** Quanto o long poll das ordens ao computador espera e de quanto em quanto tempo relê o banco; os testes encurtam (ADR 0093). */
+  machineOrders?: { waitMs?: number; recheckMs?: number };
 }
 
 /** Sem a chave publica do vault, ou com uma fora do formato, a API sobe e o vault responde que nao esta pronto. */
@@ -448,7 +453,13 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
 
     // O chat local e so registrado pela API no `agents.db` (sem job, worker ou fila); o turno sem sinal de vida vira
     // interrompido pela varredura do worker (contexto `agents`, feature `reported-runs`, ADR 0032). Sem o `agents.db`, 503.
-    const reportLocalChat = new ReportLocalChatUseCase(agents ? new AgentsStoreLocalChats(agents, projectQuery) : unavailableLocalChats);
+    const localChats = agents ? new AgentsStoreLocalChats(agents, projectQuery) : unavailableLocalChats;
+    const reportLocalChat = new ReportLocalChatUseCase(localChats);
+    // O turno que o web pede a um modelo do computador (ADR 0093): a API grava o turno aberto e a ordem, o app a le por long poll.
+    const machineTurns = new MachineTurnsUseCase(new SqliteMachineStore(database), new SqliteMachineOrderStore(database), localChats, (userId) => projectQuery.defaultProjectId(userId), {
+      ...(options.clock ? { clock: options.clock } : {}),
+      ...options.machineOrders,
+    });
 
     // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.
     const agentRuntime: AgentRuntimeClient = agents ? new AgentsStoreRuntimeClient(agents) : unavailableAgentRuntimeClient;
@@ -464,8 +475,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const conversationRuntime = agents ? new AgentsStoreRuntimeClient(agents) : noConversationRuntimeClient;
     const requestSource = agents ? new AgentsStoreRequestSource(agents) : NO_AGENTS_SOURCE;
     const requestTargets = new RequestTargets(requestSource);
-    const requestAppData = new DomainRequestAppData(projectQuery, new SqliteCreatedByRunQuery(database), taskRepository, artifactRepository);
-    const agentRequests = new AgentRequests(requestSource, requestAppData, agentRuntime, requestTargets);
+    const requestAppData = new DomainRequestAppData(projectQuery, new SqliteCreatedByRunQuery(database), taskRepository, artifactRepository, new SqliteMachineStore(database), options.clock);
+    const agentRequests = new AgentRequests(requestSource, requestAppData, agentRuntime, requestTargets, machineTurns);
     // A criacao das execucoes avulsas dos pedidos (S21): edicao, fala e edicao de arquivo de skill ou agente, no `agents.db`.
     const standaloneRuns: StandaloneRunClient = agents ? new AgentsStoreRuntimeClient(agents) : noStandaloneRunClient;
     const standaloneRequests = new StartStandaloneRequests(
@@ -534,6 +545,9 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       listMachinesRoute(machines),
       reportMachineRoute(machines),
       requestMachineModelRoute(machines),
+      sendMachineTurnRoute(machineTurns),
+      streamMachineOrdersRoute(machineTurns),
+      acceptMachineOrderRoute(machineTurns),
       removeMachineRoute(machines),
       listPersonAgentsRoute(personAgents),
       createPersonAgentRoute(personAgents),

@@ -70,7 +70,10 @@ describe("o relato", () => {
     const { handledRequestId: _handled, ...told } = report();
     expect(machineDtoSchema.parse(reply.json.machine)).toEqual({ id: id(1), ...told, online: true, lastSeenAt: "2026-12-24T12:00:00.000Z" });
     expect(machineReportResultSchema.parse(reply.json).requests).toEqual([]);
-    expect(machinesSchema.parse(await list())).toEqual({ machines: [reply.json.machine] });
+    const listed = machinesSchema.parse(await list());
+    expect(listed.machines).toEqual([reply.json.machine]);
+    // O catalogo vem do mesmo arquivo que o app embute, com ou sem computador (ADR 0093).
+    expect(listed.catalog.map((model) => model.id)).toEqual(["bonsai-2-9b", "bonsai-2-4b", "gemma-4-e4b", "qwen3-5-9b", "gpt-oss-20b"]);
   });
 
   it("repetir o relato nao duplica e leva o sinal adiante", async () => {

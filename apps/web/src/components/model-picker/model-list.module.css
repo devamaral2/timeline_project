@@ -41,8 +41,8 @@
 /* No seu computador: à vista e legível, mas sem ação; não é um botão apagado. */
 .explanation { margin: 0; padding: 8px 0 4px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; text-wrap: pretty; }
 .detail { flex: none; color: var(--muted-foreground); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
-.pick[data-computer-model] { cursor: default; }
-.pick[data-computer-model]:active { transform: none; }
+.pick[data-computer-model]:not([data-selectable]) { cursor: default; }
+.pick[data-computer-model]:not([data-selectable]):active { transform: none; }
 
 .pick:active:not([data-computer-model]), .connection:active, .star:active, .follow:active { transform: scale(.97); }
 .pick:focus-visible, .star:focus-visible, .follow:focus-visible, .connection:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }

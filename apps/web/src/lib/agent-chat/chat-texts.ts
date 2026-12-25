@@ -16,7 +16,7 @@ export const MODEL_OFF_TEXT = FREE_USAGE_TEXTS.chatOff;
 
 /** "Falando com Sonnet 5.5": o que o chat diz enquanto espera a resposta do agente. */
 export function pendingLabelOf(agent: AnswerAgent, selection: ModelSelection | undefined, options: ModelOptionsDto | null, local?: LocalResponderDto): string {
-  if (agent === "local") return `Lendo ${localName(local)}`;
+  if (agent === "local") return local?.program === "local-model" ? `${localName(local)} respondendo no seu computador` : `Lendo ${localName(local)}`;
   return selection ? `Falando com ${modelName(options, selection)}` : "Falando com o modelo";
 }
 

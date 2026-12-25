@@ -54,6 +54,11 @@ export interface ApiRouteOperation {
    * credencial (o MCP, o worker) recebem 403 (ADR 0066).
    */
   sessionOnly?: boolean;
+  /**
+   * Um stream (SSE) curto e delimitado que o app do computador mantem aberto como long poll (ADR 0093): fora do teto de streams
+   * por pessoa, porque a rota ja limita um poll por computador e cada um acaba sozinho. So vale em rota de stream.
+   */
+  longPoll?: boolean;
   /** O corpo traz um segredo: um JSON invalido responde sem repetir nada do que veio. */
   secretBody?: boolean;
   /** Os campos do corpo que aceitam mais (ou menos) que o teto geral de texto e de lista. */

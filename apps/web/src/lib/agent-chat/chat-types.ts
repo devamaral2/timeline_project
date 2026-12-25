@@ -106,4 +106,9 @@ export interface AgentChatConversation {
   local?: true;
   /** No chat local, o programa do computador que respondeu. */
   responder?: LocalResponderDto;
+  /**
+   * Na conversa com o modelo de um computador ligado (ADR 0093): o computador que guarda o histórico dela. Com ele a conversa
+   * continua pelo web; sem ele (desligado, removido, outro programa) só se lê.
+   */
+  machine?: { id: string; name: string };
 }

@@ -15,7 +15,7 @@ import { listProviders } from "@/lib/api/providers";
 import { deleteVaultKey, listVaultKeys, saveVaultKey, VaultNotReadyError, VaultRateLimitError } from "@/lib/api/vault";
 import { claudeOnHost, localWays, SERVICE_PROGRAM, servicesWithLocalProgram } from "@/lib/machines/machines";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
-import { COMPUTER_MODELS_ID, type ComputerModel, computerGroups, searchCount } from "@/lib/machines/models";
+import { COMPUTER_MODELS_ID, type ComputerModel, computerGroups, isCatalogGroup, listedGroups, searchCount } from "@/lib/machines/models";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
 import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
 import { type KeyWay, pendingCheck, searchServices, type Service, serviceList, serviceNews, toolProviders } from "@/lib/providers/services";
@@ -109,8 +109,8 @@ export function ProvidersScreen({ userId }: { userId: string }) {
   // Só a seção dos computadores mostra a falha: um erro aqui não derruba a página.
   const loadMachines = useCallback(async () => {
     try {
-      const { machines: list } = await listMachines();
-      setMachines({ status: "ready", machines: list });
+      const { machines: list, catalog } = await listMachines();
+      setMachines({ status: "ready", machines: list, catalog });
       setNow(new Date());
     } catch (error) {
       if (sessionExpired(error)) return setState("expired");
@@ -169,7 +169,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
   const computers = useMemo(() => (machines.status === "ready" ? machines.machines : []), [machines]);
   const onHost = useMemo(() => claudeOnHost(options?.companies ?? []), [options]);
   const locals = useMemo(() => [...new Set([...servicesWithLocalProgram(computers), ...(onHost ? ["anthropic"] : [])])], [computers, onHost]);
-  const groups = useMemo(() => computerGroups(computers, now), [computers, now]);
+  const groups = useMemo(() => listedGroups(computerGroups(computers, now), machines.status === "ready" ? machines.catalog : []), [computers, machines, now]);
   const services = useMemo(
     () => serviceList(data?.providers ?? [], locals, { groups, machines: computers.length }),
     [data, locals, groups, computers],
@@ -287,7 +287,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     setMachineRemoval({ ...machineRemoval, busy: true, failed: false });
     try {
       await removeMachine(machine.id);
-      setMachines((current) => current.status === "ready" ? { status: "ready", machines: current.machines.filter((entry) => entry.id !== machine.id) } : current);
+      setMachines((current) => current.status === "ready" ? { ...current, machines: current.machines.filter((entry) => entry.id !== machine.id) } : current);
       setMachineRemoval(null);
       setAnnouncement(MACHINE_TEXTS.removed(machine.name));
       // O botão saiu junto com a linha: o foco vai para o título da seção.
@@ -306,13 +306,14 @@ export function ProvidersScreen({ userId }: { userId: string }) {
 
   /** Pede ao computador, de longe, que baixe um modelo ou pare o download. O computador o lê no próximo relato dele. */
   async function askComputer(model: ComputerModel, action: "download" | "stop") {
+    if (isCatalogGroup(model)) return setModelErrors((current) => ({ ...current, [model.key]: COMPUTER_MODEL_TEXTS.requestNeedsApp }));
     setSending((current) => new Set(current).add(model.key));
     setModelErrors(({ [model.key]: _gone, ...rest }) => rest);
     setAnnouncement("");
     try {
       const { machine } = await requestMachineModel(model.machineId, model.id, action);
       setMachines((current) => current.status === "ready"
-        ? { status: "ready", machines: current.machines.map((entry) => (entry.id === machine.id ? machine : entry)) }
+        ? { ...current, machines: current.machines.map((entry) => (entry.id === machine.id ? machine : entry)) }
         : current);
       setNow(new Date());
       setAnnouncement(action === "download" ? COMPUTER_MODEL_TEXTS.requested(model.name) : COMPUTER_MODEL_TEXTS.stopRequested(model.name));

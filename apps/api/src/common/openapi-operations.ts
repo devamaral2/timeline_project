@@ -8,7 +8,7 @@ import {
   defaultModelSchema,
   freeUsageSchema,
   routerModelSchema,
-  routerModelSelectionSchema, createPersonAgentInputSchema, machineModelRequestSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
+  routerModelSelectionSchema, createPersonAgentInputSchema, machineModelRequestSchema, machineOrderAcceptanceSchema, machineOrderSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema, machineTurnAcceptedSchema, machineTurnInputSchema, personAgentSchema, personAgentsSchema, updatePersonAgentInputSchema,
   modelSelectionSchema,
   agentRunDetailSchema,
   agentRunSchema,
@@ -118,6 +118,10 @@ export const documentedSchemas = {
   MachineReportResult: machineReportResultSchema,
   MachineModelRequest: machineModelRequestSchema,
   MachineRequestResult: machineRequestResultSchema,
+  MachineTurnInput: machineTurnInputSchema,
+  MachineTurnAccepted: machineTurnAcceptedSchema,
+  MachineOrder: machineOrderSchema,
+  MachineOrderAcceptance: machineOrderAcceptanceSchema,
   PersonAgents: personAgentsSchema,
   PersonAgent: personAgentSchema,
   CreatePersonAgentInput: createPersonAgentInputSchema,
@@ -631,8 +635,8 @@ export const documentedOperations: Record<string, OperationDoc> = {
   "GET /api/ai/machines": {
     tag: "Computadores da pessoa",
     summary: "Lista os computadores da pessoa",
-    description: "Os computadores em que o app `candeia` da pessoa já relatou, o que mais deu sinal primeiro. Cada um traz o nome, o sistema, a versão do app, `online` (com sinal nos últimos 3 minutos; calculado ao ler, sem status guardado), `lastSeenAt` e, por programa (`claude`, `opencode`, `codex`), a situação: `ready` (instalado e com a conta ligada), `signed_out` (instalado, sem conta) ou `missing` (não instalado). Cada um traz também os modelos que roda sozinho (`models`: nome, empresa, tamanho, se cabe, o estado, os bytes baixados e a falha do último pedido) e, em cada modelo, o `request` de longe que o app ainda não leu (`null` se não há; um pedido que venceu não aparece). Nunca traz credencial, e-mail da conta, plano, caminho de arquivo nem o nome de usuário do sistema. Só sessão.",
-    success: { status: 200, description: "Os computadores.", schema: "Machines" },
+    description: "Os computadores em que o app `candeia` da pessoa já relatou, o que mais deu sinal primeiro. Cada um traz o nome, o sistema, a versão do app, `online` (com sinal nos últimos 3 minutos; calculado ao ler, sem status guardado), `lastSeenAt` e, por programa (`claude`, `opencode`, `codex`), a situação: `ready` (instalado e com a conta ligada), `signed_out` (instalado, sem conta) ou `missing` (não instalado). Cada um traz também os modelos que roda sozinho (`models`: nome, empresa, tamanho, se cabe, o estado, os bytes baixados e a falha do último pedido) e, em cada modelo, o `request` de longe que o app ainda não leu (`null` se não há; um pedido que venceu não aparece). Nunca traz credencial, e-mail da conta, plano, caminho de arquivo nem o nome de usuário do sistema. A resposta traz também `catalog`: os modelos que o app sabe instalar (`id`, nome, empresa e tamanho), os mesmos de qualquer computador e na ordem do app, para a tela listá-los antes de existir computador (só nome e tamanho: endereço, revisão e hash do arquivo ficam no app). Só sessão.",
+    success: { status: 200, description: "Os computadores e o catálogo de modelos que o app instala.", schema: "Machines" },
   },
 
   "PUT /api/ai/machines/{machineId}": {
@@ -658,6 +662,36 @@ export const documentedOperations: Record<string, OperationDoc> = {
       404: "O computador não existe para esta pessoa, ou ele não relatou esse modelo (`code: model_not_on_machine`).",
       409: "O modelo não cabe nesse computador (`code: model_does_not_fit`).",
     },
+  },
+
+  "POST /api/ai/machines/{machineId}/turns": {
+    tag: "Computadores da pessoa",
+    summary: "Manda uma mensagem a um modelo do computador",
+    description: "A pessoa escolhe, no web, um modelo `ready` de um computador ligado e escreve (ADR 0093). O corpo é fechado: `id` (UUID que o cliente sorteia: a chave de idempotência, o id do turno e, na conversa nova, o id da sessão no computador), `modelId`, `message` (sem os segredos conhecidos, como no relato), `projectId` (só na primeira mensagem; sem ele vale o projeto padrão das ações de IA da pessoa (`Geral`)) e `sessionId` (o id da conversa que esta continua; só o computador que guarda o histórico dela a continua). A API cria a conversa `local` (programa `local-model`, com o computador guardado nela) e o turno aberto em `preparing`, grava a ordem para o app e responde com o id da conversa, que o web abre com `GET /api/requests/{requestId}`: o turno vira `running` e o texto vai aparecendo em `draft` quando o computador aceita e começa. Reenviar o mesmo `id` devolve a mesma resposta (`created: false`), mesmo depois de o app aceitar, e nunca roda o turno duas vezes; o mesmo `id` com outro conteúdo é recusado. A API nunca roda, baixa nem carrega modelo. Só sessão.",
+    body: "MachineTurnInput",
+    success: { status: 200, description: "A conversa e o turno aceitos.", schema: "MachineTurnAccepted" },
+    errors: {
+      400: `${invalid} Ou o id do computador não é um UUID.`,
+      404: "O computador não existe para esta pessoa, ou a conversa não existe, é de outro usuário ou não é de um modelo do computador.",
+      409: "`code: machine_offline` (sem sinal há mais de 3 minutos), `model_not_ready` (o computador não relatou o modelo `ready`), `conversation_elsewhere` (a conversa é de outro computador), `turn_open` (a conversa ainda responde) ou `turn_id_reused` (o `id` serviu a outra mensagem).",
+    },
+  },
+
+  "GET /api/ai/machines/{machineId}/orders": {
+    tag: "Computadores da pessoa",
+    summary: "O app espera as ordens da pessoa (long poll)",
+    description:
+      "Só do app do computador, com a sessão da pessoa (ADR 0093). Responde `text/event-stream` e acaba sozinho: na primeira leva de ordens (um frame `data:` por ordem, com `id` o número dela) ou em cerca de 25 s sem nenhuma, quando o app chama de novo. Um app por computador escuta de cada vez: o poll novo encerra o anterior. Comentários `: keep-alive` mantêm a conexão viva. A ordem entregue volta no poll seguinte até o app aceitá-la; ordem de turno vence em 120 s. O poll não conta nos 10 streams por pessoa e não renova o sinal de vida do computador (quem faz isso é o relato `PUT /api/ai/machines/{machineId}`).",
+    success: { status: 200, description: "O stream; o `data` de cada frame é uma `MachineOrder` (`turn` ou `stop`).", schema: "MachineOrder", contentType: "text/event-stream" },
+    errors: { 400: "O id do computador não é um UUID.", 404: "O computador não existe para esta pessoa." },
+  },
+
+  "POST /api/ai/machines/{machineId}/orders/{orderId}/accept": {
+    tag: "Computadores da pessoa",
+    summary: "O app aceita a ordem, o \"sim\" que a API dá uma vez só",
+    description: "O app só roda a ordem depois de `accepted: true`. A passagem de `pending` para aceita é atômica e só vale dentro da validade (120 s): ordem vencida ou cancelada responde `accepted: false` com o motivo (`expired`, `cancelled` ou `unknown`) e nunca roda; a API fecha o turno que ela abriu como falho, com o texto do motivo. Aceitar de novo a mesma ordem, do mesmo computador, repete o \"sim\". Só sessão.",
+    success: { status: 200, description: "Se o app pode rodar a ordem.", schema: "MachineOrderAcceptance" },
+    errors: { 400: "O id do computador não é um UUID ou o número da ordem não é válido." },
   },
 
   "DELETE /api/ai/machines/{machineId}": {
@@ -989,7 +1023,7 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Relata a conversa com o Claude Code local",
     description:
-      "O desktop relata a conversa com um programa da máquina da pessoa (rota `local`, ADR 0032), autenticado pela sessão do usuário (sem chave de dispositivo). O corpo diz qual foi o programa (`program`, obrigatório: `claude`, `opencode`, `codex` ou `local-model`), e a identidade da conversa é o usuário, o programa e o id da sessão nele (`sessionId`); no `local-model` cada turno traz também o `model`. A primeira chamada cria a conversa `local` do `agents.db` (o `taskId` da resposta é o id dela, lido por `GET /api/requests/{requestId}`) no `projectId` do corpo (obrigatório nela; o projeto precisa ser do usuário), com o título por código da primeira mensagem, e a API guarda o `sessionId` para o desktop retomar a sessão (`localSessionId` no pedido). As seguintes acrescentam os turnos do corpo, cada um pelo `id` que o desktop deu (reenviar não duplica) e levam o turno aberto adiante pela tabela de transições (`preparing`, `running`, `waiting`, `completed`, `failed`, `cancelled`, `interrupted`): o turno que a API já tem fechado nunca é reaberto (o relato atrasado responde 200 com o status que ela guarda, em `turns`), e um turno que não vem no corpo nunca é apagado. Um turno novo com outro turno ainda aberto fecha o anterior como `interrupted`. A resposta de texto e o rastro (ferramenta e resumo curto, nunca a saída inteira) só são gravados quando o turno termina; mensagem, resposta e rastro saem sem os segredos conhecidos (`bdk_...`, `Bearer`, chaves de OpenAI, Anthropic, GitHub e AWS, tokens do 1Password, JWT, blocos de chave privada e `NOME_DO_SEGREDO=valor`), com tetos de tamanho (400 acima deles). Todo relato é sinal de vida: um turno aberto sem relato por 5 minutos é fechado como `interrupted` pela varredura do worker. A API não cria job, worker nem fila nessa rota, e o cancelamento de um turno local pela API (`POST /api/requests/{requestId}/cancel`) responde 409: só o desktop cancela. O corpo aceita até 512 KiB (teto no gateway de autenticação).",
+      "O desktop relata a conversa com um programa da máquina da pessoa (rota `local`, ADR 0032), autenticado pela sessão do usuário (sem chave de dispositivo). O corpo diz qual foi o programa (`program`, obrigatório: `claude`, `opencode`, `codex` ou `local-model`), e a identidade da conversa é o usuário, o programa e o id da sessão nele (`sessionId`); no `local-model` cada turno traz também o `model` e o corpo traz `machineId` (o computador que guarda o histórico, o mesmo `id` de `PUT /api/ai/machines/{machineId}`; obrigatório nele, recusado nos demais, guardado na criação e nunca trocado), e um turno aberto pode levar em `answer` o texto escrito até agora, que o pedido mostra em `draft` (o fim troca o rascunho pela resposta). A primeira chamada cria a conversa `local` do `agents.db` (o `taskId` da resposta é o id dela, lido por `GET /api/requests/{requestId}`) no `projectId` do corpo (obrigatório nela; o projeto precisa ser do usuário), com o título por código da primeira mensagem, e a API guarda o `sessionId` para o desktop retomar a sessão (`localSessionId` no pedido). As seguintes acrescentam os turnos do corpo, cada um pelo `id` que o desktop deu (reenviar não duplica) e levam o turno aberto adiante pela tabela de transições (`preparing`, `running`, `waiting`, `completed`, `failed`, `cancelled`, `interrupted`): o turno que a API já tem fechado nunca é reaberto (o relato atrasado responde 200 com o status que ela guarda, em `turns`), e um turno que não vem no corpo nunca é apagado. Um turno novo com outro turno ainda aberto fecha o anterior como `interrupted`. A resposta de texto e o rastro (ferramenta e resumo curto, nunca a saída inteira) só são gravados quando o turno termina; mensagem, resposta e rastro saem sem os segredos conhecidos (`bdk_...`, `Bearer`, chaves de OpenAI, Anthropic, GitHub e AWS, tokens do 1Password, JWT, blocos de chave privada e `NOME_DO_SEGREDO=valor`), com tetos de tamanho (400 acima deles). Todo relato é sinal de vida: um turno aberto sem relato por 5 minutos é fechado como `interrupted` pela varredura do worker. A API não cria job, worker nem fila nessa rota, e o cancelamento de um turno local pela API (`POST /api/requests/{requestId}/cancel`) responde 409: só o desktop cancela, salvo o turno de um modelo do computador que o web pediu (ADR 0093). O corpo aceita até 512 KiB (teto no gateway de autenticação).",
     body: "LocalChatReport",
     success: { status: 200, description: "A conversa local (`taskId` é o id dela), se esta chamada a criou e o status que a API guarda de cada turno do corpo.", schema: "LocalChatReportResult" },
     errors: {
@@ -1027,9 +1061,9 @@ export const documentedOperations: Record<string, OperationDoc> = {
     tag: "Pedidos ao agente",
     summary: "Cancela um pedido",
     description:
-      "Para o que o agente ainda não terminou; o que já foi gravado fica. Numa conversa cancela o turno aberto mais antigo (os que esperam atrás dele seguem), e o id de um turno cancela esse turno. Um turno já em andamento só recebe o pedido: a resposta traz o pedido `running` com o progresso `Cancelando` até o worker cumprir (em geral em poucos segundos; os clientes consultam de novo), e um turno ainda na fila é cancelado na hora. Sem nada aberto, responde 200 com o pedido como está. A execução agendada se cancela como um pedido; a voz e a edição também. Não se cancelam (409): o pedido que calcula um alimento (apague o artefato) e a conversa local (`local`, o turno `local-chat-turn`), que só o desktop cancela.",
+      "Para o que o agente ainda não terminou; o que já foi gravado fica. Numa conversa cancela o turno aberto mais antigo (os que esperam atrás dele seguem), e o id de um turno cancela esse turno. Um turno já em andamento só recebe o pedido: a resposta traz o pedido `running` com o progresso `Cancelando` até o worker cumprir (em geral em poucos segundos; os clientes consultam de novo), e um turno ainda na fila é cancelado na hora. Sem nada aberto, responde 200 com o pedido como está. A execução agendada se cancela como um pedido; a voz e a edição também. Não se cancelam (409): o pedido que calcula um alimento (apague o artefato) e a conversa local (`local`, o turno `local-chat-turn`), que só o desktop cancela. A exceção é o turno de um modelo do computador (`local-model`) que o web pediu por `POST /api/ai/machines/{machineId}/turns`: a API o fecha na hora como `cancelled`, com o texto já escrito, e manda a ordem de parar ao computador, que interrompe o `llama-server` desse turno.",
     success: { status: 200, description: "O pedido, já cancelado, com o cancelamento pedido (`Cancelando`) ou no estado final em que estava.", schema: "Request" },
-    errors: { 404: "Pedido não encontrado.", 409: "O pedido calcula um alimento (apague o artefato para interrompê-lo) ou é uma conversa local, que só o desktop cancela." },
+    errors: { 404: "Pedido não encontrado.", 409: "O pedido calcula um alimento (apague o artefato para interrompê-lo) ou é uma conversa local cujo turno não foi pedido pelo web, que só o desktop cancela." },
   },
 
   "GET /api/ai/config": {

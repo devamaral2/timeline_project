@@ -342,6 +342,8 @@ interface OpenStream {
   userId: string;
   controller: AbortController;
   finished: Promise<void>;
+  /** Conta no teto por pessoa; o long poll do app do computador nao (um por computador, ver `ApiRouteOperation.longPoll`). */
+  metered: boolean;
 }
 
 function formatFrame(frame: ApiStreamFrame): string {
@@ -367,13 +369,13 @@ async function handleStream(
   const actor = authenticateRequest(route.authentication, request.badge as AuthBadgeClaims, { sharedRead: false, sessionOnly: route.sessionOnly });
   const limit = options.maxStreamsPerUser ?? MAX_STREAMS_PER_USER;
   let openByUser = 0;
-  for (const stream of streams) if (stream.userId === actor.userId) openByUser += 1;
+  for (const stream of streams) if (stream.metered && stream.userId === actor.userId) openByUser += 1;
   // A conta e a reserva acontecem sem `await` entre elas: duas aberturas ao mesmo tempo nao passam as duas pelo ultimo lugar.
-  if (openByUser >= limit) throw new HttpError(429, "Too many open streams", { limit });
+  if (!route.longPoll && openByUser >= limit) throw new HttpError(429, "Too many open streams", { limit });
   assertWithinLimits(request, route.inputLimits);
   const controller = new AbortController();
   let finish!: () => void;
-  const open: OpenStream = { userId: actor.userId, controller, finished: new Promise<void>((resolve) => (finish = resolve)) };
+  const open: OpenStream = { userId: actor.userId, controller, finished: new Promise<void>((resolve) => (finish = resolve)), metered: !route.longPoll };
   streams.add(open);
   let hijacked = false;
   try {

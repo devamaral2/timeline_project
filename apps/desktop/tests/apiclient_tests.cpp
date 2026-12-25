@@ -428,6 +428,63 @@ private slots:
                               {"handledRequestId", 0}}));
     }
 
+    // ADR 0093: the orders of the web come as a `text/event-stream` (comments, `id:` and `data:` lines); the app reads each frame and
+    // the empty answer of a wait that ended with no order.
+    void theOrdersOfTheWebAreReadFromTheEventStream() {
+        HttpStub server;
+        QByteArray body;
+        server.setHandler([&body](const HttpStub::Request &) {
+            return HttpStub::Response{200, body, {{"content-type", "text/event-stream"}}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        const QString machine = "0b7e6a3c-1111-4222-8333-944455556666";
+        body = ": keep-alive\n\n"
+               "id: 7\ndata: {\"id\":7,\"kind\":\"turn\",\"turnId\":\"t1\",\"sessionId\":\"s1\",\"modelId\":\"bonsai-2-9b\","
+               "\"message\":\"oi\",\"projectId\":\"p1\",\"resume\":true}\n\n"
+               "id: 8\ndata: {\"id\":8,\"kind\":\"stop\",\"turnId\":\"t1\",\"sessionId\":\"s1\"}\n\n";
+        std::optional<ApiReply<QList<MachineOrder>>> answer;
+        client.pollMachineOrders(machine, [&](const ApiReply<QList<MachineOrder>> &r) { answer = r; });
+        QTRY_VERIFY(answer.has_value());
+        QVERIFY(answer->ok());
+        QCOMPARE(answer->value.size(), 2);
+        QCOMPARE(answer->value.at(0).id, qint64(7));
+        QCOMPARE(answer->value.at(0).kind, QString("turn"));
+        QCOMPARE(answer->value.at(0).message, QString("oi"));
+        QCOMPARE(answer->value.at(0).modelId, QString("bonsai-2-9b"));
+        QVERIFY(answer->value.at(0).resume);
+        QCOMPARE(answer->value.at(1).kind, QString("stop"));
+        const HttpStub::Request sent = server.requestsTo("/api/ai/machines/" + machine.toUtf8() + "/orders").value(0);
+        QCOMPARE(sent.method, QByteArray("GET"));
+        QCOMPARE(bearer(sent), QByteArray("Bearer old-access"));
+        body = ": keep-alive\n\n";
+        answer.reset();
+        client.pollMachineOrders(machine, [&](const ApiReply<QList<MachineOrder>> &r) { answer = r; });
+        QTRY_VERIFY(answer.has_value());
+        QVERIFY(answer->ok());
+        QVERIFY(answer->value.isEmpty());
+    }
+
+    void theYesToAnOrderIsAskedWithAPostAndIsReadWithItsReason() {
+        HttpStub server;
+        server.setHandler([](const HttpStub::Request &request) {
+            return request.path.endsWith("/orders/7/accept") ? HttpStub::Response{200, R"({"accepted":true})", {}}
+                                                             : HttpStub::Response{200, R"({"accepted":false,"reason":"expired"})", {}};
+        });
+        HttpApiClient client(server.url());
+        client.setSession(oldSession(server.url()));
+        const QString machine = "0b7e6a3c-1111-4222-8333-944455556666";
+        std::optional<ApiReply<MachineOrderAcceptance>> yes;
+        std::optional<ApiReply<MachineOrderAcceptance>> no;
+        client.acceptMachineOrder(machine, 7, [&](const ApiReply<MachineOrderAcceptance> &r) { yes = r; });
+        client.acceptMachineOrder(machine, 8, [&](const ApiReply<MachineOrderAcceptance> &r) { no = r; });
+        QTRY_VERIFY(yes.has_value() && no.has_value());
+        QVERIFY(yes->ok() && yes->value.accepted);
+        QVERIFY(no->ok() && !no->value.accepted);
+        QCOMPARE(no->value.reason, QString("expired"));
+        QCOMPARE(server.requestsTo("/api/ai/machines/" + machine.toUtf8() + "/orders/7/accept").value(0).method, QByteArray("POST"));
+    }
+
     // Ticket 532: the bodies `packages/contracts` checks against the API's own schemas are the ones this app writes and reads.
     void theMachineReportIsTheContractsOwnExample() {
         auto fixture = [](const QString &name) {

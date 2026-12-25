@@ -1,11 +1,11 @@
-import type { MachineDto, MachineModelDto } from "@repo/contracts";
+import type { MachineCatalogModelDto, MachineDto, MachineModelDto } from "@repo/contracts";
 import { seenText } from "./machines";
 import { COMPUTER_MODEL_TEXTS as TEXTS } from "./model-texts";
 
 /**
  * As regras dos modelos que o computador roda na página "Provedores" e no seletor (spec #524, ticket #532). Funções puras,
- * sem React, para o Android as reproduzir pelas fixtures. O web só lê o que o app do computador relatou e pede, de longe, baixar ou
- * parar: não há como escolher o modelo aqui, a conversa com ele é no app do computador.
+ * sem React, para o Android as reproduzir pelas fixtures. O web lê o que o app do computador relatou e pede, de longe, baixar ou
+ * parar; o modelo pronto se escolhe no seletor da conversa (ADR 0093).
  */
 
 /** O id da linha "Modelos no computador" entre os serviços da página. */
@@ -120,6 +120,24 @@ export function computerGroups(machines: readonly MachineDto[], now: Date): Comp
   }));
 }
 
+/** O grupo que mostra o catálogo antes de um computador relatar os modelos dele: não é de computador nenhum. */
+const CATALOG_MACHINE = "";
+export const isCatalogGroup = (group: Pick<ComputerGroup, "machineId">): boolean => group.machineId === CATALOG_MACHINE;
+
+/** O que a linha lista: os modelos de cada computador ou, sem nenhum relatado, os do catálogo, para a pessoa ver o que dá para baixar. */
+export function listedGroups(groups: readonly ComputerGroup[], catalog: readonly MachineCatalogModelDto[]): ComputerGroup[] {
+  if (groups.length > 0 || catalog.length === 0) return [...groups];
+  return [{
+    machineId: CATALOG_MACHINE, machineName: "", online: false, status: "",
+    models: catalog.map((model): ComputerModel => ({
+      ...model, key: `|${model.id}`, machineId: CATALOG_MACHINE, machineName: "", state: "available", ready: false, percent: null,
+      status: TEXTS.gb(formatGb(model.bytes)),
+      action: { kind: "download", label: TEXTS.downloadLabel(model.name, formatGb(model.bytes), null), text: TEXTS.download },
+      pending: null, failure: null,
+    })),
+  }];
+}
+
 /** Um selo da linha: o nome do modelo pronto, "2 prontos" ou "Baixando 42%". */
 export interface ComputerBadge {
   icon?: "computer";
@@ -128,7 +146,7 @@ export interface ComputerBadge {
 
 /**
  * Os selos da linha fechada. Conta só o que está num computador ligado (o desligado não roda nada agora). Sem nada pronto nem
- * baixando, a linha convida a baixar (ou, esgotado o grátis, a instalar o app).
+ * baixando, a linha convida a baixar.
  */
 export function computerBadges(groups: readonly ComputerGroup[]): ComputerBadge[] {
   const live = groups.filter((group) => group.online).flatMap((group) => group.models);
@@ -149,7 +167,7 @@ export function computerConnected(groups: readonly ComputerGroup[]): boolean {
 
 /** A nota de cima da linha aberta. `computers` é quantos computadores a pessoa tem na lista, com ou sem modelos. */
 export function computerNote(groups: readonly ComputerGroup[], computers: number): string {
-  if (groups.length === 0) return computers === 0 ? TEXTS.noteInstall : TEXTS.noteNoModels;
+  if (groups.every(isCatalogGroup)) return computers === 0 ? TEXTS.noteInstall : TEXTS.noteNoModels;
   return groups.length === 1 ? TEXTS.noteOne(groups[0]?.machineName ?? "") : TEXTS.noteMany;
 }
 
@@ -181,24 +199,34 @@ export function searchCount(groups: readonly ComputerGroup[], query: string): nu
   return narrowToQuery(groups, query).reduce((sum, group) => sum + group.models.length, 0);
 }
 
-/** O grupo "No seu computador" do seletor de modelo: visível, sem como escolher. */
+/** Uma linha do grupo "No seu computador" do seletor de modelo. */
 export interface ComputerPickerRow {
   key: string;
+  machineId: string;
+  /** O id do modelo no catálogo do app (`MachineModelDto.id`). */
+  modelId: string;
   name: string;
   companyId: string;
+  /** Na conversa, um modelo de um computador ligado se escolhe; o de um desligado só se vê. */
+  selectable: boolean;
+  /** Por que não se escolhe, quando o computador está desligado. */
+  reason: string | null;
   /** "2,6 GB", e o computador quando há mais de um ou ele está desligado. */
   detail: string;
 }
 
 export interface ComputerPickerGroup {
   title: string;
-  /** Por que não se escolhe: a conversa com esses modelos é no app do computador. */
+  /** O que a folha diz sob o título: onde escolher esses modelos, ou, na conversa, que a mensagem vai ao computador. */
   explanation: string;
   rows: ComputerPickerRow[];
 }
 
-/** Os modelos prontos de cada computador, ou `null` sem nenhum (o grupo não aparece vazio). */
-export function computerPickerGroup(machines: readonly MachineDto[]): ComputerPickerGroup | null {
+/**
+ * Os modelos prontos de cada computador, ou `null` sem nenhum (o grupo não aparece vazio). `choosable` é o seletor da conversa: ali o
+ * modelo de um computador ligado se escolhe (ADR 0093); nos outros seletores (o modelo padrão, os agentes) só se vê.
+ */
+export function computerPickerGroup(machines: readonly MachineDto[], choosable = false): ComputerPickerGroup | null {
   const withReady = machines.filter((machine) => machine.models.some((model) => model.state === "ready"));
   const ordered = [...withReady.filter((machine) => machine.online), ...withReady.filter((machine) => !machine.online)];
   const rows = ordered.flatMap((machine) =>
@@ -206,10 +234,14 @@ export function computerPickerGroup(machines: readonly MachineDto[]): ComputerPi
       .filter((model) => model.state === "ready")
       .map((model): ComputerPickerRow => ({
         key: `${machine.id}|${model.id}`,
+        machineId: machine.id,
+        modelId: model.id,
         name: model.name,
         companyId: model.companyId,
+        selectable: choosable && machine.online,
+        reason: choosable && !machine.online ? TEXTS.pickerOffline : null,
         detail: TEXTS.pickerDetail(formatGb(model.bytes), ordered.length > 1 ? machine.name : null, !machine.online),
       })),
   );
-  return rows.length > 0 ? { title: TEXTS.pickerTitle, explanation: TEXTS.pickerExplanation, rows } : null;
+  return rows.length > 0 ? { title: TEXTS.pickerTitle, explanation: choosable ? TEXTS.pickerChoosable : TEXTS.pickerExplanation, rows } : null;
 }

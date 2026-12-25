@@ -10,6 +10,14 @@ import {
   type StoredModelSelection, defaultSelectionState, connectionsOf, resolveSelection, withProvider,
 } from "./model-selection";
 
+/** Um modelo que roda no computador da pessoa, escolhido para a conversa (ADR 0093): a mensagem vai até ele pela API. */
+export interface LocalModelChoice {
+  machineId: string;
+  modelId: string;
+  /** O nome do modelo ("Bonsai 2 9B"), para os avisos. */
+  name: string;
+}
+
 /**
  * A escolha de provedor, modelo e esforço, uma só para a página: o campo do chat e o campo de edição do detalhe
  * mostram a mesma e a mandam em todo pedido. O que o servidor oferece (`options`) é lido uma vez e guardado até
@@ -33,9 +41,14 @@ interface Snapshot {
    * `null` antes de saber, ou sem uso grátis neste ambiente.
    */
   free: FreeUsageDto | null;
+  /**
+   * Um modelo do computador da pessoa no lugar do da lista (ADR 0093). Escolher outro modelo, abrir outra conversa ou começar uma
+   * nova a tira: vale só para a conversa em que foi escolhido.
+   */
+  local: LocalModelChoice | null;
 }
 
-const EMPTY: Snapshot = { options: null, state: null, memory: EMPTY_MEMORY, favorites: [], status: "idle", free: null };
+const EMPTY: Snapshot = { options: null, state: null, memory: EMPTY_MEMORY, favorites: [], status: "idle", free: null, local: null };
 
 let snapshot: Snapshot = EMPTY;
 /** A leitura em curso: quem pede as opcoes enquanto ela anda espera a mesma. */
@@ -66,7 +79,7 @@ function subscribe(listener: () => void): () => void {
 function commit(state: StoredModelSelection): void {
   // Uma escolha feita agora manda sobre a leitura em curso de uma conversa nova.
   origin = "pick";
-  publish({ ...snapshot, state });
+  publish({ ...snapshot, state, local: null });
 }
 
 /**
@@ -147,7 +160,22 @@ export async function modelSelectionForRequest(): Promise<ModelSelection | undef
 /** Volta o seletor ao padrão da pessoa (conversa nova), sem tocar no padrão gravado no servidor. */
 export function resetModelSelection(): void {
   origin = "default";
-  publish({ ...snapshot, state: snapshot.options ? defaultSelectionState(snapshot.options) : null, memory: EMPTY_MEMORY });
+  publish({ ...snapshot, state: snapshot.options ? defaultSelectionState(snapshot.options) : null, memory: EMPTY_MEMORY, local: null });
+}
+
+/** O modelo do computador escolhido para a conversa, ou `null`. */
+export function currentLocalChoice(): LocalModelChoice | null {
+  return snapshot.local;
+}
+
+/** Escolhe um modelo do computador da pessoa para a conversa. */
+export function chooseLocalModel(choice: LocalModelChoice): void {
+  publish({ ...snapshot, local: choice });
+}
+
+/** Volta ao modelo da lista (o que a conversa tinha antes de o do computador ser escolhido). */
+export function clearLocalModel(): void {
+  if (snapshot.local) publish({ ...snapshot, local: null });
 }
 
 /** Mostra no seletor o modelo de uma conversa aberta (o que o servidor gravou nela). */
@@ -158,8 +186,11 @@ export function setModelSelection(selection: ModelSelection | null | undefined):
   }
   origin = "conversation";
   // A conversa guarda o que valeu no pedido. Se e o que o seletor ja leva, o nivel e as chaves pedidos ficam.
-  if (isCurrent(selection)) return;
-  publish({ ...snapshot, state: { current: selection, models: { [selection.provider]: selection.model } }, memory: EMPTY_MEMORY });
+  if (isCurrent(selection)) {
+    clearLocalModel();
+    return;
+  }
+  publish({ ...snapshot, state: { current: selection, models: { [selection.provider]: selection.model } }, memory: EMPTY_MEMORY, local: null });
 }
 
 function isCurrent({ provider, model, effort, fast, ultracode }: ModelSelection): boolean {
@@ -181,7 +212,7 @@ export function chooseModelProvider(provider: ModelProvider): ModelSelection | u
 export function chooseInConversation({ asked, memory }: Picked): void {
   const { state } = snapshot;
   if (!state) return;
-  publish({ ...snapshot, memory });
+  publish({ ...snapshot, memory, local: null });
   commit({ current: asked, models: { ...state.models, [asked.provider]: asked.model } });
 }
 
@@ -215,6 +246,9 @@ export interface ModelSelectionControls {
   chooseProvider: (provider: ModelProvider) => void;
   /** Troca a escolha pela que a folha montou. */
   choose: (picked: Picked) => void;
+  /** O modelo do computador da pessoa escolhido para a conversa (ADR 0093), ou `null`. */
+  local: LocalModelChoice | null;
+  chooseLocal: (choice: LocalModelChoice) => void;
   toggleFavorite: (modelId: string) => void;
   /**
    * Le as opcoes do servidor de novo, por tras: o campo que aparece mostra o que o servidor oferece agora, e ate a
@@ -228,7 +262,7 @@ const getServerSnapshot = () => EMPTY;
 
 /** A escolha de modelo para um campo: acompanha as trocas feitas em qualquer outro campo da pagina. */
 export function useModelSelection(): ModelSelectionControls {
-  const { options, state, memory, favorites, status, free } = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const { options, state, memory, favorites, status, free, local } = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const chooseProvider = useCallback((provider: ModelProvider) => {
     chooseModelProvider(provider);
   }, []);
@@ -242,6 +276,8 @@ export function useModelSelection(): ModelSelectionControls {
     free,
     chooseProvider,
     choose: chooseInConversation,
+    local,
+    chooseLocal: chooseLocalModel,
     toggleFavorite: toggleModelFavorite,
     load,
   };

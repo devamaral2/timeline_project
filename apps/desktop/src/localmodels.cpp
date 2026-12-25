@@ -3,34 +3,53 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QStandardPaths>
 
 namespace {
 
-// Read on 2026-12-24 from https://huggingface.co/api/models/<repository>?blobs=true (revision `sha`, `siblings[].size` and
-// `siblings[].lfs.sha256`, the license of `cardData`), and from each model's card for what it says of llama.cpp. Not gated, all of
-// them. Changing a row means reading it there again; #531 downloads exactly these revisions.
+// The catalog is DATA, not code: packages/contracts/src/local-models.json, which the API reads too (ADR 0093) and CMake embeds as
+// `:/local-models.json`. Every value in it was read on the official page of the repository on Hugging Face (its API with `?blobs=true`:
+// the commit, the size and the sha256 of the LFS file, the license of the card) and from each model's card for what it says of
+// llama.cpp. Changing a row means reading it there again; a download is exactly these revisions.
 QList<LocalModel> build() {
-    constexpr int ctx = LocalModels::kDefaultContext;
-    return {
-        // The card says "Q2_0 also runs on upstream llama.cpp b11556 or newer. Older builds lack that runtime and give wrong output
-        // without any warning". It also lists PQ2_0 and PTQ1_0, which only the PrismML fork reads: NOT these.
-        LocalModel{"bonsai-2-9b", "Bonsai 2 9B", "prism-ml", "PrismML", {}, "prism-ml/Ternary-Bonsai-2-9B-gguf",
-                   "82265ccc78ddaac4700286a35e9badcc32376dd9", "Ternary-Bonsai-2-9B-Q2_0.gguf", 2556640128LL,
-                   "1f884aa56aacd2bbbb2e4b7abaead2b1102b74a9c75a23fc33dab916813a384d", "Apache-2.0", 11556, ctx, {}},
-        // Google's own repository (the QAT q4_0 file). The card names no llama.cpp build.
-        LocalModel{"gemma-4-e4b", "Gemma 4 E4B", "google", "Google", {}, "google/gemma-4-E4B-it-qat-q4_0-gguf",
-                   "4b4a2c1d584be7264f87aac328a1bc739ce81b6c", "gemma-4-E4B_q4_0-it.gguf", 5154941280LL,
-                   "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee", "Apache-2.0", 0, ctx, {}},
-        // Qwen publishes no GGUF of the 9B in its own account: the file is Unsloth's quantization (Q4_K_M) of Qwen's model.
-        LocalModel{"qwen3-5-9b", "Qwen3.5-9B", "qwen", "Qwen", "Unsloth", "unsloth/Qwen3.5-9B-GGUF",
-                   "3885219b6810b007914f3a7950a8d1b469d598a5", "Qwen3.5-9B-Q4_K_M.gguf", 5680522464LL,
-                   "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8", "Apache-2.0", 0, ctx, {}},
-        // The llama.cpp team's own conversion of OpenAI's model (MXFP4, the format it was released in).
-        LocalModel{"gpt-oss-20b", "gpt-oss-20b", "openai", "OpenAI", "ggml-org", "ggml-org/gpt-oss-20b-GGUF",
-                   "41e8a94d15d62070b36cf4553a0250717ecf46b8", "gpt-oss-20b-MXFP4.gguf", 12109566624LL,
-                   "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901", "Apache-2.0", 0, ctx, {}},
-    };
+    QFile file(QStringLiteral(":/local-models.json"));
+    if (!file.open(QIODevice::ReadOnly)) {
+        qCritical("The catalog of local models is not in the app");
+        return {};
+    }
+    QJsonParseError parseError;
+    const QJsonObject root = QJsonDocument::fromJson(file.readAll(), &parseError).object();
+    if (parseError.error != QJsonParseError::NoError || root.value("version").toInt() != 1) {
+        qCritical("The catalog of local models cannot be read");
+        return {};
+    }
+    QList<LocalModel> models;
+    for (const QJsonValue &value : root.value("models").toArray()) {
+        const QJsonObject row = value.toObject();
+        LocalModel model;
+        model.id = row.value("id").toString();
+        model.name = row.value("name").toString();
+        model.companyId = row.value("companyId").toString();
+        model.company = row.value("company").toString();
+        model.publisher = row.value("publisher").toString(); // null reads as ""
+        model.repository = row.value("repository").toString();
+        model.revision = row.value("revision").toString();
+        model.file = row.value("file").toString();
+        model.bytes = row.value("bytes").toVariant().toLongLong();
+        model.sha256 = row.value("sha256").toString();
+        model.license = row.value("license").toString();
+        model.minServerBuild = row.value("minServerBuild").toInt();
+        model.contextTokens = LocalModels::kDefaultContext; // the app's choice, never the most the model can do
+        if (model.id.isEmpty() || model.file.isEmpty() || model.revision.size() != 40 || model.sha256.size() != 64 || model.bytes <= 0) {
+            qCritical("A row of the catalog of local models is incomplete: %s", qPrintable(model.id));
+            return {};
+        }
+        models << model;
+    }
+    return models;
 }
 
 // The list the screens use: the catalog, or the one a test put in its place.

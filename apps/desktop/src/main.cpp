@@ -47,6 +47,7 @@
 #include "machineprograms.h"
 #include "machinemodels.h"
 #include "machinereporter.h"
+#include "remoteturnrunner.h"
 #include "markcatalog.h"
 #include "codexclient.h"
 #include "opencodeclient.h"
@@ -264,6 +265,7 @@ int main(int argc, char *argv[]) {
     // The report carries the models of the computer too, and brings what the person asked of them from the web (ticket #532).
     std::unique_ptr<MachineModels> machineModels;
     std::unique_ptr<MachineReporter> machines;
+    std::unique_ptr<RemoteTurnRunner> remoteTurns; // declared after what it uses: it ends first
     if (!demo) {
         QString systemUser = qEnvironmentVariable("USER", qEnvironmentVariable("LOGNAME"));
         if (systemUser.isEmpty())
@@ -275,6 +277,11 @@ int main(int argc, char *argv[]) {
             programs);
         machineModels = std::make_unique<MachineModels>(&modelLibrary);
         machines->setModels(machineModels.get());
+        // ADR 0093: the turns of the models of this computer are told with this computer's id, and the orders the person gives from the
+        // web come from here.
+        localChats.setMachineId(machines->machineId());
+        remoteTurns = std::make_unique<RemoteTurnRunner>(api.get(), &session, &llamaHost, &localChats, machines->machineId());
+        remoteTurns->setHolds([&chat](const QString &sessionId) { return chat.holdsLocalSession(sessionId); });
     }
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);

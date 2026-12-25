@@ -43,7 +43,10 @@ export interface LocalChatTurnReport {
   id: string;
   message: string;
   status: LocalChatTurnStatus;
-  /** A resposta de texto do programa; so e gravada quando o turno termina. */
+  /**
+   * A resposta de texto do programa. Num turno aberto (`running`, so no modelo do computador, ADR 0093) e o texto ate agora, o
+   * rascunho que o web mostra aos poucos; o fim a grava como a resposta.
+   */
   answer?: string;
   /** O rastro resumido; so e gravado quando o turno termina. */
   trace?: LocalChatTraceItem[];
@@ -67,6 +70,11 @@ export interface LocalChatReport {
   program: LocalProgram;
   /** Obrigatorio na primeira chamada; depois e ignorado (mudar o projeto da conversa e outra operacao). */
   projectId?: string;
+  /**
+   * O computador que guarda o historico da conversa: o id que o app relata em `PUT /api/ai/machines/:id`. Obrigatorio no
+   * `local-model` e recusado nos demais programas; fica na conversa na primeira chamada e so ela o define (ADR 0093).
+   */
+  machineId?: string;
   /** O titulo curto que o desktop gerou: so vale enquanto o nome da conversa ainda e o por codigo. */
   title?: string;
   turns: LocalChatTurnReport[];

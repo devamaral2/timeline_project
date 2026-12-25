@@ -94,6 +94,11 @@ the screen asks the person's ok and then downloads the official llama.cpp releas
 AMD or NVIDIA card; x86_64 only), checks its sha256, opens it with the app's own safe extractor and keeps it under
 `$XDG_DATA_HOME/candeia/llama/`; the program of `PATH` is used first when it serves, and `$CANDEIA_LLAMA_SERVER` alone when set. A request from
 the web (ticket #532) never installs the program: it only gets "needs the program" back.
+A message the person writes in the web to a model of this computer (ADR 0093) is run here too, with no window involved: the app asks the API
+for orders by a long poll (`GET /api/ai/machines/{id}/orders`, about 25 s each), says yes to one (`POST .../orders/{orderId}/accept`) and
+only then runs it, with the same `LocalModelSession` and the same history as a chat of the window, reporting the text so far about every
+second as any other local chat. It never installs the program or downloads a model for it: with none, the turn fails with a reason the
+web shows. A conversation that is open in a tab of the window is not written from the web at the same time.
 The program starts with the first message ("Opening the model..." shows while it loads), stays for 10 minutes without use and
 is started again by the next message; one runs at a time and it ends with the app. The history of each chat is kept in
 `$XDG_DATA_HOME/candeia/local-chats/` (`0700`, files `0600`) and what does not fit the context is cut from the start.
@@ -359,6 +364,10 @@ resources, and `tests/*_tests.cpp` are each their own test executable).
 - `machinereporter`, `machineprograms`, `machinemodels`: what the API is told of this computer (its programs and its models, ADR 0090) and the
   downloads the person asks for, or stops, from the web. `machinemodels` is the only one that turns such a request into an action of
   `modellibrary`, and it never sets a program up.
+- `remoteturnrunner` (ADR 0093): runs, with no screen, the turns the person asks for in the web: the poll of the orders, the API's "yes" before
+  anything runs, one `LocalModelSession` per conversation (resumed from `LocalChatStore`), the progress through `LocalChatReporter`
+  (program `local-model`, which now carries this computer's id, `machineId`) and the stop orders. `remoteturn_tests` runs it over the
+  fake `llama-server` and the fake API (`pushOrder`, `expireOrder`, `cancelOrder`).
 - `session`, `sessionstore`: the sign-in state machine and where it is kept.
 - `workspace`: what the window shows (bars, mode, panel, overlay) as properties.
 - `domain`: data from the API. Every project reference carries the project's mark in use, a glyph id and a hue

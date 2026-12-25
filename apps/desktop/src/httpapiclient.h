@@ -44,6 +44,8 @@ public:
                          ApiCallback<LocalChatResult> done) override;
     void reportMachine(const QString &machineId, const MachineReport &report,
                        ApiCallback<MachineReportResult> done) override;
+    void pollMachineOrders(const QString &machineId, ApiCallback<QList<MachineOrder>> done) override;
+    void acceptMachineOrder(const QString &machineId, qint64 orderId, ApiCallback<MachineOrderAcceptance> done) override;
     void markCatalog(const QString &version, ApiCallback<MarkCatalogAnswer> done) override;
 
 protected:
@@ -52,11 +54,16 @@ protected:
     struct Result {
         ApiError error;
         QJsonDocument json;
+        QByteArray body; // the reply as it came, for the one that is not JSON (the orders' event stream)
     };
     // `body` is sent as JSON when it is not null (an empty object counts);
-    // `ifNoneMatch`, when given, makes the read conditional.
+    // `ifNoneMatch`, when given, makes the read conditional; `timeoutMs` is how long the call may take
+    // (the long poll of the orders waits longer than any other).
     void call(const QByteArray &method, const QString &path, const QJsonValue &body,
-              std::function<void(const Result &)> done, const QByteArray &ifNoneMatch = {});
+              std::function<void(const Result &)> done, const QByteArray &ifNoneMatch = {}, int timeoutMs = kCallTimeoutMs);
+    static constexpr int kCallTimeoutMs = 15000;
+    // The orders' poll waits about 25 s on the server; its own ceiling leaves room for the answer to come.
+    static constexpr int kOrdersTimeoutMs = 40000;
 
 private:
     void agendaPage(const QString &from, const QString &to, const QString &cursor, int page,
@@ -69,9 +76,9 @@ private:
         QString message;
     };
     void send(const QByteArray &method, const QString &path, const QJsonValue &body, const QString &token,
-              std::function<void(const Raw &)> done, const QByteArray &ifNoneMatch = {});
+              std::function<void(const Raw &)> done, const QByteArray &ifNoneMatch = {}, int timeoutMs = kCallTimeoutMs);
     void authed(const QByteArray &method, const QString &path, const QJsonValue &body, int attempt,
-                std::function<void(const Result &)> done, const QByteArray &ifNoneMatch);
+                std::function<void(const Result &)> done, const QByteArray &ifNoneMatch, int timeoutMs);
     void renew(const QString &rejectedToken, std::function<void(const ApiError &)> done);
     void finishRefresh(const ApiError &error);
     static ApiError errorFor(const Raw &raw);

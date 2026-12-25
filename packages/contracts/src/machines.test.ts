@@ -90,8 +90,12 @@ describe("a maquina na leitura", () => {
   it("e estrita: o que a API devolve e o que o relato trouxe, mais ligada e visto em", () => {
     expect(machineDtoSchema.parse(machine)).toEqual(machine);
     expect(machineDtoSchema.safeParse({ ...machine, extra: 1 }).success).toBe(false);
-    expect(machinesSchema.parse({ machines: [machine] })).toEqual({ machines: [machine] });
-    expect(machinesSchema.safeParse({ machines: [machine], extra: 1 }).success).toBe(false);
+    const catalog = [{ id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", bytes: 1212103520 }];
+    expect(machinesSchema.parse({ machines: [machine], catalog })).toEqual({ machines: [machine], catalog });
+    expect(machinesSchema.parse({ machines: [], catalog })).toEqual({ machines: [], catalog });
+    expect(machinesSchema.safeParse({ machines: [machine] }).success).toBe(false);
+    expect(machinesSchema.safeParse({ machines: [machine], catalog, extra: 1 }).success).toBe(false);
+    expect(machinesSchema.safeParse({ machines: [], catalog: [...catalog, ...catalog] }).success).toBe(false);
   });
 });
 

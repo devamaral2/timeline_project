@@ -40,6 +40,7 @@ const app: RequestAppData = {
     const found = described.get(entityKey(ref));
     return found ? [[entityKey(ref), found] as const] : [];
   })),
+  machine: async (_user, id) => (id === "machine-1" ? { id, name: "mesa-linux", online: true } : undefined),
 };
 
 const tick = (ms = 1000) => {
@@ -1672,6 +1673,45 @@ describe("a situacao da conversa", () => {
 
     expect(lookup).toMatchObject({ found: true, request: { status: "queued", skipReview: false, bookmarked: false } });
     expect(lookup.found && lookup.request.situation).toBeUndefined();
+  });
+
+  test("o modelo do computador: o rascunho so aparece com o turno aberto, e o computador que guarda a conversa vem com ela", async () => {
+    const { conversation } = await store.conversations.create({
+      userId: USER, kind: "local", externalKey: "local-model:s-1", title: "Conversa", projectId: WORK.id,
+      meta: { program: "local-model", localSessionId: "s-1", machineId: "machine-1" },
+    });
+    tick();
+    const open = await store.recordRun({
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "local-model:t-1", projectId: WORK.id,
+      status: "running", phase: "running", payload: { message: "oi", model: "Bonsai 2 4B", draft: "Olá, tu" }, meta: { turnId: "t-1", program: "local-model" },
+    });
+
+    const running = await model.get(USER, conversation.id);
+    expect(running).toMatchObject({
+      found: true,
+      request: { status: "running", draft: "Olá, tu", localMachine: { id: "machine-1", name: "mesa-linux", online: true }, turns: [{ draft: "Olá, tu" }] },
+    });
+    expect(running.found && running.request.message).toBeUndefined();
+
+    await store.settleRun(open.run.id, { status: "succeeded", phase: "completed", payload: { message: "oi", answer: "Olá, tudo bem?", model: "Bonsai 2 4B" }, result: { text: "Olá, tudo bem?" } }, { userId: USER });
+    const done = await model.get(USER, conversation.id);
+    expect(done).toMatchObject({ found: true, request: { status: "completed", message: "Olá, tudo bem?", localMachine: { id: "machine-1" } } });
+    expect(done.found && done.request.draft).toBeUndefined();
+    expect(done.found && done.request.turns?.[0]?.draft).toBeUndefined();
+  });
+
+  test("a conversa de um computador que a pessoa removeu continua legivel, sem o computador", async () => {
+    const { conversation } = await store.conversations.create({
+      userId: USER, kind: "local", externalKey: "local-model:s-2", meta: { program: "local-model", localSessionId: "s-2", machineId: "machine-gone" },
+    });
+    await store.recordRun({
+      userId: USER, kind: "local-chat-turn", conversationId: conversation.id, externalKey: "local-model:t-2",
+      status: "succeeded", phase: "completed", payload: { message: "oi", answer: "olá" }, meta: { turnId: "t-2", program: "local-model" },
+    });
+
+    const lookup = await model.get(USER, conversation.id);
+    expect(lookup).toMatchObject({ found: true, request: { status: "completed", local: { program: "local-model" } } });
+    expect(lookup.found && lookup.request.localMachine).toBeUndefined();
   });
 
   test("a conversa local tambem entra na lista, com a sessao dela", async () => {

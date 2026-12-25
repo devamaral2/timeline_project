@@ -4,13 +4,13 @@
 #include <QString>
 #include <QStringList>
 
-// The models this computer can run itself (spec #524, ticket #530, ADR 0091): THE one place that names them. The catalog is C++ on
-// purpose: the TypeScript of the server never names a model (`test/arquitetura/modelo-fixo`), because a model that runs here is the
-// app's business, not the server's. #531 downloads the files; this ticket only needs to know which ones are whole.
+// The models this computer can run itself (spec #524, ticket #530, ADR 0091 and 0093). The catalog is a DATA file shared with the API,
+// `packages/contracts/src/local-models.json` (embedded in the app by CMake; ADR 0093): the TypeScript of the server never names a
+// model in code (`test/arquitetura/modelo-fixo`), it only hands the web the list in that file.
 //
 // Every value was read from the official page of the repository on Hugging Face (its API with `?blobs=true`: the commit, the size and
-// the sha256 of the LFS file, the license of the card) and from the model card, on 2026-12-24. What could not be read there is not
-// here: no model has a minimum build of its own except the one whose card says so.
+// the sha256 of the LFS file, the license of the card) and from the model card. What could not be read there is not
+// in the file: no model has a minimum build of its own except the one whose card says so.
 struct LocalModel {
     // Stable, lower case: the folder of the file and what the app remembers. NOT what is reported (that is `name`).
     QString id;

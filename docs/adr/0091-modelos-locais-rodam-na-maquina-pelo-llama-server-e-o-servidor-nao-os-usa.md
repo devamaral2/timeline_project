@@ -8,7 +8,8 @@ date: 2026-12-24
 Spec #524, tickets #530 e #531. Estende a [ADR 0032](./0032-chat-local-do-claude-relatado-pelo-desktop.md) (o chat com um programa da máquina,
 relatado pelo desktop), a [ADR 0072](./0072-chave-no-servidor-assinatura-e-agentes-da-maquina.md) (os agentes instalados na máquina) e
 a [ADR 0089](./0089-opencode-da-maquina-pelo-acp-e-permissao-que-o-app-nunca-concede.md) (a interface comum de cliente), na mesma
-porta do OpenCode. Usa o relato dos computadores da [ADR 0090](./0090-computadores-da-pessoa-relatados-pelo-app.md) sem acrescentar nada
+porta do OpenCode. Emendada pela [ADR 0093](./0093-turno-do-modelo-local-pedido-pelo-web-por-ordens-ao-computador.md): o web escolhe o modelo e pede o turno por ordens, o catálogo é o JSON de contratos e o relato leva `machineId`.
+Usa o relato dos computadores da [ADR 0090](./0090-computadores-da-pessoa-relatados-pelo-app.md) sem acrescentar nada
 a ele.
 
 ## Contexto
@@ -54,7 +55,7 @@ computador". Também seria um modelo fixo no TypeScript, que `test/arquitetura/m
 7. **Histórico guardado na máquina, em pasta privada**: `$XDG_DATA_HOME/candeia/local-chats/<id>.json` (pasta 0700, arquivo 0600, via
    `privatefiles`), gravado antes de o modelo responder (a pergunta não se perde) e de novo ao fim. Em texto puro: é a conversa da
    pessoa na máquina dela, e o que o servidor recebe já é o texto do turno (ADR 0032). Reabrir pela lista retoma com esse histórico;
-   sem ele (outra máquina) a conversa só se lê.
+   sem ele (outra máquina) a conversa só se lê (e o web só a continua na máquina que o tem: ADR 0093).
 8. **O que não cabe no contexto.** Usa o tokenizador do próprio servidor: `/apply-template` escreve o prompt e `/tokenize` o conta. O
    orçamento é o contexto menos `max(256, contexto/4)` (a reserva da resposta) menos 64 (margem do molde). Corta-se do início, de
    par em par (pergunta e resposta), por busca binária, e a resposta diz quantas mensagens antigas ficaram fora. **A pergunta atual

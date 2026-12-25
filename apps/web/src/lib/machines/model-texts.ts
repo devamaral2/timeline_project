@@ -29,6 +29,8 @@ export const COMPUTER_MODEL_TEXTS = {
   machineOn: "ligado",
   machineOff: (seen: string) => `desligado, ${seen}`,
   machineHeading: (machine: string, status: string) => `${machine}, ${status}`,
+  /** A lista do catálogo, antes de existir computador com modelos. */
+  catalogModels: "Modelos para baixar",
   machineModels: (machine: string) => `Modelos no ${machine}`,
 
   gb: (size: string) => `${size} GB`,
@@ -61,12 +63,18 @@ export const COMPUTER_MODEL_TEXTS = {
   requested: (name: string) => `Pedido enviado: baixar o ${name}.`,
   stopRequested: (name: string) => `Pedido enviado: parar o ${name}.`,
   requestFailed: "Não foi possível enviar o pedido. Confira a internet e tente de novo.",
+  /** "Baixar" sem nenhum computador que o receba. */
+  requestNeedsApp: "Para baixar, abra o app Candeia no seu computador com a mesma conta. Ele aparece aqui sozinho, e aí é só clicar em Baixar.",
   requestGone: "Esse computador não tem mais esse modelo na lista dele. A lista foi atualizada.",
   requestDoesNotFit: "Este modelo não cabe neste computador.",
 
-  /** O grupo do seletor de modelo: os do computador aparecem, e a conversa com eles é no app. */
+  /** O grupo do seletor de modelo: os do computador, que a conversa pode usar. */
   pickerTitle: "No seu computador",
   pickerStrip: "Computador",
-  pickerExplanation: "A conversa com os modelos do computador é no app do computador. Aqui eles aparecem para você saber o que há lá.",
+  /** Onde o modelo do computador não se escolhe (o padrão, os agentes): a conversa é quem o escolhe. */
+  pickerExplanation: "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá.",
+  /** Na conversa: a mensagem vai até o computador, que roda o modelo. */
+  pickerChoosable: "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
+  pickerOffline: "Desligado: abra o app Candeia nele para usar este modelo.",
   pickerDetail: (size: string, machine: string | null, off: boolean) => `${size} GB${machine ? `, no ${machine}` : ""}${off ? ", desligado" : ""}`,
 } as const;

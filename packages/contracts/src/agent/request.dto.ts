@@ -5,6 +5,7 @@ import type { TaskSituation } from "../tasks/task-types";
 import type { AgentTraceDto } from "./agent-trace.dto";
 import type { ModelEffort, ModelProvider, ModelSelection } from "./model.dto";
 import type { LocalResponderDto } from "../tasks/local-chat-report";
+import type { LocalMachineDto } from "../machine-turns";
 
 /**
  * Por onde o pedido anda: `steps` desdobra o pedido em passos de agentes de
@@ -185,6 +186,11 @@ export interface RequestTurnDto {
   scheduledTasks?: RequestScheduledTaskDto[];
   /** A resposta do agente, ou o que falhou. */
   message?: string;
+  /**
+   * So no turno local aberto que o computador relata aos poucos (ADR 0093): o texto da resposta ate agora. E um rascunho, nunca
+   * a resposta: some quando o turno termina, e `message` so existe no fim (`waiting` com `message` e uma pergunta a pessoa).
+   */
+  draft?: string;
   errorCode?: RequestErrorCode;
   progress?: string;
   trace?: AgentTraceDto;
@@ -230,6 +236,8 @@ export interface RequestDto {
   scheduledTasks?: RequestScheduledTaskDto[];
   /** A resposta do agente, ou o que falhou. */
   message?: string;
+  /** O rascunho do turno local aberto, como em `RequestTurnDto.draft`. */
+  draft?: string;
   errorCode?: RequestErrorCode;
   /** O que o agente esta fazendo agora; some quando o pedido termina. */
   progress?: string;
@@ -258,6 +266,11 @@ export interface RequestDto {
    * desktop de origem retomar a mesma sessao. Ausente nas demais.
    */
   localSessionId?: string;
+  /**
+   * So na conversa local do modelo do computador (ADR 0093): o computador que guarda o historico dela, ligado ou nao. Com o computador
+   * ligado a conversa continua pelo web; sem ele (desligado, removido, ou conversa de outro programa) so se le.
+   */
+  localMachine?: LocalMachineDto;
   /**
    * So na conversa (`kind: "chat"`): a opcao "Pular revisao", que nasce ligada. Ligada, o turno que termina bem deixa a
    * situacao `reviewed` e a conversa vai para Finalizadas; desligada, e num turno que falhou ou foi interrompido, deixa `to_review`. Ausente nos demais pedidos.

@@ -50,6 +50,17 @@ public:
     ~LocalModelSession() override;
 
     QString send(const QString &text, const QList<ClaudeImage> &images = {}) override;
+    // `send` with the id of the turn chosen by the caller (the web asked for it from afar, ADR 0093: its id is the one the API holds).
+    QString sendAs(const QString &uuid, const QString &text);
+    // Where a turn stands, from here: "queued" (waits for the turn before), "open" (running now) or what was kept for it
+    // (`completed`, `interrupted`, `failed`); "" when this session never had it.
+    QString turnStatus(const QString &uuid) const;
+    // What the model has answered of that turn so far (all of it once it ended).
+    QString turnAnswer(const QString &uuid) const;
+    // Stops that turn: the one that runs is interrupted, one that waits is taken out. False when it is neither.
+    bool stopTurn(const QString &uuid);
+    // The id of the model that answers the turn that runs, or the next one.
+    QString turnModelId() const { return m_turnOpen ? m_turnModelId : m_modelId; }
     QList<QPair<QString, QString>> retry() override;
     void interrupt() override;
     void removeQueued(const QString &uuid) override;

@@ -124,7 +124,7 @@ export async function montarMundo(): Promise<Mundo> {
   const trust = trustAuth();
   const api = await createApiTestApp(
     { API_DATABASE_PATH: ctx.path, AGENT_FILES_DIR: join(dir, "arquivos") },
-    { agentsDatabasePath, alsoTrust: trust.keys, agentRunUpdates: { pollMs: 20, keepAliveMs: 200 } },
+    { agentsDatabasePath, alsoTrust: trust.keys, agentRunUpdates: { pollMs: 20, keepAliveMs: 200 }, machineOrders: { waitMs: 300, recheckMs: 50 } },
   );
   const mcp = await startFakeHttpServer(() => ({ status: 200, body: "mcp" }));
   const auth = await createTestApp(

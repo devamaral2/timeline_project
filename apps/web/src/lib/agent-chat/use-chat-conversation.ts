@@ -3,14 +3,16 @@
 import type { RequestDto } from "@repo/contracts";
 import { useCallback } from "react";
 import { ApiError } from "@/lib/api/authed-fetch";
+import { listMachines } from "@/lib/api/machines";
 import { getRequest, listRequests, setConversationReview } from "@/lib/api/requests";
+import { type LocalTarget, localTargetByName } from "@/lib/machines/local-turn";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, endCode, explainedByServer } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, ChatOpenOptions } from "./chat-types";
 import { agentOf, answererOf, turnAnswered, turnRunning, turnView, turnsOf } from "./chat-turns";
 import { reviewChoiceOf, toggledReviewChoice } from "./review-choice";
-import { currentModelOptions, currentModelSelection, loadModelOptions, resetModelSelection } from "./model-selection-store";
+import { chooseLocalModel, currentModelOptions, currentModelSelection, loadModelOptions, resetModelSelection } from "./model-selection-store";
 import type { ChatFollowing } from "./use-chat-following";
 import type { ChatSession } from "./use-chat-session";
 
@@ -21,7 +23,7 @@ import type { ChatSession } from "./use-chat-session";
 export function useChatConversation(session: ChatSession, following: ChatFollowing, userId: string | undefined) {
   const {
     disposedRef, sessionRef, followingRef, recoveringRef, deferredRef, epochRef, backgroundRef, pendingRef, messagesRef, tracesRef,
-    conversationRef, fixedRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces,
+    conversationRef, fixedRef, localRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces,
     rememberConversation, setMessages, setTraces, setOthers, setConversationModel, setConversationRoute, setTaskId, agentModeRef,
     reviewRef, reviewSavingRef, commitReview, requestOpenTarget, consumeOpenTarget, turnOfRunRef,
   } = session;
@@ -44,6 +46,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     epochRef.current += 1;
     deferredRef.current = [];
     fixedRef.current = null;
+    localRef.current = null;
     setConversationModel(undefined);
     setConversationRoute(null);
     setTaskId(null);
@@ -62,8 +65,8 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     for (const [requestId, title] of leaving) void watchInBackground(requestId, title);
   }, [
     commitAgentMode, commitConversation, commitPending, commitReview, consumeOpenTarget, conversationRef, deferredRef, epochRef, fixedRef, followingRef,
-    messagesRef, pendingRef, sessionRef, setConversationModel, setConversationRoute, setMessages, setTaskId, setTraces, tracesRef, turnOfRunRef,
-    watchInBackground,
+    localRef, messagesRef, pendingRef, sessionRef, setConversationModel, setConversationRoute, setMessages, setTaskId, setTraces, tracesRef,
+    turnOfRunRef, watchInBackground,
   ]);
 
   /**
@@ -75,6 +78,16 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
     resetModelSelection();
     void loadModelOptions(true).catch(() => undefined);
   }, [leaveScreen]);
+
+  /** O modelo em que a conversa local continua: o do último turno, pronto no computador ligado que a guarda; `undefined` só se lê. */
+  const continuableTarget = useCallback(async (view: RequestDto): Promise<LocalTarget | undefined> => {
+    if (view.local?.program !== "local-model" || !view.localMachine?.online) return undefined;
+    try {
+      return localTargetByName((await listMachines()).machines, view.localMachine.id, view.local.model);
+    } catch {
+      return undefined;
+    }
+  }, []);
 
   /**
    * Abre no chat uma conversa que ja existe (a tarefa `chat`, pelo "Continuar de onde parou" do detalhe): le os turnos e
@@ -123,10 +136,20 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       // O chat local (ADR 0032) so se le aqui: a rota do primeiro turno e a da conversa inteira e nao e um modo em que se escreve.
       const local = answerer === "local";
       const mode = answerer === "local" ? null : answerer;
+      // A conversa com o modelo de um computador ligado continua pelo web, nesse computador e nesse modelo (ADR 0093).
+      const here = epochRef.current; // já depois do leaveScreen: um "+" durante a leitura abaixo é outra conversa
+      const target = local ? await continuableTarget(view) : undefined;
+      if (disposedRef.current || epochRef.current !== here) return;
       commitAgentMode(mode);
-      commitConversation({ id, title: view.title, ...(view.model ? { model: view.model } : {}), ...(local ? { local: true as const } : {}), ...(view.local ? { responder: view.local } : {}) });
+      commitConversation({
+        id, title: view.title, ...(view.model ? { model: view.model } : {}), ...(local ? { local: true as const } : {}),
+        ...(view.local ? { responder: view.local } : {}),
+        ...(target && view.localMachine ? { machine: { id: view.localMachine.id, name: view.localMachine.name } } : {}),
+      });
       commitReview(reviewChoiceOf(view) ?? null);
       rememberConversation(id, agentModeRef.current, view.model);
+      localRef.current = target ? { id, ...target } : null;
+      if (target) chooseLocalModel(target);
 
       const opened: AgentChatMessage[] = [];
       const last = turns.length - 1;
@@ -185,7 +208,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       if (wantsTarget) requestOpenTarget((options.runId && turnOfRunRef.current.get(options.runId)) || null, options.focus === true);
     },
     [
-      agentModeRef, applyView, backgroundRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitReview, commitTraces,
+      agentModeRef, applyView, backgroundRef, continuableTarget, localRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitReview, commitTraces,
       disposedRef, epochRef, followRequest, followingRef, leaveScreen, messagesRef, rememberConversation, requestOpenTarget, sessionRef, setMessages,
       setOthers, turnOfRunRef, userId,
     ],

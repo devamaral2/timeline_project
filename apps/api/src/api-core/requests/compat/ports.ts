@@ -1,4 +1,4 @@
-import type { AgentRunStatus, ArtifactType, ProjectDto, RequestScheduledTaskDto, ThreadSituation } from "@repo/contracts";
+import type { AgentRunStatus, ArtifactType, LocalMachineDto, ProjectDto, RequestScheduledTaskDto, ThreadSituation } from "@repo/contracts";
 
 /**
  * As portas da leitura compativel (`RequestDto` a partir de execucoes de agente). O modelo de leitura e puro: so conhece
@@ -105,6 +105,8 @@ export interface RequestAppData {
   createdByRun(userId: string, runId: string): Promise<{ tasks: string[]; artifacts: string[] }>;
   /** Nome (e tipo do artefato) de hoje, lido do `app.db`; a entidade que nao existe mais nao vem no mapa. A chave e `${kind}:${id}`. */
   describe(userId: string, refs: readonly EntityRef[]): Promise<Map<string, EntityDescription>>;
+  /** O computador da pessoa que guarda uma conversa `local-model` (nome e se esta ligado); `undefined` se foi removido ou nao e dela. */
+  machine(userId: string, machineId: string): Promise<LocalMachineDto | undefined>;
 }
 
 export const entityKey = (ref: EntityRef): string => `${ref.kind}:${ref.id}`;
