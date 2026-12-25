@@ -55,7 +55,7 @@ const HOSTILE: Record<string, readonly string[]> = {
   bearer: [fill("bearer "), fill(" ", "bearer"), fill("a", "bearer ")],
   url_credentials: [fill("a"), fill("a:"), fill("a://"), fill("a://b:"), fill("a", "a://b:"), fill("a+", "x"), fill("a://b:c"), fill("@", "a://b:")],
   card: [fill("1 "), fill("1"), fill("4111 "), fill("4 "), fill("4111 111 "), fill("12345678901234 ")],
-  cpf: [fill("111.111.111-1"), fill("1."), fill("cpf "), fill("cpf 111 "), fill("cpf")],
+  cpf: [fill("111.111.111-1"), fill("1."), fill("cpf "), fill("cpf 111 "), fill("cpf"), fill("11111111111 "), fill("1")],
   assignment,
   password_phrase: phrase("senha"),
   pin_phrase: phrase("pin"),

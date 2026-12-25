@@ -47,9 +47,10 @@ class DefaultMachinesRepository
             modelId: String,
             message: String,
             sessionId: String?,
+            allowSensitive: Boolean,
         ): MachineTurnAccepted =
             translatingStartFailures(MachineTurnTexts::refusal) {
-                api.sendTurn(machineId, MachineTurnBodyDto(id, modelId, message, sessionId)).let {
+                api.sendTurn(machineId, MachineTurnBodyDto(id, modelId, message, sessionId, allowSensitive.takeIf { it })).let {
                     MachineTurnAccepted(it.requestId, it.turnId, it.created)
                 }
             }.also { started.notifyStarted() }

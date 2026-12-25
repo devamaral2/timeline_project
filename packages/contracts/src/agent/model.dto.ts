@@ -187,6 +187,8 @@ export interface StartModelRequestInput {
   model: ModelSelection;
   /** O projeto do pedido, como em `StartRequestInput.projectId`. */
   projectId?: string;
+  /** Como em `StartRequestInput.allowSensitive`. */
+  allowSensitive?: boolean;
 }
 
 /** Um comando `/` do Claude Code da assinatura (ADR 0037): nativo dele, ou uma skill/comando do usuario ou de um plugin. */

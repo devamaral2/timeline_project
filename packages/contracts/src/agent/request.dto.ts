@@ -312,6 +312,8 @@ export interface StartRequestInput {
    * Sem ela, a mensagem e uma resposta escrita.
    */
   answerTo?: AnswerToInput;
+  /** A pessoa leu o aviso de dado sensivel e escolheu enviar mesmo assim (ADR 0062): vale so para esta mensagem. */
+  allowSensitive?: boolean;
   /**
    * O provedor, o modelo e o esforco que o campo do chat mostra: os agentes do pedido rodam com ele. Sem escolha,
    * vale o modelo do servidor. Um provedor sem chave ou um modelo fora da lista responde 400.

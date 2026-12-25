@@ -236,8 +236,10 @@ fun ChatScreen(
     var prompt by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(promptEdits) { promptEdits.collect { prompt = keepChatText(it) } }
     LaunchedEffect(prompt) { onDraft(prompt) }
+    var restored by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(state.refusedText) {
         val refused = state.refusedText ?: return@LaunchedEffect
+        restored = refused
         prompt = keepChatText(restoreRefused(prompt, refused))
         onConsumeRefusedText()
     }
@@ -348,7 +350,10 @@ fun ChatScreen(
                             agents = model.agents,
                             onAnswer = onAnswer,
                             onChoose = onChoose,
-                            onRetry = onRetry,
+                            onRetry = {
+                                prompt = fieldAfterRetry(prompt, restored, state.messages, it)
+                                onRetry(it)
+                            },
                             onToggleReview = onToggleReview,
                             onActivate = onActivate,
                             onClose = onClose,

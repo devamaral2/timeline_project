@@ -104,8 +104,8 @@ export function useChatFollowing(session: ChatSession, processPollMs: number) {
           id: `${id}-error`,
           role: "error",
           text: text ?? ERROR_TEXTS[code],
-          // Reenviar o mesmo texto seria recusado de novo: o campo o devolve para a pessoa corrigir, sem "Tentar de novo".
-          retryText: final || code === "sensitive_data" ? "" : request?.text ?? "",
+          // O dado sensivel volta ao campo para a pessoa corrigir, e ela tambem pode enviar mesmo assim (ADR 0062).
+          retryText: final ? "" : request?.text ?? "",
           messageId: id,
           reuseMessageId: RESUMABLE.has(code),
           failureCode: code,

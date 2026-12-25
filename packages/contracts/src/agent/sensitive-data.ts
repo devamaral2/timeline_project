@@ -45,6 +45,9 @@ export function sensitiveDataSavedText(kind?: SensitiveDataKind): string {
   return `${refusalLead(kind)} O texto ficou na conversa: tire o dado e envie de novo.`;
 }
 
+/** O botao da recusa no chat: a pessoa leu o aviso e envia a mesma mensagem assim mesmo (`allowSensitive`). */
+export const SENSITIVE_DATA_SEND_ANYWAY = "Enviar mesmo assim";
+
 export const ROUTER_SENSITIVE_DATA_TEXT =
   "Você está compartilhando um dado sensível, e foi por isso que o pedido foi barrado. O texto ficou na conversa: tire o dado e envie de novo.";
 

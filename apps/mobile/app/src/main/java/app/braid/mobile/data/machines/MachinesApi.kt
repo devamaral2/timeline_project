@@ -60,6 +60,8 @@ data class MachineTurnBodyDto(
     val modelId: String,
     val message: String,
     val sessionId: String? = null,
+    /** A pessoa leu o aviso de dado sensível e enviou mesmo assim. Nulo não vai no corpo. */
+    val allowSensitive: Boolean? = null,
 )
 
 @Serializable

@@ -183,6 +183,27 @@ describe("a API recusa o dado sensivel antes de gravar", () => {
   });
 });
 
+test.each([
+  ["por passos", "/api/requests", { clientMessageId: "aceite-1" }],
+  ["do modo modelo", "/api/requests/model", { clientMessageId: "aceite-2", model: haiku }],
+])("a mensagem %s que a pessoa mandou enviar mesmo assim e aceita, e o aceite vai ao worker", async (_label, path, extra) => {
+  const text = `minha senha é ${PASSWORD}`;
+
+  const response = await call("POST", path, { userId: OWNER, text, allowSensitive: true, ...extra });
+
+  expect(response.status, response.text).toBe(202);
+  const database = new DatabaseSync(agentsDatabasePath, { readOnly: true });
+  const saved = database.prepare("SELECT payload FROM agent_runs WHERE payload LIKE ? ORDER BY rowid DESC LIMIT 1").get(`%${PASSWORD}%`) as { payload: string };
+  database.close();
+  expect(JSON.parse(saved.payload)).toMatchObject({ text, allowSensitive: true });
+});
+
+test("as outras entradas nao aceitam enviar mesmo assim", async () => {
+  const response = await call("POST", "/api/requests/voice", { transcript: `minha senha é ${PASSWORD}`, clientMessageId: "voz-2", allowSensitive: true });
+
+  expect(response.status).toBe(400);
+});
+
 test("falar de senha ou usar um exemplo generico segue normalmente e o texto chega ao pedido", async () => {
   const text = "como crio uma senha forte? no exemplo use sua-senha-aqui e leia ~/.ssh/config";
 

@@ -1,6 +1,9 @@
 package app.braid.mobile.domain.request
 
+import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.fixtureCases
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -24,6 +27,18 @@ class SensitiveDataTest {
             val expected = case.result.takeUnless { it is kotlinx.serialization.json.JsonNull }?.let { case.resultString }
             assertEquals(case.toString(), expected, sensitiveDataRunText(case.string(0)))
         }
+    }
+
+    @Test
+    fun `the button that sends it anyway says what the web says`() {
+        assertEquals(
+            Fixtures
+                .json("sensitive-data")
+                .jsonObject
+                .getValue("sendAnyway")
+                .jsonPrimitive.content,
+            SENSITIVE_DATA_SEND_ANYWAY,
+        )
     }
 
     @Test

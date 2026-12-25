@@ -34,6 +34,8 @@ export const SENSITIVE: readonly (readonly [string, SensitiveKind])[] = [
   ["Meu CPF é 123.456.789-09.", "cpf"],
   ["cadastra a Ana, cpf 529.982.247-25", "cpf"],
   ["CPF 52998224725", "cpf"],
+  ["cadastra a Ana 52998224725 no posto", "cpf"],
+  ["11144477735", "cpf"],
   ["my cpf is 111.444.777-35", "cpf"],
   // chave de acesso
   [`API_KEY=${SK}`, "api_key"],
@@ -187,6 +189,9 @@ export const HARMLESS: readonly string[] = [
   "boleto 23793.38128 60000.000003 00000.000408 1 84430000012345",
   "CPF 111.111.111-11 é válido?",
   "o telefone é 11987654321",
+  "liga para 21998765432 amanhã",
+  "abre https://exemplo.invalid/pedidos/52998224725",
+  "o pedido PED-52998224725 chegou?",
   "código de barras 7891234567895",
   "o timestamp 1766300000000 está certo?",
   "Reunião às 15h com 12 pessoas no dia 21/12/2026.",

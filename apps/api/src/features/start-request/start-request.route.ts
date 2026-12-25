@@ -26,7 +26,7 @@ export function startRequestRoute(chat: Pick<StartChatRequests, "start">, catalo
     handler: async ({ body, actor }) => {
       const parsed = startRequestBody.safeParse(body);
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
-      refuseSensitiveData(parsed.data.text);
+      if (!parsed.data.allowSensitive) refuseSensitiveData(parsed.data.text);
       const problem = parsed.data.model && (await chatSelectionProblem(parsed.data.model, await catalog(), undefined, undefined, { admin: actor.admin === true, free: await freeOffer() }));
       if (problem) throw new HttpError(problem.status ?? 400, problem.message, problem.code ? { code: problem.code } : undefined);
       return { requestId: await chat.start(parsed.data, actor) };

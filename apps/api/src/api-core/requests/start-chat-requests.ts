@@ -33,6 +33,7 @@ interface ChatMessage {
   answerTo?: AnswerToInput;
   model?: ModelSelection;
   projectId?: string;
+  allowSensitive?: boolean;
 }
 
 /**
@@ -141,6 +142,7 @@ function chatTurnPayload(message: ChatMessage): ChatTurnInput {
     ...(message.context ? { context: message.context } : {}),
     ...(message.model ? { model: message.model } : {}),
     ...(message.answerTo ? { answerTo: message.answerTo } : {}),
+    ...(message.allowSensitive ? { allowSensitive: true } : {}),
   };
   const parsed = parseAgentRunPayload("chat-turn", candidate);
   if (!parsed?.success) throw new InvalidInputError("The message is not a valid chat turn");

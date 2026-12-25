@@ -22,6 +22,7 @@ import app.braid.mobile.domain.request.RequestRoute
 import app.braid.mobile.domain.request.RequestScheduledTask
 import app.braid.mobile.domain.request.TurnCacheSummary
 import app.braid.mobile.domain.request.TurnResponder
+import app.braid.mobile.domain.request.keepChatText
 import app.braid.mobile.domain.task.TaskSituation
 import app.braid.mobile.domain.task.TaskStatus
 import app.braid.mobile.ui.taskedit.ScheduledActivation
@@ -36,6 +37,8 @@ sealed interface ChatMessage {
         val failed: Boolean = false,
         /** A mensagem é o toque numa opção da pergunta do Roteador (spec #509). */
         val answerTo: AnswerTo? = null,
+        /** A pessoa leu o aviso de dado sensível e enviou mesmo assim; o reenvio depois de uma falha leva o mesmo. */
+        val allowSensitive: Boolean = false,
     ) : ChatMessage
 
     /** A resposta (ou um aviso do chat, como o do modo Hermes): markdown, sempre texto puro. */
@@ -55,7 +58,8 @@ sealed interface ChatMessage {
 
     /**
      * [messageId] é o id da mensagem que falhou (o que a API guarda como `clientMessageId`); [reuseMessageId] diz se "Tentar
-     * de novo" reenvia com o mesmo id (a API devolve o pedido que já aceitou) ou abre um novo.
+     * de novo" reenvia com o mesmo id (a API devolve o pedido que já aceitou) ou abre um novo. Com [failureCode] de dado
+     * sensível, reenviar é "Enviar mesmo assim".
      */
     data class Error(
         override val id: String,
@@ -317,4 +321,19 @@ data class ChatUiState(
      * pedido) e no modo modelo.
      */
     val picker: ModelPicker? get() = model.picker
+}
+
+/**
+ * O campo depois de "Tentar de novo" ou "Enviar mesmo assim" no erro [errorId]. Enviada mesmo assim, a mensagem recusada sai do
+ * campo, para onde [restored] tinha voltado, se a pessoa não mexeu nela.
+ */
+internal fun fieldAfterRetry(
+    field: String,
+    restored: String?,
+    messages: List<ChatMessage>,
+    errorId: String,
+): String {
+    val error = messages.lastOrNull() as? ChatMessage.Error
+    val sentAnyway = error?.id == errorId && error.failureCode == ChatFailureCode.SensitiveData
+    return if (sentAnyway && restored != null && field == keepChatText(restored)) "" else field
 }

@@ -6,6 +6,16 @@ import app.braid.mobile.core.designsystem.svgCircle
 /** Os ícones do chat: os mesmos SVG do web (lucide), na grade de 24, com o `d` copiado. */
 internal object ChatIcons {
     val retry = listOf(SvgPart("M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"), SvgPart("M3 3v5h5"))
+
+    /** O `Send` do lucide: "Enviar mesmo assim", na recusa por dado sensível. */
+    val send =
+        listOf(
+            SvgPart(
+                "M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 " +
+                    "1.112 1.11z",
+            ),
+            SvgPart("m21.854 2.147-10.94 10.939"),
+        )
     val arrowUpRight = listOf(SvgPart("M7 7h10v10"), SvgPart("M7 17 17 7"))
     val copy =
         listOf(

@@ -28,7 +28,7 @@ export function startModelRequestRoute(chat: Pick<StartChatRequests, "startModel
     handler: async ({ body, actor }) => {
       const parsed = startModelRequestBody.safeParse(body);
       if (!parsed.success) throw new InvalidInputError(z.prettifyError(parsed.error));
-      refuseSensitiveData(parsed.data.text);
+      if (!parsed.data.allowSensitive) refuseSensitiveData(parsed.data.text);
       const owner = await modelOwnerFor(parsed.data.model);
       // So do dono, e sem dono (sem chave, chave recusada, auth fora do ar) ninguem passa: o provedor nao esta ligado.
       if (ownerOnly(parsed.data.model) && owner === undefined) throw new InvalidInputError(`O provedor ${parsed.data.model.provider} não está ligado neste ambiente.`);

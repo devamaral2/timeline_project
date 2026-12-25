@@ -80,6 +80,7 @@ import app.braid.mobile.ui.chat.HermesSend
 import app.braid.mobile.ui.chat.MarkRole
 import app.braid.mobile.ui.chat.QueryRows
 import app.braid.mobile.ui.chat.VoiceButton
+import app.braid.mobile.ui.chat.fieldAfterRetry
 import app.braid.mobile.ui.chat.pendingStepLabel
 import app.braid.mobile.ui.chat.processAnswerShows
 import app.braid.mobile.ui.chat.processText
@@ -143,8 +144,10 @@ fun AssistantPanel(
             chat.syncDraft(text)
         }
     }
+    var restored by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(state.refusedText) {
         val refused = state.refusedText ?: return@LaunchedEffect
+        restored = refused
         text = keepChatText(restoreRefused(text, refused))
         chat.syncDraft(text)
         chat.consumeRefusedText()
@@ -176,7 +179,11 @@ fun AssistantPanel(
                     micDenied = false
                     chat.toggleVoice()
                 },
-                onRetry = chat::retry,
+                onRetry = {
+                    text = fieldAfterRetry(text, restored, state.messages, it)
+                    chat.syncDraft(text)
+                    chat.retry(it)
+                },
                 onClose = onClose,
                 onOpenApp = onOpenApp,
                 onOpenTask = onOpenTask,

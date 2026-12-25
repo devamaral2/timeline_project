@@ -29,6 +29,9 @@ fun sensitiveDataText(kind: String? = null): String = "${refusalLead(kind)} Nada
 /** A recusa depois do envio (worker): a API já gravou o pedido, o texto ficou na conversa. */
 fun sensitiveDataSavedText(kind: String? = null): String = "${refusalLead(kind)} O texto ficou na conversa: tire o dado e envie de novo."
 
+/** O botão da recusa no chat: a pessoa leu o aviso e envia a mesma mensagem assim mesmo (`allowSensitive`). */
+const val SENSITIVE_DATA_SEND_ANYWAY = "Enviar mesmo assim"
+
 /** Sem o tipo, quem recusou foi a roteadora: o texto já saiu do aparelho e ficou na conversa. */
 private const val UNTYPED_KIND = "other"
 private const val ROUTER_TEXT =

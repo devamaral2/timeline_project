@@ -85,8 +85,9 @@ export function createChatTurnHandler(options: ChatTurnHandlerOptions): JobHandl
       throw new RunFailedError(`The chat-turn payload is invalid: ${parsed ? parsed.error.message : "unknown kind"}`, false);
     }
     const turn = parsed.data as ChatTurnPayload;
-    // Antes de tudo: `/compact`, roteadora, titulo, `/email`, `fallback:` e o modo modelo leem este texto (#446).
-    refuseSensitiveData(turn.text);
+    // Antes de tudo: `/compact`, roteadora, titulo, `/email`, `fallback:` e o modo modelo leem este texto (#446). A pessoa
+    // avisada que mandou enviar mesmo assim passa (ADR 0062).
+    if (!turn.allowSensitive) refuseSensitiveData(turn.text);
     const models = options.models ?? createPersonModels(modelStateSources(job.store, options.appDatabase));
     // A porta e da execucao: o que sai dela (resultado ou erro) sai mascarado, e no fim as chaves sao esquecidas.
     const keys = openKeys(job.run);

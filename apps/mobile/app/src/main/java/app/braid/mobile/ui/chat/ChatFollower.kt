@@ -286,7 +286,7 @@ internal class ChatFollower(
                         ChatMessage.Error(
                             id = "$id-error",
                             text = text ?: chatFailureText(code),
-                            retryText = if (refused || final) "" else request?.text.orEmpty(),
+                            retryText = if (final) "" else request?.text.orEmpty(),
                             messageId = id,
                             reuseMessageId = code.resumable,
                             failureCode = code,

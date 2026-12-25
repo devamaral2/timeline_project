@@ -222,6 +222,21 @@ test("o pedido anterior recusado por dado sensivel nao volta como contexto", asy
   expect(request().user).not.toContain("de sempre");
 });
 
+test("o texto com dado sensivel que a pessoa mandou enviar mesmo assim chega a roteadora, sem o rotulo que o recusa", async () => {
+  const { conversation } = await host.store.conversations.create({ userId: "u1", title: "Aceite" });
+  const text = "a senha é Tigre#2024, guarde";
+  const enqueue = async (turnId: string, allowed: object) =>
+    (await host.store.enqueueTurn(conversation.id, { userId: "u1", turnId, payload: { text, route: "steps", ...allowed } })).run.id;
+  const { spy, request } = asked("conversa");
+
+  expect((await host.runTurn(await enqueue("t-1", {}), options(spy))).status).toBe("failed");
+  expect(spy).not.toHaveBeenCalled();
+  expect((await host.runTurn(await enqueue("t-2", { allowSensitive: true }), options(spy))).status).toBe("succeeded");
+
+  expect(request().user).toContain("Tigre#2024");
+  expect(request().choices).not.toContain("SENSIVEL");
+});
+
 test("a conversa com o Gmail ligado segue sem agente: o Roteador nao os ve e a decisao nao credita nenhum", async () => {
   const { conversation } = await host.store.conversations.create({ userId: "u1", title: "Com Gmail" });
   await host.store.conversations.update(conversation.id, { meta: { gmailEnabled: true } }, "u1");

@@ -44,6 +44,7 @@ class DefaultChatRepository
             clientMessageId: String,
             selection: ModelSelection?,
             answerTo: AnswerTo?,
+            allowSensitive: Boolean,
         ): String {
             val body =
                 StartRequestBody(
@@ -54,6 +55,7 @@ class DefaultChatRepository
                     AgendaContext,
                     selection?.toDto(),
                     answerTo?.let { AnswerToDto(it.runId, it.optionId) },
+                    allowSensitive.takeIf { it },
                 )
             return refusingAnswers(answerTo != null) { call { api.start(body).requestId } }
                 .also { started.notifyStarted() }
@@ -65,9 +67,11 @@ class DefaultChatRepository
             sessionId: String?,
             clientMessageId: String,
             selection: ModelSelection,
+            allowSensitive: Boolean,
         ): AgentRequest =
             offWhenMissing {
-                call { api.startModel(StartModelBody(userId, text, sessionId, clientMessageId, selection.toDto())).toDomain() }
+                val body = StartModelBody(userId, text, sessionId, clientMessageId, selection.toDto(), allowSensitive.takeIf { it })
+                call { api.startModel(body).toDomain() }
             }.also { started.notifyStarted() }
 
         override suspend fun modelOptions(): ModelOptions =

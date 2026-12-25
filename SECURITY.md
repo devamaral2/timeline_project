@@ -38,7 +38,7 @@ público. Para segredos já vazados, troque a credencial antes de qualquer outra
   link-local e de metadados [0084]. A raiz dos contêineres é só de leitura; o Chromium vai sem sandbox no contêiner quando
   as restrições do pod não o deixam subir (testado; no modo local o sandbox fica ligado) [0065].
 - **De um segredo ou de uma dependência comprometida:** o pacote `@repo/sanitizer` recusa dado sensível na entrada de
-  texto para o modelo e mascara segredos de formato conhecido nos registros, no log e na compactação; o conteúdo de fora
+  texto para o modelo (no chat, a pessoa avisada pode enviar a mensagem mesmo assim) e mascara segredos de formato conhecido nos registros, no log e na compactação; o conteúdo de fora
   lido por ferramentas sai do registro de execuções encerradas há mais de 30 dias [0080, 0082, ADR 0062]. O CI roda
   `gitleaks`, `pnpm audit` com exceções datadas, checagem de licenças e de migration imutável, e fixa actions e imagens por
   commit/digest (spec #553; `.github/workflows/ci.yml` e `scripts/ci/`).

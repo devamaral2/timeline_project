@@ -818,6 +818,41 @@ test("um pedido recusado por dado sensível deixa o texto no campo e diz o tipo 
   expect(await within(log).findByText(passwordRefusal)).toBeInTheDocument();
   await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toHaveValue("minha senha é abacaxi123"));
   expect(within(log).queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument();
+  expect(requestPosts()[0]?.body).not.toHaveProperty("allowSensitive");
+});
+
+test("avisada do dado sensível, a pessoa envia mesmo assim: vai o mesmo texto com o aceite, e o campo fica vazio", async () => {
+  api.failNext("POST", "/api/requests", 400, "sensitive_data", passwordRefusal);
+  render(<Harness />);
+  ask("minha senha é abacaxi123");
+  const log = screen.getByRole("log");
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toHaveValue("minha senha é abacaxi123"));
+
+  fireEvent.click(await within(log).findByRole("button", { name: "Enviar mesmo assim" }));
+
+  await waitFor(() => expect(requestPosts()).toHaveLength(2));
+  expect(requestPosts()[1]?.body).toMatchObject({ text: "minha senha é abacaxi123", allowSensitive: true });
+  expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toHaveValue("");
+  expect(within(log).queryByText(passwordRefusal)).not.toBeInTheDocument();
+});
+
+test("o aceite vale só para aquela mensagem, e o que a pessoa já mudou no campo fica nele", async () => {
+  api.failNext("POST", "/api/requests", 400, "sensitive_data", passwordRefusal);
+  render(<Harness />);
+  ask("minha senha é abacaxi123");
+  const log = screen.getByRole("log");
+  const input = screen.getByRole("textbox", { name: "Mensagem para a IA" });
+  await waitFor(() => expect(input).toHaveValue("minha senha é abacaxi123"));
+  fireEvent.change(input, { target: { value: "outra pergunta" } });
+
+  fireEvent.click(await within(log).findByRole("button", { name: "Enviar mesmo assim" }));
+  await answer(1, { status: "completed", message: "Feito." });
+  await within(log).findByText("Feito.");
+  expect(input).toHaveValue("outra pergunta");
+
+  ask("outra pergunta");
+  await waitFor(() => expect(requestPosts()).toHaveLength(3));
+  expect(requestPosts()[2]?.body).not.toHaveProperty("allowSensitive");
 });
 
 test("o pedido barrado por prompt injection diz de onde o conteudo veio, sem virar link", async () => {

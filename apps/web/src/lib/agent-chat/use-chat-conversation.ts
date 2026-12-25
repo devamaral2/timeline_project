@@ -177,7 +177,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
           const explained = explainedByServer(code) || (agent && code === "unavailable") || (agent === "local" && failed);
           const notice = explained ? turn.message?.trim() || undefined : undefined;
           opened.push({
-            id: `${turn.id}-error`, role: "error", text: notice ?? ERROR_TEXTS[code], retryText: code === "sensitive_data" ? "" : turn.text, messageId: turn.id,
+            id: `${turn.id}-error`, role: "error", text: notice ?? ERROR_TEXTS[code], retryText: turn.text, messageId: turn.id,
             reuseMessageId: false, failureCode: code,
           });
         }

@@ -35,6 +35,8 @@ const chatTurnPayload = z.object({
   model: modelSelectionSchema.optional(),
   /** A opcao tocada de uma pergunta do Roteador (a API ja a conferiu). */
   answerTo: answerToSchema.optional(),
+  /** A pessoa leu o aviso de dado sensivel e escolheu enviar mesmo assim (ADR 0062): vale so para esta mensagem. */
+  allowSensitive: z.literal(true).optional(),
 }).strict();
 
 /** A edicao por IA da entidade aberta na tela (`POST /api/requests/edit`). */

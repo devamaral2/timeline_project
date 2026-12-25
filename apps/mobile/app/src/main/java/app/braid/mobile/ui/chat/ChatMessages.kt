@@ -57,6 +57,7 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactTypeHue
 import app.braid.mobile.domain.artifact.artifactTypeLabel
+import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ModelSettingsTarget
 import app.braid.mobile.domain.chat.ReplyTexts
 import app.braid.mobile.domain.chat.chatEntityText
@@ -69,6 +70,7 @@ import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.QueryTable
 import app.braid.mobile.domain.request.RequestEntity
 import app.braid.mobile.domain.request.RequestOperation
+import app.braid.mobile.domain.request.SENSITIVE_DATA_SEND_ANYWAY
 import app.braid.mobile.domain.request.TraceStatus
 import app.braid.mobile.domain.request.isTurnAnswered
 import app.braid.mobile.domain.request.isTurnRunning
@@ -170,7 +172,7 @@ internal fun Modifier.bleed(by: Dp): Modifier =
         layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
     }
 
-/** O pedido que não deu certo: o motivo e, se houver texto, "Tentar de novo" sem perdê-lo. */
+/** O pedido que não deu certo: o motivo e, se houver texto, "Tentar de novo" sem perdê-lo ("Enviar mesmo assim" no dado sensível). */
 @Composable
 internal fun ErrorBubble(
     message: ChatMessage.Error,
@@ -188,6 +190,7 @@ internal fun ErrorBubble(
         Text(text = message.text, color = scheme.error, fontSize = 13.sp, lineHeight = 20.sp)
         val code = message.failureCode
         if (onOpenModels != null && code?.modelSettings == true) ModelSettingsLink({ onOpenModels(modelSettingsTarget(code.code)) })
+        val sensitive = code == ChatFailureCode.SensitiveData
         if (onRetry != null && message.retryText.isNotEmpty()) {
             Row(
                 Modifier
@@ -197,13 +200,18 @@ internal fun ErrorBubble(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SvgIcon(
-                    ChatIcons.retry,
+                    if (sensitive) ChatIcons.send else ChatIcons.retry,
                     size = 14.dp,
                     color = scheme.onBackground,
                     strokeWidth = 2f,
                     modifier = Modifier.clearAndSetSemantics {},
                 )
-                Text(text = "Tentar de novo", color = scheme.onBackground, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = if (sensitive) SENSITIVE_DATA_SEND_ANYWAY else "Tentar de novo",
+                    color = scheme.onBackground,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }

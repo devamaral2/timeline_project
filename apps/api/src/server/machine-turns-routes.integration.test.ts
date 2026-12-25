@@ -148,6 +148,16 @@ describe("enviar a mensagem", () => {
     expect((await poll(1)).orders).toEqual([]);
   });
 
+  it("com o aceite da pessoa, a ordem leva o texto como foi escrito", async () => {
+    await report(1);
+    const message = "use a chave sk-abcdefghijklmnopqrstuvwxyz1234 por favor";
+
+    const sent = await send(1, turnBody({ message, allowSensitive: true }));
+
+    expect(sent.status).toBeLessThan(300);
+    expect(JSON.stringify((await poll(1)).orders)).toContain(message);
+  });
+
   it("recusa o computador desligado, o modelo que nao esta pronto, o que nao e da pessoa e o corpo fora do contrato", async () => {
     await report(1);
     await report(2, ana, [model({ state: "available" })]);

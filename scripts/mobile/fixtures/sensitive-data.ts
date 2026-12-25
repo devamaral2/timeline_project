@@ -3,7 +3,7 @@
  * do 400 da API e o pedido que o worker recusou, validado pelo `requestSchema`.
  */
 import { requestSchema } from "../../../packages/contracts/src/schemas";
-import { SENSITIVE_DATA_KINDS, sensitiveDataRunText, sensitiveDataSavedText, sensitiveDataText } from "../../../packages/contracts/src/agent/sensitive-data";
+import { SENSITIVE_DATA_KINDS, SENSITIVE_DATA_SEND_ANYWAY, sensitiveDataRunText, sensitiveDataSavedText, sensitiveDataText } from "../../../packages/contracts/src/agent/sensitive-data";
 import { PERSONAL_PROJECT } from "./project";
 
 const RUN_ERRORS = [
@@ -32,6 +32,7 @@ const refused = requestSchema.parse({
 export function sensitiveDataFixtures() {
   return {
     "sensitive-data": {
+      sendAnyway: SENSITIVE_DATA_SEND_ANYWAY,
       text: SENSITIVE_DATA_KINDS.map((kind) => ({ args: [kind], result: sensitiveDataText(kind) })),
       savedText: SENSITIVE_DATA_KINDS.map((kind) => ({ args: [kind], result: sensitiveDataSavedText(kind) })),
       runText: RUN_ERRORS.map((error) => ({ args: [error], result: sensitiveDataRunText(error) ?? null })),

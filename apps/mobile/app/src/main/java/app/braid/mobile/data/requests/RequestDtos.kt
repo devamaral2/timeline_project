@@ -289,6 +289,8 @@ data class StartRequestBody(
     val model: ModelSelectionDto? = null,
     /** A opção tocada de uma pergunta do Roteador; o texto é o dela e a sessão é a conversa que perguntou. */
     val answerTo: AnswerToDto? = null,
+    /** A pessoa leu o aviso de dado sensível e enviou mesmo assim. Nulo não vai no corpo. */
+    val allowSensitive: Boolean? = null,
 )
 
 @Serializable
@@ -315,6 +317,8 @@ data class StartModelBody(
     val sessionId: String? = null,
     val clientMessageId: String,
     val model: ModelSelectionDto,
+    /** A pessoa leu o aviso de dado sensível e enviou mesmo assim. Nulo não vai no corpo. */
+    val allowSensitive: Boolean? = null,
 )
 
 /** `ModelSelection` do contrato: o provedor, o id do modelo no provedor e o esforço. */

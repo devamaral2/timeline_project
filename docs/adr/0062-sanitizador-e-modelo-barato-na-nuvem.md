@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: 2026-12-21
-updated: 2026-12-22
+updated: 2026-12-25
 supersedes: [0056]
 ---
 
@@ -179,3 +179,24 @@ isso que o pedido foi barrado**; o fim diz o que fazer. A API barra antes de gra
 envio, a recusa do worker e a da roteadora (que não diz o tipo) dizem que o texto ficou na conversa, e não "nada foi gravado",
 que não vale (`sensitiveDataSavedText` e `ROUTER_SENSITIVE_DATA_TEXT` nos contratos, com o port em Kotlin e a linha de
 `docs/mobile-parity.md`). O erro guardado na execução (`sensitive_data: ... (tipo)`) não muda de formato.
+
+## Atualização (25/12/2026): no chat, a pessoa avisada pode enviar mesmo assim
+
+O sanitizador avisa; quem decide o que compartilha é a pessoa. Por pedido do dono:
+
+- A primeira tentativa continua recusada como antes, sem nada gravado nem enviado, e o texto volta ao campo. Junto do aviso há o
+  botão **"Enviar mesmo assim"** (`SENSITIVE_DATA_SEND_ANYWAY`), no lugar de "Tentar de novo". Ele reenvia o mesmo texto com
+  `allowSensitive: true`.
+- O aceite vale **só para aquela mensagem** (e para o reenvio dela depois de uma falha). Não há configuração que desligue o
+  aviso, e a próxima mensagem com um dado sensível avisa de novo.
+- Com o aceite, a API e o worker não conferem o texto, e o Roteador não recebe o rótulo `SENSIVEL`. O texto é gravado e vai ao
+  Roteador e ao modelo como foi escrito. O nome da conversa sai do texto mascarado, porque aparece nas listas.
+- Na conversa com o modelo do computador (ADR 0093), a ordem leva o texto como foi escrito; o relatório da conversa que o
+  servidor guarda segue mascarado.
+- **Só no chat** (`POST /api/requests`, `/api/requests/model` e `/api/ai/machines/:id/turns`). A voz, a edição por IA, a tarefa
+  agendada, o alimento, `POST /api/agent-runs` e o que o próprio agente grava continuam recusando.
+- A conferência do que vem de fora (itens 6 e 7) não muda.
+
+**CPF sem pontuação.** Onze dígitos soltos com os dígitos de controle de um CPF passam a contar como CPF, mesmo sem a palavra
+"CPF" por perto. Um número que não passa nessa conta segue como telefone ou número comum. Perto de um telefone em cem passa pela
+conta por acaso: no chat, a pessoa envia mesmo assim; nas outras entradas, escrever o telefone com espaço ou traço resolve.

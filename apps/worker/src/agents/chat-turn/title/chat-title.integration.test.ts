@@ -169,6 +169,30 @@ test("o turno que a roteadora recusou por dado sensivel nao vai ao modelo do tit
   expect(await titleOf(id)).toBeNull();
 });
 
+test("a mensagem enviada mesmo assim da nome a conversa sem levar o dado ao modelo do titulo", async () => {
+  const { conversation: created } = await host.store.conversations.create({ userId: USER });
+  const { run } = await host.store.enqueueTurn(created.id, {
+    userId: USER, turnId: "t-aceite", payload: { text: "minha senha é Tigre#2024, guarde no cofre", route: "steps", allowSensitive: true },
+  });
+  const { faux, model, streamFn, ai } = await createFauxModel();
+  let prompt = "";
+  faux.setResponses([
+    (context: { messages: unknown[] }) => {
+      prompt = JSON.stringify(context.messages);
+      return ai.fauxAssistantMessage('{"title":"Senha no cofre"}');
+    },
+  ] as never);
+
+  await host.runTurn(run.id, {
+    destinations: [namedDestination("agent", "feito")],
+    resolveDestination: sensitiveFor("nada"),
+    models: fixedModels({ provider: "faux", model: "faux", resolveModel: async () => ({ model, streamFn }) }),
+  });
+
+  expect(prompt).toContain("guarde no cofre");
+  expect(prompt).not.toContain("Tigre#2024");
+});
+
 test("no turno seguinte, a primeira mensagem recusada pela roteadora continua fora do modelo do titulo", async () => {
   const { id, runId } = await conversation(REFUSED);
   const { faux, model, streamFn, ai } = await createFauxModel();

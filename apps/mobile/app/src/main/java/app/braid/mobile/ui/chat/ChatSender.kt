@@ -72,6 +72,10 @@ internal class ChatSender(
     /** Envia uma mensagem; `false` quando está vazia, sem usuário ou com um pedido em andamento. */
     fun send(text: String): Boolean = dispatch(text, newMessageId())
 
+    /** O aviso que a pessoa aceitou fica na mensagem dela: todo caminho de envio o lê daqui, antes de esperar qualquer coisa. */
+    private fun allowsSensitive(id: String): Boolean =
+        (mutableState.value.messages.firstOrNull { it.id == id } as? ChatMessage.User)?.allowSensitive == true
+
     /** O toque numa opção da pergunta que a caixa [processId] mostra: sai o texto dela, com a referência da pergunta. */
     fun answer(
         processId: String,
@@ -89,6 +93,7 @@ internal class ChatSender(
         text: String,
         id: String,
         answerTo: AnswerTo? = null,
+        allowSensitive: Boolean = false,
     ): Boolean {
         val trimmed = text.trim()
         // O chat local só se lê: nada sai dele.
@@ -120,7 +125,8 @@ internal class ChatSender(
         following += id
         store.commit {
             val kept = if (answerTo == null) it.messages else withoutUnsentAnswers(it.messages, answerTo.runId)
-            it.copy(messages = kept + ChatMessage.User(id, trimmed, answerTo = answerTo), pending = ChatPending(id, null))
+            val message = ChatMessage.User(id, trimmed, answerTo = answerTo, allowSensitive = allowSensitive)
+            it.copy(messages = kept + message, pending = ChatPending(id, null))
         }
         // O link de um vídeo do YouTube sozinho, em qualquer modo, vai direto ao pedido de transcrição (spec #39).
         val videoLink = if (command == null && answerTo == null) soleYouTubeVideoLink(trimmed) else null
@@ -200,13 +206,14 @@ internal class ChatSender(
         val sent = sentEpoch
         // A conversa em que a mensagem foi escrita e o modelo dela, lidos antes de esperar as opções.
         val session = if (chosen != null) chosen.session else sessionId
+        val allowSensitive = allowsSensitive(id)
         scope.launch {
             // O seletor mostra o modelo da conversa (ou o padrão, numa conversa nova); trocar o modelo numa conversa a muda
             // dali em diante. A escolha resolvida por quem decidiu a rota ([chosen]) vale sem reler o seletor.
             val selection = if (chosen != null) chosen.selection else models.selectionForRequest()
             val requestId =
                 try {
-                    repository.start(user, text, session, id, selection, answerTo)
+                    repository.start(user, text, session, id, selection, answerTo, allowSensitive)
                 } catch (refused: AnswerRefusedException) {
                     // Um "+" no meio do envio descarta a recusa: a pergunta já não está na tela.
                     if (epoch != sent) return@launch
@@ -291,10 +298,11 @@ internal class ChatSender(
         val sent = sentEpoch
         // A conversa em que a mensagem foi escrita: só a que já é com o computador continua; a nova leva o id da mensagem.
         val continuing = store.local?.takeIf { it.id == sessionId }?.id
+        val allowSensitive = allowsSensitive(id)
         scope.launch {
             val accepted =
                 try {
-                    machines.sendTurn(target.machineId, id, target.modelId, text, continuing)
+                    machines.sendTurn(target.machineId, id, target.modelId, text, continuing, allowSensitive)
                 } catch (failure: ChatRequestException) {
                     // Um "+" no meio do envio descarta a falha: a conversa da tela é outra.
                     if (epoch != sent) return@launch
@@ -346,6 +354,7 @@ internal class ChatSender(
         if (chosen == null) leaveComputer()
         // A conversa é lida antes de esperar as opções: a mensagem fora de um modo já a traz ([chosen]).
         val session = if (chosen != null) chosen.session else sessionId
+        val allowSensitive = allowsSensitive(id)
         scope.launch {
             var selection: ModelSelection? = null
             val request =
@@ -355,7 +364,7 @@ internal class ChatSender(
                         ChatAgent.Model -> {
                             // O seletor mostra o modelo da conversa; trocar o modelo numa conversa a muda dali em diante.
                             selection = if (chosen != null) chosen.selection else models.picker().effective
-                            repository.sendModel(user, text, session, id, requireNotNull(selection))
+                            repository.sendModel(user, text, session, id, requireNotNull(selection), allowSensitive)
                         }
                     }
                 } catch (failure: Exception) {
@@ -461,13 +470,18 @@ internal class ChatSender(
         }
     }
 
-    /** Tira o pedido que falhou e o erro dele, e manda o texto de novo (com o mesmo id, se a falha foi de rede). */
+    /**
+     * "Tentar de novo" ou "Enviar mesmo assim": tira o pedido que falhou e o erro dele, e manda o texto de novo (com o mesmo id,
+     * se a falha foi de rede).
+     */
     fun retry(errorId: String) {
         val error = mutableState.value.messages.firstOrNull { it.id == errorId } as? ChatMessage.Error ?: return
         if (mutableState.value.pending != null) return
         val failed = mutableState.value.messages.firstOrNull { it.id == error.messageId } as? ChatMessage.User
         // A opção segue resposta à pergunta: o turno que falhou não a fecha, e a API recusa a que já foi respondida.
         val answerTo = failed?.answerTo
+        // O que já saiu mesmo assim e falhou por outro motivo não pede o aviso de novo.
+        val allowSensitive = error.failureCode == ChatFailureCode.SensitiveData || failed?.allowSensitive == true
         store.commit { current ->
             current.copy(
                 messages =
@@ -481,6 +495,6 @@ internal class ChatSender(
                 turns = current.turns.filter { it.id != error.messageId },
             )
         }
-        dispatch(error.retryText, if (error.reuseMessageId) error.messageId else newMessageId(), answerTo)
+        dispatch(error.retryText, if (error.reuseMessageId) error.messageId else newMessageId(), answerTo, allowSensitive)
     }
 }

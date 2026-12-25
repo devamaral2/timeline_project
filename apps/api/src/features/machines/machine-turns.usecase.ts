@@ -62,10 +62,13 @@ export class MachineTurnsUseCase implements RemoteTurnStopper {
     if (!input.success) throw new BadRequestError("Mensagem para o computador inválida.");
     const { id: turnId, modelId, sessionId, projectId } = input.data;
     // Como toda rota que cria pedido (#448): o dado sensivel e recusado antes de ler ou gravar qualquer coisa.
-    refuseSensitiveData(input.data.message);
+    // A pessoa avisada pode enviar mesmo assim: a ordem leva a mensagem inteira ao computador dela, e a conversa a guarda com a marca.
+    const { allowSensitive } = input.data;
+    if (!allowSensitive) refuseSensitiveData(input.data.message);
     // O texto entra na conversa e na ordem sem os segredos conhecidos: a mesma regra do relato do app.
     const message = this.redacted(machineId, turnId, input.data.message);
-    const requestHash = hashOf([machineId, modelId, projectId ?? null, sessionId ?? null, message]);
+    const ordered = allowSensitive ? input.data.message : message;
+    const requestHash = hashOf([machineId, modelId, projectId ?? null, sessionId ?? null, ordered]);
     const now = this.clock();
 
     return this.answer(async () => {
@@ -97,7 +100,7 @@ export class MachineTurnsUseCase implements RemoteTurnStopper {
       const reported = await this.chats.report({ userId, sessionId: localSessionId, report });
       const stored = await this.orders.enqueueTurn(
         userId,
-        { machineId, turnId, sessionId: localSessionId, conversationId: reported.taskId, modelId, projectId: targetProject, message, resume: Boolean(sessionId), requestHash },
+        { machineId, turnId, sessionId: localSessionId, conversationId: reported.taskId, modelId, projectId: targetProject, message: ordered, resume: Boolean(sessionId), requestHash },
         now,
         orderPurgeBefore(now),
       );

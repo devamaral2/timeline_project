@@ -1232,7 +1232,7 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun `a request refused for sensitive data says the kind, has no retry and hands the text back`() =
+    fun `a request refused for sensitive data says the kind, hands the text back and can be sent anyway`() =
         runTest {
             backend.route("POST", requestsPath, fixture("sensitive-data-refusal", 400))
             val chat = newViewModel()
@@ -1242,11 +1242,25 @@ class ChatViewModelTest {
 
             val error = refused.last() as ChatMessage.Error
             assertEquals(sensitiveDataText("password"), error.text)
-            assertEquals("", error.retryText)
+            assertEquals("minha senha é abacaxi123", error.retryText)
             assertEquals("minha senha é abacaxi123", refused.refusedText)
 
             chat.consumeRefusedText()
             assertNull(chat.state.value.refusedText)
+            // A primeira vez sai sem o aceite.
+            assertNull(bodyOf(backend.requestsTo("POST", requestsPath)[0])["allowSensitive"])
+
+            serveAccepted()
+            chat.retry(error.id)
+            chat.until { it.pending?.requestId == first }
+            val anyway = bodyOf(backend.requestsTo("POST", requestsPath)[1])
+            assertEquals("minha senha é abacaxi123", anyway.string("text"))
+            assertEquals("true", anyway.string("allowSensitive"))
+            // O aviso não volta: a mensagem dela segue sozinha na conversa.
+            assertTrue(
+                chat.state.value.messages
+                    .none { it is ChatMessage.Error },
+            )
         }
 
     @Test
@@ -1276,9 +1290,21 @@ class ChatViewModelTest {
 
             val error = refused.last() as ChatMessage.Error
             assertEquals(sensitiveDataSavedText("card"), error.text)
-            assertEquals("", error.retryText)
+            assertEquals("o cartão é este", error.retryText)
             assertEquals("o cartão é este", refused.refusedText)
         }
+
+    @Test
+    fun `sent anyway, the refused text leaves the field unless the person changed it`() {
+        val refused = ChatMessage.Error("e", "aviso", "a senha", "m", reuseMessageId = false, failureCode = ChatFailureCode.SensitiveData)
+        val failed = refused.copy(failureCode = null)
+
+        assertEquals("", fieldAfterRetry("a senha", "a senha", listOf(refused), "e"))
+        assertEquals("a senha e mais", fieldAfterRetry("a senha e mais", "a senha", listOf(refused), "e"))
+        assertEquals("a senha", fieldAfterRetry("a senha", null, listOf(refused), "e"))
+        assertEquals("a senha", fieldAfterRetry("a senha", "a senha", listOf(refused), "outro"))
+        assertEquals("a senha", fieldAfterRetry("a senha", "a senha", listOf(failed), "e"))
+    }
 
     @Test
     fun `a run that failed for the key of the model shows the text of the server and the shortcut to the providers`() =

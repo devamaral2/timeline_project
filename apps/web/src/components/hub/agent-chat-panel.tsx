@@ -10,6 +10,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Send,
   Settings,
   Square,
   Terminal,
@@ -18,7 +19,7 @@ import {
 import Link from "next/link";
 import { RunsNavIcon } from "@/components/ui/nav-icons";
 import { formatTime } from "@repo/timeline";
-import { CHAT_TEXT_MAX_LENGTH, isSuccessRequestStatus } from "@repo/contracts";
+import { CHAT_TEXT_MAX_LENGTH, isSuccessRequestStatus, SENSITIVE_DATA_SEND_ANYWAY } from "@repo/contracts";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import field from "@/components/detail/entity-ai-edit-bar.module.css";
 import { HermesComposer } from "@/components/ui/hermes-composer";
@@ -220,6 +221,16 @@ export function AgentChatPanel({
     const typed = sentRef.current?.sent === refused.sent ? sentRef.current.typed : refused.sent;
     setPrompt((current) => (current.trim() ? `${typed}\n${current}` : typed));
   }, [chat.refused]);
+  /** Reenviada como estava, a mensagem recusada sai do campo, se a pessoa nao mexeu nela. */
+  const retry = (errorId: string) => {
+    const { refused } = chat;
+    const error = chat.messages.find((message) => message.id === errorId);
+    if (refused && error?.role === "error" && error.messageId === refused.id) {
+      const typed = sentRef.current?.sent === refused.sent ? sentRef.current.typed : refused.sent;
+      setPrompt((current) => (current === typed ? "" : current));
+    }
+    chat.retry(errorId);
+  };
   const commandsId = useId();
   // Aberto pela pessoa, o chat ja monta ouvindo (se da para falar com a IA agora).
   const listensOnOpen = listenOnOpen && chat.ready && !chat.pending;
@@ -606,7 +617,7 @@ export function AgentChatPanel({
                   message={message}
                   flashed={message.id === flashedTurn}
                   onChoose={message.id === lastMessageId && chat.ready && !chat.readOnly && !chat.pending ? chat.send : undefined}
-                  onRetry={chat.pending ? undefined : chat.retry}
+                  onRetry={chat.pending ? undefined : retry}
                   entityHref={entityHref}
                   onOpenEntity={onClose}
                   companies={chat.model.options?.companies ?? []}
@@ -799,8 +810,8 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, comp
       ) : null}
       {onRetry && message.retryText && (
         <button type="button" onClick={() => onRetry(message.id)}>
-          <RotateCcw aria-hidden />
-          Tentar de novo
+          {message.failureCode === "sensitive_data" ? <Send aria-hidden /> : <RotateCcw aria-hidden />}
+          {message.failureCode === "sensitive_data" ? SENSITIVE_DATA_SEND_ANYWAY : "Tentar de novo"}
         </button>
       )}
     </li>

@@ -22,6 +22,8 @@ export const startRequestBody = z.object({
   clientMessageId: clientMessageIdSchema.optional(),
   /** A opcao tocada de uma pergunta do Roteador (pede `sessionId`); o texto do turno e o gravado na opcao. */
   answerTo: answerToSchema.optional(),
+  /** A pessoa leu o aviso de dado sensivel e escolheu enviar mesmo assim (ADR 0062): vale so para esta mensagem. */
+  allowSensitive: z.boolean().optional(),
   /** O provedor, o modelo e o esforco que o campo do chat mostra: os agentes do pedido rodam com ele. */
   model: modelSelectionSchema.optional(),
   /** O projeto do pedido; vale sobre a sessao. Sem ele, o pedido fica no projeto do primeiro da sessao ou em `diario`. */
@@ -50,6 +52,8 @@ export const startModelRequestBody = z.object({
   clientMessageId: clientMessageIdSchema,
   /** O projeto do pedido; vale sobre a sessao. Sem ele, o pedido fica no projeto do primeiro da sessao ou em `diario`. */
   projectId: projectIdSchema.optional(),
+  /** A pessoa leu o aviso de dado sensivel e escolheu enviar mesmo assim (ADR 0062): vale so para esta mensagem. */
+  allowSensitive: z.boolean().optional(),
   model: modelSelectionSchema,
 });
 

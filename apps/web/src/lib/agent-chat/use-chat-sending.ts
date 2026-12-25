@@ -37,6 +37,9 @@ interface ChosenSelection {
   session: string | undefined;
 }
 
+/** Vai no pedido quando a pessoa leu o aviso de dado sensivel e enviou mesmo assim. */
+type SensitiveConsent = { allowSensitive?: true };
+
 interface ChatSendingOptions {
   /** Sem usuario (sessao ainda nao respondeu, ou ninguem entrou) nada e enviado. */
   userId: string | undefined;
@@ -55,6 +58,15 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
     rememberConversation,
   } = session;
   const { fail, followRequest, watchInBackground } = following;
+
+  /** O aviso que a pessoa aceitou fica na mensagem dela: todo caminho de envio o le daqui. */
+  const consentOf = useCallback(
+    (id: string): SensitiveConsent => {
+      const message = messagesRef.current.find((item) => item.id === id);
+      return message?.role === "user" && message.allowSensitive ? { allowSensitive: true } : {};
+    },
+    [messagesRef],
+  );
 
   /**
    * A pergunta foi respondida em outro lugar: a conversa e relida, para mostrar o que foi escolhido, e o chat diz o que
@@ -86,6 +98,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       // A mensagem é da conversa em que foi escrita, mesmo que o envio comece depois de ler as opções.
       const epoch = startEpoch ?? epochRef.current;
       const session = chosen ? chosen.session : sessionRef.current;
+      const consent = consentOf(id);
       let requestId: string;
       let selection: ModelSelection | undefined;
       try {
@@ -100,6 +113,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
           clientMessageId: id,
           ...(selection ? { model: selection } : {}),
           ...(answerTo ? { answerTo } : {}),
+          ...consent,
         });
       } catch (error) {
         const refused = answerTo && error instanceof ApiRequestError ? error.kind : undefined;
@@ -131,7 +145,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       commitPending({ id, label: "Realizando processos", requestId });
       await followRequest(id, requestId);
     },
-    [commitMessages, commitPending, context, epochRef, fail, followRequest, reloadAnswered, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
+    [commitMessages, commitPending, consentOf, context, epochRef, fail, followRequest, reloadAnswered, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
   );
 
   /**
@@ -186,6 +200,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
             modelId: target.modelId,
             message: text,
             ...(continuing ? { sessionId: continuing } : {}),
+            ...consentOf(id),
           })
         ).requestId;
       } catch (error) {
@@ -208,7 +223,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       commitPending({ id, label: `${target.name} respondendo no seu computador`, requestId });
       await followRequest(id, requestId);
     },
-    [commitConversation, commitPending, epochRef, fail, followRequest, localRef, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
+    [commitConversation, commitPending, consentOf, epochRef, fail, followRequest, localRef, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
   );
 
   /**
@@ -245,6 +260,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
           text,
           clientMessageId: id,
           ...(session ? { sessionId: session } : {}),
+          ...consentOf(id),
         };
         await loadModelOptions();
         // O seletor mostra o modelo da conversa; trocar o modelo numa conversa a muda dali em diante.
@@ -278,7 +294,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       commitPending({ id, label, requestId: request.id });
       await followRequest(id, request.id);
     },
-    [commitAgentMode, commitMessages, commitPending, epochRef, fail, followRequest, followingRef, leaveComputer, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
+    [commitAgentMode, commitMessages, commitPending, consentOf, epochRef, fail, followRequest, followingRef, leaveComputer, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
   );
 
   /**
@@ -354,7 +370,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
    * ela e a opcao tocada de uma pergunta do Roteador: o texto nao e lido como comando nem como link.
    */
   const dispatch = useCallback(
-    (text: string, id: string, answerTo?: AnswerToInput): boolean => {
+    (text: string, id: string, answerTo?: AnswerToInput, allowSensitive = false): boolean => {
       const trimmed = text.trim();
       if (!trimmed || !userId || pendingRef.current) return false;
 
@@ -370,7 +386,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
 
       commitMessages((current) => [
         ...(answerTo ? withoutUnsentAnswers(current, answerTo.runId) : current),
-        { id, role: "user", text: trimmed, ...(answerTo ? { answerTo } : {}) },
+        { id, role: "user", text: trimmed, ...(answerTo ? { answerTo } : {}), ...(allowSensitive ? { allowSensitive: true as const } : {}) },
       ]);
       followingRef.current.add(id);
       commitPending({ id });
@@ -400,7 +416,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
   /** A opcao tocada: o texto dela e a referencia da pergunta. Com um envio em andamento nada sai (o toque duplo). */
   const answer = useCallback((text: string, answerTo: AnswerToInput) => dispatch(text, operationId(), answerTo), [dispatch]);
 
-  /** Tira o pedido que falhou e o erro dele, e manda o texto de novo (com o mesmo id, se a falha foi de rede). */
+  /** "Tentar de novo" ou "Enviar mesmo assim": tira o pedido que falhou e o erro dele, e manda o texto de novo (com o mesmo id, se a falha foi de rede). */
   const retry = useCallback(
     (errorId: string) => {
       const error = messagesRef.current.find((message) => message.id === errorId);
@@ -409,11 +425,13 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       const failed = messagesRef.current.find((message) => message.id === messageId);
       // A opcao segue resposta a pergunta: o turno que falhou nao a fecha, e a API recusa a que ja foi respondida.
       const answerTo = failed?.role === "user" ? failed.answerTo : undefined;
+      // "Enviar mesmo assim"; e o que ja saiu assim e falhou por outro motivo nao pede o aviso de novo.
+      const allowSensitive = error.failureCode === "sensitive_data" || (failed?.role === "user" && failed.allowSensitive === true);
       commitMessages((current) =>
         current.filter((message) =>
           message.id !== errorId && message.id !== messageId && message.id !== `${messageId}-process` && message.id !== `${messageId}-steps`));
       commitTraces((current) => current.filter((entry) => entry.id !== messageId));
-      dispatch(retryText, reuseMessageId ? messageId : operationId(), answerTo);
+      dispatch(retryText, reuseMessageId ? messageId : operationId(), answerTo, allowSensitive);
     },
     [commitMessages, commitTraces, dispatch, messagesRef, pendingRef],
   );

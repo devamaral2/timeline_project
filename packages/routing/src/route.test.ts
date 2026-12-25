@@ -146,6 +146,14 @@ describe("decideRoute", () => {
     });
   });
 
+  it("com o aceite da pessoa, SENSIVEL nem esta entre os rotulos, e se vier responde a Conversa", async () => {
+    const request = await sent({ message: "a senha é Tigre#2024", agents: AGENTS, allowSensitive: true });
+    expect(request.choices).toEqual(["consulta", "registro", "config", "conversa", "agente_1", "agente_2"]);
+
+    const decision = await decideRoute({ message: "a senha é Tigre#2024", allowSensitive: true }, { complete: router("SENSIVEL").port, clock });
+    expect(decision).toMatchObject({ destination: "agent", source: "fallback", reason: "router_out_of_list" });
+  });
+
   it.each(["no_key", "no_provider", "unavailable", "timeout", "out_of_list", "cancelled"] as const)(
     "sem resposta (%s) responde a Conversa, com o motivo",
     async (reason) => {

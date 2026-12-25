@@ -186,7 +186,7 @@ async function decide(ctx: TurnContext, deps: Required<ResolveDestinationDeps>):
   try {
     const complete = withContentRule(choiceWithRouter(deps.complete, () => ctx.routerCredential()));
     decision = await decideRoute(
-      { message: promptOf(ctx.turn.text), agents, ...(previous ? { previous } : {}), ...(answering ? { answering } : {}) },
+      { message: promptOf(ctx.turn.text), agents, ...(ctx.turn.allowSensitive ? { allowSensitive: true } : {}), ...(previous ? { previous } : {}), ...(answering ? { answering } : {}) },
       {
         complete,
         ...(canAsk ? { ask: withContentRuleOnQuestion(ctx.freeSchema) } : {}),

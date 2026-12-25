@@ -232,18 +232,15 @@ internal class ChatConversations(
                     )
             }
             if (code != null) {
-                val refused = code == ChatFailureCode.SensitiveData
                 val agentOff = agent != null && turn.errorCode == "unavailable"
                 // No modelo do computador (ADR 0093) o motivo vem escrito pelo app, na mensagem do turno.
                 val computerReason = turn.route == RequestRoute.Local && !turn.message.isNullOrBlank()
                 val notice = if (agentOff || computerReason || explainedByServer(turn.errorCode)) turn.message else null
-                // Recusada por dado sensível, reenviar o mesmo texto não adianta: sem "Tentar de novo".
-                val retry = if (refused) "" else turn.text
                 opened +=
                     ChatMessage.Error(
                         "${turn.id}-error",
                         notice ?: chatFailureText(code),
-                        retry,
+                        turn.text,
                         turn.id,
                         reuseMessageId = false,
                         failureCode = code,

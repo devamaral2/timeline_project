@@ -84,6 +84,8 @@ interface ChatRepository {
         selection: ModelSelection?,
         /** A opção tocada de uma pergunta do Roteador; com ela a recusa da API sobe como [AnswerRefusedException]. */
         answerTo: AnswerTo? = null,
+        /** A pessoa leu o aviso de dado sensível e enviou mesmo assim (ADR 0062). */
+        allowSensitive: Boolean = false,
     ): String
 
     /**
@@ -96,6 +98,7 @@ interface ChatRepository {
         sessionId: String?,
         clientMessageId: String,
         selection: ModelSelection,
+        allowSensitive: Boolean = false,
     ): AgentRequest
 
     /** Os provedores, os modelos e a escolha padrão deste ambiente. Sem provedor com chave, sobe [ModelOffException]. */

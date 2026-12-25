@@ -12,6 +12,7 @@ import {
   ROUTER_LABELS,
   ROUTER_SYSTEM_PROMPT,
   ROUTING_CONFIG,
+  SENSITIVE_LABEL,
   type RouterLabel,
   type RoutingAgent,
   routerUserText,
@@ -41,6 +42,8 @@ export interface RoutingInput {
   previous?: PreviousExchange;
   /** A pergunta do Roteador que este pedido responde por escrito; com ela nao se pergunta de novo. */
   answering?: AnsweredQuestion;
+  /** A pessoa leu o aviso de dado sensivel e mandou enviar mesmo assim: o rotulo `SENSIVEL` nao para o pedido. */
+  allowSensitive?: boolean;
   /** Outro modelo para a roteadora (a escolha da pessoa, #434); sem valor, o da porta. */
   model?: string;
   /** A chave que vai com `model`; sem valor, a da porta. */
@@ -97,7 +100,8 @@ export function portraitOf({ id, name, icon, role, how, model }: RoutingAgent): 
 
 /**
  * Decide o que fazer com o pedido, nesta ordem:
- * 1. o rotulo `SENSIVEL` lanca `SensitiveDataError`; quem chama transforma em erro da execucao;
+ * 1. o rotulo `SENSIVEL` lanca `SensitiveDataError`; quem chama transforma em erro da execucao. Com `allowSensitive` (a pessoa
+ *    avisada mandou enviar mesmo assim) o rotulo nem e oferecido;
  * 2. `consulta`, `registro` e `config` escolhem o destino do banco ou da configuracao; o `registro` que manda criar ou mudar
  *    um tipo de artefato vai a Conversa, que tem as ferramentas dos tipos (`asksForArtifactType`);
  * 3. o rotulo de um agente vai ao agente geral com o acesso (`role`) e o retrato dele (`agent`);
@@ -115,7 +119,7 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
   const result = await deps.complete({
     system: ROUTER_SYSTEM_PROMPT,
     user: routerUserText(input.message, agents, input.previous, input.answering),
-    choices: [...ROUTER_LABEL_NAMES, ...agents.map((_, index) => agentLabel(index)), ...(ask ? [ASK_LABEL] : [])],
+    choices: [...ROUTER_LABEL_NAMES.filter((name) => !input.allowSensitive || name !== SENSITIVE_LABEL), ...agents.map((_, index) => agentLabel(index)), ...(ask ? [ASK_LABEL] : [])],
     timeoutMs: ROUTING_CONFIG.timeoutMs,
     ...(deps.signal ? { signal: deps.signal } : {}),
     ...(input.model ? { model: input.model } : {}),
@@ -143,7 +147,10 @@ export async function decideRoute(input: RoutingInput, deps: RoutingDeps): Promi
   if (agent) return { ...answered, destination: "agent", role: agent.role, roleSource: "router", agent: portraitOf(agent) };
   if (!isFixedLabel(label)) return conversationFallback(unanswered, "router_out_of_list");
   const meaning = ROUTER_LABELS[label];
-  if ("sensitive" in meaning) throw new SensitiveDataError();
+  if ("sensitive" in meaning) {
+    if (input.allowSensitive) return conversationFallback(unanswered, "router_out_of_list");
+    throw new SensitiveDataError();
+  }
   // Criar ou mudar um tipo de artefato e do agente geral, mesmo quando o Roteador ve so os dados que vieram junto. Na resposta
   // de uma pergunta dele, o que se pediu esta no pedido original.
   if (label === "registro" && [input.message, input.answering?.request ?? ""].some(asksForArtifactType)) {

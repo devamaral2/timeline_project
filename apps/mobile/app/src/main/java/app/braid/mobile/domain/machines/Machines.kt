@@ -154,6 +154,8 @@ interface MachinesRepository {
         modelId: String,
         message: String,
         sessionId: String?,
+        /** A pessoa leu o aviso de dado sensível e enviou mesmo assim. */
+        allowSensitive: Boolean = false,
     ): MachineTurnAccepted
 
     /** Esquece o computador: se o app dele segue aberto, o próximo sinal o põe de volta. */

@@ -39,7 +39,7 @@ O único agente fixo do app, que só escolhe: um modelo barato na nuvem (spec #4
 _Avoid_: roteadora, classificador, despacho
 
 **Sanitizador**:
-A checagem por padrões, sem modelo, do texto que uma pessoa manda ao agente, na API antes de gravar o pedido e de novo no worker antes de qualquer chamada externa: o valor real de senha, PIN, código de verificação, chave, token, chave privada, URL com senha, cartão ou CPF faz o pedido ser recusado com `sensitive_data`, dizendo o tipo e nunca o valor. Falar de senha, citar um caminho ou o nome de uma variável e dar um exemplo genérico não recusa. Nos registros, o mesmo pacote mascara com padrões mais largos, que nunca recusam. É o pacote `packages/sanitizer`; substitui o filtro de padrões do **Roteamento**.
+A checagem por padrões, sem modelo, do texto que uma pessoa manda ao agente, na API antes de gravar o pedido e de novo no worker antes de qualquer chamada externa: o valor real de senha, PIN, código de verificação, chave, token, chave privada, URL com senha, cartão ou CPF faz o pedido ser recusado com `sensitive_data`, dizendo o tipo e nunca o valor. No chat, a pessoa avisada pode enviar aquela mensagem mesmo assim (`allowSensitive`). Falar de senha, citar um caminho ou o nome de uma variável e dar um exemplo genérico não recusa. Nos registros, o mesmo pacote mascara com padrões mais largos, que nunca recusam. É o pacote `packages/sanitizer`; substitui o filtro de padrões do **Roteamento**.
 _Avoid_: filtro de padrões, moderação
 
 **Conferência de conteúdo**:

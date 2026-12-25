@@ -35,6 +35,8 @@ export interface MachineTurnInput {
   projectId?: string;
   /** A conversa que esta continua (o `id` do `RequestDto`); so o computador que tem o historico dela a continua. */
   sessionId?: string;
+  /** Como em `StartRequestInput.allowSensitive`: a mensagem vai inteira ao computador, sem marca no lugar do dado. */
+  allowSensitive?: boolean;
 }
 
 /** O que a API devolve ao aceitar a mensagem: a conversa que o web abre e acompanha com `GET /api/requests/:requestId`. */

@@ -1340,6 +1340,7 @@ export const machineTurnInputSchema = z
     message: z.string().min(1).max(LOCAL_CHAT_LIMITS.messageChars),
     projectId: z.string().min(1).max(128).optional(),
     sessionId: z.string().min(1).max(128).optional(),
+    allowSensitive: z.boolean().optional(),
   })
   .strict();
 export const machineTurnAcceptedSchema = z.object({ requestId: z.string().min(1), turnId: z.string().regex(MACHINE_TURN_ID_PATTERN), created: z.boolean() }).strict();

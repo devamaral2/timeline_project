@@ -30,7 +30,8 @@ manifests com `kind: Secret`. A passphrase do backup não está no pacote; fica 
 
 Toda linha diz **o que sai**, **quando** (o que precisa estar ligado), se é **opcional** (dá para usar o Braid sem) e se
 **passa pelo sanitizador** antes de sair/ficar. "Sanitizador" aqui é `@repo/sanitizer`: recusa padrões de dado sensível
-na fala da pessoa e mascara segredos de formato conhecido nos registros, logs e no resumo; ele não classifica qualquer
+na fala da pessoa (no chat, ela pode ler o aviso e enviar aquela mensagem mesmo assim: aí o texto é gravado e sai como foi
+escrito) e mascara segredos de formato conhecido nos registros, logs e no resumo; ele não classifica qualquer
 dado pessoal e não é um DLP completo.
 
 | Destino | O que sai | Quando / opt-in | Passa pelo sanitizador? |

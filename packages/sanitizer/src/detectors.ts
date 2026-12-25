@@ -354,6 +354,8 @@ const card: Detector = {
 
 const FORMATTED_CPF = /(?<!\d)\d{3}\.\d{3}\.\d{3}[-. ]?\d{2}(?!\d)/g;
 const CPF_WORD = /(?<!\p{L})cpfs?(?!\p{L})/giu;
+/** Onze digitos soltos: nem parte de um codigo, de um endereco ou de um numero maior. */
+const BARE_CPF = /(?<![\p{L}\p{N}_/+#=.-])\d{11}(?![\p{L}\p{N}_/-]|\.\d)/gu;
 const LOOSE_CPF = /(?<!\d)\d{3}[. ]?\d{3}[. ]?\d{3}[-. /]?\d{2}(?!\d)/;
 
 const cpf: Detector = {
@@ -365,7 +367,10 @@ const cpf: Detector = {
       if (isCpf(value.replace(/\D/g, ""))) found.push(finding("cpf", start, value.length));
     };
     for (const match of text.matchAll(FORMATTED_CPF)) add(match[0], match.index);
-    // Sem pontuacao, onze digitos tambem sao um telefone: so valem perto da palavra "CPF".
+    // Sem pontuacao, onze digitos tambem sao um telefone: os digitos de controle separam um do outro (perto de um telefone em
+    // cem passa por CPF, e no chat a pessoa pode enviar mesmo assim).
+    for (const match of text.matchAll(BARE_CPF)) add(match[0], match.index);
+    // Com espaco ou pontuacao trocada, so perto da palavra "CPF".
     for (const word of text.matchAll(CPF_WORD)) {
       const from = word.index + word[0].length;
       const match = LOOSE_CPF.exec(text.slice(from, from + 40));

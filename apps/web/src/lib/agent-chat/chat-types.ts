@@ -18,8 +18,8 @@ export interface AgentChatEntityRef {
 export type AgentTraceView = Omit<AgentTraceDto, "route">;
 
 export type AgentChatMessage =
-  /** `at` e a hora em que a mensagem foi enviada (ISO): a conversa a mostra na faixa da pessoa. */
-  | { id: string; role: "user"; text: string; failed?: boolean; answerTo?: AnswerToInput }
+  /** `allowSensitive`: a pessoa leu o aviso de dado sensivel e enviou mesmo assim; o reenvio depois de uma falha leva o mesmo. */
+  | { id: string; role: "user"; text: string; failed?: boolean; answerTo?: AnswerToInput; allowSensitive?: true }
   /**
    * `model` e quem atendeu a resposta (o rodape dela), `project` o projeto da conversa (ao lado do nome) e `local`, no chat local,
    * o programa do computador. Os avisos do proprio app nao tem nenhum dos tres.
@@ -27,7 +27,8 @@ export type AgentChatMessage =
   | { id: string; role: "assistant"; text: string; entities: AgentChatEntityRef[]; scheduledTasks?: RequestScheduledTaskDto[]; model?: TurnResponderDto; project?: ProjectDto; local?: LocalResponderDto }
   /**
    * `messageId` é o id da mensagem que falhou (o que a API guarda como `clientMessageId`). `reuseMessageId`
-   * diz se "Tentar de novo" reenvia com o mesmo id (a API devolve o pedido que já aceitou) ou abre um novo.
+   * diz se "Tentar de novo" reenvia com o mesmo id (a API devolve o pedido que já aceitou) ou abre um novo. Com `failureCode` `sensitive_data`, reenviar
+   * é "Enviar mesmo assim".
    */
   | { id: string; role: "error"; text: string; retryText: string; messageId: string; reuseMessageId: boolean; failureCode?: ChatFailureCode }
   /** A caixa de processo (ADR 003): `null` ate o servidor responder o primeiro estado. Nao entra no historico. */

@@ -1,7 +1,7 @@
 import { LeaseLostError, RunCancelledError, WorkerShutdownError } from "@repo/agents";
 import { SENSITIVE_DATA_ERROR } from "@repo/sanitizer";
 import { z } from "zod";
-import { refusalOf } from "../../sensitive-data/sensitive-data";
+import { cleanForModel, refusalOf } from "../../sensitive-data/sensitive-data";
 import { promptOf } from "../commands";
 import type { TurnContext } from "../destination";
 import { CHAT_TITLE_TIMEOUT_MS, CHAT_TITLE_TOOL, chatTitleSystem, chatTitleUser } from "../prompts/chat-title";
@@ -53,7 +53,8 @@ export async function ensureChatTitle(ctx: TurnContext): Promise<void> {
     if (conversation.title && conversation.title !== chatTitleOf(promptOf(firstText)) && conversation.title !== chatTitleOf(firstText)) return;
     // O primeiro turno pode ter sido recusado (pelo sanitizador, #446, ou pela roteadora): o nome sai entao do turno atual.
     const fromFirst = !first || first.id === ctx.run.id || textWasAccepted(first);
-    const message = promptOf(fromFirst && refusalOf(firstText) === undefined ? firstText : ctx.turn.text);
+    // O nome aparece nas listas: o dado que a pessoa mandou enviar mesmo assim nao entra nele.
+    const message = cleanForModel(promptOf(fromFirst && refusalOf(firstText) === undefined ? firstText : ctx.turn.text));
 
     const model = await ctx.model.resolve(undefined, { step: false });
     const { value } = await ctx.completeStructured({
