@@ -174,7 +174,7 @@ test.each(["/claude no servidor", "/modelo no servidor"])("'%s' na conversa do c
 
   act(() => { chat.current.send(text); });
   await waitFor(() => expect(posts("/api/requests/model")).toHaveLength(1));
-  expect((posts("/api/requests/model")[0]?.body as { sessionId?: string }).sessionId).toBeUndefined();
+  expect(posts("/api/requests/model")[0]?.body).not.toHaveProperty("sessionId");
   expect(chat.current.model.local).toBeNull();
   expect(chat.current.conversation?.machine).toBeUndefined();
   expect(turnPosts()).toHaveLength(1);
