@@ -132,10 +132,12 @@ test("o seletor oferece o modelo grátis com o que resta, ao lado das chaves da 
 
   ask("/model");
   const sheet = await screen.findByRole("dialog", { name: "Escolha do modelo" });
-  // O padrão é o da chave salva; o grátis é mais um grupo da lista, com o que resta.
+  // O padrão é o da chave salva; o grátis é mais uma aba, com o que resta.
+  fireEvent.click(within(sheet).getByRole("button", { name: "Grátis, 1 modelo" }));
   const group = within(sheet).getByRole("group", { name: "Grátis" });
   expect(within(group).getByRole("button", { name: "Modelo grátis" })).toBeInTheDocument();
   expect(group.querySelector("[data-model-free]")).toHaveTextContent("restam 7");
   // O modelo de uma chave não leva a nota.
-  expect(sheet.querySelectorAll("[data-model-free]")).toHaveLength(1);
+  fireEvent.click(within(sheet).getByRole("button", { name: /^Anthropic,/ }));
+  expect(sheet.querySelectorAll("[data-model-free]")).toHaveLength(0);
 });

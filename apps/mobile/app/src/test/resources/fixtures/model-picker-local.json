@@ -155,7 +155,7 @@
       ],
       "group": {
         "title": "No seu computador",
-        "explanation": "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá.",
+        "explanation": "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá. Os que ainda não estão instalados se baixam em Provedores, em Modelos no computador.",
         "rows": [
           {
             "key": "00000000-0000-4000-8000-000000000004|pronto",
@@ -166,12 +166,72 @@
             "selectable": false,
             "reason": null,
             "detail": "2,6 GB"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|baixando",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "baixando",
+            "name": "Gemma 4 E4B",
+            "companyId": "google",
+            "selectable": false,
+            "reason": null,
+            "detail": "5,2 GB, baixando, 50%"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pedido-parar",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pedido-parar",
+            "name": "Gemma 4 E12B",
+            "companyId": "google",
+            "selectable": false,
+            "reason": null,
+            "detail": "7,4 GB, baixando, 14%"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|para-baixar",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "para-baixar",
+            "name": "Qwen 3 4B",
+            "companyId": "alibaba",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,5 GB, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|sem-espaco",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "sem-espaco",
+            "name": "Phi 5 Mini",
+            "companyId": "microsoft",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,2 GB, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pedido-baixar",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pedido-baixar",
+            "name": "Mistral Small",
+            "companyId": "mistral",
+            "selectable": false,
+            "reason": null,
+            "detail": "4,1 GB, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pedido-cancelado",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pedido-cancelado",
+            "name": "Phi 5 Mini",
+            "companyId": "microsoft",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,2 GB, para baixar"
           }
         ]
       },
       "choosable": {
         "title": "No seu computador",
-        "explanation": "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
+        "explanation": "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas. Os que ainda não estão instalados se baixam em Provedores, em Modelos no computador.",
         "rows": [
           {
             "key": "00000000-0000-4000-8000-000000000004|pronto",
@@ -182,6 +242,66 @@
             "selectable": true,
             "reason": null,
             "detail": "2,6 GB"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|baixando",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "baixando",
+            "name": "Gemma 4 E4B",
+            "companyId": "google",
+            "selectable": false,
+            "reason": null,
+            "detail": "5,2 GB, baixando, 50%"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pedido-parar",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pedido-parar",
+            "name": "Gemma 4 E12B",
+            "companyId": "google",
+            "selectable": false,
+            "reason": null,
+            "detail": "7,4 GB, baixando, 14%"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|para-baixar",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "para-baixar",
+            "name": "Qwen 3 4B",
+            "companyId": "alibaba",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,5 GB, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|sem-espaco",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "sem-espaco",
+            "name": "Phi 5 Mini",
+            "companyId": "microsoft",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,2 GB, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pedido-baixar",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pedido-baixar",
+            "name": "Mistral Small",
+            "companyId": "mistral",
+            "selectable": false,
+            "reason": null,
+            "detail": "4,1 GB, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pedido-cancelado",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pedido-cancelado",
+            "name": "Phi 5 Mini",
+            "companyId": "microsoft",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,2 GB, para baixar"
           }
         ]
       }
@@ -227,7 +347,7 @@
       ],
       "group": {
         "title": "No seu computador",
-        "explanation": "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá.",
+        "explanation": "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá. Os que ainda não estão instalados se baixam em Provedores, em Modelos no computador.",
         "rows": [
           {
             "key": "00000000-0000-4000-8000-000000000005|pronto",
@@ -238,12 +358,22 @@
             "selectable": false,
             "reason": null,
             "detail": "2,6 GB, desligado"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000005|para-baixar",
+            "machineId": "00000000-0000-4000-8000-000000000005",
+            "modelId": "para-baixar",
+            "name": "Qwen 3 4B",
+            "companyId": "alibaba",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,5 GB, desligado, para baixar"
           }
         ]
       },
       "choosable": {
         "title": "No seu computador",
-        "explanation": "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
+        "explanation": "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas. Os que ainda não estão instalados se baixam em Provedores, em Modelos no computador.",
         "rows": [
           {
             "key": "00000000-0000-4000-8000-000000000005|pronto",
@@ -254,6 +384,16 @@
             "selectable": false,
             "reason": "Desligado: abra o app Candeia nele para usar este modelo.",
             "detail": "2,6 GB, desligado"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000005|para-baixar",
+            "machineId": "00000000-0000-4000-8000-000000000005",
+            "modelId": "para-baixar",
+            "name": "Qwen 3 4B",
+            "companyId": "alibaba",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,5 GB, desligado, para baixar"
           }
         ]
       }
@@ -440,7 +580,7 @@
       ],
       "group": {
         "title": "No seu computador",
-        "explanation": "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá.",
+        "explanation": "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá. Os que ainda não estão instalados se baixam em Provedores, em Modelos no computador.",
         "rows": [
           {
             "key": "00000000-0000-4000-8000-000000000004|pronto",
@@ -461,12 +601,82 @@
             "selectable": false,
             "reason": null,
             "detail": "2,6 GB, no notebook-velho, desligado"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|baixando",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "baixando",
+            "name": "Gemma 4 E4B",
+            "companyId": "google",
+            "selectable": false,
+            "reason": null,
+            "detail": "5,2 GB, no estação, baixando, 50%"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pedido-parar",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pedido-parar",
+            "name": "Gemma 4 E12B",
+            "companyId": "google",
+            "selectable": false,
+            "reason": null,
+            "detail": "7,4 GB, no estação, baixando, 14%"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|para-baixar",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "para-baixar",
+            "name": "Qwen 3 4B",
+            "companyId": "alibaba",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,5 GB, no estação, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|sem-espaco",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "sem-espaco",
+            "name": "Phi 5 Mini",
+            "companyId": "microsoft",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,2 GB, no estação, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pedido-baixar",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pedido-baixar",
+            "name": "Mistral Small",
+            "companyId": "mistral",
+            "selectable": false,
+            "reason": null,
+            "detail": "4,1 GB, no estação, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pedido-cancelado",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pedido-cancelado",
+            "name": "Phi 5 Mini",
+            "companyId": "microsoft",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,2 GB, no estação, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000005|para-baixar",
+            "machineId": "00000000-0000-4000-8000-000000000005",
+            "modelId": "para-baixar",
+            "name": "Qwen 3 4B",
+            "companyId": "alibaba",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,5 GB, no notebook-velho, desligado, para baixar"
           }
         ]
       },
       "choosable": {
         "title": "No seu computador",
-        "explanation": "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
+        "explanation": "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas. Os que ainda não estão instalados se baixam em Provedores, em Modelos no computador.",
         "rows": [
           {
             "key": "00000000-0000-4000-8000-000000000004|pronto",
@@ -487,9 +697,123 @@
             "selectable": false,
             "reason": "Desligado: abra o app Candeia nele para usar este modelo.",
             "detail": "2,6 GB, no notebook-velho, desligado"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|baixando",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "baixando",
+            "name": "Gemma 4 E4B",
+            "companyId": "google",
+            "selectable": false,
+            "reason": null,
+            "detail": "5,2 GB, no estação, baixando, 50%"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pedido-parar",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pedido-parar",
+            "name": "Gemma 4 E12B",
+            "companyId": "google",
+            "selectable": false,
+            "reason": null,
+            "detail": "7,4 GB, no estação, baixando, 14%"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|para-baixar",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "para-baixar",
+            "name": "Qwen 3 4B",
+            "companyId": "alibaba",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,5 GB, no estação, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|sem-espaco",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "sem-espaco",
+            "name": "Phi 5 Mini",
+            "companyId": "microsoft",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,2 GB, no estação, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pedido-baixar",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pedido-baixar",
+            "name": "Mistral Small",
+            "companyId": "mistral",
+            "selectable": false,
+            "reason": null,
+            "detail": "4,1 GB, no estação, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pedido-cancelado",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pedido-cancelado",
+            "name": "Phi 5 Mini",
+            "companyId": "microsoft",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,2 GB, no estação, para baixar"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000005|para-baixar",
+            "machineId": "00000000-0000-4000-8000-000000000005",
+            "modelId": "para-baixar",
+            "name": "Qwen 3 4B",
+            "companyId": "alibaba",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,5 GB, no notebook-velho, desligado, para baixar"
           }
         ]
       }
     }
-  ]
+  ],
+  "catalog": {
+    "models": [
+      {
+        "id": "bonsai-2-9b",
+        "name": "Bonsai 2 9B",
+        "company": "PrismML",
+        "companyId": "prism-ml",
+        "bytes": 2556640128
+      },
+      {
+        "id": "bonsai-2-4b",
+        "name": "Bonsai 2 4B",
+        "company": "PrismML",
+        "companyId": "prism-ml",
+        "bytes": 1212103520
+      }
+    ],
+    "group": {
+      "title": "No seu computador",
+      "explanation": "Estes modelos rodam no seu computador. Instale o app Candeia nele, entre com a mesma conta e baixe um modelo em Provedores, em Modelos no computador.",
+      "rows": [
+        {
+          "key": "|bonsai-2-9b",
+          "machineId": "",
+          "modelId": "bonsai-2-9b",
+          "name": "Bonsai 2 9B",
+          "companyId": "prism-ml",
+          "selectable": false,
+          "reason": null,
+          "detail": "2,6 GB, para baixar"
+        },
+        {
+          "key": "|bonsai-2-4b",
+          "machineId": "",
+          "modelId": "bonsai-2-4b",
+          "name": "Bonsai 2 4B",
+          "companyId": "prism-ml",
+          "selectable": false,
+          "reason": null,
+          "detail": "1,2 GB, para baixar"
+        }
+      ]
+    }
+  }
 }

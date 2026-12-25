@@ -20,7 +20,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -107,9 +106,9 @@ class ModelPickerFixturesTest {
                 "followConversation" to PickerTexts.FOLLOW_CONVERSATION,
                 "appModel" to PickerTexts.APP_MODEL,
                 "ofConversation" to PickerTexts.OF_CONVERSATION,
-                "companies" to PickerTexts.COMPANIES,
+                "providers" to PickerTexts.PROVIDERS,
                 "favorites" to PickerTexts.FAVORITES,
-                "inUse" to PickerTexts.IN_USE,
+                "noFavorites" to PickerTexts.NO_FAVORITES,
                 "connections" to PickerTexts.CONNECTIONS,
                 "results" to PickerTexts.RESULTS,
                 "search" to PickerTexts.SEARCH,
@@ -279,36 +278,33 @@ class ModelPickerFixturesTest {
     }
 
     @Test
-    fun `the blocks of the list and the search, in the order of the web`() {
+    fun `the tabs and the search, in the order of the web`() {
         for (case in cases("blocks")) {
-            val blocks = modelBlocks(companies, case.getValue("favorites").strings(), case.nullable("chosen"))
+            val blocks = modelBlocks(companies, case.getValue("favorites").strings())
             val expected =
                 case.getValue("result").jsonArray.map { block ->
                     val json = block.jsonObject
+                    val rows = json.getValue("rows").jsonArray.map { it.jsonObject }
                     listOf(
                         json.text("id"),
                         json.text("name"),
-                        json.nullable("count"),
-                        json.text("logos"),
-                        json.getValue("rows").strings(),
+                        json.text("count"),
+                        rows.map { it.text("id") to it.getValue("connections").strings() },
                     )
                 }
             val actual =
                 blocks.map { block ->
-                    listOf(block.id, block.name, block.count?.toString(), block.logos.toString(), block.rows.map { it.model.id })
+                    val rows = block.rows.map { row -> row.model.id to row.model.connections.map { it.provider.code } }
+                    listOf(block.id, block.name, block.count.toString(), rows)
                 }
             assertEquals(case.toString(), expected, actual)
         }
-        for (case in cases("blockAtScroll")) {
-            val tops =
-                case.getValue("tops").jsonArray.map {
-                    it.jsonObject.text("id") to
-                        it.jsonObject
-                            .getValue("top")
-                            .jsonPrimitive.float
-                }
-            val scroll = case.getValue("scroll").jsonPrimitive.float
-            assertEquals(case.toString(), case.nullable("result"), blockAtScroll(tops, scroll))
+        for (case in cases("openingBlock")) {
+            val blocks = modelBlocks(companies, case.getValue("favorites").strings())
+            val asked = case.selectionAt("asked")
+            val marked = blocks.filter { block -> block.rows.any { isChosen(it.model, asked) } }.map { it.id }
+            assertEquals(case.toString(), case.getValue("marked").strings(), marked)
+            assertEquals(case.toString(), case.text("result"), openingBlock(blocks, asked, case.text("onComputer").toBoolean()))
         }
         for (case in cases("search")) {
             val found = searchModels(companies, case.getValue("favorites").strings(), case.text("query"))

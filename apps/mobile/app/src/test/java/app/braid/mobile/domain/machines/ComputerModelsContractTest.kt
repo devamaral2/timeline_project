@@ -8,7 +8,6 @@ import app.braid.mobile.data.machines.ModelRequestBodyDto
 import app.braid.mobile.data.machines.toDomain
 import app.braid.mobile.domain.chat.COMPUTER_BLOCK
 import app.braid.mobile.domain.chat.FAVORITES_BLOCK
-import app.braid.mobile.domain.chat.IN_USE_BLOCK
 import app.braid.mobile.domain.chat.ModelBlock
 import app.braid.mobile.domain.chat.withComputerBlock
 import app.braid.mobile.support.Fixtures
@@ -137,22 +136,28 @@ class ComputerModelsContractTest {
     }
 
     @Test
-    fun `the picker group is the ready models of the computers, or none, read-only or choosable as the web has it`() {
+    fun `the picker group is what the computers have or can install, or none, read-only or choosable as the web has it`() {
         val local = Fixtures.json("model-picker-local").jsonObject
         assertEquals(now, Instant.parse(local.text("now")))
         assertEquals(cases.map { it.text("name") }, local.objects("cases").map { it.text("name") })
         for (case in local.objects("cases")) {
             val list = machines(case.getValue("machines"))
             val name = case.text("name")
-            checkGroup("$name (read-only)", computerPickerGroup(list), case["group"])
-            checkGroup("$name (choosable)", computerPickerGroup(list, choosable = true), case["choosable"])
+            checkGroup("$name (read-only)", computerPickerGroup(list, emptyList()), case["group"])
+            checkGroup("$name (choosable)", computerPickerGroup(list, emptyList(), choosable = true), case["choosable"])
         }
         assertTrue(local.objects("cases").any { it["group"] is JsonNull })
+        // Sem computador com modelos, a aba mostra o que dá para instalar.
+        val fromCatalog = local.getValue("catalog").jsonObject
+        val models = fromCatalog.getValue("models").jsonArray.map { it.jsonObject }
+        val catalog =
+            models.map { CatalogModel(it.text("id"), it.text("name"), it.text("company"), it.text("companyId"), it.text("bytes").toLong()) }
+        checkGroup("catalog", computerPickerGroup(emptyList(), catalog, choosable = true), fromCatalog["group"])
         // Na conversa, o modelo de um computador desligado aparece sem ação, com o motivo; o do ligado se escolhe.
         val several = local.objects("cases").single { it.text("name") == "several" }
-        val rows = checkNotNull(computerPickerGroup(machines(several.getValue("machines")), choosable = true)).rows
-        assertEquals(listOf(true, false), rows.map { it.selectable })
-        assertEquals(listOf(null, ComputerModelTexts.PICKER_OFFLINE), rows.map { it.reason })
+        val rows = checkNotNull(computerPickerGroup(machines(several.getValue("machines")), emptyList(), choosable = true)).rows
+        assertEquals(listOf(true, false), rows.take(2).map { it.selectable })
+        assertEquals(listOf(null, ComputerModelTexts.PICKER_OFFLINE), rows.take(2).map { it.reason })
     }
 
     private fun checkGroup(
@@ -216,26 +221,22 @@ class ComputerModelsContractTest {
     }
 
     @Test
-    fun `the picker puts the computer group right after the favorites, in the strip and in the list`() {
+    fun `the picker puts the computer tab right after the favorites`() {
         val local = Fixtures.json("model-picker-local").jsonObject
-        val group = computerPickerGroup(machines(local.objects("cases").single { it.text("name") == "several" }.getValue("machines")))
+        val several = machines(local.objects("cases").single { it.text("name") == "several" }.getValue("machines"))
+        val group = checkNotNull(computerPickerGroup(several, emptyList()))
         val blocks =
             listOf(
-                ModelBlock(IN_USE_BLOCK, "Em uso", emptyList(), count = null, logos = true),
-                ModelBlock(FAVORITES_BLOCK, "Favoritos", emptyList(), count = 0, logos = true),
-                ModelBlock("google", "Google", emptyList(), count = 3, logos = false),
+                ModelBlock(FAVORITES_BLOCK, "Favoritos", emptyList(), count = 0),
+                ModelBlock("openrouter", "OpenRouter", emptyList(), count = 3),
             )
 
         val with = withComputerBlock(blocks, group)
 
-        assertEquals(listOf(IN_USE_BLOCK, FAVORITES_BLOCK, COMPUTER_BLOCK, "google"), with.map { it.id })
-        val computer = with[2]
-        assertEquals(ComputerModelTexts.PICKER_TITLE, computer.name)
-        assertEquals(2, computer.count)
-        // O cabeçalho da lista é o título; depois dele vêm a explicação e os dois modelos: é o que o salto da faixa conta.
-        assertEquals(3, computer.extra)
+        assertEquals(listOf(FAVORITES_BLOCK, COMPUTER_BLOCK, "openrouter"), with.map { it.id })
+        assertEquals(ComputerModelTexts.PICKER_TITLE, with[1].name)
+        assertEquals(group.rows.size, with[1].count)
         assertEquals(blocks, withComputerBlock(blocks, null))
-        assertEquals(listOf(FAVORITES_BLOCK, COMPUTER_BLOCK), withComputerBlock(blocks.subList(1, 2), group).map { it.id })
     }
 
     @Test
@@ -268,6 +269,9 @@ class ComputerModelsContractTest {
                 "requestNeedsApp" to ComputerModelTexts.REQUEST_NEEDS_APP,
                 "pickerChoosable" to ComputerModelTexts.PICKER_CHOOSABLE,
                 "pickerOffline" to ComputerModelTexts.PICKER_OFFLINE,
+                "pickerInstall" to ComputerModelTexts.PICKER_INSTALL,
+                "pickerNeedsApp" to ComputerModelTexts.PICKER_NEEDS_APP,
+                "pickerToInstall" to ComputerModelTexts.PICKER_TO_INSTALL,
             )
         // Um texto que o web acrescentar sem o Android deixa este teste vermelho.
         assertEquals(texts.keys, plain.keys + setOf("fit", "failure", "samples"))
@@ -297,7 +301,9 @@ class ComputerModelsContractTest {
                 "cancelLabel" to ComputerModelTexts.cancelLabel("Qwen 3 4B", "estação"),
                 "requested" to ComputerModelTexts.requested("Qwen 3 4B"),
                 "stopRequested" to ComputerModelTexts.stopRequested("Qwen 3 4B"),
-                "pickerDetail" to ComputerModelTexts.pickerDetail("2,6", "estação", true),
+                "pickerDetail" to ComputerModelTexts.pickerDetail("2,6", "estação", true, null),
+                "pickerDetailToInstall" to ComputerModelTexts.pickerDetail("2,6", null, false, ComputerModelTexts.PICKER_TO_INSTALL),
+                "pickerDownloading" to ComputerModelTexts.pickerDownloading(42),
             ),
             samples,
         )

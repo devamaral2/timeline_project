@@ -1,5 +1,5 @@
 import { BrandMark, companyMark, providerMark } from "@/components/marks/brand-mark";
-import { COMPUTER_BLOCK, FAVORITES_BLOCK, type ModelBlock, type ModelEntry } from "@/lib/model-picker/rules";
+import { COMPUTER_BLOCK, FAVORITES_BLOCK, isChosen, type ModelBlock, type ModelEntry } from "@/lib/model-picker/rules";
 import type { ComputerPickerGroup, ComputerPickerRow } from "@/lib/machines/models";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
 import { freeRowNote } from "@/lib/providers/free-usage";
@@ -11,7 +11,6 @@ import styles from "./model-list.module.css";
 interface RowActions {
   options: ModelOptionsDto;
   asked: ModelSelection | null;
-  chosen: string | undefined;
   favorites: readonly string[];
   onPick: (model: CompanyModelDto) => void;
   onConnection: (connection: ModelConnectionDto) => void;
@@ -20,28 +19,28 @@ interface RowActions {
 
 interface ModelListProps extends RowActions {
   listRef: RefObject<HTMLDivElement | null>;
-  blocks: readonly ModelBlock[];
-  /** Com texto na busca, os resultados tomam o lugar dos blocos. */
+  /** A aba à mostra; sem ela, a do computador. */
+  block: ModelBlock | undefined;
+  /** Com texto na busca, os resultados tomam o lugar da aba. */
   results: readonly ModelEntry[] | null;
-  /** Os modelos dos computadores da pessoa: visíveis, sem como escolher. Ausente quando não há nenhum pronto. */
+  /** Os modelos que os computadores da pessoa têm ou podem instalar, com a aba "Computador" à mostra. */
   computer?: ComputerPickerGroup | null | undefined;
   computerChosen?: { machineId: string; modelId: string } | null | undefined;
   onPickComputer?: ((row: ComputerPickerRow) => void) | undefined;
   /** A linha "Igual à conversa" (ou "Modelo do app"); ausente na conversa. */
   follow?: { label: string; chosen: boolean; onPick: () => void } | undefined;
-  onScrollTo?: (scrollTop: number) => void;
 }
 
 /**
- * A lista única de modelos (ou os resultados da busca, de baixo para cima). Só uma linha está na ordem do Tab; ↑, ↓, Home e
+ * Os modelos da aba à mostra (ou os resultados da busca, de baixo para cima). Só uma linha está na ordem do Tab; ↑, ↓, Home e
  * End andam entre os modelos.
  */
-export function ModelList({ listRef, blocks, results, follow, computer, computerChosen, onPickComputer, onScrollTo, ...actions }: ModelListProps) {
+export function ModelList({ listRef, block, results, follow, computer, computerChosen, onPickComputer, ...actions }: ModelListProps) {
   const [active, setActive] = useState<string | null>(null);
-  const keys = results
-    ? results.map((entry) => `results|${entry.model.id}`)
-    : blocks.flatMap((block) => block.rows.map((row) => `${block.id}|${row.model.id}`));
-  const tabbable = active && keys.includes(active) ? active : (keys.find((key) => key.endsWith(`|${actions.chosen}`)) ?? keys[0]);
+  const shown = results ?? block?.rows ?? [];
+  const keyOf = (entry: ModelEntry) => `${results ? "results" : block?.id}|${entry.model.id}`;
+  const chosen = shown.find((entry) => isChosen(entry.model, actions.asked)) ?? shown[0];
+  const tabbable = active && shown.some((entry) => keyOf(entry) === active) ? active : chosen && keyOf(chosen);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const rows = [...(listRef.current?.querySelectorAll<HTMLElement>("[data-model-row]") ?? [])];
@@ -54,9 +53,10 @@ export function ModelList({ listRef, blocks, results, follow, computer, computer
     rows[Math.max(0, Math.min(rows.length - 1, next))]?.focus();
   }
 
-  const row = (key: string, entry: ModelEntry, logo: boolean, first = false) => (
-    <Row key={key} rowKey={key} entry={entry} logo={logo} first={first} tabbable={key === tabbable} onFocus={() => setActive(key)} {...actions} />
-  );
+  const row = (entry: ModelEntry, first = false) => {
+    const key = keyOf(entry);
+    return <Row key={key} rowKey={key} entry={entry} first={first} tabbable={key === tabbable} onFocus={() => setActive(key)} {...actions} />;
+  };
 
   if (results) {
     return (
@@ -67,7 +67,7 @@ export function ModelList({ listRef, blocks, results, follow, computer, computer
         ) : (
           // biome-ignore lint/a11y/useSemanticElements: cada linha é um grupo de botões, não um item de lista.
           <div role="group" aria-label={TEXTS.results} className={styles.results}>
-            {results.map((entry, index) => row(`results|${entry.model.id}`, entry, true, index === 0))}
+            {results.map((entry, index) => row(entry, index === 0))}
           </div>
         )}
       </div>
@@ -75,8 +75,8 @@ export function ModelList({ listRef, blocks, results, follow, computer, computer
   }
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: só repassa as setas às linhas e a rolagem à faixa.
-    <div ref={listRef} className={styles.list} onKeyDown={onKeyDown} onScroll={(event) => onScrollTo?.(event.currentTarget.scrollTop)}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: só repassa as setas às linhas.
+    <div ref={listRef} className={styles.list} onKeyDown={onKeyDown}>
       {follow ? (
         <button type="button" className={styles.follow} aria-pressed={follow.chosen} onClick={follow.onPick}>
           <Link2 aria-hidden />
@@ -84,32 +84,31 @@ export function ModelList({ listRef, blocks, results, follow, computer, computer
           {follow.chosen ? <Check className={styles.check} aria-hidden /> : null}
         </button>
       ) : null}
-      {blocks.flatMap((block) => [
-        // biome-ignore lint/a11y/useSemanticElements: o fieldset não serve de âncora de rolagem.
-        <div key={block.id} role="group" aria-label={block.name} className={styles.block} data-block={block.id}>
+      {computer ? <ComputerBlock group={computer} chosen={computerChosen} onPick={onPickComputer} /> : null}
+      {block ? (
+        // biome-ignore lint/a11y/useSemanticElements: linhas de botões, não um formulário.
+        <div role="group" aria-label={block.name} data-block={block.id}>
           <h3 className={styles.head}>
             <span>{block.name}</span>
-            {block.count === undefined ? null : <span className={styles.count}>{block.count}</span>}
+            <span className={styles.count}>{block.count}</span>
           </h3>
-          {block.rows.map((entry) => row(`${block.id}|${entry.model.id}`, entry, block.logos))}
-        </div>,
-        ...(block.id === FAVORITES_BLOCK && computer ? [<ComputerBlock key={COMPUTER_BLOCK} group={computer} chosen={computerChosen} onPick={onPickComputer} />] : []),
-      ])}
-      <div className={styles.spacer} data-spacer aria-hidden />
+          {block.id === FAVORITES_BLOCK && block.rows.length === 0 ? <p className={styles.empty}>{TEXTS.noFavorites}</p> : null}
+          {block.rows.map((entry) => row(entry))}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function Row({ rowKey, entry, logo, first, tabbable, onFocus, options, asked, chosen, favorites, onPick, onConnection, onStar }: RowActions & {
+function Row({ rowKey, entry, first, tabbable, onFocus, options, asked, favorites, onPick, onConnection, onStar }: RowActions & {
   rowKey: string;
   entry: ModelEntry;
-  logo: boolean;
   first: boolean;
   tabbable: boolean;
   onFocus: () => void;
 }) {
   const { company, model } = entry;
-  const selected = model.id === chosen;
+  const selected = isChosen(model, asked);
   const favorite = favorites.includes(model.id);
   const note = model.connections.map((item) => freeRowNote(options, item.provider, item.model)).find(Boolean);
   const pillsRef = useRef<HTMLDivElement>(null);
@@ -122,10 +121,10 @@ function Row({ rowKey, entry, logo, first, tabbable, onFocus, options, asked, ch
   }, [selected, asked?.provider]);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: só anota qual linha recebeu o foco.
-    <div className={styles.row} data-row={rowKey} data-first={first || undefined} data-logo={logo} onFocus={onFocus}>
+    <div className={styles.row} data-row={rowKey} data-first={first || undefined} onFocus={onFocus}>
       <div className={styles.line}>
         <button type="button" className={styles.pick} data-model-row aria-label={model.name} aria-pressed={selected} tabIndex={tabbable ? 0 : -1} onClick={() => onPick(model)}>
-          {logo ? <BrandMark mark={companyMark(company.id)} size={22} /> : null}
+          <BrandMark mark={companyMark(company.id)} size={22} />
           <span className={styles.name}>{model.name}</span>
           {note ? <span className={styles.note} data-model-free>{note}</span> : null}
           {selected ? <Check className={styles.check} aria-hidden /> : null}
@@ -163,9 +162,9 @@ function Row({ rowKey, entry, logo, first, tabbable, onFocus, options, asked, ch
 }
 
 /**
- * "No seu computador": os modelos prontos nos computadores da pessoa. Na conversa o de um computador ligado se escolhe (a mensagem
- * vai até ele, ADR 0093); o de um computador desligado fica à vista e diz por que não, e nos demais seletores o grupo só se lê, com a
- * explicação logo abaixo do título para não parecer defeito. As setas e o leitor de tela chegam a todas as linhas.
+ * "No seu computador": os modelos que os computadores da pessoa têm ou podem instalar. Na conversa o instalado num computador
+ * ligado se escolhe (a mensagem vai até ele, ADR 0093); o de um desligado fica à vista e diz por que não, o que falta instalar diz
+ * "para baixar", e nos demais seletores a aba só se lê. A explicação fica logo abaixo do título para não parecer defeito.
  */
 function ComputerBlock({ group, chosen, onPick }: {
   group: ComputerPickerGroup;
@@ -174,18 +173,18 @@ function ComputerBlock({ group, chosen, onPick }: {
 }) {
   const explanation = useId();
   return (
-    // biome-ignore lint/a11y/useSemanticElements: o fieldset não serve de âncora de rolagem.
-    <div role="group" aria-label={group.title} className={styles.block} data-block={COMPUTER_BLOCK}>
+    // biome-ignore lint/a11y/useSemanticElements: linhas de botões, não um formulário.
+    <div role="group" aria-label={group.title} data-block={COMPUTER_BLOCK}>
       <h3 className={styles.head}>
         <span>{group.title}</span>
         <span className={styles.count}>{group.rows.length}</span>
       </h3>
       <p id={explanation} className={styles.explanation}>{group.explanation}</p>
-      {group.rows.map((entry) => {
+      {group.rows.map((entry, index) => {
         const selected = chosen?.machineId === entry.machineId && chosen.modelId === entry.modelId;
         const choosable = entry.selectable && onPick !== undefined;
         return (
-          <div key={entry.key} className={styles.row} data-row={`${COMPUTER_BLOCK}|${entry.key}`} data-logo="true">
+          <div key={entry.key} className={styles.row} data-row={`${COMPUTER_BLOCK}|${entry.key}`}>
             <div className={styles.line}>
               <button
                 type="button"
@@ -197,7 +196,7 @@ function ComputerBlock({ group, chosen, onPick }: {
                 aria-pressed={choosable ? selected : undefined}
                 aria-label={`${entry.name}, ${entry.detail}${entry.reason ? `. ${entry.reason}` : ""}`}
                 aria-describedby={explanation}
-                tabIndex={-1}
+                tabIndex={index === 0 ? 0 : -1}
                 onClick={choosable ? () => onPick(entry) : undefined}
               >
                 <BrandMark mark={companyMark(entry.companyId)} size={22} />

@@ -11,8 +11,8 @@ import { companyMark, providerMark } from "../../../apps/web/src/components/mark
 import { EFFORT_LABELS } from "../../../apps/web/src/lib/agent-chat/model-selection";
 import { readFavoriteIds, toggleFavoriteId } from "../../../apps/web/src/lib/model-picker/favorites";
 import {
-  allowedCompanies, blockAtScroll, chooseConnection, chooseEntry, chooseLevel, chooseSwitch, chooseThinking, effortControl,
-  findChoice, levelText, modelBlocks, pickerSubtitle, pickerSwitches, pickerTitle, searchModels, sentSelection, storedView,
+  allowedCompanies, chooseConnection, chooseEntry, chooseLevel, chooseSwitch, chooseThinking, effortControl,
+  findChoice, levelText, isChosen, modelBlocks, openingBlock, pickerSubtitle, pickerSwitches, pickerTitle, searchModels, sentSelection, storedView,
   EMPTY_MEMORY, type Picked, type PickerMemory, type PickerTarget, type PickerTargetKind,
 } from "../../../apps/web/src/lib/model-picker/rules";
 import { PICKER_TEXTS } from "../../../apps/web/src/lib/model-picker/texts";
@@ -321,16 +321,20 @@ export function modelPickerFixtures(): Record<string, unknown> {
           (asked === null ? conversations : [null]).map((conversation) => ({
             kind, asked, conversation: conversation?.sent ?? null, result: pickerSubtitle(kind, asked, companies, conversation),
           })))),
-      blocks: FAVORITES.flatMap((favorites) =>
-        [undefined, "anthropic/claude-sonnet-5.6", "openai/o-lite", "sumiu/modelo"].map((chosen) => ({
-          favorites,
-          chosen: chosen ?? null,
-          result: modelBlocks(companies, favorites, chosen).map(({ rows, ...block }) => ({ ...block, count: block.count ?? null, rows: rows.map((row) => row.model.id) })),
+      blocks: FAVORITES.map((favorites) => ({
+        favorites,
+        result: modelBlocks(companies, favorites).map(({ rows, ...block }) => ({
+          ...block, rows: rows.map((row) => ({ id: row.model.id, connections: row.model.connections.map((item) => item.provider) })),
+        })),
+      })),
+      openingBlock: FAVORITES.flatMap((favorites) =>
+        ASKED.flatMap((asked) => [false, true].map((onComputer) => {
+          const blocks = modelBlocks(companies, favorites);
+          return {
+            favorites, asked, onComputer, result: openingBlock(blocks, asked, onComputer),
+            marked: blocks.filter((block) => block.rows.some((row) => isChosen(row.model, asked))).map((block) => block.id),
+          };
         }))),
-      blockAtScroll: [-5, 0, 91, 92, 100, 250, 900].map((scroll) => {
-        const tops = [{ id: "favorites", top: 0 }, { id: "anthropic", top: 100 }, { id: "openai", top: 250 }];
-        return { tops, scroll, result: blockAtScroll(tops, scroll) ?? null };
-      }),
       search: FAVORITES.flatMap((favorites) =>
         QUERIES.map((query) => ({ favorites, query, result: searchModels(companies, favorites, query).map((entry) => entry.model.id) }))),
       searchLimit: { companies: MANY, query: "llama", result: searchModels(MANY, [], "llama").map((entry) => entry.model.id) },

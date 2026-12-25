@@ -159,21 +159,23 @@ describe("a busca acha os modelos", () => {
 });
 
 describe("o grupo 'No seu computador' do seletor", () => {
-  test("lista os modelos prontos de cada computador, com o tamanho, e quem os fez", () => {
-    const group = computerPickerGroup([desk([model({ state: "ready" }), model({ id: "b", name: "Gemma 4 E4B", company: "Google", companyId: "google" })])]);
+  test("lista os modelos instalados e os que dá para instalar, com o tamanho, e quem os fez", () => {
+    const group = computerPickerGroup([desk([model({ state: "ready" }), model({ id: "b", name: "Gemma 4 E4B", company: "Google", companyId: "google" })])], []);
     expect(group?.title).toBe("No seu computador");
     expect(group?.rows).toEqual([
       {
         key: "00000000-0000-4000-8000-000000000001|bonsai-2-9b", machineId: "00000000-0000-4000-8000-000000000001", modelId: "bonsai-2-9b",
         name: "Bonsai 2 9B", companyId: "prismml", detail: "2,6 GB", selectable: false, reason: null,
       },
+      expect.objectContaining({ name: "Gemma 4 E4B", detail: expect.stringMatching(/ GB, para baixar$/), selectable: false, reason: null }),
     ]);
+    expect(group?.explanation).toContain("se baixam em Provedores");
     // Fora da conversa (o modelo padrão, os agentes) o grupo só se lê, e diz onde se escolhe.
     expect(group?.explanation).toContain("Escolha estes modelos na conversa");
   });
 
   test("na conversa o modelo de um computador ligado se escolhe e o de um desligado diz por que não", () => {
-    const group = computerPickerGroup([desk([model({ state: "ready" })]), laptop([model({ state: "ready" })], { online: false })], true);
+    const group = computerPickerGroup([desk([model({ state: "ready" })]), laptop([model({ state: "ready" })], { online: false })], [], true);
     expect(group?.explanation).toContain("a mensagem vai até ele");
     expect(group?.rows.map((row) => [row.machineId, row.selectable, row.reason])).toEqual([
       [desk([]).id, true, null],
@@ -182,13 +184,25 @@ describe("o grupo 'No seu computador' do seletor", () => {
   });
 
   test("com mais de um computador, a linha diz qual; computador desligado também", () => {
-    const group = computerPickerGroup([desk([model({ state: "ready" })]), laptop([model({ state: "ready" })], { online: false })]);
+    const group = computerPickerGroup([desk([model({ state: "ready" })]), laptop([model({ state: "ready" })], { online: false })], []);
     expect(group?.rows.map((row) => row.detail)).toEqual(["2,6 GB, no mesa-linux", "2,6 GB, no notebook, desligado"]);
   });
 
-  test("sem modelo pronto não há grupo", () => {
-    expect(computerPickerGroup([])).toBeNull();
-    expect(computerPickerGroup([desk([model()])])).toBeNull();
-    expect(computerPickerGroup([desk([model({ state: "downloading", downloadedBytes: 1 })])])).toBeNull();
+  test("os instalados vêm primeiro, o que baixa diz quanto, e o que não cabe fica de fora", () => {
+    const group = computerPickerGroup([desk([
+      model({ id: "a" }), model({ id: "b", fit: "no" }), model({ id: "c", state: "downloading", downloadedBytes: 1 }), model({ id: "d", state: "ready" }),
+    ])], [], true);
+    expect(group?.rows.map((row) => [row.modelId, row.detail, row.selectable])).toEqual([
+      ["d", "2,6 GB", true], ["c", "2,6 GB, baixando, 0%", false], ["a", "2,6 GB, para baixar", false],
+    ]);
+  });
+
+  test("sem computador com modelos, mostra o catálogo e manda instalar o app; sem nada, não há aba", () => {
+    const catalog = [{ id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", bytes: 1_212_103_520 }];
+    const group = computerPickerGroup([desk([])], catalog, true);
+    expect(group?.rows).toEqual([expect.objectContaining({ key: "|bonsai-2-4b", machineId: "", detail: "1,2 GB, para baixar", selectable: false })]);
+    expect(group?.explanation).toContain("Instale o app Candeia");
+    expect(computerPickerGroup([], [])).toBeNull();
+    expect(computerPickerGroup([desk([model({ fit: "no" })])], catalog)).toBeNull();
   });
 });

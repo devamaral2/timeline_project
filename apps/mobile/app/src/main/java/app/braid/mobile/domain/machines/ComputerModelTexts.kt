@@ -127,11 +127,23 @@ object ComputerModelTexts {
     /** Na conversa: a mensagem vai até o computador, que roda o modelo. */
     const val PICKER_CHOOSABLE =
         "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas."
+
+    /** Quando há modelo que ainda não está no computador. */
+    const val PICKER_INSTALL = "Os que ainda não estão instalados se baixam em Provedores, em Modelos no computador."
+
+    /** Sem nenhum computador com modelos: a aba mostra o que dá para instalar. */
+    const val PICKER_NEEDS_APP =
+        "Estes modelos rodam no seu computador. Instale o app Candeia nele, entre com a mesma conta e baixe um modelo em Provedores, " +
+            "em Modelos no computador."
     const val PICKER_OFFLINE = "Desligado: abra o app Candeia nele para usar este modelo."
+    const val PICKER_TO_INSTALL = "para baixar"
+
+    fun pickerDownloading(percent: Int): String = "baixando, $percent%"
 
     fun pickerDetail(
         size: String,
         machine: String?,
         off: Boolean,
-    ): String = "$size GB${machine?.let { ", no $it" }.orEmpty()}${if (off) ", desligado" else ""}"
+        state: String?,
+    ): String = "$size GB${machine?.let { ", no $it" }.orEmpty()}${if (off) ", desligado" else ""}${state?.let { ", $it" }.orEmpty()}"
 }

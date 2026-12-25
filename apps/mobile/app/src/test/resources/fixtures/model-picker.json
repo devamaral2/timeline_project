@@ -33,9 +33,9 @@
     "followConversation": "Igual à conversa",
     "appModel": "Modelo do app",
     "ofConversation": "da conversa",
-    "companies": "Empresa",
+    "providers": "Provedores",
     "favorites": "Favoritos",
-    "inUse": "Em uso",
+    "noFavorites": "Nenhum favorito ainda. Toque na estrela de um modelo para ele aparecer aqui.",
     "modelCount": [
       {
         "args": [
@@ -26591,278 +26591,148 @@
   "blocks": [
     {
       "favorites": [],
-      "chosen": null,
       "result": [
         {
           "id": "favorites",
           "name": "Favoritos",
           "count": 0,
-          "logos": true,
           "rows": []
+        },
+        {
+          "id": "claude_code",
+          "name": "Claude (local)",
+          "count": 2,
+          "rows": [
+            {
+              "id": "anthropic/claude-opus-5.6",
+              "connections": [
+                "claude_code"
+              ]
+            },
+            {
+              "id": "anthropic/claude-sonnet-5.6",
+              "connections": [
+                "claude_code"
+              ]
+            }
+          ]
         },
         {
           "id": "anthropic",
           "name": "Anthropic",
-          "count": 4,
-          "logos": false,
+          "count": 3,
           "rows": [
-            "anthropic/claude-opus-5.6",
-            "anthropic/claude-sonnet-5.6",
-            "anthropic/claude-haiku-5.5",
-            "~anthropic/claude-latest"
+            {
+              "id": "anthropic/claude-opus-5.6",
+              "connections": [
+                "anthropic"
+              ]
+            },
+            {
+              "id": "anthropic/claude-sonnet-5.6",
+              "connections": [
+                "anthropic"
+              ]
+            },
+            {
+              "id": "anthropic/claude-haiku-5.5",
+              "connections": [
+                "anthropic"
+              ]
+            }
           ]
         },
         {
           "id": "openai",
           "name": "OpenAI",
           "count": 5,
-          "logos": false,
           "rows": [
-            "openai/gpt-6.2-sol",
-            "openai/gpt-6.2-mini",
-            "openai/o-lite",
-            "openai/gpt-image",
-            "openai/gpt-latest"
+            {
+              "id": "openai/gpt-6.2-sol",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "openai/gpt-6.2-mini",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "openai/o-lite",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "openai/gpt-image",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "openai/gpt-latest",
+              "connections": [
+                "openai"
+              ]
+            }
           ]
         },
         {
-          "id": "google",
-          "name": "Google",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "baidu",
-          "name": "Baidu",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "baidu/ernie-5.5"
-          ]
-        },
-        {
-          "id": "deepseek",
-          "name": "DeepSeek",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "deepseek/deepseek-flash"
-          ]
-        }
-      ]
-    },
-    {
-      "favorites": [],
-      "chosen": "anthropic/claude-sonnet-5.6",
-      "result": [
-        {
-          "id": "in-use",
-          "name": "Em uso",
-          "logos": true,
-          "count": null,
-          "rows": [
-            "anthropic/claude-sonnet-5.6"
-          ]
-        },
-        {
-          "id": "favorites",
-          "name": "Favoritos",
-          "count": 0,
-          "logos": true,
-          "rows": []
-        },
-        {
-          "id": "anthropic",
-          "name": "Anthropic",
-          "count": 4,
-          "logos": false,
-          "rows": [
-            "anthropic/claude-opus-5.6",
-            "anthropic/claude-sonnet-5.6",
-            "anthropic/claude-haiku-5.5",
-            "~anthropic/claude-latest"
-          ]
-        },
-        {
-          "id": "openai",
-          "name": "OpenAI",
+          "id": "openrouter",
+          "name": "OpenRouter",
           "count": 5,
-          "logos": false,
           "rows": [
-            "openai/gpt-6.2-sol",
-            "openai/gpt-6.2-mini",
-            "openai/o-lite",
-            "openai/gpt-image",
-            "openai/gpt-latest"
+            {
+              "id": "anthropic/claude-opus-5.6",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "~anthropic/claude-latest",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "openai/gpt-6.2-sol",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "google/gemini-4-neon",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "baidu/ernie-5.5",
+              "connections": [
+                "openrouter"
+              ]
+            }
           ]
         },
         {
-          "id": "google",
-          "name": "Google",
-          "count": 1,
-          "logos": false,
+          "id": "free",
+          "name": "Grátis",
+          "count": 2,
           "rows": [
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "baidu",
-          "name": "Baidu",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "baidu/ernie-5.5"
-          ]
-        },
-        {
-          "id": "deepseek",
-          "name": "DeepSeek",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "deepseek/deepseek-flash"
-          ]
-        }
-      ]
-    },
-    {
-      "favorites": [],
-      "chosen": "openai/o-lite",
-      "result": [
-        {
-          "id": "in-use",
-          "name": "Em uso",
-          "logos": true,
-          "count": null,
-          "rows": [
-            "openai/o-lite"
-          ]
-        },
-        {
-          "id": "favorites",
-          "name": "Favoritos",
-          "count": 0,
-          "logos": true,
-          "rows": []
-        },
-        {
-          "id": "anthropic",
-          "name": "Anthropic",
-          "count": 4,
-          "logos": false,
-          "rows": [
-            "anthropic/claude-opus-5.6",
-            "anthropic/claude-sonnet-5.6",
-            "anthropic/claude-haiku-5.5",
-            "~anthropic/claude-latest"
-          ]
-        },
-        {
-          "id": "openai",
-          "name": "OpenAI",
-          "count": 5,
-          "logos": false,
-          "rows": [
-            "openai/gpt-6.2-sol",
-            "openai/gpt-6.2-mini",
-            "openai/o-lite",
-            "openai/gpt-image",
-            "openai/gpt-latest"
-          ]
-        },
-        {
-          "id": "google",
-          "name": "Google",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "baidu",
-          "name": "Baidu",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "baidu/ernie-5.5"
-          ]
-        },
-        {
-          "id": "deepseek",
-          "name": "DeepSeek",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "deepseek/deepseek-flash"
-          ]
-        }
-      ]
-    },
-    {
-      "favorites": [],
-      "chosen": "sumiu/modelo",
-      "result": [
-        {
-          "id": "favorites",
-          "name": "Favoritos",
-          "count": 0,
-          "logos": true,
-          "rows": []
-        },
-        {
-          "id": "anthropic",
-          "name": "Anthropic",
-          "count": 4,
-          "logos": false,
-          "rows": [
-            "anthropic/claude-opus-5.6",
-            "anthropic/claude-sonnet-5.6",
-            "anthropic/claude-haiku-5.5",
-            "~anthropic/claude-latest"
-          ]
-        },
-        {
-          "id": "openai",
-          "name": "OpenAI",
-          "count": 5,
-          "logos": false,
-          "rows": [
-            "openai/gpt-6.2-sol",
-            "openai/gpt-6.2-mini",
-            "openai/o-lite",
-            "openai/gpt-image",
-            "openai/gpt-latest"
-          ]
-        },
-        {
-          "id": "google",
-          "name": "Google",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "baidu",
-          "name": "Baidu",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "baidu/ernie-5.5"
-          ]
-        },
-        {
-          "id": "deepseek",
-          "name": "DeepSeek",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "deepseek/deepseek-flash"
+            {
+              "id": "google/gemini-4-neon",
+              "connections": [
+                "free"
+              ]
+            },
+            {
+              "id": "deepseek/deepseek-flash",
+              "connections": [
+                "free"
+              ]
+            }
           ]
         }
       ]
@@ -26872,290 +26742,163 @@
         "anthropic/claude-sonnet-5.6",
         "google/gemini-4-neon"
       ],
-      "chosen": null,
       "result": [
         {
           "id": "favorites",
           "name": "Favoritos",
           "count": 2,
-          "logos": true,
           "rows": [
-            "anthropic/claude-sonnet-5.6",
-            "google/gemini-4-neon"
+            {
+              "id": "anthropic/claude-sonnet-5.6",
+              "connections": [
+                "claude_code",
+                "anthropic"
+              ]
+            },
+            {
+              "id": "google/gemini-4-neon",
+              "connections": [
+                "openrouter",
+                "free"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "claude_code",
+          "name": "Claude (local)",
+          "count": 2,
+          "rows": [
+            {
+              "id": "anthropic/claude-opus-5.6",
+              "connections": [
+                "claude_code"
+              ]
+            },
+            {
+              "id": "anthropic/claude-sonnet-5.6",
+              "connections": [
+                "claude_code"
+              ]
+            }
           ]
         },
         {
           "id": "anthropic",
           "name": "Anthropic",
-          "count": 4,
-          "logos": false,
+          "count": 3,
           "rows": [
-            "anthropic/claude-opus-5.6",
-            "anthropic/claude-sonnet-5.6",
-            "anthropic/claude-haiku-5.5",
-            "~anthropic/claude-latest"
+            {
+              "id": "anthropic/claude-opus-5.6",
+              "connections": [
+                "anthropic"
+              ]
+            },
+            {
+              "id": "anthropic/claude-sonnet-5.6",
+              "connections": [
+                "anthropic"
+              ]
+            },
+            {
+              "id": "anthropic/claude-haiku-5.5",
+              "connections": [
+                "anthropic"
+              ]
+            }
           ]
         },
         {
           "id": "openai",
           "name": "OpenAI",
           "count": 5,
-          "logos": false,
           "rows": [
-            "openai/gpt-6.2-sol",
-            "openai/gpt-6.2-mini",
-            "openai/o-lite",
-            "openai/gpt-image",
-            "openai/gpt-latest"
+            {
+              "id": "openai/gpt-6.2-sol",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "openai/gpt-6.2-mini",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "openai/o-lite",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "openai/gpt-image",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "openai/gpt-latest",
+              "connections": [
+                "openai"
+              ]
+            }
           ]
         },
         {
-          "id": "google",
-          "name": "Google",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "baidu",
-          "name": "Baidu",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "baidu/ernie-5.5"
-          ]
-        },
-        {
-          "id": "deepseek",
-          "name": "DeepSeek",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "deepseek/deepseek-flash"
-          ]
-        }
-      ]
-    },
-    {
-      "favorites": [
-        "anthropic/claude-sonnet-5.6",
-        "google/gemini-4-neon"
-      ],
-      "chosen": "anthropic/claude-sonnet-5.6",
-      "result": [
-        {
-          "id": "favorites",
-          "name": "Favoritos",
-          "count": 2,
-          "logos": true,
-          "rows": [
-            "anthropic/claude-sonnet-5.6",
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "anthropic",
-          "name": "Anthropic",
-          "count": 4,
-          "logos": false,
-          "rows": [
-            "anthropic/claude-opus-5.6",
-            "anthropic/claude-sonnet-5.6",
-            "anthropic/claude-haiku-5.5",
-            "~anthropic/claude-latest"
-          ]
-        },
-        {
-          "id": "openai",
-          "name": "OpenAI",
+          "id": "openrouter",
+          "name": "OpenRouter",
           "count": 5,
-          "logos": false,
           "rows": [
-            "openai/gpt-6.2-sol",
-            "openai/gpt-6.2-mini",
-            "openai/o-lite",
-            "openai/gpt-image",
-            "openai/gpt-latest"
+            {
+              "id": "anthropic/claude-opus-5.6",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "~anthropic/claude-latest",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "openai/gpt-6.2-sol",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "google/gemini-4-neon",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "baidu/ernie-5.5",
+              "connections": [
+                "openrouter"
+              ]
+            }
           ]
         },
         {
-          "id": "google",
-          "name": "Google",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "baidu",
-          "name": "Baidu",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "baidu/ernie-5.5"
-          ]
-        },
-        {
-          "id": "deepseek",
-          "name": "DeepSeek",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "deepseek/deepseek-flash"
-          ]
-        }
-      ]
-    },
-    {
-      "favorites": [
-        "anthropic/claude-sonnet-5.6",
-        "google/gemini-4-neon"
-      ],
-      "chosen": "openai/o-lite",
-      "result": [
-        {
-          "id": "in-use",
-          "name": "Em uso",
-          "logos": true,
-          "count": null,
-          "rows": [
-            "openai/o-lite"
-          ]
-        },
-        {
-          "id": "favorites",
-          "name": "Favoritos",
+          "id": "free",
+          "name": "Grátis",
           "count": 2,
-          "logos": true,
           "rows": [
-            "anthropic/claude-sonnet-5.6",
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "anthropic",
-          "name": "Anthropic",
-          "count": 4,
-          "logos": false,
-          "rows": [
-            "anthropic/claude-opus-5.6",
-            "anthropic/claude-sonnet-5.6",
-            "anthropic/claude-haiku-5.5",
-            "~anthropic/claude-latest"
-          ]
-        },
-        {
-          "id": "openai",
-          "name": "OpenAI",
-          "count": 5,
-          "logos": false,
-          "rows": [
-            "openai/gpt-6.2-sol",
-            "openai/gpt-6.2-mini",
-            "openai/o-lite",
-            "openai/gpt-image",
-            "openai/gpt-latest"
-          ]
-        },
-        {
-          "id": "google",
-          "name": "Google",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "baidu",
-          "name": "Baidu",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "baidu/ernie-5.5"
-          ]
-        },
-        {
-          "id": "deepseek",
-          "name": "DeepSeek",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "deepseek/deepseek-flash"
-          ]
-        }
-      ]
-    },
-    {
-      "favorites": [
-        "anthropic/claude-sonnet-5.6",
-        "google/gemini-4-neon"
-      ],
-      "chosen": "sumiu/modelo",
-      "result": [
-        {
-          "id": "favorites",
-          "name": "Favoritos",
-          "count": 2,
-          "logos": true,
-          "rows": [
-            "anthropic/claude-sonnet-5.6",
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "anthropic",
-          "name": "Anthropic",
-          "count": 4,
-          "logos": false,
-          "rows": [
-            "anthropic/claude-opus-5.6",
-            "anthropic/claude-sonnet-5.6",
-            "anthropic/claude-haiku-5.5",
-            "~anthropic/claude-latest"
-          ]
-        },
-        {
-          "id": "openai",
-          "name": "OpenAI",
-          "count": 5,
-          "logos": false,
-          "rows": [
-            "openai/gpt-6.2-sol",
-            "openai/gpt-6.2-mini",
-            "openai/o-lite",
-            "openai/gpt-image",
-            "openai/gpt-latest"
-          ]
-        },
-        {
-          "id": "google",
-          "name": "Google",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "baidu",
-          "name": "Baidu",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "baidu/ernie-5.5"
-          ]
-        },
-        {
-          "id": "deepseek",
-          "name": "DeepSeek",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "deepseek/deepseek-flash"
+            {
+              "id": "google/gemini-4-neon",
+              "connections": [
+                "free"
+              ]
+            },
+            {
+              "id": "deepseek/deepseek-flash",
+              "connections": [
+                "free"
+              ]
+            }
           ]
         }
       ]
@@ -27167,440 +26910,1294 @@
         "~anthropic/claude-latest",
         "anthropic/claude-opus-5.6"
       ],
-      "chosen": null,
       "result": [
         {
           "id": "favorites",
           "name": "Favoritos",
           "count": 3,
-          "logos": true,
           "rows": [
-            "openai/gpt-latest",
-            "~anthropic/claude-latest",
-            "anthropic/claude-opus-5.6"
+            {
+              "id": "openai/gpt-latest",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "~anthropic/claude-latest",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "anthropic/claude-opus-5.6",
+              "connections": [
+                "claude_code",
+                "anthropic",
+                "openrouter"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "claude_code",
+          "name": "Claude (local)",
+          "count": 2,
+          "rows": [
+            {
+              "id": "anthropic/claude-opus-5.6",
+              "connections": [
+                "claude_code"
+              ]
+            },
+            {
+              "id": "anthropic/claude-sonnet-5.6",
+              "connections": [
+                "claude_code"
+              ]
+            }
           ]
         },
         {
           "id": "anthropic",
           "name": "Anthropic",
-          "count": 4,
-          "logos": false,
+          "count": 3,
           "rows": [
-            "anthropic/claude-opus-5.6",
-            "anthropic/claude-sonnet-5.6",
-            "anthropic/claude-haiku-5.5",
-            "~anthropic/claude-latest"
+            {
+              "id": "anthropic/claude-opus-5.6",
+              "connections": [
+                "anthropic"
+              ]
+            },
+            {
+              "id": "anthropic/claude-sonnet-5.6",
+              "connections": [
+                "anthropic"
+              ]
+            },
+            {
+              "id": "anthropic/claude-haiku-5.5",
+              "connections": [
+                "anthropic"
+              ]
+            }
           ]
         },
         {
           "id": "openai",
           "name": "OpenAI",
           "count": 5,
-          "logos": false,
           "rows": [
-            "openai/gpt-6.2-sol",
-            "openai/gpt-6.2-mini",
-            "openai/o-lite",
-            "openai/gpt-image",
-            "openai/gpt-latest"
+            {
+              "id": "openai/gpt-6.2-sol",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "openai/gpt-6.2-mini",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "openai/o-lite",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "openai/gpt-image",
+              "connections": [
+                "openai"
+              ]
+            },
+            {
+              "id": "openai/gpt-latest",
+              "connections": [
+                "openai"
+              ]
+            }
           ]
         },
         {
-          "id": "google",
-          "name": "Google",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "baidu",
-          "name": "Baidu",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "baidu/ernie-5.5"
-          ]
-        },
-        {
-          "id": "deepseek",
-          "name": "DeepSeek",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "deepseek/deepseek-flash"
-          ]
-        }
-      ]
-    },
-    {
-      "favorites": [
-        "openai/gpt-latest",
-        "sumiu/modelo",
-        "~anthropic/claude-latest",
-        "anthropic/claude-opus-5.6"
-      ],
-      "chosen": "anthropic/claude-sonnet-5.6",
-      "result": [
-        {
-          "id": "in-use",
-          "name": "Em uso",
-          "logos": true,
-          "count": null,
-          "rows": [
-            "anthropic/claude-sonnet-5.6"
-          ]
-        },
-        {
-          "id": "favorites",
-          "name": "Favoritos",
-          "count": 3,
-          "logos": true,
-          "rows": [
-            "openai/gpt-latest",
-            "~anthropic/claude-latest",
-            "anthropic/claude-opus-5.6"
-          ]
-        },
-        {
-          "id": "anthropic",
-          "name": "Anthropic",
-          "count": 4,
-          "logos": false,
-          "rows": [
-            "anthropic/claude-opus-5.6",
-            "anthropic/claude-sonnet-5.6",
-            "anthropic/claude-haiku-5.5",
-            "~anthropic/claude-latest"
-          ]
-        },
-        {
-          "id": "openai",
-          "name": "OpenAI",
+          "id": "openrouter",
+          "name": "OpenRouter",
           "count": 5,
-          "logos": false,
           "rows": [
-            "openai/gpt-6.2-sol",
-            "openai/gpt-6.2-mini",
-            "openai/o-lite",
-            "openai/gpt-image",
-            "openai/gpt-latest"
+            {
+              "id": "anthropic/claude-opus-5.6",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "~anthropic/claude-latest",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "openai/gpt-6.2-sol",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "google/gemini-4-neon",
+              "connections": [
+                "openrouter"
+              ]
+            },
+            {
+              "id": "baidu/ernie-5.5",
+              "connections": [
+                "openrouter"
+              ]
+            }
           ]
         },
         {
-          "id": "google",
-          "name": "Google",
-          "count": 1,
-          "logos": false,
+          "id": "free",
+          "name": "Grátis",
+          "count": 2,
           "rows": [
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "baidu",
-          "name": "Baidu",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "baidu/ernie-5.5"
-          ]
-        },
-        {
-          "id": "deepseek",
-          "name": "DeepSeek",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "deepseek/deepseek-flash"
-          ]
-        }
-      ]
-    },
-    {
-      "favorites": [
-        "openai/gpt-latest",
-        "sumiu/modelo",
-        "~anthropic/claude-latest",
-        "anthropic/claude-opus-5.6"
-      ],
-      "chosen": "openai/o-lite",
-      "result": [
-        {
-          "id": "in-use",
-          "name": "Em uso",
-          "logos": true,
-          "count": null,
-          "rows": [
-            "openai/o-lite"
-          ]
-        },
-        {
-          "id": "favorites",
-          "name": "Favoritos",
-          "count": 3,
-          "logos": true,
-          "rows": [
-            "openai/gpt-latest",
-            "~anthropic/claude-latest",
-            "anthropic/claude-opus-5.6"
-          ]
-        },
-        {
-          "id": "anthropic",
-          "name": "Anthropic",
-          "count": 4,
-          "logos": false,
-          "rows": [
-            "anthropic/claude-opus-5.6",
-            "anthropic/claude-sonnet-5.6",
-            "anthropic/claude-haiku-5.5",
-            "~anthropic/claude-latest"
-          ]
-        },
-        {
-          "id": "openai",
-          "name": "OpenAI",
-          "count": 5,
-          "logos": false,
-          "rows": [
-            "openai/gpt-6.2-sol",
-            "openai/gpt-6.2-mini",
-            "openai/o-lite",
-            "openai/gpt-image",
-            "openai/gpt-latest"
-          ]
-        },
-        {
-          "id": "google",
-          "name": "Google",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "baidu",
-          "name": "Baidu",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "baidu/ernie-5.5"
-          ]
-        },
-        {
-          "id": "deepseek",
-          "name": "DeepSeek",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "deepseek/deepseek-flash"
-          ]
-        }
-      ]
-    },
-    {
-      "favorites": [
-        "openai/gpt-latest",
-        "sumiu/modelo",
-        "~anthropic/claude-latest",
-        "anthropic/claude-opus-5.6"
-      ],
-      "chosen": "sumiu/modelo",
-      "result": [
-        {
-          "id": "favorites",
-          "name": "Favoritos",
-          "count": 3,
-          "logos": true,
-          "rows": [
-            "openai/gpt-latest",
-            "~anthropic/claude-latest",
-            "anthropic/claude-opus-5.6"
-          ]
-        },
-        {
-          "id": "anthropic",
-          "name": "Anthropic",
-          "count": 4,
-          "logos": false,
-          "rows": [
-            "anthropic/claude-opus-5.6",
-            "anthropic/claude-sonnet-5.6",
-            "anthropic/claude-haiku-5.5",
-            "~anthropic/claude-latest"
-          ]
-        },
-        {
-          "id": "openai",
-          "name": "OpenAI",
-          "count": 5,
-          "logos": false,
-          "rows": [
-            "openai/gpt-6.2-sol",
-            "openai/gpt-6.2-mini",
-            "openai/o-lite",
-            "openai/gpt-image",
-            "openai/gpt-latest"
-          ]
-        },
-        {
-          "id": "google",
-          "name": "Google",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "google/gemini-4-neon"
-          ]
-        },
-        {
-          "id": "baidu",
-          "name": "Baidu",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "baidu/ernie-5.5"
-          ]
-        },
-        {
-          "id": "deepseek",
-          "name": "DeepSeek",
-          "count": 1,
-          "logos": false,
-          "rows": [
-            "deepseek/deepseek-flash"
+            {
+              "id": "google/gemini-4-neon",
+              "connections": [
+                "free"
+              ]
+            },
+            {
+              "id": "deepseek/deepseek-flash",
+              "connections": [
+                "free"
+              ]
+            }
           ]
         }
       ]
     }
   ],
-  "blockAtScroll": [
+  "openingBlock": [
     {
-      "tops": [
-        {
-          "id": "favorites",
-          "top": 0
-        },
-        {
-          "id": "anthropic",
-          "top": 100
-        },
-        {
-          "id": "openai",
-          "top": 250
-        }
-      ],
-      "scroll": -5,
-      "result": "favorites"
+      "favorites": [],
+      "asked": null,
+      "onComputer": false,
+      "result": "claude_code",
+      "marked": []
     },
     {
-      "tops": [
-        {
-          "id": "favorites",
-          "top": 0
-        },
-        {
-          "id": "anthropic",
-          "top": 100
-        },
-        {
-          "id": "openai",
-          "top": 250
-        }
-      ],
-      "scroll": 0,
-      "result": "favorites"
+      "favorites": [],
+      "asked": null,
+      "onComputer": true,
+      "result": "computer",
+      "marked": []
     },
     {
-      "tops": [
-        {
-          "id": "favorites",
-          "top": 0
-        },
-        {
-          "id": "anthropic",
-          "top": 100
-        },
-        {
-          "id": "openai",
-          "top": 250
-        }
-      ],
-      "scroll": 91,
-      "result": "favorites"
+      "favorites": [],
+      "asked": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "xhigh",
+        "fast": true,
+        "ultracode": true
+      },
+      "onComputer": false,
+      "result": "claude_code",
+      "marked": [
+        "claude_code"
+      ]
     },
     {
-      "tops": [
-        {
-          "id": "favorites",
-          "top": 0
-        },
-        {
-          "id": "anthropic",
-          "top": 100
-        },
-        {
-          "id": "openai",
-          "top": 250
-        }
-      ],
-      "scroll": 92,
-      "result": "anthropic"
+      "favorites": [],
+      "asked": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "xhigh",
+        "fast": true,
+        "ultracode": true
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "claude_code"
+      ]
     },
     {
-      "tops": [
-        {
-          "id": "favorites",
-          "top": 0
-        },
-        {
-          "id": "anthropic",
-          "top": 100
-        },
-        {
-          "id": "openai",
-          "top": 250
-        }
-      ],
-      "scroll": 100,
-      "result": "anthropic"
+      "favorites": [],
+      "asked": {
+        "provider": "claude_code",
+        "model": "sonnet",
+        "effort": "max",
+        "fast": true
+      },
+      "onComputer": false,
+      "result": "claude_code",
+      "marked": [
+        "claude_code"
+      ]
     },
     {
-      "tops": [
-        {
-          "id": "favorites",
-          "top": 0
-        },
-        {
-          "id": "anthropic",
-          "top": 100
-        },
-        {
-          "id": "openai",
-          "top": 250
-        }
-      ],
-      "scroll": 250,
-      "result": "openai"
+      "favorites": [],
+      "asked": {
+        "provider": "claude_code",
+        "model": "sonnet",
+        "effort": "max",
+        "fast": true
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "claude_code"
+      ]
     },
     {
-      "tops": [
-        {
-          "id": "favorites",
-          "top": 0
-        },
-        {
-          "id": "anthropic",
-          "top": 100
-        },
-        {
-          "id": "openai",
-          "top": 250
-        }
+      "favorites": [],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "effort": "max",
+        "ultracode": true
+      },
+      "onComputer": false,
+      "result": "anthropic",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "effort": "max",
+        "ultracode": true
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openrouter",
+        "model": "anthropic/claude-opus-5.6",
+        "effort": "medium"
+      },
+      "onComputer": false,
+      "result": "openrouter",
+      "marked": [
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openrouter",
+        "model": "anthropic/claude-opus-5.6",
+        "effort": "medium"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "onComputer": false,
+      "result": "anthropic",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "low"
+      },
+      "onComputer": false,
+      "result": "anthropic",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "low"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-6.2-mini",
+        "effort": "max"
+      },
+      "onComputer": false,
+      "result": "openai",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-6.2-mini",
+        "effort": "max"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openai",
+        "model": "o-lite",
+        "effort": "high"
+      },
+      "onComputer": false,
+      "result": "openai",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openai",
+        "model": "o-lite",
+        "effort": "high"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-image",
+        "effort": "high"
+      },
+      "onComputer": false,
+      "result": "openai",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-image",
+        "effort": "high"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openrouter",
+        "model": "google/gemini-4-neon",
+        "effort": "none"
+      },
+      "onComputer": false,
+      "result": "openrouter",
+      "marked": [
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openrouter",
+        "model": "google/gemini-4-neon",
+        "effort": "none"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "max",
+        "fast": true
+      },
+      "onComputer": false,
+      "result": "claude_code",
+      "marked": []
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "max",
+        "fast": true
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
       ],
-      "scroll": 900,
-      "result": "openai"
+      "asked": null,
+      "onComputer": false,
+      "result": "favorites",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": null,
+      "onComputer": true,
+      "result": "computer",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "xhigh",
+        "fast": true,
+        "ultracode": true
+      },
+      "onComputer": false,
+      "result": "claude_code",
+      "marked": [
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "xhigh",
+        "fast": true,
+        "ultracode": true
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "claude_code",
+        "model": "sonnet",
+        "effort": "max",
+        "fast": true
+      },
+      "onComputer": false,
+      "result": "favorites",
+      "marked": [
+        "favorites",
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "claude_code",
+        "model": "sonnet",
+        "effort": "max",
+        "fast": true
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "favorites",
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "effort": "max",
+        "ultracode": true
+      },
+      "onComputer": false,
+      "result": "anthropic",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "effort": "max",
+        "ultracode": true
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "anthropic/claude-opus-5.6",
+        "effort": "medium"
+      },
+      "onComputer": false,
+      "result": "openrouter",
+      "marked": [
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "anthropic/claude-opus-5.6",
+        "effort": "medium"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "onComputer": false,
+      "result": "anthropic",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "low"
+      },
+      "onComputer": false,
+      "result": "anthropic",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "low"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-6.2-mini",
+        "effort": "max"
+      },
+      "onComputer": false,
+      "result": "openai",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-6.2-mini",
+        "effort": "max"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "o-lite",
+        "effort": "high"
+      },
+      "onComputer": false,
+      "result": "openai",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "o-lite",
+        "effort": "high"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-image",
+        "effort": "high"
+      },
+      "onComputer": false,
+      "result": "openai",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-image",
+        "effort": "high"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "google/gemini-4-neon",
+        "effort": "none"
+      },
+      "onComputer": false,
+      "result": "favorites",
+      "marked": [
+        "favorites",
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "google/gemini-4-neon",
+        "effort": "none"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "favorites",
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "max",
+        "fast": true
+      },
+      "onComputer": false,
+      "result": "favorites",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "max",
+        "fast": true
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": null,
+      "onComputer": false,
+      "result": "favorites",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": null,
+      "onComputer": true,
+      "result": "computer",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "xhigh",
+        "fast": true,
+        "ultracode": true
+      },
+      "onComputer": false,
+      "result": "favorites",
+      "marked": [
+        "favorites",
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "xhigh",
+        "fast": true,
+        "ultracode": true
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "favorites",
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "claude_code",
+        "model": "sonnet",
+        "effort": "max",
+        "fast": true
+      },
+      "onComputer": false,
+      "result": "claude_code",
+      "marked": [
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "claude_code",
+        "model": "sonnet",
+        "effort": "max",
+        "fast": true
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "effort": "max",
+        "ultracode": true
+      },
+      "onComputer": false,
+      "result": "favorites",
+      "marked": [
+        "favorites",
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "effort": "max",
+        "ultracode": true
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "favorites",
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "anthropic/claude-opus-5.6",
+        "effort": "medium"
+      },
+      "onComputer": false,
+      "result": "favorites",
+      "marked": [
+        "favorites",
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "anthropic/claude-opus-5.6",
+        "effort": "medium"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "favorites",
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "onComputer": false,
+      "result": "anthropic",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "low"
+      },
+      "onComputer": false,
+      "result": "anthropic",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "low"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-6.2-mini",
+        "effort": "max"
+      },
+      "onComputer": false,
+      "result": "openai",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-6.2-mini",
+        "effort": "max"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "o-lite",
+        "effort": "high"
+      },
+      "onComputer": false,
+      "result": "openai",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "o-lite",
+        "effort": "high"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-image",
+        "effort": "high"
+      },
+      "onComputer": false,
+      "result": "openai",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-image",
+        "effort": "high"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "google/gemini-4-neon",
+        "effort": "none"
+      },
+      "onComputer": false,
+      "result": "openrouter",
+      "marked": [
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "google/gemini-4-neon",
+        "effort": "none"
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": [
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "max",
+        "fast": true
+      },
+      "onComputer": false,
+      "result": "favorites",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "max",
+        "fast": true
+      },
+      "onComputer": true,
+      "result": "computer",
+      "marked": []
     }
   ],
   "search": [

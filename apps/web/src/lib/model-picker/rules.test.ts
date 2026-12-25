@@ -1,8 +1,8 @@
 import type { ModelCompanyDto, ModelEffort, ModelSelection } from "@repo/contracts";
 import { expect, test } from "vitest";
 import {
-  allowedCompanies, blockAtScroll, chooseConnection, chooseEntry, chooseLevel, chooseSwitch, chooseThinking, effortControl, EMPTY_MEMORY,
-  modelBlocks, pickerSubtitle, pickerSwitches, pickerTitle, searchModels, sentSelection, storedView,
+  allowedCompanies, chooseConnection, chooseEntry, chooseLevel, chooseSwitch, chooseThinking, effortControl, EMPTY_MEMORY,
+  isChosen, modelBlocks, openingBlock, pickerSubtitle, pickerSwitches, pickerTitle, searchModels, sentSelection, storedView,
 } from "./rules";
 
 const connection = (provider: string, model: string, efforts: ModelEffort[], extra: { fast?: boolean; ultracode?: boolean } = {}) => ({
@@ -143,15 +143,28 @@ test("o título e o subtítulo dizem de quem é o modelo", () => {
     .toEqual({ company: "anthropic", name: "Claude Opus 5.5", note: "Claude (local)" });
 });
 
-test("os blocos: Em uso quando não é favorito, os favoritos na ordem guardada e as empresas", () => {
-  const blocks = modelBlocks(COMPANIES, ["anthropic/claude-one", "openai/gpt-6"], "anthropic/claude-opus");
-  expect(blocks.map((block) => [block.name, block.count])).toEqual([
-    ["Em uso", undefined], ["Favoritos", 2], ["OpenAI", 1], ["Anthropic", 4], ["Grátis", 1],
-  ]);
-  expect(blocks[1]!.rows.map((row) => row.model.name)).toEqual(["Claude One", "GPT-6 Sol"]);
-  expect(modelBlocks(COMPANIES, ["openai/gpt-6"], "openai/gpt-6").map((block) => block.id)[0]).toBe("favorites");
-  expect(blockAtScroll([{ id: "favorites", top: 0 }, { id: "openai", top: 100 }], 93)).toBe("openai");
-  expect(blockAtScroll([{ id: "favorites", top: 0 }, { id: "openai", top: 100 }], 40)).toBe("favorites");
+test("as abas: os favoritos na ordem guardada e só os provedores ligados, cada um com os modelos dele", () => {
+  const blocks = modelBlocks(COMPANIES, ["anthropic/claude-one", "openai/gpt-6"]);
+  expect(blocks.map((block) => [block.id, block.count])).toEqual([["favorites", 2], ["claude_code", 1], ["anthropic", 4], ["openrouter", 2], ["free", 1]]);
+  expect(blocks[0]!.rows.map((row) => row.model.name)).toEqual(["Claude One", "GPT-6 Sol"]);
+  for (const block of blocks.slice(1)) {
+    for (const row of block.rows) expect(row.model.connections.map((item) => item.provider)).toEqual([block.id]);
+  }
+});
+
+test("o mesmo modelo por dois provedores só leva a marca na aba da conexão escolhida, e a folha abre nela", () => {
+  const blocks = modelBlocks(COMPANIES, []);
+  const asked = at("claude_code", "opus");
+  const markedIn = blocks.filter((block) => block.rows.some((row) => isChosen(row.model, asked))).map((block) => block.id);
+  expect(markedIn).toEqual(["claude_code"]);
+  expect(openingBlock(blocks, asked)).toBe("claude_code");
+  expect(openingBlock(blocks, at("anthropic", "claude-opus"))).toBe("anthropic");
+  expect(openingBlock(blocks, asked, true)).toBe("computer");
+  // Um favorito escolhido abre nos favoritos; sem escolha, os favoritos se há algum, ou o primeiro provedor.
+  expect(openingBlock(modelBlocks(COMPANIES, ["anthropic/claude-opus"]), asked)).toBe("favorites");
+  expect(openingBlock(modelBlocks(COMPANIES, ["openai/gpt-6"]), null)).toBe("favorites");
+  expect(openingBlock(blocks, null)).toBe("claude_code");
+  expect(openingBlock(modelBlocks([], []), null)).toBe("favorites");
 });
 
 test("a busca ignora acentos e ordena pelo favorito, pelo início da palavra e do nome curto", () => {

@@ -9,7 +9,7 @@ export { findChoice };
 
 /**
  * As regras do seletor de modelo (spec #509): o que cada alvo pode escolher, o que vale no pedido, que controle de esforço
- * aparece, a faixa de empresas e a ordem da busca. Funções puras, sem React, para o Android as reproduzir pelas fixtures.
+ * aparece, as abas dos provedores e a ordem da busca. Funções puras, sem React, para o Android as reproduzir pelas fixtures.
  */
 
 /**
@@ -274,42 +274,63 @@ export function pickerSubtitle(
   return { name: TEXTS.followConversation };
 }
 
-export const IN_USE_BLOCK = "in-use";
 export const FAVORITES_BLOCK = "favorites";
-/** O grupo "No seu computador": modelos que só se leem, a conversa com eles é no app do computador (ticket #532). */
+/** A aba "Computador": os modelos que os computadores da pessoa têm ou podem instalar (tickets #532 e ADR 0093). */
 export const COMPUTER_BLOCK = "computer";
 
-/** Um bloco da lista única: "Em uso", "Favoritos" ou uma empresa. */
+/** Uma aba do seletor: "Favoritos" ou um provedor que a pessoa ligou. A lista mostra uma de cada vez. */
 export interface ModelBlock {
   id: string;
   name: string;
   rows: readonly ModelEntry[];
-  /** A contagem no cabeçalho; "Em uso" não tem. */
-  count?: number;
-  /** As linhas levam o logo: fora do bloco da empresa não se sabe de quem é. */
-  logos: boolean;
+  count: number;
 }
 
-/** Os blocos da lista: "Em uso" (só se o escolhido não é favorito), os favoritos na ordem guardada e as empresas. */
-export function modelBlocks(companies: readonly ModelCompanyDto[], favorites: readonly string[], chosen: string | undefined): ModelBlock[] {
-  const entries = new Map(companies.flatMap((company) => company.models.map((model) => [model.id, { company, model }] as const)));
-  const starred = favorites.flatMap((id) => entries.get(id) ?? []);
-  const inUse = chosen !== undefined && !favorites.includes(chosen) ? entries.get(chosen) : undefined;
+/** Se a linha é o modelo escolhido: na aba de um provedor, só pela conexão dele. */
+export function isChosen(model: CompanyModelDto, asked: Pick<ModelSelection, "provider" | "model"> | null): boolean {
+  return asked !== null && model.connections.some((item) => item.provider === asked.provider && item.model === asked.model);
+}
+
+/** O Claude (local) primeiro, o uso grátis por último e os demais pelo nome. */
+function providerOrder(id: string): number {
+  if (id === "claude_code") return 0;
+  return id === FREE_PROVIDER_ID ? 2 : 1;
+}
+
+/**
+ * As abas: os favoritos, na ordem guardada, e uma por provedor que a pessoa ligou, só com o que ele oferece. Uma empresa que
+ * só chega por um revendedor (a OpenAI pelo OpenRouter) não é uma aba: a pessoa não a ligou.
+ */
+export function modelBlocks(companies: readonly ModelCompanyDto[], favorites: readonly string[]): ModelBlock[] {
+  const entries = companies.flatMap((company) => company.models.map((model): ModelEntry => ({ company, model })));
+  const byId = new Map(entries.map((entry) => [entry.model.id, entry] as const));
+  const starred = favorites.flatMap((id) => byId.get(id) ?? []);
+  const providers = new Map<string, { name: string; rows: ModelEntry[] }>();
+  for (const { company, model } of entries) {
+    for (const connection of model.connections) {
+      const provider = providers.get(connection.provider) ?? { name: connection.name, rows: [] };
+      providers.set(connection.provider, provider);
+      provider.rows.push({ company, model: { ...model, connections: [connection] } });
+    }
+  }
+  // Pela ordem dos caracteres, sem a do idioma, para o Android dar a mesma.
+  const byName = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
+  const ordered = [...providers].sort(([leftId, left], [rightId, right]) =>
+    providerOrder(leftId) - providerOrder(rightId) || byName(left.name.toLowerCase(), right.name.toLowerCase()));
   return [
-    ...(inUse ? [{ id: IN_USE_BLOCK, name: TEXTS.inUse, rows: [inUse], logos: true }] : []),
-    { id: FAVORITES_BLOCK, name: TEXTS.favorites, rows: starred, count: starred.length, logos: true },
-    ...companies.map((company) => ({
-      id: company.id, name: company.name, count: company.models.length, logos: false,
-      rows: company.models.map((model) => ({ company, model })),
-    })),
+    { id: FAVORITES_BLOCK, name: TEXTS.favorites, rows: starred, count: starred.length },
+    ...ordered.map(([id, { name, rows }]) => ({ id, name, rows, count: rows.length })),
   ];
 }
 
-/** O bloco que está no alto da lista rolada até `scrollTop`; `tops` em ordem. */
-export function blockAtScroll(tops: readonly { id: string; top: number }[], scrollTop: number): string | undefined {
-  let current = tops[0]?.id;
-  for (const block of tops) if (block.top <= scrollTop + 8) current = block.id;
-  return current;
+/**
+ * A aba em que a folha abre: a do modelo escolhido (os favoritos, se ele é um); sem escolhido, os favoritos, se há algum, ou o
+ * primeiro provedor. `onComputer`: a conversa usa um modelo do computador.
+ */
+export function openingBlock(blocks: readonly ModelBlock[], asked: Pick<ModelSelection, "provider" | "model"> | null, onComputer = false): string {
+  if (onComputer) return COMPUTER_BLOCK;
+  const chosen = blocks.find((block) => block.rows.some((row) => isChosen(row.model, asked)));
+  return (chosen ?? blocks.find((block) => block.rows.length > 0))?.id ?? FAVORITES_BLOCK;
 }
 
 /** Sem acento e sem caixa. */

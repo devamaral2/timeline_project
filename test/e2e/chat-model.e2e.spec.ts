@@ -8,7 +8,7 @@ import { webUrl } from "./web-url";
 const { test } = signedInTest(__filename);
 
 interface OptionsBody {
-  companies: { id: string; name: string; models: { id: string; name: string; connections: { provider: string; model: string }[] }[] }[];
+  companies: { id: string; name: string; models: { id: string; name: string; connections: { provider: string; name: string; model: string }[] }[] }[];
   default: { provider: string; model: string; effort: string };
 }
 
@@ -17,11 +17,11 @@ interface AgentsBody {
   agents: { origin: string | null; model: { provider: string; model: string } | null }[];
 }
 
-/** Os modelos que o provedor da pessoa atende, cada um com a empresa de quem o fez (o grupo dele na lista). */
+/** Os modelos que o provedor da pessoa atende, cada um com o nome da conexão (a aba dele no seletor). */
 function modelsOf(options: OptionsBody) {
   return options.companies.flatMap((company) => company.models.flatMap((model) => {
     const connection = model.connections.find((item) => item.provider === AGENT_PROVIDER);
-    return connection ? [{ company: company.name, name: model.name, id: connection.model }] : [];
+    return connection ? [{ tab: connection.name, name: model.name, id: connection.model }] : [];
   }));
 }
 
@@ -49,12 +49,15 @@ test("o seletor do chat mostra os modelos que a pessoa alcança, marca o escolhi
   await textbox.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Escolha do modelo" });
   await expect(sheet).toBeVisible();
-  // A faixa tem os favoritos e uma entrada por empresa que a pessoa alcança (o provedor dela e o grátis do app, spec #436).
-  await expect(sheet.getByRole("group", { name: "Empresa" }).getByRole("button")).toHaveCount(options.companies.length + 1);
+  // A faixa tem os favoritos, o computador e uma aba por provedor que a pessoa alcança (o dela e o grátis do app, spec #436).
+  const providers = new Set(options.companies.flatMap((company) => company.models.flatMap((model) => model.connections.map((item) => item.provider))));
+  const strip = sheet.getByRole("group", { name: "Provedores", exact: true });
+  await expect(strip.getByRole("button", { name: /^Computador,/ })).toBeVisible();
+  await expect(strip.getByRole("button")).toHaveCount(providers.size + 2);
 
-  // Um modelo aparece no bloco da empresa e, quando é o escolhido, também em "Em uso": a linha é a do bloco.
-  const rowOf = (model: { company: string; name: string }) =>
-    sheet.getByRole("group", { name: model.company, exact: true }).getByRole("button", { name: model.name, exact: true });
+  // A folha abre na aba do modelo escolhido, a do provedor dele.
+  const rowOf = (model: { tab: string; name: string }) =>
+    sheet.getByRole("group", { name: model.tab, exact: true }).getByRole("button", { name: model.name, exact: true });
   const defaultButton = rowOf(defaultModel);
   const alternateButton = rowOf(alternate);
   await expect(defaultButton).toHaveAttribute("aria-pressed", "true");
@@ -106,14 +109,17 @@ test("o menu do seletor grava o modelo de um agente e o do roteador no servidor"
     await sheet.getByRole("button", { name: /^Trocar o agente/ }).click();
     await sheet.getByRole("menuitemradio", { name: new RegExp(`^${name}:`) }).click();
   };
-  const row = sheet.getByRole("group", { name: model.company, exact: true }).getByRole("button", { name: model.name, exact: true });
+  const row = sheet.getByRole("group", { name: model.tab, exact: true }).getByRole("button", { name: model.name, exact: true });
+  const openTab = () => sheet.getByRole("group", { name: "Provedores", exact: true }).getByRole("button", { name: new RegExp(`^${model.tab},`) }).click();
 
   await switchTo("Programador");
   await expect(sheet.getByRole("heading", { level: 2 })).toHaveText("Modelo do programador");
+  await openTab();
   await row.click();
   await expect.poll(programmer).toBe(model.id);
 
   await switchTo("Roteador");
+  await openTab();
   await row.click();
   await expect.poll(async () => (await agents()).router.model?.model).toBe(model.id);
   await sheet.getByRole("button", { name: "Modelo do app" }).click();

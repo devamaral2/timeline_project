@@ -42,15 +42,15 @@ import app.braid.mobile.domain.chat.COMPUTER_BLOCK
 import app.braid.mobile.domain.chat.FAVORITES_BLOCK
 import app.braid.mobile.domain.chat.ModelBlock
 import app.braid.mobile.domain.chat.PickerTexts
-import app.braid.mobile.domain.chat.companyMarkId
+import app.braid.mobile.domain.chat.providerMarkId
 import app.braid.mobile.domain.machines.ComputerModelTexts
 import app.braid.mobile.ui.settings.SettingsIcons
 
 internal const val STAR_PATH = "M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"
 
-/** A faixa: "Favoritos" e as empresas. Um toque leva a lista até ela; a rolagem da lista move a marcação. */
+/** As abas do seletor: "Favoritos", "Computador" e os provedores ligados. Um toque troca a lista; a faixa rola de lado. */
 @Composable
-internal fun CompanyStrip(
+internal fun ProviderStrip(
     blocks: List<ModelBlock>,
     current: String,
     onPick: (String) -> Unit,
@@ -58,14 +58,14 @@ internal fun CompanyStrip(
     val scheme = MaterialTheme.colorScheme
     val list = rememberLazyListState()
     val at = blocks.indexOfFirst { it.id == current }.coerceAtLeast(0)
-    // A empresa marcada fica no meio da faixa.
+    // A aba marcada fica no meio da faixa.
     LaunchedEffect(at) {
         val info = list.layoutInfo
         val width = info.viewportEndOffset - info.viewportStartOffset
         val item = info.visibleItemsInfo.firstOrNull { it.index == at }?.size ?: info.visibleItemsInfo.firstOrNull()?.size ?: 0
         list.animateScrollToItem(at, -(width - item) / 2)
     }
-    Column(Modifier.semantics { contentDescription = PickerTexts.COMPANIES }) {
+    Column(Modifier.semantics { contentDescription = PickerTexts.PROVIDERS }) {
         LazyRow(
             state = list,
             modifier = Modifier.fillMaxWidth(),
@@ -74,9 +74,9 @@ internal fun CompanyStrip(
         ) {
             items(blocks, key = { it.id }) { block ->
                 val on = block.id == current
-                // O grupo do computador tem outro nome na faixa ("Computador") que no cabeçalho da lista ("No seu computador").
+                // A aba do computador tem outro nome na faixa ("Computador") que no cabeçalho da lista ("No seu computador").
                 val name = if (block.id == COMPUTER_BLOCK) ComputerModelTexts.PICKER_STRIP else block.name
-                val label = "$name, ${PickerTexts.modelCount(block.count ?: block.rows.size)}"
+                val label = "$name, ${PickerTexts.modelCount(block.count)}"
                 Column(
                     Modifier
                         .widthIn(min = 64.dp, max = 124.dp)
@@ -106,7 +106,7 @@ internal fun CompanyStrip(
                         } else if (block.id == COMPUTER_BLOCK) {
                             SvgIcon(SettingsIcons.monitor, size = 22.dp, color = scheme.onBackground)
                         } else {
-                            BrandMark(companyMarkId(block.id, BRAND_ART.keys), 22.dp)
+                            BrandMark(providerMarkId(block.id, BRAND_ART.keys), 22.dp)
                         }
                     }
                     Text(

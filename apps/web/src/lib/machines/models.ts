@@ -199,49 +199,72 @@ export function searchCount(groups: readonly ComputerGroup[], query: string): nu
   return narrowToQuery(groups, query).reduce((sum, group) => sum + group.models.length, 0);
 }
 
-/** Uma linha do grupo "No seu computador" do seletor de modelo. */
+/** Uma linha da aba "Computador" do seletor de modelo. */
 export interface ComputerPickerRow {
   key: string;
+  /** Vazio num modelo do catálogo, sem computador nenhum. */
   machineId: string;
   /** O id do modelo no catálogo do app (`MachineModelDto.id`). */
   modelId: string;
   name: string;
   companyId: string;
-  /** Na conversa, um modelo de um computador ligado se escolhe; o de um desligado só se vê. */
+  /** Na conversa, um modelo instalado num computador ligado se escolhe; os demais só se veem. */
   selectable: boolean;
-  /** Por que não se escolhe, quando o computador está desligado. */
+  /** Por que um modelo instalado não se escolhe: o computador está desligado. */
   reason: string | null;
-  /** "2,6 GB", e o computador quando há mais de um ou ele está desligado. */
+  /** "2,6 GB", o computador quando há mais de um ou ele está desligado, e "para baixar" ou "baixando, 42%". */
   detail: string;
 }
 
 export interface ComputerPickerGroup {
   title: string;
-  /** O que a folha diz sob o título: onde escolher esses modelos, ou, na conversa, que a mensagem vai ao computador. */
+  /** O que a folha diz sob o título: onde escolher esses modelos, ou, na conversa, que a mensagem vai ao computador; e onde baixar. */
   explanation: string;
   rows: ComputerPickerRow[];
 }
 
+const PICKER_STATES: readonly MachineModelDto["state"][] = ["ready", "downloading", "available"];
+
 /**
- * Os modelos prontos de cada computador, ou `null` sem nenhum (o grupo não aparece vazio). `choosable` é o seletor da conversa: ali o
- * modelo de um computador ligado se escolhe (ADR 0093); nos outros seletores (o modelo padrão, os agentes) só se vê.
+ * Os modelos que cada computador tem ou pode instalar (o que não cabe nele fica de fora), os instalados primeiro; sem computador
+ * com modelos, os do catálogo; `null` sem nada para mostrar. `choosable` é o seletor da conversa: ali o modelo instalado num
+ * computador ligado se escolhe (ADR 0093); nos outros seletores (o modelo padrão, os agentes) só se vê.
  */
-export function computerPickerGroup(machines: readonly MachineDto[], choosable = false): ComputerPickerGroup | null {
-  const withReady = machines.filter((machine) => machine.models.some((model) => model.state === "ready"));
-  const ordered = [...withReady.filter((machine) => machine.online), ...withReady.filter((machine) => !machine.online)];
-  const rows = ordered.flatMap((machine) =>
-    machine.models
-      .filter((model) => model.state === "ready")
-      .map((model): ComputerPickerRow => ({
+export function computerPickerGroup(
+  machines: readonly MachineDto[], catalog: readonly MachineCatalogModelDto[], choosable = false,
+): ComputerPickerGroup | null {
+  const usable = machines
+    .map((machine) => ({ machine, models: machine.models.filter((model) => model.state !== "available" || model.fit !== "no") }))
+    .filter(({ models }) => models.length > 0);
+  if (usable.length === 0) {
+    // Um computador que já relatou modelos, e nenhum cabe nele, não volta a oferecer o catálogo.
+    if (catalog.length === 0 || machines.some((machine) => machine.models.length > 0)) return null;
+    return {
+      title: TEXTS.pickerTitle,
+      explanation: TEXTS.pickerNeedsApp,
+      rows: catalog.map((model) => ({
+        key: `${CATALOG_MACHINE}|${model.id}`, machineId: CATALOG_MACHINE, modelId: model.id, name: model.name, companyId: model.companyId,
+        selectable: false, reason: null, detail: TEXTS.pickerDetail(formatGb(model.bytes), null, false, TEXTS.pickerToInstall),
+      })),
+    };
+  }
+  const ordered = [...usable.filter(({ machine }) => machine.online), ...usable.filter(({ machine }) => !machine.online)];
+  const rows = PICKER_STATES.flatMap((state) => ordered.flatMap(({ machine, models }) =>
+    models.filter((model) => model.state === state).map((model): ComputerPickerRow => {
+      const ready = state === "ready";
+      const progress = ready ? null : state === "downloading" ? TEXTS.pickerDownloading(percentOf(model) ?? 0) : TEXTS.pickerToInstall;
+      return {
         key: `${machine.id}|${model.id}`,
         machineId: machine.id,
         modelId: model.id,
         name: model.name,
         companyId: model.companyId,
-        selectable: choosable && machine.online,
-        reason: choosable && !machine.online ? TEXTS.pickerOffline : null,
-        detail: TEXTS.pickerDetail(formatGb(model.bytes), ordered.length > 1 ? machine.name : null, !machine.online),
-      })),
-  );
-  return rows.length > 0 ? { title: TEXTS.pickerTitle, explanation: choosable ? TEXTS.pickerChoosable : TEXTS.pickerExplanation, rows } : null;
+        selectable: choosable && ready && machine.online,
+        reason: choosable && ready && !machine.online ? TEXTS.pickerOffline : null,
+        detail: TEXTS.pickerDetail(formatGb(model.bytes), ordered.length > 1 ? machine.name : null, !machine.online, progress),
+      };
+    })));
+  const explanation = choosable ? TEXTS.pickerChoosable : TEXTS.pickerExplanation;
+  const toInstall = usable.some(({ models }) => models.some((model) => model.state === "available"));
+  return { title: TEXTS.pickerTitle, explanation: toInstall ? `${explanation} ${TEXTS.pickerInstall}` : explanation, rows };
 }

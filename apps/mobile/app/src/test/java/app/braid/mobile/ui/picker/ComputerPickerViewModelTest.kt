@@ -21,6 +21,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -52,7 +53,7 @@ class ComputerPickerViewModelTest {
     private fun newViewModel() =
         ComputerPickerViewModel(DefaultMachinesRepository(graph.apis.create(MachinesApi::class.java))).also(created::add)
 
-    private fun group(viewModel: ComputerPickerViewModel) = computerPickerGroup(viewModel.machines.value)
+    private fun group(viewModel: ComputerPickerViewModel) = viewModel.read.value?.let { computerPickerGroup(it.machines, it.catalog) }
 
     private fun reads(): Int = backend.requestsTo("GET", MACHINES).size
 
@@ -62,27 +63,29 @@ class ComputerPickerViewModelTest {
     private suspend fun arrive() = withContext(Dispatchers.Default) { delay(100) }
 
     @Test
-    fun `opening the picker reads the computers and lists the ready models of each, the one that is on first`() =
+    fun `opening the picker reads the computers and lists the installed models first, then what can be installed`() =
         runTest {
             backend.route("GET", MACHINES, fixture("machines-models-list"))
             val viewModel = newViewModel()
             assertNull(group(viewModel))
 
             viewModel.load()
-            viewModel.machines.first { it.isNotEmpty() }
+            viewModel.read.first { it != null }
             val group = checkNotNull(group(viewModel))
 
             assertEquals(ComputerModelTexts.PICKER_TITLE, group.title)
-            assertEquals(ComputerModelTexts.PICKER_EXPLANATION, group.explanation)
+            assertEquals("${ComputerModelTexts.PICKER_EXPLANATION} ${ComputerModelTexts.PICKER_INSTALL}", group.explanation)
             assertEquals(
                 listOf("Gemma 4 E2B, 2,6 GB, no estação", "Gemma 4 E2B, 2,6 GB, no notebook-velho, desligado"),
-                group.rows.map { "${it.name}, ${it.detail}" },
+                group.rows.take(2).map { "${it.name}, ${it.detail}" },
             )
+            assertTrue(group.rows.drop(2).isNotEmpty())
+            assertTrue(group.rows.drop(2).none { it.selectable })
             assertEquals(1, reads())
         }
 
     @Test
-    fun `no group without a computer or without a ready model`() =
+    fun `without a computer with models the group is the catalog, to install`() =
         runTest {
             val viewModel = newViewModel()
             for (name in listOf("machines-list-empty", "machines-list")) {
@@ -91,7 +94,7 @@ class ComputerPickerViewModelTest {
                 viewModel.load()
                 awaitReads(before + 1)
                 arrive()
-                assertNull(name, group(viewModel))
+                assertEquals(name, ComputerModelTexts.PICKER_NEEDS_APP, group(viewModel)?.explanation)
             }
         }
 
@@ -101,7 +104,7 @@ class ComputerPickerViewModelTest {
             backend.route("GET", MACHINES, fixture("machines-models-list"), status(500))
             val viewModel = newViewModel()
             viewModel.load()
-            viewModel.machines.first { it.isNotEmpty() }
+            viewModel.read.first { it != null }
 
             // A abertura seguinte não leva o grupo da anterior: sem a leitura, o seletor segue sem ele.
             viewModel.load()

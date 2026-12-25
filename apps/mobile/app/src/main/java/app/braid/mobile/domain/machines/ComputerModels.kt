@@ -299,52 +299,96 @@ data class ComputerPickerRow(
     val modelId: String,
     val name: String,
     val companyId: String,
-    /** Na conversa, o modelo de um computador ligado se escolhe; o de um desligado só se vê. */
+    /** Na conversa, um modelo instalado num computador ligado se escolhe; os demais só se veem. */
     val selectable: Boolean,
-    /** Por que não se escolhe, quando o computador está desligado. */
+    /** Por que um modelo instalado não se escolhe: o computador está desligado. */
     val reason: String?,
-    /** "2,6 GB", e o computador quando há mais de um ou ele está desligado. */
+    /** "2,6 GB", o computador quando há mais de um ou ele está desligado, e "para baixar" ou "baixando, 42%". */
     val detail: String,
 )
 
 data class ComputerPickerGroup(
     val title: String,
-    /** O que a folha diz sob o título: onde escolher esses modelos, ou, na conversa, que a mensagem vai ao computador. */
+    /** O que a folha diz sob o título: onde escolher esses modelos, ou, na conversa, que a mensagem vai ao computador; e onde baixar. */
     val explanation: String,
     val rows: List<ComputerPickerRow>,
 )
 
+private val PICKER_STATES = listOf(ModelState.Ready, ModelState.Downloading, ModelState.Available)
+
 /**
- * Os modelos prontos de cada computador, ou `null` sem nenhum (o grupo não aparece vazio). [choosable] é o seletor da conversa:
- * ali o modelo de um computador ligado se escolhe (ADR 0093); nos outros seletores (o modelo padrão, os agentes) só se vê.
+ * Os modelos que cada computador tem ou pode instalar (o que não cabe nele fica de fora), os instalados primeiro; sem computador com
+ * modelos, os do catálogo; `null` sem nada para mostrar. [choosable] é o seletor da conversa: ali o modelo instalado num computador
+ * ligado se escolhe (ADR 0093); nos outros seletores (o modelo padrão, os agentes) só se vê.
  */
 fun computerPickerGroup(
     machines: List<Machine>,
+    catalog: List<CatalogModel>,
     choosable: Boolean = false,
 ): ComputerPickerGroup? {
-    val withReady = machines.filter { machine -> machine.models.any { it.state == ModelState.Ready } }
-    val ordered = withReady.filter { it.online } + withReady.filter { !it.online }
+    val usable =
+        machines
+            .map { machine -> machine to machine.models.filter { it.state != ModelState.Available || it.fit != ModelFit.No } }
+            .filter { (_, models) -> models.isNotEmpty() }
+    if (usable.isEmpty()) {
+        // Um computador que já relatou modelos, e nenhum cabe nele, não volta a oferecer o catálogo.
+        return if (catalog.isEmpty() || machines.any { it.models.isNotEmpty() }) null else catalogPickerGroup(catalog)
+    }
+    val ordered = usable.filter { (machine) -> machine.online } + usable.filter { (machine) -> !machine.online }
     val rows =
-        ordered.flatMap { machine ->
-            machine.models.filter { it.state == ModelState.Ready }.map { model ->
-                ComputerPickerRow(
-                    key = "${machine.id}|${model.id}",
-                    machineId = machine.id,
-                    modelId = model.id,
-                    name = model.name,
-                    companyId = model.companyId,
-                    selectable = choosable && machine.online,
-                    reason = ComputerModelTexts.PICKER_OFFLINE.takeIf { choosable && !machine.online },
-                    detail =
-                        ComputerModelTexts.pickerDetail(
-                            formatGb(model.bytes),
-                            if (ordered.size > 1) machine.name else null,
-                            !machine.online,
-                        ),
-                )
+        PICKER_STATES.flatMap { state ->
+            ordered.flatMap { (machine, models) ->
+                models.filter { it.state == state }.map { pickerRow(machine, it, several = ordered.size > 1, choosable = choosable) }
             }
         }
-    if (rows.isEmpty()) return null
     val explanation = if (choosable) ComputerModelTexts.PICKER_CHOOSABLE else ComputerModelTexts.PICKER_EXPLANATION
-    return ComputerPickerGroup(ComputerModelTexts.PICKER_TITLE, explanation, rows)
+    val toInstall = usable.any { (_, models) -> models.any { it.state == ModelState.Available } }
+    return ComputerPickerGroup(
+        ComputerModelTexts.PICKER_TITLE,
+        if (toInstall) "$explanation ${ComputerModelTexts.PICKER_INSTALL}" else explanation,
+        rows,
+    )
 }
+
+private fun pickerRow(
+    machine: Machine,
+    model: MachineModel,
+    several: Boolean,
+    choosable: Boolean,
+): ComputerPickerRow {
+    val ready = model.state == ModelState.Ready
+    val progress =
+        when (model.state) {
+            ModelState.Ready -> null
+            ModelState.Downloading -> ComputerModelTexts.pickerDownloading(percentOf(model) ?: 0)
+            ModelState.Available -> ComputerModelTexts.PICKER_TO_INSTALL
+        }
+    return ComputerPickerRow(
+        key = "${machine.id}|${model.id}",
+        machineId = machine.id,
+        modelId = model.id,
+        name = model.name,
+        companyId = model.companyId,
+        selectable = choosable && ready && machine.online,
+        reason = ComputerModelTexts.PICKER_OFFLINE.takeIf { choosable && ready && !machine.online },
+        detail = ComputerModelTexts.pickerDetail(formatGb(model.bytes), machine.name.takeIf { several }, !machine.online, progress),
+    )
+}
+
+private fun catalogPickerGroup(catalog: List<CatalogModel>) =
+    ComputerPickerGroup(
+        ComputerModelTexts.PICKER_TITLE,
+        ComputerModelTexts.PICKER_NEEDS_APP,
+        catalog.map { model ->
+            ComputerPickerRow(
+                key = "$CATALOG_MACHINE|${model.id}",
+                machineId = CATALOG_MACHINE,
+                modelId = model.id,
+                name = model.name,
+                companyId = model.companyId,
+                selectable = false,
+                reason = null,
+                detail = ComputerModelTexts.pickerDetail(formatGb(model.bytes), null, false, ComputerModelTexts.PICKER_TO_INSTALL),
+            )
+        },
+    )

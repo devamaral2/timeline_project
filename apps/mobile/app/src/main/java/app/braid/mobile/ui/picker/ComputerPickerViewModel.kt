@@ -2,7 +2,7 @@ package app.braid.mobile.ui.picker
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.braid.mobile.domain.machines.Machine
+import app.braid.mobile.domain.machines.MachineList
 import app.braid.mobile.domain.machines.MachinesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -13,8 +13,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Os computadores da pessoa, para o grupo "No seu computador" do seletor (ticket #533), como o `use-computer-picker.ts` do web.
- * Lê uma vez a cada abertura do seletor. Se a leitura falha (rede, sessão), o seletor segue sem o grupo: os modelos do computador
+ * Os computadores da pessoa, para a aba "Computador" do seletor (ticket #533), como o `use-computer-picker.ts` do web.
+ * Lê uma vez a cada abertura do seletor. Se a leitura falha (rede, sessão), o seletor segue sem a aba: os modelos do computador
  * são informação (e, na conversa, uma escolha a mais), e o resto da folha não depende deles.
  */
 @HiltViewModel
@@ -23,29 +23,29 @@ class ComputerPickerViewModel
     constructor(
         private val repository: MachinesRepository,
     ) : ViewModel() {
-        private val mutableMachines = MutableStateFlow<List<Machine>>(emptyList())
+        private val mutableRead = MutableStateFlow<MachineList?>(null)
 
         /**
-         * Os computadores da pessoa, como a última abertura os leu; vazia sem leitura. O grupo do seletor se monta daqui
+         * Os computadores da pessoa e o catálogo, como a última abertura os leu; `null` sem leitura. A aba do seletor se monta daqui
          * (`computerPickerGroup`), na conversa ou fora dela, sem ler de novo ao trocar de alvo.
          */
-        val machines: StateFlow<List<Machine>> = mutableMachines.asStateFlow()
+        val read: StateFlow<MachineList?> = mutableRead.asStateFlow()
 
-        /** Sobe a cada abertura: uma leitura de uma abertura que já fechou não põe o grupo na seguinte. */
+        /** Sobe a cada abertura: uma leitura de uma abertura que já fechou não põe a aba na seguinte. */
         private var round = 0
 
-        /** O seletor abriu: o grupo da abertura anterior sai e o de agora vem da leitura. */
+        /** O seletor abriu: a aba da abertura anterior sai e a de agora vem da leitura. */
         fun load() {
             val started = ++round
-            mutableMachines.value = emptyList()
+            mutableRead.value = null
             viewModelScope.launch {
                 try {
-                    val read = repository.list().machines
-                    if (started == round) mutableMachines.value = read
+                    val answer = repository.list()
+                    if (started == round) mutableRead.value = answer
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    // Sem o grupo; o resto do seletor não muda.
+                    // Sem a aba; o resto do seletor não muda.
                 }
             }
         }

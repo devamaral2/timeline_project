@@ -223,7 +223,9 @@ export function machinesFixtures(): Record<string, unknown> {
         cancelLabel: COMPUTER_MODEL_TEXTS.cancelLabel("Qwen 3 4B", "estação"),
         requested: COMPUTER_MODEL_TEXTS.requested("Qwen 3 4B"),
         stopRequested: COMPUTER_MODEL_TEXTS.stopRequested("Qwen 3 4B"),
-        pickerDetail: COMPUTER_MODEL_TEXTS.pickerDetail("2,6", "estação", true),
+        pickerDetail: COMPUTER_MODEL_TEXTS.pickerDetail("2,6", "estação", true, null),
+        pickerDetailToInstall: COMPUTER_MODEL_TEXTS.pickerDetail("2,6", null, false, COMPUTER_MODEL_TEXTS.pickerToInstall),
+        pickerDownloading: COMPUTER_MODEL_TEXTS.pickerDownloading(42),
       },
     },
     /** Os modelos de cada caso como o web os mostra: grupos, selos, nota, busca e o grupo do seletor. */
@@ -258,7 +260,9 @@ export function machinesFixtures(): Record<string, unknown> {
     "model-picker-local": {
       now: NOW,
       // `group` é o do modelo padrão e dos agentes (só se lê); `choosable` é o da conversa (ADR 0093): o de um computador ligado se escolhe.
-      cases: MODEL_CASES.map(([name, machines]) => ({ name, machines, group: computerPickerGroup(machines), choosable: computerPickerGroup(machines, true) })),
+      cases: MODEL_CASES.map(([name, machines]) => ({ name, machines, group: computerPickerGroup(machines, []), choosable: computerPickerGroup(machines, [], true) })),
+      // Sem computador com modelos, a aba mostra o catálogo.
+      catalog: { models: CATALOG, group: computerPickerGroup([], CATALOG, true) },
     },
     "machines-rules": {
       now: NOW,

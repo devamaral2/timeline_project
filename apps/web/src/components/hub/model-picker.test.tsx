@@ -43,12 +43,18 @@ const dialog = () => screen.getByRole("dialog", { name: "Escolha do modelo" });
 const title = () => within(dialog()).getByRole("heading", { level: 2 }).textContent;
 const subtitle = () => within(dialog()).getByRole("heading", { level: 2 }).nextElementSibling?.textContent;
 const block = (name: string) => within(dialog()).getByRole("group", { name });
-const row = (name: string, inBlock: string) => within(block(inBlock)).getByRole("button", { name });
-/** As linhas da lista, cada uma com o bloco dela. */
+const tab = (name: string) => within(block("Provedores")).getByRole("button", { name: new RegExp(`^${name.replace(/[()]/g, "\\$&")},`) });
+const currentTab = () => strip().find((item) => item.getAttribute("aria-current") === "true")?.getAttribute("aria-label");
+/** A linha de um modelo na aba de um provedor, que se abre se não é a que está à mostra. */
+const row = (name: string, inTab: string) => {
+  if (!within(dialog()).queryByRole("group", { name: inTab })) fireEvent.click(tab(inTab));
+  return within(block(inTab)).getByRole("button", { name });
+};
+/** As linhas à mostra, cada uma com a aba dela. */
 const rows = () => [...document.querySelectorAll<HTMLElement>("[data-model-row]")]
   .map((item) => `${item.closest("[data-block]")?.getAttribute("aria-label") ?? "Resultados"}: ${item.getAttribute("aria-label")}`);
 const marked = () => [...document.querySelectorAll<HTMLElement>('[data-model-row][aria-pressed="true"]')].map((item) => item.getAttribute("aria-label"));
-const strip = () => within(block("Empresa")).getAllByRole("button");
+const strip = () => within(block("Provedores")).getAllByRole("button");
 const levels = () => within(block("Esforço")).getAllByRole("button").map((button) => button.textContent);
 const level = () => within(block("Esforço")).getByRole("button", { pressed: true }).textContent;
 const search = () => screen.getByRole("searchbox", { name: "Buscar modelo" });
@@ -159,7 +165,7 @@ test("the field shows nothing of the model; /model opens the choice and closing 
   openPanel();
 });
 
-test("the sheet shows one list: the model in use, the favorites and the companies, with the strip and the effort", async () => {
+test("the sheet opens on the tab of the model in use and lists only the models of the provider of each tab", async () => {
   await enterModelMode();
   openPanel();
 
@@ -169,10 +175,16 @@ test("the sheet shows one list: the model in use, the favorites and the companie
     "Favoritos, 0 modelos", "Anthropic, 2 modelos", "OpenAI, 2 modelos", "OpenRouter, 1 modelo",
   ]);
   expect(rows()).toEqual([
-    "Em uso: Sonnet 5.5", "Anthropic: Opus 5.5", "Anthropic: Sonnet 5.5",
-    "OpenAI: GPT 6.2 Sol", "OpenAI: GPT 6.2 Mini", "OpenRouter: Gemini 4 Neon",
+    "Anthropic: Opus 5.5", "Anthropic: Sonnet 5.5",
   ]);
-  expect(marked()).toEqual(["Sonnet 5.5", "Sonnet 5.5"]);
+  expect(marked()).toEqual(["Sonnet 5.5"]);
+  fireEvent.click(tab("OpenAI"));
+  expect(rows()).toEqual(["OpenAI: GPT 6.2 Sol", "OpenAI: GPT 6.2 Mini"]);
+  expect(marked()).toEqual([]);
+  fireEvent.click(tab("Favoritos"));
+  expect(rows()).toEqual([]);
+  expect(within(dialog()).getByText(/Nenhum favorito ainda/)).toBeInTheDocument();
+  expect(within(dialog()).queryByText("Em uso")).toBeNull();
   expect(levels()).toEqual(["Baixo", "Médio", "Alto", "Máximo"]);
   expect(level()).toBe("Médio");
   expect(search()).toHaveAttribute("placeholder", "Buscar em 5 modelos");
@@ -208,9 +220,9 @@ test("in a conversation that already started the sheet switches only that conver
   await waitFor(() => expect(screen.getByText("Oi!")).toBeInTheDocument());
 
   openPanel();
-  expect(marked()).toEqual(["Sonnet 5.5", "Sonnet 5.5"]);
+  expect(marked()).toEqual(["Sonnet 5.5"]);
   fireEvent.click(row("GPT 6.2 Mini", "OpenAI"));
-  expect(marked()).toEqual(["GPT 6.2 Mini", "GPT 6.2 Mini"]);
+  expect(marked()).toEqual(["GPT 6.2 Mini"]);
   closeSheet();
 
   ask("e amanhã?");
@@ -291,16 +303,18 @@ test("the effort is a switch or a fixed sentence when the model has no steps, an
   expect(toggle("Pensar antes de responder")).toHaveAttribute("aria-checked", "false");
 
   fireEvent.click(row("Opus 5.5", "Anthropic"));
-  // O Opus segue pela conexão que a conversa já usava; as duas chaves são do Claude (local).
-  const pills = within(row("Opus 5.5", "Anthropic").closest("[data-row]") as HTMLElement).getByRole("group", { name: "Por qual conexão" });
-  expect(within(pills).getByRole("button", { name: "Anthropic" })).toHaveAttribute("aria-pressed", "true");
+  // Na aba de um provedor a escolha é por ele: sem pílulas de conexão, e as duas chaves são do Claude (local).
+  expect(within(dialog()).queryByRole("group", { name: "Por qual conexão" })).toBeNull();
+  expect(subtitle()).toBe("Opus 5.5· Anthropic");
   expect(toggle("Ultracode")).toBeNull();
-  fireEvent.click(within(pills).getByRole("button", { name: "Claude (local)" }));
+  expect(row("Opus 5.5", "Claude (local)")).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(row("Opus 5.5", "Claude (local)"));
+  expect(subtitle()).toBe("Opus 5.5· Claude (local)");
   fireEvent.click(toggle("Ultracode") as HTMLElement);
   fireEvent.click(toggle("Modo rápido") as HTMLElement);
   expect(toggle("Modo rápido")).toHaveAttribute("aria-checked", "true");
 
-  fireEvent.click(within(pills).getByRole("button", { name: "Anthropic" }));
+  fireEvent.click(row("Opus 5.5", "Anthropic"));
   expect(toggle("Ultracode")).toBeNull();
   expect(toggle("Modo rápido")).toBeNull();
 
@@ -313,70 +327,107 @@ test("the effort is a switch or a fixed sentence when the model has no steps, an
   expect(modelPosts()[0]?.body).toMatchObject({ model: { provider: "anthropic", model: "claude-toggle", effort: "none" } });
 });
 
-test("the star keeps a model in the favorites block, first and on the device", async () => {
+test("the star keeps a model in the favorites tab, on the device, and there the connection is chosen by the pills", async () => {
+  serve(catalog());
   await enterModelMode();
   openPanel();
-  expect(within(block("Favoritos")).getByRole("heading", { level: 3 })).toHaveTextContent("Favoritos0");
+  const star = (name: string, inTab: string) => {
+    row(name, inTab);
+    fireEvent.click(within(block(inTab)).getByRole("button", { name: `Favoritar: ${name}` }));
+  };
+  star("Opus 5.5", "Anthropic");
+  // Favoritar não escolhe nem troca de aba.
+  expect(currentTab()).toMatch(/^Anthropic,/);
+  star("GPT 6.2 Sol", "OpenRouter");
+  fireEvent.click(tab("Favoritos"));
+  expect(rows()).toEqual(["Favoritos: Opus 5.5", "Favoritos: GPT 6.2 Sol"]);
+  expect(marked()).toEqual([]);
+  expect(JSON.parse(window.localStorage.getItem(FAVORITES_KEY) ?? "[]")).toEqual(["anthropic/opus", "openai/gpt"]);
 
-  fireEvent.click(within(block("Anthropic")).getByRole("button", { name: "Favoritar: Opus 5.5" }));
-  fireEvent.click(within(block("OpenAI")).getByRole("button", { name: "Favoritar: GPT 6.2 Mini" }));
-  // Favoritar não escolhe.
-  expect(marked()).toEqual(["Sonnet 5.5", "Sonnet 5.5"]);
-  expect(rows().slice(0, 3)).toEqual(["Em uso: Sonnet 5.5", "Favoritos: Opus 5.5", "Favoritos: GPT 6.2 Mini"]);
-  expect(JSON.parse(window.localStorage.getItem(FAVORITES_KEY) ?? "[]")).toEqual(["anthropic/claude-opus-5-5", "openai/gpt-6.2-mini"]);
-
-  // O escolhido que é favorito não precisa do "Em uso".
   fireEvent.click(row("Opus 5.5", "Favoritos"));
-  expect(within(dialog()).queryByRole("group", { name: "Em uso" })).toBeNull();
+  const pills = within(row("Opus 5.5", "Favoritos").closest("[data-row]") as HTMLElement).getByRole("group", { name: "Por qual conexão" });
+  fireEvent.click(within(pills).getByRole("button", { name: "Claude (local)" }));
+  expect(subtitle()).toBe("Opus 5.5· Claude (local)");
 
-  fireEvent.click(within(block("Favoritos")).getByRole("button", { name: "Tirar dos favoritos: GPT 6.2 Mini" }));
+  fireEvent.click(within(block("Favoritos")).getByRole("button", { name: "Tirar dos favoritos: GPT 6.2 Sol" }));
   closeSheet();
   openPanel();
-  expect(rows()[0]).toBe("Favoritos: Opus 5.5");
-  expect(rows()[1]).toBe("Anthropic: Opus 5.5");
+  // O escolhido é um favorito: a folha abre neles.
+  expect(rows()).toEqual(["Favoritos: Opus 5.5"]);
 });
 
-test("the strip takes the list to a company, the list scroll moves the mark and the arrows walk both", async () => {
+test("only the connected providers have a tab, not the companies a reseller brings", async () => {
+  const options = catalog();
+  for (const model of options.companies.flatMap((company) => company.models)) {
+    model.connections = [connection("openrouter", "OpenRouter", model.id, ["low"])];
+  }
+  options.default = { provider: "openrouter", model: "openai/gpt", effort: "low" };
+  serve(options);
+  await enterModelMode("/modelo");
+  openPanel();
+  expect(strip().map((item) => item.getAttribute("aria-label"))).toEqual(["Favoritos, 0 modelos", "OpenRouter, 6 modelos"]);
+  expect(rows()).toHaveLength(6);
+});
+
+test("the strip swaps the list, the arrows walk both and the mouse wheel scrolls it sideways", async () => {
   await enterModelMode();
   openPanel();
-  const item = (name: string) => within(block("Empresa")).getByRole("button", { name: new RegExp(`^${name},`) });
-  expect(item("Favoritos")).toHaveAttribute("aria-current", "true");
+  expect(tab("Anthropic")).toHaveAttribute("aria-current", "true");
 
-  fireEvent.click(item("OpenAI"));
-  expect(item("OpenAI")).toHaveAttribute("aria-current", "true");
-  expect(row("GPT 6.2 Sol", "OpenAI")).toHaveFocus();
+  fireEvent.click(tab("OpenAI"));
+  expect(tab("OpenAI")).toHaveAttribute("aria-current", "true");
+  row("GPT 6.2 Sol", "OpenAI").focus();
   press("ArrowDown");
   expect(row("GPT 6.2 Mini", "OpenAI")).toHaveFocus();
-  press("End");
-  expect(row("Gemini 4 Neon", "OpenRouter")).toHaveFocus();
   press("Home");
-  expect(row("Sonnet 5.5", "Em uso")).toHaveFocus();
-
-  // Só a empresa marcada está na ordem do Tab; as setas andam pela faixa.
-  expect(strip().filter((button) => button.tabIndex === 0)).toEqual([item("OpenAI")]);
-  item("OpenAI").focus();
-  press("ArrowRight");
-  expect(item("OpenRouter")).toHaveFocus();
-  press("ArrowRight");
-  expect(item("Favoritos")).toHaveFocus();
+  expect(row("GPT 6.2 Sol", "OpenAI")).toHaveFocus();
   press("End");
-  expect(item("OpenRouter")).toHaveFocus();
+  expect(row("GPT 6.2 Mini", "OpenAI")).toHaveFocus();
 
-  // Rolada à mão, a lista move a marcação.
-  const list = block("Anthropic").parentElement as HTMLElement;
-  fireEvent.pointerDown(list);
-  for (const [index, element] of [...list.querySelectorAll<HTMLElement>("[data-block]")].entries()) {
-    Object.defineProperty(element, "offsetTop", { value: index * 100, configurable: true });
-  }
-  fireEvent.scroll(list, { target: { scrollTop: 400 } });
-  expect(item("OpenRouter")).toHaveAttribute("aria-current", "true");
+  // Só a aba marcada está na ordem do Tab; as setas andam pela faixa.
+  expect(strip().filter((button) => button.tabIndex === 0)).toEqual([tab("OpenAI")]);
+  tab("OpenAI").focus();
+  press("ArrowRight");
+  expect(tab("OpenRouter")).toHaveFocus();
+  press("ArrowRight");
+  expect(tab("Favoritos")).toHaveFocus();
+  press("End");
+  expect(tab("OpenRouter")).toHaveFocus();
 
-  // A busca não perde o lugar: ao limpar, a lista volta aonde estava e a faixa segue com ela.
+  // Com mais abas do que cabem, a roda do mouse anda de lado e a seta da ponta aparece.
+  const scroller = block("Provedores");
+  const arrow = (side: string) => scroller.parentElement?.querySelector(`[data-side="${side}"]`);
+  expect(arrow("after")).toBeNull();
+  Object.defineProperty(scroller, "clientWidth", { value: 200, configurable: true });
+  Object.defineProperty(scroller, "scrollWidth", { value: 600, configurable: true });
+  scroller.scrollLeft = 0;
+  expect(fireEvent.wheel(scroller, { deltaY: 120 })).toBe(false);
+  expect(scroller.scrollLeft).toBe(120);
+  fireEvent.scroll(scroller);
+  expect(arrow("before")).not.toBeNull();
+  expect(arrow("after")).not.toBeNull();
+  scroller.scrollLeft = 400;
+  fireEvent.scroll(scroller);
+  expect(arrow("after")).toBeNull();
+});
+
+test("the search gives the place back, and picking a result opens the tab of its provider", async () => {
+  await enterModelMode();
+  openPanel();
+  fireEvent.click(tab("OpenAI"));
+  const list = block("OpenAI").parentElement as HTMLElement;
+  list.scrollTop = 70;
   fireEvent.change(search(), { target: { value: "opus" } });
   list.scrollTop = 0;
   fireEvent.change(search(), { target: { value: "" } });
-  expect(list.scrollTop).toBe(400);
-  expect(item("OpenRouter")).toHaveAttribute("aria-current", "true");
+  expect(list.scrollTop).toBe(70);
+  expect(currentTab()).toMatch(/^OpenAI,/);
+
+  fireEvent.change(search(), { target: { value: "gemini" } });
+  fireEvent.click(within(block("Resultados")).getByRole("button", { name: "Gemini 4 Neon" }));
+  expect(currentTab()).toMatch(/^OpenRouter,/);
+  expect(marked()).toEqual(["Gemini 4 Neon"]);
+  expect(row("Gemini 4 Neon", "OpenRouter")).toHaveFocus();
 });
 
 test("the search ignores accents, puts the best result by the field and Escape undoes one layer at a time", async () => {
@@ -388,7 +439,7 @@ test("the search ignores accents, puts the best result by the field and Escape u
   search().focus();
   fireEvent.change(search(), { target: { value: "erico" } });
   expect(results()).toEqual(["Claude Érico"]);
-  expect(within(dialog()).queryByRole("group", { name: "Empresa" })).toBeNull();
+  expect(within(dialog()).queryByRole("group", { name: "Provedores" })).toBeNull();
   // O esforço segue na folha.
   expect(block("Esforço")).toBeInTheDocument();
 
@@ -760,20 +811,29 @@ const READY = [
 ];
 const embedded = () => render(<EmbeddedModelPicker target={{ key: "default", kind: "default", name: "", icon: "conversation" }} value={null} onClose={vi.fn()} />);
 
-test("the picker lists the computer's ready models in a group, visible but not choosable, with why", async () => {
-  serveComputers(machineFixture({ models: READY }));
+/** A aba "Computador", aberta. */
+async function computerTab() {
+  await waitFor(() => expect(tab("Computador")).toBeInTheDocument());
+  fireEvent.click(tab("Computador"));
+  return block("No seu computador");
+}
+const labels = (group: HTMLElement) => within(group).getAllByRole("button").map((item) => item.getAttribute("aria-label"));
+
+test("the Computador tab lists what is installed and what can be, visible but not choosable outside the conversation", async () => {
+  serveComputers(machineFixture({ models: [...READY, machineModelFixture({ id: "big", name: "Grande demais", state: "available", fit: "no" })] }));
   const onClose = vi.fn();
   render(<EmbeddedModelPicker target={{ key: "default", kind: "default", name: "", icon: "conversation" }} value={null} onClose={onClose} />);
-  const group = await screen.findByRole("group", { name: "No seu computador" });
+  const group = await computerTab();
 
   expect(within(group).getByRole("heading", { level: 3 })).toHaveTextContent("No seu computador");
-  expect(within(group).getAllByRole("button").map((item) => item.getAttribute("aria-label"))).toEqual(["Bonsai 2 9B, 2,6 GB", "Gemma 4 E4B, 4,6 GB"]);
-  const explanation = within(group).getByText(/Escolha estes modelos na conversa/);
+  expect(labels(group)).toEqual(["Bonsai 2 9B, 2,6 GB", "Gemma 4 E4B, 4,6 GB", "Qwen3.5-9B, 2,6 GB, para baixar"]);
+  // Só a aba do computador está à mostra.
+  expect(document.querySelectorAll("[data-block]")).toHaveLength(1);
+  const explanation = within(group).getByText(/Escolha estes modelos na conversa.*se baixam em Provedores/);
   for (const item of within(group).getAllByRole("button")) {
     expect(item).toHaveAttribute("aria-disabled", "true");
     expect(item).toHaveAttribute("aria-describedby", explanation.id);
   }
-  expect(within(group).getByText("2,6 GB")).toBeInTheDocument();
   // Sem estrela, sem marca de escolhido, e tocar não escolhe nem fecha nada.
   expect(within(group).queryByRole("button", { name: /Favoritar/ })).not.toBeInTheDocument();
   fireEvent.click(within(group).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" }));
@@ -782,22 +842,11 @@ test("the picker lists the computer's ready models in a group, visible but not c
   expect(api.calls.some((call) => call.method !== "GET")).toBe(false);
 });
 
-test("the group comes after the favorites and before the companies, and the strip has a Computador item that jumps to it", async () => {
+test("the Computador tab comes after the favorites, and the arrow keys reach its models", async () => {
   serveComputers(machineFixture({ models: READY }));
   embedded();
-  await screen.findByRole("group", { name: "No seu computador" });
-
-  const names = [...document.querySelectorAll<HTMLElement>("[data-block]")].map((item) => item.getAttribute("aria-label"));
-  expect(names.slice(0, 2)).toEqual(["Favoritos", "No seu computador"]);
-  expect(names.length).toBeGreaterThan(2);
-  const strip = within(block("Empresa")).getAllByRole("button").map((item) => item.getAttribute("aria-label"));
-  expect(strip.slice(0, 2)).toEqual(["Favoritos, 0 modelos", "Computador, 2 modelos"]);
-});
-
-test("the arrow keys reach the computer's models, so a keyboard user can read them", async () => {
-  serveComputers(machineFixture({ models: READY }));
-  embedded();
-  const group = await screen.findByRole("group", { name: "No seu computador" });
+  const group = await computerTab();
+  expect(strip().map((item) => item.getAttribute("aria-label")).slice(0, 2)).toEqual(["Favoritos, 0 modelos", "Computador, 3 modelos"]);
   const first = within(group).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" });
 
   first.focus();
@@ -807,28 +856,19 @@ test("the arrow keys reach the computer's models, so a keyboard user can read th
   expect(first).toHaveFocus();
 });
 
-test("no group without a ready model, without a computer, or when the computers cannot be read", async () => {
-  for (const machines of [[], [machineFixture({ models: [machineModelFixture()] })], [machineFixture({ models: [machineModelFixture({ state: "downloading", downloadedBytes: 1 })] })]]) {
-    serveComputers(...machines);
-    const { unmount } = embedded();
-    await waitFor(() => expect(sheet()).toBeInTheDocument());
-    await waitFor(() => expect(api.calls.some((call) => call.pathname === "/api/ai/machines")).toBe(true));
-    expect(screen.queryByRole("group", { name: "No seu computador" })).not.toBeInTheDocument();
-    unmount();
-  }
+test("without a computer the tab shows what can be installed; when the computers cannot be read there is no tab", async () => {
+  serveComputers();
+  const { unmount } = embedded();
+  const group = await computerTab();
+  expect(within(group).getByText(/Instale o app Candeia/)).toBeInTheDocument();
+  for (const label of labels(group)) expect(label).toMatch(/para baixar$/);
+  unmount();
+
   serve();
   embedded();
   await waitFor(() => expect(sheet()).toBeInTheDocument());
-  expect(screen.queryByRole("group", { name: "No seu computador" })).not.toBeInTheDocument();
+  expect(strip().some((item) => item.getAttribute("aria-label")?.startsWith("Computador"))).toBe(false);
   expect(rows().length).toBeGreaterThan(0);
-});
-
-test("the model chat picker shows the computer's models too", async () => {
-  serveComputers(machineFixture({ models: READY }));
-  await enterModelMode();
-  openPanel();
-
-  expect(await screen.findByRole("group", { name: "No seu computador" })).toBeInTheDocument();
 });
 
 test("no seletor da conversa o modelo de um computador ligado se escolhe, e a mensagem vai ao computador", async () => {
@@ -836,7 +876,7 @@ test("no seletor da conversa o modelo de um computador ligado se escolhe, e a me
   render(<Harness />);
   await choiceReady();
   openPanel();
-  const group = await screen.findByRole("group", { name: "No seu computador" });
+  const group = await computerTab();
   expect(within(group).getByText(/a mensagem vai até ele/)).toBeInTheDocument();
 
   const bonsai = within(group).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" });
@@ -846,7 +886,13 @@ test("no seletor da conversa o modelo de um computador ligado se escolhe, e a me
   expect(within(group).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" })).toHaveAttribute("aria-pressed", "true");
   // O modelo da lista deixa de levar a marca: só um é o escolhido da conversa.
   expect(marked()).toEqual(["Bonsai 2 9B, 2,6 GB"]);
+  // O que falta instalar não se escolhe.
+  expect(within(group).getByRole("button", { name: "Qwen3.5-9B, 2,6 GB, para baixar" })).toHaveAttribute("aria-disabled", "true");
 
+  // Reaberta, a folha volta à aba do modelo do computador.
+  closeSheet();
+  openPanel();
+  await waitFor(() => expect(currentTab()).toMatch(/^Computador,/));
   closeSheet();
   ask("Quanto é 2 + 2?");
   await waitFor(() => expect(api.calls.some((call) => call.method === "POST" && call.pathname.endsWith("/turns"))).toBe(true));
@@ -860,10 +906,10 @@ test("no seletor da conversa o modelo de um computador desligado fica à vista, 
   render(<Harness />);
   await choiceReady();
   openPanel();
-  const group = await screen.findByRole("group", { name: "No seu computador" });
+  const group = await computerTab();
   for (const item of within(group).getAllByRole("button")) {
     expect(item).toHaveAttribute("aria-disabled", "true");
-    expect(item.getAttribute("aria-label")).toContain("Desligado: abra o app Candeia nele para usar este modelo.");
+    expect(item.getAttribute("aria-label")).toMatch(/Desligado: abra o app Candeia nele para usar este modelo\.|para baixar$/);
   }
   fireEvent.click(within(group).getAllByRole("button")[0] as HTMLElement);
   expect(marked()).not.toContain("Bonsai 2 9B, 2,6 GB, desligado");

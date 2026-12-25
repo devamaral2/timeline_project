@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,7 +90,6 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.svgCircle
 import app.braid.mobile.domain.chat.FAVORITES_BLOCK
 import app.braid.mobile.domain.chat.Followed
-import app.braid.mobile.domain.chat.IN_USE_BLOCK
 import app.braid.mobile.domain.chat.Picked
 import app.braid.mobile.domain.chat.PickerMemory
 import app.braid.mobile.domain.chat.PickerTarget
@@ -106,6 +106,7 @@ import app.braid.mobile.domain.chat.effortControl
 import app.braid.mobile.domain.chat.findChoice
 import app.braid.mobile.domain.chat.isRestricted
 import app.braid.mobile.domain.chat.modelBlocks
+import app.braid.mobile.domain.chat.openingBlock
 import app.braid.mobile.domain.chat.pickerSubtitle
 import app.braid.mobile.domain.chat.pickerSwitches
 import app.braid.mobile.domain.chat.pickerTitle
@@ -154,16 +155,17 @@ internal fun ModelPickerSheet(
     menu: AgentMenuModel?,
     /** O modelo do computador que a conversa usa agora (ADR 0093); só quem escolhe o modelo da conversa o leva. */
     computerChosen: LocalModelChoice?,
-    /** O toque num modelo de um computador ligado: só o seletor da conversa o tem; nos demais o grupo só se lê. */
+    /** O toque num modelo de um computador ligado: só o seletor da conversa o tem; nos demais a aba só se lê. */
     onPickComputer: ((ComputerPickerRow) -> Unit)?,
     onChange: (ModelSelection?, PickerMemory) -> Unit,
     onToggleFavorite: (String) -> Unit,
     onClose: () -> Unit,
 ) {
-    // Os modelos prontos dos computadores da pessoa, lidos a cada abertura: sem a leitura, o seletor segue sem o grupo.
+    // Os modelos dos computadores da pessoa, lidos a cada abertura: sem a leitura, o seletor segue sem a aba.
     val computerPicker: ComputerPickerViewModel = hiltViewModel()
-    val machines by computerPicker.machines.collectAsStateWithLifecycle()
-    val computer = remember(machines, onPickComputer != null) { computerPickerGroup(machines, choosable = onPickComputer != null) }
+    val read by computerPicker.read.collectAsStateWithLifecycle()
+    val choosable = onPickComputer != null
+    val computer = remember(read, choosable) { read?.let { computerPickerGroup(it.machines, it.catalog, choosable) } }
     LaunchedEffect(computerPicker) { computerPicker.load() }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -200,19 +202,25 @@ internal fun ModelPickerSheet(
                 allowedCompanies(options.companies, target.target.kind, privateProviders)
             }
         val chosen = asked?.let { findChoice(companies, it)?.model?.id }
-        val blocks =
-            remember(companies, favorites, chosen, computer) { withComputerBlock(modelBlocks(companies, favorites, chosen), computer) }
+        val blocks = remember(companies, favorites) { modelBlocks(companies, favorites) }
+        val strip = remember(blocks, computer) { withComputerBlock(blocks, computer) }
         val results = remember(companies, favorites, query) { if (query.isBlank()) null else searchModels(companies, favorites, query) }
         val followed = conversation?.let { Followed(it, options.companies) }
         val kind = target.target.kind
         val total = companies.sumOf { it.models.size }
-        val list = rememberLazyListState()
         val resultsList = rememberLazyListState()
         // A conversa e o padrão da pessoa não têm o que seguir: não há como ficar sem modelo neles.
         val follows = kind != PickerTargetKind.Conversation && kind != PickerTargetKind.Default
-        val scroll = rememberPickerScroll(list, blocks, follows, reduced)
+        // A aba à mostra. Favoritar ou escolher não a troca; ela só muda pela faixa, pela busca ou com outro alvo.
+        var tab by rememberSaveable(target.key) { mutableStateOf(openingBlock(blocks, asked, computerChosen != null)) }
+        // Uma aba que sumiu (os computadores ainda não chegaram, um alvo que não aceita o provedor) dá lugar à de abertura.
+        val current = if (strip.any { it.id == tab }) tab else openingBlock(blocks, asked)
+        val block = strip.firstOrNull { it.id == current }
+        val list =
+            rememberSaveable(target.key, current, saver = LazyListState.Saver) { LazyListState(startIndex(block, asked, follows)) }
+        val scroll = rememberPickerScroll(list, block, follows)
 
-        // Outro alvo (pelo menu): busca limpa, lista no topo e o ícone se redesenha.
+        // Outro alvo (pelo menu): busca limpa, a aba do modelo dele e o ícone se redesenha.
         val firstTarget = remember { target.key }
         var switched by remember { mutableStateOf(false) }
         var shownTarget by rememberSaveable { mutableStateOf(target.key) }
@@ -221,21 +229,25 @@ internal fun ModelPickerSheet(
             if (target.key != shownTarget) {
                 shownTarget = target.key
                 query = ""
-                list.scrollToItem(0)
             }
         }
         LaunchedEffect(query) { resultsList.scrollToItem(0) }
 
         val apply = { picked: Picked? -> if (picked != null) onChange(picked.asked, picked.memory) }
         val pick = { model: CompanyModel, row: String ->
+            // Na aba de um provedor a escolha é por ele, e a conexão pedida passa a ser essa.
+            val byProvider = results == null && current != FAVORITES_BLOCK
+            val through = if (byProvider) memory.copy(provider = model.connections.first().provider) else memory
+            val picked = chooseEntry(asked, model, companies, through)
             if (results == null) {
                 scroll.keep(row)
             } else {
                 query = ""
                 clearFocus()
+                tab = openingBlock(blocks, picked?.asked ?: asked)
                 scroll.reveal(model.id)
             }
-            apply(chooseEntry(asked, model, companies, memory))
+            apply(picked)
         }
 
         Box(Modifier.fillMaxSize()) {
@@ -320,15 +332,14 @@ internal fun ModelPickerSheet(
                         if (results ==
                             null
                         ) {
-                            CompanyStrip(blocks.filter { it.id != IN_USE_BLOCK }, scroll.current ?: FAVORITES_BLOCK, scroll::jump)
+                            ProviderStrip(strip, current) { tab = it }
                         }
                         ModelList(
-                            blocks = blocks,
+                            block = block,
                             results = results,
                             list = if (results == null) list else resultsList,
                             options = options,
                             asked = asked,
-                            chosen = chosen,
                             favorites = favorites,
                             computer = computer,
                             computerChosen = computerChosen,

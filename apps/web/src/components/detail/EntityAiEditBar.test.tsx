@@ -204,6 +204,7 @@ test("o pedido de edicao vai com a escolha, e a troca feita pelo /model vale no 
   expect(form).toHaveAttribute("data-model-open", "true");
   // A edição de um item roda sem agentes: a folha não tem o menu.
   expect(screen.queryByRole("button", { name: /^Trocar o agente/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^OpenAI,/ }));
   fireEvent.click(screen.getByRole("button", { name: "GPT 6.2 Sol" }));
   fireEvent.click(screen.getByRole("button", { name: "Máximo" }));
   fireEvent.click(screen.getByRole("button", { name: "Fechar" }));

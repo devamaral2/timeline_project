@@ -16,7 +16,7 @@ import java.util.Locale
 
 /*
  * As regras do seletor de modelo (spec #509), as de `lib/model-picker/rules.ts` do web, conferidas pelas fixtures
- * `model-picker`: o que cada alvo pode escolher, o que vale no pedido, que controle de esforço aparece, os blocos da lista e a
+ * `model-picker`: o que cada alvo pode escolher, o que vale no pedido, que controle de esforço aparece, as abas dos provedores e a
  * ordem da busca.
  */
 
@@ -379,64 +379,77 @@ fun pickerSubtitle(
     return PickerSubtitle(name = PickerTexts.FOLLOW_CONVERSATION)
 }
 
-const val IN_USE_BLOCK = "in-use"
 const val FAVORITES_BLOCK = "favorites"
 
-/** O grupo "No seu computador": os modelos prontos dos computadores; na conversa se escolhem (ADR 0093), nos demais seletores só se leem. */
+/** A aba "Computador": os modelos que os computadores da pessoa têm ou podem instalar; na conversa os instalados se escolhem (ADR 0093). */
 const val COMPUTER_BLOCK = "computer"
 
-/** Um bloco da lista única: "Em uso", "Favoritos" ou uma empresa. */
+/** Uma aba do seletor: "Favoritos", o computador ou um provedor que a pessoa ligou. A lista mostra uma de cada vez. */
 data class ModelBlock(
     val id: String,
     val name: String,
+    /** Vazia na aba do computador, que tem as linhas dela ([ComputerPickerGroup.rows]). */
     val rows: List<ModelEntry>,
-    /** A contagem no cabeçalho; "Em uso" não tem. */
-    val count: Int?,
-    /** As linhas levam o logo: fora do bloco da empresa não se sabe de quem é. */
-    val logos: Boolean,
-    /** Itens da lista, depois do cabeçalho, que não são [rows]: no grupo do computador, a explicação e os modelos dele. */
-    val extra: Int = 0,
+    val count: Int,
 )
 
-/**
- * O grupo "No seu computador" logo depois dos favoritos, na faixa como na lista. Sem [group] (nenhum modelo pronto, sem computador
- * ou a leitura falhou) os blocos ficam como estão.
- */
+/** A aba do computador logo depois dos favoritos. Sem [group] (a leitura falhou, nada para instalar) as abas ficam como estão. */
 fun withComputerBlock(
     blocks: List<ModelBlock>,
     group: ComputerPickerGroup?,
 ): List<ModelBlock> {
     if (group == null) return blocks
-    val at = blocks.indexOfFirst { it.id == FAVORITES_BLOCK }.let { if (it < 0) 0 else it + 1 }
-    val computer = ModelBlock(COMPUTER_BLOCK, group.title, emptyList(), group.rows.size, logos = false, extra = 1 + group.rows.size)
-    return blocks.take(at) + computer + blocks.drop(at)
+    return blocks.take(1) + ModelBlock(COMPUTER_BLOCK, group.title, emptyList(), group.rows.size) + blocks.drop(1)
 }
 
-/** Os blocos da lista: "Em uso" (só se o escolhido não é favorito), os favoritos na ordem guardada e as empresas. */
+/** Se a linha é o modelo escolhido: na aba de um provedor, só pela conexão dele. */
+fun isChosen(
+    model: CompanyModel,
+    asked: ModelSelection?,
+): Boolean = asked != null && model.connections.any { it.offers(asked) }
+
+/** O Claude (local) primeiro, o uso grátis por último e os demais pelo nome. */
+private fun providerOrder(provider: ModelProvider): Int =
+    when (provider) {
+        ModelProvider.ClaudeCode -> 0
+        FREE_PROVIDER -> 2
+        else -> 1
+    }
+
+/**
+ * As abas: os favoritos, na ordem guardada, e uma por provedor que a pessoa ligou, só com o que ele oferece. Uma empresa que só
+ * chega por um revendedor (a OpenAI pelo OpenRouter) não é uma aba: a pessoa não a ligou.
+ */
 fun modelBlocks(
     companies: List<ModelCompany>,
     favorites: List<String>,
-    chosen: String?,
 ): List<ModelBlock> {
-    val entries = companies.flatMap { company -> company.models.map { it.id to ModelEntry(company, it) } }.toMap()
-    val starred = favorites.mapNotNull { entries[it] }
-    val inUse = chosen?.takeIf { it !in favorites }?.let { entries[it] }
-    return buildList {
-        if (inUse != null) add(ModelBlock(IN_USE_BLOCK, PickerTexts.IN_USE, listOf(inUse), count = null, logos = true))
-        add(ModelBlock(FAVORITES_BLOCK, PickerTexts.FAVORITES, starred, starred.size, logos = true))
-        for (company in companies) {
-            val rows = company.models.map { ModelEntry(company, it) }
-            add(ModelBlock(company.id, company.name, rows, company.models.size, logos = false))
+    val entries = companies.flatMap { company -> company.models.map { ModelEntry(company, it) } }
+    val byId = entries.associateBy { it.model.id }
+    val starred = favorites.mapNotNull { byId[it] }
+    val offers = entries.flatMap { entry -> entry.model.connections.map { it to entry } }.groupBy { (connection, _) -> connection.provider }
+    val providers =
+        offers.map { (provider, found) ->
+            val rows = found.map { (connection, entry) -> entry.copy(model = entry.model.copy(connections = listOf(connection))) }
+            provider to ModelBlock(provider.code, found.first().first.name, rows, rows.size)
         }
-    }
+    val ordered = providers.sortedWith(compareBy({ providerOrder(it.first) }, { it.second.name.lowercase(Locale.ROOT) }))
+    return listOf(ModelBlock(FAVORITES_BLOCK, PickerTexts.FAVORITES, starred, starred.size)) + ordered.map { it.second }
 }
 
-/** O bloco que está no alto da lista rolada até [scrollTop]; [tops] (bloco e posição) em ordem. */
-fun blockAtScroll(
-    tops: List<Pair<String, Float>>,
-    scrollTop: Float,
-    slack: Float = 8f,
-): String? = tops.lastOrNull { (_, top) -> top <= scrollTop + slack }?.first ?: tops.firstOrNull()?.first
+/**
+ * A aba em que a folha abre: a do modelo escolhido (os favoritos, se ele é um); sem escolhido, os favoritos, se há algum, ou o
+ * primeiro provedor. [onComputer]: a conversa usa um modelo do computador.
+ */
+fun openingBlock(
+    blocks: List<ModelBlock>,
+    asked: ModelSelection?,
+    onComputer: Boolean = false,
+): String {
+    if (onComputer) return COMPUTER_BLOCK
+    val chosen = blocks.firstOrNull { block -> block.rows.any { isChosen(it.model, asked) } }
+    return (chosen ?: blocks.firstOrNull { it.rows.isNotEmpty() })?.id ?: FAVORITES_BLOCK
+}
 
 private val MARKS = Regex("\\p{M}+")
 

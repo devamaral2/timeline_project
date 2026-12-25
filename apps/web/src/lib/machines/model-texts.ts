@@ -68,13 +68,20 @@ export const COMPUTER_MODEL_TEXTS = {
   requestGone: "Esse computador não tem mais esse modelo na lista dele. A lista foi atualizada.",
   requestDoesNotFit: "Este modelo não cabe neste computador.",
 
-  /** O grupo do seletor de modelo: os do computador, que a conversa pode usar. */
+  /** A aba do seletor de modelo: os modelos que o computador tem e os que ele pode instalar. */
   pickerTitle: "No seu computador",
   pickerStrip: "Computador",
   /** Onde o modelo do computador não se escolhe (o padrão, os agentes): a conversa é quem o escolhe. */
   pickerExplanation: "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá.",
   /** Na conversa: a mensagem vai até o computador, que roda o modelo. */
   pickerChoosable: "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
+  /** Quando há modelo que ainda não está no computador. */
+  pickerInstall: "Os que ainda não estão instalados se baixam em Provedores, em Modelos no computador.",
+  /** Sem nenhum computador com modelos: a aba mostra o que dá para instalar. */
+  pickerNeedsApp: "Estes modelos rodam no seu computador. Instale o app Candeia nele, entre com a mesma conta e baixe um modelo em Provedores, em Modelos no computador.",
   pickerOffline: "Desligado: abra o app Candeia nele para usar este modelo.",
-  pickerDetail: (size: string, machine: string | null, off: boolean) => `${size} GB${machine ? `, no ${machine}` : ""}${off ? ", desligado" : ""}`,
+  pickerToInstall: "para baixar",
+  pickerDownloading: (percent: number) => `baixando, ${percent}%`,
+  pickerDetail: (size: string, machine: string | null, off: boolean, state: string | null) =>
+    `${size} GB${machine ? `, no ${machine}` : ""}${off ? ", desligado" : ""}${state ? `, ${state}` : ""}`,
 } as const;

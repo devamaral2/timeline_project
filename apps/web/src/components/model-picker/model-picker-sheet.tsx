@@ -4,8 +4,8 @@ import { AgentIcon } from "@/components/marks/agent-icon";
 import { BrandMark, companyMark } from "@/components/marks/brand-mark";
 import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
 import {
-  allowedCompanies, blockAtScroll, chooseConnection, chooseEntry, chooseLevel, chooseSwitch, chooseThinking, effortControl, findChoice,
-  COMPUTER_BLOCK, IN_USE_BLOCK, FAVORITES_BLOCK, isRestricted, modelBlocks, type Picked, pickerSubtitle, pickerSwitches, pickerTitle, type PickerMemory,
+  allowedCompanies, chooseConnection, chooseEntry, chooseLevel, chooseSwitch, chooseThinking, effortControl, findChoice,
+  COMPUTER_BLOCK, FAVORITES_BLOCK, isRestricted, modelBlocks, openingBlock, type Picked, pickerSubtitle, pickerSwitches, pickerTitle, type PickerMemory,
   type PickerTarget, searchModels,
 } from "@/lib/model-picker/rules";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
@@ -18,7 +18,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AgentMenu, type AgentMenuProps } from "./agent-menu";
-import { CompanyStrip } from "./company-strip";
+import { ProviderStrip, type StripItem } from "./provider-strip";
 import { EffortPanel } from "./effort-panel";
 import { ModelList } from "./model-list";
 import styles from "./model-picker-sheet.module.css";
@@ -39,7 +39,7 @@ export interface PickerSheetProps {
   /** O que a conversa usa agora, para quem a segue. */
   conversation: ModelSelection | null;
   favorites: readonly string[];
-  /** Os modelos prontos dos computadores da pessoa. Só a conversa os escolhe (`onPickComputer`); nos demais só se leem. */
+  /** Os modelos que os computadores da pessoa têm ou podem instalar. Só a conversa os escolhe (`onPickComputer`); nos demais só se leem. */
   computer?: ComputerPickerGroup | null | undefined;
   /** O modelo do computador que a conversa usa agora (ADR 0093). */
   computerChosen?: { machineId: string; modelId: string } | null | undefined;
@@ -62,7 +62,6 @@ export function ModelPickerSheet({
 }: PickerSheetProps) {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [atBlock, setAtBlock] = useState(FAVORITES_BLOCK);
   const [switched, setSwitched] = useState(false);
   const titleId = useId();
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -73,15 +72,16 @@ export function ModelPickerSheet({
   /** A linha tocada e onde ela estava: o que cresce acima dela não a tira de debaixo do dedo. */
   const anchor = useRef<{ row: string; top: number } | null>(null);
   const focusChosen = useRef(false);
-  /** Onde a lista estava quando a busca começou, e se ela está na tela agora. */
+  /** A aba e o ponto em que a lista estava quando a busca começou, e se ela está na tela agora. */
+  const searchedFrom = useRef("");
   const beforeSearch = useRef(0);
   const wasSearching = useRef(false);
-  /** Enquanto a lista rola até a empresa tocada na faixa, a rolagem não move a marcação. */
-  const holdUntil = useRef(0);
 
   const companies = useMemo(() => allowedCompanies(options.companies, target.kind, privateProviders), [options, target.kind, privateProviders]);
   const chosen = asked ? findChoice(companies, asked)?.model.id : undefined;
-  const blocks = useMemo(() => modelBlocks(companies, favorites, chosen), [companies, favorites, chosen]);
+  const blocks = useMemo(() => modelBlocks(companies, favorites), [companies, favorites]);
+  /** A aba à mostra. Favoritar ou escolher não a troca; ela só muda pela faixa, pela busca ou com outro alvo. */
+  const [tab, setTab] = useState(() => openingBlock(blocks, asked, Boolean(computerChosen)));
   const searching = query.trim() !== "";
   const results = useMemo(() => (searching ? searchModels(companies, favorites, query) : null), [searching, companies, favorites, query]);
   const followed = conversation ? { sent: conversation, companies: options.companies } : null;
@@ -89,11 +89,13 @@ export function ModelPickerSheet({
   const control = effortControl({ kind: target.kind, asked, companies, memory, conversation: followed });
   const switches = pickerSwitches(target.kind, asked, companies);
   const total = companies.reduce((sum, company) => sum + company.models.length, 0);
-  const listed = blocks.filter((block) => block.id !== IN_USE_BLOCK);
-  // "Computador" vem logo depois dos favoritos, na faixa como na lista.
-  const strip: typeof blocks = computer
-    ? [...listed.slice(0, 1), { id: COMPUTER_BLOCK, name: COMPUTER_MODEL_TEXTS.pickerStrip, rows: [], count: computer.rows.length, logos: false }, ...listed.slice(1)]
-    : listed;
+  // "Computador" vem logo depois dos favoritos.
+  const strip: StripItem[] = computer
+    ? [...blocks.slice(0, 1), { id: COMPUTER_BLOCK, name: COMPUTER_MODEL_TEXTS.pickerStrip, count: computer.rows.length }, ...blocks.slice(1)]
+    : blocks;
+  // Uma aba que sumiu (os computadores ainda não chegaram, um alvo que não aceita o provedor) dá lugar à de abertura.
+  const current = strip.some((item) => item.id === tab) ? tab : openingBlock(blocks, asked);
+  const block = blocks.find((item) => item.id === current);
 
   // Com o teclado aberto (a busca), a folha fica acima dele e o esforço sai, para os resultados aparecerem.
   useKeyboardViewport(overlayRef, true);
@@ -116,25 +118,31 @@ export function ModelPickerSheet({
     wasCovered.current = Boolean(covered);
   }, [covered]);
 
-  // Outro alvo (pelo menu, ou um agente criado ou removido): busca limpa, lista no topo e o ícone se redesenha.
+  // Outro alvo (pelo menu, ou um agente criado ou removido): busca limpa, a aba do modelo dele e o ícone se redesenha.
   const shownTarget = useRef(target.key);
   useLayoutEffect(() => {
     if (shownTarget.current === target.key) return;
     shownTarget.current = target.key;
     setQuery("");
     wasSearching.current = false;
-    setAtBlock(FAVORITES_BLOCK);
+    setTab(openingBlock(blocks, asked, Boolean(computerChosen)));
     setSwitched(true);
-    if (listRef.current) listRef.current.scrollTop = 0;
-  }, [target.key]);
+  }, [target.key, blocks, asked, computerChosen]);
 
-  // Sobra embaixo para a última empresa também chegar ao alto, e a linha tocada fica onde estava.
+  // Outra aba (ou outro alvo) começa no alto, ou na linha do modelo escolhido se ele fica fora da vista.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a aba e o alvo mudam o que o efeito acha na lista.
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    const spacer = list.querySelector<HTMLElement>("[data-spacer]");
-    const last = spacer?.previousElementSibling as HTMLElement | null | undefined;
-    if (spacer && last) spacer.style.height = `${Math.max(0, list.clientHeight - last.offsetHeight)}px`;
+    const row = list.querySelector<HTMLElement>('[data-model-row][aria-pressed="true"]')?.closest<HTMLElement>("[data-row]");
+    const below = row && row.offsetTop + row.offsetHeight > list.clientHeight;
+    list.scrollTop = below ? row.offsetTop - (list.clientHeight - row.offsetHeight) / 2 : 0;
+  }, [current, target.key]);
+
+  // A linha tocada fica onde estava, e a lista volta da busca para o lugar dela.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
     // A linha que tinha o foco saiu da lista (um favorito tirado): o foco segue dentro da folha.
     if (!covered && document.activeElement === document.body) sheetRef.current?.focus({ preventScroll: true });
     if (anchor.current) {
@@ -147,17 +155,15 @@ export function ModelPickerSheet({
       return;
     }
     if (!wasSearching.current) return;
-    // De volta da busca: a lista retoma o lugar dela e a faixa marca o que está no alto.
+    // De volta da busca: a lista retoma o lugar dela.
     wasSearching.current = false;
-    list.scrollTop = beforeSearch.current;
+    if (searchedFrom.current === current) list.scrollTop = beforeSearch.current;
     if (focusChosen.current) {
       focusChosen.current = false;
       const row = list.querySelector<HTMLElement>('[data-model-row][aria-pressed="true"]');
       row?.focus({ preventScroll: true });
       row?.scrollIntoView?.({ block: "nearest" });
     }
-    holdUntil.current = 0;
-    markBlockAt(list.scrollTop);
   });
 
   const closeMenu = useCallback(() => {
@@ -221,41 +227,28 @@ export function ModelPickerSheet({
   };
 
   function changeQuery(next: string) {
-    if (!searching && next.trim() && listRef.current) beforeSearch.current = listRef.current.scrollTop;
+    if (!searching && next.trim() && listRef.current) {
+      searchedFrom.current = current;
+      beforeSearch.current = listRef.current.scrollTop;
+    }
     setQuery(next);
   }
 
   function pick(model: CompanyModelDto) {
-    apply(chooseEntry(asked, model, companies, memory));
+    // Na aba de um provedor a escolha é por ele, e a conexão pedida passa a ser essa.
+    const through = !searching && block && block.id !== FAVORITES_BLOCK ? { ...memory, provider: block.id as ModelProvider } : memory;
+    const picked = chooseEntry(asked, model, companies, through);
+    apply(picked);
     if (!searching) return;
     setQuery("");
+    setTab(openingBlock(blocks, picked?.asked ?? asked));
     focusChosen.current = true;
   }
 
-  function jumpTo(blockId: string) {
-    setAtBlock(blockId);
-    const list = listRef.current;
-    const block = list?.querySelector<HTMLElement>(`[data-block="${CSS.escape(blockId)}"]`);
-    if (!list || !block) return;
-    holdUntil.current = Date.now() + 700;
-    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    // Os favoritos são o alto da lista, com "Igual à conversa" e "Em uso".
-    const top = blockId === FAVORITES_BLOCK ? 0 : block.offsetTop;
-    if (list.scrollTo) list.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
-    else list.scrollTop = top;
-    block.querySelector<HTMLElement>("[data-model-row]")?.focus({ preventScroll: true });
-  }
-
-  function markBlockAt(scrollTop: number) {
-    const tops = [...(listRef.current?.querySelectorAll<HTMLElement>("[data-block]") ?? [])]
-      .map((block) => ({ id: block.dataset.block ?? "", top: block.offsetTop }));
-    const at = blockAtScroll(tops, scrollTop);
-    if (at) setAtBlock(at === IN_USE_BLOCK ? FAVORITES_BLOCK : at);
-  }
-
-  function followScroll(scrollTop: number) {
+  /** Um toque na faixa: a aba troca e o teclado segue pela faixa. */
+  function showTab(id: string) {
     anchor.current = null;
-    if (Date.now() >= holdUntil.current) markBlockAt(scrollTop);
+    setTab(id);
   }
 
   function selectTarget(key: string) {
@@ -281,11 +274,7 @@ export function ModelPickerSheet({
       inert={covered || undefined}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {
-        holdUntil.current = 0;
         if (event.target === event.currentTarget) onClose();
-      }}
-      onWheel={() => {
-        holdUntil.current = 0;
       }}
     >
       <div ref={sheetRef} id={id} role="dialog" aria-modal="true" aria-label={TEXTS.dialog} tabIndex={-1} className={styles.sheet} onClickCapture={keepRowInPlace}>
@@ -321,18 +310,17 @@ export function ModelPickerSheet({
         </div>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
 
-        {searching ? null : <CompanyStrip blocks={strip} current={strip.some((block) => block.id === atBlock) ? atBlock : FAVORITES_BLOCK} onPick={jumpTo} />}
+        {searching ? null : <ProviderStrip items={strip} current={current} onPick={showTab} />}
 
         <ModelList
           listRef={listRef}
-          blocks={blocks}
-          computer={computer}
+          block={block}
+          computer={current === COMPUTER_BLOCK ? computer : null}
           computerChosen={computerChosen}
           onPickComputer={onPickComputer}
           results={results}
           options={options}
           asked={asked}
-          chosen={chosen}
           favorites={favorites}
           // A conversa e o padrão da pessoa não têm o que seguir: não há como ficar sem modelo neles.
           follow={target.kind === "conversation" || target.kind === "default" ? undefined : {
@@ -345,7 +333,6 @@ export function ModelPickerSheet({
             if (asked) apply(chooseConnection(asked, connection, companies, memory));
           }}
           onStar={onToggleFavorite}
-          onScrollTo={followScroll}
         />
 
         <EffortPanel

@@ -139,7 +139,7 @@ modelos (sem esses campos) é recusado com 400 até o app ser atualizado. Exempl
 ### O que a pessoa vê
 
 No web, "Provedores" ganha a linha "Modelos no computador" (estado, percentual, "Baixar" e "Parar"; sem computador, como
-instalar o app) e o seletor de modelo mostra o grupo "No seu computador": os modelos prontos aparecem. No seletor da conversa de um
-computador ligado eles se escolhem e a mensagem vai ao computador; nos do modelo padrão e dos agentes só se leem, com a explicação
+instalar o app) e o seletor de modelo mostra a aba "Computador", com os modelos instalados e os que dá para instalar. No seletor da conversa os
+instalados num computador ligado se escolhem e a mensagem vai ao computador; nos do modelo padrão e dos agentes só se leem, com a explicação
 (ADR 0093 substitui a regra de que a conversa com eles é só no app do computador). O pedido a um computador desligado é aceito e vale 24 horas. As
 fixtures `machines-models-*` e `model-picker-local` levam o mesmo para o Android (#533).

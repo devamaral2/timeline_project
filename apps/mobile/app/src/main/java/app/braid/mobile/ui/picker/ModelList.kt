@@ -8,16 +8,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -43,6 +42,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,11 +54,13 @@ import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.chat.COMPUTER_BLOCK
+import app.braid.mobile.domain.chat.FAVORITES_BLOCK
 import app.braid.mobile.domain.chat.ModelBlock
 import app.braid.mobile.domain.chat.ModelEntry
 import app.braid.mobile.domain.chat.PickerTexts
 import app.braid.mobile.domain.chat.companyMarkId
 import app.braid.mobile.domain.chat.connectionKey
+import app.braid.mobile.domain.chat.isChosen
 import app.braid.mobile.domain.chat.providerMarkId
 import app.braid.mobile.domain.machines.ComputerPickerGroup
 import app.braid.mobile.domain.machines.ComputerPickerRow
@@ -76,40 +78,35 @@ internal class FollowRow(
     val onPick: () -> Unit,
 )
 
-internal const val FOLLOW_KEY = "follow"
-private const val SPACER_KEY = "spacer"
+private const val FOLLOW_KEY = "follow"
+private const val EXPLANATION_KEY = "explanation"
+private const val EMPTY_KEY = "empty"
 
-internal fun headerKey(blockId: String) = "head|$blockId"
+private fun headerKey(blockId: String) = "head|$blockId"
 
 internal fun rowKey(
     blockId: String,
     modelId: String,
 ) = "$blockId|$modelId"
 
-/** O bloco de uma chave da lista; a linha de seguir a conversa é do alto. */
-internal fun blockOfKey(key: Any?): String? =
-    (key as? String)?.takeIf { it != FOLLOW_KEY && it != SPACER_KEY }?.removePrefix("head|")?.substringBefore('|')
-
-private const val EXPLANATION_KEY = "explanation"
-
 private val HeadHeight = 44.dp
 private val RowHeight = 48.dp
 
-/** A lista única de modelos (ou os resultados da busca, de baixo para cima, o melhor junto do campo). */
+/** Os modelos da aba à mostra (ou os resultados da busca, de baixo para cima, o melhor junto do campo). */
 @Composable
 internal fun ModelList(
-    blocks: List<ModelBlock>,
+    /** A aba à mostra. */
+    block: ModelBlock?,
     results: List<ModelEntry>?,
     list: LazyListState,
     options: ModelOptions,
     asked: ModelSelection?,
-    chosen: String?,
     favorites: List<String>,
-    /** Os modelos dos computadores da pessoa. `null` quando não há nenhum pronto. */
+    /** Os modelos que os computadores da pessoa têm ou podem instalar: as linhas da aba do computador. */
     computer: ComputerPickerGroup?,
     /** O modelo do computador que a conversa usa agora (ADR 0093). */
     computerChosen: LocalModelChoice?,
-    /** O toque num modelo de um computador ligado; ausente fora da conversa: o grupo só se lê. */
+    /** O toque num modelo de um computador ligado; ausente fora da conversa: a aba só se lê. */
     onPickComputer: ((ComputerPickerRow) -> Unit)?,
     follow: FollowRow?,
     reduced: Boolean,
@@ -119,12 +116,11 @@ internal fun ModelList(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val row: @Composable (String, ModelEntry, Boolean, Boolean) -> Unit = { key, entry, logo, first ->
+    val row: @Composable (String, ModelEntry, Boolean) -> Unit = { key, entry, first ->
         ModelRow(
             entry = entry,
-            logo = logo,
             first = first,
-            selected = entry.model.id == chosen,
+            selected = isChosen(entry.model, asked),
             favorite = entry.model.id in favorites,
             asked = asked,
             freeText = entry.model.connections.firstNotNullOfOrNull { freeRowText(options, it.provider, it.model) },
@@ -153,37 +149,29 @@ internal fun ModelList(
                 }
             }
             itemsIndexed(results, key = { _, entry -> "results|${entry.model.id}" }) { index, entry ->
-                row("results|${entry.model.id}", entry, true, index == 0)
+                row("results|${entry.model.id}", entry, index == 0)
             }
         }
         return
     }
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        // Sobra embaixo para a última empresa também chegar ao alto.
-        val last = blocks.lastOrNull()
-        val spacer = maxOf(0.dp, maxHeight - HeadHeight - RowHeight * (last?.rows?.size ?: 0))
-        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(horizontal = 20.dp)) {
-            if (follow != null) item(key = FOLLOW_KEY) { Follow(follow) }
-            blocks.forEachIndexed { at, block ->
-                item(key = headerKey(block.id)) { BlockHead(block, first = at == 0) }
-                if (block.id == COMPUTER_BLOCK && computer != null) {
-                    item(key = rowKey(COMPUTER_BLOCK, EXPLANATION_KEY)) { Explanation(computer.explanation) }
-                    items(computer.rows, key = { rowKey(COMPUTER_BLOCK, it.key) }) {
-                        ComputerRow(
-                            entry = it,
-                            explanation = computer.explanation,
-                            selected =
-                                computerChosen?.let { chosen -> chosen.machineId == it.machineId && chosen.modelId == it.modelId } == true,
-                            onPick = onPickComputer?.takeIf { _ -> it.selectable }?.let { pick -> { pick(it) } },
-                        )
-                    }
-                }
-                itemsIndexed(block.rows, key = { _, entry -> rowKey(block.id, entry.model.id) }) { _, entry ->
-                    row(rowKey(block.id, entry.model.id), entry, block.logos, false)
-                }
+    LazyColumn(modifier.fillMaxWidth(), state = list, contentPadding = PaddingValues(horizontal = 20.dp)) {
+        if (follow != null) item(key = FOLLOW_KEY) { Follow(follow) }
+        if (block == null) return@LazyColumn
+        item(key = headerKey(block.id)) { BlockHead(block) }
+        if (block.id == COMPUTER_BLOCK && computer != null) {
+            item(key = rowKey(COMPUTER_BLOCK, EXPLANATION_KEY)) { Explanation(computer.explanation) }
+            items(computer.rows, key = { rowKey(COMPUTER_BLOCK, it.key) }) {
+                ComputerRow(
+                    entry = it,
+                    explanation = computer.explanation,
+                    selected =
+                        computerChosen?.let { chosen -> chosen.machineId == it.machineId && chosen.modelId == it.modelId } == true,
+                    onPick = onPickComputer?.takeIf { _ -> it.selectable }?.let { pick -> { pick(it) } },
+                )
             }
-            item(key = SPACER_KEY) { Box(Modifier.height(spacer)) }
         }
+        if (block.id == FAVORITES_BLOCK && block.rows.isEmpty()) item(key = EMPTY_KEY) { Explanation(PickerTexts.NO_FAVORITES) }
+        items(block.rows, key = { rowKey(block.id, it.model.id) }) { row(rowKey(block.id, it.model.id), it, false) }
     }
 }
 
@@ -214,19 +202,16 @@ private fun Follow(follow: FollowRow) {
 }
 
 @Composable
-private fun BlockHead(
-    block: ModelBlock,
-    first: Boolean,
-) {
+private fun BlockHead(block: ModelBlock) {
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.padding(top = if (first) 0.dp else 12.dp).semantics(mergeDescendants = true) { heading() }) {
+    Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
         Row(
             Modifier.fillMaxWidth().height(HeadHeight - 1.dp).padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom,
         ) {
             Text(block.name, color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
-            block.count?.let { Text("$it", color = scheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp) }
+            Text("${block.count}", color = scheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(braidTokens().hairline))
     }
@@ -256,7 +241,6 @@ private fun ComputerRow(
     onPick: (() -> Unit)?,
 ) {
     val scheme = MaterialTheme.colorScheme
-    // Uma linha só: o motivo do desligado fica dentro dela, e o salto da faixa conta as linhas do grupo.
     val reason = entry.reason
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -289,7 +273,14 @@ private fun ComputerRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(entry.detail, color = scheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(
+                entry.detail,
+                Modifier.widthIn(max = 180.dp),
+                color = scheme.onSurfaceVariant,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                textAlign = TextAlign.End,
+            )
             if (selected) SvgIcon(BraidIcons.check, size = 20.dp, color = scheme.onBackground)
         }
         if (reason != null) {
@@ -305,11 +296,10 @@ private fun ComputerRow(
     }
 }
 
-/** Uma linha: o nome (e o logo, fora do bloco da empresa), a marca de escolhido, a estrela e, na escolhida, as conexões. */
+/** Uma linha: o logo de quem fez o modelo, o nome, a marca de escolhido, a estrela e, na escolhida, as conexões. */
 @Composable
 private fun ModelRow(
     entry: ModelEntry,
-    logo: Boolean,
     first: Boolean,
     selected: Boolean,
     favorite: Boolean,
@@ -347,7 +337,7 @@ private fun ModelRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (logo) BrandMark(companyMarkId(company.id, BRAND_ART.keys), 22.dp)
+                BrandMark(companyMarkId(company.id, BRAND_ART.keys), 22.dp)
                 Text(
                     model.name,
                     Modifier.weight(1f),
@@ -380,7 +370,7 @@ private fun ModelRow(
                 )
             }
         }
-        if (selected && model.connections.size > 1) Connections(model.connections, asked, logo, reduced, onConnection)
+        if (selected && model.connections.size > 1) Connections(model.connections, asked, reduced, onConnection)
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
     }
 }
@@ -392,7 +382,6 @@ private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 private fun Connections(
     connections: List<ModelConnection>,
     asked: ModelSelection?,
-    logo: Boolean,
     reduced: Boolean,
     onConnection: (ModelConnection) -> Unit,
 ) {
@@ -412,7 +401,7 @@ private fun Connections(
                     alpha = open.value
                     translationY = -6.dp.toPx() * (1f - open.value)
                 },
-        contentPadding = PaddingValues(start = if (logo) 34.dp else 0.dp, top = 4.dp, bottom = 8.dp),
+        contentPadding = PaddingValues(start = 34.dp, top = 4.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         itemsIndexed(connections, key = { _, connection -> connectionKey(connection.provider, connection.model) }) { index, connection ->
