@@ -43,6 +43,9 @@ object ComputerModelTexts {
         status: String,
     ): String = "$machine, $status"
 
+    /** A lista do catálogo, antes de existir computador com modelos. */
+    const val CATALOG_MODELS = "Modelos para baixar"
+
     fun machineModels(machine: String): String = "Modelos no $machine"
 
     fun gb(size: String): String = "$size GB"
@@ -105,14 +108,26 @@ object ComputerModelTexts {
     fun stopRequested(name: String): String = "Pedido enviado: parar o $name."
 
     const val REQUEST_FAILED = "Não foi possível enviar o pedido. Confira a internet e tente de novo."
+
+    /** "Baixar" sem nenhum computador que o receba. */
+    const val REQUEST_NEEDS_APP =
+        "Para baixar, abra o app Candeia no seu computador com a mesma conta. Ele aparece aqui sozinho, e aí é só clicar em Baixar."
     const val REQUEST_GONE = "Esse computador não tem mais esse modelo na lista dele. A lista foi atualizada."
     const val REQUEST_DOES_NOT_FIT = "Este modelo não cabe neste computador."
 
-    /** O grupo do seletor de modelo: os do computador aparecem, e a conversa com eles é no app. */
+    /** O grupo do seletor de modelo: os do computador, que a conversa pode usar. */
     const val PICKER_TITLE = "No seu computador"
     const val PICKER_STRIP = "Computador"
+
+    /** Onde o modelo do computador não se escolhe (o padrão, os agentes): a conversa é quem o escolhe. */
     const val PICKER_EXPLANATION =
-        "A conversa com os modelos do computador é no app do computador. Aqui eles aparecem para você saber o que há lá."
+        "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. " +
+            "Neste lugar eles só aparecem, para você saber o que há lá."
+
+    /** Na conversa: a mensagem vai até o computador, que roda o modelo. */
+    const val PICKER_CHOOSABLE =
+        "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas."
+    const val PICKER_OFFLINE = "Desligado: abra o app Candeia nele para usar este modelo."
 
     fun pickerDetail(
         size: String,

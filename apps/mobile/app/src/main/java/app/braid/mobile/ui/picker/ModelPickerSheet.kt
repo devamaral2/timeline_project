@@ -111,6 +111,9 @@ import app.braid.mobile.domain.chat.pickerSwitches
 import app.braid.mobile.domain.chat.pickerTitle
 import app.braid.mobile.domain.chat.searchModels
 import app.braid.mobile.domain.chat.withComputerBlock
+import app.braid.mobile.domain.machines.ComputerPickerRow
+import app.braid.mobile.domain.machines.LocalModelChoice
+import app.braid.mobile.domain.machines.computerPickerGroup
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelOptions
@@ -149,13 +152,18 @@ internal fun ModelPickerSheet(
     error: String?,
     /** O menu dos agentes; sem ele o botão do alvo não abre nada. */
     menu: AgentMenuModel?,
+    /** O modelo do computador que a conversa usa agora (ADR 0093); só quem escolhe o modelo da conversa o leva. */
+    computerChosen: LocalModelChoice?,
+    /** O toque num modelo de um computador ligado: só o seletor da conversa o tem; nos demais o grupo só se lê. */
+    onPickComputer: ((ComputerPickerRow) -> Unit)?,
     onChange: (ModelSelection?, PickerMemory) -> Unit,
     onToggleFavorite: (String) -> Unit,
     onClose: () -> Unit,
 ) {
     // Os modelos prontos dos computadores da pessoa, lidos a cada abertura: sem a leitura, o seletor segue sem o grupo.
     val computerPicker: ComputerPickerViewModel = hiltViewModel()
-    val computer by computerPicker.group.collectAsStateWithLifecycle()
+    val machines by computerPicker.machines.collectAsStateWithLifecycle()
+    val computer = remember(machines, onPickComputer != null) { computerPickerGroup(machines, choosable = onPickComputer != null) }
     LaunchedEffect(computerPicker) { computerPicker.load() }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -323,6 +331,8 @@ internal fun ModelPickerSheet(
                             chosen = chosen,
                             favorites = favorites,
                             computer = computer,
+                            computerChosen = computerChosen,
+                            onPickComputer = onPickComputer,
                             follow =
                                 FollowRow(
                                     label = if (kind.isRestricted) PickerTexts.APP_MODEL else PickerTexts.FOLLOW_CONVERSATION,

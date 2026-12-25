@@ -62,6 +62,7 @@ import app.braid.mobile.domain.chat.connectionKey
 import app.braid.mobile.domain.chat.providerMarkId
 import app.braid.mobile.domain.machines.ComputerPickerGroup
 import app.braid.mobile.domain.machines.ComputerPickerRow
+import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelOptions
@@ -104,8 +105,12 @@ internal fun ModelList(
     asked: ModelSelection?,
     chosen: String?,
     favorites: List<String>,
-    /** Os modelos dos computadores da pessoa: visíveis, sem como escolher. `null` quando não há nenhum pronto. */
+    /** Os modelos dos computadores da pessoa. `null` quando não há nenhum pronto. */
     computer: ComputerPickerGroup?,
+    /** O modelo do computador que a conversa usa agora (ADR 0093). */
+    computerChosen: LocalModelChoice?,
+    /** O toque num modelo de um computador ligado; ausente fora da conversa: o grupo só se lê. */
+    onPickComputer: ((ComputerPickerRow) -> Unit)?,
     follow: FollowRow?,
     reduced: Boolean,
     onPick: (CompanyModel, String) -> Unit,
@@ -163,7 +168,15 @@ internal fun ModelList(
                 item(key = headerKey(block.id)) { BlockHead(block, first = at == 0) }
                 if (block.id == COMPUTER_BLOCK && computer != null) {
                     item(key = rowKey(COMPUTER_BLOCK, EXPLANATION_KEY)) { Explanation(computer.explanation) }
-                    items(computer.rows, key = { rowKey(COMPUTER_BLOCK, it.key) }) { ComputerRow(it, computer.explanation) }
+                    items(computer.rows, key = { rowKey(COMPUTER_BLOCK, it.key) }) {
+                        ComputerRow(
+                            entry = it,
+                            explanation = computer.explanation,
+                            selected =
+                                computerChosen?.let { chosen -> chosen.machineId == it.machineId && chosen.modelId == it.modelId } == true,
+                            onPick = onPickComputer?.takeIf { _ -> it.selectable }?.let { pick -> { pick(it) } },
+                        )
+                    }
                 }
                 itemsIndexed(block.rows, key = { _, entry -> rowKey(block.id, entry.model.id) }) { _, entry ->
                     row(rowKey(block.id, entry.model.id), entry, block.logos, false)
@@ -219,7 +232,7 @@ private fun BlockHead(
     }
 }
 
-/** Por que os modelos do computador não se escolhem aqui: a conversa com eles é no app do computador. */
+/** Por que os modelos do computador não se escolhem aqui, ou, na conversa, que a mensagem vai até o computador. */
 @Composable
 private fun Explanation(text: String) {
     Text(
@@ -231,24 +244,37 @@ private fun Explanation(text: String) {
     )
 }
 
-/** Um modelo do computador: o logo, o nome e o tamanho. Fica à vista e o leitor de tela o lê, mas não se escolhe nem se favorita. */
+/**
+ * Um modelo do computador: o logo, o nome e o tamanho. Na conversa o de um computador ligado se escolhe ([onPick]); o de um
+ * desligado fica à vista e diz por quê. Fora da conversa o leitor de tela o lê, mas ele não se escolhe nem se favorita.
+ */
 @Composable
 private fun ComputerRow(
     entry: ComputerPickerRow,
     explanation: String,
+    selected: Boolean,
+    onPick: (() -> Unit)?,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // Uma linha só: o motivo do desligado fica dentro dela, e o salto da faixa conta as linhas do grupo.
+    val reason = entry.reason
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = RowHeight)
-                .semantics(mergeDescendants = true) {
-                    role = Role.Button
-                    disabled()
-                    contentDescription = "${entry.name}, ${entry.detail}"
-                    stateDescription = explanation
-                },
+                .then(
+                    if (onPick != null) {
+                        Modifier.selectable(selected = selected, role = Role.Button, onClick = onPick)
+                    } else {
+                        Modifier.semantics(mergeDescendants = true) {
+                            role = Role.Button
+                            disabled()
+                            contentDescription = "${entry.name}, ${entry.detail}${reason?.let { ". $it" }.orEmpty()}"
+                            stateDescription = explanation
+                        }
+                    },
+                ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -259,10 +285,21 @@ private fun ComputerRow(
                 color = scheme.onBackground,
                 fontSize = 16.sp,
                 lineHeight = 24.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(entry.detail, color = scheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
+            if (selected) SvgIcon(BraidIcons.check, size = 20.dp, color = scheme.onBackground)
+        }
+        if (reason != null) {
+            Text(
+                reason,
+                Modifier.padding(bottom = 8.dp),
+                color = scheme.onSurfaceVariant,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+            )
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
     }

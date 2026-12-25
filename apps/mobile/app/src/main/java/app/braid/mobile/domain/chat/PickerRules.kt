@@ -382,7 +382,7 @@ fun pickerSubtitle(
 const val IN_USE_BLOCK = "in-use"
 const val FAVORITES_BLOCK = "favorites"
 
-/** O grupo "No seu computador": modelos que só se leem, a conversa com eles é no app do computador (ticket #533). */
+/** O grupo "No seu computador": os modelos prontos dos computadores; na conversa se escolhem (ADR 0093), nos demais seletores só se leem. */
 const val COMPUTER_BLOCK = "computer"
 
 /** Um bloco da lista única: "Em uso", "Favoritos" ou uma empresa. */

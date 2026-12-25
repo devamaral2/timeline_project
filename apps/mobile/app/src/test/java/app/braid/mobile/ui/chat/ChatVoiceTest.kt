@@ -103,6 +103,7 @@ class ChatVoiceTest {
             speech,
             microphone,
             personAgents = graph.personAgents(),
+            machines = graph.machines(),
         ).also { created += it }
     }
 

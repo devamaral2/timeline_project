@@ -114,8 +114,47 @@ data class Machine(
     val lastSeenAt: Instant,
 )
 
+/** Um modelo do catálogo do app do computador: o que se pode instalar, mesmo sem nenhum computador (ADR 0093). */
+data class CatalogModel(
+    val id: String,
+    val name: String,
+    val company: String,
+    val companyId: String,
+    /** O tamanho do arquivo, em bytes. */
+    val bytes: Long,
+)
+
+/** O que `GET /api/ai/machines` devolve: os computadores da pessoa e o catálogo do que o app deles instala. */
+data class MachineList(
+    val machines: List<Machine>,
+    val catalog: List<CatalogModel>,
+)
+
+/** O que a API devolve ao aceitar a mensagem para o computador: a conversa que o chat acompanha (`MachineTurnAccepted`). */
+data class MachineTurnAccepted(
+    /** O id da conversa (o mesmo de `GET /api/requests/{id}`). */
+    val requestId: String,
+    val turnId: String,
+    /** Só na chamada que criou o turno: o reenvio do mesmo id devolve falso e o mesmo resto. */
+    val created: Boolean,
+)
+
 interface MachinesRepository {
-    suspend fun list(): List<Machine>
+    suspend fun list(): MachineList
+
+    /**
+     * Manda a mensagem a um modelo pronto de um computador ligado (ADR 0093): a API abre (ou continua) a conversa e o turno e
+     * entrega a ordem ao app do computador, que roda o modelo lá. [id] é estável por mensagem (a chave do envio, o id do turno
+     * e, na conversa nova, o da sessão): reenviar o mesmo [id] é seguro. [sessionId] só vai ao continuar a conversa. Só texto.
+     * As recusas sobem como [app.braid.mobile.domain.chat.ChatRequestException], com o texto que o web dá a cada uma.
+     */
+    suspend fun sendTurn(
+        machineId: String,
+        id: String,
+        modelId: String,
+        message: String,
+        sessionId: String?,
+    ): MachineTurnAccepted
 
     /** Esquece o computador: se o app dele segue aberto, o próximo sinal o põe de volta. */
     suspend fun remove(id: String)

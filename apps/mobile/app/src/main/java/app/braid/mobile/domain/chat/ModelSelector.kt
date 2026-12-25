@@ -1,5 +1,6 @@
 package app.braid.mobile.domain.chat
 
+import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelOptions
@@ -75,6 +76,8 @@ data class ModelSelectorState(
      * (o total acabou?). `null` antes de saber, ou sem uso grátis neste ambiente.
      */
     val free: FreeUsage? = null,
+    /** Um modelo do computador da pessoa no lugar do da lista (ADR 0093); nulo quando o da lista é o escolhido. */
+    val local: LocalModelChoice? = null,
 ) {
     val selection: ModelSelection? get() = stored?.current
 
@@ -222,7 +225,8 @@ class ModelSelector
                             held != null && it.origin == SelectionOrigin.Pick -> resolveSelection(options, held)
                             else -> resolveSelection(options, null)
                         }
-                    ModelSelectorState(options, chosen, kept, it.memory, ModelSelectorStatus.Ready, it.origin, options.free)
+                    // O modelo do computador não se perde numa releitura das opções (o saldo grátis a pede a cada resposta).
+                    ModelSelectorState(options, chosen, kept, it.memory, ModelSelectorStatus.Ready, it.origin, options.free, it.local)
                 }
             finish(null)
             return checkNotNull(next.picker)
@@ -247,8 +251,17 @@ class ModelSelector
                     memory = picked.memory,
                     // Uma escolha feita agora manda sobre a leitura em curso de uma conversa nova.
                     origin = SelectionOrigin.Pick,
+                    local = null,
                 )
             }
+        }
+
+        /**
+         * Escolhe, para a conversa, um modelo do computador da pessoa (ADR 0093). Não depende das opções do servidor: a lista
+         * de modelos pode não ter sido lida e o computador responder.
+         */
+        fun chooseLocal(choice: LocalModelChoice) {
+            mutableState.update { it.copy(local = choice) }
         }
 
         /** Guarda ou tira um modelo dos favoritos do seletor; a lista fica no aparelho, na ordem em que foi guardada. */
@@ -264,7 +277,12 @@ class ModelSelector
          */
         fun reset() {
             mutableState.update {
-                it.copy(stored = it.options?.let(::defaultSelectionState), origin = SelectionOrigin.Default, memory = PickerMemory())
+                it.copy(
+                    stored = it.options?.let(::defaultSelectionState),
+                    origin = SelectionOrigin.Default,
+                    memory = PickerMemory(),
+                    local = null,
+                )
             }
         }
 
@@ -276,11 +294,12 @@ class ModelSelector
             if (selection == null) return reset()
             mutableState.update {
                 // A conversa guarda o que valeu no pedido. Se é o que o seletor já leva, o nível e as chaves pedidos ficam.
-                if (it.picker?.effective == selection) return@update it.copy(origin = SelectionOrigin.Conversation)
+                if (it.picker?.effective == selection) return@update it.copy(origin = SelectionOrigin.Conversation, local = null)
                 it.copy(
                     stored = StoredModelSelection(selection, mapOf(selection.provider to selection.model)),
                     origin = SelectionOrigin.Conversation,
                     memory = PickerMemory(),
+                    local = null,
                 )
             }
         }
@@ -297,9 +316,10 @@ class ModelSelector
                 val options = current.options ?: return
                 val stored = current.stored ?: return
                 val chosen = choose(options, stored)
-                if (chosen == stored) return
+                // Trocar de provedor volta ao modelo da lista, mesmo que a troca não mude a escolha dele.
+                if (chosen == stored) return@update current.copy(local = null)
                 // Uma escolha feita agora manda sobre a leitura em curso de uma conversa nova.
-                current.copy(stored = chosen, origin = SelectionOrigin.Pick)
+                current.copy(stored = chosen, origin = SelectionOrigin.Pick, local = null)
             }
         }
     }

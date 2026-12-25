@@ -15,6 +15,8 @@ import app.braid.mobile.domain.machines.ComputerModel
 import app.braid.mobile.domain.machines.ComputerModelTexts
 import app.braid.mobile.domain.machines.ModelRequestAction
 import app.braid.mobile.domain.machines.computerGroups
+import app.braid.mobile.domain.machines.isCatalogGroup
+import app.braid.mobile.domain.machines.listedGroups
 import app.braid.mobile.domain.machines.searchCount
 import app.braid.mobile.domain.providers.rowBadges
 import app.braid.mobile.domain.time.AppClock
@@ -43,6 +45,7 @@ import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -422,5 +425,29 @@ class ProvidersComputerViewModelTest {
             val gaps = stamps.take(3).zipWithNext { before, after -> after - before }
             assertEquals(30_000L, gaps[0])
             assertTrue("o ritmo de 10 s vale depois de achar o download: $gaps", gaps[1] in 10_000L..15_000L)
+        }
+
+    @Test
+    fun `without a computer the row lists the catalog, and asking to download only says to open the app, with no request`() =
+        runTest {
+            backend.route("GET", MACHINES, fixture("machines-list-empty"))
+            val viewModel = newViewModel()
+            val state = viewModel.read()
+
+            val listed = state.services.first { it.id == COMPUTER_MODELS_ID }
+            assertTrue(state.computers.isEmpty())
+            assertEquals(2, state.computerCatalog.size)
+            val groups = listedGroups(computerGroups(state.computers, Instant.parse(NOW)), state.computerCatalog)
+            assertTrue(groups.all(::isCatalogGroup))
+            val model = groups.single().models.first()
+            assertEquals(ModelRequestAction.Download, model.action?.kind)
+            assertNotNull(listed)
+
+            viewModel.requestModel(model)
+            val done = viewModel.state.first { it.modelErrors.isNotEmpty() }
+
+            assertEquals(ComputerModelTexts.REQUEST_NEEDS_APP, done.modelErrors[model.key])
+            assertTrue(done.sending.isEmpty())
+            assertTrue(backend.requests.none { it.method == "PUT" })
         }
 }

@@ -102,6 +102,7 @@ class ChatClaudeCodeTest {
             DefaultTranscriptionRepository(graph.apis.create(TranscriptionApi::class.java)),
             DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             personAgents = graph.personAgents(),
+            machines = graph.machines(),
         ).also { created += it }
             .also { it.state.first { state -> state.ready } }
     }

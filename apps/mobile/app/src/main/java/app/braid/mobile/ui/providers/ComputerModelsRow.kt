@@ -51,6 +51,7 @@ import app.braid.mobile.domain.machines.ComputerModel
 import app.braid.mobile.domain.machines.ComputerModelTexts
 import app.braid.mobile.domain.machines.ModelRequestAction
 import app.braid.mobile.domain.machines.computerHint
+import app.braid.mobile.domain.machines.isCatalogGroup
 import app.braid.mobile.domain.machines.narrowToQuery
 import app.braid.mobile.domain.providers.ComputerModelsInput
 import app.braid.mobile.ui.picker.BrandMark
@@ -67,8 +68,8 @@ private const val PERCENT_FULL = 100f
 
 /**
  * O que a linha "Modelos no computador" abre (spec #524, ticket #533), como o `computer-models-row.tsx` do web: a nota, e por
- * computador o que ele tem de modelos, o estado de cada um e os pedidos de baixar e parar. Aqui não há como escolher o modelo:
- * a conversa com ele é no app do computador.
+ * computador o que ele tem de modelos, o estado de cada um e os pedidos de baixar e parar; sem computador, o catálogo. O modelo
+ * pronto se escolhe no seletor da conversa (ADR 0093).
  */
 @Composable
 internal fun ComputerWays(
@@ -99,18 +100,30 @@ private fun MachineModels(
     val scheme = MaterialTheme.colorScheme
     val tokens = braidTokens()
     Way {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            val dot = Modifier.size(8.dp)
-            Box(if (group.online) dot.background(tokens.brand, CircleShape) else dot.border(1.dp, scheme.onSurfaceVariant, CircleShape))
-            Text(
-                ComputerModelTexts.machineHeading(group.machineName, group.status),
-                color = if (group.online) scheme.onBackground else scheme.onSurfaceVariant,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+        // O catálogo (sem computador nenhum) não é de máquina: não há cabeçalho com nome nem estado.
+        if (!isCatalogGroup(group)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val dot = Modifier.size(8.dp)
+                Box(if (group.online) dot.background(tokens.brand, CircleShape) else dot.border(1.dp, scheme.onSurfaceVariant, CircleShape))
+                Text(
+                    ComputerModelTexts.machineHeading(group.machineName, group.status),
+                    color = if (group.online) scheme.onBackground else scheme.onSurfaceVariant,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
-        Column(Modifier.fillMaxWidth().semantics { contentDescription = ComputerModelTexts.machineModels(group.machineName) }) {
+        val listLabel =
+            if (isCatalogGroup(
+                    group,
+                )
+            ) {
+                ComputerModelTexts.CATALOG_MODELS
+            } else {
+                ComputerModelTexts.machineModels(group.machineName)
+            }
+        Column(Modifier.fillMaxWidth().semantics { contentDescription = listLabel }) {
             for (model in group.models) {
                 key(model.key) { ModelItem(model, model.key in state.sending, state.errors[model.key], state.focus == model.key, actions) }
             }

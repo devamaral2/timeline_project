@@ -95,6 +95,7 @@ class ComputerConversationTest {
                 DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
                 runLog = runLog(),
                 personAgents = graph.personAgents(),
+                machines = graph.machines(),
             )
         try {
             await { chat.state.first { it.ready } }

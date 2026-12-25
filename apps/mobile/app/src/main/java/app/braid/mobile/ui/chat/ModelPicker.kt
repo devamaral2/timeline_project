@@ -23,6 +23,7 @@ import app.braid.mobile.domain.chat.PickerTexts
 import app.braid.mobile.domain.chat.findChoice
 import app.braid.mobile.domain.chat.isRestricted
 import app.braid.mobile.domain.chat.storedView
+import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.ui.agents.AgentFormHost
@@ -55,6 +56,11 @@ class ModelActions(
     val onFavorite: (String) -> Unit = {},
     /** Os agentes no menu; sem eles o botão do alvo não abre nada (a edição de um item). */
     val agents: AgentActions? = null,
+    /**
+     * O toque num modelo de um computador ligado (ADR 0093): só a conversa o escolhe. Sem ele (a barra de edição dos detalhes) o
+     * grupo "No seu computador" só se lê, com a explicação.
+     */
+    val onPickComputer: ((LocalModelChoice) -> Unit)? = null,
     /** Lê as opções de novo, para a folha pedida antes de a lista chegar. */
     val onLoad: () -> Unit = {},
 )
@@ -73,6 +79,8 @@ internal fun ModelSheet(
     picker: ModelPicker,
     open: Boolean,
     actions: ModelActions,
+    /** O modelo do computador que a conversa usa agora (ADR 0093); nulo quando o da lista é o escolhido. */
+    local: LocalModelChoice? = null,
     onClose: () -> Unit,
 ) {
     if (!open) return
@@ -92,9 +100,10 @@ internal fun ModelSheet(
             else -> Conversation
         }
     val stored = if (target == Conversation) null else data?.targetModel(target.key)
+    // Com um modelo do computador na conversa, o da lista deixa de levar a marca de escolhido: só um é o da conversa.
     val view =
         if (target == Conversation) {
-            picker.selection to picker.memory
+            (picker.selection.takeIf { local == null }) to picker.memory
         } else {
             val seen = storedView(stored, companies, agents?.memory?.get(target.key) ?: PickerMemory())
             seen.asked to seen.memory
@@ -160,6 +169,12 @@ internal fun ModelSheet(
         favorites = picker.favorites,
         error = PickerTexts.SAVE_FAILED.takeIf { agents?.unsaved?.contains(target.key) == true },
         menu = menu,
+        // Só a Conversa escolhe um modelo do computador; o Roteador e os agentes só os veem.
+        computerChosen = local.takeIf { target == Conversation },
+        onPickComputer =
+            actions.onPickComputer?.takeIf { target == Conversation }?.let { pick ->
+                { row -> pick(LocalModelChoice(row.machineId, row.modelId, row.name)) }
+            },
         onChange = { asked, memory ->
             if (target == Conversation) {
                 if (asked != null) actions.onChoose(Picked(asked, memory))

@@ -212,6 +212,10 @@ data class AgentRequest(
     val scheduledTasks: List<RequestScheduledTask> = emptyList(),
     /** Na conversa local, o programa do computador que respondeu o último turno. */
     val local: LocalResponder? = null,
+    /** Só com o turno do modelo do computador aberto (ADR 0093): o texto parcial da resposta até agora. */
+    val draft: String? = null,
+    /** Na conversa `local-model`: o computador que guarda o histórico dela; ausente quando a API já não o conhece. */
+    val localMachine: LocalMachine? = null,
 ) {
     /**
      * A escolha da conversa para os próximos turnos: Revisada ([TaskSituation.Reviewed], o padrão), Guardada ([TaskSituation.Bookmarked]) ou os
@@ -257,6 +261,15 @@ data class RequestTurn(
     /** Consumo, cache e economia acumulados no turno. */
     val cache: TurnCacheSummary? = null,
     val scheduledTasks: List<RequestScheduledTask> = emptyList(),
+    /** Só no turno aberto do modelo do computador (ADR 0093): o texto parcial da resposta até agora. */
+    val draft: String? = null,
+)
+
+/** O computador a quem pertence a conversa do modelo local: ela continua se ele está ligado e só se lê se não (`LocalMachineDto`). */
+data class LocalMachine(
+    val id: String,
+    val name: String,
+    val online: Boolean,
 )
 
 enum class CacheTtlKind(

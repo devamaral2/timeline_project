@@ -85,6 +85,7 @@ class ChatTranscriptionTest {
             transcription,
             DefaultScheduledTaskRepository(graph.apis.create(ScheduledTasksApi::class.java)),
             personAgents = graph.personAgents(),
+            machines = graph.machines(),
         ).also { created += it }
             .also { it.state.first { state -> state.ready } }
     }

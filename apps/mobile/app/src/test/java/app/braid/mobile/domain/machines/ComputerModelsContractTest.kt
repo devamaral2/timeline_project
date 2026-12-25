@@ -137,30 +137,82 @@ class ComputerModelsContractTest {
     }
 
     @Test
-    fun `the picker group is the ready models of the computers, or none`() {
+    fun `the picker group is the ready models of the computers, or none, read-only or choosable as the web has it`() {
         val local = Fixtures.json("model-picker-local").jsonObject
         assertEquals(now, Instant.parse(local.text("now")))
         assertEquals(cases.map { it.text("name") }, local.objects("cases").map { it.text("name") })
         for (case in local.objects("cases")) {
-            val group = computerPickerGroup(machines(case.getValue("machines")))
-            val told = case["group"]?.takeUnless { it is JsonNull }?.jsonObject
+            val list = machines(case.getValue("machines"))
             val name = case.text("name")
-            if (told == null) {
-                assertNull(name, group)
-                continue
-            }
-            requireNotNull(group) { name }
-            assertEquals(name, told.text("title"), group.title)
-            assertEquals(name, told.text("explanation"), group.explanation)
-            val rows = told.objects("rows")
-            assertEquals(name, rows.map { it.text("key") }, group.rows.map { it.key })
-            for ((row, wants) in group.rows.zip(rows)) {
-                assertEquals(name, wants.text("name"), row.name)
-                assertEquals(name, wants.text("companyId"), row.companyId)
-                assertEquals(name, wants.text("detail"), row.detail)
-            }
+            checkGroup("$name (read-only)", computerPickerGroup(list), case["group"])
+            checkGroup("$name (choosable)", computerPickerGroup(list, choosable = true), case["choosable"])
         }
         assertTrue(local.objects("cases").any { it["group"] is JsonNull })
+        // Na conversa, o modelo de um computador desligado aparece sem ação, com o motivo; o do ligado se escolhe.
+        val several = local.objects("cases").single { it.text("name") == "several" }
+        val rows = checkNotNull(computerPickerGroup(machines(several.getValue("machines")), choosable = true)).rows
+        assertEquals(listOf(true, false), rows.map { it.selectable })
+        assertEquals(listOf(null, ComputerModelTexts.PICKER_OFFLINE), rows.map { it.reason })
+    }
+
+    private fun checkGroup(
+        name: String,
+        group: ComputerPickerGroup?,
+        expected: JsonElement?,
+    ) {
+        val told = expected?.takeUnless { it is JsonNull }?.jsonObject
+        if (told == null) {
+            assertNull(name, group)
+            return
+        }
+        requireNotNull(group) { name }
+        assertEquals(name, told.text("title"), group.title)
+        assertEquals(name, told.text("explanation"), group.explanation)
+        val rows = told.objects("rows")
+        assertEquals(name, rows.map { it.text("key") }, group.rows.map { it.key })
+        for ((row, wants) in group.rows.zip(rows)) {
+            assertEquals(name, wants.text("machineId"), row.machineId)
+            assertEquals(name, wants.text("modelId"), row.modelId)
+            assertEquals(name, wants.text("name"), row.name)
+            assertEquals(name, wants.text("companyId"), row.companyId)
+            assertEquals(name, wants.text("detail"), row.detail)
+            assertEquals(name, wants.bool("selectable"), row.selectable)
+            assertEquals(name, wants.textOrNull("reason"), row.reason)
+        }
+    }
+
+    @Test
+    fun `the catalog lists in the row when no computer reported a model, and the hint says why`() {
+        val told = Fixtures.json("machines-models-catalog").jsonObject
+        val catalog =
+            BraidJson
+                .decodeFromJsonElement(MachinesDto.serializer(), Fixtures.json("machines-models-list"))
+                .toDomain()
+                .catalog
+        assertEquals(told.objects("catalog").map { it.text("id") }, catalog.map { it.id })
+        assertEquals(told.objects("catalog").map { it.text("name") }, catalog.map { it.name })
+
+        val groups = listedGroups(emptyList(), catalog)
+        val expected = told.objects("groups")
+        assertEquals(expected.size, groups.size)
+        assertTrue(groups.all(::isCatalogGroup))
+        for ((model, wants) in groups.single().models.zip(expected.single().objects("models"))) {
+            assertEquals(wants.text("key"), model.key)
+            assertEquals(wants.text("status"), model.status)
+            assertEquals(wants.text("state"), model.state.code)
+            assertEquals(wants.bool("ready"), model.ready)
+            val action = wants.getValue("action").jsonObject
+            assertEquals(action.text("kind"), model.action?.kind?.code)
+            assertEquals(action.text("label"), model.action?.label)
+            assertEquals(action.text("text"), model.action?.text)
+            assertTrue(isCatalogModel(model))
+        }
+        assertEquals(told.text("note"), computerHint(groups, 0))
+        assertEquals(told.text("noteWithMachine"), computerHint(groups, 1))
+        // Com um computador que já relatou modelos, o catálogo some: a linha lista os modelos dele.
+        val reported = computerGroups(machines(cases.single { it.text("name") == "all-states" }.getValue("machines")), now)
+        assertEquals(reported, listedGroups(reported, catalog))
+        assertEquals(emptyList<ComputerGroup>(), listedGroups(emptyList(), emptyList()))
     }
 
     @Test
@@ -212,6 +264,10 @@ class ComputerModelsContractTest {
                 "pickerTitle" to ComputerModelTexts.PICKER_TITLE,
                 "pickerStrip" to ComputerModelTexts.PICKER_STRIP,
                 "pickerExplanation" to ComputerModelTexts.PICKER_EXPLANATION,
+                "catalogModels" to ComputerModelTexts.CATALOG_MODELS,
+                "requestNeedsApp" to ComputerModelTexts.REQUEST_NEEDS_APP,
+                "pickerChoosable" to ComputerModelTexts.PICKER_CHOOSABLE,
+                "pickerOffline" to ComputerModelTexts.PICKER_OFFLINE,
             )
         // Um texto que o web acrescentar sem o Android deixa este teste vermelho.
         assertEquals(texts.keys, plain.keys + setOf("fit", "failure", "samples"))

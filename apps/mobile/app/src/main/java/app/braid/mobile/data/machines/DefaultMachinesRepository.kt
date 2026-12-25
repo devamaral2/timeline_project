@@ -4,13 +4,18 @@ import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.data.http.HTTP_CONFLICT
 import app.braid.mobile.data.http.HTTP_NOT_FOUND
 import app.braid.mobile.data.http.HTTP_UNAUTHORIZED
+import app.braid.mobile.data.http.translatingStartFailures
 import app.braid.mobile.domain.machines.Machine
+import app.braid.mobile.domain.machines.MachineList
 import app.braid.mobile.domain.machines.MachineNotFoundException
+import app.braid.mobile.domain.machines.MachineTurnAccepted
+import app.braid.mobile.domain.machines.MachineTurnTexts
 import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.machines.MachinesSessionExpiredException
 import app.braid.mobile.domain.machines.ModelDoesNotFitException
 import app.braid.mobile.domain.machines.ModelNotOnMachineException
 import app.braid.mobile.domain.machines.ModelRequestAction
+import app.braid.mobile.domain.request.RequestStarted
 import kotlinx.serialization.Serializable
 import retrofit2.HttpException
 import javax.inject.Inject
@@ -32,8 +37,22 @@ class DefaultMachinesRepository
     @Inject
     constructor(
         private val api: MachinesApi,
+        private val started: RequestStarted = RequestStarted(),
     ) : MachinesRepository {
-        override suspend fun list(): List<Machine> = translated { api.list().machines.map { it.toDomain() } }
+        override suspend fun list(): MachineList = translated { api.list().toDomain() }
+
+        override suspend fun sendTurn(
+            machineId: String,
+            id: String,
+            modelId: String,
+            message: String,
+            sessionId: String?,
+        ): MachineTurnAccepted =
+            translatingStartFailures(MachineTurnTexts::refusal) {
+                api.sendTurn(machineId, MachineTurnBodyDto(id, modelId, message, sessionId)).let {
+                    MachineTurnAccepted(it.requestId, it.turnId, it.created)
+                }
+            }.also { started.notifyStarted() }
 
         override suspend fun remove(id: String) = translated { api.remove(id) }
 

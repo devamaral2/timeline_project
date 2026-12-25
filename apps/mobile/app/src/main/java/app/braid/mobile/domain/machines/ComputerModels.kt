@@ -9,8 +9,9 @@ import kotlin.math.min
 
 /*
  * As regras dos modelos que o computador roda na página "Provedores" e no seletor (spec #524, ticket #533): as de
- * `lib/machines/models.ts` do web, conferidas pelas fixtures `machines-models-rules` e `model-picker-local`. O Android só lê o que
- * o app do computador relatou e pede, de longe, baixar ou parar: não há como escolher o modelo aqui.
+ * `lib/machines/models.ts` do web, conferidas pelas fixtures `machines-models-rules`, `machines-models-catalog` e
+ * `model-picker-local`. O Android lê o que o app do computador relatou e pede, de longe, baixar ou parar; o modelo pronto de um
+ * computador ligado se escolhe no seletor da conversa (ADR 0093).
  */
 
 /** O id da linha "Modelos no computador" entre os serviços da página. */
@@ -166,6 +167,57 @@ fun computerGroups(
     }
 }
 
+/** O grupo que mostra o catálogo antes de um computador relatar os modelos dele: não é de computador nenhum. */
+private const val CATALOG_MACHINE = ""
+
+fun isCatalogGroup(group: ComputerGroup): Boolean = group.machineId == CATALOG_MACHINE
+
+fun isCatalogModel(model: ComputerModel): Boolean = model.machineId == CATALOG_MACHINE
+
+/**
+ * O que a linha lista: os modelos de cada computador ou, sem nenhum relatado, os do catálogo, para a pessoa ver o que dá para
+ * baixar (`listedGroups` do web).
+ */
+fun listedGroups(
+    groups: List<ComputerGroup>,
+    catalog: List<CatalogModel>,
+): List<ComputerGroup> {
+    if (groups.isNotEmpty() || catalog.isEmpty()) return groups
+    return listOf(
+        ComputerGroup(
+            machineId = CATALOG_MACHINE,
+            machineName = "",
+            online = false,
+            status = "",
+            models =
+                catalog.map { model ->
+                    val size = formatGb(model.bytes)
+                    ComputerModel(
+                        key = "|${model.id}",
+                        machineId = CATALOG_MACHINE,
+                        machineName = "",
+                        id = model.id,
+                        name = model.name,
+                        company = model.company,
+                        companyId = model.companyId,
+                        state = ModelState.Available,
+                        ready = false,
+                        percent = null,
+                        status = ComputerModelTexts.gb(size),
+                        action =
+                            ModelAction(
+                                ModelRequestAction.Download,
+                                ComputerModelTexts.downloadLabel(model.name, size, null),
+                                ComputerModelTexts.DOWNLOAD,
+                            ),
+                        pending = null,
+                        failure = null,
+                    )
+                },
+        ),
+    )
+}
+
 /** Um selo da linha: o nome do modelo pronto, "2 prontos" ou "Baixando 42%"; [computer] leva o ícone do computador. */
 data class ComputerBadge(
     val text: String,
@@ -201,7 +253,7 @@ fun computerHint(
     computers: Int,
 ): String =
     when {
-        groups.isEmpty() -> if (computers == 0) ComputerModelTexts.HINT_INSTALL else ComputerModelTexts.HINT_NO_MODELS
+        groups.all(::isCatalogGroup) -> if (computers == 0) ComputerModelTexts.HINT_INSTALL else ComputerModelTexts.HINT_NO_MODELS
         groups.size == 1 -> ComputerModelTexts.hintOne(groups.first().machineName)
         else -> ComputerModelTexts.HINT_MANY
     }
@@ -239,24 +291,37 @@ fun searchCount(
     query: String,
 ): Int = narrowToQuery(groups, query).sumOf { it.models.size }
 
-/** Uma linha do grupo "No seu computador" do seletor de modelo: visível, sem como escolher. */
+/** Uma linha do grupo "No seu computador" do seletor de modelo. */
 data class ComputerPickerRow(
     val key: String,
+    val machineId: String,
+    /** O id do modelo no catálogo do app (`MachineModel.id`). */
+    val modelId: String,
     val name: String,
     val companyId: String,
+    /** Na conversa, o modelo de um computador ligado se escolhe; o de um desligado só se vê. */
+    val selectable: Boolean,
+    /** Por que não se escolhe, quando o computador está desligado. */
+    val reason: String?,
     /** "2,6 GB", e o computador quando há mais de um ou ele está desligado. */
     val detail: String,
 )
 
 data class ComputerPickerGroup(
     val title: String,
-    /** Por que não se escolhe: a conversa com esses modelos é no app do computador. */
+    /** O que a folha diz sob o título: onde escolher esses modelos, ou, na conversa, que a mensagem vai ao computador. */
     val explanation: String,
     val rows: List<ComputerPickerRow>,
 )
 
-/** Os modelos prontos de cada computador, ou `null` sem nenhum (o grupo não aparece vazio). */
-fun computerPickerGroup(machines: List<Machine>): ComputerPickerGroup? {
+/**
+ * Os modelos prontos de cada computador, ou `null` sem nenhum (o grupo não aparece vazio). [choosable] é o seletor da conversa:
+ * ali o modelo de um computador ligado se escolhe (ADR 0093); nos outros seletores (o modelo padrão, os agentes) só se vê.
+ */
+fun computerPickerGroup(
+    machines: List<Machine>,
+    choosable: Boolean = false,
+): ComputerPickerGroup? {
     val withReady = machines.filter { machine -> machine.models.any { it.state == ModelState.Ready } }
     val ordered = withReady.filter { it.online } + withReady.filter { !it.online }
     val rows =
@@ -264,8 +329,12 @@ fun computerPickerGroup(machines: List<Machine>): ComputerPickerGroup? {
             machine.models.filter { it.state == ModelState.Ready }.map { model ->
                 ComputerPickerRow(
                     key = "${machine.id}|${model.id}",
+                    machineId = machine.id,
+                    modelId = model.id,
                     name = model.name,
                     companyId = model.companyId,
+                    selectable = choosable && machine.online,
+                    reason = ComputerModelTexts.PICKER_OFFLINE.takeIf { choosable && !machine.online },
                     detail =
                         ComputerModelTexts.pickerDetail(
                             formatGb(model.bytes),
@@ -275,5 +344,7 @@ fun computerPickerGroup(machines: List<Machine>): ComputerPickerGroup? {
                 )
             }
         }
-    return if (rows.isEmpty()) null else ComputerPickerGroup(ComputerModelTexts.PICKER_TITLE, ComputerModelTexts.PICKER_EXPLANATION, rows)
+    if (rows.isEmpty()) return null
+    val explanation = if (choosable) ComputerModelTexts.PICKER_CHOOSABLE else ComputerModelTexts.PICKER_EXPLANATION
+    return ComputerPickerGroup(ComputerModelTexts.PICKER_TITLE, explanation, rows)
 }

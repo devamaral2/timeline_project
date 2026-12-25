@@ -1,6 +1,8 @@
 package app.braid.mobile.data.machines
 
+import app.braid.mobile.domain.machines.CatalogModel
 import app.braid.mobile.domain.machines.Machine
+import app.braid.mobile.domain.machines.MachineList
 import app.braid.mobile.domain.machines.MachineModel
 import app.braid.mobile.domain.machines.MachineProgram
 import app.braid.mobile.domain.machines.MachineProgramEntry
@@ -14,6 +16,7 @@ import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import java.time.OffsetDateTime
@@ -38,7 +41,33 @@ interface MachinesApi {
         @Path("modelId") modelId: String,
         @Body body: ModelRequestBodyDto,
     ): MachineResultDto
+
+    /** `machineTurnInputSchema` no corpo e `machineTurnAcceptedSchema` na resposta (ADR 0093). 404 sem o computador; 409 com `code`. */
+    @POST("api/ai/machines/{machineId}/turns")
+    suspend fun sendTurn(
+        @Path("machineId") machineId: String,
+        @Body body: MachineTurnBodyDto,
+    ): MachineTurnAcceptedDto
 }
+
+/**
+ * `machineTurnInputSchema`: o corpo é fechado. `sessionId` só vai ao continuar a conversa (o `BraidJson` não escreve o nulo), e o
+ * Android nunca manda `projectId`: vale o projeto padrão das ações de IA.
+ */
+@Serializable
+data class MachineTurnBodyDto(
+    val id: String,
+    val modelId: String,
+    val message: String,
+    val sessionId: String? = null,
+)
+
+@Serializable
+data class MachineTurnAcceptedDto(
+    val requestId: String,
+    val turnId: String,
+    val created: Boolean,
+)
 
 /** `machineModelRequestSchema`: só a ação; o modelo é o que o próprio computador relatou. */
 @Serializable
@@ -56,7 +85,23 @@ data class MachineResultDto(
 @Serializable
 data class MachinesDto(
     val machines: List<MachineDto>,
+    /** O que o app do computador instala (ADR 0093); a API o devolve sempre, mesmo sem computador. */
+    val catalog: List<CatalogModelDto>,
 )
+
+/** `machineCatalogModelSchema`. */
+@Serializable
+data class CatalogModelDto(
+    val id: String,
+    val name: String,
+    val company: String,
+    val companyId: String,
+    val bytes: Long,
+) {
+    fun toDomain(): CatalogModel = CatalogModel(id, name, company, companyId, bytes)
+}
+
+fun MachinesDto.toDomain(): MachineList = MachineList(machines.map { it.toDomain() }, catalog.map { it.toDomain() })
 
 /** `machineDtoSchema`. O contrato não tem credencial, e-mail, plano, caminho nem usuário do sistema: o app também não lê. */
 @Serializable

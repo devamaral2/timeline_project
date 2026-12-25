@@ -1,5 +1,8 @@
 package app.braid.mobile.domain.chat
 
+/** O `program` da conversa em que quem respondeu foi o modelo do computador (o `llama-server` dele, ADR 0091). */
+const val LOCAL_MODEL_PROGRAM = "local-model"
+
 /** O programa do computador da pessoa que respondeu na conversa local (`LocalResponderDto`, ADR 0032). */
 data class LocalResponder(
     val program: String,
