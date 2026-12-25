@@ -137,15 +137,15 @@ describe("enviar a mensagem", () => {
     }
   });
 
-  it("o texto entra na conversa e na ordem sem os segredos conhecidos", async () => {
+  it("o texto com dado sensivel e recusado (400 sensitive_data) antes de gravar conversa ou ordem", async () => {
     await report(1);
 
     const sent = await send(1, turnBody({ message: "use a chave sk-abcdefghijklmnopqrstuvwxyz1234 por favor" }));
 
-    const request = await requestOf(sent.json.requestId);
-    expect(request.text).not.toContain("sk-abcdefghijklmnop");
-    const [order] = (await poll(1)).orders;
-    expect((order as { message: string }).message).not.toContain("sk-abcdefghijklmnop");
+    expect(sent.status).toBe(400);
+    expect(sent.json).toMatchObject({ code: "sensitive_data" });
+    expect(JSON.stringify(sent.json)).not.toContain("sk-abcdefghijklmnop");
+    expect((await poll(1)).orders).toEqual([]);
   });
 
   it("recusa o computador desligado, o modelo que nao esta pronto, o que nao e da pessoa e o corpo fora do contrato", async () => {

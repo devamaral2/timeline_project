@@ -11,6 +11,7 @@ import {
 } from "@repo/domain";
 import { redactLocalChatReport } from "../../api-core/local-chat/local-chat-redaction";
 import type { LocalChats } from "../../api-core/local-chat/local-chats";
+import { refuseSensitiveData } from "../../api-core/requests/sensitive-data";
 import type { RemoteTurnStopper } from "../../api-core/requests/remote-turn-stopper";
 import { BadRequestError, HttpError, NotFoundError } from "../../common/http-errors";
 import type { ApiStreamFrame } from "../../http/api-route";
@@ -60,6 +61,8 @@ export class MachineTurnsUseCase implements RemoteTurnStopper {
     // Mensagem fixa: a do validador cita os nomes de campo que vieram no corpo.
     if (!input.success) throw new BadRequestError("Mensagem para o computador inválida.");
     const { id: turnId, modelId, sessionId, projectId } = input.data;
+    // Como toda rota que cria pedido (#448): o dado sensivel e recusado antes de ler ou gravar qualquer coisa.
+    refuseSensitiveData(input.data.message);
     // O texto entra na conversa e na ordem sem os segredos conhecidos: a mesma regra do relato do app.
     const message = this.redacted(machineId, turnId, input.data.message);
     const requestHash = hashOf([machineId, modelId, projectId ?? null, sessionId ?? null, message]);
