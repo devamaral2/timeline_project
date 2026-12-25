@@ -10,13 +10,8 @@ import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.data.vault.DefaultVaultRepository
 import app.braid.mobile.data.vault.VaultApi
 import app.braid.mobile.domain.chat.ModelSelector
-import app.braid.mobile.domain.chat.PickerMemory
-import app.braid.mobile.domain.providers.CurrentModel
 import app.braid.mobile.domain.providers.KeyWay
 import app.braid.mobile.domain.providers.ProvidersTexts
-import app.braid.mobile.domain.request.ModelEffort
-import app.braid.mobile.domain.request.ModelProvider
-import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.support.InMemoryModelSelectionStore
@@ -54,14 +49,13 @@ import org.junit.Test
 import java.time.Instant
 
 private const val PROVIDERS = "/api/ai/providers"
-private const val DEFAULT_MODEL = "/api/ai/default-model"
-private const val FREE_USAGE = "/api/ai/free-usage"
+private const val VAULT = "/api/ai/vault"
 private const val OPTIONS = "/api/requests/model/options"
-private const val AGENTS = "/api/ai/agents"
 private const val MACHINES = "/api/ai/machines"
 private const val GROQ = "/api/ai/vault/groq"
 private const val OPENAI = "/api/ai/vault/openai"
 private const val OPENROUTER = "/api/ai/vault/openrouter"
+private const val GITHUB = "/api/ai/vault/github"
 private const val KEY = "gsk_0123456789abcdefz9z9"
 
 /** A página "Provedores" pela rede: as respostas são as fixtures geradas do contrato, no `MockWebServer`. */
@@ -77,10 +71,8 @@ class ProvidersViewModelTest {
         backend = TestBackend()
         graph = TestGraph(backend)
         backend.route("GET", PROVIDERS, fixture("providers-mixed"))
-        backend.route("GET", DEFAULT_MODEL, fixture("default-model-unset"))
-        backend.route("GET", FREE_USAGE, fixture("free-usage-some"))
+        backend.route("GET", VAULT, fixture("vault-mixed"))
         backend.route("GET", OPTIONS, fixture("model-picker-options"))
-        backend.route("GET", AGENTS, fixture("model-picker-agents"))
         backend.route("GET", MACHINES, fixture("machines-list-empty"))
         backend.route("PUT", GROQ, fixture("vault-saved", code = 202))
     }
@@ -97,18 +89,22 @@ class ProvidersViewModelTest {
             DefaultProvidersRepository(graph.apis.create(ProvidersApi::class.java)),
             DefaultVaultRepository(graph.apis.create(VaultApi::class.java)),
             ModelSelector(DefaultChatRepository(graph.apis.create(RequestsApi::class.java)), InMemoryModelSelectionStore()),
-            graph.personAgents(),
             DefaultMachinesRepository(graph.apis.create(MachinesApi::class.java)),
             AppClock { Instant.parse("2026-12-24T12:00:00Z") },
         ).also(created::add)
 
-    /** A página montada: o catálogo, as opções do seletor e os agentes lidos. */
-    private suspend fun ProvidersViewModel.settled() =
-        state.first { it.phase != ProvidersPhase.Loading && it.optionsRead && (it.agents.data != null || it.agents.failed) }
+    /** A página montada: o catálogo com as ferramentas e as opções do seletor lidos. */
+    private suspend fun ProvidersViewModel.settled() = state.first { it.phase != ProvidersPhase.Loading && it.optionsRead }
 
     private fun ProvidersViewModel.entry(id: String) = state.value.providers.single { it.id == id }
 
-    private fun ProvidersViewModel.formView(id: String) = checkNotNull(state.value.form).view(entry(id), true)
+    private fun ProvidersViewModel.formView(id: String) =
+        (state.value.forms[id] ?: KeyForm(id)).view(entry(id), true, sent = state.value.sent == id)
+
+    private fun ProvidersViewModel.draftOf(id: String) =
+        state.value.forms[id]
+            ?.draft
+            ?.value
 
     private fun reads(path: String = PROVIDERS): Int = backend.requestsTo("GET", path).size
 
@@ -143,25 +139,39 @@ class ProvidersViewModelTest {
     /** Abre a linha do Groq com a chave digitada, pronta para "Ligar". */
     private fun ProvidersViewModel.typeGroqKey(value: String = KEY) {
         toggle("groq")
-        openForm("groq")
-        type(value)
+        type("groq", value)
     }
 
     @Test
-    fun `the page reads the services, the free balance, the model in use and the agents`() =
+    fun `the page reads the services and the tools of the agents, all in the three sections of the web`() =
         runTest {
             val viewModel = newViewModel()
 
             val state = viewModel.settled()
 
             assertTrue(state.loaded)
-            assertEquals(listOf("anthropic", "openrouter", "openai", "cerebras", "mistral"), state.linked.map { it.id })
-            assertEquals(listOf("groq", "computer-models"), state.suggested.map { it.id })
-            assertNull(state.nextHidden)
-            assertEquals(CurrentModel.Model(ProvidersTexts.FREE_MODEL, ProvidersTexts.BY_APP), state.card)
-            assertTrue(state.pickable)
-            assertEquals("Programador e mais 3", state.agentsSummary)
-            assertEquals(listOf("Programador", "Nutricionista"), state.receivers.map { it.name })
+            // Ligados: o que tem chave valendo ou recusada, ferramentas incluídas; Para ligar: os modelos do computador e depois todos os serviços.
+            assertEquals(
+                listOf("anthropic", "openrouter", "openai", "cerebras", "mistral", "composio", "exa", "firecrawl"),
+                state.linked.map { it.id },
+            )
+            assertEquals(listOf("computer-models", "groq"), state.toConnect.map { it.id })
+            assertEquals(listOf("github", "ai-memory"), state.tools.map { it.id })
+            assertTrue(state.tools.all { it.tool })
+        }
+
+    @Test
+    fun `the Claude Code of the computer that runs the app counts as connected on the Anthropic row`() =
+        runTest {
+            val viewModel = newViewModel()
+            val withHost = viewModel.settled()
+            assertTrue(withHost.onHost)
+            assertTrue(withHost.services.single { it.id == "anthropic" }.local)
+
+            backend.route("GET", OPTIONS, fixture("chat-model-options"))
+            val other = newViewModel().settled()
+            assertFalse(other.onHost)
+            assertFalse(other.services.single { it.id == "anthropic" }.local)
         }
 
     @Test
@@ -176,8 +186,8 @@ class ProvidersViewModelTest {
                     .toString()
                     .contains(KEY),
             )
-            viewModel.save()
-            viewModel.state.first { it.form?.sent == true }
+            viewModel.save("groq")
+            viewModel.state.first { it.sent == "groq" }
 
             val request = backend.requestsTo("PUT", GROQ).single()
             assertNull(request.requestUrl?.query)
@@ -185,7 +195,7 @@ class ProvidersViewModelTest {
             assertEquals(setOf("value"), body.keys)
             assertEquals(KEY, body.getValue("value").jsonPrimitive.content)
             val state = viewModel.state.value
-            assertEquals("", state.form?.draft?.value)
+            assertEquals("", state.forms["groq"]?.draft?.value)
             assertFalse(state.toString().contains(KEY))
             assertEquals("z9z9", viewModel.entry("groq").candidate?.lastFour)
             // Enquanto o serviço confere, o formulário espera e a linha fica onde estava.
@@ -194,18 +204,18 @@ class ProvidersViewModelTest {
         }
 
     @Test
-    fun `when the service accepts the key the form closes, the news is announced and the choices are read again`() =
+    fun `when the service accepts the key the row changes section, the news is announced and the choices are read again`() =
         runTest {
             backend.route("GET", PROVIDERS, fixture("providers-mixed"), fixture("providers-groq-connected"))
             val viewModel = newViewModel()
             viewModel.settled()
             viewModel.typeGroqKey()
-            viewModel.save()
-            viewModel.state.first { it.form?.sent == true }
+            viewModel.save("groq")
+            viewModel.state.first { it.sent == "groq" }
 
             viewModel.setVisible(true)
             pass(1_000)
-            val done = viewModel.state.first { it.form == null }
+            val done = viewModel.state.first { it.sent == null && it.announcement.isNotEmpty() }
 
             assertEquals(ProvidersTexts.linked("Groq"), done.announcement)
             assertTrue(done.linked.any { it.id == "groq" })
@@ -219,17 +229,18 @@ class ProvidersViewModelTest {
             val viewModel = newViewModel()
             viewModel.settled()
             viewModel.typeGroqKey()
-            viewModel.save()
-            viewModel.state.first { it.form?.sent == true }
+            viewModel.save("groq")
+            viewModel.state.first { it.sent == "groq" }
 
             viewModel.setVisible(true)
             pass(1_000)
             val refused = viewModel.state.first { it.announcement.isNotEmpty() }
 
             assertEquals(ProvidersTexts.refusedNews("Groq"), refused.announcement)
-            assertEquals(KeyFormView(ProvidersTexts.REFUSED_NEXT, ProvidersTexts.CONNECT, false), viewModel.formView("groq"))
-            assertEquals(listOf("groq", "computer-models"), refused.suggested.map { it.id })
-            viewModel.closeForm()
+            assertEquals(KeyFormView(ProvidersTexts.REFUSED_NEXT, ProvidersTexts.SAVE, false), viewModel.formView("groq"))
+            // A linha aberta fica onde estava enquanto a resposta é lida; fechada, a chave recusada a põe em "Ligados", como no web.
+            assertEquals(listOf("computer-models", "groq"), refused.toConnect.map { it.id })
+            viewModel.toggle("groq")
             assertTrue(
                 viewModel.state.value.linked
                     .any { it.id == "groq" },
@@ -244,16 +255,15 @@ class ProvidersViewModelTest {
             val viewModel = newViewModel()
             viewModel.settled()
             viewModel.toggle("openai")
-            viewModel.openForm("openai")
-            viewModel.type(KEY)
-            viewModel.save()
-            viewModel.state.first { it.form?.sent == true }
+            viewModel.type("openai", KEY)
+            viewModel.save("openai")
+            viewModel.state.first { it.sent == "openai" }
 
             viewModel.setVisible(true)
             pass(1_000)
             val refused = viewModel.state.first { it.announcement.isNotEmpty() }
 
-            assertEquals(KeyFormView(ProvidersTexts.REFUSED_KEEPING_NEXT, ProvidersTexts.CONNECT, false), viewModel.formView("openai"))
+            assertEquals(KeyFormView(ProvidersTexts.REFUSED_KEEPING_NEXT, ProvidersTexts.SAVE, false), viewModel.formView("openai"))
             assertTrue(refused.linked.any { it.id == "openai" })
         }
 
@@ -263,9 +273,9 @@ class ProvidersViewModelTest {
             val viewModel = newViewModel()
             viewModel.settled()
 
-            val reading = KeyForm("cerebras", sent = true).view(viewModel.entry("cerebras"), true)
+            val reading = KeyForm("cerebras").view(viewModel.entry("cerebras"), true, sent = true)
 
-            assertEquals(KeyFormView(ProvidersTexts.NO_ANSWER_NEXT, ProvidersTexts.CONNECT, false), reading)
+            assertEquals(KeyFormView(ProvidersTexts.NO_ANSWER_NEXT, ProvidersTexts.SAVE, false), reading)
         }
 
     @Test
@@ -276,14 +286,14 @@ class ProvidersViewModelTest {
             viewModel.settled()
             viewModel.typeGroqKey()
 
-            viewModel.save()
+            viewModel.save("groq")
             assertTrue(backend.requestsTo("PUT", GROQ).isEmpty())
             viewModel.refresh()
             val unpublished = viewModel.state.first { !it.refreshing }
 
             assertTrue(unpublished.loaded)
             assertFalse(checkNotNull(unpublished.catalog).published)
-            assertTrue(unpublished.linked.none { it.api != null })
+            assertTrue(unpublished.linked.none { !it.tool && it.api != null })
         }
 
     @Test
@@ -332,8 +342,8 @@ class ProvidersViewModelTest {
             gate.close()
             viewModel.refresh()
             awaitRequests(2)
-            viewModel.save()
-            viewModel.state.first { it.form?.sent == true }
+            viewModel.save("groq")
+            viewModel.state.first { it.sent == "groq" }
             gate.open()
             viewModel.state.first { !it.refreshing }
 
@@ -357,13 +367,13 @@ class ProvidersViewModelTest {
             val expected =
                 listOf(ProvidersTexts.INVALID_KEY, ProvidersTexts.rateLimited("30 minutos"), ProvidersTexts.SAVE_FAILED)
             for (message in expected) {
-                viewModel.save()
-                val failed = viewModel.state.first { it.form?.problem != null && it.form.saving.not() }
-                assertEquals(message, failed.form?.problem)
-                assertEquals(KEY, failed.form?.draft?.value)
-                viewModel.type(KEY)
+                viewModel.save("groq")
+                val failed = viewModel.state.first { it.forms["groq"]?.problem != null && it.forms["groq"]?.saving == false }
+                assertEquals(message, failed.forms["groq"]?.problem)
+                assertEquals(KEY, failed.forms["groq"]?.draft?.value)
+                viewModel.type("groq", KEY)
                 assertNull(
-                    viewModel.state.value.form
+                    viewModel.state.value.forms["groq"]
                         ?.problem,
                 )
             }
@@ -377,11 +387,11 @@ class ProvidersViewModelTest {
             viewModel.settled()
             viewModel.typeGroqKey()
 
-            viewModel.save()
-            val state = viewModel.state.first { it.form?.problem != null }
-            viewModel.save()
+            viewModel.save("groq")
+            val state = viewModel.state.first { it.forms["groq"]?.problem != null }
+            viewModel.save("groq")
 
-            assertEquals(ProvidersTexts.NOT_READY_SAVE, state.form?.problem)
+            assertEquals(ProvidersTexts.NOT_READY_SAVE, state.forms["groq"]?.problem)
             assertFalse(checkNotNull(state.catalog).ready)
             assertEquals(1, backend.requestsTo("PUT", GROQ).size)
         }
@@ -393,22 +403,16 @@ class ProvidersViewModelTest {
             viewModel.settled()
 
             viewModel.typeGroqKey("  curta  ")
-            assertEquals(KeyFormView(null, ProvidersTexts.CONNECT, false), viewModel.formView("groq"))
-            viewModel.save()
-            viewModel.type("a".repeat(5_000))
+            assertEquals(KeyFormView(null, ProvidersTexts.SAVE, false), viewModel.formView("groq"))
+            viewModel.save("groq")
+            viewModel.type("groq", "a".repeat(5_000))
 
             assertTrue(backend.requestsTo("PUT", GROQ).isEmpty())
-            assertEquals(
-                4_096,
-                viewModel.state.value.form
-                    ?.draft
-                    ?.value
-                    ?.length,
-            )
+            assertEquals(4_096, viewModel.draftOf("groq")?.length)
         }
 
     @Test
-    fun `what was typed is forgotten on every way out of the form, but not on a refresh`() =
+    fun `what was typed is forgotten on every way out of the row, but not on a refresh`() =
         runTest {
             val viewModel = newViewModel()
             viewModel.settled()
@@ -416,16 +420,10 @@ class ProvidersViewModelTest {
             viewModel.typeGroqKey()
             viewModel.refresh()
             viewModel.state.first { !it.refreshing }
-            assertEquals(
-                KEY,
-                viewModel.state.value.form
-                    ?.draft
-                    ?.value,
-            )
+            assertEquals(KEY, viewModel.draftOf("groq"))
 
             val ways =
                 listOf<Pair<String, () -> Unit>>(
-                    "cancelar" to viewModel::closeForm,
                     "fechar a linha" to { viewModel.toggle("groq") },
                     "buscar" to { viewModel.search("open") },
                     "sair da página" to viewModel::leave,
@@ -435,7 +433,11 @@ class ProvidersViewModelTest {
                 if (viewModel.state.value.open != null) viewModel.toggle("groq")
                 viewModel.typeGroqKey()
                 way()
-                assertNull(name, viewModel.state.value.form)
+                assertTrue(
+                    name,
+                    viewModel.state.value.forms
+                        .isEmpty(),
+                )
             }
         }
 
@@ -523,106 +525,76 @@ class ProvidersViewModelTest {
         }
 
     @Test
-    fun `with the free total spent and no default the card warns and there is no counter`() =
+    fun `with no connection the computers still come first, and the rows that need a key stay in the list`() =
         runTest {
             backend.route("GET", PROVIDERS, fixture("providers-none-connected"))
-            backend.route("GET", FREE_USAGE, fixture("free-usage-spent"))
             backend.route("GET", MACHINES, fixture("machines-list"))
             val viewModel = newViewModel()
 
             viewModel.settled()
             val state = viewModel.state.first { it.machines is MachinesState.Ready }
 
-            assertEquals(CurrentModel.Warning(ProvidersTexts.freeSpent(10), ProvidersTexts.FREE_SPENT_TEXT), state.card)
-            // Os programas locais prontos seguem ligados; o resto é oferecido com os de quem acabou o grátis na frente.
-            assertEquals(listOf("anthropic", "opencode"), state.linked.map { it.id })
-            assertEquals(listOf("openai", "openrouter"), state.suggested.take(2).map { it.id })
-            assertEquals(4, state.suggested.size)
+            // Os programas locais prontos seguem ligados; todos os outros serviços ficam em "Para ligar", sem lista curta.
+            assertEquals(listOf("anthropic", "opencode", "composio", "exa", "firecrawl"), state.linked.map { it.id })
+            assertEquals("computer-models", state.toConnect.first().id)
+            assertTrue(state.toConnect.map { it.id }.containsAll(listOf("openai", "openrouter", "groq")))
         }
 
     @Test
-    fun `a default whose key is gone or whose model left is a warning`() =
+    fun `a key of a tool is saved through the page, in the same way`() =
         runTest {
-            backend.route("GET", DEFAULT_MODEL, fixture("default-model-missing-key"), fixture("default-model-retired"))
-            val viewModel = newViewModel()
-
-            assertTrue(viewModel.settled().card is CurrentModel.Warning)
-            viewModel.refresh()
-            val retired = viewModel.state.first { !it.refreshing }
-
-            assertEquals(ProvidersTexts.RETIRED_TEXT, (retired.card as CurrentModel.Warning).text)
-        }
-
-    @Test
-    fun `without model options the page still works and offers no change`() =
-        runTest {
-            backend.route("GET", OPTIONS, status(404))
-            backend.route("GET", FREE_USAGE, status(500))
-            val viewModel = newViewModel()
-
-            val state = viewModel.settled()
-
-            assertTrue(state.loaded)
-            assertFalse(state.pickable)
-            assertNull(state.card)
-            assertNull(state.free)
-            viewModel.openPicker()
-            assertNull(viewModel.state.value.picking)
-        }
-
-    @Test
-    fun `changing saves the default when the picker closes with a choice, and nothing without one`() =
-        runTest {
-            backend.route("PUT", DEFAULT_MODEL, fixture("default-model-saved"))
-            backend.route("GET", DEFAULT_MODEL, fixture("default-model-unset"), fixture("default-model-saved"))
+            backend.route("PUT", GITHUB, fixture("vault-saved", code = 202))
             val viewModel = newViewModel()
             viewModel.settled()
 
-            viewModel.openPicker()
-            viewModel.closePicker()
-            assertTrue(backend.requestsTo("PUT", DEFAULT_MODEL).isEmpty())
+            viewModel.toggle("github")
+            viewModel.type("github", KEY)
+            viewModel.save("github")
+            viewModel.state.first { it.sent == "github" }
 
-            viewModel.openPicker()
-            val picking = checkNotNull(viewModel.state.value.picking)
-            val asked =
-                ModelSelection(
-                    ModelProvider("openrouter"),
-                    "anthropic/claude-opus-5.6",
-                    ModelEffort.High,
-                )
-            viewModel.pick(asked, picking.memory)
-            assertTrue(backend.requestsTo("PUT", DEFAULT_MODEL).isEmpty())
-            viewModel.closePicker()
-            val saved = viewModel.state.first { !it.savingModel && it.chosen?.choice != null }
-
-            val body = bodyOf("PUT", DEFAULT_MODEL)
-            assertEquals("openrouter", body.getValue("provider").jsonPrimitive.content)
-            assertEquals("anthropic/claude-opus-5.6", body.getValue("model").jsonPrimitive.content)
-            assertEquals("high", body.getValue("effort").jsonPrimitive.content)
-            assertNull(saved.picking)
-            assertEquals(ProvidersTexts.modelSaved("Claude Opus 5.6", "OpenRouter"), saved.announcement)
-        }
-
-    @Test
-    fun `a model that cannot be saved says so and keeps the previous one`() =
-        runTest {
-            backend.route("PUT", DEFAULT_MODEL, status(500))
-            val viewModel = newViewModel()
-            viewModel.settled()
-            viewModel.openPicker()
-            viewModel.pick(
-                ModelSelection(
-                    ModelProvider("openrouter"),
-                    "google/gemini-4-neon",
-                    ModelEffort.High,
-                ),
-                PickerMemory(),
+            val body = bodyOf("PUT", GITHUB)
+            assertEquals(setOf("value"), body.keys)
+            assertEquals(KEY, body.getValue("value").jsonPrimitive.content)
+            assertEquals("", viewModel.draftOf("github"))
+            assertFalse(
+                viewModel.state.value
+                    .toString()
+                    .contains(KEY),
             )
+        }
 
-            viewModel.closePicker()
-            val failed = viewModel.state.first { it.modelFailed && !it.savingModel }
+    @Test
+    fun `the two ways of a service keep their own draft, and saving one does not touch the other`() =
+        runTest {
+            val viewModel = newViewModel()
+            viewModel.settled()
+            viewModel.toggle("groq")
 
-            assertNull(failed.chosen?.choice)
+            viewModel.type("groq", KEY)
+            viewModel.type("openrouter", "sk-or-abcdefghijkl")
+            viewModel.save("groq")
+            viewModel.state.first { it.sent == "groq" }
+
+            assertEquals("", viewModel.draftOf("groq"))
+            assertEquals("sk-or-abcdefghijkl", viewModel.draftOf("openrouter"))
+        }
+
+    @Test
+    fun `coming back to the page reads the services again, and only then`() =
+        runTest {
+            backend.route("GET", PROVIDERS, fixture("providers-mixed-settled"))
+            val viewModel = newViewModel()
+            viewModel.settled()
+            assertEquals(1, reads())
+
+            viewModel.setVisible(true)
+            arrive()
+            assertEquals(1, reads())
+
+            viewModel.setVisible(false)
+            viewModel.setVisible(true)
+            awaitRequests(2)
+            awaitRequests(2, path = VAULT)
         }
 
     @Test
@@ -654,10 +626,10 @@ class ProvidersViewModelTest {
             viewModel.typeGroqKey()
             backend.route("GET", PROVIDERS, status(401))
 
-            viewModel.save()
+            viewModel.save("groq")
             val expired = viewModel.state.first { it.phase == ProvidersPhase.Expired }
 
-            assertNull(expired.form)
+            assertTrue(expired.forms.isEmpty())
             assertTrue(graph.storage.session != null)
 
             viewModel.retry()

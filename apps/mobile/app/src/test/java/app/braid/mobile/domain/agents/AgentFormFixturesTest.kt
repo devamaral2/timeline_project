@@ -90,6 +90,7 @@ class AgentFormFixturesTest {
         val constants =
             mapOf(
                 "section" to AgentTexts.SECTION,
+                "settingsHint" to AgentTexts.SETTINGS_HINT,
                 "back" to AgentTexts.BACK,
                 "title" to AgentTexts.TITLE,
                 "intro" to AgentTexts.INTRO,

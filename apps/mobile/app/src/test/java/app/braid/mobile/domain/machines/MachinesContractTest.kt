@@ -4,6 +4,8 @@ import app.braid.mobile.core.network.BraidJson
 import app.braid.mobile.data.machines.MachineDto
 import app.braid.mobile.data.machines.MachinesDto
 import app.braid.mobile.data.machines.toDomain
+import app.braid.mobile.data.requests.ModelOptionsDto
+import app.braid.mobile.data.requests.toDomain
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -42,6 +44,15 @@ class MachinesContractTest {
     fun `the services a local program connects are the ones of the web`() {
         for (case in cases) {
             assertEquals(case.text("name"), case.texts("services"), servicesWithLocalProgram(machines(case.getValue("machines"))))
+        }
+    }
+
+    @Test
+    fun `the Claude Code of the computer that runs the app counts as connected as the web says`() {
+        val told = rules.objects("claudeOnHost").also { check(it.size >= 3) { "Poucos casos do Claude do computador" } }
+        for (case in told) {
+            val options = BraidJson.decodeFromJsonElement(ModelOptionsDto.serializer(), case.getValue("options")).toDomain()
+            assertEquals(case.text("name"), case.getValue("result").jsonPrimitive.boolean, claudeOnHost(options?.companies.orEmpty()))
         }
     }
 
@@ -148,6 +159,7 @@ class MachinesContractTest {
                 "copy" to MachineTexts.COPY,
                 "copied" to MachineTexts.COPIED,
                 "title" to MachineTexts.TITLE,
+                "wayHost" to MachineTexts.WAY_HOST,
                 "loading" to MachineTexts.LOADING,
                 "failed" to MachineTexts.FAILED,
                 "retry" to MachineTexts.RETRY,
