@@ -2,7 +2,7 @@ import { expect, request } from "@playwright/test";
 import { Client, StreamableHTTPClientTransport } from "../../apps/mcp/src/testing/mcp-client";
 import { mcpSetups } from "../../packages/contracts/src/access-key";
 import { signedInTest } from "./signed-in-test";
-import { fromApp, webUrl } from "./web-url";
+import { fromApp, sessionChange, webUrl } from "./web-url";
 
 /**
  * A chave de acesso (ADR 0060), que não tem mais tela: criar e revogar pela sessão, usar a chave numa chamada de verdade e nas
@@ -57,7 +57,7 @@ test("a chave criada pela API liga um cliente MCP e, revogada, é recusada; a te
   }
   expect(await statusWithKey(key)).toBe(200);
 
-  const revoked = await page.request.delete(webUrl(`/api/session/access-keys?id=${id}`), { headers: fromApp() });
+  const revoked = await page.request.delete(webUrl(`/api/session/access-keys?id=${id}`), sessionChange());
   expect(revoked.ok()).toBeTruthy();
   expect(await statusWithKey(key)).toBe(401);
   await expect(listTools(`${authUrl()}/mcp`, `Bearer ${key}`)).rejects.toThrow();
