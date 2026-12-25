@@ -49,11 +49,13 @@ test("o seletor do chat mostra os modelos que a pessoa alcança, marca o escolhi
   await textbox.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Escolha do modelo" });
   await expect(sheet).toBeVisible();
-  // A faixa tem os favoritos, o computador e uma aba por provedor que a pessoa alcança (o dela e o grátis do app, spec #436).
+  // A faixa tem os favoritos, o computador e uma aba por provedor da pessoa; o grátis do app fica preso nos favoritos (ADR 0068).
   const providers = new Set(options.companies.flatMap((company) => company.models.flatMap((model) => model.connections.map((item) => item.provider))));
+  providers.delete("free");
   const strip = sheet.getByRole("group", { name: "Provedores", exact: true });
   await expect(strip.getByRole("button", { name: /^Computador,/ })).toBeVisible();
   await expect(strip.getByRole("button")).toHaveCount(providers.size + 2);
+  await expect(strip.getByRole("link", { name: "Novo provedor" })).toHaveAttribute("href", `/${owner.id}/provedores`);
 
   // A folha abre na aba do modelo escolhido, a do provedor dele.
   const rowOf = (model: { tab: string; name: string }) =>

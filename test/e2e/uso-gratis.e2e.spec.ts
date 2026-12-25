@@ -28,7 +28,8 @@ test("conta nova usa, esgota, lê o aviso, salva a própria chave e continua", a
   // Conta nova: nenhuma chave, e o total inteiro à disposição, dito em Agentes.
   expect(await usage()).toMatchObject({ status: "limited", used: 0, limit: FREE_REQUEST_LIMIT, remaining: FREE_REQUEST_LIMIT });
   await page.goto(webUrl(`/${owner.id}/agentes`));
-  await expect(card).toContainText("Modelo grátis");
+  await expect(card).toContainText("DeepSeek Flash");
+  await expect(card).toContainText("Pelo app");
   await expect(page.getByText(`Restam ${FREE_REQUEST_LIMIT} de ${FREE_REQUEST_LIMIT} pedidos grátis.`)).toBeVisible();
 
   // Usa: cada mensagem ao agente conta um pedido, no modelo grátis, sem a pessoa ter escolhido nada.
