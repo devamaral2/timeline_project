@@ -142,9 +142,10 @@ export function companiesOf(providers: readonly FakeProvider[], efforts: readonl
  * gastos de `limit`.
  */
 export function freeOptionsFixture({ used = 0, limit = 10, admin = false }: { used?: number; limit?: number; admin?: boolean } = {}): ModelOptionsDto {
-  const providers = [{ id: "free", name: "Grátis", defaultModel: FREE_MODEL_FIXTURE, models: [{ id: FREE_MODEL_FIXTURE, name: "Modelo grátis" }] }];
+  const providers = [{ id: "free", name: "Grátis", defaultModel: FREE_MODEL_FIXTURE, models: [{ id: FREE_MODEL_FIXTURE, name: "DeepSeek Flash Latest" }] }];
   return {
-    companies: companiesOf(providers),
+    // O grupo é o da empresa que fez o modelo; a aba "Grátis" sai da conexão.
+    companies: companiesOf(providers).map((company) => ({ ...company, id: "deepseek", name: "DeepSeek" })),
     default: { provider: "free", model: FREE_MODEL_FIXTURE, effort: "medium" },
     free: admin ? { status: "unlimited", model: FREE_MODEL_FIXTURE } : { status: "limited", model: FREE_MODEL_FIXTURE, used, limit, remaining: Math.max(0, limit - used) },
   };

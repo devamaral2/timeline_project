@@ -32,7 +32,7 @@
       "models": [
         {
           "id": "free/~deepseek/deepseek-flash-latest",
-          "name": "Modelo grátis",
+          "name": "DeepSeek Flash Latest",
           "connections": [
             {
               "provider": "free",

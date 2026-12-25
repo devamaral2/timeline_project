@@ -36,7 +36,7 @@ const ANTHROPIC = {
   models: [{ id: "claude-sonnet-5-5", name: "Sonnet 5.5" }],
   defaultModel: "claude-sonnet-5-5",
 };
-const FREE_PROVIDER = { id: "free", name: "Grátis", models: [{ id: FREE_MODEL, name: "Modelo grátis" }], defaultModel: FREE_MODEL };
+const FREE_PROVIDER = { id: "free", name: "Grátis", models: [{ id: FREE_MODEL, name: "DeepSeek Flash Latest" }], defaultModel: FREE_MODEL };
 const FREE_PROVIDER_ADMIN = {
   ...FREE_PROVIDER,
   models: [...FREE_PROVIDER.models, { id: "google/gemini-4-neon", name: "Gemini 4 Neon" }],

@@ -357,7 +357,9 @@ export function searchModels(companies: readonly ModelCompanyDto[], favorites: r
   const found: { entry: ModelEntry; score: number }[] = [];
   for (const company of companies) {
     for (const model of company.models) {
-      const text = normalize(`${company.name} ${model.name}`);
+      // O modelo do uso grátis leva o nome de verdade: "grátis" também o acha.
+      const free = model.connections.find((connection) => connection.provider === FREE_PROVIDER_ID)?.name ?? "";
+      const text = normalize(`${company.name} ${model.name} ${free}`);
       if (!terms.every((term) => text.includes(term))) continue;
       const words = text.split(/[\s-]+/);
       const short = normalize(model.name).replace(FAMILY, "");

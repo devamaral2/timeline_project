@@ -10,12 +10,14 @@ import app.braid.mobile.domain.machines.computerBadges
 import app.braid.mobile.domain.machines.computerConnected
 import app.braid.mobile.domain.machines.localWayName
 import app.braid.mobile.domain.machines.modelsSearchWords
+import app.braid.mobile.domain.request.FREE_PROVIDER
 import app.braid.mobile.domain.request.FreeUsage
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.effectiveEffort
+import app.braid.mobile.domain.request.modelId
 import app.braid.mobile.domain.vault.VaultEntry
 import app.braid.mobile.domain.vault.VaultKey
 import app.braid.mobile.domain.vault.VaultKeyStatus
@@ -354,7 +356,8 @@ fun currentModel(
         if (free is FreeUsage.Limited && free.remaining <= 0) {
             return CurrentModel.Warning(ProvidersTexts.freeSpent(free.limit), ProvidersTexts.FREE_SPENT_TEXT)
         }
-        return CurrentModel.Model(ProvidersTexts.FREE_MODEL, ProvidersTexts.BY_APP)
+        val offered = free.modelId?.let { findChoice(companies, ModelSelection(FREE_PROVIDER, it, ModelEffort.Medium)) }
+        return CurrentModel.Model(offered?.model?.name ?: ProvidersTexts.FREE_MODEL, ProvidersTexts.BY_APP)
     }
     val service = serviceList(providers, emptyList()).firstOrNull { choice.provider in it.providers.map(Provider::id) }
     val name = modelName(choice.provider, choice.model, providers, companies)

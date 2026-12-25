@@ -163,6 +163,14 @@ describe("o modelo em uso", () => {
     expect(currentModel(unset, providers, null)).toBeNull();
   });
 
+  test("o modelo grátis leva o nome que o seletor lhe dá", () => {
+    const companies = [{
+      id: "deepseek", name: "DeepSeek",
+      models: [{ id: "free/g", name: "DeepSeek Flash", connections: [{ provider: "free", name: "Grátis", model: "g", efforts: [], fast: false, ultracode: false }] }],
+    }];
+    expect(currentModel({ default: null, status: "unset" }, providers, limited(3), companies)).toEqual({ kind: "model", name: "DeepSeek Flash", note: "Pelo app" });
+  });
+
   test("o nome do modelo é o do seletor, e não o que o provedor publica", () => {
     const companies = [{
       id: "anthropic", name: "Anthropic",

@@ -481,7 +481,13 @@ fun searchModels(
     val found = mutableListOf<Pair<ModelEntry, Int>>()
     for (company in companies) {
         for (model in company.models) {
-            val text = normalize("${company.name} ${model.name}")
+            // O modelo do uso grátis leva o nome de verdade: "grátis" também o acha.
+            val free =
+                model.connections
+                    .firstOrNull { it.provider == FREE_PROVIDER }
+                    ?.name
+                    .orEmpty()
+            val text = normalize("${company.name} ${model.name} $free")
             if (!terms.all { it in text }) continue
             val words = text.split(WORD_BREAKS)
             val short = normalize(model.name).replace(FAMILY, "")

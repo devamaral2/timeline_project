@@ -32,7 +32,7 @@ const COMPANIES: ModelCompanyDto[] = [
       { id: "anthropic/claude-none", name: "Claude None", connections: [connection("anthropic", "claude-none", [])] },
     ],
   },
-  { id: "free", name: "Grátis", models: [{ id: "free/flash", name: "Modelo grátis", connections: [connection("free", "flash", ["low", "medium"])] }] },
+  { id: "deepseek", name: "DeepSeek", models: [{ id: "free/flash", name: "DeepSeek Flash", connections: [{ ...connection("free", "flash", ["low", "medium"]), name: "Grátis" }] }] },
 ];
 
 const at = (provider: string, model: string, effort: ModelEffort = "medium"): ModelSelection => ({ provider, model, effort });
@@ -169,7 +169,7 @@ test("o mesmo modelo por dois provedores só leva a marca na aba da conexão esc
 
 test("a busca ignora acentos e ordena pelo favorito, pelo início da palavra e do nome curto", () => {
   const found = (query: string, favorites: string[] = []) => searchModels(COMPANIES, favorites, query).map((entry) => entry.model.name);
-  expect(found("GRATIS")).toEqual(["Modelo grátis"]);
+  expect(found("GRATIS")).toEqual(["DeepSeek Flash"]);
   // "op" também está dentro de "Anthropic": quem tem o termo no começo de uma palavra vem antes.
   expect(found("anthropic op")[0]).toBe("Claude Opus 5.5");
   // "o" começa o nome curto de Opus e One; o favorito vem antes de todos.

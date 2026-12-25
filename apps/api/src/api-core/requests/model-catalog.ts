@@ -96,7 +96,7 @@ export class CatalogModelLists implements ModelLists {
 
 const sharedLists = new CatalogModelLists();
 
-/** O nome do provedor gratis no seletor e o do modelo dele. */
+/** O nome do provedor gratis no seletor e o do modelo dele enquanto o catalogo publicado nao o conhece. */
 const FREE_PROVIDER_NAME = "Grátis";
 const FREE_MODEL_NAME = "Modelo grátis";
 
@@ -104,9 +104,10 @@ const FREE_MODEL_NAME = "Modelo grátis";
  * O provedor `free` das opcoes, so com o modelo do app; `undefined` sem o uso gratis ou sem saldo (o administrador nao tem limite,
  * entao sempre ha). O administrador nao ve aqui os outros modelos do OpenRouter: a lista so tem o que a pessoa ligou.
  */
-function freeProvider(usage: FreeUsageDto): OfferedModels | undefined {
+function freeProvider(usage: FreeUsageDto, published: PublishedProviders | undefined): OfferedModels | undefined {
   if (usage.status === "off" || (usage.status === "limited" && usage.remaining <= 0)) return undefined;
-  return { id: FREE_PROVIDER, name: FREE_PROVIDER_NAME, defaultModel: usage.model, models: [{ id: usage.model, name: FREE_MODEL_NAME }] };
+  const name = published?.find((provider) => provider.id === FREE_MODEL_PROVIDER)?.models.find((model) => model.id === usage.model)?.name;
+  return { id: FREE_PROVIDER, name: FREE_PROVIDER_NAME, defaultModel: usage.model, models: [{ id: usage.model, name: name ?? FREE_MODEL_NAME }] };
 }
 
 /** Aqui toda conexao diz o modelo padrao dela. */
@@ -140,7 +141,7 @@ export async function modelOptions(
       connections.push({ provider: "claude_code", name: CLAUDE_CODE_CONNECTION, defaultModel, models: models.map(claudeCodeConnectionModel) });
     }
   }
-  const freeEntry = free && freeProvider(free);
+  const freeEntry = free && freeProvider(free, person.published);
   const freeConnection: DefaultedConnections | undefined = freeEntry && {
     provider: FREE_PROVIDER,
     name: FREE_PROVIDER_NAME,

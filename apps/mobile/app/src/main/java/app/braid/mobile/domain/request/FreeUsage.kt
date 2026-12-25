@@ -28,6 +28,15 @@ sealed interface FreeUsage {
     ) : FreeUsage
 }
 
+/** O modelo que atende os pedidos grátis; `null` sem o uso grátis. */
+val FreeUsage.modelId: String?
+    get() =
+        when (this) {
+            FreeUsage.Off -> null
+            is FreeUsage.Limited -> model
+            is FreeUsage.Unlimited -> model
+        }
+
 /** Os textos do uso grátis, os mesmos de `FREE_USAGE_TEXTS` do web; o `FreeUsageFixturesTest` confere um por um. */
 object FreeUsageTexts {
     const val ROW_UNLIMITED = "sem limite"

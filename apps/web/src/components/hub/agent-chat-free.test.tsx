@@ -135,7 +135,8 @@ test("o seletor oferece o modelo grátis com o que resta, ao lado das chaves da 
   // O padrão é o da chave salva; o grátis é mais uma aba, com o que resta.
   fireEvent.click(within(sheet).getByRole("button", { name: "Grátis, 1 modelo" }));
   const group = within(sheet).getByRole("group", { name: "Grátis" });
-  expect(within(group).getByRole("button", { name: "Modelo grátis" })).toBeInTheDocument();
+  const row = within(group).getByRole("button", { name: "DeepSeek Flash Latest" });
+  expect(row.querySelector("[data-mark]")).toHaveAttribute("data-mark", "deepseek");
   expect(group.querySelector("[data-model-free]")).toHaveTextContent("restam 7");
   // O modelo de uma chave não leva a nota.
   fireEvent.click(within(sheet).getByRole("button", { name: /^Anthropic,/ }));

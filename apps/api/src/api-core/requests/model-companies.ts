@@ -15,7 +15,7 @@ export interface ConnectionModel {
   ultracode: boolean;
   /** O id completo do modelo, quando `id` e um apelido (Claude local). */
   canonical?: string | undefined;
-  /** O modelo que o app escolheu para o uso gratis: fica no grupo do proprio provedor, com o nome dele. */
+  /** O modelo que o app escolheu para o uso gratis: fica na empresa que o fez, sem se juntar ao mesmo modelo que a pessoa paga. */
   apart?: boolean;
 }
 
@@ -77,6 +77,7 @@ function connectionRank(provider: ModelProvider, companyId: string): number {
 
 interface Entry {
   key: string;
+  apart: boolean;
   connections: (ModelConnectionDto & { ownName: string })[];
 }
 
@@ -96,15 +97,15 @@ export function modelCompanies(connected: readonly ProviderConnections[], catalo
 
   for (const provider of connected) {
     for (const model of provider.models) {
-      const key = model.apart ? model.id : model.canonical ? aliasKey(model.canonical) : modelKey(model.id);
-      const company = model.apart ? undefined : (prefixCompany(model.id) ?? directCompany(provider.provider) ?? index.companies.get(key));
+      const key = model.apart ? `${provider.provider}/${model.id}` : model.canonical ? aliasKey(model.canonical) : modelKey(model.id);
+      const company = prefixCompany(model.id) ?? directCompany(provider.provider) ?? index.companies.get(key);
       const group = company ? groupOf(company.id, company.name) : groupOf(provider.provider, MODEL_COMPANIES.find((item) => item.id === provider.provider)?.name ?? provider.name);
       let entry = group.entries.get(key);
       // Dois modelos do mesmo provedor com o mesmo id sem prefixo sao dois modelos.
       if (entry?.connections.some((connection) => connection.provider === provider.provider)) entry = undefined;
       if (!entry) {
         const taken = group.entries.has(key);
-        entry = { key: taken ? `${provider.provider}/${model.id}` : key, connections: [] };
+        entry = { key: taken ? `${provider.provider}/${model.id}` : key, apart: Boolean(model.apart), connections: [] };
         group.entries.set(entry.key, entry);
       }
       entry.connections.push({
@@ -136,9 +137,9 @@ function companyModel(companyId: string, entry: Entry, names: ReadonlyMap<string
   );
   // O Claude local escreve o nome curto: vale o de outra conexao quando ha.
   const named = connections.find((connection) => connection.provider !== "claude_code") ?? connections[0];
-  const published = companyId === FREE_PROVIDER ? undefined : names.get(entry.key);
+  const published = entry.apart ? undefined : names.get(entry.key);
   return {
-    id: `${companyId}/${entry.key}`,
+    id: entry.apart ? entry.key : `${companyId}/${entry.key}`,
     name: published ?? withoutCompany(named?.ownName ?? entry.key),
     connections: connections.map(({ ownName: _ownName, ...connection }) => connection),
   };

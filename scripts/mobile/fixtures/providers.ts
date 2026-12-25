@@ -171,6 +171,15 @@ const COMPANIES: ModelCompanyDto[] = [
       connections: [{ provider: "anthropic", name: "Anthropic", model: "claude-opus-5-5", efforts: [...STEPS], fast: false, ultracode: false }],
     }],
   },
+  {
+    id: "deepseek",
+    name: "DeepSeek",
+    models: [{
+      id: "free/modelo-gratis",
+      name: "DeepSeek Flash Latest",
+      connections: [{ provider: "free", name: "Grátis", model: "modelo-gratis", efforts: [], fast: false, ultracode: false }],
+    }],
+  },
 ];
 
 const choice = (provider: string, model: string, effort: string) => ({ provider, model, effort });

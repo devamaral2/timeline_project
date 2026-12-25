@@ -1,4 +1,4 @@
-import { effectiveEffort, type FreeUsageDto, type ModelCompanyDto, type ModelSelection } from "@repo/contracts";
+import { effectiveEffort, FREE_PROVIDER_ID, type FreeUsageDto, type ModelCompanyDto, type ModelSelection } from "@repo/contracts";
 import type { DefaultModelDto, ProviderDto } from "@repo/contracts/providers";
 import type { VaultEntryDto, VaultKeyDto } from "@repo/contracts/vault";
 import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
@@ -241,7 +241,8 @@ export function currentModel(
     if (free.status === "limited" && free.remaining <= 0) {
       return { kind: "warning", title: TEXTS.freeSpent(free.limit), text: TEXTS.freeSpentText };
     }
-    return { kind: "model", name: TEXTS.freeModel, note: TEXTS.byApp };
+    const name = findChoice(companies, { provider: FREE_PROVIDER_ID, model: free.model })?.model.name ?? TEXTS.freeModel;
+    return { kind: "model", name, note: TEXTS.byApp };
   }
   const services = serviceList(providers, []);
   const service = services.find((entry) => entry.api?.id === selection.provider || entry.plan?.id === selection.provider);

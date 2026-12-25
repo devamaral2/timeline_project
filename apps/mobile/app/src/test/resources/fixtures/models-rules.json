@@ -15878,6 +15878,26 @@
           ]
         }
       ]
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "models": [
+        {
+          "id": "free/modelo-gratis",
+          "name": "DeepSeek Flash Latest",
+          "connections": [
+            {
+              "provider": "free",
+              "name": "Grátis",
+              "model": "modelo-gratis",
+              "efforts": [],
+              "fast": false,
+              "ultracode": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "currentModel": [
@@ -15961,7 +15981,7 @@
       "named": true,
       "result": {
         "kind": "model",
-        "name": "Modelo grátis",
+        "name": "DeepSeek Flash Latest",
         "detail": "Pelo app"
       }
     },
@@ -16035,7 +16055,7 @@
       "named": true,
       "result": {
         "kind": "model",
-        "name": "Modelo grátis",
+        "name": "DeepSeek Flash Latest",
         "detail": "Pelo app"
       }
     },

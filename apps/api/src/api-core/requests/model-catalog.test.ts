@@ -294,6 +294,12 @@ describe("o modelo gratis no seletor (#493)", () => {
     expect(options?.free).toEqual(limited(3));
   });
 
+  test("o modelo gratis leva o nome que o OpenRouter publica e a empresa que o fez", async () => {
+    const published: PublishedProviders = [{ id: "openrouter", name: "OpenRouter", models: [{ id: FREE_MODEL, name: "DeepSeek: DeepSeek Flash Latest" }] }];
+    const options = await modelOptions({ ...NOBODY, published }, "ana", env({}), routerLists(ok).lists, limited(3));
+    expect(options?.companies).toMatchObject([{ id: "deepseek", models: [{ id: `free/${FREE_MODEL}`, name: "DeepSeek Flash Latest" }] }]);
+  });
+
   test("com a chave salva, o padrao dela vale e o gratis segue no seletor enquanto sobrar saldo", async () => {
     const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, limited(9));
     expect(providersIn(options)).toEqual(["free", "groq"]);

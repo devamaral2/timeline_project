@@ -82,11 +82,16 @@ describe("o agrupamento por empresa", () => {
     expect(new Set(company?.models.map((entry) => entry.id)).size).toBe(2);
   });
 
-  test("o uso gratis e um grupo proprio, no fim, e nao se junta ao modelo que a pessoa paga", () => {
-    const free = connections("free", "Grátis", model("anthropic/acme-one-4.5", "Modelo grátis", { apart: true }));
+  test("o modelo do uso gratis fica na empresa que o fez, com o id dele, e nao se junta ao mesmo modelo que a pessoa paga", () => {
+    const free = connections("free", "Grátis", model("anthropic/acme-one-4.5", "Anthropic: Claude One 4.5", { apart: true }));
     expect(drawn([free, ANTHROPIC])).toEqual([
-      ["Anthropic", [["Claude One 4.5", ["anthropic:acme-one-4-5"]]]],
-      ["Grátis", [["Modelo grátis", ["free:anthropic/acme-one-4.5"]]]],
+      ["Anthropic", [["Claude One 4.5", ["free:anthropic/acme-one-4.5"]], ["Claude One 4.5", ["anthropic:acme-one-4-5"]]]],
     ]);
+    expect(modelCompanies([free], [])[0]?.models[0]?.id).toBe("free/anthropic/acme-one-4.5");
+  });
+
+  test("o modelo do uso gratis de uma empresa desconhecida fica no grupo Grátis", () => {
+    const free = connections("free", "Grátis", model("unknown-lab/acme-four", "Unknown Lab: Four", { apart: true }));
+    expect(drawn([free, ANTHROPIC]).at(-1)).toEqual(["Grátis", [["Four", ["free:unknown-lab/acme-four"]]]]);
   });
 });
