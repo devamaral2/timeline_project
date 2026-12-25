@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.models
+package app.braid.mobile.ui.providers
 
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.machines.DefaultMachinesRepository
@@ -55,10 +55,10 @@ private const val OLD = "00000000-0000-4000-8000-000000000003"
  * `notebook` (Claude sem conta, OpenCode pronto, Codex fora) e o `mesa-linux` (Claude pronto).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ModelsMachinesViewModelTest {
+class ProvidersMachinesViewModelTest {
     private lateinit var backend: TestBackend
     private lateinit var graph: TestGraph
-    private val created = mutableListOf<ModelsViewModel>()
+    private val created = mutableListOf<ProvidersViewModel>()
 
     @Before
     fun setUp() {
@@ -66,10 +66,9 @@ class ModelsMachinesViewModelTest {
         backend = TestBackend()
         graph = TestGraph(backend)
         backend.route("GET", PROVIDERS, fixture("providers-mixed"))
-        backend.route("GET", "/api/ai/default-model", fixture("default-model-unset"))
-        backend.route("GET", "/api/ai/free-usage", fixture("free-usage-some"))
-        backend.route("GET", "/api/requests/model/options", fixture("model-picker-options"))
-        backend.route("GET", "/api/ai/agents", fixture("model-picker-agents"))
+        backend.route("GET", "/api/ai/vault", fixture("vault-mixed"))
+        // Sem o Claude Code do computador que roda o app: a Anthropic só fica ligada por um computador da pessoa.
+        backend.route("GET", "/api/requests/model/options", fixture("chat-model-options"))
         backend.route("GET", MACHINES, fixture("machines-list"))
         backend.route("DELETE", "$MACHINES/$DESK", status(204))
         backend.route("DELETE", "$MACHINES/$NOTEBOOK", status(204))
@@ -82,19 +81,18 @@ class ModelsMachinesViewModelTest {
         resetTestMain()
     }
 
-    private fun newViewModel(): ModelsViewModel =
-        ModelsViewModel(
+    private fun newViewModel(): ProvidersViewModel =
+        ProvidersViewModel(
             DefaultProvidersRepository(graph.apis.create(ProvidersApi::class.java)),
             DefaultVaultRepository(graph.apis.create(VaultApi::class.java)),
             ModelSelector(DefaultChatRepository(graph.apis.create(RequestsApi::class.java)), InMemoryModelSelectionStore()),
-            graph.personAgents(),
             DefaultMachinesRepository(graph.apis.create(MachinesApi::class.java)),
             AppClock { Instant.parse("2026-12-24T12:00:00Z") },
         ).also(created::add)
 
-    private suspend fun ModelsViewModel.settled() = state.first { it.phase != ModelsPhase.Loading && it.optionsRead }
+    private suspend fun ProvidersViewModel.settled() = state.first { it.phase != ProvidersPhase.Loading && it.optionsRead }
 
-    private suspend fun ModelsViewModel.machinesRead() = state.first { it.machines !is MachinesState.Loading }
+    private suspend fun ProvidersViewModel.machinesRead() = state.first { it.machines !is MachinesState.Loading }
 
     private fun reads(): Int = backend.requestsTo("GET", MACHINES).size
 
@@ -162,14 +160,20 @@ class ModelsMachinesViewModelTest {
         }
 
     @Test
-    fun `a model option of the local Claude no longer connects the service by itself`() =
+    fun `the Claude Code of the computer that runs the app connects the Anthropic row by itself, with no computer in the list`() =
         runTest {
+            backend.route("GET", "/api/requests/model/options", fixture("model-picker-options"))
             backend.route("GET", MACHINES, fixture("machines-list-empty"))
             backend.route("GET", PROVIDERS, fixture("providers-none-connected"))
             val viewModel = newViewModel()
             viewModel.settled()
 
-            assertTrue(viewModel.machinesRead().linked.isEmpty())
+            val state = viewModel.machinesRead()
+
+            assertTrue(state.onHost)
+            // Só ela: sem chave nem computador na lista, nenhum outro serviço liga sozinho.
+            assertEquals(listOf("anthropic"), state.linked.filter { !it.tool }.map { it.id })
+            assertTrue(state.localWaysOf(state.services.single { it.id == "anthropic" }).isEmpty())
         }
 
     @Test
@@ -200,7 +204,7 @@ class ModelsMachinesViewModelTest {
             val failed = viewModel.machinesRead()
             assertEquals(MachinesState.Failed, failed.machines)
             assertTrue(page.loaded)
-            assertEquals(ModelsPhase.Ready, failed.phase)
+            assertEquals(ProvidersPhase.Ready, failed.phase)
 
             offline = false
             viewModel.retryMachines()
@@ -425,7 +429,7 @@ class ModelsMachinesViewModelTest {
             backend.route("DELETE", "$MACHINES/$DESK", status(401))
 
             viewModel.removeMachine()
-            val expired = viewModel.state.first { it.phase == ModelsPhase.Expired }
+            val expired = viewModel.state.first { it.phase == ProvidersPhase.Expired }
 
             assertNull(expired.machineRemoval)
             assertEquals(3, expired.computers.size)

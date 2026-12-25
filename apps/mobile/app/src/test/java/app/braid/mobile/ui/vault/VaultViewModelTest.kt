@@ -1,5 +1,7 @@
 package app.braid.mobile.ui.vault
 
+import app.braid.mobile.data.providers.DefaultProvidersRepository
+import app.braid.mobile.data.providers.ProvidersApi
 import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.data.vault.DefaultVaultRepository
 import app.braid.mobile.data.vault.VaultApi
@@ -22,25 +24,19 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
 private const val LIST = "/api/ai/vault"
-private const val OPENROUTER = "/api/ai/vault/openrouter"
-private const val OPENAI = "/api/ai/vault/openai"
-private const val KEY = "sk-or-v1-0123456789abcdefz9z9"
+private const val PROVIDERS = "/api/ai/providers"
 
-/** O vault pela rede: as três rotas vêm do `MockWebServer`, com as fixtures geradas do contrato. */
+/** O Vault pela rede: só a consulta das chaves salvas; a lista do vault e a do catálogo vêm do `MockWebServer`, com as fixtures do contrato. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VaultViewModelTest {
     private lateinit var backend: TestBackend
@@ -53,6 +49,7 @@ class VaultViewModelTest {
         backend = TestBackend()
         graph = TestGraph(backend)
         backend.route("GET", LIST, fixture("vault-empty"))
+        backend.route("GET", PROVIDERS, fixture("providers-mixed"))
     }
 
     @After
@@ -63,14 +60,14 @@ class VaultViewModelTest {
     }
 
     private fun newViewModel(): VaultViewModel =
-        VaultViewModel(DefaultVaultRepository(graph.apis.create(VaultApi::class.java))).also(created::add)
+        VaultViewModel(
+            DefaultVaultRepository(graph.apis.create(VaultApi::class.java)),
+            DefaultProvidersRepository(graph.apis.create(ProvidersApi::class.java)),
+        ).also(created::add)
 
     private suspend fun VaultViewModel.settled() = state.first { it.phase != VaultPhase.Loading }
 
-    /** Espera a gravação ou o apagar terminar. */
-    private suspend fun VaultViewModel.idle() = state.first { it.busy == null }
-
-    private fun VaultViewModel.entry(name: String) = state.value.entries.single { it.name == name }
+    private fun VaultViewModel.key(name: String) = state.value.keys.single { it.name == name }
 
     private fun reads(): Int = backend.requestsTo("GET", LIST).size
 
@@ -83,210 +80,44 @@ class VaultViewModelTest {
     }
 
     @Test
-    fun `it lists one entry per service, including one the app does not know`() =
+    fun `it lists only what was saved, the keys of the vault and of the providers, by name`() =
         runTest {
-            backend.route("GET", LIST, fixture("vault-unknown-name"))
+            backend.route("GET", LIST, fixture("vault-mixed"))
             val viewModel = newViewModel()
 
             val state = viewModel.settled()
 
             assertEquals(VaultPhase.Ready, state.phase)
-            assertEquals(9, state.entries.size)
-            assertEquals("mistral", state.entries.last().name)
-            assertTrue(state.hasAnyStored)
-        }
-
-    @Test
-    fun `saving sends the trimmed key only in the body, clears the field and announces it`() =
-        runTest {
-            backend.route("PUT", OPENROUTER, fixture("vault-saved", code = 202))
-            val viewModel = newViewModel()
-            viewModel.settled()
-
-            viewModel.type("openrouter", "  $KEY\n")
-            assertFalse(
-                viewModel.state.value
-                    .toString()
-                    .contains(KEY),
-            )
-            viewModel.save("openrouter")
-            viewModel.idle()
-
-            val request = backend.requestsTo("PUT", OPENROUTER).single()
-            assertNull(request.requestUrl?.query)
-            val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
-            assertEquals(setOf("value"), body.keys)
-            assertEquals(KEY, body.getValue("value").jsonPrimitive.content)
-            val state = viewModel.state.value
-            assertEquals("", state.draft("openrouter"))
-            assertTrue(state.drafts.isEmpty())
-            assertEquals("z9z9", viewModel.entry("openrouter").candidate?.lastFour)
-            assertEquals(VaultTexts.savedAnnouncement("OpenRouter", false), state.announcement)
-            assertFalse(state.toString().contains(KEY))
-        }
-
-    @Test
-    fun `an empty or short key is refused on the device and nothing is sent`() =
-        runTest {
-            val viewModel = newViewModel()
-            viewModel.settled()
-
-            viewModel.type("openai", "   ")
-            viewModel.save("openai")
-            assertEquals(VaultTexts.keyRequired("OpenAI"), viewModel.state.value.formErrors["openai"])
-
-            viewModel.type("openai", "curta")
-            assertNull(viewModel.state.value.formErrors["openai"])
-            viewModel.save("openai")
-            assertEquals(VaultTexts.INVALID_KEY, viewModel.state.value.formErrors["openai"])
-            assertEquals("curta", viewModel.state.value.draft("openai"))
-
-            assertTrue(backend.requestsTo("PUT", OPENAI).isEmpty())
-        }
-
-    @Test
-    fun `the field stops at the contract limit, like the web`() =
-        runTest {
-            val viewModel = newViewModel()
-            viewModel.settled()
-
-            viewModel.type("openai", "a".repeat(5_000))
-
+            // Sem chave salva, a linha não aparece; a do provedor do catálogo entra junto, em ordem de nome.
             assertEquals(
-                4_096,
-                viewModel.state.value
-                    .draft("openai")
-                    .length,
+                listOf("Anthropic", "Cerebras", "Composio", "Exa", "Firecrawl", "Mistral", "OpenAI", "OpenRouter"),
+                state.keys.map { it.label },
             )
+            assertTrue(state.keys.none { it.name == "github" || it.name == "ai-memory" })
+            assertEquals("cerebras", state.keys.single { it.label == "Cerebras" }.name)
         }
 
     @Test
-    fun `a refused save keeps what was typed and says why`() =
+    fun `with nothing saved the list is empty and says so`() =
         runTest {
-            backend.route(
-                "PUT",
-                OPENROUTER,
-                fixture("vault-refusal-invalid", code = 400),
-                fixture("vault-refusal-limit", code = 429),
-                fixture("vault-refusal-limit-without-wait", code = 429),
-                status(500),
-                status(503),
-            )
-            val viewModel = newViewModel()
-            viewModel.settled()
-            viewModel.type("openrouter", KEY)
-
-            val expected =
-                listOf(
-                    VaultTexts.INVALID_KEY,
-                    VaultTexts.rateLimited("30 minutos"),
-                    VaultTexts.rateLimited("um pouco"),
-                    VaultTexts.SAVE_FAILURE,
-                    // Um 503 sem o código do vault é uma falha qualquer: o vault continua pronto.
-                    VaultTexts.SAVE_FAILURE,
-                )
-            for ((index, message) in expected.withIndex()) {
-                viewModel.save("openrouter")
-                viewModel.idle()
-                assertEquals("resposta $index", message, viewModel.state.value.formErrors["openrouter"])
-                assertEquals(KEY, viewModel.state.value.draft("openrouter"))
-            }
-            assertTrue(viewModel.state.value.ready)
-        }
-
-    @Test
-    fun `a refusal of the service is announced and the previous key stays`() =
-        runTest {
-            backend.route("GET", LIST, fixture("vault-mixed"), fixture("vault-mixed-swap-rejected"))
-            val viewModel = newViewModel()
-            viewModel.settled()
-
-            viewModel.setVisible(true)
-            pass(1_000)
-            val state = viewModel.state.first { it.announcement.isNotEmpty() }
-
-            assertEquals("OpenAI: a chave nova foi recusada. A chave anterior continua valendo.", state.announcement)
-            assertEquals("oa03", viewModel.entry("openai").current?.lastFour)
-        }
-
-    @Test
-    fun `a save the vault is not ready for says nothing was written and locks the form`() =
-        runTest {
-            backend.route("PUT", OPENROUTER, fixture("vault-refusal-not-ready", code = 503))
-            val viewModel = newViewModel()
-            viewModel.settled()
-            viewModel.type("openrouter", KEY)
-
-            viewModel.save("openrouter")
-            viewModel.idle()
-            viewModel.save("openrouter")
-            viewModel.idle()
-
-            val state = viewModel.state.value
-            assertFalse(state.ready)
-            assertEquals(VaultTexts.NOT_READY_SAVE, state.formErrors["openrouter"])
-            assertEquals(1, backend.requestsTo("PUT", OPENROUTER).size)
-        }
-
-    @Test
-    fun `a server without the vault pair is not ready and nothing is sent`() =
-        runTest {
-            backend.route("GET", LIST, fixture("vault-not-ready"))
-            val viewModel = newViewModel()
-
-            val state = viewModel.settled()
-            viewModel.type("openai", KEY)
-            viewModel.save("openai")
+            backend.route("GET", PROVIDERS, fixture("providers-none-connected"))
+            val state = newViewModel().settled()
 
             assertEquals(VaultPhase.Ready, state.phase)
-            assertFalse(state.ready)
-            assertTrue(backend.requestsTo("PUT", OPENAI).isEmpty())
+            assertTrue(state.keys.isEmpty())
         }
 
     @Test
-    fun `deleting asks first and then removes both keys`() =
+    fun `the screen only reads, and no key is ever sent or removed`() =
         runTest {
-            backend.route("GET", LIST, fixture("vault-mixed-settled"))
-            backend.route("DELETE", OPENAI, MockResponse().setResponseCode(204))
+            backend.route("GET", LIST, fixture("vault-mixed"))
             val viewModel = newViewModel()
             viewModel.settled()
-            viewModel.type("openai", KEY)
+            viewModel.refresh()
+            viewModel.state.first { !it.refreshing }
 
-            viewModel.askDelete("openai")
-            assertEquals("openai", viewModel.state.value.confirming)
-            assertTrue(backend.requestsTo("DELETE", OPENAI).isEmpty())
-            viewModel.delete("openai")
-            viewModel.idle()
-
-            val state = viewModel.state.value
-            assertEquals(1, backend.requestsTo("DELETE", OPENAI).size)
-            assertFalse(viewModel.entry("openai").hasKey)
-            assertNull(state.confirming)
-            assertEquals("", state.draft("openai"))
-            assertEquals(VaultTexts.deleted("OpenAI"), state.announcement)
-        }
-
-    @Test
-    fun `cancelling keeps the key, and a delete that fails keeps it with the question open`() =
-        runTest {
-            backend.route("GET", LIST, fixture("vault-mixed-settled"))
-            backend.route("DELETE", OPENAI, status(500))
-            val viewModel = newViewModel()
-            viewModel.settled()
-
-            viewModel.askDelete("openai")
-            viewModel.cancelDelete()
-            assertNull(viewModel.state.value.confirming)
-            assertTrue(backend.requestsTo("DELETE", OPENAI).isEmpty())
-
-            viewModel.askDelete("openai")
-            viewModel.delete("openai")
-            viewModel.idle()
-
-            val state = viewModel.state.value
-            assertEquals(VaultTexts.DELETE_FAILURE, state.deleteError)
-            assertEquals("openai", state.confirming)
-            assertTrue(viewModel.entry("openai").hasKey)
+            assertTrue(backend.requestsTo("PUT", "/api/ai/vault/openai").isEmpty())
+            assertTrue(backend.requestsTo("DELETE", "/api/ai/vault/openai").isEmpty())
         }
 
     @Test
@@ -305,21 +136,6 @@ class VaultViewModelTest {
             viewModel.retry()
 
             assertEquals(VaultPhase.Ready, viewModel.state.first { it.phase == VaultPhase.Ready }.phase)
-        }
-
-    @Test
-    fun `without network a save keeps the typed key and says to check the connection`() =
-        runTest {
-            backend.route("PUT", OPENROUTER, MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
-            val viewModel = newViewModel()
-            viewModel.settled()
-            viewModel.type("openrouter", KEY)
-
-            viewModel.save("openrouter")
-            viewModel.idle()
-
-            assertEquals(VaultTexts.SAVE_FAILURE, viewModel.state.value.formErrors["openrouter"])
-            assertEquals(KEY, viewModel.state.value.draft("openrouter"))
         }
 
     @Test
@@ -362,7 +178,7 @@ class VaultViewModelTest {
 
             assertEquals(VaultPhase.Ready, warned.phase)
             assertEquals(VaultTexts.LIST_FAILURE, warned.listError)
-            assertEquals("z9z9", viewModel.entry("openrouter").candidate?.lastFour)
+            assertEquals("z9z9", viewModel.key("openrouter").candidate?.lastFour)
 
             viewModel.setVisible(false)
             val before = reads()
@@ -371,21 +187,38 @@ class VaultViewModelTest {
         }
 
     @Test
+    fun `coming back from Provedores reads the keys again, because a key saved there is not on the screen yet`() =
+        runTest {
+            backend.route("GET", LIST, fixture("vault-empty"), fixture("vault-saved-accepted"))
+            val viewModel = newViewModel()
+            viewModel.settled()
+            assertTrue(
+                viewModel.state.value.keys
+                    .none { it.name == "openrouter" && it.current?.lastFour == "z9z9" },
+            )
+
+            viewModel.setVisible(true)
+            viewModel.setVisible(false)
+            viewModel.setVisible(true)
+            awaitReads(2)
+
+            viewModel.state.first { state -> state.keys.any { it.name == "openrouter" && it.current?.lastFour == "z9z9" } }
+        }
+
+    @Test
     fun `an expired session says so without signing out, and signing in again only reads again`() =
         runTest {
             graph.storage.session = StoredSession("access", "refresh", "user-1", "ana@example.com", "Ana")
             backend.route("GET", LIST, fixture("vault-empty"), status(401))
-            backend.route("PUT", OPENROUTER, status(401))
             // O Auth fora do ar na primeira renovação; de volta, ele recusa a segunda.
             backend.route("POST", "/auth/token/refresh", status(500), status(401))
             val viewModel = newViewModel()
             viewModel.settled()
-            viewModel.type("openrouter", KEY)
 
-            viewModel.save("openrouter")
+            viewModel.refresh()
             val expired = viewModel.state.first { it.phase == VaultPhase.Expired }
 
-            assertTrue(expired.drafts.isEmpty())
+            assertEquals(VaultPhase.Expired, expired.phase)
             assertTrue(graph.storage.session != null)
 
             viewModel.retry()
@@ -393,31 +226,5 @@ class VaultViewModelTest {
 
             assertNull(graph.storage.session)
             assertTrue(backend.requestsTo("POST", "/auth/logout").isEmpty())
-        }
-
-    @Test
-    fun `leaving the screen forgets what was typed`() =
-        runTest {
-            val viewModel = newViewModel()
-            viewModel.settled()
-            viewModel.type("openai", KEY)
-
-            viewModel.forgetDrafts()
-
-            assertEquals("", viewModel.state.value.draft("openai"))
-        }
-
-    @Test
-    fun `a refresh keeps what is being typed`() =
-        runTest {
-            val viewModel = newViewModel()
-            viewModel.settled()
-            viewModel.type("openai", KEY)
-
-            viewModel.refresh()
-            viewModel.state.first { !it.refreshing }
-
-            assertEquals(KEY, viewModel.state.value.draft("openai"))
-            assertEquals(2, reads())
         }
 }

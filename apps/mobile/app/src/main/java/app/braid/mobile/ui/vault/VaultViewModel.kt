@@ -4,23 +4,20 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.polling.PollingLoop
-import app.braid.mobile.domain.vault.VAULT_KEY_MAX_LENGTH
-import app.braid.mobile.domain.vault.VAULT_KEY_MIN_LENGTH
+import app.braid.mobile.domain.providers.ProvidersRepository
+import app.braid.mobile.domain.providers.ProvidersSessionExpiredException
+import app.braid.mobile.domain.vault.SavedKey
 import app.braid.mobile.domain.vault.VAULT_POLL_MS
-import app.braid.mobile.domain.vault.VaultEntry
-import app.braid.mobile.domain.vault.VaultInvalidKeyException
-import app.braid.mobile.domain.vault.VaultNotReadyException
-import app.braid.mobile.domain.vault.VaultRateLimitException
 import app.braid.mobile.domain.vault.VaultRepository
 import app.braid.mobile.domain.vault.VaultSessionExpiredException
 import app.braid.mobile.domain.vault.VaultTexts
+import app.braid.mobile.domain.vault.savedKeys
 import app.braid.mobile.domain.vault.vaultEntryPending
-import app.braid.mobile.domain.vault.vaultServiceLabel
 import app.braid.mobile.domain.vault.vaultStatusAnnouncements
-import app.braid.mobile.domain.vault.vaultWaitLabel
-import app.braid.mobile.ui.secret.SecretDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,60 +27,42 @@ import javax.inject.Inject
 
 enum class VaultPhase { Loading, Ready, Failed, Expired }
 
-enum class VaultAction { Save, Delete }
-
-/** A gravação ou o apagar em andamento; trava os campos e os botões. */
-data class VaultBusy(
-    val action: VaultAction,
-    val name: String,
-)
-
 @Immutable
 data class VaultUiState(
     val phase: VaultPhase = VaultPhase.Loading,
-    /** `false`: o servidor não tem o par do vault; nada pode ser salvo. */
-    val ready: Boolean = true,
-    val entries: List<VaultEntry> = emptyList(),
-    /** O digitado e ainda não enviado, por serviço. */
-    val drafts: Map<String, SecretDraft> = emptyMap(),
-    val formErrors: Map<String, String> = emptyMap(),
-    val busy: VaultBusy? = null,
-    /** O serviço cujo "Apagar" abriu a confirmação. */
-    val confirming: String? = null,
-    val deleteError: String? = null,
+    /** As chaves salvas, as do vault e as dos provedores do catálogo, em ordem de nome. */
+    val keys: List<SavedKey> = emptyList(),
     /** A releitura que falhou com a lista à vista. */
     val listError: String? = null,
-    /** O que o leitor de tela anuncia: salva, conferida, recusada, apagada. */
+    /** O que o leitor de tela anuncia: chave conferida ou recusada. */
     val announcement: String = "",
     val refreshing: Boolean = false,
 ) {
-    fun draft(name: String): String = drafts[name]?.value.orEmpty()
-
-    val hasAnyStored: Boolean get() = entries.any { it.hasKey }
-
     /** Alguma chave ainda pode mudar sozinha. */
-    val pending: Boolean get() = phase == VaultPhase.Ready && ready && entries.any(::vaultEntryPending)
+    val pending: Boolean get() = phase == VaultPhase.Ready && keys.any { vaultEntryPending(it.entry) }
 }
 
 /**
- * A tela "Vault" (Configurações > Vault), como o `VaultScreen.tsx` do web. A chave digitada só existe em
- * [VaultUiState.drafts], na memória, até o envio dar certo, o serviço ser apagado, a sessão vencer ou a tela ser deixada.
- * Enquanto há chave "conferindo" e a tela está à vista, a lista é relida a cada segundo.
+ * A tela "Vault" (Configurações > Vault), como o `VaultScreen.tsx` do web: a consulta das chaves que a pessoa salvou, dos
+ * modelos e das ferramentas. Uma chave nunca volta à tela. Salvar, trocar e remover é em Provedores (ADR 0094). Enquanto há
+ * chave "conferindo" e a tela está à vista, a lista é relida a cada segundo; e ao voltar a ela, depois de Provedores.
  */
 @HiltViewModel
 class VaultViewModel
     @Inject
     constructor(
         private val vault: VaultRepository,
+        private val providers: ProvidersRepository,
     ) : ViewModel() {
         private val mutableState = MutableStateFlow(VaultUiState())
         val state: StateFlow<VaultUiState> = mutableState.asStateFlow()
 
         private val polling = PollingLoop(viewModelScope, VAULT_POLL_MS)
         private var visible = false
+        private var left = false
         private var loaded = false
 
-        /** Sobe a cada leitura e a cada mudança que deu certo: uma leitura mais velha que isso é descartada. */
+        /** Sobe a cada leitura: uma leitura mais velha que isso é descartada. */
         private var round = 0
 
         init {
@@ -108,133 +87,37 @@ class VaultViewModel
             viewModelScope.launch { load() }
         }
 
-        /** A tela está à vista ou não: a releitura só anda com ela à vista. */
+        /**
+         * A tela está à vista ou não: a releitura só anda com ela à vista. Voltar de Provedores relê a lista, porque a tela
+         * ficou montada por baixo e a chave salva lá ainda não está nela.
+         */
         fun setVisible(value: Boolean) {
             visible = value
+            if (!value) {
+                left = true
+            } else if (left && loaded) {
+                left = false
+                viewModelScope.launch { load() }
+            }
             syncPolling()
-        }
-
-        fun type(
-            name: String,
-            value: String,
-        ) {
-            val draft = SecretDraft(value.take(VAULT_KEY_MAX_LENGTH))
-            mutableState.update { it.copy(drafts = it.drafts + (name to draft), formErrors = it.formErrors - name) }
-        }
-
-        /** A pessoa saiu da tela: o que ela digitou e não enviou é esquecido. */
-        fun forgetDrafts() {
-            mutableState.update { it.copy(drafts = emptyMap()) }
-        }
-
-        fun save(name: String) {
-            val current = mutableState.value
-            if (current.busy != null || !current.ready) return
-            val service = vaultServiceLabel(name)
-            val value = current.draft(name).trim { it.isWhitespace() || Character.isSpaceChar(it) || it == '\uFEFF' }
-            val problem =
-                when {
-                    value.isEmpty() -> VaultTexts.keyRequired(service)
-                    value.length < VAULT_KEY_MIN_LENGTH -> VaultTexts.INVALID_KEY
-                    else -> null
-                }
-            if (problem != null) {
-                mutableState.update { it.copy(formErrors = it.formErrors + (name to problem)) }
-                return
-            }
-            mutableState.update {
-                it.copy(busy = VaultBusy(VaultAction.Save, name), formErrors = it.formErrors - name, announcement = "")
-            }
-            viewModelScope.launch {
-                try {
-                    val saved = vault.save(name, value)
-                    round++
-                    mutableState.update { state ->
-                        state.copy(
-                            entries = state.entries.map { if (it.name == name) saved else it },
-                            drafts = state.drafts - name,
-                            announcement = VaultTexts.savedAnnouncement(service, saved.current != null),
-                        )
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: VaultSessionExpiredException) {
-                    expire()
-                } catch (limit: VaultRateLimitException) {
-                    fail(name, VaultTexts.rateLimited(vaultWaitLabel(limit.retryAfterSeconds)))
-                } catch (_: VaultNotReadyException) {
-                    mutableState.update { it.copy(ready = false) }
-                    fail(name, VaultTexts.NOT_READY_SAVE)
-                } catch (_: VaultInvalidKeyException) {
-                    fail(name, VaultTexts.INVALID_KEY)
-                } catch (_: Exception) {
-                    fail(name, VaultTexts.SAVE_FAILURE)
-                } finally {
-                    mutableState.update { it.copy(busy = null) }
-                    syncPolling()
-                }
-            }
-        }
-
-        fun askDelete(name: String) {
-            mutableState.update { it.copy(confirming = name, deleteError = null) }
-        }
-
-        fun cancelDelete() {
-            mutableState.update { it.copy(confirming = null, deleteError = null) }
-        }
-
-        fun delete(name: String) {
-            if (mutableState.value.busy != null) return
-            mutableState.update { it.copy(busy = VaultBusy(VaultAction.Delete, name), deleteError = null, announcement = "") }
-            viewModelScope.launch {
-                try {
-                    vault.delete(name)
-                    round++
-                    mutableState.update { state ->
-                        state.copy(
-                            entries = state.entries.map { if (it.name == name) VaultEntry(name) else it },
-                            drafts = state.drafts - name,
-                            formErrors = state.formErrors - name,
-                            confirming = null,
-                            announcement = VaultTexts.deleted(vaultServiceLabel(name)),
-                        )
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: VaultSessionExpiredException) {
-                    expire()
-                } catch (_: Exception) {
-                    mutableState.update { it.copy(deleteError = VaultTexts.DELETE_FAILURE) }
-                } finally {
-                    mutableState.update { it.copy(busy = null) }
-                    syncPolling()
-                }
-            }
-        }
-
-        private fun fail(
-            name: String,
-            message: String,
-        ) {
-            mutableState.update { it.copy(formErrors = it.formErrors + (name to message)) }
-        }
-
-        private fun expire() {
-            mutableState.update { it.copy(phase = VaultPhase.Expired, drafts = emptyMap()) }
         }
 
         private suspend fun load() {
             val started = ++round
             try {
-                val overview = vault.list()
+                val (overview, catalog) =
+                    coroutineScope {
+                        val overview = async { vault.list() }
+                        val catalog = async { providers.catalog() }
+                        overview.await() to catalog.await()
+                    }
                 if (started == round) {
+                    val next = savedKeys(overview.entries, catalog.providers)
                     mutableState.update { state ->
-                        val changes = if (loaded) vaultStatusAnnouncements(state.entries, overview.entries) else emptyList()
+                        val changes = if (loaded) vaultStatusAnnouncements(state.keys, next) else emptyList()
                         state.copy(
                             phase = VaultPhase.Ready,
-                            ready = overview.ready,
-                            entries = overview.entries,
+                            keys = next,
                             listError = null,
                             announcement = if (changes.isEmpty()) state.announcement else changes.joinToString(" "),
                         )
@@ -244,7 +127,9 @@ class VaultViewModel
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: VaultSessionExpiredException) {
-                if (started == round) expire()
+                if (started == round) mutableState.update { it.copy(phase = VaultPhase.Expired) }
+            } catch (_: ProvidersSessionExpiredException) {
+                if (started == round) mutableState.update { it.copy(phase = VaultPhase.Expired) }
             } catch (_: Exception) {
                 if (started == round) {
                     mutableState.update {

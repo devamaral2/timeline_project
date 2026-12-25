@@ -2,8 +2,9 @@ package app.braid.mobile.domain.agents
 
 /** Os textos da tela Agentes e da ficha (`AGENT_TEXTS` do web), sem o do visitante, que o app não tem. */
 object AgentTexts {
-    const val SECTION = "Provedores"
-    const val BACK = "Voltar para Provedores"
+    const val SECTION = "Configurações"
+    const val SETTINGS_HINT = "Quem responde e com qual modelo"
+    const val BACK = "Voltar"
     const val TITLE = "Agentes"
     const val INTRO = "O roteador lê quando usar cada um e passa o pedido adiante. Na dúvida, ele pergunta."
     const val RECEIVING = "Agentes que recebem pedidos"

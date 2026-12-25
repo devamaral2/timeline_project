@@ -1,5 +1,9 @@
 package app.braid.mobile.domain.vault
 
+import app.braid.mobile.domain.providers.Provider
+import java.text.Collator
+import java.util.Locale
+
 /** Port do `lib/vault/labels.ts` do web: nomes dos serviços, situação, espera e o que o leitor de tela anuncia. */
 
 private val SERVICE_LABELS =
@@ -16,6 +20,32 @@ private val SERVICE_LABELS =
 
 /** Um nome que o app não conhece aparece como veio, sem sumir da tela. */
 fun vaultServiceLabel(name: String): String = SERVICE_LABELS[name] ?: name
+
+/** Uma chave salva, com o nome do serviço que a tela mostra. */
+data class SavedKey(
+    val entry: VaultEntry,
+    val label: String,
+) {
+    val name: String get() = entry.name
+    val current: VaultKey? get() = entry.current
+    val candidate: VaultKey? get() = entry.candidate
+}
+
+/** O `localeCompare` do web, em pt-BR. */
+private val NAME_ORDER: Collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"))
+
+/** Tudo o que a pessoa salvou: as chaves da lista do vault e as dos provedores do catálogo, sem repetir e em ordem de nome. */
+fun savedKeys(
+    entries: List<VaultEntry>,
+    providers: List<Provider>,
+): List<SavedKey> {
+    val known = entries.map { it.name }.toSet()
+    return (
+        entries.map { SavedKey(it, vaultServiceLabel(it.name)) } +
+            providers.filter { it.id !in known }.map { SavedKey(VaultEntry(it.id, it.current, it.candidate), it.name) }
+    ).filter { it.entry.hasKey }
+        .sortedWith { left, right -> NAME_ORDER.compare(left.label, right.label) }
+}
 
 fun vaultStatusLabel(key: VaultKey): String =
     when (key.status) {
@@ -52,11 +82,11 @@ fun vaultWaitLabel(seconds: Long?): String {
 
 /** As mudanças de situação entre duas leituras da lista. */
 fun vaultStatusAnnouncements(
-    previous: List<VaultEntry>,
-    next: List<VaultEntry>,
+    previous: List<SavedKey>,
+    next: List<SavedKey>,
 ): List<String> {
     val before = previous.associateBy { it.name }
-    return next.mapNotNull { entry -> before[entry.name]?.let { announcement(it, entry, vaultServiceLabel(entry.name)) } }
+    return next.mapNotNull { saved -> before[saved.name]?.let { announcement(it.entry, saved.entry, saved.label) } }
 }
 
 /** O que mudou na situação das chaves de um serviço entre duas leituras; [service] é o nome que o leitor de tela diz. */

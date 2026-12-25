@@ -49,6 +49,8 @@ import app.braid.mobile.domain.agentrun.runSituationName
 import app.braid.mobile.domain.agentrun.runSituationOf
 import app.braid.mobile.domain.agentrun.runTitle
 import app.braid.mobile.domain.artifact.whenLabel
+import app.braid.mobile.domain.chat.ModelSettingsTarget
+import app.braid.mobile.domain.chat.modelSettingsTarget
 import app.braid.mobile.domain.request.agentRunErrorText
 import app.braid.mobile.domain.request.agentRunModelError
 import app.braid.mobile.domain.task.TaskSituation
@@ -83,7 +85,7 @@ fun AgentRunPage(
     onOpenProject: (String) -> Unit,
     onOpenScheduled: (String) -> Unit,
     onOpenComputer: () -> Unit,
-    onOpenModels: () -> Unit = {},
+    onOpenModels: (ModelSettingsTarget) -> Unit = {},
     viewModel: AgentRunDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -125,7 +127,7 @@ internal fun AgentRunScreen(
     onOpenScheduled: (String) -> Unit,
     deployBody: @Composable () -> Unit,
     onOpenComputer: () -> Unit = {},
-    onOpenModels: () -> Unit = {},
+    onOpenModels: (ModelSettingsTarget) -> Unit = {},
 ) {
     Column(
         Modifier
@@ -168,8 +170,10 @@ internal fun AgentRunScreen(
                             ?.takeIf { state.detail.run.status == AgentRunStatus.Failed }
                             ?.let { error ->
                                 Failure(agentRunErrorText(error))
-                                // A chave do modelo apagada ou recusada, ou o modelo aposentado: o atalho leva a "Provedores".
-                                if (agentRunModelError(error) != null) ModelSettingsLink(onOpenModels)
+                                // A chave do modelo apagada ou recusada leva a "Provedores"; o modelo aposentado, a "Agentes".
+                                agentRunModelError(error)?.let { failure ->
+                                    ModelSettingsLink({ onOpenModels(modelSettingsTarget(failure.code)) })
+                                }
                             }
                         Body(state.detail.run, deployBody, onOpenScheduled)
                     }

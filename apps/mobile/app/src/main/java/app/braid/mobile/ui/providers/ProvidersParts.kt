@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.models
+package app.braid.mobile.ui.providers
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,7 +32,7 @@ internal enum class ButtonTone { Primary, Outline, Ghost, Destructive }
 
 /** O botão da página: 44 dp, cantos de 8, com o nome acessível [description] quando o texto sozinho não diz do que é. */
 @Composable
-internal fun ModelsButton(
+internal fun ProvidersButton(
     label: String,
     tone: ButtonTone,
     onClick: () -> Unit,

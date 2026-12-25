@@ -174,12 +174,9 @@ data class ComputerBadge(
 
 /**
  * Os selos da linha fechada. Conta só o que está num computador ligado (o desligado não roda nada agora). Sem nada pronto nem
- * baixando, a linha convida a baixar (ou, esgotado o grátis, a instalar o app).
+ * baixando, a linha convida a baixar.
  */
-fun computerBadges(
-    groups: List<ComputerGroup>,
-    spent: Boolean,
-): List<ComputerBadge> {
+fun computerBadges(groups: List<ComputerGroup>): List<ComputerBadge> {
     val live = groups.filter { it.online }.flatMap { it.models }
     val ready = live.filter { it.ready }.map { it.name }.distinct()
     val downloading = live.filter { it.state == ModelState.Downloading }
@@ -192,7 +189,7 @@ fun computerBadges(
         }
     if (badges.isNotEmpty()) return badges
     if (groups.any { group -> group.models.any { it.ready } }) return listOf(ComputerBadge(ComputerModelTexts.BADGE_OFF, computer = true))
-    return listOf(ComputerBadge(if (spent) ComputerModelTexts.BADGE_IDLE_SPENT else ComputerModelTexts.BADGE_IDLE))
+    return listOf(ComputerBadge(ComputerModelTexts.BADGE_IDLE))
 }
 
 /** A linha entra em "Ligados" quando algum modelo está pronto num computador ligado. */

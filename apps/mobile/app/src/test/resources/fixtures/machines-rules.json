@@ -401,6 +401,115 @@
       ]
     }
   ],
+  "claudeOnHost": [
+    {
+      "name": "só pela API",
+      "options": {
+        "companies": [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "default": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "medium"
+        }
+      },
+      "result": false
+    },
+    {
+      "name": "com o Claude Code do computador",
+      "options": {
+        "companies": [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  },
+                  {
+                    "provider": "claude_code",
+                    "name": "claude_code",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "default": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "medium"
+        }
+      },
+      "result": true
+    },
+    {
+      "name": "sem nenhuma conexão",
+      "options": {
+        "companies": [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": []
+              }
+            ]
+          }
+        ],
+        "default": {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "effort": "medium"
+        }
+      },
+      "result": false
+    }
+  ],
   "seen": [
     {
       "lastSeenAt": "2026-12-24T12:00:00.000Z",

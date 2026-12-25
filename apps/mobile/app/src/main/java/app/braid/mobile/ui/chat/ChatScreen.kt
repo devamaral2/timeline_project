@@ -90,6 +90,7 @@ import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.chat.CommandSubmit
 import app.braid.mobile.domain.chat.LOCAL_READ_ONLY_TEXT
 import app.braid.mobile.domain.chat.ModelSelectorStatus
+import app.braid.mobile.domain.chat.ModelSettingsTarget
 import app.braid.mobile.domain.chat.ReplyTexts
 import app.braid.mobile.domain.chat.commandItems
 import app.braid.mobile.domain.chat.commandSubmit
@@ -373,7 +374,7 @@ fun ChatScreen(
                     links.openModels?.let { open ->
                         {
                             onClose()
-                            open()
+                            open(ModelSettingsTarget.Providers)
                         }
                     },
                 composerActions = composerActions,
@@ -888,9 +889,9 @@ private fun Conversation(
                         onRetry = if (free) ({ onRetry(message.id) }) else null,
                         onOpenModels =
                             links.openModels?.let { open ->
-                                {
+                                { target ->
                                     onClose()
-                                    open()
+                                    open(target)
                                 }
                             },
                     )

@@ -1,12 +1,15 @@
 package app.braid.mobile.domain.vault
 
 import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.providers.ProviderDto
+import app.braid.mobile.data.providers.toDomain
 import app.braid.mobile.data.vault.VaultDto
 import app.braid.mobile.data.vault.VaultEntryDto
 import app.braid.mobile.data.vault.toDomain
 import app.braid.mobile.support.FixtureCase
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.fixtureCases
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -75,10 +78,8 @@ class VaultContractTest {
                 "retry" to VaultTexts.RETRY,
                 "sessionExpired" to VaultTexts.SESSION_EXPIRED,
                 "signInAgain" to VaultTexts.SIGN_IN_AGAIN,
-                "notReady" to VaultTexts.NOT_READY,
-                "notReadySave" to VaultTexts.NOT_READY_SAVE,
-                "servicesTitle" to VaultTexts.SERVICES_TITLE,
-                "noKeySaved" to VaultTexts.NO_KEY_SAVED,
+                "keysTitle" to VaultTexts.KEYS_TITLE,
+                "openProviders" to VaultTexts.OPEN_PROVIDERS,
                 "lastFourHidden" to VaultTexts.LAST_FOUR_HIDDEN,
                 "swapKeepingPrevious" to VaultTexts.SWAP_KEEPING_PREVIOUS,
                 "candidateRejectedKeepingPrevious" to VaultTexts.CANDIDATE_REJECTED_KEEPING_PREVIOUS,
@@ -86,17 +87,6 @@ class VaultContractTest {
                 "candidateRejected" to VaultTexts.CANDIDATE_REJECTED,
                 "checkFailed" to VaultTexts.CHECK_FAILED,
                 "checkFailedKeepingPrevious" to VaultTexts.CHECK_FAILED_KEEPING_PREVIOUS,
-                "keyPlaceholder" to VaultTexts.KEY_PLACEHOLDER,
-                "save" to VaultTexts.SAVE,
-                "replace" to VaultTexts.REPLACE,
-                "saving" to VaultTexts.SAVING,
-                "saveFailure" to VaultTexts.SAVE_FAILURE,
-                "invalidKey" to VaultTexts.INVALID_KEY,
-                "delete" to VaultTexts.DELETE,
-                "deleteNow" to VaultTexts.DELETE_NOW,
-                "deleting" to VaultTexts.DELETING,
-                "deleteFailure" to VaultTexts.DELETE_FAILURE,
-                "cancel" to VaultTexts.CANCEL,
             ),
         )
         val limits = texts.getValue("limits").jsonObject
@@ -111,20 +101,9 @@ class VaultContractTest {
             build: (FixtureCase) -> String,
         ) = fixtureCases(TEXTS, function).forEach { assertEquals("$function $it", it.resultString, build(it)) }
 
-        fun FixtureCase.flag(index: Int) = args[index].jsonPrimitive.boolean
-
         check("lastFour") { VaultTexts.lastFour(it.string(0)) }
         check("currentLine") { VaultTexts.currentLine(it.string(0)) }
         check("candidateLine") { VaultTexts.candidateLine(it.nullableString(0), it.string(1)) }
-        check("formLabel") { VaultTexts.formLabel(it.string(0)) }
-        check("keyField") { VaultTexts.keyField(it.string(0)) }
-        check("keyRequired") { VaultTexts.keyRequired(it.string(0)) }
-        check("saveLabel") { VaultTexts.saveLabel(it.string(0), it.flag(1)) }
-        check("rateLimited") { VaultTexts.rateLimited(it.string(0)) }
-        check("savedAnnouncement") { VaultTexts.savedAnnouncement(it.string(0), it.flag(1)) }
-        check("deleteLabel") { VaultTexts.deleteLabel(it.string(0)) }
-        check("deleteConfirmation") { VaultTexts.deleteConfirmation(it.string(0)) }
-        check("deleted") { VaultTexts.deleted(it.string(0)) }
     }
 
     @Test
@@ -133,8 +112,27 @@ class VaultContractTest {
 
         fun FixtureCase.failed() = args[1].jsonPrimitive.boolean
 
-        fun FixtureCase.entries(index: Int) = args[index].jsonArray.map { entry(it.toString()) }
+        fun FixtureCase.saved(index: Int) =
+            args[index].jsonArray.map {
+                SavedKey(
+                    entry(it.toString()),
+                    it.jsonObject
+                        .getValue("label")
+                        .jsonPrimitive.content,
+                )
+            }
 
+        fixtureCases(LABELS, "savedKeys").forEach {
+            val entries = it.args[0].jsonArray.map { element -> entry(element.toString()) }
+            val providers =
+                BraidJson.decodeFromJsonElement(ListSerializer(ProviderDto.serializer()), it.args[1]).map { dto ->
+                    dto.toDomain()
+                }
+            val told = it.result.jsonArray.map { element -> element.jsonObject }
+            val saved = savedKeys(entries, providers)
+            assertEquals("$it", told.map { row -> row.getValue("name").jsonPrimitive.content }, saved.map { key -> key.name })
+            assertEquals("$it", told.map { row -> row.getValue("label").jsonPrimitive.content }, saved.map { key -> key.label })
+        }
         fixtureCases(LABELS, "serviceLabel").forEach { assertEquals(it.resultString, vaultServiceLabel(it.string(0))) }
         fixtureCases(LABELS, "statusLabel").forEach {
             assertEquals("$it", it.resultString, vaultStatusLabel(VaultKey(null, it.status(), it.failed())))
@@ -149,7 +147,7 @@ class VaultContractTest {
             assertEquals("$it", it.resultString, vaultWaitLabel(it.nullableString(0)?.toLong()))
         }
         fixtureCases(LABELS, "announcements").forEach {
-            assertEquals("$it", it.resultStrings, vaultStatusAnnouncements(it.entries(0), it.entries(1)))
+            assertEquals("$it", it.resultStrings, vaultStatusAnnouncements(it.saved(0), it.saved(1)))
         }
     }
 }

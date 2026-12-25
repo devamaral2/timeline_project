@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.models
+package app.braid.mobile.ui.providers
 
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.machines.DefaultMachinesRepository
@@ -61,10 +61,10 @@ private const val NOW = "2026-12-24T12:00:00Z"
  * nenhum pedido de longe; `download` e `stop` são o computador como a API o devolve depois de cada pedido.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ModelsComputerViewModelTest {
+class ProvidersComputerViewModelTest {
     private lateinit var backend: TestBackend
     private lateinit var graph: TestGraph
-    private val created = mutableListOf<ModelsViewModel>()
+    private val created = mutableListOf<ProvidersViewModel>()
 
     @Before
     fun setUp() {
@@ -72,10 +72,9 @@ class ModelsComputerViewModelTest {
         backend = TestBackend()
         graph = TestGraph(backend)
         backend.route("GET", PROVIDERS, fixture("providers-mixed"))
-        backend.route("GET", "/api/ai/default-model", fixture("default-model-unset"))
-        backend.route("GET", "/api/ai/free-usage", fixture("free-usage-some"))
-        backend.route("GET", "/api/requests/model/options", fixture("model-picker-options"))
-        backend.route("GET", "/api/ai/agents", fixture("model-picker-agents"))
+        backend.route("GET", "/api/ai/vault", fixture("vault-mixed"))
+        // Sem o Claude Code do computador que roda o app: a Anthropic só fica ligada por um computador da pessoa.
+        backend.route("GET", "/api/requests/model/options", fixture("chat-model-options"))
         backend.route("GET", MACHINES, answer("machines-models-asked", "before"))
     }
 
@@ -103,22 +102,21 @@ class ModelsComputerViewModelTest {
                     .toString(),
             )
 
-    private fun newViewModel(): ModelsViewModel =
-        ModelsViewModel(
+    private fun newViewModel(): ProvidersViewModel =
+        ProvidersViewModel(
             DefaultProvidersRepository(graph.apis.create(ProvidersApi::class.java)),
             DefaultVaultRepository(graph.apis.create(VaultApi::class.java)),
             ModelSelector(DefaultChatRepository(graph.apis.create(RequestsApi::class.java)), InMemoryModelSelectionStore()),
-            graph.personAgents(),
             DefaultMachinesRepository(graph.apis.create(MachinesApi::class.java)),
             AppClock { Instant.parse(NOW) },
         ).also(created::add)
 
-    private suspend fun ModelsViewModel.read(): ModelsUiState {
-        state.first { it.phase != ModelsPhase.Loading && it.optionsRead }
+    private suspend fun ProvidersViewModel.read(): ProvidersUiState {
+        state.first { it.phase != ProvidersPhase.Loading && it.optionsRead }
         return state.first { it.machines !is MachinesState.Loading }
     }
 
-    private fun ModelsUiState.model(id: String): ComputerModel =
+    private fun ProvidersUiState.model(id: String): ComputerModel =
         computerGroups(computers, Instant.parse(NOW)).flatMap { it.models }.single { it.id == id }
 
     private fun reads(): Int = backend.requestsTo("GET", MACHINES).size
@@ -144,25 +142,24 @@ class ModelsComputerViewModelTest {
             assertEquals(ComputerModelTexts.TITLE, row.name)
             assertTrue(row.connected)
             assertEquals(COMPUTER_MODELS_ID, state.linked.last().id)
-            assertEquals(listOf("Gemma 4 E2B", "Baixando 2 modelos"), rowBadges(row, state.spent).map { it.text })
+            assertEquals(listOf("Gemma 4 E2B", "Baixando 2 modelos"), rowBadges(row).map { it.text })
             assertTrue(state.computersBusy)
         }
 
     @Test
-    fun `without a computer the row invites to download, and with the free total spent it is the fourth suggestion`() =
+    fun `without a computer the row invites to download, and it is the first row of Para ligar`() =
         runTest {
             backend.route("GET", MACHINES, fixture("machines-list-empty"))
             backend.route("GET", PROVIDERS, fixture("providers-none-connected"))
-            backend.route("GET", "/api/ai/free-usage", fixture("free-usage-spent"))
             val viewModel = newViewModel()
             val state = viewModel.read()
 
             val row = state.services.last()
             assertFalse(row.connected)
-            assertTrue(state.spent)
-            assertEquals(listOf(ComputerModelTexts.BADGE_IDLE_SPENT), rowBadges(row, state.spent).map { it.text })
-            assertEquals(listOf(ComputerModelTexts.BADGE_IDLE), rowBadges(row, spent = false).map { it.text })
-            assertEquals(listOf("anthropic", "openai", "openrouter", COMPUTER_MODELS_ID), state.suggested.map { it.id })
+            assertEquals(listOf(ComputerModelTexts.BADGE_IDLE), rowBadges(row).map { it.text })
+            // A linha dos modelos do computador abre a seção, e depois dela vêm todos os serviços, sem lista curta.
+            assertEquals(COMPUTER_MODELS_ID, state.toConnect.first().id)
+            assertTrue(state.toConnect.map { it.id }.containsAll(listOf("anthropic", "openai", "openrouter", "groq")))
             assertFalse(state.computersBusy)
         }
 
@@ -303,7 +300,7 @@ class ModelsComputerViewModelTest {
             backend.route("PUT", "$ASK/para-baixar/request", status(401))
 
             viewModel.requestModel(model)
-            val expired = viewModel.state.first { it.phase == ModelsPhase.Expired }
+            val expired = viewModel.state.first { it.phase == ProvidersPhase.Expired }
 
             assertTrue(expired.modelErrors.isEmpty())
             assertTrue(expired.sending.isEmpty())

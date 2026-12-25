@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.models
+package app.braid.mobile.ui.providers
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -138,13 +138,13 @@ internal fun ConfirmRemoveDialog(
                         lineHeight = 20.sp,
                     )
                 }
-                ModelsButton(
+                ProvidersButton(
                     if (busy) texts.busy else texts.confirm,
                     ButtonTone.Destructive,
                     onClick = onConfirm,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                ModelsButton(
+                ProvidersButton(
                     texts.cancel,
                     ButtonTone.Ghost,
                     onClick = onCancel,

@@ -57,8 +57,10 @@ import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.artifact.ArtifactType
 import app.braid.mobile.domain.artifact.artifactTypeHue
 import app.braid.mobile.domain.artifact.artifactTypeLabel
+import app.braid.mobile.domain.chat.ModelSettingsTarget
 import app.braid.mobile.domain.chat.ReplyTexts
 import app.braid.mobile.domain.chat.chatEntityText
+import app.braid.mobile.domain.chat.modelSettingsTarget
 import app.braid.mobile.domain.chat.replierOf
 import app.braid.mobile.domain.chat.replyFooter
 import app.braid.mobile.domain.request.AgentRequest
@@ -85,8 +87,8 @@ class ChatEntityLinks(
     val openThread: ((String) -> Unit)? = null,
     /** A tela do computador, pelo atalho da conversa. */
     val openComputer: (() -> Unit)? = null,
-    /** A página "Provedores", pelo atalho dos erros do modelo da pessoa e da falta de provedor. */
-    val openModels: (() -> Unit)? = null,
+    /** "Provedores" ou "Agentes", pelo atalho dos erros do modelo da pessoa e da falta de provedor. */
+    val openModels: ((ModelSettingsTarget) -> Unit)? = null,
 ) {
     fun opener(entity: RequestEntity): (() -> Unit)? {
         if (entity.operation == RequestOperation.Delete) return null
@@ -173,8 +175,8 @@ internal fun Modifier.bleed(by: Dp): Modifier =
 internal fun ErrorBubble(
     message: ChatMessage.Error,
     onRetry: (() -> Unit)?,
-    /** O atalho para "Provedores", oferecido nos erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado). */
-    onOpenModels: (() -> Unit)? = null,
+    /** O atalho para "Provedores" ou "Agentes", oferecido nos erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado). */
+    onOpenModels: ((ModelSettingsTarget) -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(
@@ -184,7 +186,8 @@ internal fun ErrorBubble(
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Text(text = message.text, color = scheme.error, fontSize = 13.sp, lineHeight = 20.sp)
-        if (onOpenModels != null && message.failureCode?.modelSettings == true) ModelSettingsLink(onOpenModels)
+        val code = message.failureCode
+        if (onOpenModels != null && code?.modelSettings == true) ModelSettingsLink({ onOpenModels(modelSettingsTarget(code.code)) })
         if (onRetry != null && message.retryText.isNotEmpty()) {
             Row(
                 Modifier

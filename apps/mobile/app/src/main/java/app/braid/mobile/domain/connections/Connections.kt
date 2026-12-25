@@ -26,7 +26,7 @@ data class Connection(
     val alias: String?,
 )
 
-/** As contas do usuário; [configured] é falso quando ele não tem a própria chave do Composio no Vault. */
+/** As contas do usuário; [configured] é falso quando ele não tem a própria chave do Composio salva em Provedores. */
 data class ConnectionsOverview(
     val configured: Boolean,
     val connections: List<Connection>,
@@ -140,7 +140,7 @@ data class ToolkitDetail(
     fun toToolkit(): Toolkit = Toolkit(slug = slug, name = name, logo = logo, description = description)
 }
 
-/** A pessoa não tem uma chave do Composio utilizável no Vault (409 nas rotas de Conexões). */
+/** A pessoa não tem uma chave do Composio utilizável (409 nas rotas de Conexões). */
 class ConnectionKeyMissingException(
     cause: Throwable? = null,
 ) : Exception("Falta a sua chave do Composio.", cause)

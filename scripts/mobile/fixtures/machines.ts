@@ -4,7 +4,7 @@
  * em cada estado: nenhum computador, ligado, desligado, sem conta e não instalado. O "agora" é fixo para o "visto há".
  */
 import "../css-stub";
-import { localWays, machineRow, SERVICE_PROGRAM, seenText, servicesWithLocalProgram, wayText } from "../../../apps/web/src/lib/machines/machines";
+import { claudeOnHost, localWays, machineRow, SERVICE_PROGRAM, seenText, servicesWithLocalProgram, wayText } from "../../../apps/web/src/lib/machines/machines";
 import { COMPUTER_MODEL_TEXTS } from "../../../apps/web/src/lib/machines/model-texts";
 import {
   computerBadges, computerConnected, computerGroups, computerNote, computerPickerGroup, formatGb, listedGroups, modelsSearchWords, narrowToQuery, searchCount,
@@ -14,6 +14,7 @@ import type { MachineDto, MachineModelDto } from "../../../packages/contracts/sr
 import { MACHINE_ERROR_MESSAGES, MACHINE_OFFLINE_AFTER_SECONDS, MACHINE_PROGRAMS, MAX_MACHINES } from "../../../packages/contracts/src/machines";
 import {
   machineDtoSchema, machineModelRequestSchema, machineReportResultSchema, machineReportSchema, machineRequestResultSchema, machinesSchema,
+  modelOptionsSchema,
 } from "../../../packages/contracts/src/schemas";
 
 const NOW = "2026-12-24T12:00:00.000Z";
@@ -26,6 +27,26 @@ const ago = (minutes: number) => new Date(Date.parse(NOW) - minutes * 60_000).to
 
 const machine = (patch: Partial<MachineDto> & Pick<MachineDto, "id" | "name">): MachineDto =>
   machineDtoSchema.parse({ os: "linux", appVersion: "0.4.2", online: true, lastSeenAt: ago(0), programs: [], models: [], ...patch });
+
+/** A lista de modelos com e sem a conexão `claude_code`: só ela diz que o Claude Code deste computador está ligado (ADR 0037). */
+const hostOptions = (...connections: string[]) =>
+  modelOptionsSchema.parse({
+    default: { provider: "anthropic", model: "claude-haiku-5-5", effort: "medium" },
+    companies: [{
+      id: "anthropic", name: "Anthropic",
+      models: [{
+        id: "anthropic/claude-haiku-5-5", name: "Claude Haiku 5.5",
+        connections: connections.map((provider) => ({
+          provider, name: provider, model: "claude-haiku-5-5", efforts: ["low", "medium"], fast: false, ultracode: false,
+        })),
+      }],
+    }],
+  });
+const HOST_CASES = [
+  ["só pela API", hostOptions("anthropic")],
+  ["com o Claude Code do computador", hostOptions("anthropic", "claude_code")],
+  ["sem nenhuma conexão", hostOptions()],
+] as const;
 
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const READY = machine({ id: ID(1), name: "mesa-linux", programs: [{ program: "claude", state: "ready", version: "2.1.88" }] });
@@ -110,6 +131,7 @@ export function machinesFixtures(): Record<string, unknown> {
       os: MACHINE_TEXTS.os,
       programState: MACHINE_TEXTS.programState,
       remove: MACHINE_TEXTS.remove,
+      wayHost: MACHINE_TEXTS.wayHost,
       removeNote: MACHINE_TEXTS.removeNote,
       confirmRemove: MACHINE_TEXTS.confirmRemove,
       removing: MACHINE_TEXTS.removing,
@@ -250,6 +272,7 @@ export function machinesFixtures(): Record<string, unknown> {
         })),
         rows: machines.map((entry) => machineRow(entry, now)),
       })),
+      claudeOnHost: HOST_CASES.map(([name, options]) => ({ name, options, result: claudeOnHost(options.companies) })),
       seen: SEEN_MINUTES.map((minutes) => ({ lastSeenAt: ago(minutes), result: seenText(ago(minutes), now) })),
     },
   };

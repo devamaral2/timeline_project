@@ -1,6 +1,7 @@
 package app.braid.mobile.domain.chat
 
 import app.braid.mobile.domain.request.FreeUsageTexts
+import app.braid.mobile.domain.request.MODEL_RETIRED_CODE
 import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelOptions
 import app.braid.mobile.domain.request.ModelProvider
@@ -36,8 +37,15 @@ fun providerOffText(provider: ModelProvider): String =
 /** Sem nenhum provedor ligado (o `GET /api/requests/model/options` responde 404): o chat explica e leva a Configurações. */
 const val MODEL_OFF_TEXT = FreeUsageTexts.CHAT_OFF
 
-/** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva à página "Provedores". */
+/** O atalho para Configurações nos erros do modelo da pessoa e na falta de provedor; leva a "Provedores" ou a "Agentes". */
 const val MODEL_SETTINGS_LINK_TEXT = "Abrir Configurações"
+
+/** Onde o atalho leva: o modelo aposentado se troca em Agentes (o modelo padrão); a chave, em Provedores. */
+enum class ModelSettingsTarget { Providers, Agents }
+
+/** O destino do atalho para o erro [code] (`modelSettingsHref` do web); sem código, Provedores. */
+fun modelSettingsTarget(code: String?): ModelSettingsTarget =
+    if (code == MODEL_RETIRED_CODE) ModelSettingsTarget.Agents else ModelSettingsTarget.Providers
 
 /** O aviso de quando o modo modelo liga: o nome do modelo, o do provedor e como voltar. */
 fun modelEnterText(

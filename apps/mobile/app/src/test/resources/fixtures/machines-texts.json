@@ -34,6 +34,7 @@
     "missing": "não instalado"
   },
   "remove": "Remover",
+  "wayHost": "Com a sua conta, no computador que roda este app",
   "removeNote": "Se o app dele continuar aberto com a sua conta, o computador volta à lista no próximo sinal. Para parar, saia da conta no app.",
   "confirmRemove": "Remover o computador",
   "removing": "Removendo...",

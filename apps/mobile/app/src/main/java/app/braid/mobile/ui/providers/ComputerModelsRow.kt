@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.models
+package app.braid.mobile.ui.providers
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -174,7 +174,7 @@ private fun ModelItem(
             val click = { if (!sending) actions.onRequestModel(model) }
             when (action.kind) {
                 ModelRequestAction.Download ->
-                    ModelsButton(
+                    ProvidersButton(
                         action.text,
                         ButtonTone.Outline,
                         onClick = click,
