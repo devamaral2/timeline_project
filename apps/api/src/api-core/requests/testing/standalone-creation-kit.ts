@@ -19,6 +19,7 @@ const app: RequestAppData = {
   project: async (_user, projectId) => (projectId === WORK.id ? WORK : PERSONAL),
   createdByRun: async () => ({ tasks: [], artifacts: [] }),
   describe: async () => new Map(),
+  machine: async () => undefined,
 };
 
 export interface FakeArtifact {

@@ -354,6 +354,7 @@ describe("o teto do corpo por rota", () => {
       "POST /api/transcription-worker/deliver": 4 * 1024 * 1024,
       "PUT /api/deploy-report/runs/:runId/steps/:stepId/log": 512 * 1024,
       "PUT /api/requests/local/:sessionId": 512 * 1024,
+      "POST /api/ai/machines/:machineId/turns": 512 * 1024,
     });
   });
 

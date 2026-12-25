@@ -5,6 +5,7 @@ import type { AgentRuntimeClient } from "../agent-runs/agent-runtime-client";
 import {
   DEFAULT_REQUEST_LIST_LIMIT, RequestReadModel, type CompatRun, type RequestAppData, type RequestSource,
 } from "./compat";
+import { type RemoteTurnStopper, noRemoteTurnStopper } from "./remote-turn-stopper";
 import { type RequestTarget, RequestTargets } from "./request-targets";
 
 export const FOOD_CANCEL_CONFLICT = "Delete the food artifact to stop its generation";
@@ -23,6 +24,7 @@ export class AgentRequests {
     app: RequestAppData,
     private readonly runtime: Pick<AgentRuntimeClient, "cancelRun">,
     private readonly targets: RequestTargets = new RequestTargets(source),
+    private readonly remoteTurns: RemoteTurnStopper = noRemoteTurnStopper,
   ) {
     this.readModel = new RequestReadModel(source, app);
   }
@@ -43,12 +45,17 @@ export class AgentRequests {
    * Cancela o que o agente ainda nao terminou: o turno aberto mais antigo da conversa (os que esperam atras dele seguem),
    * ou a execucao avulsa. O worker cumpre o pedido na proxima consulta (D10): ate la o pedido segue `running` com o
    * progresso "Cancelando". Sem nada aberto, nada muda e o pedido volta como esta. 409: o alimento (apague o artefato) e o
-   * turno da conversa local (so o desktop cancela). A execucao agendada se cancela como um pedido; a tarefa agendada em si
+   * turno da conversa local (so o desktop cancela), salvo o turno de um modelo do computador que o web pediu: esse a API fecha na
+   * hora e manda a ordem de parar ao computador (ADR 0093). A execucao agendada se cancela como um pedido; a tarefa agendada em si
    * nao e um id de pedido do `agents.db` (S26). `runCancelled` recebe a execucao que o pedido cancelou (ADR 0087).
    */
   async cancel(id: string, actor: AuthenticatedUser, runCancelled: (runId: string) => void = () => {}): Promise<RequestDto> {
     const target = await this.targets.resolve(actor.userId, id);
     if (!target) throw new NotFoundError("Request not found");
+    if (target.kind === "conversation" && target.conversation.kind === "local") {
+      if ((await this.remoteTurns.stop(actor.userId, target.conversation.id)) === "not_remote") throw new ConflictError(LOCAL_CANCEL_CONFLICT);
+      return this.view(id, actor);
+    }
     const runId = await this.openRunOf(actor.userId, target);
     const cancelled = runId ? await this.runtime.cancelRun(actor.userId, runId) : undefined;
     if (runId && cancelled && cancelled.outcome !== "finished") runCancelled(runId);

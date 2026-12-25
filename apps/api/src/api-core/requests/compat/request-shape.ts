@@ -106,6 +106,8 @@ export interface ConversationMeta {
   sessionId?: string;
   /** Na conversa local, o id da sessao no programa. */
   localSessionId?: string;
+  /** Na conversa `local-model`, o computador que guarda o historico (ADR 0093). */
+  machineId?: string;
   title?: string;
 }
 
@@ -113,7 +115,7 @@ export function readMeta(meta: Record<string, unknown>): ConversationMeta {
   const out: ConversationMeta = {};
   const model = modelSelectionSchema.safeParse(meta.model);
   if (model.success) out.model = model.data;
-  for (const key of ["sessionId", "localSessionId", "title"] as const) {
+  for (const key of ["sessionId", "localSessionId", "machineId", "title"] as const) {
     const value = meta[key];
     if (typeof value === "string" && value.length > 0) out[key] = value;
   }

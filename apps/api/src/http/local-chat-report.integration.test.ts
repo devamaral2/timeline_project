@@ -67,14 +67,14 @@ interface ReportResult {
 }
 
 interface TurnView {
-  id: string; route: string; status: string; text: string; message?: string; finishedAt?: string; errorCode?: string;
+  id: string; route: string; status: string; text: string; message?: string; draft?: string; finishedAt?: string; errorCode?: string;
   trace?: { route: string; status: string; local?: { program: string; model?: string }; fields: { label: string; value: string }[]; entries: { kind: string; label: string; summary?: string; source?: string }[] };
   steps: { label: string; agent: string }[];
   answeredBy?: { provider: string; model?: string };
 }
 
 interface RequestView {
-  id: string; kind: string; route: string; status: string; title: string; situation?: string; localSessionId?: string;
+  id: string; kind: string; route: string; status: string; title: string; situation?: string; localSessionId?: string; draft?: string;
   local?: { program: string; model?: string }; trace?: TurnView["trace"];
   project: { id: string; name: string }; turns?: TurnView[]; message?: string; skipReview?: boolean; turnId?: string;
 }
@@ -194,7 +194,8 @@ describe("o relato diz que programa da máquina respondeu (#525)", () => {
     const projectId = await createProject(user);
     const sessionId = newSession();
 
-    const { taskId } = (await report(user, sessionId, { program, projectId, turns: [turn({ status: "completed", answer: "Pronto.", model })] })).json as ReportResult;
+    const machine = program === "local-model" ? { machineId: randomUUID() } : {};
+    const { taskId } = (await report(user, sessionId, { program, projectId, ...machine, turns: [turn({ status: "completed", answer: "Pronto.", model })] })).json as ReportResult;
 
     const request = await requestOf(user, taskId);
     expect(request.local).toEqual({ program, model });
@@ -208,11 +209,51 @@ describe("o relato diz que programa da máquina respondeu (#525)", () => {
     const projectId = await createProject(user);
     const sessionId = newSession();
 
-    expect((await report(user, sessionId, { program: "local-model", projectId, turns: [turn()] })).status).toBe(400);
+    const machineId = randomUUID();
+    expect((await report(user, sessionId, { program: "local-model", projectId, machineId, turns: [turn()] })).status).toBe(400);
     const open = turn({ model: "Qwen3.5 9B" });
-    const { taskId } = (await report(user, sessionId, { program: "local-model", projectId, turns: [open] })).json as ReportResult;
+    const { taskId } = (await report(user, sessionId, { program: "local-model", projectId, machineId, turns: [open] })).json as ReportResult;
 
     expect((await requestOf(user, taskId)).local).toEqual({ program: "local-model", model: "Qwen3.5 9B" });
+  });
+
+  test("o computador que guarda a conversa do modelo local: obrigatório nele, recusado nos outros programas e só a primeira chamada o define", async () => {
+    const user = newUser();
+    const projectId = await createProject(user);
+    const sessionId = newSession();
+    const machineId = randomUUID();
+    const open = turn({ model: "Qwen3.5 9B" });
+
+    expect((await report(user, sessionId, { program: "local-model", projectId, turns: [open] })).status).toBe(400);
+    expect((await report(user, sessionId, { program: "claude", projectId, machineId, turns: [turn()] })).status).toBe(400);
+    expect((await report(user, sessionId, { program: "local-model", projectId, machineId: "nao-e-uuid", turns: [open] })).status).toBe(400);
+
+    const { taskId } = (await report(user, sessionId, { program: "local-model", projectId, machineId, turns: [open] })).json as ReportResult;
+    await report(user, sessionId, { program: "local-model", machineId: randomUUID(), turns: [{ ...open, status: "completed", answer: "ok" }] });
+
+    const conversation = await agents.conversations.get(taskId, user);
+    expect(conversation?.meta).toMatchObject({ program: "local-model", localSessionId: sessionId, machineId });
+  });
+
+  test("o texto que o modelo escreve até agora vai em `draft` enquanto o turno está aberto, e o fim o troca pela resposta", async () => {
+    const user = newUser();
+    const projectId = await createProject(user);
+    const sessionId = newSession();
+    const machineId = randomUUID();
+    const open = turn({ model: "Qwen3.5 9B", status: "running", answer: "Olá, tu" });
+
+    const { taskId } = (await report(user, sessionId, { program: "local-model", projectId, machineId, turns: [open] })).json as ReportResult;
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "running", draft: "Olá, tu", turns: [{ draft: "Olá, tu" }] });
+    expect((await requestOf(user, taskId)).message).toBeUndefined();
+
+    await report(user, sessionId, { program: "local-model", machineId, turns: [{ ...open, answer: "Olá, tudo bem?" }] });
+    expect(await requestOf(user, taskId)).toMatchObject({ status: "running", draft: "Olá, tudo bem?" });
+
+    await report(user, sessionId, { program: "local-model", machineId, turns: [{ ...open, status: "completed", answer: "Olá, tudo bem? Como posso ajudar?" }] });
+    const done = await requestOf(user, taskId);
+    expect(done).toMatchObject({ status: "completed", message: "Olá, tudo bem? Como posso ajudar?" });
+    expect(done.draft).toBeUndefined();
+    expect(done.turns?.[0]?.draft).toBeUndefined();
   });
 
   test("a lista de threads diz o programa da conversa local", async () => {

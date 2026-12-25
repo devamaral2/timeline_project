@@ -44,6 +44,8 @@ export interface TurnView {
   entities: RequestEntityDto[];
   scheduledTasks?: RequestScheduledTaskDto[];
   message?: string;
+  /** O texto que o modelo do computador escreveu ate agora, enquanto o turno esta aberto (so o `local-model`, ADR 0093). */
+  draft?: string;
   errorCode?: RequestErrorCode;
   progress?: string;
   trace?: AgentTraceDto;
@@ -143,6 +145,13 @@ function messageOf(run: CompatRun, folded: FoldedUpdates, status: RequestStatus,
   return failed.length > 0 ? failed.map((step) => stepFailureText(step.label)).join("\n") : REQUEST_FAILED_TEXT;
 }
 
+/** O rascunho de um turno local ainda aberto: o fim o troca pela resposta (`message`), e uma pergunta (`waiting`) nao tem rascunho. */
+function draftOf(run: CompatRun, status: RequestStatus): string | undefined {
+  if (run.kind !== "local-chat-turn" || (status !== "queued" && status !== "running")) return undefined;
+  const draft = (run.payload as { draft?: unknown } | null)?.draft;
+  return typeof draft === "string" && draft.length > 0 ? draft : undefined;
+}
+
 function progressOf(run: CompatRun, folded: FoldedUpdates, status: RequestStatus, steps: readonly RequestStepDto[]): string | undefined {
   if (status !== "queued" && status !== "running") return undefined;
   if (run.cancelRequested) return CANCELLING_PROGRESS;
@@ -206,6 +215,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
   // proprio, que a tela transforma em atalho.
   const message = reasonOf(errorCode, run.error) ?? messageOf(run, folded, status, steps);
   const progress = progressOf(run, folded, status, steps);
+  const draft = draftOf(run, status);
   const local = shape.route === "local" ? localOf(run) : undefined;
   const answeredBy = responderOf(run, folded, status, shape.route, local);
   const agent = agentOf(folded);
@@ -230,6 +240,7 @@ export async function buildTurn(input: TurnInput, app: RequestAppData): Promise<
     steps, entities,
     ...(input.scheduledTasks?.length ? { scheduledTasks: input.scheduledTasks } : {}),
     ...(message ? { message } : {}),
+    ...(draft ? { draft } : {}),
     ...(errorCode ? { errorCode } : {}),
     ...(progress ? { progress } : {}),
     ...(trace ? { trace } : {}),
