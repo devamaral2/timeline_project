@@ -165,6 +165,21 @@ test("o envio que falhou ao sair do computador e tentado de novo sem o id da con
   for (const post of posts("/api/requests")) expect((post.body as { sessionId?: string }).sessionId).toBeUndefined();
 });
 
+test.each(["/claude no servidor", "/modelo no servidor"])("'%s' na conversa do computador abre outra, sem o id da primeira", async (text) => {
+  const chat = setup().result;
+  await chooseComputer(chat);
+  const first = await ask(chat, "no computador");
+  computerSays(first, { status: "completed", message: "ok" }, { status: "completed", message: "ok" });
+  await waitFor(() => expect(chat.current.pending).toBeNull());
+
+  act(() => { chat.current.send(text); });
+  await waitFor(() => expect(posts("/api/requests/model")).toHaveLength(1));
+  expect((posts("/api/requests/model")[0]?.body as { sessionId?: string }).sessionId).toBeUndefined();
+  expect(chat.current.model.local).toBeNull();
+  expect(chat.current.conversation?.machine).toBeUndefined();
+  expect(turnPosts()).toHaveLength(1);
+});
+
 test("reaberta, a conversa do computador que falhou mostra o motivo que o app escreveu", async () => {
   const chat = setup().result;
   const id = advanceSeed("01FAIL", true);

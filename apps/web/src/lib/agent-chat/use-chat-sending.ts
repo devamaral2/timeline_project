@@ -19,7 +19,7 @@ import {
 import { chatOffText } from "@/lib/providers/free-usage";
 import { isClaudeCode, connectionsOf, providerOffText } from "./model-selection";
 import {
-  chooseLocalModel, chooseModelProvider, currentFreeUsage, currentLocalChoice, currentModelOptions, currentModelSelection, loadModelOptions,
+  chooseLocalModel, chooseModelProvider, clearLocalModel, currentFreeUsage, currentLocalChoice, currentModelOptions, currentModelSelection, loadModelOptions,
   modelSelectionForRequest,
 } from "./model-selection-store";
 import type { ChatOpenOptions } from "./chat-types";
@@ -212,6 +212,19 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
   );
 
   /**
+   * A conversa com o modelo de um computador (ADR 0093) so continua nele: a mensagem a um modelo da lista abre outra, e a da
+   * tela fica como estava. Se o envio falhar, "Tentar de novo" tambem parte da conversa nova.
+   */
+  const leaveComputer = useCallback((): boolean => {
+    if (localRef.current === null || localRef.current.id !== sessionRef.current) return false;
+    localRef.current = null;
+    sessionRef.current = undefined;
+    fixedRef.current = null;
+    commitConversation(null);
+    return true;
+  }, [commitConversation, fixedRef, localRef, sessionRef]);
+
+  /**
    * A mensagem ao agente do modo modelo: vira um pedido na rota do modelo, com o id da mensagem (reenviar não abre
    * outro), a sessão e a escolha atual de provedor, modelo e esforço. O pedido é acompanhado como os demais: os
    * passos vêm do rastro e a resposta, em `message`. Com o modo desligado a API responde não encontrado: o chat
@@ -221,6 +234,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
     async (agent: ChatAgent, id: string, text: string, startEpoch?: number, chosen?: ChosenSelection): Promise<void> => {
       if (!userId) return;
       const epoch = startEpoch ?? epochRef.current;
+      if (!chosen) leaveComputer();
       // A conversa e o modelo dela sao lidos antes de esperar as opcoes: a mensagem fora de um modo ja os traz ([chosen]).
       const session = chosen ? chosen.session : sessionRef.current;
       let request: RequestDto;
@@ -264,7 +278,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       commitPending({ id, label, requestId: request.id });
       await followRequest(id, request.id);
     },
-    [commitAgentMode, commitMessages, commitPending, epochRef, fail, followRequest, followingRef, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
+    [commitAgentMode, commitMessages, commitPending, epochRef, fail, followRequest, followingRef, leaveComputer, rememberConversation, sessionRef, showTrace, userId, watchInBackground],
   );
 
   /**
@@ -296,6 +310,8 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
         commitMessages((current) => [...current, { id: `${id}-notice`, role: "assistant", text: providerOffText(provider), entities: [] }]);
         return;
       }
+      // O modo e dos modelos da lista: o do computador, se era o escolhido, deixa de ser.
+      clearLocalModel();
       const chosen = provider ? chooseModelProvider(provider) : currentModelSelection();
       commitAgentMode("model");
       if (text === null) {
@@ -320,27 +336,17 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
    */
   const sendOutsideMode = useCallback(
     async (id: string, text: string, epoch: number): Promise<void> => {
-      // A conversa com o modelo de um computador (ADR 0093) so continua nele: um modelo da lista escolhido no seletor abre outra
-      // conversa, e a da tela fica como estava, so lida.
-      const leavingLocal = localRef.current !== null && localRef.current.id === sessionRef.current;
-      if (!leavingLocal && fixedFor(null)) {
+      if (!leaveComputer() && fixedFor(null)) {
         await runRequest(id, text, epoch);
         return;
       }
       // A conversa em que a mensagem foi escrita: a que abrir enquanto as opcoes sao lidas nao a recebe.
-      const session = leavingLocal ? undefined : sessionRef.current;
-      if (leavingLocal) {
-        // Se o envio falhar, "Tentar de novo" tambem parte da conversa nova, e nao da do computador.
-        localRef.current = null;
-        sessionRef.current = undefined;
-        fixedRef.current = null;
-        commitConversation(null);
-      }
+      const session = sessionRef.current;
       const chosen: ChosenSelection = { selection: await modelSelectionForRequest(), session };
       if (isClaudeCode(chosen.selection)) await runAgent("model", id, text, epoch, chosen);
       else await runRequest(id, text, epoch, chosen);
     },
-    [commitConversation, fixedFor, fixedRef, localRef, runAgent, runRequest, sessionRef],
+    [fixedFor, leaveComputer, runAgent, runRequest, sessionRef],
   );
 
   /**

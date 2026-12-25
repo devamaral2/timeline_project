@@ -361,4 +361,29 @@ class ChatComputerModelTest {
             for (request in backend.requestsTo("POST", requestsPath)) assertNull(bodyOf(request)["sessionId"])
             assertEquals(1, turns().size)
         }
+
+    @Test
+    fun `a model command in the conversation of the computer opens another one, without its session`() =
+        runTest {
+            for (command in listOf("/claude no servidor", "/modelo no servidor")) {
+                backend.route("POST", turnsPath, accepted("created"))
+                backend.route("GET", requestPath, fixture("chat-open-local-model"))
+                backend.route("POST", "$requestsPath/model", MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
+                backend.route("GET", "$requestsPath/model/options", fixture("chat-model-options"))
+                val before = backend.requestsTo("POST", "$requestsPath/model").size
+                val chat = newViewModel()
+                chat.chooseLocal(desk)
+                chat.send("Quanto é 2 + 2?")
+                chat.until { it.pending == null && it.messages.any { m -> m is ChatMessage.Assistant } }
+
+                chat.send(command)
+                val failed = chat.until { it.errors().isNotEmpty() }
+
+                val sent = backend.requestsTo("POST", "$requestsPath/model").drop(before)
+                assertEquals(command, 1, sent.size)
+                assertNull(command, bodyOf(sent.single())["sessionId"])
+                assertNull(command, failed.model.local)
+                assertNull(command, failed.conversation)
+            }
+        }
 }

@@ -264,6 +264,11 @@ class ModelSelector
             mutableState.update { it.copy(local = choice) }
         }
 
+        /** Volta ao modelo da lista (o que a conversa tinha antes de o do computador ser escolhido). */
+        fun clearLocal() {
+            mutableState.update { it.copy(local = null) }
+        }
+
         /** Guarda ou tira um modelo dos favoritos do seletor; a lista fica no aparelho, na ordem em que foi guardada. */
         suspend fun toggleFavorite(modelId: String) {
             mutableState.update { it.copy(favorites = toggleFavoriteId(it.favorites, modelId)) }

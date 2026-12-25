@@ -151,23 +151,14 @@ internal class ChatSender(
         text: String,
         sentEpoch: Int = epoch,
     ) {
-        // A conversa com o modelo de um computador (ADR 0093) só continua nele: um modelo da lista escolhido no seletor abre outra
-        // conversa, e a da tela fica como estava, só lida. Vem antes da conversa fixada: ela é de rota nula, como a do assistente.
-        val leavingLocal = store.local?.let { it.id == sessionId } == true
-        if (!leavingLocal && (mutableState.value.agendaAssistantOnly || store.fixedFor(null) != null)) {
+        // Vem antes da conversa fixada: a do computador é de rota nula, como a do assistente.
+        if (!leaveComputer() && (mutableState.value.agendaAssistantOnly || store.fixedFor(null) != null)) {
             return runRequest(id, text, sentEpoch)
         }
         // A conta que escreveu e a conversa em que escreveu: a conta que entrar, ou a conversa que abrir, enquanto as opções
         // são lidas não recebe a mensagem.
         val user = userId ?: return
-        val session = if (leavingLocal) null else sessionId
-        if (leavingLocal) {
-            store.local = null
-            // A conversa nova nasce sem a sessão do computador: se este envio falhar, o "Tentar de novo" também parte dela.
-            sessionId = null
-            store.fixed = null
-            store.commit { it.copy(conversation = null) }
-        }
+        val session = sessionId
         scope.launch {
             val chosen = ChosenSelection(models.selectionForRequest(), session)
             if (userId != user) return@launch
@@ -177,6 +168,19 @@ internal class ChatSender(
                 runRequest(id, text, sentEpoch, chosen)
             }
         }
+    }
+
+    /**
+     * A conversa com o modelo de um computador (ADR 0093) só continua nele: a mensagem a um modelo da lista abre outra, e a da
+     * tela fica como estava. A nova nasce sem a sessão do computador: se o envio falhar, o "Tentar de novo" também parte dela.
+     */
+    private fun leaveComputer(): Boolean {
+        if (store.local?.let { it.id == sessionId } != true) return false
+        store.local = null
+        sessionId = null
+        store.fixed = null
+        store.commit { it.copy(conversation = null) }
+        return true
     }
 
     /**
@@ -339,6 +343,7 @@ internal class ChatSender(
     ) {
         val user = userId ?: return
         val sent = sentEpoch
+        if (chosen == null) leaveComputer()
         // A conversa é lida antes de esperar as opções: a mensagem fora de um modo já a traz ([chosen]).
         val session = if (chosen != null) chosen.session else sessionId
         scope.launch {
@@ -437,6 +442,8 @@ internal class ChatSender(
                 }
                 return@launch
             }
+            // O modo é dos modelos da lista: o do computador, se era o escolhido, deixa de ser.
+            models.clearLocal()
             if (provider != null) models.chooseProvider(provider)
             val chosen = models.state.value.selection ?: picker.selection
             store.commit { it.copy(agentMode = ChatAgent.Model) }
