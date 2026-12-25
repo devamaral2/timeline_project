@@ -24,6 +24,27 @@ function fakeService(status: number) {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("resolveProviderModel", () => {
+  test("todo modelo do OpenCode Go leva a sessao da conversa ou, sem conversa, uma so da resolucao", async () => {
+    const go = (await offeredProviders()).find((item) => item.provider.id === "opencode-go");
+    for (const { id } of go?.models ?? []) {
+      const service = fakeService(401);
+      const resolved = await resolveProviderModel({ provider: "opencode-go", model: id }, { apiKey: KEY, fetch: service.fetch });
+      const ask = async (sessionId?: string) => {
+        const context = { messages: [{ role: "user", content: "oi", timestamp: Date.now() }] } as never;
+        await (await resolved.streamFn(resolved.model, context, { maxTokens: 16, maxRetries: 0, ...(sessionId ? { sessionId } : {}) })).result();
+        return service.sent.at(-1)?.headers;
+      };
+
+      const [first, second, conversation] = [await ask(), await ask(), await ask("conversa-1")];
+
+      expect(first?.get("x-opencode-session"), id).toBeTruthy();
+      expect(second?.get("x-opencode-session"), id).toBe(first?.get("x-opencode-session"));
+      expect(conversation?.get("x-opencode-session"), id).toBe("conversa-1");
+      expect(first?.get("user-agent"), id).toBe("braid/1.0");
+    }
+    expect(go?.models.length).toBeGreaterThan(0);
+  });
+
   test("a chave do vault vai explicita e nada do ambiente e usado, para todo provedor oferecido", async () => {
     const variables = [
       "AGENT_LLM_PROVIDER", "AGENT_LLM_MODEL", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",

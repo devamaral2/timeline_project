@@ -109,6 +109,16 @@ describe("checkProviderKey", () => {
     await expect(checkProviderKey("groq", KEY, { fetch })).resolves.toBe("unreachable");
   });
 
+  it.each(["opencode-go", "opencode"])("o %s recebe um id de sessao e o nome do app: sem a sessao ele recusa antes de olhar a chave", async (id) => {
+    const service = fakeService(200);
+
+    await checkProviderKey(id, KEY, { fetch: service.fetch });
+
+    const [request] = service.sent as [Sent];
+    expect(request.headers.get("x-opencode-session")).toBeTruthy();
+    expect(request.headers.get("user-agent")).toBe("braid/1.0");
+  });
+
   it("um provedor que nao e oferecido nao e chamado", async () => {
     for (const id of ["azure", "openai-codex", "composio", "nenhum"]) {
       const service = fakeService(200);

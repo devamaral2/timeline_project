@@ -7,7 +7,7 @@ import { type ModelSelection, ModelUnavailableError, type ResolvedModel } from "
 import { FREE_MODEL_PROVIDER } from "./model-decision";
 import { offeredProviders } from "./offered-providers";
 import { type Api, loadPi, type Model, type StreamFn } from "./pi";
-import { explicitKeyFetch, isGoogleKeyRefusal, NO_AMBIENT_AUTH } from "./provider-key-check";
+import { explicitKeyFetch, isGoogleKeyRefusal, NO_AMBIENT_AUTH, openCodeRequest } from "./provider-key-check";
 
 export interface ResolveProviderModelOptions {
   /** A chave que saiu do vault para esta execucao. */
@@ -55,8 +55,11 @@ export async function resolveProviderModel(selection: ModelSelection, options: R
     else if (isNoCreditRefusal(response.status, body)) await options.onNoCredit?.();
     return response;
   };
+  const session = pi.ai.uuidv7();
   const streamFn: StreamFn = (wantedModel, context, streamOptions) =>
-    models.streamSimple(wantedModel as Model<Api>, context, { ...streamOptions, apiKey: options.apiKey, fetch });
+    models.streamSimple(wantedModel as Model<Api>, context, {
+      ...streamOptions, apiKey: options.apiKey, fetch, ...openCodeRequest(selection.provider, session, streamOptions?.sessionId),
+    });
   return { model: withReplyLimit(model), streamFn };
 }
 

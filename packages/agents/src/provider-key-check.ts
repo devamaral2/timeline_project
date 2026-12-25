@@ -34,6 +34,19 @@ export function explicitKeyFetch(base: typeof globalThis.fetch = globalThis.fetc
   };
 }
 
+/** Os dois servicos do OpenCode (o plano Go e o pago por uso) recusam com 400, antes de olhar a chave, o pedido sem a sessao. */
+const OPENCODE_PROVIDERS: ReadonlySet<string> = new Set(["opencode", "opencode-go"]);
+
+/**
+ * O que um pedido ao OpenCode leva a mais, como a documentacao dele pede (https://opencode.ai/docs/console/go/): um id estavel por
+ * conversa, que o pi manda em `x-opencode-session`, e o nome deste app, no lugar do nome do pi. `session` e o id de quem chama sem
+ * conversa. Nos outros provedores, nada.
+ */
+export function openCodeRequest(providerId: string, session: string, sessionId?: string) {
+  if (!OPENCODE_PROVIDERS.has(providerId)) return {};
+  return { sessionId: sessionId ?? session, identity: { userAgent: { custom: "braid/1.0" } } };
+}
+
 /** O Google responde 400, e nao 401, a uma chave errada. */
 export function isGoogleKeyRefusal(providerId: string, status: number, body: string): boolean {
   return providerId === "google" && status === 400 && body.includes("API_KEY_INVALID");
@@ -86,7 +99,10 @@ export async function checkProviderKey(
     const answer = await models.completeSimple(
       cheapestModel(found),
       { messages: [{ role: "user", content: "ok", timestamp: Date.now() }] },
-      { apiKey, fetch, maxTokens: CHECK_MAX_TOKENS, maxRetries: 0, signal: AbortSignal.timeout(options.timeoutMs ?? PROVIDER_CHECK_TIMEOUT_MS) },
+      {
+        apiKey, fetch, maxTokens: CHECK_MAX_TOKENS, maxRetries: 0, signal: AbortSignal.timeout(options.timeoutMs ?? PROVIDER_CHECK_TIMEOUT_MS),
+        ...openCodeRequest(providerId, pi.ai.uuidv7()),
+      },
     );
     return status === undefined ? "unreachable" : resultOf(providerId, status, answer.errorMessage ?? "");
   } catch {
