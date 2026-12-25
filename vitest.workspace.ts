@@ -22,6 +22,7 @@ const packageAliases = {
   "@repo/contracts/data-origin": resolve("./packages/contracts/src/data-origin.ts"),
   "@repo/contracts/computer-screen": resolve("./packages/contracts/src/computer-screen.ts"),
   "@repo/contracts/computer-power": resolve("./packages/contracts/src/computer-power.ts"),
+  "@repo/contracts/local-models": resolve("./packages/contracts/src/local-models.ts"),
   "@repo/contracts": resolve("./packages/contracts/src/index.ts"),
   "@repo/theme": resolve("./packages/theme/src/index.ts"),
   "@repo/timeline": resolve("./packages/timeline/src/index.ts"),

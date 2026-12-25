@@ -173,9 +173,22 @@ export interface MachineDto extends Omit<MachineReport, "models" | "handledReque
   lastSeenAt: string;
 }
 
-/** `GET /api/ai/machines`: as da pessoa, a mais recente primeiro. */
+/** Um modelo do catalogo do app, como a API o entrega antes de existir computador: o que a tela mostra, nada para baixar. */
+export interface MachineCatalogModelDto {
+  id: string;
+  name: string;
+  company: string;
+  companyId: string;
+  bytes: number;
+}
+
+/**
+ * `GET /api/ai/machines`: as da pessoa, a mais recente primeiro, e o `catalog` dos modelos que o app sabe baixar (o mesmo
+ * `local-models.json` que ele embute), para a tela mostra-los mesmo sem nenhum computador.
+ */
 export interface MachinesDto {
   machines: MachineDto[];
+  catalog: MachineCatalogModelDto[];
 }
 
 /**

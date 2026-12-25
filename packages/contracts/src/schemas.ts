@@ -1302,7 +1302,13 @@ export const machineDtoSchema = z
   })
   .strict();
 
-export const machinesSchema = z.object({ machines: z.array(machineDtoSchema) }).strict();
+/** O catalogo que o app sabe baixar (`local-models.json`), como a API o entrega: so o que a tela mostra. */
+const machineCatalogModelSchema = z
+  .object({ id: z.string().regex(MACHINE_MODEL_ID_PATTERN), name: machineName, company: machineName, companyId: z.string().regex(MACHINE_MODEL_ID_PATTERN), bytes: z.number().int().min(1).max(MAX_MACHINE_MODEL_BYTES) })
+  .strict();
+export const machinesSchema = z
+  .object({ machines: z.array(machineDtoSchema), catalog: z.array(machineCatalogModelSchema).max(MAX_MACHINE_MODELS).refine(uniqueIds, { message: "a model is listed once" }) })
+  .strict();
 export const machineReportResultSchema = z
   .object({
     machine: machineDtoSchema,

@@ -1,4 +1,4 @@
-import type { MachineDto, MachineModelDto, MachineRequestAction, MachineRequestResult, MachinesDto } from "@repo/contracts";
+import type { MachineCatalogModelDto, MachineDto, MachineModelDto, MachineRequestAction, MachineRequestResult, MachinesDto } from "@repo/contracts";
 import { machineModelRequestSchema, machineRequestResultSchema, machinesSchema } from "@repo/contracts/schemas";
 import type { FakeArea, FakeStore } from ".";
 
@@ -38,6 +38,12 @@ export function machineModelFixture(overrides: Partial<MachineModelDto> = {}): M
   };
 }
 
+/** O catálogo do app como a API o entrega: o que a tela lista antes de existir computador. */
+export const MACHINE_CATALOG_FIXTURE: MachineCatalogModelDto[] = [
+  { id: "bonsai-2-9b", name: "Bonsai 2 9B", company: "PrismML", companyId: "prism-ml", bytes: 2_556_640_128 },
+  { id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", bytes: 1_212_103_520 },
+];
+
 export function machinesArea(seed: readonly MachineDto[] = []): FakeArea {
   /** O relogio do pedido: os testes o fixam. */
   const requestedAt = "2026-12-24T12:00:00.000Z";
@@ -59,7 +65,7 @@ export function machinesArea(seed: readonly MachineDto[] = []): FakeArea {
     routes: [
       {
         method: "GET", path: "/api/ai/machines", output: machinesSchema,
-        handle: (_request, store) => ({ status: 200, body: { machines: read(store) } satisfies MachinesDto }),
+        handle: (_request, store) => ({ status: 200, body: { machines: read(store), catalog: MACHINE_CATALOG_FIXTURE } satisfies MachinesDto }),
       },
       {
         // O corpo passa pelo mesmo esquema que a API usa, e a regra do pedido e a do dominio: so o que o computador relatou.

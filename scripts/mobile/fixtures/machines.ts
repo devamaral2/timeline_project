@@ -17,6 +17,11 @@ import {
 } from "../../../packages/contracts/src/schemas";
 
 const NOW = "2026-12-24T12:00:00.000Z";
+/** O catálogo do app que a API entrega com a lista (ADR 0093): fixo aqui, para o Android não depender de uma edição do catálogo. */
+const CATALOG = [
+  { id: "bonsai-2-9b", name: "Bonsai 2 9B", company: "PrismML", companyId: "prism-ml", bytes: 2_556_640_128 },
+  { id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", bytes: 1_212_103_520 },
+];
 const ago = (minutes: number) => new Date(Date.parse(NOW) - minutes * 60_000).toISOString();
 
 const machine = (patch: Partial<MachineDto> & Pick<MachineDto, "id" | "name">): MachineDto =>
@@ -132,8 +137,8 @@ export function machinesFixtures(): Record<string, unknown> {
       serviceProgram: SERVICE_PROGRAM,
     },
     /** `GET /api/ai/machines` e o corpo do relato do app. */
-    "machines-list": machinesSchema.parse({ machines: [OFF, MIXED, READY] }),
-    "machines-list-empty": machinesSchema.parse({ machines: [] }),
+    "machines-list": machinesSchema.parse({ machines: [OFF, MIXED, READY], catalog: CATALOG }),
+    "machines-list-empty": machinesSchema.parse({ machines: [], catalog: CATALOG }),
     "machines-report": machineReportSchema.parse({
       name: "mesa-linux",
       os: "linux",
@@ -169,11 +174,11 @@ export function machinesFixtures(): Record<string, unknown> {
     },
     /** O pedido de longe pela rede: a lista de antes e a resposta de cada pedido (`PUT .../models/:modelId/request`). */
     "machines-models-asked": {
-      before: machinesSchema.parse({ machines: [NO_REQUESTS] }),
+      before: machinesSchema.parse({ machines: [NO_REQUESTS], catalog: CATALOG }),
       download: machineRequestResultSchema.parse({ machine: asked("para-baixar", { id: 10, action: "download", requestedAt: NOW }) }),
       stop: machineRequestResultSchema.parse({ machine: asked("baixando", { id: 11, action: "stop", requestedAt: NOW }) }),
     },
-    "machines-models-list": machinesSchema.parse({ machines: [WITH_MODELS_OFF, WITH_MODELS, READY] }),
+    "machines-models-list": machinesSchema.parse({ machines: [WITH_MODELS_OFF, WITH_MODELS, READY], catalog: CATALOG }),
     "machines-models-texts": {
       ...Object.fromEntries(
         Object.entries(COMPUTER_MODEL_TEXTS).filter(([, value]) => typeof value !== "function"),

@@ -36,11 +36,18 @@ foreach(resource ${candeia_resources})
   string(APPEND candeia_qrc
     "    <file alias=\"${resource}\">${CMAKE_SOURCE_DIR}/src/${resource}</file>\n")
 endforeach()
+# The catalog of the models this computer can download is ONE data file, shared with the API
+# (packages/contracts/src/local-models.json, ADR 0093): the app embeds it here and reads it at start.
+set(candeia_catalog ${CMAKE_SOURCE_DIR}/../../packages/contracts/src/local-models.json)
+if(NOT EXISTS ${candeia_catalog})
+  message(FATAL_ERROR "The catalog of local models is not at ${candeia_catalog}: build from a checkout of the repository.")
+endif()
 string(APPEND candeia_qrc
   "    <file alias=\"candeia.svg\">${CMAKE_SOURCE_DIR}/share/candeia.svg</file>\n"
+  "    <file alias=\"local-models.json\">${candeia_catalog}</file>\n"
   "  </qresource>\n</RCC>\n")
 file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/resources.qrc CONTENT "${candeia_qrc}" @ONLY)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/share/candeia.svg)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/share/candeia.svg ${candeia_catalog})
 qt_add_resources(candeia_resource_sources ${CMAKE_BINARY_DIR}/resources.qrc)
 add_library(candeia_resources OBJECT ${candeia_resource_sources})
 target_link_libraries(candeia_resources PRIVATE Qt6::Core)
