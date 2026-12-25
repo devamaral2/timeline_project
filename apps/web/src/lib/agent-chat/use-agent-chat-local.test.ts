@@ -148,6 +148,32 @@ test("a conversa com o computador, deixada por um modelo da lista, abre outra co
   expect(chat.current.readOnly).toBe(false);
 });
 
+test("o envio que falhou ao sair do computador e tentado de novo sem o id da conversa do computador", async () => {
+  const chat = setup().result;
+  await chooseComputer(chat);
+  const first = await ask(chat, "no computador");
+  computerSays(first, { status: "completed", message: "ok" }, { status: "completed", message: "ok" });
+  await waitFor(() => expect(chat.current.pending).toBeNull());
+
+  act(() => { pick(chat.current.model, { effort: "low" }); });
+  await waitFor(() => expect(chat.current.model.local).toBeNull());
+  api.failNext("POST", "/api/requests", 500);
+  act(() => { chat.current.send("no servidor"); });
+  await waitFor(() => expect(chat.current.messages.at(-1)).toMatchObject({ role: "error" }));
+  act(() => { chat.current.retry(chat.current.messages.at(-1)?.id as string); });
+  await waitFor(() => expect(posts("/api/requests")).toHaveLength(2));
+  for (const post of posts("/api/requests")) expect((post.body as { sessionId?: string }).sessionId).toBeUndefined();
+});
+
+test("reaberta, a conversa do computador que falhou mostra o motivo que o app escreveu", async () => {
+  const chat = setup().result;
+  const id = advanceSeed("01FAIL", true);
+  const reason = "O llama-server não está instalado neste computador.";
+  computerSays(id, { status: "failed" }, { status: "failed", errorCode: "internal", message: reason });
+  await act(async () => { await chat.current.openConversation(id); });
+  expect(chat.current.messages.at(-1)).toMatchObject({ role: "error", text: reason });
+});
+
 test("abrir a conversa de um computador ligado a deixa continuar; a de um desligado só se lê", async () => {
   const chat = setup().result;
   const live = advanceSeed("01LIVE", true);

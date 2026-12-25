@@ -38,6 +38,7 @@ import { type AgentChatMessage, useAgentChat } from "@/lib/agent-chat/use-agent-
 import type { ClaudeCommandDto, ModelCompanyDto, RequestScreenContext, TaskSituation, TurnOptionDto } from "@repo/contracts";
 import type { AgentChatEntityRef } from "@/lib/agent-chat/use-agent-chat";
 import { useSessionState } from "@/lib/session/use-session";
+import { LOCAL_CHAT_NOTE } from "@/lib/machines/local-turn";
 import { LOCAL_READ_ONLY_TEXT, localName } from "@/lib/tasks/local-chat";
 import { useSpeechRecognition } from "@/lib/speech/use-speech-recognition";
 import { requestAgendaRefresh } from "@/components/agenda/agenda-refresh";
@@ -630,6 +631,7 @@ export function AgentChatPanel({
         {voiceError && !quietVoice && <p className={styles.hubComposerHint}>{voiceError}</p>}
         {cut ? <p className={styles.hubComposerHint} role="alert">{CHAT_TEXT_CUT_NOTICE}</p> : null}
         {chat.readOnly ? <p className={styles.hubComposerHint}>{LOCAL_READ_ONLY_TEXT}</p> : null}
+        {chat.conversation?.machine ? <p className={styles.hubComposerHint}>{LOCAL_CHAT_NOTE}</p> : null}
         {chat.model.status === "off" && chat.userId && !chat.readOnly ? (
           <p className={styles.hubComposerHint} data-model-off>
             {chatOffText(chat.model.free)}{" "}

@@ -50,7 +50,7 @@ interface ChatSendingOptions {
  */
 export function useChatSending(session: ChatSession, following: ChatFollowing, { userId, context, openConversation }: ChatSendingOptions) {
   const {
-    disposedRef, agentModeRef, sessionRef, localRef, followingRef, recoveringRef, deferredRef, epochRef, pendingRef, messagesRef,
+    disposedRef, agentModeRef, sessionRef, localRef, fixedRef, followingRef, recoveringRef, deferredRef, epochRef, pendingRef, messagesRef,
     onEntitiesChangedRef, commitAgentMode, commitConversation, commitMessages, commitPending, commitTraces, showTrace, fixedFor,
     rememberConversation,
   } = session;
@@ -201,7 +201,7 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       rememberConversation(requestId, null, undefined);
       localRef.current = { id: requestId, ...target };
       // A conversa abre aqui como a de um computador ligado: o campo segue ligado, e o seletor mostra o modelo.
-      commitConversation({ id: requestId, title: text.slice(0, 60), local: true, machine: { id: target.machineId, name: target.name } });
+      commitConversation({ id: requestId, title: text.slice(0, 60), local: true, machine: { id: target.machineId } });
       chooseLocalModel(target);
 
       showTrace({ id, request: text, route: "local", running: true, trace: null });
@@ -330,14 +330,17 @@ export function useChatSending(session: ChatSession, following: ChatFollowing, {
       // A conversa em que a mensagem foi escrita: a que abrir enquanto as opcoes sao lidas nao a recebe.
       const session = leavingLocal ? undefined : sessionRef.current;
       if (leavingLocal) {
+        // Se o envio falhar, "Tentar de novo" tambem parte da conversa nova, e nao da do computador.
         localRef.current = null;
+        sessionRef.current = undefined;
+        fixedRef.current = null;
         commitConversation(null);
       }
       const chosen: ChosenSelection = { selection: await modelSelectionForRequest(), session };
       if (isClaudeCode(chosen.selection)) await runAgent("model", id, text, epoch, chosen);
       else await runRequest(id, text, epoch, chosen);
     },
-    [commitConversation, fixedFor, localRef, runAgent, runRequest, sessionRef],
+    [commitConversation, fixedFor, fixedRef, localRef, runAgent, runRequest, sessionRef],
   );
 
   /**

@@ -144,7 +144,7 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
       commitConversation({
         id, title: view.title, ...(view.model ? { model: view.model } : {}), ...(local ? { local: true as const } : {}),
         ...(view.local ? { responder: view.local } : {}),
-        ...(target && view.localMachine ? { machine: { id: view.localMachine.id, name: view.localMachine.name } } : {}),
+        ...(target && view.localMachine ? { machine: { id: view.localMachine.id } } : {}),
       });
       commitReview(reviewChoiceOf(view) ?? null);
       rememberConversation(id, agentModeRef.current, view.model);
@@ -174,7 +174,9 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
           });
         }
         if (code) {
-          const notice = explainedByServer(code) || (agent && code === "unavailable") ? turn.message : undefined;
+          // No modelo do computador (ADR 0093) o motivo da falha vem escrito pelo app, na mensagem do turno.
+          const explained = explainedByServer(code) || (agent && code === "unavailable") || (agent === "local" && failed);
+          const notice = explained ? turn.message?.trim() || undefined : undefined;
           opened.push({
             id: `${turn.id}-error`, role: "error", text: notice ?? ERROR_TEXTS[code], retryText: code === "sensitive_data" ? "" : turn.text, messageId: turn.id,
             reuseMessageId: false, failureCode: code,
