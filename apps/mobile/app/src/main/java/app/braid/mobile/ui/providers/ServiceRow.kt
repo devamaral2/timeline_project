@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.models
+package app.braid.mobile.ui.providers
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -70,13 +71,14 @@ import app.braid.mobile.core.designsystem.svgCircle
 import app.braid.mobile.domain.chat.providerMarkId
 import app.braid.mobile.domain.machines.ComputerModel
 import app.braid.mobile.domain.machines.LocalWay
+import app.braid.mobile.domain.machines.MachineProgram
 import app.braid.mobile.domain.machines.MachineTexts
 import app.braid.mobile.domain.machines.WayState
 import app.braid.mobile.domain.machines.wayText
 import app.braid.mobile.domain.providers.BadgeIcon
 import app.braid.mobile.domain.providers.KeyWay
-import app.braid.mobile.domain.providers.ModelsTexts
 import app.braid.mobile.domain.providers.Provider
+import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.domain.providers.RowBadge
 import app.braid.mobile.domain.providers.Service
 import app.braid.mobile.domain.providers.rowBadges
@@ -105,10 +107,8 @@ private val CommandCorner = 8.dp
 /** O que a linha pede à página. */
 internal data class ServiceRowActions(
     val onToggle: (String) -> Unit,
-    val onOpenForm: (String) -> Unit,
-    val onType: (String) -> Unit,
-    val onSave: () -> Unit,
-    val onCloseForm: () -> Unit,
+    val onType: (String, String) -> Unit,
+    val onSave: (String) -> Unit,
     val onAskRemove: (String, KeyWay) -> Unit,
     val onFocused: () -> Unit,
     val onRequestModel: (ComputerModel) -> Unit,
@@ -137,12 +137,14 @@ internal fun ServiceRow(
     /** O relógio do "visto há". */
     now: Instant,
     open: Boolean,
-    /** O formulário de chave aberto nesta linha. */
-    form: KeyForm?,
+    /** Os formulários de chave desta linha, por provedor: um por via. */
+    forms: Map<String, KeyForm>,
+    /** O provedor da última chave enviada, enquanto ela confere. */
+    sent: String?,
+    /** O Claude Code do computador que roda o app está ligado (só na linha da Anthropic). */
+    onHost: Boolean,
     /** Sem o vault não há como salvar. */
     canSave: Boolean,
-    /** O grátis acabou: o selo da linha dos modelos do computador convida a instalar o app. */
-    spent: Boolean,
     /** Só na linha "Modelos no computador". */
     computer: ComputerRowState?,
     takesFocus: Boolean,
@@ -194,7 +196,7 @@ internal fun ServiceRow(
             Column(Modifier.weight(1f)) {
                 Text(service.name, color = scheme.onBackground, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for (badge in rowBadges(service, spent)) Badge(badge)
+                    for (badge in rowBadges(service)) Badge(badge)
                 }
             }
             SvgIcon(BraidIcons.chevronDown, Modifier.rotate(turned), size = 20.dp, color = scheme.onSurfaceVariant)
@@ -204,7 +206,7 @@ internal fun ServiceRow(
             if (models != null && computer != null) {
                 ComputerWays(models, computer, reduced, actions)
             } else {
-                Ways(service, localWays, now, form, canSave, reduced, actions)
+                Ways(service, localWays, now, forms, sent, onHost, canSave, reduced, actions)
             }
         }
     }
@@ -300,15 +302,29 @@ private fun Ways(
     service: Service,
     localWays: List<LocalWay>,
     now: Instant,
-    form: KeyForm?,
+    forms: Map<String, KeyForm>,
+    sent: String?,
+    onHost: Boolean,
     canSave: Boolean,
     reduced: Boolean,
     actions: ServiceRowActions,
 ) {
     WaysFrame(reduced) {
+        if (onHost) HostWayItem()
         for (way in localWays) key(way.machineId) { LocalWayItem(way, now) }
-        service.plan?.let { KeyWayItem(service, KeyWay.Plan, it, form, canSave, actions) }
-        service.api?.let { KeyWayItem(service, KeyWay.Key, it, form, canSave, actions) }
+        service.plan?.let { KeyWayItem(service, KeyWay.Plan, it, forms[it.id], sent == it.id, canSave, actions) }
+        service.api?.let { KeyWayItem(service, KeyWay.Key, it, forms[it.id], sent == it.id, canSave, actions) }
+    }
+}
+
+/** O Claude Code do computador que roda o app (ADR 0037): pronto, e não depende do app do computador. */
+@Composable
+private fun HostWayItem() {
+    Way {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            WayLine(SettingsIcons.monitor, MachineProgram.Claude.wayName, MachineTexts.WAY_HOST, Modifier.weight(1f))
+            Ready()
+        }
     }
 }
 
@@ -412,53 +428,32 @@ private fun KeyWayItem(
     way: KeyWay,
     entry: Provider,
     form: KeyForm?,
+    sent: Boolean,
     canSave: Boolean,
     actions: ServiceRowActions,
 ) {
-    val mine = form?.takeIf { it.provider == entry.id }
-    val of = if (way == KeyWay.Plan) ModelsTexts.PLAN_ACTION_OF else service.of
-    val verb = if (entry.hasKey) ModelsTexts.REPLACE else ModelsTexts.PASTE
-    val status = wayStatus(way, entry)
+    val of = if (way == KeyWay.Plan) ProvidersTexts.PLAN_ACTION_OF else service.of
+    val status = wayStatus(way, entry, service.tool)
     val icon = if (way == KeyWay.Plan) PERSON_ICON else SettingsIcons.key
-    val title = if (way == KeyWay.Plan) ModelsTexts.PLAN_WAY else ModelsTexts.KEY_WAY
-
-    val paste: @Composable () -> Unit = {
-        ModelsButton(
-            verb,
-            ButtonTone.Outline,
-            onClick = { actions.onOpenForm(entry.id) },
-            description = ModelsTexts.keyAction(verb, of),
-            enabled = canSave,
-        )
-    }
+    val title = if (way == KeyWay.Plan) ProvidersTexts.PLAN_WAY else ProvidersTexts.KEY_WAY
 
     Way {
-        when {
-            mine != null -> WayLine(icon, title, status.text, alert = status.alert)
-            // Os dois botões não cabem ao lado do texto no celular: vão para baixo, à direita.
-            entry.hasKey -> {
-                WayLine(icon, title, status.text, alert = status.alert)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
-                    paste()
-                    ModelsButton(
-                        ModelsTexts.REMOVE,
-                        ButtonTone.Ghost,
-                        onClick = { actions.onAskRemove(entry.id, way) },
-                        description = ModelsTexts.removeLabel(of),
-                    )
-                }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            WayLine(icon, title, status.text, Modifier.weight(1f), status.alert)
+            if (entry.hasKey) {
+                ProvidersButton(
+                    ProvidersTexts.REMOVE,
+                    ButtonTone.Ghost,
+                    onClick = { actions.onAskRemove(entry.id, way) },
+                    description = ProvidersTexts.removeLabel(of),
+                )
             }
-            else ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    WayLine(icon, title, status.text, Modifier.weight(1f), status.alert)
-                    paste()
-                }
         }
-        if (mine != null) KeyFormFields(service, way, entry, mine, canSave, actions)
+        KeyFormFields(service, way, entry, form ?: KeyForm(entry.id), sent, canSave, actions)
     }
 }
 
-/** Onde a chave é colada. O valor não volta a ser mostrado nem sai da memória além do envio. */
+/** Onde a chave é colada, à vista na linha aberta. O valor não volta a ser mostrado nem sai da memória além do envio. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun KeyFormFields(
@@ -466,30 +461,40 @@ private fun KeyFormFields(
     way: KeyWay,
     entry: Provider,
     form: KeyForm,
+    sent: Boolean,
     canSave: Boolean,
     actions: ServiceRowActions,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val reading = form.view(entry, canSave)
-    val label = ModelsTexts.keyField(if (way == KeyWay.Plan) ModelsTexts.PLAN_OF else service.of)
-    val field = remember { FocusRequester() }
+    val reading = form.view(entry, canSave, sent)
+    val of = if (way == KeyWay.Plan) ProvidersTexts.PLAN_OF else service.of
+    val label = if (entry.hasKey) ProvidersTexts.newKeyField(of) else ProvidersTexts.keyField(of)
     val view = remember { BringIntoViewRequester() }
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
-    LaunchedEffect(Unit) { field.requestFocus() }
-    // O formulário inteiro, com "Ligar", fica acima do teclado e da busca: ao abrir e quando um aviso o faz crescer.
-    LaunchedEffect(reading.message, keyboard) {
+    var focused by remember { mutableStateOf(false) }
+    // O formulário inteiro, com "Salvar", fica acima do teclado e da busca quando um aviso o faz crescer. Com o teclado, só o
+    // do campo com o foco sobe: a linha do OpenCode tem dois formulários, e os dois brigariam.
+    LaunchedEffect(reading.message) {
+        if (reading.message == null) return@LaunchedEffect
         withFrameNanos {}
         view.bringIntoView()
     }
-    Column(Modifier.fillMaxWidth().bringIntoViewRequester(view), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LaunchedEffect(keyboard, focused) {
+        if (!focused) return@LaunchedEffect
+        withFrameNanos {}
+        view.bringIntoView()
+    }
+    Column(
+        Modifier.fillMaxWidth().onFocusChanged { focused = it.hasFocus }.bringIntoViewRequester(view),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Text(label, color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
         SecretKeyField(
             value = form.draft.value,
-            onValueChange = actions.onType,
+            onValueChange = { actions.onType(entry.id, it) },
             description = label,
-            onDone = actions.onSave,
-            modifier = Modifier.focusRequester(field),
-            placeholder = ModelsTexts.KEY_PLACEHOLDER,
+            onDone = { actions.onSave(entry.id) },
+            placeholder = ProvidersTexts.KEY_PLACEHOLDER,
             shape = FieldShape,
             minHeight = 48.dp,
             invalid = reading.message != null,
@@ -504,14 +509,23 @@ private fun KeyFormFields(
             )
         }
         Text(
-            if (way == KeyWay.Plan) ModelsTexts.PLAN_HELP else ModelsTexts.keyHelp(service.who),
+            when {
+                way == KeyWay.Plan -> ProvidersTexts.PLAN_HELP
+                service.tool -> ProvidersTexts.toolHelp(service.who)
+                else -> ProvidersTexts.keyHelp(service.who)
+            },
             color = scheme.onSurfaceVariant,
             fontSize = 14.sp,
             lineHeight = 20.sp,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ModelsButton(reading.button, ButtonTone.Primary, onClick = actions.onSave, enabled = reading.enabled)
-            ModelsButton(ModelsTexts.CANCEL, ButtonTone.Ghost, onClick = actions.onCloseForm)
+        Row {
+            ProvidersButton(
+                reading.button,
+                ButtonTone.Primary,
+                onClick = { actions.onSave(entry.id) },
+                enabled = reading.enabled,
+                description = ProvidersTexts.saveLabel(of),
+            )
         }
     }
 }

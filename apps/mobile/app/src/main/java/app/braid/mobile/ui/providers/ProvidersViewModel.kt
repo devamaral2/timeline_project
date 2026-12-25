@@ -1,10 +1,8 @@
-package app.braid.mobile.ui.models
+package app.braid.mobile.ui.providers
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.braid.mobile.domain.agents.PersonAgentsStore
 import app.braid.mobile.domain.chat.ModelSelector
-import app.braid.mobile.domain.chat.PickerMemory
 import app.braid.mobile.domain.machines.ComputerModel
 import app.braid.mobile.domain.machines.ComputerModelTexts
 import app.braid.mobile.domain.machines.MACHINES_BUSY_POLL_MS
@@ -17,20 +15,17 @@ import app.braid.mobile.domain.machines.ModelDoesNotFitException
 import app.braid.mobile.domain.machines.ModelNotOnMachineException
 import app.braid.mobile.domain.machines.ModelRequestAction
 import app.braid.mobile.domain.polling.PollingLoop
-import app.braid.mobile.domain.providers.DefaultChoice
 import app.braid.mobile.domain.providers.KeyWay
-import app.braid.mobile.domain.providers.ModelsTexts
 import app.braid.mobile.domain.providers.PROVIDERS_POLL_MS
 import app.braid.mobile.domain.providers.Provider
 import app.braid.mobile.domain.providers.ProvidersCatalog
 import app.braid.mobile.domain.providers.ProvidersRepository
 import app.braid.mobile.domain.providers.ProvidersSessionExpiredException
-import app.braid.mobile.domain.providers.modelName
+import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.domain.providers.pendingCheck
 import app.braid.mobile.domain.providers.serviceList
 import app.braid.mobile.domain.providers.serviceNews
-import app.braid.mobile.domain.request.ModelProvider
-import app.braid.mobile.domain.request.ModelSelection
+import app.braid.mobile.domain.providers.toolProviders
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.vault.VAULT_KEY_MAX_LENGTH
 import app.braid.mobile.domain.vault.VAULT_KEY_MIN_LENGTH
@@ -41,7 +36,6 @@ import app.braid.mobile.domain.vault.VaultRateLimitException
 import app.braid.mobile.domain.vault.VaultRepository
 import app.braid.mobile.domain.vault.VaultSessionExpiredException
 import app.braid.mobile.domain.vault.vaultWaitLabel
-import app.braid.mobile.ui.picker.embeddedPick
 import app.braid.mobile.ui.secret.SecretDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -55,23 +49,23 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * A página "Provedores" (spec #509), como o `models-screen.tsx` do web: o modelo em uso, o saldo grátis, a entrada dos
- * agentes, os serviços ligados, os que dá para ligar e a busca. Enquanto há chave conferindo e a página está à vista, a lista
- * é relida a cada segundo; uma leitura começada antes de uma gravação nunca desfaz na tela o que acabou de ser salvo.
+ * A página "Provedores" (spec #509), como o `providers-screen.tsx` do web: os serviços ligados, todos os que dá para ligar, as
+ * ferramentas dos agentes, os computadores e a busca. É aqui que se salva, troca e remove a chave (o Vault só a mostra); o campo
+ * fica à vista na linha aberta. Enquanto há chave conferindo e a página está à vista, a lista é relida a cada segundo; uma
+ * leitura começada antes de uma gravação nunca desfaz na tela o que acabou de ser salvo.
  */
 @HiltViewModel
-class ModelsViewModel
+class ProvidersViewModel
     @Inject
     constructor(
         private val providers: ProvidersRepository,
         private val vault: VaultRepository,
         private val selector: ModelSelector,
-        private val agents: PersonAgentsStore,
         private val machines: MachinesRepository,
         private val clock: AppClock,
     ) : ViewModel() {
-        private val mutableState = MutableStateFlow(ModelsUiState(selector = selector.state.value, agents = agents.state.value))
-        val state: StateFlow<ModelsUiState> = mutableState.asStateFlow()
+        private val mutableState = MutableStateFlow(ProvidersUiState(selector = selector.state.value))
+        val state: StateFlow<ProvidersUiState> = mutableState.asStateFlow()
 
         private val polling = PollingLoop(viewModelScope, PROVIDERS_POLL_MS)
         private val machinesPolling = PollingLoop(viewModelScope, MACHINES_POLL_MS)
@@ -87,19 +81,14 @@ class ModelsViewModel
         /** Sobe a cada leitura dos computadores e a cada remoção: uma leitura começada antes de uma remoção não a desfaz. */
         private var machinesRound = 0
 
-        /** O que se pediu no seletor de "Trocar" além do que vai no pedido; volta na próxima abertura. */
-        private var pickMemory = PickerMemory()
-
         init {
             viewModelScope.launch { selector.state.collect { read -> mutableState.update { it.copy(selector = read) } } }
-            viewModelScope.launch { agents.state.collect { read -> mutableState.update { it.copy(agents = read) } } }
             viewModelScope.launch { load() }
             viewModelScope.launch { loadMachines() }
             viewModelScope.launch {
                 selector.reload()
                 mutableState.update { it.copy(optionsRead = true) }
             }
-            agents.load()
         }
 
         /** A página está à vista ou não: a conferência só anda com ela à vista, e voltar a ela relê o que pode ter mudado. */
@@ -109,7 +98,6 @@ class ModelsViewModel
                 left = true
             } else if (left && mutableState.value.loaded) {
                 left = false
-                agents.load()
                 viewModelScope.launch { readAll() }
                 viewModelScope.launch { loadMachines() }
             }
@@ -120,7 +108,6 @@ class ModelsViewModel
         /** O puxar para atualizar. */
         fun refresh() {
             mutableState.update { it.copy(refreshing = true) }
-            agents.load()
             viewModelScope.launch {
                 coroutineScope {
                     launch { readAll() }
@@ -259,8 +246,7 @@ class ModelsViewModel
 
         /** "Tentar de novo" e "Entrar de novo": lê tudo outra vez; a renovação recusada leva ao login, como no Vault. */
         fun retry() {
-            mutableState.update { it.copy(phase = ModelsPhase.Loading) }
-            agents.load()
+            mutableState.update { it.copy(phase = ProvidersPhase.Loading) }
             viewModelScope.launch { readAll() }
             viewModelScope.launch { loadMachines() }
         }
@@ -284,50 +270,41 @@ class ModelsViewModel
             show(if (current.open?.id == id) null else OpenRow(id, service.connected))
         }
 
-        fun showAll() {
-            mutableState.update { it.copy(showAll = true, focusRow = it.nextHidden?.id) }
-        }
-
         fun focused() {
             mutableState.update { it.copy(focusRow = null) }
         }
 
         /** Sair da página apaga o que foi digitado sem enviar e fecha o que estava por cima. */
         fun leave() {
-            mutableState.update { it.copy(form = null, removal = null, picking = null, machineRemoval = null) }
+            mutableState.update { it.copy(forms = emptyMap(), sent = null, removal = null, machineRemoval = null) }
         }
 
-        fun openForm(provider: String) {
-            mutableState.update { it.copy(form = KeyForm(provider)) }
-        }
-
-        fun type(value: String) {
+        /** O que se digita num campo de chave; cada via do serviço aberto tem o seu. */
+        fun type(
+            provider: String,
+            value: String,
+        ) {
             mutableState.update {
-                it.copy(form = it.form?.copy(draft = SecretDraft(value.take(VAULT_KEY_MAX_LENGTH)), problem = null))
+                val form = it.forms[provider] ?: KeyForm(provider)
+                it.copy(forms = it.forms + (provider to form.copy(draft = SecretDraft(value.take(VAULT_KEY_MAX_LENGTH)), problem = null)))
             }
         }
 
-        /** "Cancelar", o voltar e a saída da página: o que foi digitado é esquecido. */
-        fun closeForm() {
-            mutableState.update { it.copy(form = null) }
-        }
-
-        fun save() {
+        fun save(provider: String) {
             val current = mutableState.value
-            val form = current.form ?: return
+            val form = current.forms[provider] ?: return
             val value = form.draft.value.trim()
             if (form.saving || value.length < VAULT_KEY_MIN_LENGTH || current.catalog?.ready != true) return
-            val id = form.provider
-            mutableState.update { it.copy(form = form.copy(saving = true, problem = null), announcement = "") }
+            mutableState.update { it.copy(forms = it.forms + (provider to form.copy(saving = true, problem = null)), announcement = "") }
             viewModelScope.launch {
                 try {
-                    val saved = vault.save(id, value)
+                    val saved = vault.save(provider, value)
                     round++
                     mutableState.update {
-                        // Fechado no meio do envio, o formulário não volta.
-                        if (it.form.isSaving(id)) it.copy(form = KeyForm(id, sent = true)) else it
+                        // Fechada no meio do envio, a linha não volta: o campo some com ela.
+                        if (provider in it.forms) it.copy(forms = it.forms + (provider to KeyForm(provider)), sent = provider) else it
                     }
-                    patch(id) {
+                    patch(provider) {
                         it.copy(
                             current = saved.current,
                             candidate = saved.candidate,
@@ -339,14 +316,14 @@ class ModelsViewModel
                 } catch (_: VaultSessionExpiredException) {
                     expire()
                 } catch (limit: VaultRateLimitException) {
-                    fail(id, ModelsTexts.rateLimited(vaultWaitLabel(limit.retryAfterSeconds)))
+                    fail(provider, ProvidersTexts.rateLimited(vaultWaitLabel(limit.retryAfterSeconds)))
                 } catch (_: VaultNotReadyException) {
                     mutableState.update { it.copy(catalog = it.catalog?.copy(ready = false)) }
-                    fail(id, ModelsTexts.NOT_READY_SAVE)
+                    fail(provider, ProvidersTexts.NOT_READY_SAVE)
                 } catch (_: VaultInvalidKeyException) {
-                    fail(id, ModelsTexts.INVALID_KEY)
+                    fail(provider, ProvidersTexts.INVALID_KEY)
                 } catch (_: Exception) {
-                    fail(id, ModelsTexts.SAVE_FAILED)
+                    fail(provider, ProvidersTexts.SAVE_FAILED)
                 }
                 syncPolling()
             }
@@ -357,7 +334,7 @@ class ModelsViewModel
             way: KeyWay,
         ) {
             val service = mutableState.value.services.firstOrNull { row -> row.providers.any { it.id == provider } } ?: return
-            val of = if (way == KeyWay.Plan) ModelsTexts.PLAN_ACTION_OF else service.of
+            val of = if (way == KeyWay.Plan) ProvidersTexts.PLAN_ACTION_OF else service.of
             mutableState.update { it.copy(removal = KeyRemoval(provider, of)) }
         }
 
@@ -375,7 +352,7 @@ class ModelsViewModel
                     round++
                     mutableState.update {
                         val row = it.services.firstOrNull { service -> service.providers.any { p -> p.id == removal.provider } }
-                        it.copy(removal = null, form = null, announcement = ModelsTexts.removed(removal.of), focusRow = row?.id)
+                        it.copy(removal = null, sent = null, announcement = ProvidersTexts.removed(removal.of), focusRow = row?.id)
                     }
                     patch(removal.provider) { it.copy(current = null, candidate = null, connected = false) }
                     // Sem a chave, o padrão, o saldo e o que o chat oferece podem ser outros.
@@ -390,77 +367,9 @@ class ModelsViewModel
             }
         }
 
-        /** "Trocar": o seletor abre sobre o modelo padrão. */
-        fun openPicker() {
-            val current = mutableState.value
-            if (!current.pickable || current.savingModel) return
-            val choice = current.chosen?.choice
-            val value =
-                choice?.let { ModelSelection(ModelProvider(it.provider), it.model, it.effort) }
-            val companies =
-                current.selector.options
-                    ?.companies
-                    .orEmpty()
-            mutableState.update { it.copy(picking = embeddedPick(value, companies, pickMemory)) }
-        }
-
-        fun pick(
-            asked: ModelSelection?,
-            memory: PickerMemory,
-        ) {
-            mutableState.update { it.copy(picking = it.picking?.choose(asked, memory)) }
-        }
-
-        /** Fechar sem escolher não muda nada. */
-        fun closePicker() {
-            val picking = mutableState.value.picking ?: return
-            mutableState.update { it.copy(picking = null) }
-            if (!picking.changed) return
-            val companies =
-                mutableState.value.selector.options
-                    ?.companies
-                    .orEmpty()
-            val model = picking.model(companies) ?: return
-            pickMemory = picking.kept()
-            changeModel(model)
-        }
-
-        fun toggleFavorite(modelId: String) {
-            viewModelScope.launch { selector.toggleFavorite(modelId) }
-        }
-
-        private fun changeModel(model: ModelSelection) {
-            mutableState.update { it.copy(savingModel = true, modelFailed = false, announcement = "") }
-            viewModelScope.launch {
-                try {
-                    val saved = providers.setDefaultModel(DefaultChoice(model.provider.code, model.model, model.effort))
-                    round++
-                    mutableState.update {
-                        val companies =
-                            it.selector.options
-                                ?.companies
-                                .orEmpty()
-                        val name = modelName(model.provider.code, model.model, it.providers, companies)
-                        val service = it.providers.firstOrNull { entry -> entry.id == model.provider.code }?.name
-                        it.copy(chosen = saved, announcement = ModelsTexts.modelSaved(name, service ?: model.provider.code))
-                    }
-                    // Sem esperar a releitura: "Trocar" volta assim que o padrão foi gravado.
-                    viewModelScope.launch { readAll() }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: ProvidersSessionExpiredException) {
-                    expire()
-                } catch (_: Exception) {
-                    mutableState.update { it.copy(modelFailed = true) }
-                } finally {
-                    mutableState.update { it.copy(savingModel = false) }
-                }
-            }
-        }
-
         /** Abrir ou fechar uma linha descarta o formulário e a confirmação. */
         private fun show(row: OpenRow?) {
-            mutableState.update { it.copy(open = row, form = null, removal = null) }
+            mutableState.update { it.copy(open = row, forms = emptyMap(), sent = null, removal = null) }
         }
 
         private fun fail(
@@ -468,14 +377,14 @@ class ModelsViewModel
             message: String,
         ) {
             mutableState.update {
-                val form = it.form
-                if (form != null && form.isSaving(id)) it.copy(form = form.copy(saving = false, problem = message)) else it
+                val form = it.forms[id]
+                if (form != null && form.saving) it.copy(forms = it.forms + (id to form.copy(saving = false, problem = message))) else it
             }
         }
 
         private fun expire() {
             mutableState.update {
-                it.copy(phase = ModelsPhase.Expired, form = null, removal = null, picking = null, machineRemoval = null)
+                it.copy(phase = ProvidersPhase.Expired, forms = emptyMap(), sent = null, removal = null, machineRemoval = null)
             }
             syncMachinesPolling()
         }
@@ -488,27 +397,28 @@ class ModelsViewModel
         private suspend fun load() {
             val started = ++round
             try {
-                val (catalog, chosen, free) =
+                // As duas leituras são obrigatórias: as ferramentas dos agentes vêm do vault, e sem elas a lista ficaria pela metade.
+                val (catalog, keys) =
                     coroutineScope {
                         val catalog = async { providers.catalog() }
-                        val chosen = async { providers.defaultModel() }
-                        // Ler o uso grátis é um extra: se falhar, a página segue sem o saldo.
-                        val free = async { providers.freeUsage() }
-                        Triple(catalog.await(), chosen.await(), free.await())
+                        val overview = async { vault.list() }
+                        catalog.await() to overview.await()
                     }
                 if (started == round) {
                     val before = mutableState.value.catalog
-                    mutableState.update { it.copy(phase = ModelsPhase.Ready, chosen = chosen, free = free) }
-                    apply(before, catalog)
+                    mutableState.update { it.copy(phase = ProvidersPhase.Ready) }
+                    apply(before, catalog.copy(providers = catalog.providers + toolProviders(keys.entries)))
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: ProvidersSessionExpiredException) {
                 if (started == round) expire()
+            } catch (_: VaultSessionExpiredException) {
+                if (started == round) expire()
             } catch (_: Exception) {
                 // Uma falha na releitura por trás mantém o que já está na tela.
                 if (started == round) {
-                    mutableState.update { if (it.phase == ModelsPhase.Ready) it else it.copy(phase = ModelsPhase.Failed) }
+                    mutableState.update { if (it.phase == ProvidersPhase.Ready) it else it.copy(phase = ProvidersPhase.Failed) }
                 }
             }
             syncPolling()
@@ -547,8 +457,8 @@ class ModelsViewModel
         }
 
         /**
-         * Troca o catálogo da tela, fecha o formulário da chave que o serviço aceitou e anuncia o que mudou desde o anterior;
-         * uma chave resolvida muda também o padrão, o saldo e o que o chat oferece.
+         * Troca o catálogo da tela, solta a linha da seção em que estava quando o serviço aceita a chave enviada e anuncia o que
+         * mudou desde o anterior; uma chave resolvida muda também o padrão, o saldo e o que o chat oferece.
          */
         private fun apply(
             before: ProvidersCatalog?,
@@ -561,12 +471,12 @@ class ModelsViewModel
                     serviceNews(serviceList(before.providers, emptyList()), serviceList(next.providers, emptyList()))
                 }
             mutableState.update {
-                val form = it.form
-                val sent = form?.takeIf { open -> open.sent }?.let { open -> next.providers.firstOrNull { it.id == open.provider } }
-                val accepted = sent != null && sent.candidate == null && sent.current?.status == VaultKeyStatus.Valid
+                val sentProvider = it.sent?.let { id -> next.providers.firstOrNull { provider -> provider.id == id } }
+                val accepted =
+                    sentProvider != null && sentProvider.candidate == null && sentProvider.current?.status == VaultKeyStatus.Valid
                 it.copy(
                     catalog = next,
-                    form = if (accepted) null else form,
+                    sent = if (accepted) null else it.sent,
                     announcement = if (news.isEmpty()) it.announcement else news.joinToString(" "),
                 )
             }
@@ -582,15 +492,13 @@ class ModelsViewModel
          * com a página à vista e a sessão em pé. Cada leitura e cada pedido confere de novo qual dos dois ritmos vale.
          */
         private fun syncMachinesPolling() {
-            val watching = { visible && mutableState.value.phase != ModelsPhase.Expired }
+            val watching = { visible && mutableState.value.phase != ProvidersPhase.Expired }
             machinesPolling.sync(active = { watching() && !mutableState.value.computersBusy }) { loadMachines() }
             busyMachinesPolling.sync(active = { watching() && mutableState.value.computersBusy }) { loadMachines() }
         }
 
         private fun conferring(): Boolean {
             val current = mutableState.value
-            return current.phase == ModelsPhase.Ready && current.catalog?.ready == true && pendingCheck(current.providers)
+            return current.phase == ProvidersPhase.Ready && current.catalog?.ready == true && pendingCheck(current.providers)
         }
     }
-
-private fun KeyForm?.isSaving(provider: String): Boolean = this != null && this.provider == provider && saving

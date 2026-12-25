@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.models
+package app.braid.mobile.ui.providers
 
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.machines.DefaultMachinesRepository
@@ -13,7 +13,7 @@ import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.PickerMemory
 import app.braid.mobile.domain.providers.CurrentModel
 import app.braid.mobile.domain.providers.KeyWay
-import app.braid.mobile.domain.providers.ModelsTexts
+import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
@@ -66,10 +66,10 @@ private const val KEY = "gsk_0123456789abcdefz9z9"
 
 /** A página "Provedores" pela rede: as respostas são as fixtures geradas do contrato, no `MockWebServer`. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ModelsViewModelTest {
+class ProvidersViewModelTest {
     private lateinit var backend: TestBackend
     private lateinit var graph: TestGraph
-    private val created = mutableListOf<ModelsViewModel>()
+    private val created = mutableListOf<ProvidersViewModel>()
 
     @Before
     fun setUp() {
@@ -92,8 +92,8 @@ class ModelsViewModelTest {
         resetTestMain()
     }
 
-    private fun newViewModel(): ModelsViewModel =
-        ModelsViewModel(
+    private fun newViewModel(): ProvidersViewModel =
+        ProvidersViewModel(
             DefaultProvidersRepository(graph.apis.create(ProvidersApi::class.java)),
             DefaultVaultRepository(graph.apis.create(VaultApi::class.java)),
             ModelSelector(DefaultChatRepository(graph.apis.create(RequestsApi::class.java)), InMemoryModelSelectionStore()),
@@ -103,12 +103,12 @@ class ModelsViewModelTest {
         ).also(created::add)
 
     /** A página montada: o catálogo, as opções do seletor e os agentes lidos. */
-    private suspend fun ModelsViewModel.settled() =
-        state.first { it.phase != ModelsPhase.Loading && it.optionsRead && (it.agents.data != null || it.agents.failed) }
+    private suspend fun ProvidersViewModel.settled() =
+        state.first { it.phase != ProvidersPhase.Loading && it.optionsRead && (it.agents.data != null || it.agents.failed) }
 
-    private fun ModelsViewModel.entry(id: String) = state.value.providers.single { it.id == id }
+    private fun ProvidersViewModel.entry(id: String) = state.value.providers.single { it.id == id }
 
-    private fun ModelsViewModel.formView(id: String) = checkNotNull(state.value.form).view(entry(id), true)
+    private fun ProvidersViewModel.formView(id: String) = checkNotNull(state.value.form).view(entry(id), true)
 
     private fun reads(path: String = PROVIDERS): Int = backend.requestsTo("GET", path).size
 
@@ -141,7 +141,7 @@ class ModelsViewModelTest {
         ).jsonObject
 
     /** Abre a linha do Groq com a chave digitada, pronta para "Ligar". */
-    private fun ModelsViewModel.typeGroqKey(value: String = KEY) {
+    private fun ProvidersViewModel.typeGroqKey(value: String = KEY) {
         toggle("groq")
         openForm("groq")
         type(value)
@@ -158,7 +158,7 @@ class ModelsViewModelTest {
             assertEquals(listOf("anthropic", "openrouter", "openai", "cerebras", "mistral"), state.linked.map { it.id })
             assertEquals(listOf("groq", "computer-models"), state.suggested.map { it.id })
             assertNull(state.nextHidden)
-            assertEquals(CurrentModel.Model(ModelsTexts.FREE_MODEL, ModelsTexts.BY_APP), state.card)
+            assertEquals(CurrentModel.Model(ProvidersTexts.FREE_MODEL, ProvidersTexts.BY_APP), state.card)
             assertTrue(state.pickable)
             assertEquals("Programador e mais 3", state.agentsSummary)
             assertEquals(listOf("Programador", "Nutricionista"), state.receivers.map { it.name })
@@ -189,7 +189,7 @@ class ModelsViewModelTest {
             assertFalse(state.toString().contains(KEY))
             assertEquals("z9z9", viewModel.entry("groq").candidate?.lastFour)
             // Enquanto o serviço confere, o formulário espera e a linha fica onde estava.
-            assertEquals(KeyFormView(null, ModelsTexts.CONFIRMING, false), viewModel.formView("groq"))
+            assertEquals(KeyFormView(null, ProvidersTexts.CONFIRMING, false), viewModel.formView("groq"))
             assertFalse(state.linked.any { it.id == "groq" })
         }
 
@@ -207,7 +207,7 @@ class ModelsViewModelTest {
             pass(1_000)
             val done = viewModel.state.first { it.form == null }
 
-            assertEquals(ModelsTexts.linked("Groq"), done.announcement)
+            assertEquals(ProvidersTexts.linked("Groq"), done.announcement)
             assertTrue(done.linked.any { it.id == "groq" })
             awaitRequests(2, path = OPTIONS)
         }
@@ -226,8 +226,8 @@ class ModelsViewModelTest {
             pass(1_000)
             val refused = viewModel.state.first { it.announcement.isNotEmpty() }
 
-            assertEquals(ModelsTexts.refusedNews("Groq"), refused.announcement)
-            assertEquals(KeyFormView(ModelsTexts.REFUSED_NEXT, ModelsTexts.CONNECT, false), viewModel.formView("groq"))
+            assertEquals(ProvidersTexts.refusedNews("Groq"), refused.announcement)
+            assertEquals(KeyFormView(ProvidersTexts.REFUSED_NEXT, ProvidersTexts.CONNECT, false), viewModel.formView("groq"))
             assertEquals(listOf("groq", "computer-models"), refused.suggested.map { it.id })
             viewModel.closeForm()
             assertTrue(
@@ -253,7 +253,7 @@ class ModelsViewModelTest {
             pass(1_000)
             val refused = viewModel.state.first { it.announcement.isNotEmpty() }
 
-            assertEquals(KeyFormView(ModelsTexts.REFUSED_KEEPING_NEXT, ModelsTexts.CONNECT, false), viewModel.formView("openai"))
+            assertEquals(KeyFormView(ProvidersTexts.REFUSED_KEEPING_NEXT, ProvidersTexts.CONNECT, false), viewModel.formView("openai"))
             assertTrue(refused.linked.any { it.id == "openai" })
         }
 
@@ -265,7 +265,7 @@ class ModelsViewModelTest {
 
             val reading = KeyForm("cerebras", sent = true).view(viewModel.entry("cerebras"), true)
 
-            assertEquals(KeyFormView(ModelsTexts.NO_ANSWER_NEXT, ModelsTexts.CONNECT, false), reading)
+            assertEquals(KeyFormView(ProvidersTexts.NO_ANSWER_NEXT, ProvidersTexts.CONNECT, false), reading)
         }
 
     @Test
@@ -355,7 +355,7 @@ class ModelsViewModelTest {
             viewModel.typeGroqKey()
 
             val expected =
-                listOf(ModelsTexts.INVALID_KEY, ModelsTexts.rateLimited("30 minutos"), ModelsTexts.SAVE_FAILED)
+                listOf(ProvidersTexts.INVALID_KEY, ProvidersTexts.rateLimited("30 minutos"), ProvidersTexts.SAVE_FAILED)
             for (message in expected) {
                 viewModel.save()
                 val failed = viewModel.state.first { it.form?.problem != null && it.form.saving.not() }
@@ -381,7 +381,7 @@ class ModelsViewModelTest {
             val state = viewModel.state.first { it.form?.problem != null }
             viewModel.save()
 
-            assertEquals(ModelsTexts.NOT_READY_SAVE, state.form?.problem)
+            assertEquals(ProvidersTexts.NOT_READY_SAVE, state.form?.problem)
             assertFalse(checkNotNull(state.catalog).ready)
             assertEquals(1, backend.requestsTo("PUT", GROQ).size)
         }
@@ -393,7 +393,7 @@ class ModelsViewModelTest {
             viewModel.settled()
 
             viewModel.typeGroqKey("  curta  ")
-            assertEquals(KeyFormView(null, ModelsTexts.CONNECT, false), viewModel.formView("groq"))
+            assertEquals(KeyFormView(null, ProvidersTexts.CONNECT, false), viewModel.formView("groq"))
             viewModel.save()
             viewModel.type("a".repeat(5_000))
 
@@ -459,7 +459,7 @@ class ModelsViewModelTest {
             val removed = viewModel.state.first { it.removal == null }
 
             assertEquals(1, backend.requestsTo("DELETE", OPENROUTER).size)
-            assertEquals(ModelsTexts.removed("do OpenRouter"), removed.announcement)
+            assertEquals(ProvidersTexts.removed("do OpenRouter"), removed.announcement)
             assertEquals("openrouter", removed.focusRow)
             assertFalse(removed.providers.single { it.id == "openrouter" }.hasKey)
             awaitRequests(2)
@@ -533,7 +533,7 @@ class ModelsViewModelTest {
             viewModel.settled()
             val state = viewModel.state.first { it.machines is MachinesState.Ready }
 
-            assertEquals(CurrentModel.Warning(ModelsTexts.freeSpent(10), ModelsTexts.FREE_SPENT_TEXT), state.card)
+            assertEquals(CurrentModel.Warning(ProvidersTexts.freeSpent(10), ProvidersTexts.FREE_SPENT_TEXT), state.card)
             // Os programas locais prontos seguem ligados; o resto é oferecido com os de quem acabou o grátis na frente.
             assertEquals(listOf("anthropic", "opencode"), state.linked.map { it.id })
             assertEquals(listOf("openai", "openrouter"), state.suggested.take(2).map { it.id })
@@ -550,7 +550,7 @@ class ModelsViewModelTest {
             viewModel.refresh()
             val retired = viewModel.state.first { !it.refreshing }
 
-            assertEquals(ModelsTexts.RETIRED_TEXT, (retired.card as CurrentModel.Warning).text)
+            assertEquals(ProvidersTexts.RETIRED_TEXT, (retired.card as CurrentModel.Warning).text)
         }
 
     @Test
@@ -600,7 +600,7 @@ class ModelsViewModelTest {
             assertEquals("anthropic/claude-opus-5.6", body.getValue("model").jsonPrimitive.content)
             assertEquals("high", body.getValue("effort").jsonPrimitive.content)
             assertNull(saved.picking)
-            assertEquals(ModelsTexts.modelSaved("Claude Opus 5.6", "OpenRouter"), saved.announcement)
+            assertEquals(ProvidersTexts.modelSaved("Claude Opus 5.6", "OpenRouter"), saved.announcement)
         }
 
     @Test
@@ -634,12 +634,12 @@ class ModelsViewModelTest {
             }
             val viewModel = newViewModel()
 
-            assertEquals(ModelsPhase.Failed, viewModel.settled().phase)
+            assertEquals(ProvidersPhase.Failed, viewModel.settled().phase)
 
             offline = false
             viewModel.retry()
 
-            viewModel.state.first { it.phase == ModelsPhase.Ready }
+            viewModel.state.first { it.phase == ProvidersPhase.Ready }
         }
 
     @Test
@@ -655,7 +655,7 @@ class ModelsViewModelTest {
             backend.route("GET", PROVIDERS, status(401))
 
             viewModel.save()
-            val expired = viewModel.state.first { it.phase == ModelsPhase.Expired }
+            val expired = viewModel.state.first { it.phase == ProvidersPhase.Expired }
 
             assertNull(expired.form)
             assertTrue(graph.storage.session != null)

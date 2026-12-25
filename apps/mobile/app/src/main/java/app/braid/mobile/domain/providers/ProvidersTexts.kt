@@ -1,15 +1,15 @@
 package app.braid.mobile.domain.providers
 
 /**
- * Os textos da página "Provedores", os do `lib/providers/texts.ts` do web; o `ModelsFixturesTest` confere um
+ * Os textos da página "Provedores", os do `lib/providers/texts.ts` do web; o `ProvidersContractTest` confere um
  * por um. O do visitante só leitura fica de fora: o app não o tem (ADR 0027).
  */
-object ModelsTexts {
+object ProvidersTexts {
     const val SECTION = "Configurações"
     const val TITLE = "Provedores"
-    const val INTRO = "O que você já usa já aparece ligado."
-    const val SETTINGS_HINT = "Modelos de IA, chaves e agentes"
-    const val NAVIGATION = "Navegação de modelos e agentes"
+    const val INTRO = "Abra um serviço e cole a sua chave. O que você já usa aparece em Ligados."
+    const val SETTINGS_HINT = "Modelos de IA, assinaturas e chaves"
+    const val NAVIGATION = "Navegação dos provedores"
     const val BACK = "Voltar"
 
     const val LOADING = "Carregando..."
@@ -21,26 +21,21 @@ object ModelsTexts {
         "Não dá para salvar chaves agora. Avise quem administra o app."
     const val EMPTY_CATALOG = "A lista de serviços ainda não está pronta. Tente de novo em instantes."
 
-    const val IN_USE = "Em uso agora"
+    const val IN_USE = "Modelo padrão"
     const val CHANGE = "Trocar"
-    const val CHANGE_MODEL = "Trocar o modelo em uso"
+    const val CHANGE_MODEL = "Trocar o modelo padrão"
     const val CHANGING = "Salvando..."
     const val FREE_MODEL = "Modelo grátis"
     const val NO_MODEL = "Nenhum modelo escolhido"
     const val NO_MODEL_DETAIL = "Escolha o padrão para os próximos pedidos."
     const val BY_APP = "Pelo app"
-    const val FREE_SPENT_TEXT = "Ligue um serviço abaixo para continuar."
+    const val FREE_SPENT_TEXT = "Ligue um serviço em Provedores para continuar."
     const val RETIRED_TEXT = "Troque o modelo."
     const val MODEL_FAILED = "Não foi possível salvar o modelo padrão. Confira a internet e tente de novo."
 
-    const val AGENTS = "Agentes"
-    const val ONLY_ROUTER = "Só o roteador"
-    const val AGENTS_LOADING = "Carregando..."
-    const val AGENTS_FAILED = "Não deu para carregar os agentes."
-
     const val CONNECTED = "Ligados"
     const val TO_CONNECT = "Para ligar"
-    const val SHOW_ALL = "Ver todos os serviços"
+    const val TOOLS = "Ferramentas dos agentes"
 
     const val REFUSED = "Chave recusada"
     const val KEY_SAVED = "Chave salva"
@@ -52,20 +47,19 @@ object ModelsTexts {
     const val PLAN_WAY = "Plano OpenCode Go"
     const val PLAN_EMPTY = "Cole a chave da assinatura"
     const val KEY_EMPTY = "Você paga pelo uso"
+    const val TOOL_EMPTY = "Nenhuma chave salva"
     const val REJECTED = "Recusada pelo serviço. Cole outra."
     const val NEW_REJECTED = "A chave nova foi recusada. A anterior continua valendo."
     const val CHECKING = "Conferindo a chave..."
     const val NO_ANSWER = "O serviço não respondeu. Cole a chave de novo."
     const val NO_ANSWER_NEW = "O serviço não respondeu à chave nova. A anterior continua valendo."
 
-    const val PASTE = "Colar"
-    const val REPLACE = "Trocar"
     const val PLAN_OF = "do plano OpenCode Go"
     const val PLAN_ACTION_OF = "do OpenCode Go"
     const val KEY_PLACEHOLDER = "Cole a chave aqui"
     const val PLAN_HELP = "A chave que veio com a sua assinatura."
-    const val CONNECT = "Ligar"
-    const val CONNECTING = "Ligando..."
+    const val SAVE = "Salvar"
+    const val SAVING = "Salvando..."
     const val CONFIRMING = "Conferindo..."
     const val CANCEL = "Cancelar"
     const val CLOSE = "Fechar"
@@ -96,7 +90,7 @@ object ModelsTexts {
 
     fun noKeyTitle(model: String): String = "$model está sem chave"
 
-    fun noKeyText(of: String): String = "Ligue de novo a chave $of ou troque o modelo."
+    fun noKeyText(of: String): String = "Salve de novo a chave $of em Provedores ou troque o modelo."
 
     fun retiredTitle(model: String): String = "$model não está mais disponível"
 
@@ -105,27 +99,21 @@ object ModelsTexts {
         service: String,
     ): String = "Modelo padrão salvo: $model ($service)."
 
-    fun agentsLabel(summary: String): String = "Agentes, $summary"
-
-    fun andMore(
-        name: String,
-        more: Int,
-    ): String = "$name e mais $more"
-
     fun planEndsWith(lastFour: String): String = "Chave termina em $lastFour"
 
     fun keyEndsWith(lastFour: String): String = "Termina em $lastFour"
 
     fun checkingNew(current: String): String = "$current. Conferindo a chave nova..."
 
-    fun keyAction(
-        verb: String,
-        of: String,
-    ): String = "$verb a chave $of"
-
     fun keyField(of: String): String = "Chave $of"
 
+    fun newKeyField(of: String): String = "Nova chave $of"
+
+    fun saveLabel(of: String): String = "Salvar a chave $of"
+
     fun keyHelp(who: String): String = "Um código que $who dá para você usar o serviço e pagar pelo uso."
+
+    fun toolHelp(who: String): String = "Um código que $who dá para os seus agentes usarem o serviço."
 
     fun rateLimited(wait: String): String = "Você salvou chaves demais em pouco tempo. Espere $wait e tente de novo."
 

@@ -49,6 +49,15 @@ internal object SettingsIcons {
         )
 
     /** `Sparkles` do lucide. */
+    val bot =
+        listOf(
+            SvgPart("M12 8V4H8"),
+            SvgPart(svgRect(4f, 8f, 16f, 12f, 2f)),
+            SvgPart("M2 14h2"),
+            SvgPart("M20 14h2"),
+            SvgPart("M15 13v2"),
+            SvgPart("M9 13v2"),
+        )
     val sparkles =
         listOf(
             SvgPart(

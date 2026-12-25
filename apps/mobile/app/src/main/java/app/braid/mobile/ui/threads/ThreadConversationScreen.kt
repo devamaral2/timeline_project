@@ -43,6 +43,8 @@ import app.braid.mobile.domain.agentrun.RunRole
 import app.braid.mobile.domain.agentrun.runDuration
 import app.braid.mobile.domain.agentrun.turns
 import app.braid.mobile.domain.artifact.whenLabel
+import app.braid.mobile.domain.chat.ModelSettingsTarget
+import app.braid.mobile.domain.chat.modelSettingsTarget
 import app.braid.mobile.domain.request.agentRunErrorText
 import app.braid.mobile.domain.request.agentRunModelError
 import app.braid.mobile.domain.thread.threadTitle
@@ -68,7 +70,7 @@ fun ThreadConversationPage(
     onOpenConversation: (conversationId: String, runId: String?, focus: Boolean) -> Unit,
     onOpenComputer: () -> Unit,
     /** O atalho do erro do modelo ou do uso grátis de uma execução que falhou: a página "Provedores". */
-    onOpenModels: () -> Unit = {},
+    onOpenModels: (ModelSettingsTarget) -> Unit = {},
     viewModel: ThreadConversationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -98,7 +100,7 @@ internal fun ThreadConversationScreen(
     onRefresh: () -> Unit,
     onShowEarlier: () -> Unit,
     onOpenComputer: () -> Unit = {},
-    onOpenModels: () -> Unit = {},
+    onOpenModels: (ModelSettingsTarget) -> Unit = {},
 ) {
     Column(
         Modifier
@@ -139,7 +141,7 @@ private fun Conversation(
     content: ThreadConversationUiState.Content,
     onShowEarlier: () -> Unit,
     onOpenComputer: () -> Unit,
-    onOpenModels: () -> Unit,
+    onOpenModels: (ModelSettingsTarget) -> Unit,
 ) {
     val listState = rememberLazyListState()
     val notices = if (content.notice != null) 1 else 0
@@ -199,7 +201,7 @@ private fun Block(
     block: ConversationBlock,
     now: Instant,
     onOpenComputer: () -> Unit,
-    onOpenModels: () -> Unit,
+    onOpenModels: (ModelSettingsTarget) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val run = block.run
@@ -247,7 +249,7 @@ private fun Turns(
     block: ConversationBlock,
     conversation: RunConversation,
     onOpenComputer: () -> Unit,
-    onOpenModels: () -> Unit,
+    onOpenModels: (ModelSettingsTarget) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val run = block.run
@@ -276,8 +278,8 @@ private fun Turns(
         if (conversation.screenShortcut(run.status.active)) ScreenShortcut(conversation.waitingScreen, onOpenComputer)
         if (run.status == app.braid.mobile.domain.agentrun.AgentRunStatus.Failed && !run.error.isNullOrEmpty()) {
             RunLine(agentRunErrorText(run.error), alert = true)
-            // O erro do modelo da pessoa ou do uso grátis (a tarefa agendada recusada): a pessoa resolve em "Provedores".
-            if (agentRunModelError(run.error) != null) ModelSettingsLink(onOpenModels)
+            // O erro do modelo da pessoa ou do uso grátis (a tarefa agendada recusada): a pessoa resolve em "Provedores" ou "Agentes".
+            agentRunModelError(run.error)?.let { failure -> ModelSettingsLink({ onOpenModels(modelSettingsTarget(failure.code)) }) }
         } else if (!run.status.active && turns.none { it.role == RunRole.Assistant }) {
             RunLine(RUN_CONVERSATION_EMPTY_TEXT)
         }

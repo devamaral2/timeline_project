@@ -14,7 +14,6 @@ object ComputerModelTexts {
 
     /** Sem modelo pronto nem baixando: o que a linha diz ao lado do nome. */
     const val BADGE_IDLE = "Baixe e rode no seu computador"
-    const val BADGE_IDLE_SPENT = "Com o app no computador"
     const val BADGE_OFF = "Computador desligado"
 
     fun badgeReady(

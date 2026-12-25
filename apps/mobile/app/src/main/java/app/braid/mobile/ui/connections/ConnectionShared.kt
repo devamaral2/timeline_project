@@ -223,12 +223,12 @@ internal fun EditorialNotice(notice: ConnectionsNotice) {
     }
 }
 
-/** No lugar da tela, sem chave: o que falta e o caminho até o Vault. Nem o catálogo aparece. */
+/** No lugar da tela, sem chave: o que falta e o caminho até Provedores. Nem o catálogo aparece. */
 @Composable
-internal fun ComposioKeyMissing(onOpenVault: () -> Unit) {
+internal fun ComposioKeyMissing(onOpenProviders: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Message(COMPOSIO_KEY_MISSING)
-        EditorialActionButton(label = "Abrir o Vault", enabled = true, tone = ActionTone.BrandOutline, onClick = onOpenVault)
+        EditorialActionButton(label = "Abrir Provedores", enabled = true, tone = ActionTone.BrandOutline, onClick = onOpenProviders)
     }
 }
 

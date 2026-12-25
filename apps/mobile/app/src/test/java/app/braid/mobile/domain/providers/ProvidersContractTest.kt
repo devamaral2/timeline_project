@@ -25,7 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** As regras e os textos da página "Provedores" contra o que `lib/providers` do web devolveu (spec #509). */
-class ModelsContractTest {
+class ProvidersContractTest {
     private val rules = Fixtures.json("models-rules").jsonObject
 
     private fun cases(name: String): List<JsonObject> =
@@ -174,77 +174,77 @@ class ModelsContractTest {
         val texts = Fixtures.json("models-texts").jsonObject
         val plain =
             mapOf(
-                "section" to ModelsTexts.SECTION,
-                "title" to ModelsTexts.TITLE,
-                "intro" to ModelsTexts.INTRO,
-                "settingsHint" to ModelsTexts.SETTINGS_HINT,
-                "navigation" to ModelsTexts.NAVIGATION,
-                "back" to ModelsTexts.BACK,
-                "loading" to ModelsTexts.LOADING,
-                "loadFailed" to ModelsTexts.LOAD_FAILED,
-                "retry" to ModelsTexts.RETRY,
-                "sessionExpired" to ModelsTexts.SESSION_EXPIRED,
-                "signInAgain" to ModelsTexts.SIGN_IN_AGAIN,
-                "notReady" to ModelsTexts.NOT_READY,
-                "emptyCatalog" to ModelsTexts.EMPTY_CATALOG,
-                "inUse" to ModelsTexts.IN_USE,
-                "change" to ModelsTexts.CHANGE,
-                "changeModel" to ModelsTexts.CHANGE_MODEL,
-                "changing" to ModelsTexts.CHANGING,
-                "freeModel" to ModelsTexts.FREE_MODEL,
-                "noModel" to ModelsTexts.NO_MODEL,
-                "noModelNote" to ModelsTexts.NO_MODEL_DETAIL,
-                "byApp" to ModelsTexts.BY_APP,
-                "freeSpentText" to ModelsTexts.FREE_SPENT_TEXT,
-                "retiredText" to ModelsTexts.RETIRED_TEXT,
-                "modelFailed" to ModelsTexts.MODEL_FAILED,
-                "agents" to ModelsTexts.AGENTS,
-                "onlyRouter" to ModelsTexts.ONLY_ROUTER,
-                "agentsLoading" to ModelsTexts.AGENTS_LOADING,
-                "agentsFailed" to ModelsTexts.AGENTS_FAILED,
-                "connected" to ModelsTexts.CONNECTED,
-                "toConnect" to ModelsTexts.TO_CONNECT,
-                "showAll" to ModelsTexts.SHOW_ALL,
-                "refused" to ModelsTexts.REFUSED,
-                "keySaved" to ModelsTexts.KEY_SAVED,
-                "planBadge" to ModelsTexts.PLAN_BADGE,
-                "checkingBadge" to ModelsTexts.CHECKING_BADGE,
-                "noAnswerBadge" to ModelsTexts.NO_ANSWER_BADGE,
-                "keyWay" to ModelsTexts.KEY_WAY,
-                "planWay" to ModelsTexts.PLAN_WAY,
-                "planEmpty" to ModelsTexts.PLAN_EMPTY,
-                "keyEmpty" to ModelsTexts.KEY_EMPTY,
-                "rejected" to ModelsTexts.REJECTED,
-                "newRejected" to ModelsTexts.NEW_REJECTED,
-                "checking" to ModelsTexts.CHECKING,
-                "noAnswer" to ModelsTexts.NO_ANSWER,
-                "noAnswerNew" to ModelsTexts.NO_ANSWER_NEW,
-                "paste" to ModelsTexts.PASTE,
-                "replace" to ModelsTexts.REPLACE,
-                "planOf" to ModelsTexts.PLAN_OF,
-                "planActionOf" to ModelsTexts.PLAN_ACTION_OF,
-                "keyPlaceholder" to ModelsTexts.KEY_PLACEHOLDER,
-                "planHelp" to ModelsTexts.PLAN_HELP,
-                "connect" to ModelsTexts.CONNECT,
-                "connecting" to ModelsTexts.CONNECTING,
-                "confirming" to ModelsTexts.CONFIRMING,
-                "cancel" to ModelsTexts.CANCEL,
-                "close" to ModelsTexts.CLOSE,
-                "refusedNext" to ModelsTexts.REFUSED_NEXT,
-                "refusedKeepingNext" to ModelsTexts.REFUSED_KEEPING_NEXT,
-                "noAnswerNext" to ModelsTexts.NO_ANSWER_NEXT,
-                "saveFailed" to ModelsTexts.SAVE_FAILED,
-                "invalidKey" to ModelsTexts.INVALID_KEY,
-                "notReadySave" to ModelsTexts.NOT_READY_SAVE,
-                "remove" to ModelsTexts.REMOVE,
-                "removeNote" to ModelsTexts.REMOVE_WARNING,
-                "confirmRemove" to ModelsTexts.CONFIRM_REMOVE,
-                "removing" to ModelsTexts.REMOVING,
-                "removeFailed" to ModelsTexts.REMOVE_FAILED,
-                "results" to ModelsTexts.RESULTS,
-                "search" to ModelsTexts.SEARCH,
-                "clearSearch" to ModelsTexts.CLEAR_SEARCH,
-                "noResults" to ModelsTexts.NO_RESULTS,
+                "section" to ProvidersTexts.SECTION,
+                "title" to ProvidersTexts.TITLE,
+                "intro" to ProvidersTexts.INTRO,
+                "settingsHint" to ProvidersTexts.SETTINGS_HINT,
+                "navigation" to ProvidersTexts.NAVIGATION,
+                "back" to ProvidersTexts.BACK,
+                "loading" to ProvidersTexts.LOADING,
+                "loadFailed" to ProvidersTexts.LOAD_FAILED,
+                "retry" to ProvidersTexts.RETRY,
+                "sessionExpired" to ProvidersTexts.SESSION_EXPIRED,
+                "signInAgain" to ProvidersTexts.SIGN_IN_AGAIN,
+                "notReady" to ProvidersTexts.NOT_READY,
+                "emptyCatalog" to ProvidersTexts.EMPTY_CATALOG,
+                "inUse" to ProvidersTexts.IN_USE,
+                "change" to ProvidersTexts.CHANGE,
+                "changeModel" to ProvidersTexts.CHANGE_MODEL,
+                "changing" to ProvidersTexts.CHANGING,
+                "freeModel" to ProvidersTexts.FREE_MODEL,
+                "noModel" to ProvidersTexts.NO_MODEL,
+                "noModelNote" to ProvidersTexts.NO_MODEL_DETAIL,
+                "byApp" to ProvidersTexts.BY_APP,
+                "freeSpentText" to ProvidersTexts.FREE_SPENT_TEXT,
+                "retiredText" to ProvidersTexts.RETIRED_TEXT,
+                "modelFailed" to ProvidersTexts.MODEL_FAILED,
+                "agents" to ProvidersTexts.AGENTS,
+                "onlyRouter" to ProvidersTexts.ONLY_ROUTER,
+                "agentsLoading" to ProvidersTexts.AGENTS_LOADING,
+                "agentsFailed" to ProvidersTexts.AGENTS_FAILED,
+                "connected" to ProvidersTexts.CONNECTED,
+                "toConnect" to ProvidersTexts.TO_CONNECT,
+                "showAll" to ProvidersTexts.SHOW_ALL,
+                "refused" to ProvidersTexts.REFUSED,
+                "keySaved" to ProvidersTexts.KEY_SAVED,
+                "planBadge" to ProvidersTexts.PLAN_BADGE,
+                "checkingBadge" to ProvidersTexts.CHECKING_BADGE,
+                "noAnswerBadge" to ProvidersTexts.NO_ANSWER_BADGE,
+                "keyWay" to ProvidersTexts.KEY_WAY,
+                "planWay" to ProvidersTexts.PLAN_WAY,
+                "planEmpty" to ProvidersTexts.PLAN_EMPTY,
+                "keyEmpty" to ProvidersTexts.KEY_EMPTY,
+                "rejected" to ProvidersTexts.REJECTED,
+                "newRejected" to ProvidersTexts.NEW_REJECTED,
+                "checking" to ProvidersTexts.CHECKING,
+                "noAnswer" to ProvidersTexts.NO_ANSWER,
+                "noAnswerNew" to ProvidersTexts.NO_ANSWER_NEW,
+                "paste" to ProvidersTexts.PASTE,
+                "replace" to ProvidersTexts.REPLACE,
+                "planOf" to ProvidersTexts.PLAN_OF,
+                "planActionOf" to ProvidersTexts.PLAN_ACTION_OF,
+                "keyPlaceholder" to ProvidersTexts.KEY_PLACEHOLDER,
+                "planHelp" to ProvidersTexts.PLAN_HELP,
+                "connect" to ProvidersTexts.CONNECT,
+                "connecting" to ProvidersTexts.CONNECTING,
+                "confirming" to ProvidersTexts.CONFIRMING,
+                "cancel" to ProvidersTexts.CANCEL,
+                "close" to ProvidersTexts.CLOSE,
+                "refusedNext" to ProvidersTexts.REFUSED_NEXT,
+                "refusedKeepingNext" to ProvidersTexts.REFUSED_KEEPING_NEXT,
+                "noAnswerNext" to ProvidersTexts.NO_ANSWER_NEXT,
+                "saveFailed" to ProvidersTexts.SAVE_FAILED,
+                "invalidKey" to ProvidersTexts.INVALID_KEY,
+                "notReadySave" to ProvidersTexts.NOT_READY_SAVE,
+                "remove" to ProvidersTexts.REMOVE,
+                "removeNote" to ProvidersTexts.REMOVE_WARNING,
+                "confirmRemove" to ProvidersTexts.CONFIRM_REMOVE,
+                "removing" to ProvidersTexts.REMOVING,
+                "removeFailed" to ProvidersTexts.REMOVE_FAILED,
+                "results" to ProvidersTexts.RESULTS,
+                "search" to ProvidersTexts.SEARCH,
+                "clearSearch" to ProvidersTexts.CLEAR_SEARCH,
+                "noResults" to ProvidersTexts.NO_RESULTS,
             )
         val withArguments =
             setOf(
@@ -279,26 +279,26 @@ class ModelsContractTest {
         ) {
             for (case in fixtureCases("models-texts", name)) assertEquals("$name $case", case.resultString, run(case))
         }
-        check("freeLeft") { ModelsTexts.freeLeft(it.int(0), it.int(1)) }
-        check("freeSpent") { ModelsTexts.freeSpent(it.int(0)) }
-        check("noKeyTitle") { ModelsTexts.noKeyTitle(it.string(0)) }
-        check("noKeyText") { ModelsTexts.noKeyText(it.string(0)) }
-        check("retiredTitle") { ModelsTexts.retiredTitle(it.string(0)) }
-        check("modelSaved") { ModelsTexts.modelSaved(it.string(0), it.string(1)) }
-        check("agentsLabel") { ModelsTexts.agentsLabel(it.string(0)) }
-        check("andMore") { ModelsTexts.andMore(it.string(0), it.int(1)) }
-        check("planEndsWith") { ModelsTexts.planEndsWith(it.string(0)) }
-        check("keyEndsWith") { ModelsTexts.keyEndsWith(it.string(0)) }
-        check("checkingNew") { ModelsTexts.checkingNew(it.string(0)) }
-        check("keyAction") { ModelsTexts.keyAction(it.string(0), it.string(1)) }
-        check("keyField") { ModelsTexts.keyField(it.string(0)) }
-        check("keyHelp") { ModelsTexts.keyHelp(it.string(0)) }
-        check("rateLimited") { ModelsTexts.rateLimited(it.string(0)) }
-        check("linked") { ModelsTexts.linked(it.string(0)) }
-        check("refusedNews") { ModelsTexts.refusedNews(it.string(0)) }
-        check("noAnswerNews") { ModelsTexts.noAnswerNews(it.string(0)) }
-        check("removeLabel") { ModelsTexts.removeLabel(it.string(0)) }
-        check("removeQuestion") { ModelsTexts.removeQuestion(it.string(0)) }
-        check("removed") { ModelsTexts.removed(it.string(0)) }
+        check("freeLeft") { ProvidersTexts.freeLeft(it.int(0), it.int(1)) }
+        check("freeSpent") { ProvidersTexts.freeSpent(it.int(0)) }
+        check("noKeyTitle") { ProvidersTexts.noKeyTitle(it.string(0)) }
+        check("noKeyText") { ProvidersTexts.noKeyText(it.string(0)) }
+        check("retiredTitle") { ProvidersTexts.retiredTitle(it.string(0)) }
+        check("modelSaved") { ProvidersTexts.modelSaved(it.string(0), it.string(1)) }
+        check("agentsLabel") { ProvidersTexts.agentsLabel(it.string(0)) }
+        check("andMore") { ProvidersTexts.andMore(it.string(0), it.int(1)) }
+        check("planEndsWith") { ProvidersTexts.planEndsWith(it.string(0)) }
+        check("keyEndsWith") { ProvidersTexts.keyEndsWith(it.string(0)) }
+        check("checkingNew") { ProvidersTexts.checkingNew(it.string(0)) }
+        check("keyAction") { ProvidersTexts.keyAction(it.string(0), it.string(1)) }
+        check("keyField") { ProvidersTexts.keyField(it.string(0)) }
+        check("keyHelp") { ProvidersTexts.keyHelp(it.string(0)) }
+        check("rateLimited") { ProvidersTexts.rateLimited(it.string(0)) }
+        check("linked") { ProvidersTexts.linked(it.string(0)) }
+        check("refusedNews") { ProvidersTexts.refusedNews(it.string(0)) }
+        check("noAnswerNews") { ProvidersTexts.noAnswerNews(it.string(0)) }
+        check("removeLabel") { ProvidersTexts.removeLabel(it.string(0)) }
+        check("removeQuestion") { ProvidersTexts.removeQuestion(it.string(0)) }
+        check("removed") { ProvidersTexts.removed(it.string(0)) }
     }
 }

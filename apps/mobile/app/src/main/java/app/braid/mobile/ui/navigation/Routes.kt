@@ -124,31 +124,32 @@ data class ConnectionDetailRoute(
     val slug: String,
 )
 
-/**
- * A tela "Vault" (chaves de IA e de serviços), aberta pela linha "Vault" das Configurações (voltar reabre as
- * Configurações no chat) ou pelo aviso de chave que falta em Conexões ([fromConnections]: voltar volta para lá).
- */
+/** A tela "Vault" (as chaves salvas, só de consulta), aberta pela linha "Vault" das Configurações; voltar reabre as Configurações no chat. */
 @Serializable
-data class VaultRoute(
-    val fromConnections: Boolean = false,
-)
+data object VaultRoute
 
 /** A página "Provedores", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
 @Serializable
-data class ModelsRoute(
+data class ProvidersRoute(
     /** Aberta pelo atalho do chat (erro do modelo, sem provedor): o voltar reabre o chat. */
     val fromChat: Boolean = false,
-    /** Aberta pelo atalho de uma tela que não é o chat (execução que falhou, "Executar agora", pedido de transcrição): o voltar volta a ela. */
-    val fromRun: Boolean = false,
+    /**
+     * Aberta por outra tela que não é o chat nem as Configurações (execução que falhou, "Executar agora", pedido de
+     * transcrição, aviso de Conexões, Vault, Agentes): o voltar volta a ela.
+     */
+    val fromScreen: Boolean = false,
 )
 
-/** A tela "Agentes" (spec #509), aberta pela linha dela em "Provedores"; o voltar volta para lá. */
+/**
+ * A tela "Agentes" (spec #509), com o modelo padrão e o saldo grátis no topo; a linha dela nas Configurações abre sem
+ * flag (o voltar reabre as Configurações). [fromChat] e [fromScreen] valem como em [ProvidersRoute]: o erro de modelo
+ * aposentado leva para cá.
+ */
 @Serializable
-data object AgentsRoute
-
-/** A tela "Chaves de acesso", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
-@Serializable
-data object AccessKeysRoute
+data class AgentsRoute(
+    val fromChat: Boolean = false,
+    val fromScreen: Boolean = false,
+)
 
 /** A tela do computador. O voltar reabre o que estava aberto por cima: as Configurações ou o chat. */
 @Serializable

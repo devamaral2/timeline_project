@@ -1,7 +1,5 @@
 package app.braid.mobile.domain.providers
 
-import app.braid.mobile.domain.agents.PersonAgent
-import app.braid.mobile.domain.agents.PersonAgentKind
 import app.braid.mobile.domain.chat.PickerTexts
 import app.braid.mobile.domain.chat.findChoice
 import app.braid.mobile.domain.chat.thinkLevel
@@ -18,6 +16,7 @@ import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
 import app.braid.mobile.domain.request.ModelSelection
 import app.braid.mobile.domain.request.effectiveEffort
+import app.braid.mobile.domain.vault.VaultEntry
 import app.braid.mobile.domain.vault.VaultKey
 import app.braid.mobile.domain.vault.VaultKeyStatus
 import java.util.Locale
@@ -55,11 +54,29 @@ private val NAMES =
 /** O que se digita para achar um serviço além do nome dele. */
 private val ALIASES = mapOf("opencode" to "go zen plano", "xai" to "grok")
 
-/** Os primeiros de "Para ligar"; o número deles é quantos aparecem antes de "Ver todos os serviços". */
-private val SUGGESTED = listOf("openai", "xai", "google")
-private val SUGGESTED_SPENT = listOf("anthropic", "openai", "openrouter", COMPUTER_MODELS_ID)
-private const val SHOWN = 3
-private const val SHOWN_SPENT = 4
+/** As ferramentas dos agentes que pedem uma chave da pessoa: não dão modelo, mas a chave delas se salva na mesma página. */
+private val TOOL_NAMES =
+    mapOf(
+        "composio" to ServiceNames("Composio", "do Composio", "o Composio", ""),
+        "exa" to ServiceNames("Exa", "da Exa", "a Exa", ""),
+        "firecrawl" to ServiceNames("Firecrawl", "do Firecrawl", "o Firecrawl", ""),
+        "github" to ServiceNames("GitHub", "do GitHub", "o GitHub", ""),
+        "ai-memory" to ServiceNames("ai-memory", "do ai-memory", "o ai-memory", ""),
+    )
+
+/** As chaves do vault que não são de um provedor de modelos, no formato de um provedor sem modelos. */
+fun toolProviders(entries: List<VaultEntry>): List<Provider> =
+    entries.filter { it.name in TOOL_NAMES }.map {
+        Provider(
+            id = it.name,
+            name = TOOL_NAMES.getValue(it.name).name,
+            defaultModel = "",
+            models = emptyList(),
+            connected = it.current?.status == VaultKeyStatus.Valid,
+            current = it.current,
+            candidate = it.candidate,
+        )
+    }
 
 /** Um serviço da lista: o que junta o provedor da chave, o do plano e o programa local. */
 data class Service(
@@ -69,7 +86,7 @@ data class Service(
     val of: String,
     /** "a Anthropic": na ajuda do formulário. */
     val who: String,
-    /** "Pela Anthropic": no cartão "Em uso agora". */
+    /** "Pela Anthropic": no cartão "Modelo padrão". */
     val by: String,
     /** O provedor da chave de API. */
     val api: Provider?,
@@ -81,6 +98,8 @@ data class Service(
     val connected: Boolean,
     /** Só a linha "Modelos no computador" (spec #524): os computadores com modelos, e quantos computadores a pessoa tem na lista. */
     val computer: ComputerModelsInput? = null,
+    /** Uma ferramenta dos agentes (Composio, Exa...), que não dá modelo. */
+    val tool: Boolean = false,
 ) {
     val providers: List<Provider> get() = listOfNotNull(api, plan)
 }
@@ -112,29 +131,15 @@ fun serviceList(
             val local = id in locals
             if (api == null && plan == null && !local) return@mapNotNull null
             val name = api?.name ?: id
-            val names = NAMES[id] ?: ServiceNames(name, "de $name", "o serviço", "Por $name")
+            val tool = TOOL_NAMES[id]
+            val names = tool ?: NAMES[id] ?: ServiceNames(name, "de $name", "o serviço", "Por $name")
             val connected = local || api?.settled == true || plan?.settled == true
-            Service(id, names.name, names.of, names.who, names.by, api, plan, local, connected)
+            Service(id, names.name, names.of, names.who, names.by, api, plan, local, connected, tool = tool != null)
         }
     if (computer == null) return services
     val title = ComputerModelTexts.TITLE
     return services +
         Service(COMPUTER_MODELS_ID, title, title, title, title, null, null, false, computerConnected(computer.groups), computer)
-}
-
-/** "Para ligar": os sugeridos na frente, e quantos aparecem sem "Ver todos os serviços". */
-data class OfferedServices(
-    val all: List<Service>,
-    val shown: Int,
-)
-
-/** Recebe os que vão na seção "Para ligar". [spent]: o total grátis acabou e não há padrão. */
-fun offeredServices(
-    free: List<Service>,
-    spent: Boolean,
-): OfferedServices {
-    val first = (if (spent) SUGGESTED_SPENT else SUGGESTED).mapNotNull { id -> free.firstOrNull { it.id == id } }
-    return OfferedServices(first + free.filter { it !in first }, if (spent) SHOWN_SPENT else SHOWN)
 }
 
 /** O `\s` do JS, que o regex do Android não tem. */
@@ -196,33 +201,29 @@ data class RowBadge(
     val alert: Boolean = false,
 )
 
-/** [spent]: o grátis acabou, e a linha dos modelos do computador convida a instalar o app. */
-fun rowBadges(
-    service: Service,
-    spent: Boolean = false,
-): List<RowBadge> {
+fun rowBadges(service: Service): List<RowBadge> {
     service.computer?.let { computer ->
-        return computerBadges(computer.groups, spent).map { RowBadge(it.text, if (it.computer) BadgeIcon.Computer else null) }
+        return computerBadges(computer.groups).map { RowBadge(it.text, if (it.computer) BadgeIcon.Computer else null) }
     }
     val api = service.api
     val plan = service.plan
     val badges =
         buildList {
-            if (service.providers.any { it.refused }) add(RowBadge(ModelsTexts.REFUSED, BadgeIcon.Alert, alert = true))
+            if (service.providers.any { it.refused }) add(RowBadge(ProvidersTexts.REFUSED, BadgeIcon.Alert, alert = true))
             val apiKey = api?.current?.takeIf { !api.refused }
             if (apiKey != null) {
                 val lastFour = apiKey.lastFour?.takeIf { it.isNotEmpty() }
-                add(RowBadge(lastFour ?: ModelsTexts.KEY_SAVED, BadgeIcon.Key, mono = lastFour != null))
+                add(RowBadge(lastFour ?: ProvidersTexts.KEY_SAVED, BadgeIcon.Key, mono = lastFour != null))
             }
-            if (plan?.current != null && !plan.refused) add(RowBadge(ModelsTexts.PLAN_BADGE, BadgeIcon.Account))
+            if (plan?.current != null && !plan.refused) add(RowBadge(ProvidersTexts.PLAN_BADGE, BadgeIcon.Account))
             if (service.local) add(RowBadge(localWayName(service.id).orEmpty(), BadgeIcon.Computer))
         }
     if (badges.isNotEmpty()) return badges
     val pending = service.providers.map { it.candidate?.candidateState }
     return when {
-        CandidateState.Checking in pending -> listOf(RowBadge(ModelsTexts.CHECKING_BADGE))
-        CandidateState.NoAnswer in pending -> listOf(RowBadge(ModelsTexts.NO_ANSWER_BADGE))
-        else -> listOf(RowBadge(ModelsTexts.KEY_WAY))
+        CandidateState.Checking in pending -> listOf(RowBadge(ProvidersTexts.CHECKING_BADGE))
+        CandidateState.NoAnswer in pending -> listOf(RowBadge(ProvidersTexts.NO_ANSWER_BADGE))
+        else -> listOf(RowBadge(ProvidersTexts.KEY_WAY))
     }
 }
 
@@ -243,30 +244,38 @@ data class WayStatus(
 fun wayStatus(
     way: KeyWay,
     provider: Provider,
+    tool: Boolean = false,
 ): WayStatus {
     val current = provider.current
     val next = provider.candidate?.candidateState
     if (current?.status == VaultKeyStatus.Rejected) {
-        return if (next == CandidateState.Checking) WayStatus(ModelsTexts.CHECKING) else WayStatus(ModelsTexts.REJECTED, alert = true)
+        return if (next == CandidateState.Checking) WayStatus(ProvidersTexts.CHECKING) else WayStatus(ProvidersTexts.REJECTED, alert = true)
     }
     if (current == null) {
         return when (next) {
-            CandidateState.Rejected -> WayStatus(ModelsTexts.REJECTED, alert = true)
-            CandidateState.NoAnswer -> WayStatus(ModelsTexts.NO_ANSWER, alert = true)
-            CandidateState.Checking -> WayStatus(ModelsTexts.CHECKING)
-            null -> WayStatus(if (way == KeyWay.Plan) ModelsTexts.PLAN_EMPTY else ModelsTexts.KEY_EMPTY)
+            CandidateState.Rejected -> WayStatus(ProvidersTexts.REJECTED, alert = true)
+            CandidateState.NoAnswer -> WayStatus(ProvidersTexts.NO_ANSWER, alert = true)
+            CandidateState.Checking -> WayStatus(ProvidersTexts.CHECKING)
+            null ->
+                WayStatus(
+                    when {
+                        way == KeyWay.Plan -> ProvidersTexts.PLAN_EMPTY
+                        tool -> ProvidersTexts.TOOL_EMPTY
+                        else -> ProvidersTexts.KEY_EMPTY
+                    },
+                )
         }
     }
-    if (next == CandidateState.Rejected) return WayStatus(ModelsTexts.NEW_REJECTED, alert = true)
-    if (next == CandidateState.NoAnswer) return WayStatus(ModelsTexts.NO_ANSWER_NEW, alert = true)
+    if (next == CandidateState.Rejected) return WayStatus(ProvidersTexts.NEW_REJECTED, alert = true)
+    if (next == CandidateState.NoAnswer) return WayStatus(ProvidersTexts.NO_ANSWER_NEW, alert = true)
     val lastFour = current.lastFour?.takeIf { it.isNotEmpty() }
     val saved =
         when {
-            lastFour == null -> ModelsTexts.KEY_SAVED
-            way == KeyWay.Plan -> ModelsTexts.planEndsWith(lastFour)
-            else -> ModelsTexts.keyEndsWith(lastFour)
+            lastFour == null -> ProvidersTexts.KEY_SAVED
+            way == KeyWay.Plan -> ProvidersTexts.planEndsWith(lastFour)
+            else -> ProvidersTexts.keyEndsWith(lastFour)
         }
-    return WayStatus(if (next == CandidateState.Checking) ModelsTexts.checkingNew(saved) else saved)
+    return WayStatus(if (next == CandidateState.Checking) ProvidersTexts.checkingNew(saved) else saved)
 }
 
 /** As chaves que ainda podem mudar sozinhas. */
@@ -292,16 +301,16 @@ fun serviceNews(
             val lost = current?.status == VaultKeyStatus.Rejected && old.current?.status == VaultKeyStatus.Valid
             when {
                 current?.status == VaultKeyStatus.Valid && current.signature != old.current.signature ->
-                    ModelsTexts.linked(service.name)
-                lost || (changed && candidate?.status == VaultKeyStatus.Rejected) -> ModelsTexts.refusedNews(service.name)
-                changed && candidate?.candidateState == CandidateState.NoAnswer -> ModelsTexts.noAnswerNews(service.name)
+                    ProvidersTexts.linked(service.name)
+                lost || (changed && candidate?.status == VaultKeyStatus.Rejected) -> ProvidersTexts.refusedNews(service.name)
+                changed && candidate?.candidateState == CandidateState.NoAnswer -> ProvidersTexts.noAnswerNews(service.name)
                 else -> null
             }
         }
     }
 }
 
-/** O cartão "Em uso agora", ou o aviso no lugar dele. */
+/** O cartão "Modelo padrão" da tela Agentes, ou o aviso no lugar dele. */
 sealed interface CurrentModel {
     data class Model(
         val name: String,
@@ -343,17 +352,17 @@ fun currentModel(
     if (choice == null || chosen.status == DefaultModelStatus.Unset) {
         if (free == null || free == FreeUsage.Off) return null
         if (free is FreeUsage.Limited && free.remaining <= 0) {
-            return CurrentModel.Warning(ModelsTexts.freeSpent(free.limit), ModelsTexts.FREE_SPENT_TEXT)
+            return CurrentModel.Warning(ProvidersTexts.freeSpent(free.limit), ProvidersTexts.FREE_SPENT_TEXT)
         }
-        return CurrentModel.Model(ModelsTexts.FREE_MODEL, ModelsTexts.BY_APP)
+        return CurrentModel.Model(ProvidersTexts.FREE_MODEL, ProvidersTexts.BY_APP)
     }
     val service = serviceList(providers, emptyList()).firstOrNull { choice.provider in it.providers.map(Provider::id) }
     val name = modelName(choice.provider, choice.model, providers, companies)
     if (chosen.status == DefaultModelStatus.MissingKey) {
-        return CurrentModel.Warning(ModelsTexts.noKeyTitle(name), ModelsTexts.noKeyText(service?.of ?: "desse serviço"))
+        return CurrentModel.Warning(ProvidersTexts.noKeyTitle(name), ProvidersTexts.noKeyText(service?.of ?: "desse serviço"))
     }
     if (chosen.status == DefaultModelStatus.Retired) {
-        return CurrentModel.Warning(ModelsTexts.retiredTitle(name), ModelsTexts.RETIRED_TEXT)
+        return CurrentModel.Warning(ProvidersTexts.retiredTitle(name), ProvidersTexts.RETIRED_TEXT)
     }
     val by =
         when {
@@ -375,10 +384,4 @@ fun currentModel(
             else -> ""
         }
     return CurrentModel.Model(name, if (level.isEmpty()) by else "$by, $level")
-}
-
-/** "Só o roteador", ou o primeiro que recebe pedidos e quantos mais há. */
-fun agentsSummary(agents: List<PersonAgent>): String {
-    val first = agents.firstOrNull { it.kind == PersonAgentKind.Receiver } ?: agents.firstOrNull() ?: return ModelsTexts.ONLY_ROUTER
-    return if (agents.size == 1) first.name else ModelsTexts.andMore(first.name, agents.size - 1)
 }

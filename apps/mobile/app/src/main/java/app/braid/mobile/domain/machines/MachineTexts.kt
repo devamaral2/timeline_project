@@ -6,6 +6,9 @@ package app.braid.mobile.domain.machines
  */
 object MachineTexts {
     const val READY = "Pronto"
+
+    /** O Claude Code do computador onde o próprio app roda (ADR 0037), que não depende do app do computador. */
+    const val WAY_HOST = "Com a sua conta, no computador que roda este app"
     const val COPY = "Copiar"
     const val COPIED = "Copiado"
 

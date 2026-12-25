@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.Motion
@@ -76,6 +78,7 @@ import app.braid.mobile.domain.agents.ROUTER_TARGET
 import app.braid.mobile.domain.chat.PickerTarget
 import app.braid.mobile.domain.chat.PickerTargetKind
 import app.braid.mobile.domain.chat.PickerTexts
+import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.ui.picker.AgentIcon
 import app.braid.mobile.ui.picker.EmbeddedModelPicker
 import app.braid.mobile.ui.picker.rememberPickerReducedMotion
@@ -102,11 +105,18 @@ private val BranchElbow = 34.dp
 @Composable
 fun AgentsScreen(
     onBack: () -> Unit,
+    onOpenProviders: () -> Unit,
     viewModel: AgentsViewModel = hiltViewModel(),
     formViewModel: AgentFormViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val data = state.data
+
+    // Voltar de "Provedores" relê o modelo padrão e as opções do seletor.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.setVisible(true)
+        onPauseOrDispose { viewModel.setVisible(false) }
+    }
 
     fun edit(agent: PersonAgent) {
         viewModel.clearNotice()
@@ -126,6 +136,8 @@ fun AgentsScreen(
                 ) {
                     Heading()
                     Announcement(state.notice)
+                    DefaultModelCard(state, viewModel, onOpenProviders)
+                    if (state.card != null) Spacer(Modifier.height(20.dp))
                     when {
                         data != null -> Agents(state, viewModel, ::edit)
                         state.failed -> {
@@ -165,6 +177,19 @@ fun AgentsScreen(
 
     val pick = state.routerPick
     val picker = state.picker
+    val defaultPick = state.defaultPick
+    if (defaultPick != null && picker != null) {
+        EmbeddedModelPicker(
+            key = "default",
+            target = PickerTarget(PickerTargetKind.Default, ProvidersTexts.IN_USE, "conversation"),
+            pick = defaultPick,
+            picker = picker,
+            privateProviders = data?.privateProviders.orEmpty(),
+            onChange = viewModel::defaultPickChanged,
+            onToggleFavorite = viewModel::toggleFavorite,
+            onClose = viewModel::closeDefaultPicker,
+        )
+    }
     if (pick != null && picker != null) {
         EmbeddedModelPicker(
             key = ROUTER_TARGET,

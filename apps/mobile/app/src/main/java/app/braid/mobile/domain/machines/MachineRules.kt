@@ -1,5 +1,7 @@
 package app.braid.mobile.domain.machines
 
+import app.braid.mobile.domain.request.ModelCompany
+import app.braid.mobile.domain.request.ModelProvider
 import java.time.Duration
 import java.time.Instant
 
@@ -64,6 +66,13 @@ fun localWays(
 /** Os serviços com um programa local pronto num computador ligado: entram em "Ligados". */
 fun servicesWithLocalProgram(machines: List<Machine>): List<String> =
     SERVICE_PROGRAM.entries.filter { (_, program) -> localWays(program, machines).any { it.state == WayState.Ready } }.map { it.key }
+
+/**
+ * O Claude Code do computador que roda o próprio app está ligado para esta pessoa (ADR 0037): quem diz é a lista de modelos, que
+ * só traz a conexão `claude_code` quando o programa responde e a conta é dela.
+ */
+fun claudeOnHost(companies: List<ModelCompany>): Boolean =
+    companies.any { company -> company.models.any { model -> model.connections.any { it.provider == ModelProvider.ClaudeCode } } }
 
 /** O nome do programa local de um serviço ("Claude (local)"), ou `null` quando o serviço não tem programa local. */
 fun localWayName(serviceId: String): String? = SERVICE_PROGRAM[serviceId]?.wayName

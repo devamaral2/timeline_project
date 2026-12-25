@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.models
+package app.braid.mobile.ui.providers
 
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.machines.DefaultMachinesRepository
@@ -61,10 +61,10 @@ private const val NOW = "2026-12-24T12:00:00Z"
  * nenhum pedido de longe; `download` e `stop` são o computador como a API o devolve depois de cada pedido.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ModelsComputerViewModelTest {
+class ProvidersComputerViewModelTest {
     private lateinit var backend: TestBackend
     private lateinit var graph: TestGraph
-    private val created = mutableListOf<ModelsViewModel>()
+    private val created = mutableListOf<ProvidersViewModel>()
 
     @Before
     fun setUp() {
@@ -103,8 +103,8 @@ class ModelsComputerViewModelTest {
                     .toString(),
             )
 
-    private fun newViewModel(): ModelsViewModel =
-        ModelsViewModel(
+    private fun newViewModel(): ProvidersViewModel =
+        ProvidersViewModel(
             DefaultProvidersRepository(graph.apis.create(ProvidersApi::class.java)),
             DefaultVaultRepository(graph.apis.create(VaultApi::class.java)),
             ModelSelector(DefaultChatRepository(graph.apis.create(RequestsApi::class.java)), InMemoryModelSelectionStore()),
@@ -113,12 +113,12 @@ class ModelsComputerViewModelTest {
             AppClock { Instant.parse(NOW) },
         ).also(created::add)
 
-    private suspend fun ModelsViewModel.read(): ModelsUiState {
-        state.first { it.phase != ModelsPhase.Loading && it.optionsRead }
+    private suspend fun ProvidersViewModel.read(): ProvidersUiState {
+        state.first { it.phase != ProvidersPhase.Loading && it.optionsRead }
         return state.first { it.machines !is MachinesState.Loading }
     }
 
-    private fun ModelsUiState.model(id: String): ComputerModel =
+    private fun ProvidersUiState.model(id: String): ComputerModel =
         computerGroups(computers, Instant.parse(NOW)).flatMap { it.models }.single { it.id == id }
 
     private fun reads(): Int = backend.requestsTo("GET", MACHINES).size
@@ -303,7 +303,7 @@ class ModelsComputerViewModelTest {
             backend.route("PUT", "$ASK/para-baixar/request", status(401))
 
             viewModel.requestModel(model)
-            val expired = viewModel.state.first { it.phase == ModelsPhase.Expired }
+            val expired = viewModel.state.first { it.phase == ProvidersPhase.Expired }
 
             assertTrue(expired.modelErrors.isEmpty())
             assertTrue(expired.sending.isEmpty())

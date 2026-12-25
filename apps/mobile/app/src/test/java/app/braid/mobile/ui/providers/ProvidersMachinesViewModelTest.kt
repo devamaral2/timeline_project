@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.models
+package app.braid.mobile.ui.providers
 
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.machines.DefaultMachinesRepository
@@ -55,10 +55,10 @@ private const val OLD = "00000000-0000-4000-8000-000000000003"
  * `notebook` (Claude sem conta, OpenCode pronto, Codex fora) e o `mesa-linux` (Claude pronto).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ModelsMachinesViewModelTest {
+class ProvidersMachinesViewModelTest {
     private lateinit var backend: TestBackend
     private lateinit var graph: TestGraph
-    private val created = mutableListOf<ModelsViewModel>()
+    private val created = mutableListOf<ProvidersViewModel>()
 
     @Before
     fun setUp() {
@@ -82,8 +82,8 @@ class ModelsMachinesViewModelTest {
         resetTestMain()
     }
 
-    private fun newViewModel(): ModelsViewModel =
-        ModelsViewModel(
+    private fun newViewModel(): ProvidersViewModel =
+        ProvidersViewModel(
             DefaultProvidersRepository(graph.apis.create(ProvidersApi::class.java)),
             DefaultVaultRepository(graph.apis.create(VaultApi::class.java)),
             ModelSelector(DefaultChatRepository(graph.apis.create(RequestsApi::class.java)), InMemoryModelSelectionStore()),
@@ -92,9 +92,9 @@ class ModelsMachinesViewModelTest {
             AppClock { Instant.parse("2026-12-24T12:00:00Z") },
         ).also(created::add)
 
-    private suspend fun ModelsViewModel.settled() = state.first { it.phase != ModelsPhase.Loading && it.optionsRead }
+    private suspend fun ProvidersViewModel.settled() = state.first { it.phase != ProvidersPhase.Loading && it.optionsRead }
 
-    private suspend fun ModelsViewModel.machinesRead() = state.first { it.machines !is MachinesState.Loading }
+    private suspend fun ProvidersViewModel.machinesRead() = state.first { it.machines !is MachinesState.Loading }
 
     private fun reads(): Int = backend.requestsTo("GET", MACHINES).size
 
@@ -200,7 +200,7 @@ class ModelsMachinesViewModelTest {
             val failed = viewModel.machinesRead()
             assertEquals(MachinesState.Failed, failed.machines)
             assertTrue(page.loaded)
-            assertEquals(ModelsPhase.Ready, failed.phase)
+            assertEquals(ProvidersPhase.Ready, failed.phase)
 
             offline = false
             viewModel.retryMachines()
@@ -425,7 +425,7 @@ class ModelsMachinesViewModelTest {
             backend.route("DELETE", "$MACHINES/$DESK", status(401))
 
             viewModel.removeMachine()
-            val expired = viewModel.state.first { it.phase == ModelsPhase.Expired }
+            val expired = viewModel.state.first { it.phase == ProvidersPhase.Expired }
 
             assertNull(expired.machineRemoval)
             assertEquals(3, expired.computers.size)

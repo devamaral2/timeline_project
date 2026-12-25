@@ -25,7 +25,7 @@ import javax.inject.Inject
 const val CONNECTIONS_SEARCH_DELAY_MILLIS = 300L
 
 internal const val COMPOSIO_KEY_MISSING =
-    "Falta a sua chave do Composio. Salve-a no Vault para ver o catálogo e ligar as suas contas; ela vale depois de conferida."
+    "Falta a sua chave do Composio. Salve-a em Provedores para ver o catálogo e ligar as suas contas; ela vale depois de conferida."
 internal const val CONNECTIONS_FAILURE = "Não foi possível falar com o servidor. Tente novamente."
 internal const val CONNECTIONS_START_FAILURE = "Não foi possível abrir a conexão. Tente novamente."
 internal const val CONNECTIONS_DISCONNECT_FAILURE = "Não foi possível desconectar. Tente novamente."

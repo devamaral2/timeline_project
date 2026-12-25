@@ -1,4 +1,4 @@
-package app.braid.mobile.ui.models
+package app.braid.mobile.ui.providers
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -58,7 +58,7 @@ private suspend fun FocusRequester.requestAfterFrame() {
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun MachinesSection(
-    state: ModelsUiState,
+    state: ProvidersUiState,
     onRemove: (String) -> Unit,
     onRetry: () -> Unit,
     onFocused: () -> Unit,
@@ -94,7 +94,7 @@ internal fun MachinesSection(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                 )
-                ModelsButton(MachineTexts.RETRY, ButtonTone.Outline, onClick = onRetry)
+                ProvidersButton(MachineTexts.RETRY, ButtonTone.Outline, onClick = onRetry)
             }
         is MachinesState.Ready ->
             if (machines.machines.isEmpty()) {
@@ -179,7 +179,7 @@ private fun MachineItem(
                 }
             }
         }
-        ModelsButton(
+        ProvidersButton(
             MachineTexts.REMOVE,
             ButtonTone.Ghost,
             onClick = { onRemove(machine.id) },
