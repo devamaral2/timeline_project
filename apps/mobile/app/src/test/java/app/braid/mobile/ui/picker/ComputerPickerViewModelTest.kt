@@ -3,6 +3,7 @@ package app.braid.mobile.ui.picker
 import app.braid.mobile.data.machines.DefaultMachinesRepository
 import app.braid.mobile.data.machines.MachinesApi
 import app.braid.mobile.domain.machines.ComputerModelTexts
+import app.braid.mobile.domain.machines.computerPickerGroup
 import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
@@ -51,6 +52,8 @@ class ComputerPickerViewModelTest {
     private fun newViewModel() =
         ComputerPickerViewModel(DefaultMachinesRepository(graph.apis.create(MachinesApi::class.java))).also(created::add)
 
+    private fun group(viewModel: ComputerPickerViewModel) = computerPickerGroup(viewModel.machines.value)
+
     private fun reads(): Int = backend.requestsTo("GET", MACHINES).size
 
     private suspend fun awaitReads(count: Int) =
@@ -63,10 +66,11 @@ class ComputerPickerViewModelTest {
         runTest {
             backend.route("GET", MACHINES, fixture("machines-models-list"))
             val viewModel = newViewModel()
-            assertNull(viewModel.group.value)
+            assertNull(group(viewModel))
 
             viewModel.load()
-            val group = checkNotNull(viewModel.group.first { it != null })
+            viewModel.machines.first { it.isNotEmpty() }
+            val group = checkNotNull(group(viewModel))
 
             assertEquals(ComputerModelTexts.PICKER_TITLE, group.title)
             assertEquals(ComputerModelTexts.PICKER_EXPLANATION, group.explanation)
@@ -87,7 +91,7 @@ class ComputerPickerViewModelTest {
                 viewModel.load()
                 awaitReads(before + 1)
                 arrive()
-                assertNull(name, viewModel.group.value)
+                assertNull(name, group(viewModel))
             }
         }
 
@@ -97,13 +101,13 @@ class ComputerPickerViewModelTest {
             backend.route("GET", MACHINES, fixture("machines-models-list"), status(500))
             val viewModel = newViewModel()
             viewModel.load()
-            viewModel.group.first { it != null }
+            viewModel.machines.first { it.isNotEmpty() }
 
             // A abertura seguinte não leva o grupo da anterior: sem a leitura, o seletor segue sem ele.
             viewModel.load()
             awaitReads(2)
             arrive()
-            assertNull(viewModel.group.value)
+            assertNull(group(viewModel))
         }
 
     @Test
@@ -124,6 +128,6 @@ class ComputerPickerViewModelTest {
             gate.open()
             arrive()
 
-            assertNull(viewModel.group.value)
+            assertNull(group(viewModel))
         }
 }

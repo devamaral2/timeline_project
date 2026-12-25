@@ -216,6 +216,8 @@ internal class ChatFollower(
         view: AgentRequest,
     ) {
         applyView(id, view)
+        // O turno acabou (respondido, falho ou parado): o texto parcial do modelo do computador cede lugar à resposta ou ao aviso.
+        store.commit { current -> current.copy(messages = current.messages.filter { it.id != "$id-draft" }) }
         // O cartão novo vale o que o servidor diz: uma ativação feita num cartão anterior da mesma tarefa não o esconde.
         val carded = view.scheduledTasks.map { it.id }.toSet()
         if (carded.isNotEmpty()) store.commit { it.copy(activations = it.activations - carded) }

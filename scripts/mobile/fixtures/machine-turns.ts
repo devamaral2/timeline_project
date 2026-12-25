@@ -70,7 +70,7 @@ export function machineTurnFixtures(): Record<string, unknown> {
       next: machineTurnAcceptedSchema.parse({ requestId: TURN_ID, turnId: ID(102), created: true }),
     },
     /** Os computadores da escolha da conversa. */
-    "machine-turn-machines": { machines: MACHINES },
+    "machine-turn-machines": { machines: MACHINES, catalog: [] },
     /** Cada recusa da API e o texto que o web dá a ela: o 404 da máquina, os 409 com `code` e as que não são da pessoa. */
     "machine-turn-errors": {
       codes: MACHINE_TURN_ERROR_CODES,

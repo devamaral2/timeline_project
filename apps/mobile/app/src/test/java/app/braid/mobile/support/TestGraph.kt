@@ -5,6 +5,8 @@ import app.braid.mobile.core.network.createAuthApi
 import app.braid.mobile.data.agents.DefaultPersonAgentsRepository
 import app.braid.mobile.data.agents.PersonAgentsApi
 import app.braid.mobile.data.chat.DefaultChatRepository
+import app.braid.mobile.data.machines.DefaultMachinesRepository
+import app.braid.mobile.data.machines.MachinesApi
 import app.braid.mobile.data.providers.ProvidersApi
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.DefaultSessionRepository
@@ -45,6 +47,8 @@ class TestGraph(
         PersonAgentsStore(
             DefaultPersonAgentsRepository(apis.create(PersonAgentsApi::class.java), apis.create(ProvidersApi::class.java)),
         )
+
+    fun machines() = DefaultMachinesRepository(apis.create(MachinesApi::class.java))
 
     fun models() = ModelSelector(DefaultChatRepository(apis.create(RequestsApi::class.java)), InMemoryModelSelectionStore())
 }

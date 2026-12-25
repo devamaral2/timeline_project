@@ -3,6 +3,7 @@ package app.braid.mobile.domain.chat
 import app.braid.mobile.data.chat.DefaultChatRepository
 import app.braid.mobile.data.requests.RequestsApi
 import app.braid.mobile.data.session.StoredSession
+import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelOffException
 import app.braid.mobile.domain.request.ModelProvider
@@ -388,5 +389,41 @@ class ModelSelectorTest {
             assertEquals(ModelSelectorStatus.Idle, state().status)
             selector.load()
             assertEquals(sonnet, state().selection)
+        }
+
+    private val desk = LocalModelChoice("machine-1", "bonsai-2-9b", "Bonsai 2 9B")
+
+    @Test
+    fun `a computer model is chosen without the options of the server and survives reading them`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+
+            selector.chooseLocal(desk)
+            assertEquals(desk, state().local)
+
+            selector.load()
+            assertEquals(desk, state().local)
+            selector.load()
+            assertEquals(desk, state().local)
+        }
+
+    @Test
+    fun `choosing a model of the list, a connection, showing a conversation or resetting leaves the computer model`() =
+        runBlocking {
+            backend.route("GET", optionsPath, fixture("chat-model-options"))
+            selector.load()
+            val leaves: List<() -> Unit> =
+                listOf(
+                    { selector.chooseModel("claude-opus-5-5") },
+                    { selector.chooseProvider(ModelProvider.Anthropic) },
+                    { selector.showConversation(sonnet) },
+                    { selector.showConversation(null) },
+                    { selector.reset() },
+                )
+            for ((index, leave) in leaves.withIndex()) {
+                selector.chooseLocal(desk)
+                leave()
+                assertNull("leave $index", state().local)
+            }
         }
 }

@@ -10,6 +10,7 @@ import app.braid.mobile.data.session.StoredSession
 import app.braid.mobile.data.vault.DefaultVaultRepository
 import app.braid.mobile.data.vault.VaultApi
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.machines.Machine
 import app.braid.mobile.domain.machines.MachineProgram
 import app.braid.mobile.domain.machines.MachineTexts
 import app.braid.mobile.domain.machines.WayState
@@ -154,7 +155,7 @@ class ProvidersMachinesViewModelTest {
             viewModel.settled()
             val state = viewModel.machinesRead()
 
-            assertEquals(MachinesState.Ready(emptyList()), state.machines)
+            assertEquals(emptyList<Machine>(), (state.machines as MachinesState.Ready).machines)
             assertTrue(state.services.none { it.local })
             assertTrue(state.services.all { state.localWaysOf(it).isEmpty() })
         }
@@ -245,7 +246,7 @@ class ProvidersMachinesViewModelTest {
             viewModel.refresh()
             val refreshed = viewModel.state.first { !it.refreshing && it.computers.isEmpty() }
 
-            assertEquals(MachinesState.Ready(emptyList()), refreshed.machines)
+            assertEquals(emptyList<Machine>(), (refreshed.machines as MachinesState.Ready).machines)
             assertEquals(2, reads())
         }
 
@@ -384,7 +385,7 @@ class ProvidersMachinesViewModelTest {
             viewModel.removeMachine()
             val corrected = viewModel.state.first { it.machineRemoval == null && it.computers.isEmpty() }
 
-            assertEquals(MachinesState.Ready(emptyList()), corrected.machines)
+            assertEquals(emptyList<Machine>(), (corrected.machines as MachinesState.Ready).machines)
             assertEquals("", corrected.announcement)
             assertEquals(2, reads())
         }
