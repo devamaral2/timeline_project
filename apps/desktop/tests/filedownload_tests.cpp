@@ -182,7 +182,10 @@ private slots:
         QVERIFY(requests.size() >= 3);
         QCOMPARE(requests[0].rangeStart, qint64(-1));
         QVERIFY(requests[1].rangeStart > 0);
-        QVERIFY(requests[2].rangeStart > requests[1].rangeStart);
+        // It never goes back. The same start may come twice in a row: on a busy computer Qt itself repeats a request whose connection
+        // closed before the answer.
+        for (int i = 2; i < requests.size(); ++i)
+            QVERIFY(requests[i].rangeStart >= requests[i - 1].rangeStart);
     }
 
     void itGoesOnFromAPartialLeftByAClosedApp() {
