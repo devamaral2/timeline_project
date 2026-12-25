@@ -211,7 +211,7 @@ export function agentRequestFixtures(): Record<string, unknown> {
       route: "local", local: { program: "codex" }, status: "running", message: undefined,
       turns: [{ id: "t1", route: "local", status: "running", text: "monte meus treinos da semana", createdAt: "2026-09-14T14:48:00.000Z", steps: [], entities: [], trace: { route: "local", local: { program: "codex" }, status: "running", fields: [], entries: [] } }],
     }),
-    /** O mesmo turno terminado: quem respondeu vem relatado, e o chat local segue sem rodapé. */
+    /** O mesmo turno terminado: quem respondeu vem relatado, e a resposta o diz no rodapé. */
     "chat-open-local-codex-done": openConversation({
       route: "local", local: { program: "codex" },
       turns: [{ ...openTurn(1, "monte meus treinos da semana", "Criei os três treinos.", "local"), answeredBy: { provider: "openai", model: "gpt-x" } }],
