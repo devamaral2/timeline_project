@@ -2,6 +2,7 @@
 // entrega, o que ele recusa e o que ele diz. Sem SDK: um duble por Environment, cada um lido so com o proprio token.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
 import { accessNames, accessPrefix } from "./access.mjs";
 import { inspectOnePasswordEnvironment, loadOnePasswordEnvironment, resolveOnePasswordSecret } from "./loader.mjs";
 
@@ -39,6 +40,12 @@ function onePassword({ auth = AUTH_VALUES, api = API_VALUES, worker = WORKER_VAL
 
 const load = (source, environments, localOverrides = {}) =>
   loadOnePasswordEnvironment(source, { createClient: onePassword(environments).createClient, localOverrides });
+
+/** Um par do vault no formato das variaveis. */
+function vaultPair(version) {
+  const { publicKey, privateKey } = generateKeyPairSync("x25519", { publicKeyEncoding: { type: "spki", format: "der" }, privateKeyEncoding: { type: "pkcs8", format: "der" } });
+  return { publicKey: `v${version}:${publicKey.toString("base64url")}`, privateKey: `v${version}:${privateKey.toString("base64url")}` };
+}
 
 const NEVER_PRINTED = /-xyz|kek-|senha-|vault-nova|free-/;
 
@@ -113,6 +120,17 @@ test("sem a chave do vault ou as FREE_*, ou sem a publica, o carregador entrega 
   assert.match(warning, /VAULT_PRIVATE_KEY, FREE_MODEL_API_KEY, FREE_REQUEST_LIMIT/);
   assert.match(warning, /worker_dev/);
   assert.match(warnings.join("\n"), /a API sobe sem VAULT_PUBLIC_KEY \(faltam em api_dev\)/);
+});
+
+test("sem a publica do vault, ela sai da privada do worker; a definida nunca e trocada", async () => {
+  const pair = vaultPair(3);
+  const worker = { ...WORKER_VALUES, VAULT_PRIVATE_KEY: `${pair.privateKey},${vaultPair(2).privateKey}` };
+  const { env, warnings } = await load({ ...AUTH, ...WORKER }, { worker });
+  assert.equal(env.VAULT_PUBLIC_KEY, pair.publicKey);
+  assert.doesNotMatch(warnings.join("\n"), /a API sobe sem VAULT_PUBLIC_KEY/);
+
+  const both = await load({ ...AUTH, ...API, ...WORKER }, { worker });
+  assert.equal(both.env.VAULT_PUBLIC_KEY, API_VALUES.VAULT_PUBLIC_KEY);
 });
 
 test("o que falta e dito por variavel e Environment, sem valor nem id", async () => {

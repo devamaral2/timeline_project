@@ -8,9 +8,8 @@
  *
  * A privada existe so na memoria deste processo e na entrada e saida do `op`: nunca em argumento, arquivo ou tela.
  */
-import { createPrivateKey, createPublicKey } from "node:crypto";
-import { formatVersionedKey, parseVersionedKey } from "../../packages/vault/src/format.ts";
 import { generateVaultKeyPair } from "../../packages/vault/src/keygen.ts";
+import { vaultPublicKeyOf } from "../onepassword/vault-public-key.mjs";
 import { checkOpVersion, opEnvironment, parseJson, run, Stop } from "./op.mjs";
 
 const TARGETS = {
@@ -52,19 +51,6 @@ function write(environment, name, value, { exists, concealed }, env) {
   }
 }
 
-/** A publica de uma privada `vN:<PKCS8>`, no formato de `VAULT_PUBLIC_KEY`, ou `undefined` se o texto nao for uma privada do vault. */
-function publicKeyOf(entry) {
-  const parsed = parseVersionedKey(entry);
-  if (!parsed) return undefined;
-  try {
-    const key = createPrivateKey({ key: parsed.der, format: "der", type: "pkcs8" });
-    if (key.asymmetricKeyType !== "x25519") return undefined;
-    return formatVersionedKey(parsed.version, createPublicKey(key).export({ format: "der", type: "spki" }));
-  } catch {
-    return undefined;
-  }
-}
-
 /** O que gravar num ambiente. Nao grava nada: tudo e conferido antes da primeira gravacao. */
 function planOf(target, env) {
   const { api, worker } = TARGETS[target];
@@ -74,7 +60,7 @@ function planOf(target, env) {
   const published = (apiNow.get(PUBLIC) ?? "").trim();
   const pair = stored ? undefined : generateVaultKeyPair(1);
   const [current, previous] = (pair?.privateKey ?? stored).split(",");
-  const publicKey = publicKeyOf(current);
+  const publicKey = vaultPublicKeyOf(current);
   if (!publicKey) {
     throw new Stop(`${worker}: ${PRIVATE} não está no formato \`vN:…\`. Apague o valor no aplicativo do 1Password e rode de novo. Nada foi gravado.`);
   }

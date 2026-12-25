@@ -19,6 +19,9 @@ Em desenvolvimento cada serviço lê o próprio Environment, com o próprio aces
 Cada variável é de um Environment só ([ADR 0071](../adr/0071-api-e-worker-em-dois-pods.md)). A API não lê `FREE_MODEL` nem
 `FREE_REQUEST_LIMIT`: o worker grava a oferta do uso grátis no `agents.db` ao subir, e a API lê de lá.
 
+Sem o par de `api_dev` (ou sem a `VAULT_PUBLIC_KEY` nele), o `pnpm dev` calcula a pública a partir da `VAULT_PRIVATE_KEY` do
+worker, para as pessoas poderem salvar chaves; uma pública definida nunca é trocada. Só vale em desenvolvimento.
+
 O transcritor e o pipeline local não são do `pnpm dev`: rodam no computador do dono, sozinhos, cada um com o próprio
 Environment e o próprio acesso de leitura, guardado só no `op.env` dele (não no arquivo da sessão gráfica):
 

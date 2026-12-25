@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { accessNames, accessPrefix, isAccessName } from "./access.mjs";
 import { ENVIRONMENTS, READABLE_NAMES } from "./environments.mjs";
+import { vaultPublicKeyOf } from "./vault-public-key.mjs";
 
 const ROOT = resolve(new URL("../..", import.meta.url).pathname);
 const ENV_EXAMPLE = resolve(ROOT, ".env.example");
@@ -322,6 +323,16 @@ export async function resolveOnePasswordSecret(key, source = process.env, option
   return value;
 }
 
+/**
+ * Em desenvolvimento, a publica do vault que falta sai da privada do worker: sem o par de `api_dev` as pessoas ficariam sem como
+ * salvar chave. Uma publica definida nunca e trocada (pode haver uma troca de par em curso). So a publica chega a API.
+ */
+function fillVaultPublicKey(environment) {
+  if (environment.VAULT_PUBLIC_KEY || !environment.VAULT_PRIVATE_KEY) return;
+  const publicKey = vaultPublicKeyOf(environment.VAULT_PRIVATE_KEY.split(",")[0]);
+  if (publicKey) environment.VAULT_PUBLIC_KEY = publicKey;
+}
+
 /** Os avisos de desenvolvimento: o que a API e o worker nao vao ter. */
 function developmentWarnings(environment, { report }) {
   const warnings = [];
@@ -367,6 +378,7 @@ export async function inspectOnePasswordEnvironment(source = process.env, { loca
 
   const environment = { ...source, ...projectValues, ...localOverrides, ...resolved, ...given };
   delete environment.ONEPASSWORD_SCOPE;
+  if (!scope) fillVaultPublicKey(environment);
 
   return {
     env: applyLocalOverrides(environment, localOverrides),
