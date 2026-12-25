@@ -394,6 +394,7 @@ test("com o modo modelo desligado, /modelo avisa e o chat segue no assistente da
 test.each([
   ["model_key_missing", "Falta a chave do provedor OpenRouter. Salve a chave em Configurações → Provedores."],
   ["model_key_refused", "O provedor OpenRouter recusou a sua chave. Salve outra em Configurações → Provedores."],
+  ["model_no_credit", "A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."],
   ["model_retired", "O modelo antigo (OpenRouter) não está mais disponível. Escolha outro em Configurações → Agentes."],
 ] as const)("o erro %s do modelo tem texto proprio e o atalho para Configuracoes", async (code, message) => {
   render(<Harness />);

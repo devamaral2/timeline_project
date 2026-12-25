@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE,
-  MODEL_RETIRED_CODE,
+  MODEL_NO_CREDIT_CODE, MODEL_RETIRED_CODE,
 } from "./model.dto";
 import { agentRunErrorText, agentRunModelError } from "./run-error-text";
 
@@ -9,6 +9,7 @@ describe("os erros do modelo da pessoa na execução", () => {
   it.each([
     [MODEL_KEY_MISSING_CODE, "Falta a chave do provedor Groq. Salve a chave em Configurações → Provedores."],
     [MODEL_KEY_REFUSED_CODE, "O provedor Groq recusou a sua chave. Salve outra em Configurações → Provedores."],
+    [MODEL_NO_CREDIT_CODE, "A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."],
     [MODEL_RETIRED_CODE, "O modelo velho (Groq) não está mais disponível. Escolha outro em Configurações → Agentes."],
   ])("lê o código %s e devolve o texto próprio, sem o prefixo", (code, text) => {
     const error = `${code}: ${text}`;

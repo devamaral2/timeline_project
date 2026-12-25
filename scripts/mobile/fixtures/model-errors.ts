@@ -15,6 +15,7 @@ const RUN_ERRORS = [
   "model_key_missing: Falta a chave da Anthropic. Salve a chave em Configurações → Provedores.",
   "model_key_refused: A OpenAI recusou a sua chave.",
   "model_retired: O modelo gpt-4 não está mais disponível.",
+  "model_no_credit: A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo.",
   "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.",
   "free_step_limit: O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado.",
   "free_unavailable: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores.",
@@ -29,7 +30,7 @@ const RUN_ERRORS = [
   "",
 ];
 
-const CODES = ["model_key_missing", "model_key_refused", "model_retired", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal", "unavailable", "sensitive_data", "prompt_injection", "cancelled", "", undefined];
+const CODES = ["model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal", "unavailable", "sensitive_data", "prompt_injection", "cancelled", "", undefined];
 
 // O pedido que o worker deu como falho porque a chave do provedor do modelo foi apagada: o texto do servidor e o código.
 const keyMissing = requestSchema.parse({

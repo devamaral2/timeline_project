@@ -922,7 +922,7 @@ export const requestEditEntityTypeSchema = z.enum([
 const requestRouteSchema = z.enum(["steps", "model", "voice", "food", "local"]);
 const requestErrorCodeSchema = z.enum([
   "invalid_input", "forbidden", "limit_reached", "sensitive_data", "prompt_injection", "conflict", "unavailable", "cancelled",
-  "model_key_missing", "model_key_refused", "model_retired", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal",
+  "model_key_missing", "model_key_refused", "model_retired", "model_no_credit", "free_limit_reached", "free_step_limit", "free_unavailable", "admin_only_model", "internal",
 ]);
 
 /** O agente da pessoa como um turno o mostra (`TurnAgentDto`). */

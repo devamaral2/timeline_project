@@ -66,6 +66,9 @@ private val FAILURE_TEXTS =
         "model_key_missing" to "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores.",
         "model_key_refused" to "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores.",
         "model_retired" to "Este modelo não está mais disponível. Escolha outro em Configurações → Agentes.",
+        "model_no_credit" to
+            "A sua chave do provedor do modelo está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor " +
+            "ou escolha outro modelo.",
         // O uso grátis (spec #436). O servidor traz o texto com o total (`free_limit_reached`) e o teto de passos; estes são o reserva.
         "free_limit_reached" to
             "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.",

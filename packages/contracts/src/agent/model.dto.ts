@@ -19,6 +19,8 @@ export type ModelProvider = KnownModelProvider | (string & {});
 export const MODEL_KEY_MISSING_CODE = "model_key_missing" as const;
 export const MODEL_KEY_REFUSED_CODE = "model_key_refused" as const;
 export const MODEL_RETIRED_CODE = "model_retired" as const;
+/** O provedor aceita a chave, mas ela esta sem credito ou chegou ao limite de gasto. */
+export const MODEL_NO_CREDIT_CODE = "model_no_credit" as const;
 
 /**
  * O `code` da recusa de um pedido de quem ja usou todos os pedidos gratis (spec #436): `403` na criacao, com o corpo

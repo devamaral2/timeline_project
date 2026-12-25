@@ -165,7 +165,9 @@ Since the cutover (S22b) there is no `requestCreation` switch and no legacy rout
   `providerDefault` marks the connection `/claude`, `/openai` and `/openrouter` pick.
 - The person's default model: `GET`/`PUT /api/ai/default-model` (session only). The worker decides each call's model with
   `decideModel` (`@repo/agents/catalog`): the conversation's choice, then the person's default. A run without a usable model
-  fails, without retry, with `model_key_missing`, `model_key_refused` or `model_retired` at the start of its error.
+  fails, without retry, with `model_key_missing`, `model_key_refused`, `model_no_credit` (the provider takes the key, but it has no
+  credit or reached its spending limit) or `model_retired` at the start of its error. A reply asks for at most
+  `MAX_REPLY_TOKENS`: OpenRouter checks the balance against what was asked, not against what is used.
 - The old chat route of the removed external agent no longer exists (S27): the server answers the generic 404 `Not Found`, like any unknown path.
 
 The detail is two independent reads joined in `GetAgentRunUseCase`: the project, and the ids of the tasks and
@@ -394,7 +396,7 @@ Every run that calls a model in someone's name (chat turn, standalone run, sched
 and of an agent file, food calculation, transcription formatting, connection guide) uses the model the person chose, with
 their own provider key from the vault (spec #434). Outside a conversation it is their default model; an edit request may
 carry its own choice. The worker resolves it in one place, `apps/worker/src/agents/model-choice/person-run.ts`. Without a
-usable key the run fails once, with `model_key_missing`, `model_key_refused` or `model_retired` at the start of
+usable key the run fails once, with `model_key_missing`, `model_key_refused`, `model_no_credit` or `model_retired` at the start of
 `run.error`; a scheduled task records the reason and does not try again. No variable of the environment
 chooses a provider, a model or a key for these runs: `test/arquitetura/chaves-de-provedor.test.ts` keeps those names out of the code,
 and `test/agent-runs/default-model.test.ts` runs a chat with them all set to a sentinel that never reaches the provider. `test/arquitetura/modelo-fixo.test.ts` keeps model names out

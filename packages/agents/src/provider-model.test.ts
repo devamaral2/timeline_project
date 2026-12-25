@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, test, vi } from "vitest";
 import { offeredProviders } from "./offered-providers";
-import { resolveFreeModel, resolveProviderModel } from "./provider-model";
+import { MAX_REPLY_TOKENS, resolveFreeModel, resolveProviderModel } from "./provider-model";
 
 const KEY = "chave-do-vault-0123456789abcdef";
 const AMBIENT = "sentinela-do-ambiente";
@@ -82,6 +82,47 @@ describe("resolveProviderModel", () => {
 
     expect(Math.min(refusals, 1)).toBe(expected);
   }, 30_000);
+
+  test.each([
+    ["openrouter", 402, '{"error":{"message":"This request requires more credits"}}', 1],
+    ["openai", 429, '{"error":{"code":"insufficient_quota"}}', 1],
+    ["anthropic", 400, '{"error":{"message":"Your credit balance is too low to access the Anthropic API."}}', 1],
+    ["openai", 429, '{"error":{"code":"rate_limit_exceeded"}}', 0],
+    ["anthropic", 400, '{"error":{"message":"pedido torto"}}', 0],
+  ])("a falta de credito em %s com %i", async (providerId, status, body, expected) => {
+    const found = (await offeredProviders()).find((item) => item.provider.id === providerId);
+    let noCredit = 0;
+    let refusals = 0;
+    const resolved = await resolveProviderModel(
+      { provider: providerId, model: found?.models[0]?.id ?? "" },
+      {
+        apiKey: KEY,
+        fetch: async () => new Response(body, { status, headers: { "content-type": "application/json" } }),
+        onKeyRefused: () => { refusals += 1; },
+        onNoCredit: () => { noCredit += 1; },
+      },
+    );
+
+    const stream = await resolved.streamFn(resolved.model, { messages: [{ role: "user", content: "oi", timestamp: Date.now() }] } as never, { maxRetries: 0 });
+    await stream.result();
+
+    expect(Math.min(noCredit, 1)).toBe(expected);
+    expect(refusals).toBe(0);
+  }, 30_000);
+
+  test("o pedido nunca pede mais que o teto de tokens da resposta, mesmo num modelo que aceita quase 1 milhao", async () => {
+    const openrouter = (await offeredProviders()).find((item) => item.provider.id === "openrouter");
+    const big = openrouter?.models.find((model) => model.maxTokens > 500_000 && model.api === "openai-completions");
+    if (!big) throw new Error("o catalogo nao tem mais um modelo com esse maximo");
+    const service = fakeService(402);
+    const resolved = await resolveProviderModel({ provider: "openrouter", model: big.id }, { apiKey: KEY, fetch: service.fetch });
+
+    const stream = await resolved.streamFn(resolved.model, { messages: [{ role: "user", content: "oi", timestamp: Date.now() }] } as never, { maxRetries: 0 });
+    await stream.result();
+
+    const body = JSON.parse((service.sent[0] as Sent).body) as { max_tokens?: number; max_completion_tokens?: number };
+    expect(body.max_tokens ?? body.max_completion_tokens).toBe(MAX_REPLY_TOKENS);
+  });
 
   test("o provedor ou o modelo fora do catalogo e recusado sem chamar a rede", async () => {
     const sent = fakeService(200);

@@ -16,7 +16,21 @@ export interface ResolveProviderModelOptions {
   fetch?: typeof globalThis.fetch;
   /** O provedor nao aceitou a chave (401; no Google, tambem o 400 `API_KEY_INVALID`). Esperado antes de o pi ler a resposta. */
   onKeyRefused?: () => unknown;
+  /** O provedor aceita a chave, mas ela esta sem credito ou no limite de gasto. Esperado antes de o pi ler a resposta. */
+  onNoCredit?: () => unknown;
 }
+
+/**
+ * O maximo de tokens de uma resposta (raciocinio incluido). Sem ele o pi pede o maximo do modelo, que chega perto de 1 milhao, e
+ * o OpenRouter confere o saldo da chave contra o que foi pedido: um "oi" era recusado por falta de credito.
+ */
+export const MAX_REPLY_TOKENS = 64_000;
+
+const withReplyLimit = (model: Model<Api>): Model<Api> => ({ ...model, maxTokens: Math.min(model.maxTokens, MAX_REPLY_TOKENS) });
+
+/** Falta de credito: o 402, o 429 `insufficient_quota` (OpenAI) e o 400 de saldo baixo (Anthropic). */
+export const isNoCreditRefusal = (status: number, body: string): boolean =>
+  status === 402 || (status === 429 && body.includes("insufficient_quota")) || (status === 400 && body.includes("credit balance is too low"));
 
 /**
  * Resolve o modelo do pi com a chave dada e sem o ambiente: o provedor precisa ser um dos oferecidos e o modelo estar no
@@ -36,15 +50,14 @@ export async function resolveProviderModel(selection: ModelSelection, options: R
   const send = explicitKeyFetch(options.fetch);
   const fetch: typeof globalThis.fetch = async (input, init) => {
     const response = await send(input, init);
-    const refused =
-      response.status === 401 ||
-      (response.status === 400 && isGoogleKeyRefusal(selection.provider, response.status, await response.clone().text().catch(() => "")));
-    if (refused) await options.onKeyRefused?.();
+    const body = [400, 402, 429].includes(response.status) ? await response.clone().text().catch(() => "") : "";
+    if (response.status === 401 || isGoogleKeyRefusal(selection.provider, response.status, body)) await options.onKeyRefused?.();
+    else if (isNoCreditRefusal(response.status, body)) await options.onNoCredit?.();
     return response;
   };
   const streamFn: StreamFn = (wantedModel, context, streamOptions) =>
     models.streamSimple(wantedModel as Model<Api>, context, { ...streamOptions, apiKey: options.apiKey, fetch });
-  return { model, streamFn };
+  return { model: withReplyLimit(model), streamFn };
 }
 
 /** Toda chamada do uso gratis sai assim: so um provedor que nao coleta dados e nao retem nada a atende. */
@@ -81,5 +94,5 @@ export async function resolveFreeModel(modelId: string, options: Pick<ResolvePro
   const fetch: typeof globalThis.fetch = async (input, init) => send(input, { ...init, body: privateBody(init?.body) });
   const streamFn: StreamFn = (wantedModel, context, streamOptions) =>
     models.streamSimple(wantedModel as Model<Api>, context, { ...streamOptions, apiKey: options.apiKey, fetch });
-  return { model, streamFn };
+  return { model: withReplyLimit(model), streamFn };
 }

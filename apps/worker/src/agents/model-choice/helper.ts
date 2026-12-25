@@ -6,7 +6,7 @@
  */
 import { type AgentCapability, createSubAgentCapability, MODEL_RETIRED_CODE, RunFailedError, streamAtEffort, type SubAgentModel } from "@repo/agents";
 import { HELPER_PROVIDER_REFUSAL, helperRunsOn } from "@repo/contracts";
-import type { RunKeys, VaultKeyRefusedError } from "../run-keys/run-keys";
+import type { ModelNoCreditError, RunKeys, VaultKeyRefusedError } from "../run-keys/run-keys";
 import { cleanForModel } from "../sensitive-data/sensitive-data";
 import { agentModelFailure, namingAgent } from "./agent-model";
 import type { PersonModels } from "./person-models";
@@ -35,7 +35,11 @@ export function createHelper({ models, userId, keys }: { models: PersonModels; u
       const failure = agentModelFailure(helper.name, await models.decide(userId, undefined, wanted));
       if (failure) throw failure;
       // Recusada no meio da chamada, o erro que derruba a execucao e este mesmo objeto: ele ganha o nome do Subagente aqui.
-      const named: RunKeys = { ...keys, refused: async (service) => namingAgent(await keys.refused(service), helper.name) as VaultKeyRefusedError | undefined };
+      const named: RunKeys = {
+        ...keys,
+        refused: async (service) => namingAgent(await keys.refused(service), helper.name) as VaultKeyRefusedError | undefined,
+        noCredit: (service) => namingAgent(keys.noCredit(service), helper.name) as ModelNoCreditError,
+      };
       const resolved = await models.resolve({ provider: wanted.provider, model: wanted.model }, named).catch((error: unknown) => {
         throw namingAgent(error, helper.name);
       });

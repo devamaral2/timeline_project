@@ -34,7 +34,7 @@ import { loadHistory } from "./history";
 import { createTurnUpdates } from "./updates";
 import { contentRecorder, createContentCheck, createInjectionTripwire } from "../injection-guard/guard";
 import { createFreeSchemaModel } from "../free-model/free-model";
-import { createRunKeys, maskCapability, type RunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
+import { createRunKeys, maskCapability, ModelNoCreditError, type RunKeys, VaultKeyRefusedError, withRunKeys } from "../run-keys/run-keys";
 
 export interface TurnContextInput {
   /** O job que o worker pegou: a execucao, a posse dele (fence) e o signal. */
@@ -77,9 +77,9 @@ function createTurnModel(input: TurnContextInput, keys: RunKeys): TurnModel & { 
   let followed: { name: string; provider: string } | undefined;
   const chosen = (): ModelChoice | undefined => ("choice" in decision ? decision.choice : undefined);
   return {
-    // A chave recusada no meio de uma chamada: quando e a do modelo do agente, o erro diz o nome dele.
+    // A chave recusada ou sem credito no meio de uma chamada: quando e a do modelo do agente, o erro diz o nome dele.
     naming(error) {
-      return followed && error instanceof VaultKeyRefusedError && error.service === followed.provider ? namingAgent(error, followed.name) : error;
+      return followed && (error instanceof VaultKeyRefusedError || error instanceof ModelNoCreditError) && error.service === followed.provider ? namingAgent(error, followed.name) : error;
     },
     requested: input.turn.model,
     get choice() {

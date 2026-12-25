@@ -1,6 +1,6 @@
 import {
   ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, isCancelledRequestStatus, OPEN_RUN_LIMIT_CODE,
-  isInterruptedRequestStatus, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, PROMPT_INJECTION_CODE,
+  isInterruptedRequestStatus, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_NO_CREDIT_CODE, MODEL_RETIRED_CODE, PROMPT_INJECTION_CODE,
   SENSITIVE_DATA_CODE, sensitiveDataText,
 } from "@repo/contracts";
 import type { RequestStatus } from "@repo/contracts";
@@ -16,6 +16,7 @@ export type ChatFailureCode =
   | "model_key_missing"
   | "model_key_refused"
   | "model_retired"
+  | "model_no_credit"
   | "free_limit_reached"
   | "free_step_limit"
   | "free_unavailable"
@@ -41,6 +42,7 @@ export const ERROR_TEXTS: Record<ChatFailureCode, string> = {
   model_key_missing: "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores.",
   model_key_refused: "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores.",
   model_retired: "Este modelo não está mais disponível. Escolha outro em Configurações → Agentes.",
+  model_no_credit: "A sua chave do provedor do modelo está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo.",
   // O uso grátis (spec #436). O servidor traz o texto com o total (`free_limit_reached`) e o teto de passos; estes são o reserva.
   free_limit_reached: "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.",
   free_step_limit: "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Provedores.",
@@ -92,11 +94,11 @@ export const RESUMABLE: ReadonlySet<ChatFailureCode> = new Set(["connection_fail
 
 /** Os erros do modelo da pessoa e do uso grátis, que levam ao atalho de Configurações → Provedores. */
 export type ModelSettingsFailureCode =
-  | "model_key_missing" | "model_key_refused" | "model_retired"
+  | "model_key_missing" | "model_key_refused" | "model_retired" | "model_no_credit"
   | "free_limit_reached" | "free_step_limit" | "free_unavailable" | "admin_only_model";
 
 const MODEL_SETTINGS_FAILURES: ReadonlySet<string> = new Set<ModelSettingsFailureCode>([
-  MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE,
+  MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_NO_CREDIT_CODE, MODEL_RETIRED_CODE,
   FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, ADMIN_ONLY_MODEL_CODE,
 ]);
 

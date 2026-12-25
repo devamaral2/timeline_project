@@ -29,6 +29,15 @@
     },
     {
       "args": [
+        "model_no_credit: A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."
+      ],
+      "result": {
+        "code": "model_no_credit",
+        "text": "A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."
+      }
+    },
+    {
+      "args": [
         "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
       ],
       "result": {
@@ -142,6 +151,12 @@
     },
     {
       "args": [
+        "model_no_credit: A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."
+      ],
+      "result": "A sua chave do provedor OpenRouter está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."
+    },
+    {
+      "args": [
         "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
       ],
       "result": "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
@@ -229,6 +244,12 @@
     {
       "args": [
         "model_retired"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "model_no_credit"
       ],
       "result": true
     },

@@ -83,7 +83,7 @@ export function createPersonModels(sources: PersonModelSources, options: PersonM
         throw new RunFailedError(`${MODEL_KEY_MISSING_CODE}: Falta a chave do provedor ${name}. Salve a chave em Configurações → Provedores.`, false);
       }
       try {
-        return await resolveProvider(selection, { apiKey, onKeyRefused: () => keys.refused(selection.provider) });
+        return await resolveProvider(selection, { apiKey, onKeyRefused: () => keys.refused(selection.provider), onNoCredit: () => keys.noCredit(selection.provider) });
       } catch (error) {
         if (error instanceof ModelUnavailableError) {
           throw new RunFailedError(`${MODEL_RETIRED_CODE}: O modelo ${selection.model} (${name}) não está mais disponível. Escolha outro em Configurações → Agentes.`, false);

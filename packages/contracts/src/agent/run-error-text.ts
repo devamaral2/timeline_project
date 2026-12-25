@@ -1,6 +1,6 @@
 import {
   ADMIN_ONLY_MODEL_CODE, FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE,
-  MODEL_RETIRED_CODE,
+  MODEL_NO_CREDIT_CODE, MODEL_RETIRED_CODE,
 } from "./model.dto";
 import { promptInjectionRunText } from "./prompt-injection";
 import { sensitiveDataRunText } from "./sensitive-data";
@@ -10,7 +10,7 @@ import { sensitiveDataRunText } from "./sensitive-data";
  * Configuracoes → Provedores, e o texto que o worker escreveu diz o motivo.
  */
 const MODEL_ERROR_CODES = [
-  MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE,
+  MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE, MODEL_NO_CREDIT_CODE,
   FREE_LIMIT_REACHED_CODE, FREE_STEP_LIMIT_CODE, FREE_UNAVAILABLE_CODE, ADMIN_ONLY_MODEL_CODE,
 ] as const;
 

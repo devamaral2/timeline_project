@@ -1,5 +1,5 @@
 import { type AgentCapability, type AgentRunSetup, type AnyAgentTool, RunFailedError } from "@repo/agents";
-import { MODEL_KEY_REFUSED_CODE } from "@repo/contracts";
+import { MODEL_KEY_REFUSED_CODE, MODEL_NO_CREDIT_CODE } from "@repo/contracts";
 import type { VaultKeyName } from "@repo/contracts/vault";
 import type { VaultKeyStore } from "@repo/domain";
 import { type LogSink, maskLogs, SecretMask } from "@repo/runtime";
@@ -49,6 +49,20 @@ export class VaultKeyRefusedError extends RunFailedError {
   }
 }
 
+/** O provedor do modelo aceita a chave da pessoa, mas ela esta sem credito ou no limite de gasto: a execucao falha, sem nova tentativa. */
+export class ModelNoCreditError extends RunFailedError {
+  constructor(
+    readonly service: RunKeyName,
+    provider: string,
+  ) {
+    super(
+      `${MODEL_NO_CREDIT_CODE}: A sua chave do provedor ${provider} está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo.`,
+      false,
+    );
+    this.name = "ModelNoCreditError";
+  }
+}
+
 /**
  * A chave da pessoa esta cifrada com uma versao do par que este worker nao tem (um banco restaurado de antes da troca, ou a
  * anterior retirada cedo): a chave existe, e nao e "sem chave". A execucao falha, sem nova tentativa, e a chave nao e marcada.
@@ -72,7 +86,7 @@ export interface RunKeys {
   /** A mascara da execucao: os valores carregados por ela e os registrados com `mask.add`. */
   readonly mask: SecretMask;
   /**
-   * Aborta na primeira recusa (`VaultKeyRefusedError`) ou na primeira chave de uma versao que o worker nao tem
+   * Aborta na primeira recusa (`VaultKeyRefusedError`), na falta de credito no provedor do modelo (`ModelNoCreditError`) ou na primeira chave de uma versao que o worker nao tem
    * (`VaultKeyVersionUnavailableError`): entra no sinal do laco do agente.
    */
   readonly signal: AbortSignal;
@@ -88,6 +102,8 @@ export interface RunKeys {
    * devolve o erro a lancar. Sem chave entregue por esta porta, nao faz nada e devolve `undefined`.
    */
   refused(service: RunKeyName): Promise<VaultKeyRefusedError | undefined>;
+  /** O provedor do modelo diz que a chave esta sem credito: aborta `signal` e devolve o erro a lancar. A chave segue valendo. */
+  noCredit(service: RunKeyName): ModelNoCreditError;
   /** Esquece as chaves e desliga a mascara. Depois disto a porta nao entrega mais nada. */
   dispose(): void;
 }
@@ -177,6 +193,7 @@ export function createRunKeys({ store, keyring, logger, clock = () => new Date()
         await store.refuseCurrent(used.id, clock());
         return refuse(service);
       },
+      noCredit: (service) => fatal(new ModelNoCreditError(service, nameOf(service))),
       dispose() {
         disposed = true;
         loaded.clear();

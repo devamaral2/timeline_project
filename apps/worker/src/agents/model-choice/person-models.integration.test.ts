@@ -58,6 +58,7 @@ const service: typeof globalThis.fetch = async (input, init) => {
   const request = new Request(input, init);
   sent.push({ url: request.url, authorization: request.headers.get("authorization") ?? "", body: await request.text() });
   const answer = script.shift() ?? "ok";
+  if (answer === "no-credit") return new Response('{"error":{"message":"This request requires more credits","code":402}}', { status: 402, headers: { "content-type": "application/json" } });
   if (answer === "refuse") return new Response('{"error":{"message":"invalid api key"}}', { status: 401, headers: { "content-type": "application/json" } });
   const chunk = (delta: unknown, finish: string | null) =>
     `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", created: 0, model: "m", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
@@ -237,5 +238,17 @@ describe("o modelo por pessoa", () => {
 
     const log = JSON.stringify([await store.log.read(run.id), run, next]);
     expect(log).not.toContain(OTHER_KEY);
+  });
+
+  test("a chave sem credito falha sem nova tentativa, dizendo o provedor, e segue valendo", async () => {
+    await saveKey(OTHER, OTHER_KEY, (userId) => readModelState(sources(), userId));
+    script = ["no-credit"];
+
+    const run = await runTurn(OTHER, OTHER_PROJECT, "oi");
+
+    expect(run.status).toBe("failed");
+    expect(run.error).toMatch(/^model_no_credit: A sua chave do provedor Groq está sem crédito/);
+    expect((await store.jobs.forRun(run.id))?.attempts).toBe(1);
+    expect((await vault.list(OTHER))[0]).toMatchObject({ status: "valid" });
   });
 });

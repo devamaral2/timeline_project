@@ -5427,6 +5427,12 @@
     },
     {
       "args": [
+        "model_no_credit"
+      ],
+      "result": "A sua chave do provedor do modelo está sem crédito ou chegou ao limite de gasto. Aumente o limite no site do provedor ou escolha outro modelo."
+    },
+    {
+      "args": [
         "free_limit_reached"
       ],
       "result": "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
