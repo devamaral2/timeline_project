@@ -204,7 +204,12 @@ fun listedGroups(
                         ready = false,
                         percent = null,
                         status = ComputerModelTexts.gb(size),
-                        action = ModelAction(ModelRequestAction.Download, ComputerModelTexts.downloadLabel(model.name, size, null), ComputerModelTexts.DOWNLOAD),
+                        action =
+                            ModelAction(
+                                ModelRequestAction.Download,
+                                ComputerModelTexts.downloadLabel(model.name, size, null),
+                                ComputerModelTexts.DOWNLOAD,
+                            ),
                         pending = null,
                         failure = null,
                     )

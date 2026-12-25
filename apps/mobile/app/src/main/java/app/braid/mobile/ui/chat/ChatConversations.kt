@@ -3,8 +3,8 @@ package app.braid.mobile.ui.chat
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatFailureCode
 import app.braid.mobile.domain.chat.ChatRepository
-import app.braid.mobile.domain.chat.LOCAL_MODEL_PROGRAM
 import app.braid.mobile.domain.chat.ChatRequestException
+import app.braid.mobile.domain.chat.LOCAL_MODEL_PROGRAM
 import app.braid.mobile.domain.chat.ReplyTexts
 import app.braid.mobile.domain.chat.STEPS_PENDING_LABEL
 import app.braid.mobile.domain.chat.chatFailureText

@@ -1,10 +1,10 @@
 package app.braid.mobile.data.assistant
 
 import app.braid.mobile.domain.agents.PersonAgentsStore
-import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ChatRepository
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.settings.ThemeRepository
 import app.braid.mobile.domain.speech.MicrophonePermission

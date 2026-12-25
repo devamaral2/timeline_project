@@ -111,8 +111,8 @@ import app.braid.mobile.domain.chat.pickerSwitches
 import app.braid.mobile.domain.chat.pickerTitle
 import app.braid.mobile.domain.chat.searchModels
 import app.braid.mobile.domain.chat.withComputerBlock
-import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.machines.ComputerPickerRow
+import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.machines.computerPickerGroup
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.ModelCompany

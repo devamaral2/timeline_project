@@ -15,8 +15,8 @@ import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.modelEnterText
 import app.braid.mobile.domain.chat.parseChatCommand
 import app.braid.mobile.domain.chat.providerOffText
-import app.braid.mobile.domain.machines.MachineTurnTexts
 import app.braid.mobile.domain.machines.LocalModelChoice
+import app.braid.mobile.domain.machines.MachineTurnTexts
 import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.markdown.soleYouTubeVideoLink
 import app.braid.mobile.domain.request.AnswerTo
@@ -112,7 +112,9 @@ internal class ChatSender(
         val agent = mutableState.value.agentMode
         // O modelo de um computador escolhido para a conversa (ADR 0093). O painel do assistente do celular não o oferece, e o
         // seletor é um só para o app: lá a mensagem fica no assistente.
-        val local = models.state.value.local.takeIf { !mutableState.value.agendaAssistantOnly }
+        val local =
+            models.state.value.local
+                .takeIf { !mutableState.value.agendaAssistantOnly }
         // A mensagem é da conversa em que foi escrita, mesmo que o envio comece depois de ler as opções.
         val sentEpoch = epoch
         following += id

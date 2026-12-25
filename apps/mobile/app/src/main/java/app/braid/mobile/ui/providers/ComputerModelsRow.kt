@@ -114,7 +114,15 @@ private fun MachineModels(
                 )
             }
         }
-        val listLabel = if (isCatalogGroup(group)) ComputerModelTexts.CATALOG_MODELS else ComputerModelTexts.machineModels(group.machineName)
+        val listLabel =
+            if (isCatalogGroup(
+                    group,
+                )
+            ) {
+                ComputerModelTexts.CATALOG_MODELS
+            } else {
+                ComputerModelTexts.machineModels(group.machineName)
+            }
         Column(Modifier.fillMaxWidth().semantics { contentDescription = listLabel }) {
             for (model in group.models) {
                 key(model.key) { ModelItem(model, model.key in state.sending, state.errors[model.key], state.focus == model.key, actions) }

@@ -60,9 +60,9 @@ import app.braid.mobile.domain.chat.PickerTexts
 import app.braid.mobile.domain.chat.companyMarkId
 import app.braid.mobile.domain.chat.connectionKey
 import app.braid.mobile.domain.chat.providerMarkId
-import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.machines.ComputerPickerGroup
 import app.braid.mobile.domain.machines.ComputerPickerRow
+import app.braid.mobile.domain.machines.LocalModelChoice
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelOptions
@@ -172,7 +172,8 @@ internal fun ModelList(
                         ComputerRow(
                             entry = it,
                             explanation = computer.explanation,
-                            selected = computerChosen?.let { chosen -> chosen.machineId == it.machineId && chosen.modelId == it.modelId } == true,
+                            selected =
+                                computerChosen?.let { chosen -> chosen.machineId == it.machineId && chosen.modelId == it.modelId } == true,
                             onPick = onPickComputer?.takeIf { _ -> it.selectable }?.let { pick -> { pick(it) } },
                         )
                     }

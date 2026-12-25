@@ -7,7 +7,6 @@ import app.braid.mobile.domain.machines.ComputerModel
 import app.braid.mobile.domain.machines.ComputerModelTexts
 import app.braid.mobile.domain.machines.MACHINES_BUSY_POLL_MS
 import app.braid.mobile.domain.machines.MACHINES_POLL_MS
-import app.braid.mobile.domain.machines.isCatalogModel
 import app.braid.mobile.domain.machines.MachineNotFoundException
 import app.braid.mobile.domain.machines.MachineTexts
 import app.braid.mobile.domain.machines.MachinesRepository
@@ -15,6 +14,7 @@ import app.braid.mobile.domain.machines.MachinesSessionExpiredException
 import app.braid.mobile.domain.machines.ModelDoesNotFitException
 import app.braid.mobile.domain.machines.ModelNotOnMachineException
 import app.braid.mobile.domain.machines.ModelRequestAction
+import app.braid.mobile.domain.machines.isCatalogModel
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.providers.KeyWay
 import app.braid.mobile.domain.providers.PROVIDERS_POLL_MS
@@ -189,7 +189,12 @@ class ProvidersViewModel
             if (key in mutableState.value.sending) return
             // O catálogo é de computador nenhum: sem um que o receba, "Baixar" só explica o que fazer, sem ir à rede.
             if (isCatalogModel(model)) {
-                mutableState.update { it.copy(modelErrors = it.modelErrors + (key to ComputerModelTexts.REQUEST_NEEDS_APP), announcement = "") }
+                mutableState.update {
+                    it.copy(
+                        modelErrors = it.modelErrors + (key to ComputerModelTexts.REQUEST_NEEDS_APP),
+                        announcement = "",
+                    )
+                }
                 return
             }
             mutableState.update {
@@ -204,7 +209,18 @@ class ProvidersViewModel
                         it.copy(
                             machines =
                                 if (current is MachinesState.Ready) {
-                                    current.copy(machines = current.machines.map { entry -> if (entry.id == machine.id) machine else entry })
+                                    current.copy(
+                                        machines =
+                                            current.machines.map { entry ->
+                                                if (entry.id ==
+                                                    machine.id
+                                                ) {
+                                                    machine
+                                                } else {
+                                                    entry
+                                                }
+                                            },
+                                    )
                                 } else {
                                     current
                                 },

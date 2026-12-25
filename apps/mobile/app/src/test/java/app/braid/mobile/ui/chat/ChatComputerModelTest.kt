@@ -200,13 +200,28 @@ class ChatComputerModelTest {
     @Test
     fun `each refusal of the turn says what the web says, and only a refusal the person can fix by sending again reuses the id`() =
         runTest {
-            val bodies = errors.getValue("bodies").jsonArray.map { it.jsonObject }.associateBy { it.getValue("code").jsonPrimitive.content }
+            val bodies =
+                errors
+                    .getValue("bodies")
+                    .jsonArray
+                    .map { it.jsonObject }
+                    .associateBy { it.getValue("code").jsonPrimitive.content }
             for (case in errors.getValue("texts").jsonArray.map { it.jsonObject }) {
                 val name = case.getValue("name").jsonPrimitive.content
                 // Sem texto próprio o web mostra o do código de falha, que o resto dos testes do chat já confere.
                 val expected = case["text"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
                 val code = case["code"]?.jsonPrimitive?.content
-                backend.route("POST", turnsPath, body(case.getValue("status").jsonPrimitive.content.toInt(), bodies[code]?.toString() ?: "{}"))
+                backend.route(
+                    "POST",
+                    turnsPath,
+                    body(
+                        case
+                            .getValue("status")
+                            .jsonPrimitive.content
+                            .toInt(),
+                        bodies[code]?.toString() ?: "{}",
+                    ),
+                )
                 val chat = newViewModel()
                 chat.chooseLocal(desk)
 
@@ -251,7 +266,11 @@ class ChatComputerModelTest {
             chat.until { it.pending == null }
 
             assertEquals(1, backend.requestsTo("POST", "$requestPath/cancel").size)
-            assertTrue(chat.state.value.drafts().isEmpty())
+            assertTrue(
+                chat.state.value
+                    .drafts()
+                    .isEmpty(),
+            )
         }
 
     @Test

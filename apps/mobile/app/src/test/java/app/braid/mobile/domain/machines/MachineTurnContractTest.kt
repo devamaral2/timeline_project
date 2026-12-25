@@ -1,9 +1,9 @@
 package app.braid.mobile.domain.machines
 
 import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.machines.MachineDto
 import app.braid.mobile.data.machines.MachineTurnAcceptedDto
 import app.braid.mobile.data.machines.MachineTurnBodyDto
-import app.braid.mobile.data.machines.MachineDto
 import app.braid.mobile.data.machines.toDomain
 import app.braid.mobile.support.Fixtures
 import kotlinx.serialization.json.JsonNull
@@ -65,7 +65,14 @@ class MachineTurnContractTest {
         val messages = errors.getValue("messages").jsonObject
         for (refusal in MachineTurnRefusal.entries) assertEquals(refusal.code, messages.text(refusal.code), refusal.text)
         for (case in errors.getValue("texts").jsonArray.map { it.jsonObject }) {
-            val actual = MachineTurnTexts.refusal(case.getValue("status").jsonPrimitive.content.toInt(), case.textOrNull("code"))
+            val actual =
+                MachineTurnTexts.refusal(
+                    case
+                        .getValue("status")
+                        .jsonPrimitive.content
+                        .toInt(),
+                    case.textOrNull("code"),
+                )
             assertEquals(case.text("name"), case.textOrNull("text"), actual)
         }
         assertNull(MachineTurnTexts.refusal(409, null))

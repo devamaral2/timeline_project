@@ -89,7 +89,6 @@ import app.braid.mobile.domain.chat.ChatCommandItem
 import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.chat.CommandSubmit
 import app.braid.mobile.domain.chat.LOCAL_READ_ONLY_TEXT
-import app.braid.mobile.domain.machines.MachineTurnTexts
 import app.braid.mobile.domain.chat.ModelSelectorStatus
 import app.braid.mobile.domain.chat.ModelSettingsTarget
 import app.braid.mobile.domain.chat.ReplyTexts
@@ -103,6 +102,7 @@ import app.braid.mobile.domain.chat.parseCommand
 import app.braid.mobile.domain.chat.replierOf
 import app.braid.mobile.domain.chat.replyFooter
 import app.braid.mobile.domain.chat.start
+import app.braid.mobile.domain.machines.MachineTurnTexts
 import app.braid.mobile.domain.request.chatOffText
 import app.braid.mobile.domain.request.chatTextCutNotice
 import app.braid.mobile.domain.request.isModelCommand
