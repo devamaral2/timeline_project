@@ -1,0 +1,108 @@
+{
+  "machines": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "mesa-linux",
+      "os": "linux",
+      "appVersion": "0.5.0",
+      "programs": [],
+      "models": [
+        {
+          "id": "bonsai-2-9b",
+          "name": "Bonsai 2 9B",
+          "company": "PrismML",
+          "companyId": "prism-ml",
+          "bytes": 2556640128,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": null
+        },
+        {
+          "id": "bonsai-2-4b",
+          "name": "Bonsai 2 4B",
+          "company": "PrismML",
+          "companyId": "prism-ml",
+          "bytes": 2556640128,
+          "fit": "good",
+          "state": "available",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": null
+        }
+      ],
+      "online": true,
+      "lastSeenAt": "2026-12-25T12:00:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "antigo",
+      "os": "linux",
+      "appVersion": "0.5.0",
+      "programs": [],
+      "models": [
+        {
+          "id": "bonsai-2-9b",
+          "name": "Bonsai 2 9B",
+          "company": "PrismML",
+          "companyId": "prism-ml",
+          "bytes": 2556640128,
+          "fit": "good",
+          "state": "ready",
+          "downloadedBytes": null,
+          "failure": null,
+          "request": null
+        }
+      ],
+      "online": false,
+      "lastSeenAt": "2026-12-25T12:00:00.000Z"
+    }
+  ],
+  "cases": [
+    {
+      "name": "mesa-linux",
+      "machineId": "00000000-0000-4000-8000-000000000001",
+      "model": "Bonsai 2 9B",
+      "target": {
+        "machineId": "00000000-0000-4000-8000-000000000001",
+        "modelId": "bonsai-2-9b",
+        "name": "Bonsai 2 9B"
+      }
+    },
+    {
+      "name": "mesa-linux",
+      "machineId": "00000000-0000-4000-8000-000000000001",
+      "model": "Bonsai 2 4B",
+      "target": null
+    },
+    {
+      "name": "mesa-linux",
+      "machineId": "00000000-0000-4000-8000-000000000001",
+      "model": "Outro modelo",
+      "target": null
+    },
+    {
+      "name": "mesa-linux",
+      "machineId": "00000000-0000-4000-8000-000000000001",
+      "model": null,
+      "target": null
+    },
+    {
+      "name": "antigo",
+      "machineId": "00000000-0000-4000-8000-000000000003",
+      "model": "Bonsai 2 9B",
+      "target": {
+        "machineId": "00000000-0000-4000-8000-000000000003",
+        "modelId": "bonsai-2-9b",
+        "name": "Bonsai 2 9B"
+      }
+    },
+    {
+      "name": "removido",
+      "machineId": "00000000-0000-4000-8000-000000000009",
+      "model": "Bonsai 2 9B",
+      "target": null
+    }
+  ]
+}

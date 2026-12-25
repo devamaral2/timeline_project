@@ -89,6 +89,7 @@ import app.braid.mobile.domain.chat.ChatCommandItem
 import app.braid.mobile.domain.chat.ClaudeCommand
 import app.braid.mobile.domain.chat.CommandSubmit
 import app.braid.mobile.domain.chat.LOCAL_READ_ONLY_TEXT
+import app.braid.mobile.domain.machines.MachineTurnTexts
 import app.braid.mobile.domain.chat.ModelSelectorStatus
 import app.braid.mobile.domain.chat.ModelSettingsTarget
 import app.braid.mobile.domain.chat.ReplyTexts
@@ -172,7 +173,14 @@ fun ChatOverlay(
         promptEdits = chat.promptEdits,
         onTyped = chat::typed,
         onDraft = chat::syncDraft,
-        model = ModelActions(chat::choose, chat::toggleFavorite, chat.agentActions, chat::loadModels),
+        model =
+            ModelActions(
+                chat::choose,
+                chat::toggleFavorite,
+                chat.agentActions,
+                onPickComputer = if (state.agendaAssistantOnly) null else chat::chooseLocal,
+                onLoad = chat::loadModels,
+            ),
         composerActions = {
             if (state.voice.available) {
                 VoiceButton(
@@ -380,7 +388,7 @@ fun ChatScreen(
                 composerActions = composerActions,
             )
         }
-        if (picker != null) ModelSheet(picker, pickerOpen, model, onClose = { pickerAsked = false })
+        if (picker != null) ModelSheet(picker, pickerOpen, model, local = state.model.local, onClose = { pickerAsked = false })
     }
 }
 
@@ -998,6 +1006,16 @@ private fun ChatField(
         if (state.readOnly) {
             Text(
                 text = LOCAL_READ_ONLY_TEXT,
+                modifier = Modifier.padding(start = 6.dp),
+                color = scheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
+            )
+        }
+        // A conversa que segue no computador é só de texto (ADR 0093): o aviso fica em cima do campo, como no web.
+        if (state.localContinues) {
+            Text(
+                text = MachineTurnTexts.LOCAL_CHAT_HINT,
                 modifier = Modifier.padding(start = 6.dp),
                 color = scheme.onSurfaceVariant,
                 fontSize = 13.sp,

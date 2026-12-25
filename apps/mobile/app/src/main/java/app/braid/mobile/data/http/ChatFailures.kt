@@ -45,9 +45,13 @@ internal fun chatFailureOf(status: Int): ChatFailureCode =
 
 /**
  * Roda a chamada e traduz o que a rede devolve em [ChatRequestException], o único erro que as telas de envio de pedido
- * (chat, barras de edição) conhecem. O erro original fica em `cause`.
+ * (chat, barras de edição) conhecem. O erro original fica em `cause`. [explain] escreve o texto de uma recusa que só a rota
+ * conhece (o status e o `code` do corpo), no lugar do texto do código; a recusa por dado sensível vale sempre primeiro.
  */
-internal suspend fun <T> translatingStartFailures(block: suspend () -> T): T =
+internal suspend fun <T> translatingStartFailures(
+    explain: (status: Int, code: String?) -> String? = { _, _ -> null },
+    block: suspend () -> T,
+): T =
     try {
         block()
     } catch (cancelled: CancellationException) {
@@ -67,7 +71,7 @@ internal suspend fun <T> translatingStartFailures(block: suspend () -> T): T =
                 else -> chatFailureOf(failure.code())
             }
         // O fim do uso grátis, o modelo só do administrador e os pedidos demais em andamento trazem o texto do servidor.
-        val refusal = sensitive ?: body?.takeIf { isServerTextRefusal(it.code) }?.error
+        val refusal = sensitive ?: explain(failure.code(), body?.code) ?: body?.takeIf { isServerTextRefusal(it.code) }?.error
         throw ChatRequestException(code, failure, refusal)
     } catch (failure: Exception) {
         throw ChatRequestException(ChatFailureCode.ConnectionFailed, failure)

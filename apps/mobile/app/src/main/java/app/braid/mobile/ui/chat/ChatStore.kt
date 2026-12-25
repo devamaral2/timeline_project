@@ -22,6 +22,17 @@ internal class FixedConversation(
     val model: ModelSelection?,
 )
 
+/**
+ * A conversa da tela, quando ela é com o modelo de um computador da pessoa (ADR 0093): o id dela e o modelo do último turno.
+ * Ela continua nele; trocar para um modelo da lista começa outra conversa.
+ */
+internal class LocalConversation(
+    val id: String,
+    val machineId: String,
+    val modelId: String,
+    val name: String,
+)
+
 internal fun newMessageId(): String = UUID.randomUUID().toString()
 
 /**
@@ -59,6 +70,9 @@ internal class ChatStore(
      * conversa sem escolha) e trocar o modelo numa conversa a muda dali em diante, sem mexer no padrão da pessoa.
      */
     var fixed: FixedConversation? = null
+
+    /** A conversa da tela com o modelo de um computador (a que continua pelo app), ou nula. */
+    var local: LocalConversation? = null
 
     var recovering = false
     val deferred = mutableListOf<() -> Unit>()

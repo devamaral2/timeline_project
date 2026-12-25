@@ -33,6 +33,7 @@ fun AgentRequest.conversationTurns(): List<RequestTurn> {
             agent = agent,
             answeredBy = answeredBy,
             options = options,
+            draft = draft,
         ),
     )
 }
@@ -61,6 +62,7 @@ fun AgentRequest.asTurn(turn: RequestTurn): AgentRequest =
         agent = turn.agent,
         answeredBy = turn.answeredBy,
         options = turn.options,
+        draft = turn.draft,
     )
 
 /** A vista do turno que o topo da conversa descreve agora; sem os turnos, o próprio pedido (par de `currentTurnView` do web). */

@@ -2,12 +2,14 @@ package app.braid.mobile.ui.providers
 
 import androidx.compose.runtime.Immutable
 import app.braid.mobile.domain.chat.ModelSelectorState
+import app.braid.mobile.domain.machines.CatalogModel
 import app.braid.mobile.domain.machines.LocalWay
 import app.braid.mobile.domain.machines.Machine
 import app.braid.mobile.domain.machines.ModelState
 import app.braid.mobile.domain.machines.SERVICE_PROGRAM
 import app.braid.mobile.domain.machines.claudeOnHost
 import app.braid.mobile.domain.machines.computerGroups
+import app.braid.mobile.domain.machines.listedGroups
 import app.braid.mobile.domain.machines.localWays
 import app.braid.mobile.domain.machines.searchCount
 import app.braid.mobile.domain.machines.servicesWithLocalProgram
@@ -34,6 +36,8 @@ sealed interface MachinesState {
 
     data class Ready(
         val machines: List<Machine>,
+        /** O que o app do computador instala: a linha "Modelos no computador" o lista mesmo sem computador (ADR 0093). */
+        val catalog: List<CatalogModel>,
     ) : MachinesState
 }
 
@@ -153,6 +157,9 @@ data class ProvidersUiState(
     /** Os computadores lidos; vazio enquanto lê ou quando não deu para ler. */
     val computers: List<Machine> get() = (machines as? MachinesState.Ready)?.machines.orEmpty()
 
+    /** O catálogo do app do computador, lido junto da lista; vazio enquanto lê ou quando não deu para ler. */
+    val computerCatalog: List<CatalogModel> get() = (machines as? MachinesState.Ready)?.catalog.orEmpty()
+
     /** O Claude Code do computador que roda o app está ligado, e conta na linha da Anthropic. */
     val onHost: Boolean get() = claudeOnHost(selector.options?.companies.orEmpty())
 
@@ -164,7 +171,7 @@ data class ProvidersUiState(
         serviceList(
             providers,
             (servicesWithLocalProgram(computers) + listOfNotNull("anthropic".takeIf { onHost })).distinct(),
-            ComputerModelsInput(computerGroups(computers, now), computers.size),
+            ComputerModelsInput(listedGroups(computerGroups(computers, now), computerCatalog), computers.size),
         )
     }
 

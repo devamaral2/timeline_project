@@ -12,6 +12,8 @@ import app.braid.mobile.domain.chat.ClaudeCommandCatalog
 import app.braid.mobile.domain.chat.ModelSelector
 import app.braid.mobile.domain.chat.Picked
 import app.braid.mobile.domain.chat.requestWithWindow
+import app.braid.mobile.domain.machines.LocalModelChoice
+import app.braid.mobile.domain.machines.MachinesRepository
 import app.braid.mobile.domain.session.SessionRepository
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.domain.speech.GrantedMicrophone
@@ -61,11 +63,12 @@ class ChatViewModel
         microphone: MicrophonePermission = GrantedMicrophone,
         runLog: RunLog = RunLog.None,
         personAgents: PersonAgentsStore,
+        machines: MachinesRepository,
     ) : ViewModel() {
         private val store = ChatStore(viewModelScope, models, clock)
         private val follower = ChatFollower(store, repository, polling, viewModelScope, runLog)
-        private val conversations = ChatConversations(store, follower, repository, viewModelScope)
-        private val sender = ChatSender(store, follower, repository, transcription, conversations, viewModelScope)
+        private val conversations = ChatConversations(store, follower, repository, machines, viewModelScope)
+        private val sender = ChatSender(store, follower, repository, transcription, conversations, machines, viewModelScope)
         private val voice = ChatVoiceController(store, speech, microphone, viewModelScope, ::sendWithWindow)
         private val claudeCommands = ClaudeCommandCatalog(repository, clock)
 
@@ -240,6 +243,9 @@ class ChatViewModel
 
         /** A escolha do seletor: vale já e vai nos pedidos seguintes da conversa, sem mudar o padrão da pessoa. */
         fun choose(picked: Picked) = models.choose(picked)
+
+        /** O modelo do computador escolhido no seletor da conversa (ADR 0093): vale já e vai nas mensagens seguintes. */
+        fun chooseLocal(choice: LocalModelChoice) = models.chooseLocal(choice)
 
         /** A estrela de uma linha do seletor: guarda o modelo nos favoritos ou o tira de lá, sem escolhê-lo. */
         fun toggleFavorite(modelId: String) {

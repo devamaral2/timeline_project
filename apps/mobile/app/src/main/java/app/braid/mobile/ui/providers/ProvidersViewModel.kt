@@ -7,6 +7,7 @@ import app.braid.mobile.domain.machines.ComputerModel
 import app.braid.mobile.domain.machines.ComputerModelTexts
 import app.braid.mobile.domain.machines.MACHINES_BUSY_POLL_MS
 import app.braid.mobile.domain.machines.MACHINES_POLL_MS
+import app.braid.mobile.domain.machines.isCatalogModel
 import app.braid.mobile.domain.machines.MachineNotFoundException
 import app.braid.mobile.domain.machines.MachineTexts
 import app.braid.mobile.domain.machines.MachinesRepository
@@ -150,7 +151,7 @@ class ProvidersViewModel
                         it.copy(
                             machines =
                                 if (current is MachinesState.Ready) {
-                                    MachinesState.Ready(current.machines.filter { entry -> entry.id != machine.id })
+                                    current.copy(machines = current.machines.filter { entry -> entry.id != machine.id })
                                 } else {
                                     current
                                 },
@@ -186,6 +187,11 @@ class ProvidersViewModel
             val action = model.action?.kind ?: return
             val key = model.key
             if (key in mutableState.value.sending) return
+            // O catálogo é de computador nenhum: sem um que o receba, "Baixar" só explica o que fazer, sem ir à rede.
+            if (isCatalogModel(model)) {
+                mutableState.update { it.copy(modelErrors = it.modelErrors + (key to ComputerModelTexts.REQUEST_NEEDS_APP), announcement = "") }
+                return
+            }
             mutableState.update {
                 it.copy(sending = it.sending + key, modelErrors = it.modelErrors - key, announcement = "")
             }
@@ -198,7 +204,7 @@ class ProvidersViewModel
                         it.copy(
                             machines =
                                 if (current is MachinesState.Ready) {
-                                    MachinesState.Ready(current.machines.map { entry -> if (entry.id == machine.id) machine else entry })
+                                    current.copy(machines = current.machines.map { entry -> if (entry.id == machine.id) machine else entry })
                                 } else {
                                     current
                                 },
@@ -434,7 +440,7 @@ class ProvidersViewModel
             try {
                 val list = machines.list()
                 if (started == machinesRound) {
-                    mutableState.update { it.copy(machines = MachinesState.Ready(list), now = clock.now()) }
+                    mutableState.update { it.copy(machines = MachinesState.Ready(list.machines, list.catalog), now = clock.now()) }
                     syncMachinesPolling()
                 }
             } catch (cancelled: CancellationException) {

@@ -1,5 +1,6 @@
 package app.braid.mobile.domain.chat
 
+import app.braid.mobile.domain.machines.MachineTurnTexts
 import app.braid.mobile.domain.request.FreeUsageTexts
 import app.braid.mobile.domain.request.MODEL_RETIRED_CODE
 import app.braid.mobile.domain.request.ModelConnection
@@ -92,7 +93,9 @@ fun pendingLabelOf(
 ): String =
     when (agent) {
         ChatAgent.Model -> if (selection != null) "Falando com ${modelName(options, selection)}" else "Falando com o modelo"
-        ChatAgent.Local -> "Lendo ${localName(local)}"
+        // O modelo do computador escreve na máquina da pessoa (ADR 0093); os outros programas locais só se leem.
+        ChatAgent.Local ->
+            if (local?.program == LOCAL_MODEL_PROGRAM) MachineTurnTexts.pending(localName(local)) else "Lendo ${localName(local)}"
     }
 
 /** O modelo de um provedor: o lembrado, se ele ainda o oferece; senão o padrão dele, ou o primeiro. */

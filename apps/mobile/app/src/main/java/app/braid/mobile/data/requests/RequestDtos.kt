@@ -11,6 +11,7 @@ import app.braid.mobile.domain.request.CacheTtlKind
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.EntityKind
 import app.braid.mobile.domain.request.FreeUsage
+import app.braid.mobile.domain.request.LocalMachine
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelConnection
 import app.braid.mobile.domain.request.ModelEffort
@@ -84,7 +85,21 @@ data class RequestDto(
     /** A pergunta do Roteador em que o topo parou: as respostas prontas (spec #509). */
     val options: List<TurnOptionDto> = emptyList(),
     val local: LocalResponderDto? = null,
+    /** Só no chat local do modelo do computador (ADR 0093): o texto parcial do turno aberto; some quando ele termina. */
+    val draft: String? = null,
+    /** O computador que guarda o histórico da conversa `local-model`, e se ele está ligado (continuar pede que esteja). */
+    val localMachine: LocalMachineDto? = null,
 )
+
+/** `localMachine` do pedido: o computador a quem pertence a conversa do modelo local. */
+@Serializable
+data class LocalMachineDto(
+    val id: String,
+    val name: String,
+    val online: Boolean,
+) {
+    fun toDomain() = LocalMachine(id, name, online)
+}
 
 /** `PUT /api/requests/{id}/skip-review` com a escolha da conversa: `reviewed`, `bookmarked` ou `to_review`. */
 @Serializable
@@ -174,6 +189,8 @@ data class RequestTurnDto(
     val answerTo: AnswerToDto? = null,
     val cache: TurnCacheSummaryDto? = null,
     val scheduledTasks: List<RequestScheduledTaskDto> = emptyList(),
+    /** Só no turno aberto do modelo do computador: o texto parcial até agora. */
+    val draft: String? = null,
 )
 
 @Serializable
@@ -426,6 +443,8 @@ fun RequestDto.toDomain(): AgentRequest =
         skipReview = skipReview != false,
         bookmarked = bookmarked == true,
         local = local?.toDomain(),
+        draft = draft,
+        localMachine = localMachine?.toDomain(),
     )
 
 fun ModelSelection.toDto() = ModelSelectionDto(provider.code, model, effort.code, fast.takeIf { it }, ultracode.takeIf { it })
@@ -517,6 +536,7 @@ private fun RequestTurnDto.toDomain() =
         options = options.map { it.toDomain() },
         answerTo = answerTo?.let { AnswerTo(it.runId, it.optionId) },
         cache = cache?.toDomain(),
+        draft = draft,
     )
 
 fun TurnCacheSummaryDto.toDomain(): TurnCacheSummary =

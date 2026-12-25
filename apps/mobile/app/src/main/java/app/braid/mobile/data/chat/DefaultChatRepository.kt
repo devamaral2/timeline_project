@@ -131,5 +131,5 @@ class DefaultChatRepository
             call { api.setReviewChoice(id, ReviewChoiceBody(choice.code)) }
         }
 
-        private suspend fun <T> call(block: suspend () -> T): T = translatingStartFailures(block)
+        private suspend fun <T> call(block: suspend () -> T): T = translatingStartFailures(block = block)
     }
