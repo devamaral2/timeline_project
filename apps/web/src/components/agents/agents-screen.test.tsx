@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { ModelOptionsDto, PersonAgentsDto } from "@repo/contracts";
+import type { FreeUsageDto, ModelOptionsDto, PersonAgentsDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setReadOnly } from "@/lib/session/read-only-store";
 import { type FakeApi, createFakeApi } from "@/test/fake-api";
 import { personAgentsArea, personAgentsFixture, storedPersonAgents } from "@/test/fake-api/person-agents";
+import { providerFixture, providerKeyFixture, providersArea, type ProvidersSeed } from "@/test/fake-api/providers";
 import { requestsArea } from "@/test/fake-api/requests";
 import { AgentsScreen } from "./agents-screen";
 
@@ -20,10 +21,20 @@ const examples: PersonAgentsDto["examples"] = [
   { name: "Viagens", icon: "plane", when: "Roteiros, passagens e hospedagem", how: "Compare pelo menos três opções.", access: "researcher" },
 ];
 
-async function open({ agents, modelOptions, model = "on" }: { agents?: Partial<PersonAgentsDto>; modelOptions?: ModelOptionsDto; model?: "on" | "off" } = {}) {
+interface Open {
+  agents?: Partial<PersonAgentsDto>;
+  modelOptions?: ModelOptionsDto;
+  model?: "on" | "off";
+  /** O modelo padrão, no topo; sem ele nem uso grátis, o cartão convida a escolher. */
+  providers?: ProvidersSeed;
+  freeUsage?: FreeUsageDto;
+}
+
+async function open({ agents, modelOptions, model = "on", providers, freeUsage }: Open = {}) {
   api = createFakeApi({
     areas: [
-      requestsArea({ model, ...(modelOptions ? { modelOptions } : {}) }),
+      requestsArea({ model, ...(modelOptions ? { modelOptions } : {}), ...(freeUsage ? { freeUsage } : {}) }),
+      providersArea(providers),
       personAgentsArea(personAgentsFixture({ examples, ...agents })),
     ],
   });
@@ -71,7 +82,7 @@ test("mostra o Roteador no topo, quem recebe pedidos, quem trabalha por trás e 
   });
 
   expect(screen.getByRole("heading", { level: 1, name: "Agentes" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Voltar para Modelos e agentes" })).toHaveAttribute("href", "/user-1/modelos-e-agentes");
+  expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute("href", "/user-1");
   expect(agentRow("Roteador")).toHaveAccessibleName("Roteador. Escolhe quem faz cada pedido. Modelo: Modelo do app. Trocar o modelo");
   await waitFor(() => expect(receivers()).toEqual([
     "Programador. Escrever, corrigir e explicar código. Modelo: Opus 5.5. Editar",
@@ -86,7 +97,7 @@ test("mostra o Roteador no topo, quem recebe pedidos, quem trabalha por trás e 
 test("a tela começa com o foco no voltar", async () => {
   await open();
 
-  expect(screen.getByRole("link", { name: "Voltar para Modelos e agentes" })).toHaveFocus();
+  expect(screen.getByRole("link", { name: "Voltar" })).toHaveFocus();
 });
 
 test("um exemplo preenche a ficha, e o agente criado aparece sem recarregar, com o foco nele", async () => {
@@ -367,4 +378,48 @@ test("a visão só de leitura não lê nem muda os agentes", () => {
   expect(screen.getByText("Os agentes são de quem é dono da conta. Esta é uma visão só de leitura.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Criar agente" })).not.toBeInTheDocument();
   expect(api.calls).toEqual([]);
+});
+
+// --- O modelo padrão, no topo da tela -------------------------------------------------------------------------------------
+
+const defaultCard = () => screen.findByRole("region", { name: "Modelo padrão" });
+const limited = (remaining: number): FreeUsageDto => ({ status: "limited", model: "gratis", used: 20 - remaining, limit: 20, remaining });
+const anthropic = providerFixture("anthropic", "Anthropic", {
+  connected: true, current: providerKeyFixture(),
+  models: [
+    { id: "claude-opus-5-5", name: "Opus 5.5", efforts: ["low", "medium", "high"] },
+    { id: "claude-sonnet-5-5", name: "Sonnet 5.5", efforts: ["low", "medium", "high"] },
+  ],
+});
+
+test("o modelo padrão fica no topo, com o saldo grátis, e Trocar abre o seletor e o muda", async () => {
+  await open({
+    providers: { providers: [anthropic], default: { default: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" }, status: "ready" } },
+    freeUsage: limited(17),
+  });
+  const card = await defaultCard();
+  expect(card).toHaveTextContent("Sonnet 5.5");
+  expect(card).toHaveTextContent("Pela Anthropic, esforço médio");
+  expect(screen.getByText("Restam 17 de 20 pedidos grátis.")).toBeInTheDocument();
+
+  tap(within(card).getByRole("button", { name: "Trocar o modelo padrão" }));
+  const picker = await screen.findByRole("dialog", { name: "Escolha do modelo" });
+  expect(within(picker).getByRole("heading", { name: "Modelo padrão" })).toBeInTheDocument();
+  fireEvent.click(within(picker).getByRole("button", { name: "Opus 5.5" }));
+  fireEvent.click(within(picker).getByRole("button", { name: "Fechar" }));
+
+  await waitFor(async () => expect(await defaultCard()).toHaveTextContent("Opus 5.5"));
+  expect(writes()).toEqual([expect.objectContaining({ pathname: "/api/ai/default-model", body: expect.objectContaining({ model: "claude-opus-5-5" }) })]);
+  expect(notice()).toBe("Modelo padrão salvo: Opus 5.5 (Anthropic).");
+});
+
+test("com o grátis acabado e sem serviço ligado, o cartão avisa e leva a Provedores", async () => {
+  await open({ model: "off", freeUsage: limited(0) });
+
+  const card = await defaultCard();
+  expect(card).toHaveTextContent("Os seus 20 pedidos grátis acabaram");
+  expect(card).toHaveTextContent("Ligue um serviço em Provedores para continuar.");
+  expect(within(card).getByRole("link", { name: "Provedores" })).toHaveAttribute("href", "/user-1/provedores");
+  expect(within(card).queryByRole("button")).not.toBeInTheDocument();
+  expect(screen.queryByText(/^Restam/)).not.toBeInTheDocument();
 });

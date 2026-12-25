@@ -10,7 +10,7 @@ acompanha o [ADR 0072](./0072-chave-no-servidor-assinatura-e-agentes-da-maquina.
 
 ## Contexto
 
-O "Modelos e agentes" precisa saber, sem pedir nada à pessoa, em quais computadores dela o app `candeia` está aberto e quais
+"Provedores" precisa saber, sem pedir nada à pessoa, em quais computadores dela o app `candeia` está aberto e quais
 programas de agente (Claude, OpenCode, Codex) cada um tem, com conta ou sem. Só o app sabe. "Computador" já é o ambiente da pessoa
 na nuvem (ADR 0065), então a máquina dela precisa de outro termo no código e no glossário.
 
@@ -39,7 +39,7 @@ na nuvem (ADR 0065), então a máquina dela precisa de outro termo no código e 
    alternativa (uma lista de removidas) pediria outro estado para uma coisa que a pessoa resolve fechando o app.
 7. **Falha do relato no app.** 401 espera a sessão; 400 pára até reabrir o app (corpo que o contrato recusa não melhora repetindo);
    o resto (rede, 5xx, 429, 409 do limite) tenta no próximo batimento.
-8. **Um caminho só para o programa local.** A linha de cada serviço do "Modelos e agentes" mostra o programa local a partir das
+8. **Um caminho só para o programa local.** A linha de cada serviço de "Provedores" mostra o programa local a partir das
    máquinas relatadas, com o comando oficial de entrada quando falta a conta (`claude auth login`, `opencode auth login`,
    `codex login`). O `claude_code` da opção de modelos (ADR 0037, só no ambiente do dono) deixa de ligar o "Claude (local)" na
    página; a chave de modelo segue sendo a dele.
@@ -137,7 +137,7 @@ modelos (sem esses campos) é recusado com 400 até o app ser atualizado. Exempl
 
 ### O que a pessoa vê
 
-No web, "Modelos e agentes" ganha a linha "Modelos no computador" (estado, percentual, "Baixar" e "Parar"; sem computador, como
+No web, "Provedores" ganha a linha "Modelos no computador" (estado, percentual, "Baixar" e "Parar"; sem computador, como
 instalar o app) e o seletor de modelo mostra o grupo "No seu computador": os modelos prontos aparecem, sem como escolher, com a
 explicação de que a conversa com eles é no app do computador. O pedido a um computador desligado é aceito e vale 24 horas. As
 fixtures `machines-models-*` e `model-picker-local` levam o mesmo para o Android (#533).

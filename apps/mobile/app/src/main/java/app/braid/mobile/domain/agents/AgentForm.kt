@@ -145,8 +145,8 @@ val AGENT_ERRORS: Map<String, Pair<AgentField, String>> =
 /** As recusas do modelo escolhido na ficha, ditas ao lado dele. */
 val MODEL_REFUSALS: Map<String, String> =
     mapOf(
-        MODEL_KEY_MISSING_CODE to "Falta a chave deste modelo. Ligue o serviço em Modelos e agentes ou escolha outro.",
-        "model_key_refused" to "O serviço recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo.",
+        MODEL_KEY_MISSING_CODE to "Falta a chave deste modelo. Ligue o serviço em Provedores ou escolha outro.",
+        "model_key_refused" to "O serviço recusou a sua chave. Salve outra em Provedores ou escolha outro modelo.",
         MODEL_RETIRED_CODE to "Este modelo não está disponível. Escolha outro.",
         "model_privacy_unsupported" to "Por privacidade, o Verificador só aceita modelos pelo OpenRouter. Escolha outro.",
         "invalid_input" to "Este modelo não aceita essa escolha. Escolha outro.",

@@ -1,11 +1,10 @@
-import type { PersonAgentDto } from "@repo/contracts";
 import type { DefaultModelDto, ProviderDto } from "@repo/contracts/providers";
-import type { VaultKeyDto } from "@repo/contracts/vault";
+import type { VaultEntryDto, VaultKeyDto } from "@repo/contracts/vault";
 import { describe, expect, test } from "vitest";
 import { computerGroups } from "@/lib/machines/models";
 import { machineFixture, machineModelFixture } from "@/test/fake-api/machines";
 import {
-  agentsSummary, currentModel, offeredServices, rowBadges, searchServices, serviceList, serviceNews, wayStatus,
+  currentModel, rowBadges, searchServices, serviceList, serviceNews, toolProviders, wayStatus,
 } from "./services";
 
 const key = (patch: Partial<VaultKeyDto> = {}): VaultKeyDto => ({
@@ -51,20 +50,13 @@ describe("os serviços", () => {
     expect(connected({})).toBe(false);
   });
 
-  test("para ligar: OpenAI, xAI e Google na frente e três à vista; com o grátis acabado, quatro, Anthropic na frente", () => {
-    const services = serviceList(PUBLISHED, []);
-    const normal = offeredServices(services, false);
-    expect(names(normal.all).slice(0, 5)).toEqual(["OpenAI", "xAI", "Google", "Anthropic", "OpenCode"]);
-    expect(normal.shown).toBe(3);
-    const spent = offeredServices(services, true);
-    expect(names(spent.all).slice(0, 4)).toEqual(["Anthropic", "OpenAI", "OpenRouter", "OpenCode"]);
-    expect(spent.shown).toBe(4);
-  });
-
-  test("um serviço da frente já ligado dá o lugar ao seguinte", () => {
-    const services = serviceList(PUBLISHED.map((item) => (item.id === "openai" ? { ...item, current: key() } : item)), []);
-    const unlinked = services.filter((service) => !service.connected);
-    expect(names(offeredServices(unlinked, false).all).slice(0, 3)).toEqual(["xAI", "Google", "Anthropic"]);
+  test("as chaves das ferramentas dos agentes entram na mesma lista, sem modelo, e as dos provedores não se repetem", () => {
+    const entry = (name: VaultEntryDto["name"], current: VaultKeyDto | null = null): VaultEntryDto => ({ name, current, candidate: null });
+    const tools = toolProviders([entry("openai", key()), entry("exa", key()), entry("github"), entry("ai-memory")]);
+    expect(tools.map((tool) => [tool.id, tool.name, tool.connected])).toEqual([["exa", "Exa", true], ["github", "GitHub", false], ["ai-memory", "ai-memory", false]]);
+    const services = serviceList([...PUBLISHED, ...tools], []);
+    expect(services.filter((service) => service.tool).map((service) => [service.name, service.connected])).toEqual([["Exa", true], ["GitHub", false], ["ai-memory", false]]);
+    expect(services.find((service) => service.id === "openai")).not.toHaveProperty("tool");
   });
 });
 
@@ -130,6 +122,7 @@ describe("o que cada forma de ligar diz", () => {
   test("vazia, ligada e recusada", () => {
     expect(status({})).toEqual({ text: "Você paga pelo uso", alert: false });
     expect(wayStatus("plan", provider("opencode-go", "OpenCode Go"))).toEqual({ text: "Cole a chave da assinatura", alert: false });
+    expect(wayStatus("key", provider("exa", "Exa"), true)).toEqual({ text: "Nenhuma chave salva", alert: false });
     expect(status({ current: key() })).toEqual({ text: "Termina em 4f2a", alert: false });
     expect(wayStatus("plan", provider("opencode-go", "OpenCode Go", { current: key() }))).toEqual({ text: "Chave termina em 4f2a", alert: false });
     expect(status({ current: key({ status: "rejected" }) })).toEqual({ text: "Recusada pelo serviço. Cole outra.", alert: true });
@@ -165,7 +158,7 @@ describe("o modelo em uso", () => {
     expect(currentModel(unset, providers, limited(3))).toEqual({ kind: "model", name: "Modelo grátis", note: "Pelo app" });
     expect(currentModel(unset, providers, { status: "unlimited", model: "g" })).toEqual({ kind: "model", name: "Modelo grátis", note: "Pelo app" });
     expect(currentModel(unset, providers, limited(0)))
-      .toEqual({ kind: "warning", title: "Os seus 20 pedidos grátis acabaram", text: "Ligue um serviço abaixo para continuar." });
+      .toEqual({ kind: "warning", title: "Os seus 20 pedidos grátis acabaram", text: "Ligue um serviço em Provedores para continuar." });
     expect(currentModel(unset, providers, { status: "off" })).toBeNull();
     expect(currentModel(unset, providers, null)).toBeNull();
   });
@@ -181,7 +174,7 @@ describe("o modelo em uso", () => {
 
   test("um padrão que não dá para usar avisa, mesmo com pedidos grátis", () => {
     expect(currentModel(chosen("missing_key"), providers, limited(3)))
-      .toEqual({ kind: "warning", title: "Modelo M está sem chave", text: "Ligue de novo a chave da Anthropic ou troque o modelo." });
+      .toEqual({ kind: "warning", title: "Modelo M está sem chave", text: "Salve de novo a chave da Anthropic em Provedores ou troque o modelo." });
     expect(currentModel(chosen("retired", { model: "velho" }), providers, null))
       .toEqual({ kind: "warning", title: "velho não está mais disponível", text: "Troque o modelo." });
   });
@@ -194,14 +187,6 @@ test("as novidades entre duas leituras: a chave aceita liga o serviço, a recusa
   expect(after({ candidate: key({ status: "rejected" }) })).toEqual(["Groq: chave recusada."]);
   expect(after({ candidate: key({ status: "checking", checkFailed: true, checkedAt: null }) })).toEqual(["Groq: o serviço não respondeu."]);
   expect(after({ candidate: key({ status: "checking", checkedAt: null }) })).toEqual([]);
-});
-
-test("o resumo dos agentes diz o primeiro e quantos mais", () => {
-  const agent = (name: string, kind: PersonAgentDto["kind"] = "receiver") => ({ name, kind }) as PersonAgentDto;
-  expect(agentsSummary([])).toBe("Só o roteador");
-  expect(agentsSummary([agent("Programador")])).toBe("Programador");
-  expect(agentsSummary([agent("Verificador", "checker"), agent("Programador"), agent("Subagente", "helper")])).toBe("Programador e mais 2");
-  expect(agentsSummary([agent("Verificador", "checker")])).toBe("Verificador");
 });
 
 describe("a linha Modelos no computador", () => {
@@ -222,11 +207,10 @@ describe("a linha Modelos no computador", () => {
     expect(computer(groupsOf(machineModelFixture({ state: "ready" }))).connected).toBe(true);
   });
 
-  test("os selos mostram o modelo pronto ou convidam a baixar; esgotado, a instalar o app", () => {
-    const badges = (groups: ReturnType<typeof groupsOf>, spent = false) => rowBadges(withComputer(groups).at(-1)!, spent).map((badge) => badge.text);
+  test("os selos mostram o modelo pronto ou convidam a baixar", () => {
+    const badges = (groups: ReturnType<typeof groupsOf>) => rowBadges(withComputer(groups).at(-1)!).map((badge) => badge.text);
     expect(badges(groupsOf(machineModelFixture({ state: "ready" })))).toEqual(["Bonsai 2 9B"]);
     expect(badges([])).toEqual(["Baixe e rode no seu computador"]);
-    expect(badges([], true)).toEqual(["Com o app no computador"]);
   });
 
   test("a busca acha pelo nome da linha, por 'local' e 'baixar' e pelo nome de cada modelo", () => {
@@ -235,12 +219,5 @@ describe("a linha Modelos no computador", () => {
       expect(names(searchServices(services, query))).toContain("Modelos no computador");
     }
     expect(names(searchServices(services, "qwen"))).not.toContain("Modelos no computador");
-  });
-
-  test("esgotado o grátis, ela é a quarta sugestão, depois da Anthropic, OpenAI e OpenRouter", () => {
-    const spent = offeredServices(withComputer(), true);
-    expect(names(spent.all).slice(0, 4)).toEqual(["Anthropic", "OpenAI", "OpenRouter", "Modelos no computador"]);
-    expect(spent.shown).toBe(4);
-    expect(names(offeredServices(withComputer(), false).all).slice(0, 3)).toEqual(["OpenAI", "xAI", "Google"]);
   });
 });

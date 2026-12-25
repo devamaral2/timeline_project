@@ -23,18 +23,11 @@
       "name": "none",
       "machines": [],
       "groups": [],
-      "badges": {
-        "free": [
-          {
-            "text": "Baixe e rode no seu computador"
-          }
-        ],
-        "spent": [
-          {
-            "text": "Com o app no computador"
-          }
-        ]
-      },
+      "badges": [
+        {
+          "text": "Baixe e rode no seu computador"
+        }
+      ],
       "connected": false,
       "note": "Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.",
       "searchWords": "local baixar",
@@ -86,18 +79,11 @@
         }
       ],
       "groups": [],
-      "badges": {
-        "free": [
-          {
-            "text": "Baixe e rode no seu computador"
-          }
-        ],
-        "spent": [
-          {
-            "text": "Com o app no computador"
-          }
-        ]
-      },
+      "badges": [
+        {
+          "text": "Baixe e rode no seu computador"
+        }
+      ],
       "connected": false,
       "note": "O app do computador ainda não informou os modelos. Abra o app e atualize-o, se for preciso.",
       "searchWords": "local baixar",
@@ -421,26 +407,15 @@
           ]
         }
       ],
-      "badges": {
-        "free": [
-          {
-            "icon": "computer",
-            "text": "Gemma 4 E2B"
-          },
-          {
-            "text": "Baixando 2 modelos"
-          }
-        ],
-        "spent": [
-          {
-            "icon": "computer",
-            "text": "Gemma 4 E2B"
-          },
-          {
-            "text": "Baixando 2 modelos"
-          }
-        ]
-      },
+      "badges": [
+        {
+          "icon": "computer",
+          "text": "Gemma 4 E2B"
+        },
+        {
+          "text": "Baixando 2 modelos"
+        }
+      ],
       "connected": true,
       "note": "Rodam no estação e não cobram por pedido.",
       "searchWords": "local baixar Gemma 4 E2B Gemma 4 E4B Qwen 3 4B Llama 4 Scout Phi 5 Mini Mistral Small Gemma 4 E12B",
@@ -620,20 +595,12 @@
           ]
         }
       ],
-      "badges": {
-        "free": [
-          {
-            "icon": "computer",
-            "text": "Computador desligado"
-          }
-        ],
-        "spent": [
-          {
-            "icon": "computer",
-            "text": "Computador desligado"
-          }
-        ]
-      },
+      "badges": [
+        {
+          "icon": "computer",
+          "text": "Computador desligado"
+        }
+      ],
       "connected": false,
       "note": "Rodam no notebook-velho e não cobram por pedido.",
       "searchWords": "local baixar Gemma 4 E2B Qwen 3 4B",
@@ -1097,26 +1064,15 @@
           ]
         }
       ],
-      "badges": {
-        "free": [
-          {
-            "icon": "computer",
-            "text": "Gemma 4 E2B"
-          },
-          {
-            "text": "Baixando 2 modelos"
-          }
-        ],
-        "spent": [
-          {
-            "icon": "computer",
-            "text": "Gemma 4 E2B"
-          },
-          {
-            "text": "Baixando 2 modelos"
-          }
-        ]
-      },
+      "badges": [
+        {
+          "icon": "computer",
+          "text": "Gemma 4 E2B"
+        },
+        {
+          "text": "Baixando 2 modelos"
+        }
+      ],
       "connected": true,
       "note": "Rodam nos seus computadores e não cobram por pedido.",
       "searchWords": "local baixar Gemma 4 E2B Gemma 4 E4B Qwen 3 4B Llama 4 Scout Phi 5 Mini Mistral Small Gemma 4 E12B",

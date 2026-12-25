@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronRight, KeyRound, LogOut, Monitor, Moon, Plug, Sparkles, Sun, SunMoon, Vault } from "lucide-react";
+import { Bot, ChevronRight, LogOut, Monitor, Moon, Plug, Sparkles, Sun, SunMoon, Vault } from "lucide-react";
 import Link from "next/link";
-import { ACCESS_KEY_TEXTS } from "@/lib/access-keys/texts";
 import { COMPUTER_TEXTS } from "@/lib/computer/texts";
-import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
-import { MODELS_TEXTS } from "@/lib/models-and-agents/texts";
+import { agentsHref, modelSettingsHref } from "@/lib/agent-chat/model-settings";
+import { AGENT_TEXTS } from "@/lib/person-agents/texts";
+import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
 import { signOut, useCurrentUser } from "@/lib/session/use-session";
 import { VAULT_TEXTS } from "@/lib/vault/texts";
 import { ShareLinkSetting } from "./share-link-setting";
@@ -18,7 +18,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: "black", label: "Preto", icon: SunMoon },
 ];
 
-/** A tela "Configurações" do painel: aparência, computador, conexões, chaves de acesso, provedores e conta, as opções do antigo menu do cabeçalho. */
+/** A tela "Configurações" do painel: aparência, computador, conexões, agentes, provedores, vault e conta, as opções do antigo menu do cabeçalho. */
 export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: { theme: ThemeChoice; onThemeChange: (theme: ThemeChoice) => void; onNavigate?: () => void; onSignedOut: () => void }) {
   const user = useCurrentUser();
 
@@ -54,16 +54,16 @@ export function SettingsView({ theme, onThemeChange, onNavigate, onSignedOut }: 
         </Link>
       ) : null}
       {user && !user.readOnly ? (
-        <Link href={`/${user.userId}/chaves-de-acesso`} className={styles.settingsLink} onClick={onNavigate}>
-          <KeyRound aria-hidden />
-          <span>{ACCESS_KEY_TEXTS.title}<small>{ACCESS_KEY_TEXTS.settingsHint}</small></span>
+        <Link href={agentsHref(user.userId)} className={styles.settingsLink} onClick={onNavigate}>
+          <Bot aria-hidden />
+          <span>{AGENT_TEXTS.title}<small>{AGENT_TEXTS.settingsHint}</small></span>
           <ChevronRight aria-hidden />
         </Link>
       ) : null}
       {user && !user.readOnly ? (
         <Link href={modelSettingsHref(user.userId)} className={styles.settingsLink} onClick={onNavigate}>
           <Sparkles aria-hidden />
-          <span>{MODELS_TEXTS.title}<small>{MODELS_TEXTS.settingsHint}</small></span>
+          <span>{PROVIDERS_TEXTS.title}<small>{PROVIDERS_TEXTS.settingsHint}</small></span>
           <ChevronRight aria-hidden />
         </Link>
       ) : null}

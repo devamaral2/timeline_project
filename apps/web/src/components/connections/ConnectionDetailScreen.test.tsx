@@ -139,13 +139,13 @@ test("renders not-found message when API returns 404", async () => {
   expect(await screen.findByText("Serviço não encontrado no seu projeto do Composio.")).toBeInTheDocument();
 });
 
-test("without the person's Composio key the detail says what is missing and leads to the Vault", async () => {
+test("without the person's Composio key the detail says what is missing and leads to Provedores", async () => {
   api.getConnectionToolkitDetail.mockRejectedValue(new ApiRequestError("conflict", 409, "GET", "/api/ai/connections/toolkits/gmail"));
 
   render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
 
   expect(await screen.findByText(/Falta a sua chave do Composio/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Abrir o Vault" })).toHaveAttribute("href", "/user-1/vault");
+  expect(screen.getByRole("link", { name: "Abrir Provedores" })).toHaveAttribute("href", "/user-1/provedores");
   expect(screen.queryByRole("button")).toBeNull();
 });
 

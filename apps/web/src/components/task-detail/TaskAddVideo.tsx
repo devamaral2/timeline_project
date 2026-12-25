@@ -16,7 +16,7 @@ import styles from "./task-add-video.module.css";
 
 
 interface TaskAddVideoProps {
-  /** A pessoa: o atalho para Modelos e agentes, quando o total grátis acabou, leva à tela dela. */
+  /** A pessoa: o atalho para Provedores, quando o total grátis acabou, leva à tela dela. */
   userId: string;
   /** O pedido foi gravado: a tela relê a tarefa (o artefato do vídeo já está nela). */
   onRequested: () => void;
@@ -35,7 +35,7 @@ export function TaskAddVideo({ userId, onRequested }: TaskAddVideoProps) {
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** O erro é o fim do uso grátis: ele leva a Modelos e agentes. */
+  /** O erro é o fim do uso grátis: ele leva a Provedores. */
   const [freeRefused, setFreeRefused] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 

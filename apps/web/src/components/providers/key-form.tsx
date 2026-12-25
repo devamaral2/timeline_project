@@ -4,22 +4,23 @@ import { VAULT_KEY_MIN_LENGTH } from "@repo/contracts/vault";
 import type { ProviderDto } from "@repo/contracts/providers";
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { KeyWay, Service } from "@/lib/models-and-agents/services";
-import { MODELS_TEXTS as TEXTS } from "@/lib/models-and-agents/texts";
-import styles from "./models-screen.module.css";
+import type { KeyWay, Service } from "@/lib/providers/services";
+import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
+import styles from "./providers-screen.module.css";
 
 /**
- * Onde a chave é colada. O valor vive só no campo: sai quando o servidor o recebe, quando o formulário fecha e quando a
- * pessoa sai da página. `sent` é quando a chave deste formulário está sendo conferida.
+ * Onde a chave é colada, à vista na linha aberta. O valor vive só no campo: sai quando o servidor o recebe, quando a linha fecha
+ * e quando a pessoa sai da página. `sent` é quando a chave deste formulário está sendo conferida.
  */
-export function KeyForm({ service, way, provider, sent, onSave, onClose }: {
+export function KeyForm({ service, way, provider, sent, canSave, onSave }: {
   service: Service;
   way: KeyWay;
   provider: ProviderDto;
   sent: boolean;
+  /** Sem o vault não há como salvar. */
+  canSave: boolean;
   /** Devolve o que dizer quando não deu para salvar. */
   onSave: (value: string) => Promise<string | undefined>;
-  onClose: () => void;
 }) {
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
@@ -27,10 +28,6 @@ export function KeyForm({ service, way, provider, sent, onSave, onClose }: {
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string>();
-
-  useEffect(() => {
-    field.current?.focus({ preventScroll: true });
-  }, []);
 
   // Sair da página, inclusive para o cache de voltar do navegador, apaga o que foi digitado.
   useEffect(() => {
@@ -46,12 +43,13 @@ export function KeyForm({ service, way, provider, sent, onSave, onClose }: {
   else if (waiting?.checkFailed) answer = TEXTS.noAnswerNext;
   const message = problem ?? answer;
   const busy = saving || checking;
+  const hasKey = Boolean(provider.current || provider.candidate);
+  const of = way === "plan" ? TEXTS.planOf : service.of;
 
-  // O formulário inteiro, com "Ligar", fica acima da busca: ao abrir e quando um aviso o faz crescer.
+  // O formulário inteiro, com "Salvar", fica acima da busca quando um aviso o faz crescer.
   // Com chaves: o `scrollIntoView` do navegador devolve uma promessa, que o efeito tomaria por limpeza.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: o aviso não entra no corpo, mas muda a altura do formulário.
   useEffect(() => {
-    form.current?.scrollIntoView?.({ block: "nearest" });
+    if (message) form.current?.scrollIntoView?.({ block: "nearest" });
   }, [message]);
 
   async function submit(event: FormEvent) {
@@ -69,14 +67,15 @@ export function KeyForm({ service, way, provider, sent, onSave, onClose }: {
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape" || !draft) return;
     event.stopPropagation();
-    onClose();
+    setDraft("");
+    setProblem(undefined);
   }
 
   return (
     <form ref={form} className={styles.form} noValidate onSubmit={(event) => void submit(event)} onKeyDown={onKeyDown}>
-      <label className={styles.label} htmlFor={id}>{way === "plan" ? TEXTS.keyField(TEXTS.planOf) : TEXTS.keyField(service.of)}</label>
+      <label className={styles.label} htmlFor={id}>{(hasKey ? TEXTS.newKeyField : TEXTS.keyField)(of)}</label>
       <input
         ref={field}
         id={id}
@@ -88,6 +87,7 @@ export function KeyForm({ service, way, provider, sent, onSave, onClose }: {
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
+        disabled={!canSave}
         aria-invalid={message ? true : undefined}
         aria-describedby={message ? `${id}-error ${id}-help` : `${id}-help`}
         onChange={(event) => {
@@ -96,12 +96,11 @@ export function KeyForm({ service, way, provider, sent, onSave, onClose }: {
         }}
       />
       {message ? <p id={`${id}-error`} className={styles.error} role="alert">{message}</p> : null}
-      <p id={`${id}-help`} className={styles.help}>{way === "plan" ? TEXTS.planHelp : TEXTS.keyHelp(service.who)}</p>
+      <p id={`${id}-help`} className={styles.help}>{way === "plan" ? TEXTS.planHelp : (service.tool ? TEXTS.toolHelp : TEXTS.keyHelp)(service.who)}</p>
       <div className={styles.buttons}>
-        <button type="submit" className={styles.primary} disabled={busy || draft.trim().length < VAULT_KEY_MIN_LENGTH}>
-          {saving ? TEXTS.connecting : checking ? TEXTS.confirming : TEXTS.connect}
+        <button type="submit" className={styles.primary} aria-label={TEXTS.saveLabel(of)} disabled={!canSave || busy || draft.trim().length < VAULT_KEY_MIN_LENGTH}>
+          {saving ? TEXTS.saving : checking ? TEXTS.confirming : TEXTS.save}
         </button>
-        <button type="button" className={styles.ghost} onClick={onClose}>{TEXTS.cancel}</button>
       </div>
     </form>
   );

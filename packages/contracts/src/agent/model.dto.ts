@@ -29,7 +29,7 @@ export const FREE_LIMIT_REACHED_CODE = "free_limit_reached" as const;
 /**
  * Os outros `code` do uso gratis (spec #436, ADR 0068), os mesmos de `@repo/agents`: o teto de passos de um pedido gratis, o
  * app sem a chave ou o modelo gratis, e o modelo do app que so o administrador usa. Nas execucoes o texto do erro comeca com
- * `<code>: `; as telas os transformam num atalho para Configuracoes → Modelos e agentes, como os erros do modelo da pessoa.
+ * `<code>: `; as telas os transformam num atalho para Configuracoes → Provedores, como os erros do modelo da pessoa.
  */
 export const FREE_STEP_LIMIT_CODE = "free_step_limit" as const;
 export const FREE_UNAVAILABLE_CODE = "free_unavailable" as const;

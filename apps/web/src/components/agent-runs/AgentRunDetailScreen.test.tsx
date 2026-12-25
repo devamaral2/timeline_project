@@ -157,9 +157,9 @@ test("execucao que falhou mostra o motivo; a que nao existe, o aviso", async () 
 });
 
 test.each([
-  ["model_key_missing", "Falta a chave do provedor OpenRouter. Salve a chave em Configurações → Modelos e agentes."],
-  ["model_key_refused", "O provedor OpenRouter recusou a sua chave. Salve outra em Configurações → Modelos e agentes."],
-  ["model_retired", "O modelo antigo (OpenRouter) não está mais disponível. Escolha outro em Configurações → Modelos e agentes."],
+  ["model_key_missing", "Falta a chave do provedor OpenRouter. Salve a chave em Configurações → Provedores."],
+  ["model_key_refused", "O provedor OpenRouter recusou a sua chave. Salve outra em Configurações → Provedores."],
+  ["model_retired", "O modelo antigo (OpenRouter) não está mais disponível. Escolha outro em Configurações → Agentes."],
 ] as const)("a execucao que falhou por %s mostra o texto proprio e o atalho para Configuracoes", async (code, text) => {
   const error = `${code}: ${text}`;
   install({
@@ -170,7 +170,7 @@ test.each([
 
   expect(await screen.findByRole("alert")).toHaveTextContent(text);
   expect(screen.queryByText(new RegExp(code))).toBeNull();
-  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/modelos-e-agentes");
+  expect(screen.getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", code === "model_retired" ? "/user-1/agentes" : "/user-1/provedores");
 });
 
 test("o titulo vem da atualizacao `title`, o processo mostra passos, roteamento e uso, e o modelo entra nos fatos", async () => {

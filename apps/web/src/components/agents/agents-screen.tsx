@@ -5,7 +5,6 @@ import { AgentIcon, type AgentIconId } from "@/components/marks/agent-icon";
 import { BrandMark, companyMark, providerMark } from "@/components/marks/brand-mark";
 import { EmbeddedModelPicker } from "@/components/model-picker/embedded-model-picker";
 import { currentModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
-import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import {
   loadPersonAgents, ROUTER_TARGET, saveTargetModel, targetModel, usePersonAgentsState,
 } from "@/lib/model-picker/person-agents-store";
@@ -17,6 +16,7 @@ import type { PersonAgentDto } from "@repo/contracts";
 import { Lock, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AgentForm } from "./agent-form";
+import { DefaultModelCard } from "./default-model-card";
 import styles from "./agents-screen.module.css";
 
 /** A linha que acabou de ser criada ou salva: ela chega, redesenha o ícone e recebe o foco. */
@@ -57,7 +57,7 @@ export function AgentsScreen({ userId }: { userId: string }) {
     if (top < 0 || bottom > window.innerHeight - 96) row.scrollIntoView?.({ block: "center" });
   }, [focusRow]);
 
-  // Quem chega pela linha "Agentes" continua pelo teclado a partir do voltar.
+  // Quem chega pelas Configurações continua pelo teclado a partir do voltar.
   const page = useRef<HTMLElement>(null);
   useEffect(() => {
     page.current?.querySelector<HTMLElement>("nav a")?.focus({ preventScroll: true });
@@ -118,7 +118,7 @@ export function AgentsScreen({ userId }: { userId: string }) {
   return (
     <main ref={page} id="conteudo" className={styles.page} data-detail>
       <div className={styles.content}>
-        <DetailNav label="Navegação dos agentes" back={<BackLink href={modelSettingsHref(userId)} label={TEXTS.back} />} title={TEXTS.section} />
+        <DetailNav label="Navegação dos agentes" back={<BackLink href={`/${userId}`} label={TEXTS.back} />} title={TEXTS.section} />
         <header className={styles.header}>
           <h1 className={styles.title}>{TEXTS.title}</h1>
           <p className={styles.intro}>{TEXTS.intro}</p>
@@ -138,6 +138,7 @@ export function AgentsScreen({ userId }: { userId: string }) {
           )
         ) : (
           <>
+            <DefaultModelCard userId={userId} onAnnounce={setNotice} />
             <div className={styles.router} data-linked={receivers.length > 0 || undefined}>
               {row({
                 key: ROUTER_TARGET, name: PICKER_TEXTS.router, when: PICKER_TEXTS.routerWhen, icon: "router", root: true,

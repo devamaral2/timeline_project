@@ -32,7 +32,7 @@ class AddVideoActions(
     val onHide: () -> Unit,
     val onType: (String) -> Unit,
     val onSubmit: () -> Unit,
-    /** O atalho do pedido recusado pelo uso grátis: a página "Modelos e agentes". */
+    /** O atalho do pedido recusado pelo uso grátis: a página "Provedores". */
     val onOpenModels: () -> Unit = {},
 )
 

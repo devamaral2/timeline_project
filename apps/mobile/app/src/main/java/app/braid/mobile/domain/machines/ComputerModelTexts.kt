@@ -2,7 +2,7 @@ package app.braid.mobile.domain.machines
 
 /**
  * Os textos dos modelos que o computador roda (spec #524, ticket #533), os de `lib/machines/model-texts.ts` do web: a linha
- * "Modelos no computador" da página Modelos e agentes e o grupo "No seu computador" do seletor. O `ComputerModelsContractTest`
+ * "Modelos no computador" da página Provedores e o grupo "No seu computador" do seletor. O `ComputerModelsContractTest`
  * confere um por um contra a fixture `machines-models-texts`.
  */
 object ComputerModelTexts {

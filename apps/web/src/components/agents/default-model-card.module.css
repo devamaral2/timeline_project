@@ -1,0 +1,18 @@
+/* O modelo padrão, no topo da tela "Agentes". */
+.card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; padding: 12px 12px 12px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+.card[data-warning] { border-color: var(--input); background: transparent; }
+.card[data-warning] > svg { flex: none; align-self: flex-start; width: 20px; height: 20px; margin-top: 2px; color: var(--warning); }
+.texts { display: flex; flex: 1 1 10rem; min-width: 0; flex-direction: column; gap: 2px; }
+.model { font-weight: 600; overflow-wrap: anywhere; }
+.note { color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
+.free { margin: -10px 0 20px; padding: 0 16px; color: var(--muted-foreground); font-size: 14px; line-height: 20px; }
+.error { margin: -10px 0 20px; color: var(--destructive); font-size: 14px; line-height: 20px; }
+.change { display: inline-flex; flex: none; min-height: 44px; align-items: center; justify-content: center; padding: 0 16px; border: 1px solid var(--input); border-radius: 8px; background: transparent; color: var(--foreground); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; transition: transform var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out); }
+.change:hover { border-color: var(--foreground); }
+.change:active { transform: scale(.97); }
+.change:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.srOnly { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .change { transition: none; }
+}

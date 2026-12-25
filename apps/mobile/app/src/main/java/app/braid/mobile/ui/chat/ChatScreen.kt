@@ -979,7 +979,7 @@ private fun ChatField(
     onSubmit: () -> Unit,
     onCancel: () -> Unit,
     onClearWindow: () -> Unit,
-    /** O atalho para a página "Modelos e agentes", quando existe. */
+    /** O atalho para a página "Provedores", quando existe. */
     onOpenModels: (() -> Unit)?,
     composerActions: @Composable RowScope.() -> Unit,
 ) {

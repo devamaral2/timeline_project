@@ -1,4 +1,314 @@
 {
+  "savedKeys": [
+    {
+      "args": [
+        [
+          {
+            "name": "openrouter",
+            "current": {
+              "lastFour": "or01",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          },
+          {
+            "name": "anthropic",
+            "current": {
+              "lastFour": "an02",
+              "status": "rejected",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          },
+          {
+            "name": "openai",
+            "current": {
+              "lastFour": "oa03",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": {
+              "lastFour": "oa04",
+              "status": "checking",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": null
+            }
+          },
+          {
+            "name": "composio",
+            "current": null,
+            "candidate": {
+              "lastFour": "co05",
+              "status": "rejected",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            }
+          },
+          {
+            "name": "exa",
+            "current": {
+              "lastFour": "ex06",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": {
+              "lastFour": "ex07",
+              "status": "checking",
+              "checkFailed": true,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": null
+            }
+          },
+          {
+            "name": "firecrawl",
+            "current": {
+              "lastFour": null,
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          },
+          {
+            "name": "github",
+            "current": null,
+            "candidate": null
+          },
+          {
+            "name": "ai-memory",
+            "current": null,
+            "candidate": null
+          }
+        ],
+        [
+          {
+            "id": "openai",
+            "name": "OpenAI",
+            "defaultModel": "",
+            "models": [],
+            "connected": true,
+            "current": {
+              "lastFour": "oa03",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          },
+          {
+            "id": "groq",
+            "name": "Groq",
+            "defaultModel": "",
+            "models": [],
+            "connected": true,
+            "current": {
+              "lastFour": "gr09",
+              "status": "valid",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": "2026-12-10T12:00:03.000Z"
+            },
+            "candidate": null
+          },
+          {
+            "id": "mistral",
+            "name": "Mistral",
+            "defaultModel": "",
+            "models": [],
+            "connected": false,
+            "current": null,
+            "candidate": {
+              "lastFour": "mi08",
+              "status": "checking",
+              "checkFailed": false,
+              "savedAt": "2026-12-10T12:00:00.000Z",
+              "checkedAt": null
+            }
+          },
+          {
+            "id": "xai",
+            "name": "xAI",
+            "defaultModel": "",
+            "models": [],
+            "connected": false,
+            "current": null,
+            "candidate": null
+          }
+        ]
+      ],
+      "result": [
+        {
+          "name": "anthropic",
+          "current": {
+            "lastFour": "an02",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": "2026-12-10T12:00:03.000Z"
+          },
+          "candidate": null,
+          "label": "Anthropic"
+        },
+        {
+          "name": "composio",
+          "current": null,
+          "candidate": {
+            "lastFour": "co05",
+            "status": "rejected",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": "2026-12-10T12:00:03.000Z"
+          },
+          "label": "Composio"
+        },
+        {
+          "name": "exa",
+          "current": {
+            "lastFour": "ex06",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": "2026-12-10T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "ex07",
+            "status": "checking",
+            "checkFailed": true,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": null
+          },
+          "label": "Exa"
+        },
+        {
+          "name": "firecrawl",
+          "current": {
+            "lastFour": null,
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": "2026-12-10T12:00:03.000Z"
+          },
+          "candidate": null,
+          "label": "Firecrawl"
+        },
+        {
+          "name": "groq",
+          "label": "Groq",
+          "current": {
+            "lastFour": "gr09",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": "2026-12-10T12:00:03.000Z"
+          },
+          "candidate": null
+        },
+        {
+          "name": "mistral",
+          "label": "Mistral",
+          "current": null,
+          "candidate": {
+            "lastFour": "mi08",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": null
+          }
+        },
+        {
+          "name": "openai",
+          "current": {
+            "lastFour": "oa03",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": "2026-12-10T12:00:03.000Z"
+          },
+          "candidate": {
+            "lastFour": "oa04",
+            "status": "checking",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": null
+          },
+          "label": "OpenAI"
+        },
+        {
+          "name": "openrouter",
+          "current": {
+            "lastFour": "or01",
+            "status": "valid",
+            "checkFailed": false,
+            "savedAt": "2026-12-10T12:00:00.000Z",
+            "checkedAt": "2026-12-10T12:00:03.000Z"
+          },
+          "candidate": null,
+          "label": "OpenRouter"
+        }
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "name": "openrouter",
+            "current": null,
+            "candidate": null
+          },
+          {
+            "name": "anthropic",
+            "current": null,
+            "candidate": null
+          },
+          {
+            "name": "openai",
+            "current": null,
+            "candidate": null
+          },
+          {
+            "name": "composio",
+            "current": null,
+            "candidate": null
+          },
+          {
+            "name": "exa",
+            "current": null,
+            "candidate": null
+          },
+          {
+            "name": "firecrawl",
+            "current": null,
+            "candidate": null
+          },
+          {
+            "name": "github",
+            "current": null,
+            "candidate": null
+          },
+          {
+            "name": "ai-memory",
+            "current": null,
+            "candidate": null
+          }
+        ],
+        []
+      ],
+      "result": []
+    }
+  ],
   "serviceLabel": [
     {
       "args": [
@@ -270,7 +580,8 @@
               "checkFailed": false,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": null
-            }
+            },
+            "label": "OpenAI"
           }
         ],
         [
@@ -283,7 +594,8 @@
               "checkFailed": false,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
-            }
+            },
+            "label": "OpenAI"
           }
         ]
       ],
@@ -309,7 +621,8 @@
               "checkFailed": false,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": null
-            }
+            },
+            "label": "OpenAI"
           }
         ],
         [
@@ -328,7 +641,8 @@
               "checkFailed": false,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
-            }
+            },
+            "label": "OpenAI"
           }
         ]
       ],
@@ -348,7 +662,8 @@
               "checkFailed": false,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
-            }
+            },
+            "label": "OpenAI"
           }
         ],
         [
@@ -361,7 +676,8 @@
               "checkFailed": false,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
-            }
+            },
+            "label": "OpenAI"
           }
         ]
       ],
@@ -381,7 +697,8 @@
               "checkFailed": false,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": null
-            }
+            },
+            "label": "OpenAI"
           }
         ],
         [
@@ -394,7 +711,8 @@
               "checkFailed": true,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": null
-            }
+            },
+            "label": "OpenAI"
           }
         ]
       ],
@@ -414,7 +732,8 @@
               "checkFailed": false,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
-            }
+            },
+            "label": "OpenAI"
           }
         ],
         [
@@ -427,7 +746,8 @@
               "checkFailed": false,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": null
-            }
+            },
+            "label": "OpenAI"
           }
         ]
       ],
@@ -447,7 +767,8 @@
               "checkFailed": false,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": null
-            }
+            },
+            "label": "OpenAI"
           }
         ],
         [
@@ -460,7 +781,8 @@
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
             },
-            "candidate": null
+            "candidate": null,
+            "label": "OpenAI"
           }
         ]
       ],
@@ -480,7 +802,8 @@
               "checkFailed": false,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": null
-            }
+            },
+            "label": "OpenAI"
           }
         ],
         [
@@ -493,7 +816,8 @@
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
             },
-            "candidate": null
+            "candidate": null,
+            "label": "OpenAI"
           }
         ]
       ],
@@ -519,7 +843,8 @@
               "checkFailed": false,
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": null
-            }
+            },
+            "label": "OpenAI"
           }
         ],
         [
@@ -532,7 +857,8 @@
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
             },
-            "candidate": null
+            "candidate": null,
+            "label": "OpenAI"
           }
         ]
       ],
@@ -552,7 +878,8 @@
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
             },
-            "candidate": null
+            "candidate": null,
+            "label": "OpenAI"
           }
         ],
         [
@@ -565,7 +892,8 @@
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
             },
-            "candidate": null
+            "candidate": null,
+            "label": "OpenAI"
           }
         ]
       ],
@@ -585,7 +913,8 @@
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
             },
-            "candidate": null
+            "candidate": null,
+            "label": "OpenAI"
           }
         ],
         [
@@ -598,7 +927,8 @@
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
             },
-            "candidate": null
+            "candidate": null,
+            "label": "OpenAI"
           }
         ]
       ],
@@ -618,7 +948,8 @@
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
             },
-            "candidate": null
+            "candidate": null,
+            "label": "OpenAI"
           }
         ],
         [
@@ -631,7 +962,8 @@
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": null
             },
-            "candidate": null
+            "candidate": null,
+            "label": "OpenAI"
           }
         ]
       ],
@@ -651,7 +983,8 @@
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
             },
-            "candidate": null
+            "candidate": null,
+            "label": "OpenAI"
           }
         ],
         [
@@ -664,7 +997,8 @@
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
             },
-            "candidate": null
+            "candidate": null,
+            "label": "OpenAI"
           }
         ]
       ],
@@ -683,7 +1017,8 @@
               "savedAt": "2026-12-10T12:00:00.000Z",
               "checkedAt": "2026-12-10T12:00:03.000Z"
             },
-            "candidate": null
+            "candidate": null,
+            "label": "OpenAI"
           }
         ]
       ],

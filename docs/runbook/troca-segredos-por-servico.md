@@ -211,7 +211,7 @@ projeto dela. As contas do projeto antigo não vêm junto; apagá-las, e a chave
 **Faça:** ponha os três pares (`AUTH_OP_SERVICE_ACCOUNT_TOKEN`, `AUTH_OP_ENVIRONMENT_ID`,
 `API_OP_SERVICE_ACCOUNT_TOKEN`, `API_OP_ENVIRONMENT_ID`, `WORKER_OP_SERVICE_ACCOUNT_TOKEN`, `WORKER_OP_ENVIRONMENT_ID`) no arquivo da sessão, pelo editor
 ([onepassword.md](./onepassword.md#criar-os-environments-e-os-acessos), passos 4 e 5). Pode deixar pronto antes da
-publicação: a versão antiga não os lê. Se quiser o Claude Code local, crie uma chave de acesso na tela "Chaves de acesso" e
+publicação: a versão antiga não os lê. Se quiser o Claude Code local, crie uma chave de acesso ([como](./mcp.md#1-criar-a-chave)) e
 ponha-a em `BRAID_OWNER_ACCESS_KEY` no `.env.local`.
 
 **Confira:** num terminal novo, `pnpm secrets:check` mostra `faltam: nenhuma` para `auth_dev`, `api_dev` e `worker_dev`, sem o aviso

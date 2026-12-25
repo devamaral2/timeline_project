@@ -8,7 +8,7 @@ import kotlin.math.floor
 import kotlin.math.min
 
 /*
- * As regras dos modelos que o computador roda na página "Modelos e agentes" e no seletor (spec #524, ticket #533): as de
+ * As regras dos modelos que o computador roda na página "Provedores" e no seletor (spec #524, ticket #533): as de
  * `lib/machines/models.ts` do web, conferidas pelas fixtures `machines-models-rules` e `model-picker-local`. O Android só lê o que
  * o app do computador relatou e pede, de longe, baixar ou parar: não há como escolher o modelo aqui.
  */

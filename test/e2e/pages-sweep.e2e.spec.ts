@@ -192,17 +192,10 @@ const CASES: PageCase[] = [
     ready: (page, { seed }) => expect(page.getByRole("heading", { level: 1, name: seed.runPrompt })).toBeVisible(),
   },
   {
-    route: "/[userId]/chaves-de-acesso",
-    as: "owner",
-    open: ({ userId }) => `/${userId}/chaves-de-acesso`,
-    // O dono da varredura não tem chave: a tela abre no estado vazio.
-    ready: (page) => expect(page.getByText("Você ainda não tem nenhuma chave.", { exact: false })).toBeVisible(),
-  },
-  {
     route: "/[userId]/vault",
     as: "owner",
     open: ({ userId }) => `/${userId}/vault`,
-    // O dono da varredura não tem chave: a tela abre no estado vazio, com um item por serviço.
+    // O dono da varredura não tem chave: a consulta abre no estado vazio.
     ready: (page) => expect(page.getByText("Você ainda não salvou nenhuma chave.", { exact: false })).toBeVisible(),
   },
   {
@@ -214,9 +207,9 @@ const CASES: PageCase[] = [
     expectedNotFound: NO_MODEL,
   },
   {
-    route: "/[userId]/modelos-e-agentes",
+    route: "/[userId]/provedores",
     as: "owner",
-    open: ({ userId }) => `/${userId}/modelos-e-agentes`,
+    open: ({ userId }) => `/${userId}/provedores`,
     // O dono da varredura não tem serviço ligado: a página abre com os serviços do catálogo (o padrão pode estar sem chave).
     ready: (page) => expect(page.getByRole("list", { name: "Para ligar" }).getByRole("listitem").first()).toBeVisible(),
   },
@@ -263,7 +256,9 @@ const CASES: PageCase[] = [
 ];
 
 /** Páginas que não entram na varredura, cada uma com o motivo. Página nova entra em `CASES`; só entra aqui com motivo. */
-const EXCEPTIONS: Record<string, string> = {};
+const EXCEPTIONS: Record<string, string> = {
+  "/[userId]/chaves-de-acesso": "a tela saiu e o endereço antigo só responde 404 (access-keys.e2e)",
+};
 
 /**
  * Um dado só de cada tipo por usuário, criado pela API na primeira página que precisa. A chave é o usuário: com a ordem

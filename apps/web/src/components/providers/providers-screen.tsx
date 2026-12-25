@@ -1,28 +1,24 @@
 "use client";
 
-import type { FreeUsageDto, MachineDto, ModelSelection } from "@repo/contracts";
-import type { DefaultModelDto, ProviderDto, ProvidersDto } from "@repo/contracts/providers";
-import { ChevronRight, Search, TriangleAlert, X } from "lucide-react";
+import type { MachineDto } from "@repo/contracts";
+import type { ProviderDto, ProvidersDto } from "@repo/contracts/providers";
+import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackLink, DetailMessage, DetailNav } from "@/components/detail/detail-parts";
-import { AgentIcon } from "@/components/marks/agent-icon";
-import { EmbeddedModelPicker } from "@/components/model-picker/embedded-model-picker";
 import { useKeyboardViewport } from "@/components/shell/use-keyboard-viewport";
-import { currentModelOptions, loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
+import { loadModelOptions, useModelSelection } from "@/lib/agent-chat/model-selection-store";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { listMachines, removeMachine, requestMachineModel } from "@/lib/api/machines";
-import { getDefaultModel, getFreeUsage, listProviders, setDefaultModel } from "@/lib/api/providers";
-import { deleteVaultKey, saveVaultKey, VaultNotReadyError, VaultRateLimitError } from "@/lib/api/vault";
-import { localWays, SERVICE_PROGRAM, servicesWithLocalProgram } from "@/lib/machines/machines";
+import { listProviders } from "@/lib/api/providers";
+import { deleteVaultKey, listVaultKeys, saveVaultKey, VaultNotReadyError, VaultRateLimitError } from "@/lib/api/vault";
+import { claudeOnHost, localWays, SERVICE_PROGRAM, servicesWithLocalProgram } from "@/lib/machines/machines";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
 import { COMPUTER_MODELS_ID, type ComputerModel, computerGroups, searchCount } from "@/lib/machines/models";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
-import { loadPersonAgents, usePersonAgentsState } from "@/lib/model-picker/person-agents-store";
-import { allowedCompanies } from "@/lib/model-picker/rules";
-import { MODELS_TEXTS as TEXTS } from "@/lib/models-and-agents/texts";
-import { agentsSummary, currentModel, type KeyWay, modelName, offeredServices, pendingCheck, searchServices, type Service, serviceList, serviceNews } from "@/lib/models-and-agents/services";
+import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
+import { type KeyWay, pendingCheck, searchServices, type Service, serviceList, serviceNews, toolProviders } from "@/lib/providers/services";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { vaultWaitLabel } from "@/lib/vault/labels";
@@ -30,8 +26,8 @@ import { ComputerModelsRow } from "./computer-models-row";
 import { ConfirmRemoveDialog } from "./confirm-remove-dialog";
 import { type MachinesState, MachinesSection } from "./machines-section";
 import { RemoveKeyDialog } from "./remove-key-dialog";
-import { type KeyFormState, ServiceRow } from "./service-row";
-import styles from "./models-screen.module.css";
+import { ServiceRow } from "./service-row";
+import styles from "./providers-screen.module.css";
 
 /** De quanto em quanto se relê enquanto alguma chave confere. */
 const POLL_MS = 1000;
@@ -40,12 +36,8 @@ const MACHINES_POLL_MS = 30_000;
 /** Enquanto um modelo baixa ou um pedido espera o computador, o estado muda mais depressa. */
 const MACHINES_BUSY_POLL_MS = 10_000;
 
-interface Data {
-  catalog: ProvidersDto;
-  chosen: DefaultModelDto;
-  /** `null` quando não deu para ler: a página segue sem o saldo. */
-  free: FreeUsageDto | null;
-}
+/** O catálogo de modelos com as ferramentas dos agentes no fim: as duas listas têm chave no mesmo vault. */
+type Data = ProvidersDto;
 
 /** A linha aberta e a seção em que ela estava ao abrir. */
 interface OpenRow {
@@ -66,32 +58,26 @@ interface MachineRemoval {
   failed: boolean;
 }
 
-/** A linha "Agentes" recebe o foco na volta da tela de agentes. */
-let cameFromAgents = false;
-
 const sessionExpired = (error: unknown) => error instanceof ApiError && error.status === 401;
 const reloadOptions = () => loadModelOptions(true).then(() => undefined, () => undefined);
 const focusService = (id: string) => document.querySelector<HTMLElement>(`[data-service="${CSS.escape(id)}"]`)?.focus();
 
 /**
- * "Modelos e agentes" (spec #509): o modelo em uso, o saldo grátis, a entrada dos agentes, os serviços ligados, os que dá
- * para ligar e a busca no fundo. O valor de uma chave vive só no formulário onde foi colado.
+ * "Provedores": o que a pessoa já ligou, todos os serviços que dá para ligar, os modelos do computador, as ferramentas dos agentes e
+ * a busca no fundo. É aqui que ela salva, troca e remove as chaves (o Vault só as mostra). O valor de uma chave vive só no campo
+ * onde foi colado.
  */
-export function ModelsScreen({ userId }: { userId: string }) {
+export function ProvidersScreen({ userId }: { userId: string }) {
   const readOnly = useReadOnly();
   const [state, setState] = useState<"loading" | "ready" | "error" | "expired">("loading");
   const [data, setData] = useState<Data | null>(null);
   const [optionsRead, setOptionsRead] = useState(false);
   const { options } = useModelSelection();
-  const agents = usePersonAgentsState();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<OpenRow | null>(null);
-  const [showAll, setShowAll] = useState(false);
-  const [form, setForm] = useState<KeyFormState | null>(null);
+  /** O provedor da última chave enviada, até ela ser aceita. */
+  const [sent, setSent] = useState<string | null>(null);
   const [removal, setRemoval] = useState<Removal | null>(null);
-  const [picking, setPicking] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [modelFailed, setModelFailed] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [machines, setMachines] = useState<MachinesState>({ status: "loading" });
   const [machineRemoval, setMachineRemoval] = useState<MachineRemoval | null>(null);
@@ -104,16 +90,13 @@ export function ModelsScreen({ userId }: { userId: string }) {
   const previousRef = useRef<Data | null>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const agentsRef = useRef<HTMLAnchorElement>(null);
-  const changeRef = useRef<HTMLButtonElement>(null);
 
   const load = useCallback(async () => {
     const round = ++roundRef.current;
     try {
-      // Ler o uso grátis é um extra: se falhar, a página segue sem o saldo.
-      const [catalog, chosen, free] = await Promise.all([listProviders(), getDefaultModel(), getFreeUsage().catch(() => null)]);
+      const [catalog, vault] = await Promise.all([listProviders(), listVaultKeys()]);
       if (round !== roundRef.current) return;
-      setData({ catalog, chosen, free });
+      setData({ ...catalog, providers: [...catalog.providers, ...toolProviders(vault.keys)] });
       setState("ready");
     } catch (error) {
       if (round !== roundRef.current) return;
@@ -140,12 +123,12 @@ export function ModelsScreen({ userId }: { userId: string }) {
     await Promise.all([load(), reloadOptions(), loadMachines()]);
   }, [load, loadMachines]);
 
-  // Anuncia o que mudou entre duas leituras; uma chave resolvida muda também o padrão, o saldo e o que o chat oferece.
+  // Anuncia o que mudou entre duas leituras; uma chave resolvida muda também o que o chat oferece.
   useEffect(() => {
     const previous = previousRef.current;
     previousRef.current = data;
     if (!previous || !data) return;
-    const news = serviceNews(serviceList(previous.catalog.providers, []), serviceList(data.catalog.providers, []));
+    const news = serviceNews(serviceList(previous.providers, []), serviceList(data.providers, []));
     if (news.length === 0) return;
     setAnnouncement(news.join(" "));
     void refresh();
@@ -155,7 +138,6 @@ export function ModelsScreen({ userId }: { userId: string }) {
     if (readOnly) return;
     void load();
     void reloadOptions().then(() => setOptionsRead(true));
-    void loadPersonAgents();
     void loadMachines();
   }, [load, loadMachines, readOnly]);
 
@@ -169,32 +151,33 @@ export function ModelsScreen({ userId }: { userId: string }) {
 
   usePullRefresh(refresh, !readOnly);
 
-  const providers = data?.catalog.providers ?? [];
-  const pending = Boolean(data?.catalog.ready) && pendingCheck(providers);
+  const providers = data?.providers ?? [];
+  const pending = Boolean(data?.ready) && pendingCheck(providers);
   useEffect(() => {
     if (readOnly || !pending) return;
     const timer = window.setInterval(() => void load(), POLL_MS);
     return () => window.clearInterval(timer);
   }, [load, pending, readOnly]);
 
-  // A chave do formulário aberto foi aceita: ele fecha.
+  // A chave enviada foi aceita: a linha pode mudar de seção.
   useEffect(() => {
-    if (!form?.sent) return;
-    const provider = data?.catalog.providers.find((entry) => entry.id === form.provider);
-    if (provider && !provider.candidate && provider.current?.status === "valid") setForm(null);
-  }, [data, form]);
+    if (!sent) return;
+    const provider = data?.providers.find((entry) => entry.id === sent);
+    if (provider && !provider.candidate && provider.current?.status === "valid") setSent(null);
+  }, [data, sent]);
 
   const computers = useMemo(() => (machines.status === "ready" ? machines.machines : []), [machines]);
-  const locals = useMemo(() => servicesWithLocalProgram(computers), [computers]);
+  const onHost = useMemo(() => claudeOnHost(options?.companies ?? []), [options]);
+  const locals = useMemo(() => [...new Set([...servicesWithLocalProgram(computers), ...(onHost ? ["anthropic"] : [])])], [computers, onHost]);
   const groups = useMemo(() => computerGroups(computers, now), [computers, now]);
   const services = useMemo(
-    () => serviceList(data?.catalog.providers ?? [], locals, { groups, machines: computers.length }),
+    () => serviceList(data?.providers ?? [], locals, { groups, machines: computers.length }),
     [data, locals, groups, computers],
   );
 
-  /** A linha aberta não muda de seção enquanto o formulário está aberto ou a chave confere. */
+  /** A linha aberta não muda de seção enquanto a chave dela confere. */
   function sectionOf(service: Service): boolean {
-    const held = open?.id === service.id && (form !== null || pendingCheck([service.api, service.plan].filter((entry) => entry !== undefined)));
+    const held = open?.id === service.id && (sent !== null || pendingCheck([service.api, service.plan].filter((entry) => entry !== undefined)));
     return held ? open.connected : service.connected;
   }
 
@@ -211,18 +194,11 @@ export function ModelsScreen({ userId }: { userId: string }) {
 
   const loaded = state === "ready" && data !== null && optionsRead;
 
-  // Na volta da tela de agentes, o foco vai para a linha de onde se saiu.
-  useEffect(() => {
-    if (!loaded || !cameFromAgents) return;
-    cameFromAgents = false;
-    agentsRef.current?.focus();
-  }, [loaded]);
-
   useKeyboardViewport(dockRef, loaded);
 
   function show(next: OpenRow | null) {
     setOpen(next);
-    setForm(null);
+    setSent(null);
     setRemoval(null);
   }
 
@@ -253,7 +229,7 @@ export function ModelsScreen({ userId }: { userId: string }) {
       const entry = await saveVaultKey(provider.id, value);
       // O que acabou de ser gravado vale mais que uma releitura começada antes.
       roundRef.current += 1;
-      setForm({ provider: provider.id, sent: true });
+      setSent(provider.id);
       update(provider.id, { current: entry.current, candidate: entry.candidate, connected: entry.current?.status === "valid" });
       return undefined;
     } catch (error) {
@@ -263,7 +239,7 @@ export function ModelsScreen({ userId }: { userId: string }) {
       }
       if (error instanceof VaultRateLimitError) return TEXTS.rateLimited(vaultWaitLabel(error.retryAfterSeconds));
       if (error instanceof VaultNotReadyError) {
-        setData((current) => current && { ...current, catalog: { ...current.catalog, ready: false } });
+        setData((current) => current && { ...current, ready: false });
         return TEXTS.notReadySave;
       }
       if (error instanceof ApiRequestError && error.kind === "invalid_input") return TEXTS.invalidKey;
@@ -274,10 +250,7 @@ export function ModelsScreen({ userId }: { userId: string }) {
   function update(id: string, patch: Partial<ProviderDto>) {
     setData((current) => current && {
       ...current,
-      catalog: {
-        ...current.catalog,
-        providers: current.catalog.providers.map((provider) => (provider.id === id ? { ...provider, ...patch } : provider)),
-      },
+      providers: current.providers.map((provider) => (provider.id === id ? { ...provider, ...patch } : provider)),
     });
   }
 
@@ -290,7 +263,7 @@ export function ModelsScreen({ userId }: { userId: string }) {
       roundRef.current += 1;
       update(provider.id, { current: null, candidate: null, connected: false });
       setRemoval(null);
-      setForm(null);
+      setSent(null);
       setAnnouncement(TEXTS.removed(of));
       // O botão "Remover" saiu junto com a chave.
       const service = services.find((entry) => entry.api?.id === provider.id || entry.plan?.id === provider.id);
@@ -306,26 +279,6 @@ export function ModelsScreen({ userId }: { userId: string }) {
     const id = removal?.provider.id;
     setRemoval(null);
     if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-remove="${CSS.escape(id)}"]`)?.focus());
-  }
-
-  async function changeModel(model: ModelSelection) {
-    setSaving(true);
-    setModelFailed(false);
-    setAnnouncement("");
-    try {
-      const chosen = await setDefaultModel(model);
-      roundRef.current += 1;
-      setData((current) => current && { ...current, chosen });
-      const published = data?.catalog.providers ?? [];
-      const provider = published.find((entry) => entry.id === model.provider)?.name ?? model.provider;
-      setAnnouncement(TEXTS.modelSaved(modelName(model, published, options?.companies ?? []), provider));
-      void refresh();
-    } catch (error) {
-      if (sessionExpired(error)) setState("expired");
-      else setModelFailed(true);
-    } finally {
-      setSaving(false);
-    }
   }
 
   async function removeComputer() {
@@ -394,16 +347,10 @@ export function ModelsScreen({ userId }: { userId: string }) {
     if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-remove-machine="${CSS.escape(id)}"]`)?.focus());
   }
 
-  const spentNow = (() => {
-    const unset = !data?.chosen.default || data.chosen.status === "unset";
-    return unset && data?.free?.status === "limited" && data.free.remaining <= 0;
-  })();
-
   const row = (service: Service) => service.computer ? (
     <ComputerModelsRow
       key={service.id}
       service={service}
-      spent={spentNow}
       open={open?.id === service.id}
       query={query.trim()}
       sending={sending}
@@ -421,15 +368,14 @@ export function ModelsScreen({ userId }: { userId: string }) {
       localWays={SERVICE_PROGRAM[service.id] ? localWays(SERVICE_PROGRAM[service.id]!, computers) : []}
       now={now}
       open={open?.id === service.id}
-      form={open?.id === service.id ? form : null}
-      canSave={data?.catalog.ready ?? false}
+      onHost={onHost && service.id === "anthropic"}
+      sent={open?.id === service.id ? sent : null}
+      canSave={data?.ready ?? false}
       onToggle={() => {
         show(open?.id === service.id ? null : { id: service.id, connected: service.connected });
         // Fechar uma linha que mudou de seção não perde o foco.
         requestAnimationFrame(() => focusService(service.id));
       }}
-      onOpenForm={(provider) => setForm({ provider, sent: false })}
-      onCloseForm={() => setForm(null)}
       onSave={save}
       onRemove={(provider, way: KeyWay) =>
         setRemoval({ provider, of: way === "plan" ? TEXTS.planActionOf : service.of, busy: false, failed: false })}
@@ -437,29 +383,14 @@ export function ModelsScreen({ userId }: { userId: string }) {
   );
 
   const searching = query.trim() !== "";
-  const chosen = data?.chosen;
-  const free = data?.free ?? null;
-  const unset = !chosen?.default || chosen.status === "unset";
-  const spent = unset && free?.status === "limited" && free.remaining <= 0;
-  const pickable = options ? allowedCompanies(options.companies, "default").length > 0 : false;
-  const card = (data ? currentModel(data.chosen, providers, free, options?.companies) : null)
-    ?? (pickable ? { kind: "model" as const, name: TEXTS.noModel, note: TEXTS.noModelNote } : null);
-  const offered = offeredServices(services.filter((service) => !sectionOf(service)), spent);
-  const visible = showAll ? offered.all
-    : offered.all.filter((service, index) => index < offered.shown || service.id === open?.id);
   const linked = services.filter(sectionOf);
+  const free = services.filter((service) => !sectionOf(service));
+  // Os modelos do computador abrem "Para ligar": são os únicos sem chave nem conta.
+  const toConnect = [...free.filter((service) => service.computer), ...free.filter((service) => !service.computer && !service.tool)];
+  const tools = free.filter((service) => service.tool);
   const results = searching ? searchServices(services, query) : [];
   // A contagem soma os modelos do computador que casaram, não a linha deles.
   const resultCount = results.reduce((sum, service) => sum + (service.computer ? (service.computer.groups.length === 0 ? 1 : searchCount(service.computer.groups, query)) : 1), 0);
-  const receivers = agents.data?.agents.filter((agent) => agent.kind === "receiver") ?? [];
-  const summary = agents.data ? agentsSummary(agents.data.agents) : agents.failed ? TEXTS.agentsFailed : TEXTS.agentsLoading;
-
-  const change = pickable ? (
-    <button ref={changeRef} type="button" className={styles.outline} aria-label={TEXTS.changeModel} aria-disabled={saving || undefined} onClick={() => { if (!saving) setPicking(true); }}>
-      {saving ? TEXTS.changing : TEXTS.change}
-    </button>
-  ) : null;
-
   function body() {
     if (readOnly) return <DetailMessage>{TEXTS.visitor}</DetailMessage>;
     if (state === "expired") {
@@ -491,51 +422,9 @@ export function ModelsScreen({ userId }: { userId: string }) {
           <p className={styles.intro}>{TEXTS.intro}</p>
         </header>
 
-        {data.catalog.ready ? null : <p className={styles.warning} role="alert">{TEXTS.notReady}</p>}
+        {data.ready ? null : <p className={styles.warning} role="alert">{TEXTS.notReady}</p>}
 
-        {card?.kind === "warning" ? (
-          <section className={styles.spent} aria-label={TEXTS.inUse}>
-            <TriangleAlert aria-hidden />
-            <span className={styles.cardTexts}>
-              <span className={styles.model}>{card.title}</span>
-              <span className={styles.note}>{card.text}</span>
-            </span>
-            {change}
-          </section>
-        ) : card ? (
-          <section className={styles.card} aria-label={TEXTS.inUse}>
-            <span className={styles.cardTexts}>
-              <span className={styles.inUse}><span className={styles.dot} aria-hidden />{TEXTS.inUse}</span>
-              <span className={styles.model}>{card.name}</span>
-              <span className={styles.note}>{card.note}</span>
-            </span>
-            {change}
-          </section>
-        ) : null}
-        {modelFailed ? <p className={styles.error} role="alert">{TEXTS.modelFailed}</p> : null}
-        {free?.status === "limited" && free.remaining > 0 ? <p className={styles.free}>{TEXTS.freeLeft(free.remaining, free.limit)}</p> : null}
-
-        <div className={styles.agentsBlock}>
-          <Link
-            ref={agentsRef}
-            href={`/${userId}/agentes`}
-            className={styles.agents}
-            aria-label={TEXTS.agentsLabel(summary)}
-            onClick={() => { cameFromAgents = true; }}
-          >
-            <span className={styles.plateSolid}><AgentIcon icon="router" size={22} /></span>
-            <span className={styles.serviceTexts}>
-              <span className={styles.name}>{TEXTS.agents}</span>
-              <span className={styles.badges}>{summary}</span>
-            </span>
-            <span className={styles.agentIcons}>
-              {receivers.slice(-4).map((agent) => <AgentIcon key={agent.id} icon={agent.icon} size={20} />)}
-            </span>
-            <ChevronRight className={styles.chevron} aria-hidden />
-          </Link>
-        </div>
-
-        {data.catalog.published ? null : <p className={styles.warning}>{TEXTS.emptyCatalog}</p>}
+        {data.published ? null : <p className={styles.warning}>{TEXTS.emptyCatalog}</p>}
 
         {linked.length > 0 ? (
           <section className={styles.section}>
@@ -543,24 +432,14 @@ export function ModelsScreen({ userId }: { userId: string }) {
             <ul className={styles.list} aria-label={TEXTS.connected}>{linked.map(row)}</ul>
           </section>
         ) : null}
-        {visible.length > 0 ? (
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>{TEXTS.toConnect}</h2>
+          <ul className={styles.list} aria-label={TEXTS.toConnect}>{toConnect.map(row)}</ul>
+        </section>
+        {tools.length > 0 ? (
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>{TEXTS.toConnect}</h2>
-            <ul className={styles.list} aria-label={TEXTS.toConnect}>{visible.map(row)}</ul>
-            {!showAll && offered.all.length > visible.length ? (
-              <button
-                type="button"
-                className={styles.showAll}
-                onClick={() => {
-                  const next = offered.all.find((service) => !visible.includes(service));
-                  setShowAll(true);
-                  // O botão sai: o foco vai para o primeiro serviço que apareceu.
-                  if (next) requestAnimationFrame(() => focusService(next.id));
-                }}
-              >
-                {TEXTS.showAll}
-              </button>
-            ) : null}
+            <h2 className={styles.sectionTitle}>{TEXTS.tools}</h2>
+            <ul className={styles.list} aria-label={TEXTS.tools}>{tools.map(row)}</ul>
           </section>
         ) : null}
 
@@ -630,19 +509,6 @@ export function ModelsScreen({ userId }: { userId: string }) {
       ) : null}
 
       {removal ? <RemoveKeyDialog of={removal.of} busy={removal.busy} failed={removal.failed} onConfirm={() => void remove()} onCancel={cancelRemoval} /> : null}
-
-      {picking ? (
-        <EmbeddedModelPicker
-          target={{ key: "default", kind: "default", name: TEXTS.inUse, icon: "conversation" }}
-          value={data?.chosen.default ?? null}
-          onClose={(result) => {
-            setPicking(false);
-            requestAnimationFrame(() => changeRef.current?.focus());
-            if (result?.model) return void changeModel(result.model);
-            if (!result && !currentModelOptions()) setModelFailed(true);
-          }}
-        />
-      ) : null}
     </main>
   );
 }

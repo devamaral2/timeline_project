@@ -3,7 +3,7 @@ package app.braid.mobile.domain.machines
 import java.time.Instant
 
 /*
- * Os computadores da pessoa na página "Modelos e agentes" (spec #501, ticket #527; ADR 0090). O relato é do app do
+ * Os computadores da pessoa na página "Provedores" (spec #501, ticket #527; ADR 0090). O relato é do app do
  * computador e a API só guarda: aqui o app lê a lista e remove, sem nunca relatar.
  */
 

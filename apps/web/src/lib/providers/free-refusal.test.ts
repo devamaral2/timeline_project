@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { freeRefusalText } from "./free-refusal";
 
-const TEXT = "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar.";
+const TEXT = "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.";
 
 test("a recusa por falta de pedidos grátis traz o texto do servidor, que diz o total", () => {
   expect(freeRefusalText(new ApiRequestError("forbidden", 403, "POST", "/x", "free_limit_reached", TEXT))).toBe(TEXT);
@@ -11,7 +11,7 @@ test("a recusa por falta de pedidos grátis traz o texto do servidor, que diz o 
 });
 
 test("sem o texto do servidor, o do código ainda diz o motivo e o caminho", () => {
-  expect(freeRefusalText(new ApiRequestError("forbidden", 403, "POST", "/x", "free_limit_reached"))).toContain("Modelos e agentes");
+  expect(freeRefusalText(new ApiRequestError("forbidden", 403, "POST", "/x", "free_limit_reached"))).toContain("Provedores");
   expect(freeRefusalText(new ApiRequestError("forbidden", 403, "POST", "/x", "admin_only_model"))).toContain("administra o app");
 });
 

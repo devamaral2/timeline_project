@@ -1,9 +1,15 @@
+import { MODEL_RETIRED_CODE } from "@repo/contracts";
+
 /**
- * O atalho para Configurações nos erros do modelo (chave apagada, recusada, modelo aposentado) e na falta de provedor: leva à
- * página "Modelos e agentes", onde a pessoa liga o serviço, troca a chave e escolhe o modelo padrão.
+ * O atalho para Configurações nos erros do modelo e na falta de provedor: leva a "Provedores", onde a pessoa liga o serviço e troca
+ * a chave. O modelo aposentado se troca em "Agentes", onde fica o modelo padrão.
  */
 export const MODEL_SETTINGS_LINK_TEXT = "Abrir Configurações";
 
-export function modelSettingsHref(userId: string): string {
-  return `/${userId}/modelos-e-agentes`;
+export function agentsHref(userId: string): string {
+  return `/${userId}/agentes`;
+}
+
+export function modelSettingsHref(userId: string, code?: string): string {
+  return code === MODEL_RETIRED_CODE ? agentsHref(userId) : `/${userId}/provedores`;
 }

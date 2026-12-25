@@ -63,7 +63,7 @@ test("carries the server text of a sensitive data refusal, with its kind", async
 });
 
 test.each(["free_limit_reached", "admin_only_model"])("carries the server text of the free usage refusal %s, which says the total and the way out", async (code) => {
-  const text = "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar.";
+  const text = "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.";
   vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ error: text, code, used: 10, limit: 10 }), { status: 403 }));
 
   const error = await authedFetch("/api/requests", { method: "POST" }).catch((cause: unknown) => cause);

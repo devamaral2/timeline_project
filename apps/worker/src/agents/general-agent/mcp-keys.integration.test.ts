@@ -237,7 +237,7 @@ describe("cada pessoa com as proprias chaves", () => {
 
     const first = await turn("ana");
 
-    expect(first.run).toMatchObject({ status: "failed", error: "O serviço GitHub recusou a sua chave. Salve outra em Configurações → Vault." });
+    expect(first.run).toMatchObject({ status: "failed", error: "O serviço GitHub recusou a sua chave. Salve outra em Configurações → Provedores." });
     expect((await vault.list("ana")).find((key) => key.name === "github")?.status).toBe("rejected");
     expect(first.stored).not.toContain(keyOf("ana", "github"));
 

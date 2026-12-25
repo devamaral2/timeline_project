@@ -55,7 +55,7 @@ Com um par de chaves, ele não consegue.
     nunca o passa a variável de ambiente, linha de comando, processo filho, instrução do modelo ou ao computador da pessoa.
     Uma máscara remove o valor antes de gravar ou exibir qualquer coisa. Um serviço que recusa a chave a marca como recusada.
 11. **A chave do Composio é de cada pessoa** (nome `composio`): a instalação deixa de ter a sua (`COMPOSIO_API_KEY`), que
-    dava a quem a obtivesse as contas de todo mundo. Sem a chave, Conexões explica o que falta e leva ao Vault; o catálogo,
+    dava a quem a obtivesse as contas de todo mundo. Sem a chave, Conexões explica o que falta e leva a Provedores ([ADR 0094](./0094-provedores-e-o-unico-lugar-das-chaves.md)); o catálogo,
     as contas e as ferramentas são lidos com a chave de quem pede ou de quem é dono da execução. Quem já ligou contas no
     projeto antigo as liga de novo, e apagar as antigas é passo do dono. O mesmo vale para o ai-memory: o endereço é da
     instalação e a chave é de cada pessoa.
@@ -64,7 +64,7 @@ Com um par de chaves, ele não consegue.
     sair. Versão que o chaveiro não tem é um erro próprio, que aparece no log, e não é "sem chave". A ordem da troca está no
     [runbook](../runbook/onepassword.md#trocar-o-par-do-vault).
 13. **Sem par configurado**, a tela diz que o vault não está pronto e nada é gravado. O resto do app funciona.
-14. **Paridade**: a mesma tela no Android.
+14. **Paridade**: a mesma tela no Android. Desde a [ADR 0094](./0094-provedores-e-o-unico-lugar-das-chaves.md) a tela Vault só mostra as chaves; salvar, trocar e remover é em Provedores.
 
 As decisões 6 a 14 entram pelos tickets #472 a #477, #486 e #487. Até eles entrarem, o caminho atual por variável de
 ambiente segue como está.

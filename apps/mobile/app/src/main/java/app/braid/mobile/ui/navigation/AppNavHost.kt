@@ -254,7 +254,7 @@ fun AppNavHost(
                     val showing = navController.currentBackStackEntry?.destination?.hasRoute(ComputerRoute::class) == true
                     if (!showing) navController.navigate(ComputerRoute(fromChat = true))
                 },
-                // O atalho dos erros do modelo da pessoa e da falta de provedor: a página "Modelos e agentes", e o voltar reabre o chat.
+                // O atalho dos erros do modelo da pessoa e da falta de provedor: a página "Provedores", e o voltar reabre o chat.
                 openModels = {
                     val showing = navController.currentBackStackEntry?.destination?.hasRoute(ModelsRoute::class) == true
                     if (!showing) navController.navigate(ModelsRoute(fromChat = true))

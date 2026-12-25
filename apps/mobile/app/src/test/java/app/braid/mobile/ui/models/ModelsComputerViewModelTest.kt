@@ -56,7 +56,7 @@ private const val ASK = "$MACHINES/$STATION/models"
 private const val NOW = "2026-12-24T12:00:00Z"
 
 /**
- * Os modelos do computador em "Modelos e agentes" pela rede (spec #524, ticket #533): as respostas são as fixtures
+ * Os modelos do computador em "Provedores" pela rede (spec #524, ticket #533): as respostas são as fixtures
  * `machines-models-*` geradas do contrato, no `MockWebServer`. `before` é a "estação" ligada com um modelo de cada estado e sem
  * nenhum pedido de longe; `download` e `stop` são o computador como a API o devolve depois de cada pedido.
  */

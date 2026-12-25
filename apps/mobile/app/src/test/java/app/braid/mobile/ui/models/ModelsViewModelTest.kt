@@ -64,7 +64,7 @@ private const val OPENAI = "/api/ai/vault/openai"
 private const val OPENROUTER = "/api/ai/vault/openrouter"
 private const val KEY = "gsk_0123456789abcdefz9z9"
 
-/** A página "Modelos e agentes" pela rede: as respostas são as fixtures geradas do contrato, no `MockWebServer`. */
+/** A página "Provedores" pela rede: as respostas são as fixtures geradas do contrato, no `MockWebServer`. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ModelsViewModelTest {
     private lateinit var backend: TestBackend

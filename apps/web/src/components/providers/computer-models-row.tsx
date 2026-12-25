@@ -5,14 +5,12 @@ import { useEffect, useId, useRef } from "react";
 import { BrandMark, companyMark } from "@/components/marks/brand-mark";
 import { COMPUTER_MODEL_TEXTS as TEXTS } from "@/lib/machines/model-texts";
 import { type ComputerModel, computerNote, narrowToQuery } from "@/lib/machines/models";
-import { rowBadges, type Service } from "@/lib/models-and-agents/services";
-import styles from "./models-screen.module.css";
+import { rowBadges, type Service } from "@/lib/providers/services";
+import styles from "./providers-screen.module.css";
 
 export interface ComputerModelsRowProps {
   /** A linha `computer-models` do catálogo: `service.computer` tem os computadores. */
   service: Service;
-  /** O grátis acabou: o selo convida a instalar o app. */
-  spent: boolean;
   open: boolean;
   /** O texto da busca; com ele a linha lista só os modelos que casam. */
   query: string;
@@ -28,7 +26,7 @@ export interface ComputerModelsRowProps {
  * "Modelos no computador" (spec #524, ticket #532): o que cada computador tem, o estado de cada modelo e os pedidos de baixar e
  * parar. Aqui não há como escolher o modelo: a conversa com ele é no app do computador.
  */
-export function ComputerModelsRow({ service, spent, open, query, sending, errors, onToggle, onRequest }: ComputerModelsRowProps) {
+export function ComputerModelsRow({ service, open, query, sending, errors, onToggle, onRequest }: ComputerModelsRowProps) {
   const id = useId();
   const item = useRef<HTMLLIElement>(null);
   const computer = service.computer;
@@ -55,7 +53,7 @@ export function ComputerModelsRow({ service, spent, open, query, sending, errors
         <span className={styles.serviceTexts}>
           <span className={styles.name}>{service.name}</span>
           <span className={styles.badges}>
-            {rowBadges(service, spent).map((badge) => (
+            {rowBadges(service).map((badge) => (
               <span key={badge.text} className={styles.badge}>
                 {badge.icon === "computer" ? <Monitor aria-hidden /> : null}
                 {badge.text}

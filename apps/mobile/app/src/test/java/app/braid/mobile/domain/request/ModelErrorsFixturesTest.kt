@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Os erros do modelo da pessoa (spec #434, #483): o texto e o código da execução e os códigos que levam a "Modelos e agentes". */
+/** Os erros do modelo da pessoa (spec #434, #483): o texto e o código da execução e os códigos que levam a "Provedores". */
 class ModelErrorsFixturesTest {
     private fun cases(function: String) = fixtureCases("model-errors", function)
 

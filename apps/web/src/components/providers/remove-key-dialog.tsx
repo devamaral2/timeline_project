@@ -1,6 +1,6 @@
 "use client";
 
-import { MODELS_TEXTS as TEXTS } from "@/lib/models-and-agents/texts";
+import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
 import { ConfirmRemoveDialog } from "./confirm-remove-dialog";
 
 /** A confirmação de remover uma chave. */

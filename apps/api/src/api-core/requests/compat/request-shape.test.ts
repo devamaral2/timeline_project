@@ -76,8 +76,8 @@ describe("errorCodeOf", () => {
 });
 
 test("os erros do modelo da pessoa saem com o texto que o worker escreveu; os outros nao", () => {
-  expect(modelErrorTextOf("model_key_missing", "model_key_missing: Falta a chave do provedor Groq. Salve a chave em Configurações → Modelos e agentes.")).toBe(
-    "Falta a chave do provedor Groq. Salve a chave em Configurações → Modelos e agentes.",
+  expect(modelErrorTextOf("model_key_missing", "model_key_missing: Falta a chave do provedor Groq. Salve a chave em Configurações → Provedores.")).toBe(
+    "Falta a chave do provedor Groq. Salve a chave em Configurações → Provedores.",
   );
   expect(modelErrorTextOf("conflict", "conflict: detalhe interno")).toBeUndefined();
   expect(modelErrorTextOf("internal", "ECONNRESET")).toBeUndefined();

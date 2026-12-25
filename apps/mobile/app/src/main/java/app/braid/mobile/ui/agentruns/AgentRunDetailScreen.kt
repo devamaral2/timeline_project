@@ -168,7 +168,7 @@ internal fun AgentRunScreen(
                             ?.takeIf { state.detail.run.status == AgentRunStatus.Failed }
                             ?.let { error ->
                                 Failure(agentRunErrorText(error))
-                                // A chave do modelo apagada ou recusada, ou o modelo aposentado: o atalho leva a "Modelos e agentes".
+                                // A chave do modelo apagada ou recusada, ou o modelo aposentado: o atalho leva a "Provedores".
                                 if (agentRunModelError(error) != null) ModelSettingsLink(onOpenModels)
                             }
                         Body(state.detail.run, deployBody, onOpenScheduled)

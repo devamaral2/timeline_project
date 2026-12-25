@@ -1,16 +1,14 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { FreeUsageDto, MachineDto, ModelOptionsDto } from "@repo/contracts";
+import type { MachineDto, ModelOptionsDto } from "@repo/contracts";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { resetModelSelectionStore } from "@/lib/agent-chat/model-selection-store";
-import { resetPersonAgentsStore } from "@/lib/model-picker/person-agents-store";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { setReadOnly } from "@/lib/session/read-only-store";
 import { type FakeApi, type FakeResult, createFakeApi } from "@/test/fake-api";
 import { machineFixture, machineModelFixture, machinesArea } from "@/test/fake-api/machines";
-import { personAgentsArea, personAgentsFixture } from "@/test/fake-api/person-agents";
 import { providerFixture, providerKeyFixture, providersArea, type ProvidersSeed, settleKey } from "@/test/fake-api/providers";
-import { modelOptionsFixture, requestsArea } from "@/test/fake-api/requests";
-import { ModelsScreen } from "./models-screen";
+import { CLAUDE_CODE_PROVIDER, modelOptionsFixture, PROVIDERS_FIXTURE, requestsArea } from "@/test/fake-api/requests";
+import { ProvidersScreen } from "./providers-screen";
 
 const { net } = vi.hoisted(() => ({ net: { authedFetch: vi.fn() } }));
 vi.mock("@/lib/api/authed-fetch", async (original) => ({
@@ -29,25 +27,21 @@ const CATALOG = [
 const withKey = (id: string, patch = providerKeyFixture()) =>
   CATALOG.map((provider) => (provider.id === id ? { ...provider, connected: patch.status === "valid", current: patch } : provider));
 
-const limited = (remaining: number): FreeUsageDto => ({ status: "limited", model: "gratis", used: 20 - remaining, limit: 20, remaining });
-
 interface Open {
   seed?: ProvidersSeed;
   modelOptions?: ModelOptionsDto;
   /** Os computadores da pessoa; sem eles, a lista vem vazia. */
   machines?: MachineDto[];
   model?: "on" | "off";
-  freeUsage?: FreeUsageDto;
   /** Troca a resposta de uma chamada; `undefined` deixa a API falsa responder. */
   answer?: (method: string, path: string) => FakeResult | "offline" | undefined;
 }
 
-async function open({ seed, modelOptions, machines = [], model = "on", freeUsage = { status: "off" }, answer }: Open = {}) {
+async function open({ seed, modelOptions, machines = [], model = "on", answer }: Open = {}) {
   api = createFakeApi({
     areas: [
-      requestsArea({ model, freeUsage, ...(modelOptions ? { modelOptions } : {}) }),
+      requestsArea({ model, ...(modelOptions ? { modelOptions } : {}) }),
       providersArea({ providers: CATALOG, ...seed }),
-      personAgentsArea(personAgentsFixture()),
       machinesArea(machines),
     ],
   });
@@ -57,24 +51,24 @@ async function open({ seed, modelOptions, machines = [], model = "on", freeUsage
     if (other) throw new ApiError(other.status, "recusado", other.code);
     return api.authedFetch(path, init);
   });
-  const view = render(<ModelsScreen userId="user-1" />);
-  await screen.findByRole("heading", { level: 1, name: "Modelos e agentes" });
+  const view = render(<ProvidersScreen userId="user-1" />);
+  await screen.findByRole("heading", { level: 1, name: "Provedores" });
   return view;
 }
 
 beforeEach(() => {
   net.authedFetch.mockReset();
   resetModelSelectionStore();
-  resetPersonAgentsStore();
 });
 afterEach(() => {
   setReadOnly(false);
   vi.useRealTimers();
 });
 
-const list = (name: "Ligados" | "Para ligar" | "Resultados") => screen.getByRole("list", { name });
+type ListName = "Ligados" | "Para ligar" | "Ferramentas dos agentes" | "Resultados";
+const list = (name: ListName) => screen.getByRole("list", { name });
 /** O nome do serviço de cada linha de uma seção. */
-const services = (name: "Ligados" | "Para ligar" | "Resultados") =>
+const services = (name: ListName) =>
   [...list(name).querySelectorAll<HTMLElement>(":scope > li > button")].map((button) => button.dataset.service);
 const row = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -93,36 +87,43 @@ async function answers(id: string, outcome: "valid" | "rejected" | "no_answer") 
 
 const KEY = "sk-teste-0000-abcd";
 
-test("mostra o modelo em uso, o saldo grátis, os agentes, os ligados e três serviços para ligar", async () => {
-  await open({
-    seed: { providers: withKey("anthropic"), default: { default: { provider: "anthropic", model: "anthropic-1", effort: "medium" }, status: "ready" } },
-    freeUsage: limited(17),
-  });
+/** Os que estão para ligar sem nada salvo: os modelos do computador na frente, depois todos os serviços. */
+const EVERY = ["computer-models", "anthropic", "opencode", "openrouter", "groq", "openai", "xai", "google"];
 
-  const card = screen.getByRole("region", { name: "Em uso agora" });
-  expect(card).toHaveTextContent("Anthropic 1");
-  expect(card).toHaveTextContent("Pela Anthropic, esforço médio");
-  expect(screen.getByText("Restam 17 de 20 pedidos grátis.")).toBeInTheDocument();
-  expect(await screen.findByRole("link", { name: "Agentes, Programador e mais 4" })).toHaveAttribute("href", "/user-1/agentes");
-  expect(services("Ligados")).toEqual(["anthropic"]);
+test("mostra os ligados, todos os serviços para ligar e as ferramentas dos agentes, sem agentes nem modelo escolhido", async () => {
+  await open({ seed: { providers: withKey("anthropic"), tools: { exa: providerKeyFixture({ lastFour: "e8a1" }) } } });
+
+  expect(services("Ligados")).toEqual(["anthropic", "exa"]);
   expect(row("Anthropic")).toHaveAccessibleName("Anthropic Chave que termina em 4f2a");
-  expect(services("Para ligar")).toEqual(["openai", "xai", "google"]);
-  press("Ver todos os serviços");
-  expect(services("Para ligar")).toEqual(["openai", "xai", "google", "opencode", "openrouter", "groq", "computer-models"]);
-  await waitFor(() => expect(row("OpenCode")).toHaveFocus());
-  expect(screen.queryByRole("button", { name: "Ver todos os serviços" })).not.toBeInTheDocument();
+  expect(services("Para ligar")).toEqual(EVERY.filter((id) => id !== "anthropic"));
+  expect(services("Ferramentas dos agentes")).toEqual(["composio", "firecrawl", "github", "ai-memory"]);
+  expect(screen.queryByRole("link", { name: /^Agentes/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Trocar/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute("href", "/user-1");
 });
 
-test("com o grátis acabado e sem modelo, avisa e põe Anthropic, OpenAI e OpenRouter na frente", async () => {
-  await open({ model: "off", freeUsage: limited(0) });
+test("o Claude do computador que roda o app liga a Anthropic, mesmo sem app de computador nem chave", async () => {
+  await open({ modelOptions: modelOptionsFixture({ providers: [...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER] }) });
 
-  const card = screen.getByRole("region", { name: "Em uso agora" });
-  expect(card).toHaveTextContent("Os seus 20 pedidos grátis acabaram");
-  expect(card).toHaveTextContent("Ligue um serviço abaixo para continuar.");
-  expect(within(card).queryByRole("button")).not.toBeInTheDocument();
-  expect(screen.queryByText(/^Restam/)).not.toBeInTheDocument();
-  expect(services("Para ligar")).toEqual(["anthropic", "openai", "openrouter", "computer-models"]);
-  expect(screen.queryByRole("list", { name: "Ligados" })).not.toBeInTheDocument();
+  expect(services("Ligados")).toEqual(["anthropic"]);
+  expect(row("Anthropic")).toHaveAccessibleName("Anthropic Claude (local)");
+  press(/^Anthropic/);
+  const way = row("Anthropic").closest("li")!;
+  expect(way).toHaveTextContent("Com a sua conta, no computador que roda este app");
+  expect(within(way).getByText("Pronto")).toBeInTheDocument();
+  // A chave de API continua podendo ser salva ao lado.
+  expect(field("Chave da Anthropic")).toBeEnabled();
+});
+
+test("a chave de uma ferramenta dos agentes é salva na mesma página", async () => {
+  await open();
+  press(/^Exa/);
+  expect(screen.getByText("Um código que a Exa dá para os seus agentes usarem o serviço.")).toBeInTheDocument();
+  type(field("Chave da Exa"), KEY);
+  press("Salvar a chave da Exa");
+
+  await screen.findByText("Conferindo...");
+  expect(writes()).toEqual([expect.objectContaining({ method: "PUT", pathname: "/api/ai/vault/exa", body: { value: KEY } })]);
 });
 
 test("cada serviço abre só com as formas de ligar que funcionam, um de cada vez", async () => {
@@ -134,9 +135,8 @@ test("cada serviço abre só com as formas de ligar que funcionam, um de cada ve
   const anthropic = row("Anthropic").closest("li")!;
   expect(anthropic).toHaveTextContent("No mesa-linux, conectado agora");
   expect(anthropic).toHaveTextContent("Pronto");
-  expect(within(anthropic).getByRole("button", { name: "Colar a chave da Anthropic" })).toBeEnabled();
+  expect(within(anthropic).getByLabelText("Chave da Anthropic")).toBeEnabled();
 
-  press("Ver todos os serviços");
   press(/^OpenCode/);
   expect(row("Anthropic")).toHaveAttribute("aria-expanded", "false");
   const opencode = row("OpenCode").closest("li")!;
@@ -154,20 +154,18 @@ test("colar uma chave: confere, liga, mostra só os quatro últimos e não a gua
   vi.useFakeTimers({ shouldAdvanceTime: true });
   await open();
   press(/^OpenAI/);
-  press("Colar a chave da OpenAI");
 
   const input = field("Chave da OpenAI");
   expect(input).toHaveAttribute("type", "password");
   expect(input).toHaveAttribute("autocomplete", "off");
-  expect(input).toHaveFocus();
   expect(screen.getByText("Um código que a OpenAI dá para você usar o serviço e pagar pelo uso.")).toBeInTheDocument();
   type(input, "curta");
-  expect(screen.getByRole("button", { name: "Ligar" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Salvar a chave da OpenAI" })).toBeDisabled();
   type(input, `  ${KEY}  `);
-  press("Ligar");
-  expect(screen.getByRole("button", { name: "Ligando..." })).toBeDisabled();
+  press("Salvar a chave da OpenAI");
+  expect(screen.getByText("Salvando...")).toBeDisabled();
 
-  expect(await screen.findByRole("button", { name: "Conferindo..." })).toBeDisabled();
+  expect(await screen.findByText("Conferindo...")).toBeDisabled();
   expect(input).toHaveValue("");
   expect(writes()).toEqual([expect.objectContaining({ method: "PUT", pathname: "/api/ai/vault/openai", body: { value: KEY } })]);
   // Enquanto confere, a linha fica onde estava.
@@ -176,24 +174,22 @@ test("colar uma chave: confere, liga, mostra só os quatro últimos e não a gua
   await answers("openai", "valid");
   await waitFor(() => expect(services("Ligados")).toEqual(["openai"]));
   expect(notice()).toBe("OpenAI ligada.");
-  expect(screen.queryByLabelText("Chave da OpenAI")).not.toBeInTheDocument();
+  // O campo segue ali, vazio, para trocar a chave.
+  expect(field("Nova chave da OpenAI")).toHaveValue("");
   await waitFor(() => expect(row("OpenAI")).toHaveFocus());
   expect(row("OpenAI")).toHaveAccessibleName("OpenAI Chave que termina em abcd");
   expect(row("OpenAI").closest("li")).toHaveTextContent("Termina em abcd");
   expect(document.body.innerHTML).not.toContain(KEY);
-  // A primeira chave aceita vira o padrão: o cartão acompanha.
-  await waitFor(() => expect(screen.getByRole("region", { name: "Em uso agora" })).toHaveTextContent("OpenAI 1"));
 });
 
 test("a chave recusada diz isso ao lado do campo, e a sem resposta pede para colar de novo", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   await open();
   press(/^Google/);
-  press("Colar a chave do Google");
   const input = field("Chave do Google");
   type(input, KEY);
-  press("Ligar");
-  await screen.findByRole("button", { name: "Conferindo..." });
+  press("Salvar a chave do Google");
+  await screen.findByText("Conferindo...");
 
   await answers("google", "no_answer");
   await waitFor(() => expect(input).toHaveAccessibleDescription(/O serviço não respondeu\. Cole a chave de novo para tentar outra vez\./));
@@ -201,8 +197,8 @@ test("a chave recusada diz isso ao lado do campo, e a sem resposta pede para col
 
   type(input, KEY);
   expect(input).not.toHaveAttribute("aria-invalid");
-  press("Ligar");
-  await screen.findByRole("button", { name: "Conferindo..." });
+  press("Salvar a chave do Google");
+  await screen.findByText("Conferindo...");
   await answers("google", "rejected");
   await waitFor(() => expect(input).toHaveAttribute("aria-invalid", "true"));
   expect(input).toHaveAccessibleDescription(/O serviço recusou esta chave\. Cole outra\./);
@@ -210,10 +206,9 @@ test("a chave recusada diz isso ao lado do campo, e a sem resposta pede para col
   expect(input).toHaveFocus();
   expect(notice()).toBe("Google: chave recusada.");
 
-  press("Cancelar");
+  press(/^Google/);
   await waitFor(() => expect(services("Ligados")).toEqual(["google"]));
   expect(row("Google")).toHaveAccessibleName("Google Chave recusada");
-  expect(row("Google").closest("li")).toHaveTextContent("Recusada pelo serviço. Cole outra.");
 });
 
 test.each([
@@ -223,24 +218,22 @@ test.each([
 ] as const)("salvar %s diz por quê e mantém o que foi digitado", async (_case, response, text) => {
   await open({ answer: (method) => (method === "PUT" ? response : undefined) });
   press(/^OpenAI/);
-  press("Colar a chave da OpenAI");
   type(field("Chave da OpenAI"), KEY);
-  press("Ligar");
+  press("Salvar a chave da OpenAI");
 
   expect(await screen.findByText(text, { selector: "[role=alert]:not([class*=warning])" })).toBeInTheDocument();
   expect(field("Chave da OpenAI")).toHaveValue(KEY);
   expect(field("Chave da OpenAI")).toHaveAttribute("aria-invalid", "true");
 });
 
-test("cancelar, fechar a linha e sair da página descartam o que foi digitado", async () => {
+test("fechar a linha, sair da página e Escape descartam o que foi digitado", async () => {
   await open();
   press(/^OpenAI/);
-  press("Colar a chave da OpenAI");
   type(field("Chave da OpenAI"), KEY);
-  press("Cancelar");
-  await waitFor(() => expect(screen.getByRole("button", { name: "Colar a chave da OpenAI" })).toHaveFocus());
+  press(/^OpenAI/);
+  expect(screen.queryByLabelText("Chave da OpenAI")).not.toBeInTheDocument();
 
-  press("Colar a chave da OpenAI");
+  press(/^OpenAI/);
   expect(field("Chave da OpenAI")).toHaveValue("");
   type(field("Chave da OpenAI"), KEY);
   act(() => void window.dispatchEvent(new Event("pagehide")));
@@ -248,7 +241,7 @@ test("cancelar, fechar a linha e sair da página descartam o que foi digitado", 
 
   type(field("Chave da OpenAI"), KEY);
   fireEvent.keyDown(field("Chave da OpenAI"), { key: "Escape" });
-  expect(screen.queryByLabelText("Chave da OpenAI")).not.toBeInTheDocument();
+  expect(field("Chave da OpenAI")).toHaveValue("");
   expect(writes()).toEqual([]);
 });
 
@@ -271,8 +264,7 @@ test("remover pede confirmação, com o foco em Cancelar, e devolve o foco", asy
   await waitFor(() => expect(screen.queryByRole("list", { name: "Ligados" })).not.toBeInTheDocument());
   expect(writes()).toEqual([expect.objectContaining({ method: "DELETE", pathname: "/api/ai/vault/groq" })]);
   expect(notice()).toBe("Chave da Groq removida.");
-  // A linha volta para "Para ligar" à vista, mesmo fora dos três primeiros.
-  expect(services("Para ligar")).toEqual(["openai", "xai", "google", "groq"]);
+  expect(services("Para ligar")).toEqual(EVERY);
   await waitFor(() => expect(row("Groq")).toHaveFocus());
 });
 
@@ -293,7 +285,6 @@ test("a busca troca a página pelos resultados, abre o único e limpa com Escape
 
   type(search, "open");
   expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
-  expect(screen.queryByRole("region", { name: "Em uso agora" })).not.toBeInTheDocument();
   // O melhor vem primeiro no código; o CSS o desenha junto do campo.
   expect(services("Resultados")).toEqual(["openrouter", "opencode", "openai"]);
   fireEvent.keyDown(search, { key: "Enter" });
@@ -314,58 +305,31 @@ test("a busca troca a página pelos resultados, abre o único e limpa com Escape
   expect(search).toHaveFocus();
 });
 
-test("Trocar abre o seletor e muda o modelo padrão", async () => {
-  const options = modelOptionsFixture();
-  const providers = [providerFixture("anthropic", "Anthropic", {
-    connected: true, current: providerKeyFixture(),
-    models: [
-      { id: "claude-opus-5-5", name: "Opus 5.5", efforts: ["low", "medium", "high"] },
-      { id: "claude-sonnet-5-5", name: "Sonnet 5.5", efforts: ["low", "medium", "high"] },
-    ],
-  })];
-  await open({
-    modelOptions: options,
-    seed: { providers, default: { default: { provider: "anthropic", model: "claude-sonnet-5-5", effort: "medium" }, status: "ready" } },
-  });
-  const change = screen.getByRole("button", { name: "Trocar o modelo em uso" });
-  change.focus();
-  fireEvent.click(change);
-
-  const picker = await screen.findByRole("dialog", { name: "Escolha do modelo" });
-  expect(within(picker).getByRole("heading", { name: "Modelo padrão" })).toBeInTheDocument();
-  fireEvent.click(within(picker).getByRole("button", { name: "Opus 5.5" }));
-  fireEvent.click(within(picker).getByRole("button", { name: "Fechar" }));
-
-  await waitFor(() => expect(screen.getByRole("region", { name: "Em uso agora" })).toHaveTextContent("Opus 5.5"));
-  expect(writes()).toEqual([expect.objectContaining({ pathname: "/api/ai/default-model", body: expect.objectContaining({ model: "claude-opus-5-5" }) })]);
-  expect(notice()).toBe("Modelo padrão salvo: Opus 5.5 (Anthropic).");
-});
-
 test("falha ao ler mostra o aviso com nova tentativa, e a sessão vencida leva a entrar de novo", async () => {
   let failing: FakeResult | "offline" | undefined = "offline";
-  api = createFakeApi({ areas: [requestsArea({ model: "off" }), providersArea({ providers: CATALOG }), personAgentsArea(personAgentsFixture()), machinesArea()] });
+  api = createFakeApi({ areas: [requestsArea({ model: "off" }), providersArea({ providers: CATALOG }), machinesArea()] });
   net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
     if (path === "/api/ai/providers" && failing === "offline") throw new TypeError("offline");
     if (path === "/api/ai/providers" && typeof failing === "object") throw new ApiError(failing.status, "recusado");
     return api.authedFetch(path, init);
   });
-  const view = render(<ModelsScreen userId="user-1" />);
+  const view = render(<ProvidersScreen userId="user-1" />);
   expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível falar com o servidor.");
   failing = undefined;
   press("Tentar de novo");
-  await screen.findByRole("heading", { level: 1, name: "Modelos e agentes" });
+  await screen.findByRole("heading", { level: 1, name: "Provedores" });
   view.unmount();
 
   failing = { status: 401 };
-  render(<ModelsScreen userId="user-1" />);
+  render(<ProvidersScreen userId="user-1" />);
   expect(await screen.findByRole("link", { name: "Entrar de novo" })).toHaveAttribute("href", "/");
 });
 
 test("quem veio pelo link da agenda vê só o aviso, sem busca nem pedidos ao servidor", () => {
   setReadOnly(true);
-  const view = render(<ModelsScreen userId="user-1" />);
+  const view = render(<ProvidersScreen userId="user-1" />);
 
-  expect(screen.getByText("Só quem entrou na própria conta liga serviços e escolhe o modelo.")).toBeInTheDocument();
+  expect(screen.getByText("Só quem entrou na própria conta liga serviços.")).toBeInTheDocument();
   expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   expect(net.authedFetch).not.toHaveBeenCalled();
   // Sai antes de o `afterEach` desligar o modo visitante.
@@ -377,7 +341,7 @@ test("sem o vault pronto, não dá para colar chave", async () => {
 
   expect(screen.getByRole("alert")).toHaveTextContent("Não dá para salvar chaves agora. Avise quem administra o app.");
   press(/^OpenAI/);
-  expect(screen.getByRole("button", { name: "Colar a chave da OpenAI" })).toBeDisabled();
+  expect(field("Chave da OpenAI")).toBeDisabled();
 });
 
 // --- Os computadores da pessoa (ticket #526) ------------------------------------------------------------------------------
@@ -401,7 +365,6 @@ test("sem nenhum computador a página diz como ligar um e nenhum serviço mostra
   expect(section).toHaveTextContent("Nenhum computador por aqui. Instale o app no seu computador e entre com a mesma conta");
   expect(within(section).queryByRole("list")).not.toBeInTheDocument();
   expect(screen.queryByRole("list", { name: "Ligados" })).not.toBeInTheDocument();
-  press("Ver todos os serviços");
   press(/^Anthropic/);
   expect(row("Anthropic").closest("li")).not.toHaveTextContent("(local)");
 });
@@ -409,13 +372,13 @@ test("sem nenhum computador a página diz como ligar um e nenhum serviço mostra
 test("enquanto lê os computadores a seção diz que carrega, e a página já funciona", async () => {
   let release: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => { release = resolve; });
-  api = createFakeApi({ areas: [requestsArea({ model: "off" }), providersArea({ providers: CATALOG }), personAgentsArea(personAgentsFixture()), machinesArea([machineFixture()])] });
+  api = createFakeApi({ areas: [requestsArea({ model: "off" }), providersArea({ providers: CATALOG }), machinesArea([machineFixture()])] });
   net.authedFetch.mockImplementation(async (path: string, init?: RequestInit) => {
     if (path === "/api/ai/machines") await gate;
     return api.authedFetch(path, init);
   });
-  render(<ModelsScreen userId="user-1" />);
-  await screen.findByRole("heading", { level: 1, name: "Modelos e agentes" });
+  render(<ProvidersScreen userId="user-1" />);
+  await screen.findByRole("heading", { level: 1, name: "Provedores" });
 
   const section = screen.getByRole("region", { name: "Computadores" });
   expect(section).toHaveTextContent("Carregando os computadores...");
@@ -446,7 +409,6 @@ test("o programa sem conta mostra o comando oficial de entrar, com o botão de c
 
   // OpenCode está pronto no notebook; o Claude, sem conta; o Codex, fora.
   expect(services("Ligados")).toEqual(["opencode"]);
-  press("Ver todos os serviços");
   press(/^Anthropic/);
   const anthropic = row("Anthropic").closest("li")!;
   expect(anthropic).toHaveTextContent("No notebook, entre na conta pelo terminal");
@@ -474,7 +436,6 @@ test("o computador desligado não liga serviço nenhum e diz desde quando não d
   await open({ machines: [machineFixture({ online: false, lastSeenAt: ago(2) })] });
 
   expect(screen.queryByRole("list", { name: "Ligados" })).not.toBeInTheDocument();
-  press("Ver todos os serviços");
   press(/^Anthropic/);
   expect(row("Anthropic").closest("li")).toHaveTextContent("No mesa-linux, desligado, visto há 2 h");
   const section = screen.getByRole("region", { name: "Computadores" });
@@ -505,8 +466,8 @@ test("não deu para ler os computadores: só a seção mostra o erro, com nova t
 
   const section = await screen.findByRole("region", { name: "Computadores" });
   expect(await within(section).findByRole("alert")).toHaveTextContent("Não foi possível ler os computadores.");
-  expect(screen.getByRole("heading", { level: 1, name: "Modelos e agentes" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /^Agentes/ })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "Provedores" })).toBeInTheDocument();
+  expect(services("Para ligar")).toEqual(EVERY);
 
   failing = false;
   fireEvent.click(within(section).getByRole("button", { name: "Tentar de novo" }));
@@ -572,29 +533,16 @@ const catalog = () => [
 ];
 const models = (name = "mesa-linux") => within(screen.getByRole("list", { name: `Modelos no ${name}` }));
 const computerRow = () => screen.getByRole("button", { name: /^Modelos no computador/ });
-/** A linha só aparece sem "Ver todos os serviços" quando já tem modelo pronto (Ligados); senão ela é a última de Para ligar. */
-function openComputerRow() {
-  const all = screen.queryByRole("button", { name: "Ver todos os serviços" });
-  if (all) fireEvent.click(all);
-  fireEvent.click(computerRow());
-}
+const openComputerRow = () => fireEvent.click(computerRow());
 
 test("sem computador, a linha Modelos no computador convida a baixar e, aberta, diz como instalar o app", async () => {
   await open();
 
-  press("Ver todos os serviços");
   expect(services("Para ligar")).toContain("computer-models");
   expect(computerRow()).toHaveAccessibleName("Modelos no computador Baixe e rode no seu computador");
   press(/^Modelos no computador/);
   expect(screen.getByText("Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.")).toBeInTheDocument();
   expect(screen.queryByRole("list", { name: /^Modelos no / })).not.toBeInTheDocument();
-});
-
-test("com o grátis acabado, a linha é a quarta sugestão e convida a instalar o app", async () => {
-  await open({ model: "off", freeUsage: limited(0) });
-
-  expect(services("Para ligar")).toEqual(["anthropic", "openai", "openrouter", "computer-models"]);
-  expect(computerRow()).toHaveAccessibleName("Modelos no computador Com o app no computador");
 });
 
 test("cada modelo mostra o tamanho, se roda bem, fica lento ou não cabe, e só os que cabem têm Baixar", async () => {

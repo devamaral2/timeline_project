@@ -4,8 +4,9 @@ import {
 
 /** Os textos da tela Agentes e da ficha (spec #509). Sem React nem CSS, para o gerador de fixtures do mobile os importar. */
 export const AGENT_TEXTS = {
-  section: "Modelos e agentes",
-  back: "Voltar para Modelos e agentes",
+  section: "Configurações",
+  settingsHint: "Quem responde e com qual modelo",
+  back: "Voltar",
   title: "Agentes",
   intro: "O roteador lê quando usar cada um e passa o pedido adiante. Na dúvida, ele pergunta.",
   receiving: "Agentes que recebem pedidos",
@@ -88,8 +89,8 @@ export const REMOVE_NOTES: Record<PersonAgentKind, string> = {
 
 /** As recusas do modelo escolhido na ficha, ditas ao lado dele. */
 export const MODEL_REFUSALS: Record<string, string> = {
-  [MODEL_KEY_MISSING_CODE]: "Falta a chave deste modelo. Ligue o serviço em Modelos e agentes ou escolha outro.",
-  [MODEL_KEY_REFUSED_CODE]: "O serviço recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo.",
+  [MODEL_KEY_MISSING_CODE]: "Falta a chave deste modelo. Ligue o serviço em Provedores ou escolha outro.",
+  [MODEL_KEY_REFUSED_CODE]: "O serviço recusou a sua chave. Salve outra em Provedores ou escolha outro modelo.",
   [MODEL_RETIRED_CODE]: "Este modelo não está disponível. Escolha outro.",
   model_privacy_unsupported: "Por privacidade, o Verificador só aceita modelos pelo OpenRouter. Escolha outro.",
   invalid_input: "Este modelo não aceita essa escolha. Escolha outro.",

@@ -44,7 +44,7 @@ export interface FreeRun {
 
 const stepLimit = () =>
   new RunFailedError(
-    `${FREE_STEP_LIMIT_CODE}: O pedido grátis chegou ao limite de ${FREE_REQUEST_MAX_STEPS} passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Modelos e agentes.`,
+    `${FREE_STEP_LIMIT_CODE}: O pedido grátis chegou ao limite de ${FREE_REQUEST_MAX_STEPS} passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Provedores.`,
     false,
   );
 
@@ -86,7 +86,7 @@ export async function openFreeRun(
     async resolve({ step = true } = {}) {
       const apiKey = options.apiKey;
       if (!apiKey) {
-        throw new RunFailedError(`${FREE_UNAVAILABLE_CODE}: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Modelos e agentes.`, false);
+        throw new RunFailedError(`${FREE_UNAVAILABLE_CODE}: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores.`, false);
       }
       hide(apiKey);
       const resolved = await resolveModel(model, { apiKey });

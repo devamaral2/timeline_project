@@ -6,8 +6,7 @@ const MINUTES_TEXT = minutes === 1 ? "1 minuto" : `${minutes} minutos`;
 const HOURS_TEXT = hours === 1 ? "1 hora" : `${hours} horas`;
 
 /**
- * Os textos dos modelos que o computador roda (spec #524, ticket #532): a linha "Modelos no computador" da página Modelos e
- * agentes e o grupo "No seu computador" do seletor. Sem React nem CSS, para o gerador de fixtures do mobile os importar.
+ * Os textos dos modelos que o computador roda (spec #524, ticket #532): a linha "Modelos no computador" da página Provedores e o grupo "No seu computador" do seletor. Sem React nem CSS, para o gerador de fixtures do mobile os importar.
  */
 export const COMPUTER_MODEL_TEXTS = {
   /** O nome da linha, que a busca também acha. */
@@ -16,7 +15,6 @@ export const COMPUTER_MODEL_TEXTS = {
   searchWords: "local baixar",
   /** Sem modelo pronto nem baixando: o que a linha diz ao lado do nome. */
   badgeIdle: "Baixe e rode no seu computador",
-  badgeIdleSpent: "Com o app no computador",
   badgeOff: "Computador desligado",
   badgeReady: (count: number, name: string) => (count === 1 ? name : `${count} prontos`),
   badgeDownloading: (percent: number, count: number) => (count === 1 ? `Baixando ${percent}%` : `Baixando ${count} modelos`),

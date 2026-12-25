@@ -1,7 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, useEffect, useId, useRef } from "react";
-import styles from "./models-screen.module.css";
+import styles from "./providers-screen.module.css";
 
 export interface ConfirmRemoveTexts {
   title: string;

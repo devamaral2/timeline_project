@@ -1,9 +1,9 @@
 {
   "section": "Configurações",
-  "title": "Modelos e agentes",
-  "intro": "O que você já usa já aparece ligado.",
-  "settingsHint": "Modelos de IA, chaves e agentes",
-  "navigation": "Navegação de modelos e agentes",
+  "title": "Provedores",
+  "intro": "Abra um serviço e cole a sua chave. O que você já usa aparece em Ligados.",
+  "settingsHint": "Modelos de IA, assinaturas e chaves",
+  "navigation": "Navegação dos provedores",
   "back": "Voltar",
   "loading": "Carregando...",
   "loadFailed": "Não foi possível falar com o servidor. Confira a internet e tente de novo.",
@@ -12,9 +12,9 @@
   "signInAgain": "Entrar de novo",
   "notReady": "Não dá para salvar chaves agora. Avise quem administra o app.",
   "emptyCatalog": "A lista de serviços ainda não está pronta. Tente de novo em instantes.",
-  "inUse": "Em uso agora",
+  "inUse": "Modelo padrão",
   "change": "Trocar",
-  "changeModel": "Trocar o modelo em uso",
+  "changeModel": "Trocar o modelo padrão",
   "changing": "Salvando...",
   "freeModel": "Modelo grátis",
   "noModel": "Nenhum modelo escolhido",
@@ -51,7 +51,7 @@
       "result": "Os seus 20 pedidos grátis acabaram"
     }
   ],
-  "freeSpentText": "Ligue um serviço abaixo para continuar.",
+  "freeSpentText": "Ligue um serviço em Provedores para continuar.",
   "noKeyTitle": [
     {
       "args": [
@@ -65,7 +65,7 @@
       "args": [
         "da Anthropic"
       ],
-      "result": "Ligue de novo a chave da Anthropic ou troque o modelo."
+      "result": "Salve de novo a chave da Anthropic em Provedores ou troque o modelo."
     }
   ],
   "retiredTitle": [
@@ -87,30 +87,9 @@
     }
   ],
   "modelFailed": "Não foi possível salvar o modelo padrão. Confira a internet e tente de novo.",
-  "agents": "Agentes",
-  "agentsLabel": [
-    {
-      "args": [
-        "Só o roteador"
-      ],
-      "result": "Agentes, Só o roteador"
-    }
-  ],
-  "onlyRouter": "Só o roteador",
-  "andMore": [
-    {
-      "args": [
-        "Programador",
-        5
-      ],
-      "result": "Programador e mais 5"
-    }
-  ],
-  "agentsLoading": "Carregando...",
-  "agentsFailed": "Não deu para carregar os agentes.",
   "connected": "Ligados",
   "toConnect": "Para ligar",
-  "showAll": "Ver todos os serviços",
+  "tools": "Ferramentas dos agentes",
   "refused": "Chave recusada",
   "keySaved": "Chave salva",
   "planBadge": "Plano Go",
@@ -128,6 +107,7 @@
     }
   ],
   "keyEmpty": "Você paga pelo uso",
+  "toolEmpty": "Nenhuma chave salva",
   "keyEndsWith": [
     {
       "args": [
@@ -149,23 +129,20 @@
   ],
   "noAnswer": "O serviço não respondeu. Cole a chave de novo.",
   "noAnswerNew": "O serviço não respondeu à chave nova. A anterior continua valendo.",
-  "paste": "Colar",
-  "replace": "Trocar",
-  "keyAction": [
-    {
-      "args": [
-        "Colar",
-        "da Anthropic"
-      ],
-      "result": "Colar a chave da Anthropic"
-    }
-  ],
   "keyField": [
     {
       "args": [
         "da Anthropic"
       ],
       "result": "Chave da Anthropic"
+    }
+  ],
+  "newKeyField": [
+    {
+      "args": [
+        "da Anthropic"
+      ],
+      "result": "Nova chave da Anthropic"
     }
   ],
   "planOf": "do plano OpenCode Go",
@@ -179,9 +156,25 @@
       "result": "Um código que a Anthropic dá para você usar o serviço e pagar pelo uso."
     }
   ],
+  "toolHelp": [
+    {
+      "args": [
+        "a Exa"
+      ],
+      "result": "Um código que a Exa dá para os seus agentes usarem o serviço."
+    }
+  ],
   "planHelp": "A chave que veio com a sua assinatura.",
-  "connect": "Ligar",
-  "connecting": "Ligando...",
+  "save": "Salvar",
+  "saveLabel": [
+    {
+      "args": [
+        "da Anthropic"
+      ],
+      "result": "Salvar a chave da Anthropic"
+    }
+  ],
+  "saving": "Salvando...",
   "confirming": "Conferindo...",
   "cancel": "Cancelar",
   "close": "Fechar",

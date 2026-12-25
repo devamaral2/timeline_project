@@ -7,9 +7,9 @@ import { agentRunErrorText, agentRunModelError } from "./run-error-text";
 
 describe("os erros do modelo da pessoa na execução", () => {
   it.each([
-    [MODEL_KEY_MISSING_CODE, "Falta a chave do provedor Groq. Salve a chave em Configurações → Modelos e agentes."],
-    [MODEL_KEY_REFUSED_CODE, "O provedor Groq recusou a sua chave. Salve outra em Configurações → Modelos e agentes."],
-    [MODEL_RETIRED_CODE, "O modelo velho (Groq) não está mais disponível. Escolha outro em Configurações → Modelos e agentes."],
+    [MODEL_KEY_MISSING_CODE, "Falta a chave do provedor Groq. Salve a chave em Configurações → Provedores."],
+    [MODEL_KEY_REFUSED_CODE, "O provedor Groq recusou a sua chave. Salve outra em Configurações → Provedores."],
+    [MODEL_RETIRED_CODE, "O modelo velho (Groq) não está mais disponível. Escolha outro em Configurações → Agentes."],
   ])("lê o código %s e devolve o texto próprio, sem o prefixo", (code, text) => {
     const error = `${code}: ${text}`;
     expect(agentRunModelError(error)).toEqual({ code, text });
@@ -17,9 +17,9 @@ describe("os erros do modelo da pessoa na execução", () => {
   });
 
   it.each([
-    [FREE_LIMIT_REACHED_CODE, "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar."],
+    [FREE_LIMIT_REACHED_CODE, "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."],
     [FREE_STEP_LIMIT_CODE, "O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado."],
-    [FREE_UNAVAILABLE_CODE, "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Modelos e agentes."],
+    [FREE_UNAVAILABLE_CODE, "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."],
     [ADMIN_ONLY_MODEL_CODE, "Este modelo só vale para quem administra o app."],
   ])("o erro do uso grátis %s também é lido, para a tarefa agendada e a transcrição levarem o motivo", (code, text) => {
     const error = `${code}: ${text}`;

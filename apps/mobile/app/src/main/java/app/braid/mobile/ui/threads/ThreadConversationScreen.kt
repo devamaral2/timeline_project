@@ -67,7 +67,7 @@ fun ThreadConversationPage(
     onBack: () -> Unit,
     onOpenConversation: (conversationId: String, runId: String?, focus: Boolean) -> Unit,
     onOpenComputer: () -> Unit,
-    /** O atalho do erro do modelo ou do uso grátis de uma execução que falhou: a página "Modelos e agentes". */
+    /** O atalho do erro do modelo ou do uso grátis de uma execução que falhou: a página "Provedores". */
     onOpenModels: () -> Unit = {},
     viewModel: ThreadConversationViewModel = hiltViewModel(),
 ) {
@@ -276,7 +276,7 @@ private fun Turns(
         if (conversation.screenShortcut(run.status.active)) ScreenShortcut(conversation.waitingScreen, onOpenComputer)
         if (run.status == app.braid.mobile.domain.agentrun.AgentRunStatus.Failed && !run.error.isNullOrEmpty()) {
             RunLine(agentRunErrorText(run.error), alert = true)
-            // O erro do modelo da pessoa ou do uso grátis (a tarefa agendada recusada): a pessoa resolve em "Modelos e agentes".
+            // O erro do modelo da pessoa ou do uso grátis (a tarefa agendada recusada): a pessoa resolve em "Provedores".
             if (agentRunModelError(run.error) != null) ModelSettingsLink(onOpenModels)
         } else if (!run.status.active && turns.none { it.role == RunRole.Assistant }) {
             RunLine(RUN_CONVERSATION_EMPTY_TEXT)

@@ -87,7 +87,7 @@ private val PlateCorner = RoundedCornerShape(10.dp)
 private val SearchCorner = RoundedCornerShape(24.dp)
 
 /**
- * "Modelos e agentes" (spec #509), como no web: o modelo em uso, o saldo grátis, a entrada dos agentes, os serviços ligados,
+ * "Provedores" (spec #509), como no web: o modelo em uso, o saldo grátis, a entrada dos agentes, os serviços ligados,
  * os que dá para ligar e a busca no fundo, acima do teclado.
  */
 @Composable

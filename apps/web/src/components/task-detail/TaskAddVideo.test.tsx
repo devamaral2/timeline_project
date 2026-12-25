@@ -98,8 +98,8 @@ test("a API recusar o link mostra o mesmo aviso, e uma falha de rede pede para t
   expect(screen.getByRole("textbox", { name: "Link do vídeo do YouTube" })).toHaveValue("https://youtu.be/dQw4w9WgXcQ");
 });
 
-test("a transcrição sem pedidos grátis diz o motivo, com o total, e leva a Modelos e agentes", async () => {
-  const text = "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar.";
+test("a transcrição sem pedidos grátis diz o motivo, com o total, e leva a Provedores", async () => {
+  const text = "Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.";
   api.failNext("POST", "/api/tasks/transcription-requests", 403, "free_limit_reached", text);
   const onRequested = vi.fn();
   render(<TaskAddVideo userId="user-1" onRequested={onRequested} />);
@@ -107,7 +107,7 @@ test("a transcrição sem pedidos grátis diz o motivo, com o total, e leva a Mo
 
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent(text);
-  expect(within(alert).getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/modelos-e-agentes");
+  expect(within(alert).getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/provedores");
   expect(onRequested).not.toHaveBeenCalled();
 });
 

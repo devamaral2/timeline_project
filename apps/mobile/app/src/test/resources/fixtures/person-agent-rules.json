@@ -1,7 +1,8 @@
 {
   "texts": {
-    "section": "Modelos e agentes",
-    "back": "Voltar para Modelos e agentes",
+    "section": "Configurações",
+    "settingsHint": "Quem responde e com qual modelo",
+    "back": "Voltar",
     "title": "Agentes",
     "intro": "O roteador lê quando usar cada um e passa o pedido adiante. Na dúvida, ele pergunta.",
     "receiving": "Agentes que recebem pedidos",
@@ -234,8 +235,8 @@
     "helper": "Os outros agentes continuam pedindo ajuda, com o modelo da conversa."
   },
   "modelRefusals": {
-    "model_key_missing": "Falta a chave deste modelo. Ligue o serviço em Modelos e agentes ou escolha outro.",
-    "model_key_refused": "O serviço recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo.",
+    "model_key_missing": "Falta a chave deste modelo. Ligue o serviço em Provedores ou escolha outro.",
+    "model_key_refused": "O serviço recusou a sua chave. Salve outra em Provedores ou escolha outro modelo.",
     "model_retired": "Este modelo não está disponível. Escolha outro.",
     "model_privacy_unsupported": "Por privacidade, o Verificador só aceita modelos pelo OpenRouter. Escolha outro.",
     "invalid_input": "Este modelo não aceita essa escolha. Escolha outro."
@@ -4473,14 +4474,14 @@
       "code": "model_key_missing",
       "result": {
         "field": "model",
-        "text": "Falta a chave deste modelo. Ligue o serviço em Modelos e agentes ou escolha outro."
+        "text": "Falta a chave deste modelo. Ligue o serviço em Provedores ou escolha outro."
       }
     },
     {
       "code": "model_key_refused",
       "result": {
         "field": "model",
-        "text": "O serviço recusou a sua chave. Salve outra em Modelos e agentes ou escolha outro modelo."
+        "text": "O serviço recusou a sua chave. Salve outra em Provedores ou escolha outro modelo."
       }
     },
     {

@@ -44,7 +44,7 @@ enum class ChatFailureCode(
 
     /**
      * Os erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado) e do uso grátis (total esgotado, teto de
-     * passos, app sem a chave grátis, modelo só do administrador): a conversa oferece o atalho para Configurações → Modelos e agentes.
+     * passos, app sem a chave grátis, modelo só do administrador): a conversa oferece o atalho para Configurações → Provedores.
      */
     val modelSettings: Boolean get() = isModelSettingsCode(code)
 

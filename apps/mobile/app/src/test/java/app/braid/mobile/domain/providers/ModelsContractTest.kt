@@ -24,7 +24,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** As regras e os textos da página "Modelos e agentes" contra o que `lib/models-and-agents` do web devolveu (spec #509). */
+/** As regras e os textos da página "Provedores" contra o que `lib/providers` do web devolveu (spec #509). */
 class ModelsContractTest {
     private val rules = Fixtures.json("models-rules").jsonObject
 

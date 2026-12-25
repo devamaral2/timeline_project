@@ -11,6 +11,8 @@ export const MACHINE_TEXTS = {
   waySignedOut: (machine: string) => `No ${machine}, entre na conta pelo terminal`,
   wayMissing: (machine: string) => `Não instalado no ${machine}`,
   wayOff: (machine: string, seen: string) => `No ${machine}, desligado, ${seen}`,
+  /** O Claude Code do computador onde o próprio app roda (ADR 0037), que não depende do app do computador. */
+  wayHost: "Com a sua conta, no computador que roda este app",
   ready: "Pronto",
   copy: "Copiar",
   copied: "Copiado",

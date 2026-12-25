@@ -7,7 +7,7 @@ import { sensitiveDataRunText } from "./sensitive-data";
 
 /**
  * Os erros do modelo da pessoa (spec #434, #479) e do uso gratis (spec #436): em todos, o que a pessoa faz e ir a
- * Configuracoes → Modelos e agentes, e o texto que o worker escreveu diz o motivo.
+ * Configuracoes → Provedores, e o texto que o worker escreveu diz o motivo.
  */
 const MODEL_ERROR_CODES = [
   MODEL_KEY_MISSING_CODE, MODEL_KEY_REFUSED_CODE, MODEL_RETIRED_CODE,

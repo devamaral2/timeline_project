@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 import app.braid.mobile.domain.chat.MODEL_SETTINGS_LINK_TEXT
 
 /**
- * O atalho para a página "Modelos e agentes" nos erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado), na falta
+ * O atalho para a página "Provedores" nos erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado), na falta
  * de provedor e na execução que falhou assim: é lá que a pessoa liga o provedor, troca a chave e escolhe o modelo padrão
  * (`MODEL_SETTINGS_LINK_TEXT` do web).
  */

@@ -23,7 +23,7 @@ import app.braid.mobile.domain.vault.VaultKeyStatus
 import java.util.Locale
 
 /*
- * As regras da página "Modelos e agentes" (spec #509), as de `lib/models-and-agents/services.ts` do web, conferidas pelas
+ * As regras da página "Provedores" (spec #509), as de `lib/providers/services.ts` do web, conferidas pelas
  * fixtures: que serviços existem, em que ordem, o que a busca acha e o que cada linha diz.
  */
 

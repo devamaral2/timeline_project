@@ -1,8 +1,8 @@
-import { MACHINE_PROGRAMS, type MachineDto, type MachineProgram, type MachineProgramState } from "@repo/contracts";
+import { MACHINE_PROGRAMS, type MachineDto, type MachineProgram, type MachineProgramState, type ModelCompanyDto } from "@repo/contracts";
 import { MACHINE_TEXTS as TEXTS } from "./texts";
 
 /**
- * As regras dos computadores da pessoa na página "Modelos e agentes" (ticket #526). Funções puras, sem React, para o Android as
+ * As regras dos computadores da pessoa na página "Provedores" (ticket #526). Funções puras, sem React, para o Android as
  * reproduzir pelas fixtures. Quem diz se o computador está ligado é a API (`online`, de um tempo só, em `@repo/contracts`):
  * aqui só se lê.
  */
@@ -47,6 +47,14 @@ export function servicesWithLocalProgram(machines: readonly MachineDto[]): strin
   return Object.entries(SERVICE_PROGRAM)
     .filter(([, program]) => localWays(program, machines).some((way) => way.state === "ready"))
     .map(([service]) => service);
+}
+
+/**
+ * O Claude Code do computador que roda o próprio app está ligado para esta pessoa (ADR 0037): quem diz é a lista de modelos, que só
+ * traz a conexão `claude_code` quando o programa responde e a conta é dela.
+ */
+export function claudeOnHost(companies: readonly ModelCompanyDto[]): boolean {
+  return companies.some((company) => company.models.some((model) => model.connections.some((connection) => connection.provider === "claude_code")));
 }
 
 /** O subtítulo de uma via local. */

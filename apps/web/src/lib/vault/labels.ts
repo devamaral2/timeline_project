@@ -1,3 +1,4 @@
+import type { ProviderDto } from "@repo/contracts/providers";
 import type { VaultEntryDto, VaultKeyDto, VaultKeyStatus } from "@repo/contracts/vault";
 import { VAULT_TEXTS as TEXTS } from "./texts";
 
@@ -20,6 +21,23 @@ export function vaultServiceLabel(name: string): string {
   return VAULT_SERVICE_LABELS[name] ?? name;
 }
 
+/** Uma chave salva, com o nome do servico que a tela mostra. */
+export interface SavedKey extends VaultEntryDto<string> {
+  label: string;
+}
+
+/** Tudo o que a pessoa salvou: as chaves da lista do vault e as dos provedores do catalogo, sem repetir e em ordem de nome. */
+export function savedKeys(entries: readonly VaultEntryDto[], providers: readonly ProviderDto[]): SavedKey[] {
+  const known = new Set<string>(entries.map((entry) => entry.name));
+  return [
+    ...entries.map((entry) => ({ ...entry, label: vaultServiceLabel(entry.name) })),
+    ...providers.filter((provider) => !known.has(provider.id))
+      .map(({ id, name, current, candidate }) => ({ name: id, label: name, current, candidate })),
+  ]
+    .filter((entry) => entry.current !== null || entry.candidate !== null)
+    .sort((left, right) => left.label.localeCompare(right.label, "pt-BR"));
+}
+
 /** "Conferindo…", "Válida", "Recusada" ou, quando o worker desistiu, que o serviço não respondeu. */
 export function vaultStatusLabel(key: Pick<VaultKeyDto, "status" | "checkFailed">): string {
   if (key.status === "checking") return key.checkFailed ? "Sem resposta do serviço" : "Conferindo…";
@@ -33,7 +51,7 @@ export function vaultStatusTone(status: VaultKeyStatus, checkFailed: boolean): "
 }
 
 /** Ainda pode mudar sozinha: conferindo, com o worker ainda tentando. */
-export function vaultEntryPending(entry: VaultEntryDto): boolean {
+export function vaultEntryPending(entry: Pick<SavedKey, "current" | "candidate">): boolean {
   return [entry.current, entry.candidate].some((key) => key?.status === "checking" && !key.checkFailed);
 }
 
@@ -45,13 +63,13 @@ export function vaultWaitLabel(seconds: number | null): string {
 }
 
 /** As mudancas de situacao entre duas leituras da lista, para o leitor de tela anunciar. */
-export function vaultStatusAnnouncements(previous: readonly VaultEntryDto[], next: readonly VaultEntryDto[]): string[] {
+export function vaultStatusAnnouncements(previous: readonly SavedKey[], next: readonly SavedKey[]): string[] {
   const before = new Map(previous.map((entry) => [entry.name, entry]));
   const messages: string[] = [];
   for (const entry of next) {
     const old = before.get(entry.name);
     if (!old) continue;
-    const service = vaultServiceLabel(entry.name);
+    const service = entry.label;
     const oldCandidate = old.candidate;
     const candidate = entry.candidate;
     const oldCurrent = old.current;

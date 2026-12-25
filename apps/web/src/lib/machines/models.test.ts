@@ -109,8 +109,7 @@ describe("os computadores", () => {
 describe("a linha 'Modelos no computador'", () => {
   test("sem computador diz como instalar o app", () => {
     expect(computerNote([], 0)).toBe("Instale o app no seu computador e entre com a mesma conta. Depois, escolha aqui o que baixar.");
-    expect(computerBadges([], false).map((badge) => badge.text)).toEqual(["Baixe e rode no seu computador"]);
-    expect(computerBadges([], true).map((badge) => badge.text)).toEqual(["Com o app no computador"]);
+    expect(computerBadges([]).map((badge) => badge.text)).toEqual(["Baixe e rode no seu computador"]);
   });
 
   test("com o app aberto mas sem modelos informados, a nota pede para abrir e atualizar o app", () => {
@@ -123,7 +122,7 @@ describe("a linha 'Modelos no computador'", () => {
   });
 
   test("os selos: o modelo pronto (ou quantos), e a porcentagem de quem baixa", () => {
-    const text = (machines: MachineDto[]) => computerBadges(computerGroups(machines, NOW), false).map((badge) => badge.text);
+    const text = (machines: MachineDto[]) => computerBadges(computerGroups(machines, NOW)).map((badge) => badge.text);
     expect(text([desk([model({ state: "ready" }), model({ id: "b", name: "Gemma 4 E4B" })])])).toEqual(["Bonsai 2 9B"]);
     expect(text([desk([model({ state: "ready" }), model({ id: "b", name: "Gemma 4 E4B", state: "ready" })])])).toEqual(["2 prontos"]);
     expect(text([desk([model({ state: "ready" }), model({ id: "b", name: "Gemma 4 E4B", state: "downloading", downloadedBytes: 1_300_000_000 })])])).toEqual(["Bonsai 2 9B", "Baixando 50%"]);
@@ -132,7 +131,7 @@ describe("a linha 'Modelos no computador'", () => {
   });
 
   test("o mesmo modelo pronto em dois computadores conta uma vez, e o de um computador desligado não conta como ligado", () => {
-    const text = (machines: MachineDto[]) => computerBadges(computerGroups(machines, NOW), false).map((badge) => badge.text);
+    const text = (machines: MachineDto[]) => computerBadges(computerGroups(machines, NOW)).map((badge) => badge.text);
     expect(text([desk([model({ state: "ready" })]), laptop([model({ state: "ready" })])])).toEqual(["Bonsai 2 9B"]);
     expect(text([desk([model({ state: "ready" })], { online: false, lastSeenAt: seen(130) })])).toEqual(["Computador desligado"]);
   });

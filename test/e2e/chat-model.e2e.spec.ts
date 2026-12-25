@@ -128,7 +128,7 @@ test("o menu do seletor grava o modelo de um agente e o do roteador no servidor"
   await expect(textbox).toBeFocused();
 });
 
-test("sem provedor ligado o chat explica e leva a Modelos e agentes", async ({ otherPage, other }) => {
+test("sem provedor ligado o chat explica e leva a Provedores", async ({ otherPage, other }) => {
   // A outra pessoa do arquivo não tem chave: as opções são dela, não as do dono conectado no outro teste. Com o uso grátis
   // (spec #436) ela ainda conversa no modelo do app; o aviso de "sem provedor" só vale depois de gastar o total.
   await sendChatMessage(otherPage, other.id, "primeira mensagem sem chave");
@@ -143,7 +143,7 @@ test("sem provedor ligado o chat explica e leva a Modelos e agentes", async ({ o
   const otherChat = chat(otherPage);
   await expect(otherChat.getByText(/nenhum provedor está ligado/)).toBeVisible({ timeout: 15_000 });
   const link = otherChat.getByRole("link", { name: "Abrir Configurações" });
-  await expect(link).toHaveAttribute("href", `/${other.id}/modelos-e-agentes`);
+  await expect(link).toHaveAttribute("href", `/${other.id}/provedores`);
 
   let posts = 0;
   otherPage.on("request", (request) => {
@@ -157,5 +157,5 @@ test("sem provedor ligado o chat explica e leva a Modelos e agentes", async ({ o
   expect(posts).toBe(0);
 
   await link.click();
-  await expect(otherPage).toHaveURL(webUrl(`/${other.id}/modelos-e-agentes`));
+  await expect(otherPage).toHaveURL(webUrl(`/${other.id}/provedores`));
 });

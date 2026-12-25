@@ -104,7 +104,7 @@ fun TaskDetailPage(
     onEdit: (String) -> Unit = {},
     /** A linha "Projeto" abre os detalhes do projeto: a única entrada para eles. */
     onOpenProject: (String) -> Unit,
-    /** O atalho do pedido de transcrição recusado pelo uso grátis: a página "Modelos e agentes". */
+    /** O atalho do pedido de transcrição recusado pelo uso grátis: a página "Provedores". */
     onOpenModels: () -> Unit = {},
     viewModel: TaskDetailViewModel = hiltViewModel(),
 ) {

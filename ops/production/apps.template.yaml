@@ -293,7 +293,7 @@ spec:
             - {name: AUTH_HOST, value: "0.0.0.0"}
             - {name: NODE_ENV, value: production}
             - {name: AUTH_SERVICE_URL, value: http://auth.braid.svc.cluster.local:3002}
-            # O endereco publico do MCP (o auth), que a tela Chaves de acesso mostra: o deploy troca REPLACE_DOMAIN.
+            # O endereco publico do MCP (o auth), que o web devolve com as chaves de acesso: o deploy troca REPLACE_DOMAIN.
             - {name: MCP_PUBLIC_URL, value: https://api.REPLACE_DOMAIN/mcp}
           # Sem envFrom: o web nao tem segredo (nem em build) e o pod voltado a internet nao referencia Secret nenhum. BACKEND_URL e AUTH_SERVICE_URL do build estao no apps/web/Dockerfile.
           volumeMounts:

@@ -392,9 +392,9 @@ test("com o modo modelo desligado, /modelo avisa e o chat segue no assistente da
 });
 
 test.each([
-  ["model_key_missing", "Falta a chave do provedor OpenRouter. Salve a chave em Configurações → Modelos e agentes."],
-  ["model_key_refused", "O provedor OpenRouter recusou a sua chave. Salve outra em Configurações → Modelos e agentes."],
-  ["model_retired", "O modelo antigo (OpenRouter) não está mais disponível. Escolha outro em Configurações → Modelos e agentes."],
+  ["model_key_missing", "Falta a chave do provedor OpenRouter. Salve a chave em Configurações → Provedores."],
+  ["model_key_refused", "O provedor OpenRouter recusou a sua chave. Salve outra em Configurações → Provedores."],
+  ["model_retired", "O modelo antigo (OpenRouter) não está mais disponível. Escolha outro em Configurações → Agentes."],
 ] as const)("o erro %s do modelo tem texto proprio e o atalho para Configuracoes", async (code, message) => {
   render(<Harness />);
   ask("oi");
@@ -402,7 +402,7 @@ test.each([
 
   const log = screen.getByRole("log");
   await waitFor(() => expect(within(log).getByText(message)).toBeInTheDocument());
-  expect(within(log).getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", "/user-1/modelos-e-agentes");
+  expect(within(log).getByRole("link", { name: "Abrir Configurações" })).toHaveAttribute("href", code === "model_retired" ? "/user-1/agentes" : "/user-1/provedores");
   expect(within(log).queryByText(new RegExp(code))).toBeNull();
 });
 

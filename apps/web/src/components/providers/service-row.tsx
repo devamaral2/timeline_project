@@ -6,17 +6,12 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { BrandMark, providerMark } from "@/components/marks/brand-mark";
 import { type LocalWay, wayText } from "@/lib/machines/machines";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
-import { type BadgeIcon, type KeyWay, rowBadges, type Service, wayStatus } from "@/lib/models-and-agents/services";
-import { MODELS_TEXTS as TEXTS } from "@/lib/models-and-agents/texts";
+import { type BadgeIcon, type KeyWay, rowBadges, type Service, wayStatus } from "@/lib/providers/services";
+import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
 import { KeyForm } from "./key-form";
-import styles from "./models-screen.module.css";
+import styles from "./providers-screen.module.css";
 
 const BADGE_ICONS: Record<BadgeIcon, typeof Check> = { alert: TriangleAlert, key: KeyRound, account: UserRound, computer: Monitor };
-
-export interface KeyFormState {
-  provider: string;
-  sent: boolean;
-}
 
 export interface ServiceRowProps {
   service: Service;
@@ -25,13 +20,13 @@ export interface ServiceRowProps {
   /** O relógio do "visto há". */
   now: Date;
   open: boolean;
-  /** O formulário de chave aberto nesta linha. */
-  form: KeyFormState | null;
+  /** O Claude Code do computador que roda o app está ligado (só na linha da Anthropic). */
+  onHost: boolean;
+  /** O provedor da última chave enviada, enquanto ela confere. */
+  sent: string | null;
   /** Sem o vault não há como salvar. */
   canSave: boolean;
   onToggle: () => void;
-  onOpenForm: (provider: string) => void;
-  onCloseForm: () => void;
   onSave: (provider: ProviderDto, value: string) => Promise<string | undefined>;
   onRemove: (provider: ProviderDto, way: KeyWay) => void;
 }
@@ -83,6 +78,13 @@ export function ServiceRow(props: ServiceRowProps) {
       </button>
       {open ? (
         <ul id={id} className={styles.ways}>
+          {props.onHost ? (
+            <li className={styles.way} data-local-way="host">
+              <WayLine icon={<Monitor aria-hidden />} title={MACHINE_TEXTS.programWay.claude} status={MACHINE_TEXTS.wayHost}>
+                <span className={styles.ready}><Check aria-hidden />{MACHINE_TEXTS.ready}</span>
+              </WayLine>
+            </li>
+          ) : null}
           {props.localWays.map((way) => <LocalWayItem key={way.machineId} way={way} now={props.now} />)}
           {service.plan ? <KeyWayItem {...props} way="plan" provider={service.plan} /> : null}
           {service.api ? <KeyWayItem {...props} way="key" provider={service.api} /> : null}
@@ -140,52 +142,31 @@ function WayLine({ icon, title, status, alert = false, children }: {
   );
 }
 
-function KeyWayItem({ service, way, provider, form, canSave, onOpenForm, onCloseForm, onSave, onRemove }: ServiceRowProps & {
+function KeyWayItem({ service, way, provider, sent, canSave, onSave, onRemove }: ServiceRowProps & {
   way: KeyWay;
   provider: ProviderDto;
 }) {
-  const action = useRef<HTMLButtonElement>(null);
-  const mine = form?.provider === provider.id;
   const hasKey = Boolean(provider.current || provider.candidate);
   const of = way === "plan" ? TEXTS.planActionOf : service.of;
-  const verb = hasKey ? TEXTS.replace : TEXTS.paste;
-  const status = wayStatus(way, provider);
+  const status = wayStatus(way, provider, service.tool);
   const Icon = way === "plan" ? UserRound : KeyRound;
   return (
     <li className={styles.way}>
       <WayLine icon={<Icon aria-hidden />} title={way === "plan" ? TEXTS.planWay : TEXTS.keyWay} status={status.text} alert={status.alert}>
-        {mine ? null : (
-          <button
-            ref={action}
-            type="button"
-            className={styles.outline}
-            aria-label={TEXTS.keyAction(verb, of)}
-            disabled={!canSave}
-            onClick={() => onOpenForm(provider.id)}
-          >
-            {verb}
-          </button>
-        )}
-        {hasKey && !mine ? (
+        {hasKey ? (
           <button type="button" className={styles.ghost} data-remove={provider.id} aria-label={TEXTS.removeLabel(of)} onClick={() => onRemove(provider, way)}>
             {TEXTS.remove}
           </button>
         ) : null}
       </WayLine>
-      {mine ? (
-        <KeyForm
-          service={service}
-          way={way}
-          provider={provider}
-          sent={form.sent}
-          onSave={(value) => onSave(provider, value)}
-          onClose={() => {
-            onCloseForm();
-            // O botão que abriu volta junto com o fechar.
-            requestAnimationFrame(() => action.current?.focus());
-          }}
-        />
-      ) : null}
+      <KeyForm
+        service={service}
+        way={way}
+        provider={provider}
+        sent={sent === provider.id}
+        canSave={canSave}
+        onSave={(value) => onSave(provider, value)}
+      />
     </li>
   );
 }

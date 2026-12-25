@@ -3,7 +3,7 @@ import { seenText } from "./machines";
 import { COMPUTER_MODEL_TEXTS as TEXTS } from "./model-texts";
 
 /**
- * As regras dos modelos que o computador roda na página "Modelos e agentes" e no seletor (spec #524, ticket #532). Funções puras,
+ * As regras dos modelos que o computador roda na página "Provedores" e no seletor (spec #524, ticket #532). Funções puras,
  * sem React, para o Android as reproduzir pelas fixtures. O web só lê o que o app do computador relatou e pede, de longe, baixar ou
  * parar: não há como escolher o modelo aqui, a conversa com ele é no app do computador.
  */
@@ -130,7 +130,7 @@ export interface ComputerBadge {
  * Os selos da linha fechada. Conta só o que está num computador ligado (o desligado não roda nada agora). Sem nada pronto nem
  * baixando, a linha convida a baixar (ou, esgotado o grátis, a instalar o app).
  */
-export function computerBadges(groups: readonly ComputerGroup[], spent: boolean): ComputerBadge[] {
+export function computerBadges(groups: readonly ComputerGroup[]): ComputerBadge[] {
   const live = groups.filter((group) => group.online).flatMap((group) => group.models);
   const ready = [...new Set(live.filter((model) => model.ready).map((model) => model.name))];
   const downloading = live.filter((model) => model.state === "downloading");
@@ -139,7 +139,7 @@ export function computerBadges(groups: readonly ComputerGroup[], spent: boolean)
   if (downloading.length > 0) badges.push({ text: TEXTS.badgeDownloading(downloading[0]?.percent ?? 0, downloading.length) });
   if (badges.length > 0) return badges;
   if (groups.some((group) => group.models.some((model) => model.ready))) return [{ icon: "computer", text: TEXTS.badgeOff }];
-  return [{ text: spent ? TEXTS.badgeIdleSpent : TEXTS.badgeIdle }];
+  return [{ text: TEXTS.badgeIdle }];
 }
 
 /** A linha entra em "Ligados" quando algum modelo está pronto num computador ligado. */

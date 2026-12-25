@@ -1,6 +1,6 @@
 /**
  * Fixtures dos erros do modelo da pessoa (spec #434, #483): o erro que o worker escreve numa execução (`<código>: <texto>`)
- * vira o texto e o código que as telas mostram, e quais códigos de falha levam o atalho para Modelos e agentes.
+ * vira o texto e o código que as telas mostram, e quais códigos de falha levam o atalho para Provedores.
  */
 import "../css-stub";
 import { agentRunErrorText, agentRunModelError } from "../../../packages/contracts/src/agent/run-error-text";
@@ -12,12 +12,12 @@ import { ADMIN_ONLY_MODEL_MESSAGE } from "../../../packages/agents/src/usage-res
 import { PERSONAL_PROJECT } from "./project";
 
 const RUN_ERRORS = [
-  "model_key_missing: Falta a chave da Anthropic. Salve a chave em Configurações → Modelos e agentes.",
+  "model_key_missing: Falta a chave da Anthropic. Salve a chave em Configurações → Provedores.",
   "model_key_refused: A OpenAI recusou a sua chave.",
   "model_retired: O modelo gpt-4 não está mais disponível.",
-  "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar.",
+  "free_limit_reached: Você já usou os seus 10 pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.",
   "free_step_limit: O pedido grátis chegou ao limite de 30 passos do agente e foi encerrado.",
-  "free_unavailable: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Modelos e agentes.",
+  "free_unavailable: O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores.",
   "admin_only_model: Este modelo só vale para quem administra o app.",
   "free_limit_reached:",
   "model_key_missing:",
@@ -40,7 +40,7 @@ const keyMissing = requestSchema.parse({
   title: "Falta a chave",
   text: "e amanhã?",
   errorCode: "model_key_missing",
-  message: "Falta a chave da Anthropic. Salve a chave em Configurações → Modelos e agentes.",
+  message: "Falta a chave da Anthropic. Salve a chave em Configurações → Provedores.",
   project: PERSONAL_PROJECT,
   createdAt: "2026-09-14T14:00:00.000Z",
   updatedAt: "2026-09-14T14:00:05.000Z",

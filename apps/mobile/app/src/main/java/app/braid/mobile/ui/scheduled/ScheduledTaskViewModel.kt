@@ -77,7 +77,7 @@ sealed interface ScheduledTaskUiState {
         /** O "Ativar" está em voo, e por que a última tentativa não passou. */
         val activating: Boolean = false,
         val activationError: String? = null,
-        /** O erro é o fim do uso grátis (spec #436): o texto do servidor diz o total, e a tela leva a "Modelos e agentes". */
+        /** O erro é o fim do uso grátis (spec #436): o texto do servidor diz o total, e a tela leva a "Provedores". */
         val freeRefused: Boolean = false,
         val refreshing: Boolean = false,
         val pullNotice: String? = null,

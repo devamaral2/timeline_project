@@ -1,7 +1,8 @@
 import type { MachineDto } from "@repo/contracts";
 import { describe, expect, test } from "vitest";
 import { machineFixture } from "@/test/fake-api/machines";
-import { localWays, machineRow, SERVICE_PROGRAM, seenText, servicesWithLocalProgram, wayText } from "./machines";
+import { CLAUDE_CODE_PROVIDER, companiesOf, PROVIDERS_FIXTURE } from "@/test/fake-api/requests";
+import { claudeOnHost, localWays, machineRow, SERVICE_PROGRAM, seenText, servicesWithLocalProgram, wayText } from "./machines";
 
 const NOW = new Date("2026-12-24T12:00:00.000Z");
 const seen = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
@@ -93,4 +94,9 @@ describe("a linha de um computador", () => {
   test("desligado: diz desde quando não dá sinal", () => {
     expect(machineRow(desk({ online: false, lastSeenAt: seen(180) }), NOW)).toMatchObject({ online: false, status: "Desligado, visto há 3 h" });
   });
+});
+
+test("o Claude do computador que roda o app está ligado quando a lista de modelos o oferece", () => {
+  expect(claudeOnHost(companiesOf(PROVIDERS_FIXTURE))).toBe(false);
+  expect(claudeOnHost(companiesOf([...PROVIDERS_FIXTURE, CLAUDE_CODE_PROVIDER]))).toBe(true);
 });

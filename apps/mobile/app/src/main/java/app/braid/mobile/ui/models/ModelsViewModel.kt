@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * A página "Modelos e agentes" (spec #509), como o `models-screen.tsx` do web: o modelo em uso, o saldo grátis, a entrada dos
+ * A página "Provedores" (spec #509), como o `models-screen.tsx` do web: o modelo em uso, o saldo grátis, a entrada dos
  * agentes, os serviços ligados, os que dá para ligar e a busca. Enquanto há chave conferindo e a página está à vista, a lista
  * é relida a cada segundo; uma leitura começada antes de uma gravação nunca desfaz na tela o que acabou de ser salvo.
  */

@@ -209,7 +209,7 @@ export function machinesFixtures(): Record<string, unknown> {
           name,
           machines,
           groups,
-          badges: { free: computerBadges(groups, false), spent: computerBadges(groups, true) },
+          badges: computerBadges(groups),
           connected: computerConnected(groups),
           note: computerNote(groups, machines.length),
           searchWords: modelsSearchWords(groups),

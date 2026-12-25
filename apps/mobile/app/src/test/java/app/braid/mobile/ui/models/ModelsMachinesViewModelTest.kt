@@ -50,7 +50,7 @@ private const val NOTEBOOK = "00000000-0000-4000-8000-000000000002"
 private const val OLD = "00000000-0000-4000-8000-000000000003"
 
 /**
- * Os computadores da pessoa em "Modelos e agentes" pela rede (spec #501, ticket #527): as respostas são as fixtures
+ * Os computadores da pessoa em "Provedores" pela rede (spec #501, ticket #527): as respostas são as fixtures
  * `machines-*` geradas do contrato, no `MockWebServer`. `machines-list` tem o `antigo` (desligado, visto há 2 h 10 min), o
  * `notebook` (Claude sem conta, OpenCode pronto, Codex fora) e o `mesa-linux` (Claude pronto).
  */

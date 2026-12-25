@@ -81,7 +81,7 @@ fun DocumentDetailPage(
     onEdit: (String) -> Unit,
     onDeleted: () -> Unit,
     onOpenProject: (String) -> Unit,
-    /** O atalho do `/model` sem provedor, na barra de edição: a tela "Modelos e agentes". */
+    /** O atalho do `/model` sem provedor, na barra de edição: a tela "Provedores". */
     onOpenModels: () -> Unit = {},
     viewModel: DocumentDetailViewModel = hiltViewModel(),
 ) {

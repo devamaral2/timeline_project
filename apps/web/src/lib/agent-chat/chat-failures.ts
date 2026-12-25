@@ -38,14 +38,14 @@ export const ERROR_TEXTS: Record<ChatFailureCode, string> = {
   // Sem o tipo; a recusa que o sabe traz o texto do servidor (`refusalText`, `failedRequestText`).
   sensitive_data: sensitiveDataText(),
   // O pedido que terminou assim traz o texto do servidor, que diz o provedor (`failedRequestText`).
-  model_key_missing: "Falta a chave do provedor do modelo. Salve a chave em Configurações → Modelos e agentes.",
-  model_key_refused: "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Modelos e agentes.",
-  model_retired: "Este modelo não está mais disponível. Escolha outro em Configurações → Modelos e agentes.",
+  model_key_missing: "Falta a chave do provedor do modelo. Salve a chave em Configurações → Provedores.",
+  model_key_refused: "O provedor do modelo recusou a sua chave. Salve outra em Configurações → Provedores.",
+  model_retired: "Este modelo não está mais disponível. Escolha outro em Configurações → Agentes.",
   // O uso grátis (spec #436). O servidor traz o texto com o total (`free_limit_reached`) e o teto de passos; estes são o reserva.
-  free_limit_reached: "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar.",
-  free_step_limit: "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Modelos e agentes.",
-  free_unavailable: "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Modelos e agentes.",
-  admin_only_model: "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Modelos e agentes.",
+  free_limit_reached: "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.",
+  free_step_limit: "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Provedores.",
+  free_unavailable: "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores.",
+  admin_only_model: "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Provedores.",
   // O teto de pedidos em andamento: o servidor traz o texto com o numero; este e o reserva.
   open_run_limit: "Você já tem pedidos demais em andamento. Espere um deles terminar, ou cancele algum, e tente de novo.",
   // Sem a origem; o pedido que terminou assim traz o texto do servidor, que diz de onde o conteudo veio.
@@ -90,7 +90,7 @@ export function agentEndLabel(status: RequestStatus): string | undefined {
  */
 export const RESUMABLE: ReadonlySet<ChatFailureCode> = new Set(["connection_failed", "connection_lost", "session_expired"]);
 
-/** Os erros do modelo da pessoa e do uso grátis, que levam ao atalho de Configurações → Modelos e agentes. */
+/** Os erros do modelo da pessoa e do uso grátis, que levam ao atalho de Configurações → Provedores. */
 export type ModelSettingsFailureCode =
   | "model_key_missing" | "model_key_refused" | "model_retired"
   | "free_limit_reached" | "free_step_limit" | "free_unavailable" | "admin_only_model";

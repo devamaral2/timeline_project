@@ -1,8 +1,9 @@
 /**
  * Fixtures do vault (#474): as respostas de `GET /api/ai/vault` e `PUT /api/ai/vault/:name`, validadas pelos schemas do
- * contrato, os corpos das recusas como a API os manda (`{ error, ...detalhes }`) e os textos e funcoes da tela do web
+ * contrato, os corpos das recusas como a API os manda (`{ error, ...detalhes }`, que Provedores lê ao salvar) e os textos e funcoes da tela do web
  * (`lib/vault`), para o Android dizer o mesmo. Nenhuma chave de verdade aparece aqui: a API nunca devolve a chave.
  */
+import type { ProviderDto } from "../../../packages/contracts/src/providers";
 import { savedVaultEntrySchema, vaultSchema } from "../../../packages/contracts/src/schemas";
 import {
   VAULT_KEY_MAX_LENGTH,
@@ -14,6 +15,8 @@ import {
   type VaultKeyName,
 } from "../../../packages/contracts/src/vault";
 import {
+  type SavedKey,
+  savedKeys,
   vaultEntryPending,
   vaultServiceLabel,
   vaultStatusAnnouncements,
@@ -72,10 +75,16 @@ const plainTexts = Object.fromEntries(
 const cases = <Args extends unknown[]>(run: (...args: Args) => unknown, inputs: Args[]) =>
   inputs.map((args) => ({ args, result: run(...args) }));
 
-const current = (value: VaultKeyDto | null, candidate: VaultKeyDto | null = null) => [entry("openai", value, candidate)];
+const current = (value: VaultKeyDto | null, candidate: VaultKeyDto | null = null): SavedKey[] => [{ ...entry("openai", value, candidate), label: "OpenAI" }];
+
+/** Um provedor do catálogo com a situação da chave; o catálogo inteiro é da fixture de Provedores. */
+const provider = (id: string, name: string, inUse: VaultKeyDto | null = null, next: VaultKeyDto | null = null): ProviderDto => ({
+  id, name, defaultModel: "", models: [], connected: inUse?.status === "valid", current: inUse, candidate: next,
+});
+const PROVIDERS = [provider("openai", "OpenAI", key("valid", "oa03")), provider("groq", "Groq", key("valid", "gr09")), provider("mistral", "Mistral", null, key("checking", "mi08")), provider("xai", "xAI")];
 
 /** Cada mudanca de situacao que a tela do web anuncia, e duas que ela cala. */
-const ANNOUNCEMENTS: [VaultEntryDto[], VaultEntryDto[]][] = [
+const ANNOUNCEMENTS: [SavedKey[], SavedKey[]][] = [
   [current(null, key("checking")), current(null, key("rejected"))],
   [current(key("valid", "old1"), key("checking")), current(key("valid", "old1"), key("rejected"))],
   [current(null, key("rejected")), current(null, key("valid"))],
@@ -124,23 +133,9 @@ export function vaultFixtures() {
         ["termina em a1b2", "Conferindo…"],
         [null, "Recusada"],
       ]),
-      formLabel: cases(VAULT_TEXTS.formLabel, [["OpenAI"]]),
-      keyField: cases(VAULT_TEXTS.keyField, [["OpenAI"]]),
-      keyRequired: cases(VAULT_TEXTS.keyRequired, [["OpenAI"]]),
-      saveLabel: cases(VAULT_TEXTS.saveLabel, [
-        ["OpenAI", false],
-        ["OpenAI", true],
-      ]),
-      rateLimited: cases(VAULT_TEXTS.rateLimited, [["30 minutos"]]),
-      savedAnnouncement: cases(VAULT_TEXTS.savedAnnouncement, [
-        ["OpenAI", false],
-        ["OpenAI", true],
-      ]),
-      deleteLabel: cases(VAULT_TEXTS.deleteLabel, [["OpenAI"]]),
-      deleteConfirmation: cases(VAULT_TEXTS.deleteConfirmation, [["OpenAI"]]),
-      deleted: cases(VAULT_TEXTS.deleted, [["OpenAI"]]),
     },
     "vault-labels": {
+      savedKeys: cases(savedKeys, [[list(MIXED).keys, PROVIDERS], [list().keys, []]]),
       serviceLabel: cases(vaultServiceLabel, [...VAULT_KEY_NAMES, "mistral"].map((name) => [name] as [string])),
       statusLabel: cases((status: VaultKeyDto["status"], checkFailed: boolean) => vaultStatusLabel({ status, checkFailed }), STATUS_PAIRS),
       statusTone: cases(vaultStatusTone, STATUS_PAIRS),

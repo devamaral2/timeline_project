@@ -299,7 +299,7 @@ existe porque o comando ainda não foi rodado em produção.
 
 **A3. Conferir que a formatação usa o modelo de quem pediu.** O worker não lê chave de provedor do ambiente (#487, ADR 0067): a
 formatação roda no **modelo padrão** da pessoa que guardou o vídeo, com a chave dela no Vault. Quem ainda não escolheu um padrão
-nem tem uso grátis vê o erro da execução (`model_key_missing`: "Salve a chave em Configurações → Modelos e agentes"). Não há nada a
+nem tem uso grátis vê o erro da execução (`model_key_missing`: "Salve a chave em Configurações → Provedores"). Não há nada a
 copiar para o 1Password nem a reiniciar.
 
 **A4.** (Sem passo: era a chave da Anthropic no ambiente, que saiu.)
@@ -538,7 +538,7 @@ cada 30 s, então o início pode demorar até meio minuto.
 | `401` nas buscas | chave revogada ou de outro ambiente | emitir outra (A5) e trocar no `transcriber_prod` |
 | `302`/`403` com HTML nas buscas | Cloudflare Access no host | repetir o teste sem chave (2.A6) e revisar a regra do Access |
 | Pedido parado em "na fila" | serviço parado, ou a chave é de outra conta que não a da extensão | `systemctl --user status`; conferir o e-mail do A5 |
-| Pedido `failed` logo após a entrega, com "a formatação do resultado falhou" | a pessoa não tem modelo padrão com chave no Vault, ou a chave foi recusada | A3: Configurações → Modelos e agentes |
+| Pedido `failed` logo após a entrega, com "a formatação do resultado falhou" | a pessoa não tem modelo padrão com chave no Vault, ou a chave foi recusada | A3: Configurações → Provedores |
 | Pedido `failed` em vídeo sem legenda | `whisper-cli` ausente ou modelo fora do caminho | C2 |
 | Tudo sai como `Falante 1` | pyannote não carregou o modelo (token ou termos) | conferir `HF_TOKEN` e os três termos aceitos |
 | Pedido `failed` depois de ~25 min | cinco reservas de 5 min venceram sem entrega (`TRANSCRIPTION_MAX_ATTEMPTS`) | ver no log por que o trabalho não terminou |

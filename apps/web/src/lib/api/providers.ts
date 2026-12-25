@@ -15,7 +15,7 @@ export const providersRoutes = {
 
 /**
  * Os provedores de modelos que o catalogo do worker publica, com as chaves da pessoa em cada um (spec #434). Ligar e
- * desligar e pelo vault, com o id do provedor no lugar do nome da chave. A página e `components/models-and-agents/models-screen`.
+ * desligar e pelo vault, com o id do provedor no lugar do nome da chave. A página e `components/providers/providers-screen`.
  */
 export function listProviders(): Promise<ProvidersDto> {
   return apiRequest<ProvidersDto>("GET", "/api/ai/providers");

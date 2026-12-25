@@ -38,4 +38,4 @@ export const FREE_LIMIT_CODE = "free_limit_reached";
 
 /** O texto do pedido sem vaga, para a pessoa. */
 export const freeLimitMessage = (limit: number) =>
-  `Você já usou os seus ${limit} pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar.`;
+  `Você já usou os seus ${limit} pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar.`;

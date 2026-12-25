@@ -1,6 +1,6 @@
-import { effectiveEffort, type FreeUsageDto, type ModelCompanyDto, type ModelSelection, type PersonAgentDto } from "@repo/contracts";
+import { effectiveEffort, type FreeUsageDto, type ModelCompanyDto, type ModelSelection } from "@repo/contracts";
 import type { DefaultModelDto, ProviderDto } from "@repo/contracts/providers";
-import type { VaultKeyDto } from "@repo/contracts/vault";
+import type { VaultEntryDto, VaultKeyDto } from "@repo/contracts/vault";
 import { EFFORT_LABELS } from "@/lib/agent-chat/model-selection";
 import { findChoice, thinkLevel } from "@/lib/model-picker/rules";
 import { PICKER_TEXTS } from "@/lib/model-picker/texts";
@@ -8,10 +8,10 @@ import { SERVICE_PROGRAM } from "@/lib/machines/machines";
 import { COMPUTER_MODELS_ID, type ComputerGroup, computerBadges, computerConnected, modelsSearchWords } from "@/lib/machines/models";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
-import { MODELS_TEXTS as TEXTS } from "./texts";
+import { PROVIDERS_TEXTS as TEXTS } from "./texts";
 
 /**
- * As regras da página "Modelos e agentes" (spec #509): que serviços existem, em que ordem, o que a busca acha e o que cada
+ * As regras da página "Provedores" (spec #509): que serviços existem, em que ordem, o que a busca acha e o que cada
  * linha diz. Funções puras, sem React, para o Android as reproduzir pelas fixtures.
  */
 
@@ -25,7 +25,7 @@ interface ServiceNames {
   of: string;
   /** "a Anthropic": na ajuda do formulário. */
   who: string;
-  /** "Pela Anthropic": no cartão "Em uso agora". */
+  /** "Pela Anthropic": no cartão "Modelo padrão". */
   by: string;
 }
 
@@ -45,9 +45,27 @@ const NAMES: Readonly<Record<string, ServiceNames>> = {
 /** O que se digita para achar um serviço além do nome dele. */
 const ALIASES: Readonly<Record<string, string>> = { opencode: "go zen plano", xai: "grok" };
 
-/** Os primeiros de "Para ligar"; o número deles é quantos aparecem antes de "Ver todos os serviços". */
-const SUGGESTED = { normal: ["openai", "xai", "google"], spent: ["anthropic", "openai", "openrouter", COMPUTER_MODELS_ID] };
-const SHOWN = { normal: 3, spent: 4 };
+/** As ferramentas dos agentes que pedem uma chave da pessoa: não dão modelo, mas a chave delas se salva na mesma página. */
+const TOOL_NAMES: Readonly<Record<string, Omit<ServiceNames, "by">>> = {
+  composio: { name: "Composio", of: "do Composio", who: "o Composio" },
+  exa: { name: "Exa", of: "da Exa", who: "a Exa" },
+  firecrawl: { name: "Firecrawl", of: "do Firecrawl", who: "o Firecrawl" },
+  github: { name: "GitHub", of: "do GitHub", who: "o GitHub" },
+  "ai-memory": { name: "ai-memory", of: "do ai-memory", who: "o ai-memory" },
+};
+
+/** As chaves do vault que não são de um provedor de modelos, no formato de um provedor sem modelos. */
+export function toolProviders(entries: readonly VaultEntryDto[]): ProviderDto[] {
+  return entries.filter((entry) => TOOL_NAMES[entry.name]).map((entry) => ({
+    id: entry.name,
+    name: TOOL_NAMES[entry.name]!.name,
+    defaultModel: "",
+    models: [],
+    connected: entry.current?.status === "valid",
+    current: entry.current,
+    candidate: entry.candidate,
+  }));
+}
 
 export interface Service extends ServiceNames {
   id: string;
@@ -61,6 +79,8 @@ export interface Service extends ServiceNames {
   connected: boolean;
   /** Só a linha "Modelos no computador" (spec #524): os computadores com modelos, e quantos computadores a pessoa tem na lista. */
   computer?: ComputerModelsInput | undefined;
+  /** Uma ferramenta dos agentes (Composio, Exa...), que não dá modelo. */
+  tool?: boolean | undefined;
 }
 
 /** O que a página sabe dos modelos dos computadores. */
@@ -89,22 +109,15 @@ export function serviceList(providers: readonly ProviderDto[], locals: readonly 
     const local = locals.includes(id);
     if (!api && !plan && !local) return [];
     const name = api?.name ?? id;
-    const names = NAMES[id] ?? { name, of: `de ${name}`, who: "o serviço", by: `Por ${name}` };
-    return [{ id, ...names, api, plan, local, connected: local || settled(api) || settled(plan) }];
+    const tool = TOOL_NAMES[id];
+    const names = tool ? { ...tool, by: "" } : (NAMES[id] ?? { name, of: `de ${name}`, who: "o serviço", by: `Por ${name}` });
+    return [{ id, ...names, api, plan, local, connected: local || settled(api) || settled(plan), ...(tool ? { tool: true } : {}) }];
   });
   // "Modelos no computador" é a última do catálogo: vem do que os computadores relataram, não de um provedor.
   if (!computer) return services;
   const title = COMPUTER_MODEL_TEXTS.title;
   return [...services, { id: COMPUTER_MODELS_ID, name: title, of: title, who: title, by: title, local: false, connected: computerConnected(computer.groups), computer }];
 }
-
-/** "Para ligar": os sugeridos na frente, e quantos aparecem sem "Ver todos os serviços". Recebe os que vão nessa seção. */
-export function offeredServices(free: readonly Service[], spent: boolean): { all: Service[]; shown: number } {
-  const which = spent ? "spent" : "normal";
-  const first = SUGGESTED[which].flatMap((id) => free.find((service) => service.id === id) ?? []);
-  return { all: [...first, ...free.filter((service) => !first.includes(service))], shown: SHOWN[which] };
-}
-
 
 /** Cada termo é o início de uma palavra (acentos contam, como no desenho). Primeiro quem começa com o primeiro termo, depois os ligados; no empate, a ordem. */
 export function searchServices(services: readonly Service[], query: string): Service[] {
@@ -142,9 +155,8 @@ export interface RowBadge {
   alert?: boolean;
 }
 
-/** `spent`: o grátis acabou, e a linha dos modelos do computador convida a instalar o app. */
-export function rowBadges(service: Service, spent = false): RowBadge[] {
-  if (service.computer) return computerBadges(service.computer.groups, spent);
+export function rowBadges(service: Service): RowBadge[] {
+  if (service.computer) return computerBadges(service.computer.groups);
   const { api, plan } = service;
   const providers = [api, plan].filter((provider) => provider !== undefined);
   const badges: RowBadge[] = [];
@@ -165,7 +177,7 @@ export function rowBadges(service: Service, spent = false): RowBadge[] {
 export type KeyWay = "key" | "plan";
 
 /** O subtítulo de uma via de chave: a situação dela, ao lado do campo. */
-export function wayStatus(way: KeyWay, provider: ProviderDto): { text: string; alert: boolean } {
+export function wayStatus(way: KeyWay, provider: ProviderDto, tool = false): { text: string; alert: boolean } {
   const { current, candidate } = provider;
   const say = (text: string, alert = false) => ({ text, alert });
   const next = candidateState(candidate);
@@ -174,7 +186,7 @@ export function wayStatus(way: KeyWay, provider: ProviderDto): { text: string; a
     if (next === "rejected") return say(TEXTS.rejected, true);
     if (next === "no_answer") return say(TEXTS.noAnswer, true);
     if (next === "checking") return say(TEXTS.checking);
-    return say(way === "plan" ? TEXTS.planEmpty : TEXTS.keyEmpty);
+    return say(way === "plan" ? TEXTS.planEmpty : tool ? TEXTS.toolEmpty : TEXTS.keyEmpty);
   }
   if (next === "rejected") return say(TEXTS.newRejected, true);
   if (next === "no_answer") return say(TEXTS.noAnswerNew, true);
@@ -219,7 +231,7 @@ export function modelName(
   return findChoice(companies, selection)?.model.name ?? published?.name ?? selection.model;
 }
 
-/** O cartão "Em uso agora", ou o aviso no lugar dele; `null` sem nada a dizer. A ordem é a de `decideModel`. */
+/** O cartão "Modelo padrão" da tela Agentes, ou o aviso no lugar dele; `null` sem nada a dizer. A ordem é a de `decideModel`. */
 export function currentModel(
   chosen: DefaultModelDto, providers: readonly ProviderDto[], free: FreeUsageDto | null, companies: readonly ModelCompanyDto[] = [],
 ): CurrentModel | null {
@@ -248,11 +260,4 @@ export function currentModel(
     level = PICKER_TEXTS.level(EFFORT_LABELS[effectiveEffort(selection.effort, efforts)]);
   }
   return { kind: "model", name, note: level ? `${by}, ${level}` : by };
-}
-
-/** "Só o roteador", ou o primeiro que recebe pedidos e quantos mais há. */
-export function agentsSummary(agents: readonly Pick<PersonAgentDto, "name" | "kind">[]): string {
-  const first = agents.find((agent) => agent.kind === "receiver") ?? agents[0];
-  if (!first) return TEXTS.onlyRouter;
-  return agents.length === 1 ? first.name : TEXTS.andMore(first.name, agents.length - 1);
 }

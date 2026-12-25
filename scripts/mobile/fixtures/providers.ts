@@ -1,18 +1,18 @@
 /**
- * Fixtures da página "Modelos e agentes" (spec #509): as respostas de `GET /api/ai/providers` e `GET|PUT /api/ai/default-model`,
+ * Fixtures da página "Provedores" (spec #509): as respostas de `GET /api/ai/providers` e `GET|PUT /api/ai/default-model`,
  * validadas pelos schemas do contrato, os corpos das recusas como a API os manda (`{ error, code }`) e as regras e os textos do
- * web (`lib/models-and-agents`), para o Android dizer o mesmo. Nenhuma chave de verdade aparece aqui: a API nunca a devolve.
+ * web (`lib/providers`), para o Android dizer o mesmo. Nenhuma chave de verdade aparece aqui: a API nunca a devolve.
  */
 import "../css-stub";
 import {
-  agentsSummary, currentModel, type KeyWay, modelName, offeredServices, pendingCheck, rowBadges, type Service,searchServices, 
-  serviceList, serviceNews, wayStatus,
-} from "@/lib/models-and-agents/services";
-import { MODELS_TEXTS } from "@/lib/models-and-agents/texts";
-import type { FreeUsageDto, ModelCompanyDto, ModelSelection, PersonAgentDto } from "../../../packages/contracts/src";
+  currentModel, type KeyWay, modelName, pendingCheck, rowBadges, type Service, searchServices, serviceList, serviceNews, toolProviders,
+  wayStatus,
+} from "@/lib/providers/services";
+import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
+import type { FreeUsageDto, ModelCompanyDto, ModelSelection } from "../../../packages/contracts/src";
 import type { DefaultModelDto, ProviderDto } from "../../../packages/contracts/src/providers";
 import { defaultModelSchema, providersSchema, routerModelSchema } from "../../../packages/contracts/src/schemas";
-import type { VaultKeyDto } from "../../../packages/contracts/src/vault";
+import { VAULT_KEY_NAMES, type VaultEntryDto, type VaultKeyDto } from "../../../packages/contracts/src/vault";
 
 const SAVED_AT = "2026-12-21T12:00:00.000Z";
 const SAVED_LATER = "2026-12-21T12:05:00.000Z";
@@ -110,7 +110,15 @@ const serviceRow = (service: Service) => ({
   plan: service.plan?.id ?? null,
   local: service.local,
   connected: service.connected,
+  tool: Boolean(service.tool),
 });
+
+/** A lista do vault como a página a lê: as ferramentas entram no catálogo; as chaves dos provedores vêm do catálogo. */
+const VAULT: VaultEntryDto[] = VAULT_KEY_NAMES.map((name) => ({
+  name,
+  current: name === "exa" ? key("valid", "ex06") : name === "openai" ? key("valid", "oa03") : null,
+  candidate: name === "composio" ? key("rejected", "co05") : null,
+}));
 
 /** Os serviços com um programa local pronto num computador ligado (`servicesWithLocalProgram`): nenhum, um e dois. */
 const LOCALS: string[][] = [[], ["anthropic"], ["opencode", "openai"]];
@@ -198,16 +206,6 @@ const FREE: [string, FreeUsageDto | null][] = [
   ["unlimited", { status: "unlimited", model: "modelo-gratis" }],
 ];
 
-const agents = (...list: [string, PersonAgentDto["kind"]][]) => list.map(([name, kind]) => ({ name, kind }));
-const AGENT_LISTS = [
-  agents(),
-  agents(["Programador", "receiver"]),
-  agents(["Programador", "receiver"], ["Pesquisador", "receiver"], ["Subagente", "helper"]),
-  agents(["Verificador", "checker"]),
-  agents(["Verificador", "checker"], ["Finanças", "receiver"]),
-  agents(["Verificador", "checker"], ["Subagente", "helper"]),
-];
-
 const cases = <Args extends unknown[]>(run: (...args: Args) => unknown, inputs: Args[]) =>
   inputs.map((args) => ({ args, result: run(...args) }));
 
@@ -220,7 +218,7 @@ const card = (result: ReturnType<typeof currentModel>) => {
 
 function texts() {
   // O do visitante só leitura fica de fora: o app não o tem (ADR 0027).
-  const { visitor: _visitor, ...rest } = MODELS_TEXTS;
+  const { visitor: _visitor, ...rest } = PROVIDERS_TEXTS;
   const samples: Record<string, readonly (readonly unknown[])[]> = {
     freeLeft: [[1, 20], [17, 20], [0, 20]],
     freeSpent: [[20]],
@@ -228,13 +226,13 @@ function texts() {
     noKeyText: [["da Anthropic"]],
     retiredTitle: [["Velho"]],
     modelSaved: [["GPT 6.2 Sol", "OpenAI"]],
-    agentsLabel: [["Só o roteador"]],
-    andMore: [["Programador", 5]],
     planEndsWith: [["a1b2"]],
     keyEndsWith: [["a1b2"]],
     checkingNew: [["Termina em a1b2"]],
-    keyAction: [["Colar", "da Anthropic"]],
     keyField: [["da Anthropic"]],
+    newKeyField: [["da Anthropic"]],
+    saveLabel: [["da Anthropic"]],
+    toolHelp: [["a Exa"]],
     keyHelp: [["a Anthropic"]],
     rateLimited: [["30 minutos"]],
     linked: [["Groq"]],
@@ -249,7 +247,7 @@ function texts() {
       if (typeof value !== "function") return [name, value];
       const run = value as (...args: unknown[]) => string;
       const inputs = samples[name];
-      if (!inputs) throw new Error(`Falta um exemplo para o texto "${name}" de Modelos e agentes.`);
+      if (!inputs) throw new Error(`Falta um exemplo para o texto "${name}" de Provedores.`);
       return [name, inputs.map((args) => ({ args, result: run(...args) }))];
     }),
   );
@@ -257,7 +255,7 @@ function texts() {
 
 const SETTLED = replace(MIXED, "openai", { current: key("valid", "oa04", false, SAVED_LATER), candidate: null });
 
-export function modelsAndAgentsFixtures() {
+export function providersFixtures() {
   return {
     "providers-mixed": catalog(MIXED),
     "providers-mixed-settled": catalog(SETTLED),
@@ -288,10 +286,6 @@ export function modelsAndAgentsFixtures() {
           rowBadges(service).map((badge) => ({
             text: badge.text, icon: badge.icon ?? null, mono: Boolean(badge.mono), alert: Boolean(badge.alert),
           }))),
-        offered: [false, true].map((spent) => {
-          const offered = offeredServices(serviceList(asDto(providers), locals).filter((service) => !service.connected), spent);
-          return { spent, ids: offered.all.map((service) => service.id), shown: offered.shown };
-        }),
       })),
       search: [MIXED, FULL, NO_KEYS].flatMap((providers) => LOCALS.map((locals) => ({
         providers: asDto(providers),
@@ -301,9 +295,14 @@ export function modelsAndAgentsFixtures() {
           result: searchServices(serviceList(asDto(providers), locals), query).map((service) => service.id),
         })),
       }))),
-      wayStatus: (["key", "plan"] as KeyWay[]).flatMap((way) => CURRENT.flatMap((inUse) => CANDIDATE.map((candidate) => {
+      tools: {
+        vault: VAULT,
+        services: serviceList([...asDto(MIXED), ...toolProviders(VAULT)], []).map(serviceRow),
+        badges: serviceList([...asDto(MIXED), ...toolProviders(VAULT)], []).map((service) => rowBadges(service).map((badge) => badge.text)),
+      },
+      wayStatus: ([["key", false], ["plan", false], ["key", true]] as [KeyWay, boolean][]).flatMap(([way, tool]) => CURRENT.flatMap((inUse) => CANDIDATE.map((candidate) => {
         const entry = provider({ id: "openai", name: "OpenAI", current: inUse, candidate });
-        return { way, provider: entry, result: wayStatus(way, entry) };
+        return { way, tool, provider: entry, result: wayStatus(way, entry, tool) };
       }))),
       pending: CURRENT.flatMap((inUse) => CANDIDATE.map((candidate) => ({
         providers: current(inUse, candidate),
@@ -328,7 +327,6 @@ export function modelsAndAgentsFixtures() {
         (provider: string, model: string) => modelName({ provider, model }, asDto(FULL), COMPANIES),
         [["anthropic", "claude-opus-5-5"], ["openrouter", "deepseek/v5-flash"], ["openrouter", "sumiu"], ["sumiu", "modelo-x"]],
       ),
-      agents: AGENT_LISTS.map((list) => ({ agents: list, result: agentsSummary(list) })),
     },
   };
 }

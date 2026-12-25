@@ -609,7 +609,6 @@ export function AgentChatPanel({
                   entityHref={entityHref}
                   onOpenEntity={onClose}
                   companies={chat.model.options?.companies ?? []}
-                  settingsHref={chat.userId ? modelSettingsHref(chat.userId) : undefined}
                   userId={chat.userId ?? undefined}
                 />
               ))}
@@ -737,8 +736,6 @@ interface ChatBubbleProps {
   reply?: string;
   awaiting?: boolean;
   onAnswer?: (option: TurnOptionDto) => void;
-  /** Para onde leva o atalho de Configurações nos erros do modelo da pessoa. */
-  settingsHref?: string;
   /** O turno que a thread pediu: a fala da pessoa dele pisca uma vez. */
   flashed?: boolean;
   /** Para o cartão da tarefa agendada levar à thread dela. */
@@ -750,7 +747,7 @@ interface ChatBubbleProps {
  * robô e o nome sobre ela, sem copiar e sem o atalho dos passos embaixo. Os passos do Hermes e do modelo
  * (`agent-steps`) e o andamento de um pedido por passos não entram aqui: ficam na aba "Processo".
  */
-function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, companies, reply, awaiting, onAnswer, settingsHref, flashed = false, userId }: ChatBubbleProps) {
+function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, companies, reply, awaiting, onAnswer, flashed = false, userId }: ChatBubbleProps) {
   if (message.role === "user") {
     return (
       // O id da fala da pessoa e o `clientMessageId` do turno: e por ele que a thread leva a execucao ao ponto da conversa.
@@ -795,8 +792,8 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, comp
   return (
     <li className={styles.chatBubble} data-role="error">
       <p>{message.text}</p>
-      {isModelSettingsFailure(message.failureCode) && settingsHref ? (
-        <Link href={settingsHref} className={styles.chatConfigLink}>{MODEL_SETTINGS_LINK_TEXT}</Link>
+      {isModelSettingsFailure(message.failureCode) && userId ? (
+        <Link href={modelSettingsHref(userId, message.failureCode)} className={styles.chatConfigLink}>{MODEL_SETTINGS_LINK_TEXT}</Link>
       ) : null}
       {onRetry && message.retryText && (
         <button type="button" onClick={() => onRetry(message.id)}>

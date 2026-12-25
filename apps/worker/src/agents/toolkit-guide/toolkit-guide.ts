@@ -170,7 +170,7 @@ function normalizeGuideContent(
   };
 }
 
-const NO_PERSON_KEY = "Não foi possível gerar o guia: falta a chave do Composio de quem o pediu. Salve-a no Vault e atualize o guia.";
+const NO_PERSON_KEY = "Não foi possível gerar o guia: falta a chave do Composio de quem o pediu. Salve-a em Provedores e atualize o guia.";
 
 /**
  * O servico e as ferramentas dele, lidos com a chave de quem abriu o servico. A chave so vive aqui: o que o modelo le depois e o

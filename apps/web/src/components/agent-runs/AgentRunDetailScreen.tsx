@@ -209,7 +209,7 @@ export function AgentRunDetailScreen({ userId, runId }: { userId: string; runId:
       {failure ? (
         <div className={styles.failureBox}>
           <p role="alert" className={styles.failure}>{failure}</p>
-          {modelFailure ? <Link href={modelSettingsHref(userId)} className={styles.cancel}>{MODEL_SETTINGS_LINK_TEXT}</Link> : null}
+          {modelFailure ? <Link href={modelSettingsHref(userId, modelFailure.code)} className={styles.cancel}>{MODEL_SETTINGS_LINK_TEXT}</Link> : null}
           <button type="button" className={styles.cancel} disabled={retrying} onClick={() => void retry()}>{retrying ? "Abrindo…" : "Tentar novamente"}</button>
         </div>
       ) : null}

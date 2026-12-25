@@ -133,7 +133,7 @@ data class VaultRoute(
     val fromConnections: Boolean = false,
 )
 
-/** A página "Modelos e agentes", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
+/** A página "Provedores", aberta pela linha dela nas Configurações; voltar reabre as Configurações no chat. */
 @Serializable
 data class ModelsRoute(
     /** Aberta pelo atalho do chat (erro do modelo, sem provedor): o voltar reabre o chat. */
@@ -142,7 +142,7 @@ data class ModelsRoute(
     val fromRun: Boolean = false,
 )
 
-/** A tela "Agentes" (spec #509), aberta pela linha dela em "Modelos e agentes"; o voltar volta para lá. */
+/** A tela "Agentes" (spec #509), aberta pela linha dela em "Provedores"; o voltar volta para lá. */
 @Serializable
 data object AgentsRoute
 

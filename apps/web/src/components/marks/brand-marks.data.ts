@@ -1,5 +1,5 @@
 /**
- * Os logos das empresas e das conexões, num quadro de 24 (os desenhos do canvas "Modelos e agentes", spec #509). São marcas
+ * Os logos das empresas e das conexões, num quadro de 24 (os desenhos do canvas "Provedores", spec #509). São marcas
  * dos seus donos; aqui só dizem de quem é um modelo ou quem atende o pedido. `__ID` marca os ids que o componente torna únicos.
  */
 export type BrandMarkId = keyof typeof BRAND_MARK_BODIES;

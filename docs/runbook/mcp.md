@@ -15,12 +15,25 @@ que vazar.
 
 ## 1. Criar a chave
 
-No app web, **Configurações → Chaves de acesso**. Dê um nome à chave (uma por agente e por máquina), escolha a validade se
-quiser e toque em **Criar chave**. A chave inteira aparece só nessa hora: copie a chave ou, direto, a configuração pronta
-do seu agente, que já vai com ela dentro. A mesma tela mostra o último uso de cada chave e revoga a que você quiser; a
-revogação vale na hora. Quem entrou pelo link da agenda não vê essa tela.
+Não há tela para isso ([ADR 0094](../adr/0094-provedores-e-o-unico-lugar-das-chaves.md)): a chave se cria pela API, com a sua sessão.
+As chaves criadas antes continuam valendo. Dê um nome à chave (uma por agente e por máquina) e, se quiser, a validade
+(`"expiresAt": "2027-03-01T00:00:00.000Z"`). A chave inteira aparece só nessa resposta, no campo `key`.
 
-As configurações abaixo são as que a tela copia, com `COLE_SUA_CHAVE_AQUI` no lugar da chave. Elas gravam a chave na
+```bash
+API=https://api.braidapp.site
+read -r 'EMAIL?E-mail: ' && read -rs 'SENHA?Senha: '   # no bash: read -rp 'E-mail: ' EMAIL; read -rsp 'Senha: ' SENHA
+TOKEN=$(jq -n --arg email "$EMAIL" --arg password "$SENHA" '{$email, $password}' \
+  | curl -sS "$API/auth/login" -H 'content-type: application/json' -d @- | jq -r .accessToken)
+
+# criar
+curl -sS "$API/auth/access-keys" -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"name":"meu notebook"}'
+# ver as que existem, com o id e o último uso
+curl -sS "$API/auth/access-keys" -H "authorization: Bearer $TOKEN" | jq
+# revogar (vale na hora)
+curl -sS -X DELETE "$API/auth/access-keys/ID_DA_CHAVE" -H "authorization: Bearer $TOKEN"
+```
+
+Nas configurações abaixo, ponha a chave no lugar de `COLE_SUA_CHAVE_AQUI`. Elas gravam a chave na
 configuração do agente. Para a chave não ficar escrita lá, use a variável `BRAID_ACCESS_KEY` (formas indicadas em cada
 seção), exportada no ambiente de onde o agente é aberto (o perfil do shell, por exemplo):
 
@@ -136,7 +149,7 @@ tira a identidade só do crachá. Nada que o cliente diga sobre quem é ou de qu
 | --- | --- | --- |
 | `MCP_SERVICE_URL` | auth | endereço interno do MCP |
 | `AUTH_SERVICE_URL` | MCP | endereço interno do auth |
-| `MCP_PUBLIC_URL` | web | endereço público que a tela Chaves de acesso mostra (`https://api.<domínio>/mcp`) |
+| `MCP_PUBLIC_URL` | web | endereço público do MCP, que `GET /api/session/access-keys` devolve (`https://api.<domínio>/mcp`) |
 
 O MCP não tem Ingress: a NetworkPolicy `rede-mcp` só deixa entrar o pod do auth ([mapa da rede](../rede-do-cluster.md)). A verificação do release confere
 que `api.<domínio>/mcp` sem credencial responde `401`.
@@ -146,5 +159,5 @@ Service interno do auth, [ADR 0061](../adr/0061-token-por-execucao-assinado-pelo
 de destino `app-mcp`, que o auth confere a cada pedido com a situação da pessoa. O MCP precisa alcançar o
 `AUTH_SERVICE_URL` para buscar o JWKS e repassar as chamadas.
 
-Em desenvolvimento, `pnpm dev` sobe o MCP junto, e o endereço é o do auth local: `http://localhost:<AUTH_PORT>/mcp` (a tela
-usa esse quando `MCP_PUBLIC_URL` não está definida).
+Em desenvolvimento, `pnpm dev` sobe o MCP junto, e o endereço é o do auth local: `http://localhost:<AUTH_PORT>/mcp` (o
+web usa esse quando `MCP_PUBLIC_URL` não está definida).

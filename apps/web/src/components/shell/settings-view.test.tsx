@@ -40,14 +40,19 @@ test("Computador aponta para a tela do computador de quem entrou e fecha o paine
   expect(onNavigate).toHaveBeenCalledTimes(1);
 });
 
-test("Chaves de acesso aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
+test("a tela de chaves de acesso não está mais no menu", () => {
+  render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
+  expect(screen.queryByRole("link", { name: /Chaves de acesso/ })).not.toBeInTheDocument();
+});
+
+test("Agentes aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
   const { unmount } = render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
-  expect(screen.getByRole("link", { name: /Chaves de acesso/ })).toHaveAttribute("href", "/user-1/chaves-de-acesso");
+  expect(screen.getByRole("link", { name: /Agentes/ })).toHaveAttribute("href", "/user-1/agentes");
 
   unmount();
   session.readOnly = true;
   render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
-  expect(screen.queryByRole("link", { name: /Chaves de acesso/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Agentes/ })).not.toBeInTheDocument();
 });
 
 test("Vault aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
@@ -60,12 +65,12 @@ test("Vault aponta para a tela do usuário, e quem veio pelo link da agenda não
   expect(screen.queryByRole("link", { name: /Vault/ })).not.toBeInTheDocument();
 });
 
-test("Modelos e agentes aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
+test("Provedores aponta para a tela do usuário, e quem veio pelo link da agenda não a vê", () => {
   const { unmount } = render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
-  expect(screen.getByRole("link", { name: /Modelos e agentes/ })).toHaveAttribute("href", "/user-1/modelos-e-agentes");
+  expect(screen.getByRole("link", { name: /Provedores/ })).toHaveAttribute("href", "/user-1/provedores");
 
   unmount();
   session.readOnly = true;
   render(<SettingsView theme="dark" onThemeChange={vi.fn()} onSignedOut={vi.fn()} />);
-  expect(screen.queryByRole("link", { name: /Modelos e agentes/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Provedores/ })).not.toBeInTheDocument();
 });

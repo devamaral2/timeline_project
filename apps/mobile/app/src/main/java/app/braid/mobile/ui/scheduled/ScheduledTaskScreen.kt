@@ -78,7 +78,7 @@ fun ScheduledTaskPage(
     /** Tocar numa execução abre a tela dela (`AgentRunRoute`). */
     onOpenRun: (String) -> Unit,
     onOpenProject: (String) -> Unit,
-    /** O atalho de "Executar agora" recusado pelo uso grátis: a página "Modelos e agentes". */
+    /** O atalho de "Executar agora" recusado pelo uso grátis: a página "Provedores". */
     onOpenModels: () -> Unit,
     /** "Editar" do menu: o formulário da tarefa agendada. */
     onEdit: (String) -> Unit,

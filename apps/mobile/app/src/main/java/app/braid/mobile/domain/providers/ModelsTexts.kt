@@ -1,12 +1,12 @@
 package app.braid.mobile.domain.providers
 
 /**
- * Os textos da página "Modelos e agentes", os do `lib/models-and-agents/texts.ts` do web; o `ModelsFixturesTest` confere um
+ * Os textos da página "Provedores", os do `lib/providers/texts.ts` do web; o `ModelsFixturesTest` confere um
  * por um. O do visitante só leitura fica de fora: o app não o tem (ADR 0027).
  */
 object ModelsTexts {
     const val SECTION = "Configurações"
-    const val TITLE = "Modelos e agentes"
+    const val TITLE = "Provedores"
     const val INTRO = "O que você já usa já aparece ligado."
     const val SETTINGS_HINT = "Modelos de IA, chaves e agentes"
     const val NAVIGATION = "Navegação de modelos e agentes"

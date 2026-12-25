@@ -6,7 +6,7 @@ import { ConflictError, HttpError } from "../../common/http-errors";
 /** A pessoa nao tem chave do Composio em uso. As telas levam ao Vault. */
 export class ComposioKeyMissingError extends ConflictError {
   constructor() {
-    super("Falta a sua chave do Composio. Salve-a em Configurações → Vault.");
+    super("Falta a sua chave do Composio. Salve-a em Configurações → Provedores.");
   }
 }
 

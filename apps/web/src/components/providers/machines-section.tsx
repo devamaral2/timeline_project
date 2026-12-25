@@ -4,7 +4,7 @@ import type { MachineDto } from "@repo/contracts";
 import { Monitor } from "lucide-react";
 import { machineRow } from "@/lib/machines/machines";
 import { MACHINE_TEXTS as TEXTS } from "@/lib/machines/texts";
-import styles from "./models-screen.module.css";
+import styles from "./providers-screen.module.css";
 
 /** O que a página sabe dos computadores: ainda lendo, não deu para ler, ou a lista (que pode ser vazia). */
 export type MachinesState = { status: "loading" } | { status: "error" } | { status: "ready"; machines: readonly MachineDto[] };

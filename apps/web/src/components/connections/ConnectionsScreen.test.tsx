@@ -115,12 +115,12 @@ test("disconnecting asks for confirmation on the button and then removes the row
   expect(within(section("Conectadas")).queryByText("Gmail")).toBeNull();
 });
 
-test("without the person's Composio key the page says what is missing, leads to the Vault and shows no catalog", async () => {
+test("without the person's Composio key the page says what is missing, leads to Provedores and shows no catalog", async () => {
   api.listConnections.mockResolvedValue({ configured: false, connections: [] });
   render(<ConnectionsScreen userId="user-1" />);
 
   expect(await screen.findByText(/Falta a sua chave do Composio/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Abrir o Vault" })).toHaveAttribute("href", "/user-1/vault");
+  expect(screen.getByRole("link", { name: "Abrir Provedores" })).toHaveAttribute("href", "/user-1/provedores");
   expect(screen.queryByRole("region", { name: "Adicionar serviço" })).toBeNull();
   expect(screen.queryByRole("button", { name: /Conectar/ })).toBeNull();
   expect(api.searchConnectionToolkits).not.toHaveBeenCalled();

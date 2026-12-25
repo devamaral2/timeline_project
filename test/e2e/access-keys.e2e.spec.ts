@@ -1,15 +1,14 @@
-import { expect, request, type Page } from "@playwright/test";
+import { expect, request } from "@playwright/test";
 import { Client, StreamableHTTPClientTransport } from "../../apps/mcp/src/testing/mcp-client";
+import { mcpSetups } from "../../packages/contracts/src/access-key";
 import { signedInTest } from "./signed-in-test";
-import { webUrl } from "./web-url";
+import { fromApp, webUrl } from "./web-url";
 
 /**
- * Configurações > Chaves de acesso (ADR 0060), so pelo teclado: criar, copiar, usar a chave numa chamada de verdade, ver o
- * último uso mudar, revogar e ver a mesma chamada ser recusada. A configuração copiada vai, sem edição, a um cliente MCP.
+ * A chave de acesso (ADR 0060), que não tem mais tela: criar e revogar pela sessão, usar a chave numa chamada de verdade e nas
+ * configurações prontas do MCP, que vão sem edição a um cliente, e ver as mesmas chamadas recusadas depois de revogada.
  */
 const { test } = signedInTest(__filename);
-
-test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
 const authUrl = () => {
   const url = process.env.E2E_AUTH_URL;
@@ -27,19 +26,6 @@ async function statusWithKey(key: string): Promise<number> {
   }
 }
 
-/** O aviso ao leitor de tela desta tela (o shell tem outro `status`, vazio). */
-const announcement = (page: Page) => page.getByRole("region", { name: "Resumo das chaves de acesso" }).getByRole("status");
-
-const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
-
-/** Copia pelo botao, com Enter, e devolve o que foi para a area de transferencia. */
-async function copyWithKeyboard(page: Page, button: string, expected: string): Promise<string> {
-  await page.getByRole("button", { name: button }).focus();
-  await page.keyboard.press("Enter");
-  await expect(announcement(page)).toHaveText(expected);
-  return clipboard(page);
-}
-
 async function listTools(url: string, authorization: string): Promise<string[]> {
   const client = new Client({ name: "agente-e2e", version: "0.0.0" });
   await client.connect(new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers: { authorization } } }));
@@ -50,88 +36,31 @@ async function listTools(url: string, authorization: string): Promise<string[]> 
   }
 }
 
-/** O endereco e o `Authorization` de cada configuracao copiada, lidos como o agente os le. */
+/** O endereço e o `Authorization` de cada configuração pronta, lidos como o agente os lê. */
 const READERS = {
-  "Claude Code": (text: string) => /braid (\S+) --header 'Authorization: ([^']+)'$/.exec(text),
-  Codex: (text: string) => /url = "([^"]+)"\nhttp_headers = \{ Authorization = "([^"]+)" \}$/.exec(text),
-  "Outro agente": (text: string) => /^Endereço: (\S+)\n.*\nCabeçalho: Authorization: (.+)$/.exec(text),
+  "claude-code": /braid (\S+) --header 'Authorization: ([^']+)'$/,
+  codex: /url = "([^"]+)"\nhttp_headers = \{ Authorization = "([^"]+)" \}$/,
+  other: /^Endereço: (\S+)\n.*\nCabeçalho: Authorization: (.+)$/,
 };
 
-test("criar, copiar, usar, ver o último uso, revogar e ser recusado, só pelo teclado", async ({ page, owner }) => {
-  await page.goto(webUrl(`/${owner.id}`));
-  await page.getByRole("button", { name: "Buscar e criar" }).click();
-  await page.getByRole("group", { name: "Criar, pesquisar e ajustar" }).getByRole("button", { name: "Configurações" }).click();
-  await page.getByRole("link", { name: /Chaves de acesso/ }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByText("Você ainda não tem nenhuma chave.", { exact: false })).toBeVisible();
-
-  await page.getByRole("textbox", { name: "Nome da chave" }).focus();
-  await page.keyboard.type("agente do e2e");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("combobox", { name: "Validade" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Criar chave" })).toBeFocused();
-  await page.keyboard.press("Enter");
-
-  // O foco cai no botao de copiar a chave nova.
-  await expect(page.getByRole("button", { name: "Copiar chave" })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(announcement(page)).toHaveText("Chave copiada");
-  const key = await clipboard(page);
+test("a chave criada pela API liga um cliente MCP e, revogada, é recusada; a tela não existe mais", async ({ page, owner }) => {
+  const created = await page.request.post(webUrl("/api/session/access-keys"), { headers: fromApp(), data: { name: "agente do e2e" } });
+  expect(created.status()).toBe(201);
+  const { id, key } = (await created.json()) as { id: string; key: string };
   expect(key).toMatch(/^bak_/);
-  await expect(page.getByRole("textbox", { name: "Chave nova" })).toHaveValue(key);
 
-  // As tres configuracoes copiadas, sem edicao nenhuma, conectam um cliente MCP e listam as ferramentas.
-  for (const [agent, read] of Object.entries(READERS)) {
-    const text = await copyWithKeyboard(page, `Copiar configuração do ${agent}`, `Configuração do ${agent} copiada`);
-    const [, url, authorization] = read(text) ?? [];
-    expect(url, agent).toBe(`http://localhost:${new URL(authUrl()).port}/mcp`);
-    expect(authorization, agent).toBe(`Bearer ${key}`);
-    expect(await listTools(url, authorization), agent).toEqual(expect.arrayContaining(["create_task", "list_projects"]));
+  // As três configurações prontas (as do runbook) conectam um cliente MCP, sem edição.
+  for (const setup of mcpSetups(`${authUrl()}/mcp`, key)) {
+    const [, url, authorization] = READERS[setup.id].exec(setup.text) ?? [];
+    expect(authorization, setup.id).toBe(`Bearer ${key}`);
+    expect(await listTools(url!, authorization!), setup.id).toEqual(expect.arrayContaining(["create_task", "list_projects"]));
   }
-
-  // A chave nao foi para o endereco nem para o armazenamento do navegador.
-  expect(page.url()).not.toContain(key);
-  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain(key);
-
   expect(await statusWithKey(key)).toBe(200);
 
-  // Voltar a tela e recarregar nao a mostram de novo; o ultimo uso mudou.
-  await page.getByRole("link", { name: "Voltar" }).click();
-  await expect(page).toHaveURL(webUrl(`/${owner.id}`));
-  await page.goBack();
-  const list = page.getByRole("region", { name: "Suas chaves" });
-  await expect(list).toContainText("agente do e2e");
-  await expect(page.getByRole("region", { name: "Sua chave nova" })).toHaveCount(0);
-  expect(await page.content()).not.toContain(key);
-  await page.reload();
-  await expect(list).toContainText(`termina em ${key.slice(-4)}`);
-  await expect(list).toContainText(/Último uso: \d{2}\/\d{2}\/\d{4} às \d{2}:\d{2}/);
-  await expect(list).not.toContainText("Nunca usada");
-  expect(await page.content()).not.toContain(key);
-  await expect(page.getByRole("region", { name: "Configuração pronta" })).toContainText("Bearer COLE_SUA_CHAVE_AQUI");
-
-  await page.getByRole("button", { name: "Revogar agente do e2e" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Cancelar" })).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
-  await expect(page.getByRole("button", { name: "Revogar agora" })).toBeFocused();
-  await page.keyboard.press("Enter");
-
-  await expect(announcement(page)).toHaveText("Chave agente do e2e revogada");
-  await expect(page.getByText("Você ainda não tem nenhuma chave.", { exact: false })).toBeVisible();
+  const revoked = await page.request.delete(webUrl(`/api/session/access-keys?id=${id}`), { headers: fromApp() });
+  expect(revoked.ok()).toBeTruthy();
   expect(await statusWithKey(key)).toBe(401);
   await expect(listTools(`${authUrl()}/mcp`, `Bearer ${key}`)).rejects.toThrow();
-});
 
-test("a chave criada sem uso aparece como nunca usada e com a validade escolhida", async ({ page, owner }) => {
-  await page.goto(webUrl(`/${owner.id}/chaves-de-acesso`));
-  await page.getByRole("textbox", { name: "Nome da chave" }).fill("com prazo");
-  await page.getByRole("combobox", { name: "Validade" }).selectOption({ label: "30 dias" });
-  await page.getByRole("button", { name: "Criar chave" }).click();
-  await page.getByRole("button", { name: "Já guardei a chave" }).click();
-
-  const row = page.getByRole("region", { name: "Suas chaves" }).getByRole("listitem").filter({ hasText: "com prazo" });
-  await expect(row).toContainText("Nunca usada");
-  await expect(row).toContainText(/Vale até \d{2}\/\d{2}\/\d{4}/);
+  expect((await page.goto(webUrl(`/${owner.id}/chaves-de-acesso`)))?.status()).toBe(404);
 });

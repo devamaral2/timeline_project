@@ -1,6 +1,9 @@
-import type { VaultEntryDto, VaultKeyDto } from "@repo/contracts/vault";
+import type { ProviderDto } from "@repo/contracts/providers";
+import type { VaultKeyDto } from "@repo/contracts/vault";
 import { expect, test } from "vitest";
 import {
+  type SavedKey,
+  savedKeys,
   vaultEntryPending,
   vaultServiceLabel,
   vaultStatusAnnouncements,
@@ -18,8 +21,9 @@ const key = (patch: Partial<VaultKeyDto> = {}): VaultKeyDto => ({
   ...patch,
 });
 
-const entry = (patch: Partial<VaultEntryDto> = {}): VaultEntryDto => ({
+const entry = (patch: Partial<SavedKey> = {}): SavedKey => ({
   name: "openai",
+  label: "OpenAI",
   current: null,
   candidate: null,
   ...patch,
@@ -81,4 +85,13 @@ test("mudanças de situação viram anúncios para o leitor de tela", () => {
   ).toEqual(["OpenAI: a chave em uso foi recusada pelo serviço."]);
 
   expect(vaultStatusAnnouncements([entry({ current })], [entry({ current })])).toEqual([]);
+});
+
+test("só o que foi salvo aparece: as chaves do vault e as dos provedores do catálogo, sem repetir e em ordem de nome", () => {
+  const provider = (id: string, name: string, current: VaultKeyDto | null) => ({ id, name, current, candidate: null }) as ProviderDto;
+  const saved = savedKeys(
+    [{ name: "openai", current: key(), candidate: null }, { name: "exa", current: null, candidate: key({ status: "checking" }) }, { name: "github", current: null, candidate: null }],
+    [provider("openai", "OpenAI", key()), provider("groq", "Groq", key({ lastFour: "9f0c" })), provider("xai", "xAI", null)],
+  );
+  expect(saved.map((item) => [item.name, item.label])).toEqual([["exa", "Exa"], ["groq", "Groq"], ["openai", "OpenAI"]]);
 });

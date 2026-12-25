@@ -340,19 +340,19 @@
     },
     {
       "code": "free_limit_reached",
-      "text": "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Modelos e agentes para continuar."
+      "text": "Você já usou todos os seus pedidos grátis. Salve a chave de um provedor em Configurações → Provedores para continuar."
     },
     {
       "code": "free_step_limit",
-      "text": "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Modelos e agentes."
+      "text": "O pedido grátis chegou ao limite de passos do agente e foi encerrado. Peça em partes menores ou salve a chave de um provedor em Configurações → Provedores."
     },
     {
       "code": "free_unavailable",
-      "text": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Modelos e agentes."
+      "text": "O uso grátis está indisponível agora. Salve a chave de um provedor em Configurações → Provedores."
     },
     {
       "code": "admin_only_model",
-      "text": "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Modelos e agentes."
+      "text": "Este modelo só vale para quem administra o app. Escolha o modelo grátis ou salve a chave de um provedor em Configurações → Provedores."
     },
     {
       "code": "open_run_limit",

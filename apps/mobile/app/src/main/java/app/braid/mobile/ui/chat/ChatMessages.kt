@@ -85,7 +85,7 @@ class ChatEntityLinks(
     val openThread: ((String) -> Unit)? = null,
     /** A tela do computador, pelo atalho da conversa. */
     val openComputer: (() -> Unit)? = null,
-    /** A página "Modelos e agentes", pelo atalho dos erros do modelo da pessoa e da falta de provedor. */
+    /** A página "Provedores", pelo atalho dos erros do modelo da pessoa e da falta de provedor. */
     val openModels: (() -> Unit)? = null,
 ) {
     fun opener(entity: RequestEntity): (() -> Unit)? {
@@ -173,7 +173,7 @@ internal fun Modifier.bleed(by: Dp): Modifier =
 internal fun ErrorBubble(
     message: ChatMessage.Error,
     onRetry: (() -> Unit)?,
-    /** O atalho para "Modelos e agentes", oferecido nos erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado). */
+    /** O atalho para "Provedores", oferecido nos erros do modelo da pessoa (chave apagada ou recusada, modelo aposentado). */
     onOpenModels: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
