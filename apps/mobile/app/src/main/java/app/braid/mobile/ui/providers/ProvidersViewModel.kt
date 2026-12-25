@@ -30,13 +30,10 @@ import app.braid.mobile.domain.providers.toolProviders
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.vault.VAULT_KEY_MAX_LENGTH
 import app.braid.mobile.domain.vault.VAULT_KEY_MIN_LENGTH
-import app.braid.mobile.domain.vault.VaultInvalidKeyException
 import app.braid.mobile.domain.vault.VaultKeyStatus
 import app.braid.mobile.domain.vault.VaultNotReadyException
-import app.braid.mobile.domain.vault.VaultRateLimitException
 import app.braid.mobile.domain.vault.VaultRepository
 import app.braid.mobile.domain.vault.VaultSessionExpiredException
-import app.braid.mobile.domain.vault.vaultWaitLabel
 import app.braid.mobile.ui.secret.SecretDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -337,15 +334,9 @@ class ProvidersViewModel
                     throw cancelled
                 } catch (_: VaultSessionExpiredException) {
                     expire()
-                } catch (limit: VaultRateLimitException) {
-                    fail(provider, ProvidersTexts.rateLimited(vaultWaitLabel(limit.retryAfterSeconds)))
-                } catch (_: VaultNotReadyException) {
-                    mutableState.update { it.copy(catalog = it.catalog?.copy(ready = false)) }
-                    fail(provider, ProvidersTexts.NOT_READY_SAVE)
-                } catch (_: VaultInvalidKeyException) {
-                    fail(provider, ProvidersTexts.INVALID_KEY)
-                } catch (_: Exception) {
-                    fail(provider, ProvidersTexts.SAVE_FAILED)
+                } catch (failure: Exception) {
+                    if (failure is VaultNotReadyException) mutableState.update { it.copy(catalog = it.catalog?.copy(ready = false)) }
+                    fail(provider, keySaveFailure(failure))
                 }
                 syncPolling()
             }

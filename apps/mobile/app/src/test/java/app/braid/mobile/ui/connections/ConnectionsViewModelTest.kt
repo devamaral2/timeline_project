@@ -110,6 +110,11 @@ class ConnectionsViewModelTest {
             assertTrue(state.connections.isEmpty())
             assertNull(state.toolkits)
             assertTrue(backend.requestsTo("GET", TOOLKITS).isEmpty())
+
+            // A chave colada na tela foi aceita: as contas e o catálogo vêm sem outro toque.
+            backend.route("GET", LIST, fixture("connections-list"))
+            viewModel.keyReady()
+            assertEquals(2, viewModel.ready().connections.size)
         }
 
     @Test

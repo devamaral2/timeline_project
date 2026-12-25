@@ -22,7 +22,11 @@ import app.braid.mobile.domain.providers.pendingCheck
 import app.braid.mobile.domain.providers.searchServices
 import app.braid.mobile.domain.providers.serviceList
 import app.braid.mobile.domain.vault.VAULT_KEY_MIN_LENGTH
+import app.braid.mobile.domain.vault.VaultInvalidKeyException
 import app.braid.mobile.domain.vault.VaultKeyStatus
+import app.braid.mobile.domain.vault.VaultNotReadyException
+import app.braid.mobile.domain.vault.VaultRateLimitException
+import app.braid.mobile.domain.vault.vaultWaitLabel
 import app.braid.mobile.ui.secret.SecretDraft
 import java.time.Instant
 
@@ -108,6 +112,15 @@ fun KeyForm.view(
     val enabled = canSave && !saving && !checking && draft.value.trim().length >= VAULT_KEY_MIN_LENGTH
     return KeyFormView(problem ?: answer, button, enabled)
 }
+
+/** O que dizer junto do campo quando a chave não foi salva. */
+internal fun keySaveFailure(failure: Exception): String =
+    when (failure) {
+        is VaultRateLimitException -> ProvidersTexts.rateLimited(vaultWaitLabel(failure.retryAfterSeconds))
+        is VaultNotReadyException -> ProvidersTexts.NOT_READY_SAVE
+        is VaultInvalidKeyException -> ProvidersTexts.INVALID_KEY
+        else -> ProvidersTexts.SAVE_FAILED
+    }
 
 /** A confirmação de remover uma chave; [of] é "da Anthropic". */
 data class KeyRemoval(

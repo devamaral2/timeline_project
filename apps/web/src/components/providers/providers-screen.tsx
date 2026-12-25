@@ -12,7 +12,7 @@ import { ApiError } from "@/lib/api/authed-fetch";
 import { ApiRequestError } from "@/lib/api/client-request";
 import { listMachines, removeMachine, requestMachineModel } from "@/lib/api/machines";
 import { listProviders } from "@/lib/api/providers";
-import { deleteVaultKey, listVaultKeys, saveVaultKey, VaultNotReadyError, VaultRateLimitError } from "@/lib/api/vault";
+import { deleteVaultKey, listVaultKeys, saveVaultKey, VaultNotReadyError } from "@/lib/api/vault";
 import { claudeOnHost, localWays, SERVICE_PROGRAM, servicesWithLocalProgram } from "@/lib/machines/machines";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
 import { COMPUTER_MODELS_ID, type ComputerModel, computerGroups, isCatalogGroup, listedGroups, searchCount } from "@/lib/machines/models";
@@ -21,7 +21,7 @@ import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
 import { type KeyWay, pendingCheck, searchServices, type Service, serviceList, serviceNews, toolProviders } from "@/lib/providers/services";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
-import { vaultWaitLabel } from "@/lib/vault/labels";
+import { saveFailure } from "@/lib/vault/save-failure";
 import { ComputerModelsRow } from "./computer-models-row";
 import { ConfirmRemoveDialog } from "./confirm-remove-dialog";
 import { type MachinesState, MachinesSection } from "./machines-section";
@@ -237,13 +237,8 @@ export function ProvidersScreen({ userId }: { userId: string }) {
         setState("expired");
         return undefined;
       }
-      if (error instanceof VaultRateLimitError) return TEXTS.rateLimited(vaultWaitLabel(error.retryAfterSeconds));
-      if (error instanceof VaultNotReadyError) {
-        setData((current) => current && { ...current, ready: false });
-        return TEXTS.notReadySave;
-      }
-      if (error instanceof ApiRequestError && error.kind === "invalid_input") return TEXTS.invalidKey;
-      return TEXTS.saveFailed;
+      if (error instanceof VaultNotReadyError) setData((current) => current && { ...current, ready: false });
+      return saveFailure(error);
     }
   }
 

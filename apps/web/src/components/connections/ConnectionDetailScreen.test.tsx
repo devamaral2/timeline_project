@@ -18,6 +18,8 @@ const api = vi.hoisted(() => ({
   deleteConnection: vi.fn(),
 }));
 vi.mock("@/lib/api/connections", () => api);
+const vault = vi.hoisted(() => ({ listVaultKeys: vi.fn() }));
+vi.mock("@/lib/api/vault", async (original) => ({ ...(await original<typeof import("@/lib/api/vault")>()), ...vault }));
 
 const { ConnectionDetailScreen } = await import("./ConnectionDetailScreen");
 
@@ -139,14 +141,16 @@ test("renders not-found message when API returns 404", async () => {
   expect(await screen.findByText("Serviço não encontrado no seu projeto do Composio.")).toBeInTheDocument();
 });
 
-test("without the person's Composio key the detail says what is missing and leads to Provedores", async () => {
+test("without the person's Composio key the detail asks for it right there", async () => {
   api.getConnectionToolkitDetail.mockRejectedValue(new ApiRequestError("conflict", 409, "GET", "/api/ai/connections/toolkits/gmail"));
+
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [{ name: "composio", current: null, candidate: null }] });
 
   render(<ConnectionDetailScreen userId="user-1" slug="gmail" />);
 
   expect(await screen.findByText(/Falta a sua chave do Composio/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Abrir Provedores" })).toHaveAttribute("href", "/user-1/provedores");
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(await screen.findByLabelText("Chave do Composio")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Conectar/ })).toBeNull();
 });
 
 test("read-only visitor sees details and doc links without action buttons", async () => {

@@ -3,7 +3,7 @@ status: accepted
 date: 2026-12-25
 ---
 
-# Provedores é o único lugar das chaves; o Vault só mostra; as chaves de acesso ficam sem tela
+# Provedores é o lugar das chaves; o Vault só mostra; as chaves de acesso ficam sem tela
 
 Pedido do dono do repo em 25/12/2026. Muda as telas da [ADR 0066](./0066-vault-com-par-de-chaves.md) (Vault) e da
 [ADR 0060](./0060-chave-de-acesso-da-pessoa.md) (chaves de acesso). A cifra, as rotas e as regras das duas continuam.
@@ -33,3 +33,13 @@ padrão e a entrada de Agentes ocupavam o topo de uma página sobre serviços.
 
 - Ligar um agente de fora pelo MCP exige o terminal. É um passo raro, e o runbook tem os comandos.
 - Uma ferramenta nova que peça chave entra em `VAULT_KEY_NAMES` e em `TOOL_NAMES` (`apps/web/src/lib/providers/services.ts`).
+
+## Atualização (25/12/2026): a chave do Composio também se salva em Conexões
+
+Mandar a pessoa de Conexões a Provedores para colar uma chave que só serve a Conexões não fazia sentido (pedido do dono). Volta a valer
+o item 10 da [ADR 0055](./0055-vault-chaves-da-pessoa-cifradas-no-banco.md): **sem chave em uso, a tela Conexões (e o detalhe de um
+serviço) mostra o campo dela**, com o link da página do Composio que dá a chave. Salva, a tela diz que está conferindo e, aceita, lê
+sozinha as contas já ligadas e o catálogo; recusada, diz e espera outra.
+
+É a mesma chave do vault e a mesma rota (`PUT /api/ai/vault/composio`): ela continua em Provedores, onde se troca e se remove, e no Vault.
+As chaves dos provedores de modelos e das outras ferramentas seguem só em Provedores.

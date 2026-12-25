@@ -139,6 +139,9 @@ class ConnectionDetailViewModel
             load()
         }
 
+        /** O Composio aceitou a chave colada nesta tela: o detalhe aparece sem outro toque. */
+        fun keyReady() = load()
+
         /** Puxar para recarregar sem apagar o conteúdo já carregado. */
         fun refresh() {
             val current = mutableState.value

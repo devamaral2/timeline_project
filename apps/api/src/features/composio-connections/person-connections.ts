@@ -3,10 +3,10 @@ import { type ConnectionsGateway, type ConnectionsRequest, type ConnectionsRespo
 import type { VaultKeyStore } from "@repo/domain";
 import { ConflictError, HttpError } from "../../common/http-errors";
 
-/** A pessoa nao tem chave do Composio em uso. As telas levam ao Vault. */
+/** A pessoa nao tem chave do Composio em uso. A tela Conexões a pede. */
 export class ComposioKeyMissingError extends ConflictError {
   constructor() {
-    super("Falta a sua chave do Composio. Salve-a em Configurações → Provedores.");
+    super("Falta a sua chave do Composio. Salve-a em Configurações → Conexões.");
   }
 }
 

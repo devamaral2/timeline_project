@@ -8,10 +8,10 @@ import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav, DetailS
 import { deleteConnection, listConnections, searchConnectionToolkits, startConnection } from "@/lib/api/connections";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
+import { ComposioKeySetup } from "./composio-key-setup";
 import {
   CONNECTION_FAILURE,
   CONNECTION_STATUS_LABEL,
-  ComposioKeyMissing,
   isKeyMissing,
   returnNotice,
   safeHttpUrl,
@@ -188,7 +188,7 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
   if (state !== "ready") {
     return (
       <DetailFrame {...frame} lead={lead}>
-        {state === "unconfigured" ? <ComposioKeyMissing userId={userId} />
+        {state === "unconfigured" ? <ComposioKeySetup onReady={load} />
           : state === "error" ? <DetailMessage alert>Não foi possível carregar as conexões. Tente novamente.</DetailMessage>
           : <DetailMessage>Carregando conexões…</DetailMessage>}
       </DetailFrame>

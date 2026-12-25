@@ -15,11 +15,11 @@ import {
 } from "@/lib/api/connections";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
+import { ComposioKeySetup } from "./composio-key-setup";
 import styles from "./connection-detail.module.css";
 import {
   CONNECTION_FAILURE,
   CONNECTION_STATUS_LABEL,
-  ComposioKeyMissing,
   GUIDE_REFRESH_LIMIT_NOTICE,
   guideRefreshLockLabel,
   isKeyMissing,
@@ -336,7 +336,7 @@ export function ConnectionDetailScreen({ userId, slug }: { userId: string; slug:
     return (
       <DetailFrame {...frame} lead={topNav}>
         {state === "unconfigured" ? (
-          <ComposioKeyMissing userId={userId} />
+          <ComposioKeySetup onReady={load} />
         ) : state === "not_found" ? (
           <DetailMessage>Serviço não encontrado no seu projeto do Composio.</DetailMessage>
         ) : state === "error" ? (

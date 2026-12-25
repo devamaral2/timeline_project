@@ -142,7 +142,6 @@ private data class DocLinkEntry(
 @Composable
 fun ConnectionDetailScreen(
     onBack: () -> Unit,
-    onOpenProviders: () -> Unit,
     viewModel: ConnectionDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -163,7 +162,7 @@ fun ConnectionDetailScreen(
     ConnectionDetailContent(
         state = state,
         onBack = onBack,
-        onOpenProviders = onOpenProviders,
+        onKeyReady = viewModel::keyReady,
         onRetry = viewModel::retry,
         onRefresh = viewModel::refresh,
         onConnect = viewModel::connect,
@@ -190,7 +189,7 @@ fun ConnectionDetailScreen(
 fun ConnectionDetailContent(
     state: ConnectionDetailUiState,
     onBack: () -> Unit,
-    onOpenProviders: () -> Unit,
+    onKeyReady: () -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onConnect: () -> Unit,
@@ -228,7 +227,7 @@ fun ConnectionDetailContent(
             ) {
                 when (state.phase) {
                     ConnectionDetailPhase.Loading -> Message("Carregando conexão…")
-                    ConnectionDetailPhase.KeyMissing -> ComposioKeyMissing(onOpenProviders)
+                    ConnectionDetailPhase.KeyMissing -> ComposioKeySetup(onKeyReady)
                     ConnectionDetailPhase.NotFound -> Message("Serviço não encontrado no seu projeto do Composio.")
                     ConnectionDetailPhase.Failed ->
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

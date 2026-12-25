@@ -26,7 +26,7 @@ data class Connection(
     val alias: String?,
 )
 
-/** As contas do usuário; [configured] é falso quando ele não tem a própria chave do Composio salva em Provedores. */
+/** As contas do usuário; [configured] é falso quando ele não tem uma chave do Composio em uso. */
 data class ConnectionsOverview(
     val configured: Boolean,
     val connections: List<Connection>,

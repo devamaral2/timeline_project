@@ -217,7 +217,7 @@ const CASES: PageCase[] = [
     route: "/[userId]/conexoes",
     as: "owner",
     open: ({ userId }) => `/${userId}/conexoes`,
-    // O dono da varredura não tem chave do Composio: a tela diz o que falta, sem chamar o serviço.
+    // O dono da varredura não tem chave do Composio: a tela pede a chave ali mesmo, sem chamar o serviço.
     ready: (page) => expect(page.getByText("Falta a sua chave do Composio.", { exact: false })).toBeVisible(),
   },
   {

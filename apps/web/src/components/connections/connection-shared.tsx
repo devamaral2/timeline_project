@@ -1,30 +1,13 @@
 "use client";
 
 import type { ComposioConnectionStatus, ComposioToolkitDto } from "@repo/contracts";
-import Link from "next/link";
-import { DetailMessage } from "@/components/detail/detail-parts";
-import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { ApiRequestError } from "@/lib/api/client-request";
-import styles from "./connections.module.css";
 
 export const CONNECTION_FAILURE = "Não foi possível falar com o servidor. Tente novamente.";
-
-export const COMPOSIO_KEY_MISSING =
-  "Falta a sua chave do Composio. Salve-a em Provedores para ver o catálogo e ligar as suas contas; ela vale depois de conferida.";
 
 /** A API responde 409 nas rotas de Conexões quando quem pede não tem uma chave do Composio utilizável. */
 export function isKeyMissing(error: unknown): boolean {
   return error instanceof ApiRequestError && error.kind === "conflict";
-}
-
-/** No lugar da tela, sem chave: o que falta e o caminho até Provedores. Nem o catálogo aparece. */
-export function ComposioKeyMissing({ userId }: { userId: string }) {
-  return (
-    <div className={styles.keyMissing}>
-      <DetailMessage>{COMPOSIO_KEY_MISSING}</DetailMessage>
-      <Link href={modelSettingsHref(userId)} className={styles.action} data-primary>Abrir Provedores</Link>
-    </div>
-  );
 }
 
 export const CONNECTION_STATUS_LABEL: Record<ComposioConnectionStatus, string> = {

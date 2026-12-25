@@ -529,7 +529,6 @@ fun AppNavHost(
                     ConnectionsScreen(
                         onBack = backToSettings,
                         onOpenToolkit = { slug -> navController.navigate(ConnectionDetailRoute(slug)) },
-                        onOpenProviders = openProvidersFromScreen,
                     )
                 }
                 composable<ComputerRoute> { entry ->
@@ -581,10 +580,7 @@ fun AppNavHost(
                     VaultScreen(onBack = backToSettings, onOpenProviders = openProvidersFromScreen)
                 }
                 composable<ConnectionDetailRoute> {
-                    ConnectionDetailScreen(
-                        onBack = { navController.popBackStack() },
-                        onOpenProviders = openProvidersFromScreen,
-                    )
+                    ConnectionDetailScreen(onBack = { navController.popBackStack() })
                 }
                 composable<NewDocumentRoute> {
                     DocumentEditPage(

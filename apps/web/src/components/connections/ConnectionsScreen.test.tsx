@@ -1,4 +1,5 @@
 import type { ComposioConnectionsDto, ComposioToolkitDto } from "@repo/contracts";
+import type { VaultKeyDto } from "@repo/contracts/vault";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { currentPullRefresh } from "@/lib/navigation/pull-refresh";
@@ -16,6 +17,8 @@ const api = vi.hoisted(() => ({
   deleteConnection: vi.fn(),
 }));
 vi.mock("@/lib/api/connections", () => api);
+const vault = vi.hoisted(() => ({ listVaultKeys: vi.fn(), saveVaultKey: vi.fn() }));
+vi.mock("@/lib/api/vault", async (original) => ({ ...(await original<typeof import("@/lib/api/vault")>()), ...vault }));
 
 const { ConnectionsScreen, returnNotice } = await import("./ConnectionsScreen");
 
@@ -31,8 +34,14 @@ const connected: ComposioConnectionsDto = {
 
 const assign = vi.fn();
 
+const savedKey = (status: VaultKeyDto["status"]): VaultKeyDto =>
+  ({ lastFour: "co05", status, checkFailed: false, savedAt: "2026-12-25T10:00:00Z", checkedAt: null });
+const composioKey = (candidate: VaultKeyDto | null, current: VaultKeyDto | null = null) => ({ name: "composio" as const, current, candidate });
+const KEY = "ak_0123456789abcdefco05";
+
 beforeEach(() => {
-  for (const fn of Object.values(api)) fn.mockReset();
+  for (const fn of [...Object.values(api), ...Object.values(vault)]) fn.mockReset();
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(null)] });
   api.listConnections.mockResolvedValue(connected);
   api.searchConnectionToolkits.mockResolvedValue([gmail, notion]);
   assign.mockReset();
@@ -115,15 +124,52 @@ test("disconnecting asks for confirmation on the button and then removes the row
   expect(within(section("Conectadas")).queryByText("Gmail")).toBeNull();
 });
 
-test("without the person's Composio key the page says what is missing, leads to Provedores and shows no catalog", async () => {
+test("without the person's Composio key the page asks for it right there, with where to get it and no catalog", async () => {
   api.listConnections.mockResolvedValue({ configured: false, connections: [] });
   render(<ConnectionsScreen userId="user-1" />);
 
   expect(await screen.findByText(/Falta a sua chave do Composio/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Abrir Provedores" })).toHaveAttribute("href", "/user-1/provedores");
+  expect(await screen.findByLabelText("Chave do Composio")).toHaveValue("");
+  expect(screen.getByRole("link", { name: "Pegar a chave no Composio" })).toHaveAttribute("href", "https://dashboard.composio.dev/~/project/settings/api-keys");
+  expect(screen.queryByRole("link", { name: /Provedores/ })).toBeNull();
   expect(screen.queryByRole("region", { name: "Adicionar serviço" })).toBeNull();
-  expect(screen.queryByRole("button", { name: /Conectar/ })).toBeNull();
   expect(api.searchConnectionToolkits).not.toHaveBeenCalled();
+});
+
+test("the key saved in Conexões is checked, and once accepted the accounts and the catalog show up by themselves", async () => {
+  api.listConnections.mockResolvedValueOnce({ configured: false, connections: [] });
+  vault.saveVaultKey.mockResolvedValue(composioKey(savedKey("checking")));
+  render(<ConnectionsScreen userId="user-1" />);
+  fireEvent.change(await screen.findByLabelText("Chave do Composio"), { target: { value: KEY } });
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(null, savedKey("valid"))] });
+
+  fireEvent.click(screen.getByRole("button", { name: "Salvar a chave do Composio" }));
+
+  await waitFor(() => expect(screen.getByRole("button", { name: "Salvar a chave do Composio" })).toHaveTextContent("Conferindo..."));
+  expect(vault.saveVaultKey).toHaveBeenCalledWith("composio", KEY);
+  const list = await screen.findByRole("region", { name: "Conectadas" }, { timeout: 3000 });
+  expect(within(list).getByText("Gmail")).toBeInTheDocument();
+  expect(await within(section("Adicionar serviço")).findByText("Notion")).toBeInTheDocument();
+});
+
+test("a key the Composio refused says so under the field and waits for another one", async () => {
+  api.listConnections.mockResolvedValue({ configured: false, connections: [] });
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(savedKey("rejected"))] });
+  render(<ConnectionsScreen userId="user-1" />);
+
+  expect(await screen.findByText("O serviço recusou esta chave. Cole outra.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Nova chave do Composio")).toBeEnabled();
+  expect(api.listConnections).toHaveBeenCalledTimes(1);
+});
+
+test("the read-only visitor without a key is not asked for one", async () => {
+  setReadOnly(true);
+  api.listConnections.mockResolvedValue({ configured: false, connections: [] });
+  render(<ConnectionsScreen userId="user-1" />);
+
+  expect(await screen.findByText("Falta a chave do Composio desta conta.")).toBeInTheDocument();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(vault.listVaultKeys).not.toHaveBeenCalled();
 });
 
 test("the read-only visitor sees the accounts and links but cannot connect, reconnect, or disconnect", async () => {

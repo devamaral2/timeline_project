@@ -129,9 +129,11 @@
 .action[data-danger] { color: var(--destructive); }
 .action[data-confirming="true"] { border-color: var(--destructive); background: color-mix(in oklab, var(--destructive) 14%, transparent); }
 
-/* Sem a chave do Composio: o aviso e o caminho até o Vault */
-.keyMissing { display: flex; flex-direction: column; align-items: flex-start; }
-.keyMissing a { text-decoration: none; }
+/* Sem a chave do Composio: o aviso, o campo e onde pegar a chave */
+.keySetup { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.keySetup > form { width: 100%; max-width: 52ch; }
+.keySetup > a { text-decoration: none; }
+.keySetup button:disabled { opacity: .6; cursor: default; }
 
 /* Campo de busca sem caixa: apenas fio inferior */
 .underlineSearch {

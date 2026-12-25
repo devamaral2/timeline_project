@@ -449,21 +449,31 @@ private fun KeyWayItem(
                 )
             }
         }
-        KeyFormFields(service, way, entry, form ?: KeyForm(entry.id), sent, canSave, actions)
+        KeyFormFields(
+            service,
+            way,
+            entry,
+            form ?: KeyForm(entry.id),
+            sent,
+            canSave,
+            onType = { actions.onType(entry.id, it) },
+            onSave = { actions.onSave(entry.id) },
+        )
     }
 }
 
 /** Onde a chave é colada, à vista na linha aberta. O valor não volta a ser mostrado nem sai da memória além do envio. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun KeyFormFields(
+internal fun KeyFormFields(
     service: Service,
     way: KeyWay,
     entry: Provider,
     form: KeyForm,
     sent: Boolean,
     canSave: Boolean,
-    actions: ServiceRowActions,
+    onType: (String) -> Unit,
+    onSave: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val reading = form.view(entry, canSave, sent)
@@ -491,9 +501,9 @@ private fun KeyFormFields(
         Text(label, color = scheme.onBackground, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
         SecretKeyField(
             value = form.draft.value,
-            onValueChange = { actions.onType(entry.id, it) },
+            onValueChange = onType,
             description = label,
-            onDone = { actions.onSave(entry.id) },
+            onDone = onSave,
             placeholder = ProvidersTexts.KEY_PLACEHOLDER,
             shape = FieldShape,
             minHeight = 48.dp,
@@ -522,7 +532,7 @@ private fun KeyFormFields(
             ProvidersButton(
                 reading.button,
                 ButtonTone.Primary,
-                onClick = { actions.onSave(entry.id) },
+                onClick = onSave,
                 enabled = reading.enabled,
                 description = ProvidersTexts.saveLabel(of),
             )

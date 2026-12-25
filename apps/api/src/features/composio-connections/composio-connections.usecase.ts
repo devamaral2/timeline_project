@@ -75,7 +75,7 @@ function chatSupportFor(slug: string): ComposioToolkitChatSupportDto {
   return { status: "planned", command: null, label: "Conta pronta · comando no chat em breve" };
 }
 
-/** Sem a chave do Composio da pessoa, as rotas que mudam ou buscam respondem 409 e as telas levam ao Vault. */
+/** Sem a chave do Composio da pessoa, as rotas que mudam ou buscam respondem 409 e a tela Conexões a pede. */
 async function required(connections: PersonConnections, userId: string): Promise<ConnectionsGateway> {
   const gateway = await connections.forUser(userId);
   if (!gateway) throw new ComposioKeyMissingError();

@@ -24,8 +24,6 @@ import javax.inject.Inject
 /** Espera depois da última tecla antes de buscar no catálogo; a mesma pausa do web. */
 const val CONNECTIONS_SEARCH_DELAY_MILLIS = 300L
 
-internal const val COMPOSIO_KEY_MISSING =
-    "Falta a sua chave do Composio. Salve-a em Provedores para ver o catálogo e ligar as suas contas; ela vale depois de conferida."
 internal const val CONNECTIONS_FAILURE = "Não foi possível falar com o servidor. Tente novamente."
 internal const val CONNECTIONS_START_FAILURE = "Não foi possível abrir a conexão. Tente novamente."
 internal const val CONNECTIONS_DISCONNECT_FAILURE = "Não foi possível desconectar. Tente novamente."
@@ -98,6 +96,9 @@ class ConnectionsViewModel
             mutableState.update { it.copy(refreshing = true) }
             load()
         }
+
+        /** O Composio aceitou a chave colada nesta tela: as contas e o catálogo aparecem sem outro toque. */
+        fun keyReady() = load()
 
         /** A tela saiu do primeiro plano (o Composio abriu por cima): ao voltar, as contas são lidas de novo. */
         fun onPause() {
