@@ -99,5 +99,7 @@ test("com a chave salva, ela é o padrão e o grátis segue no seletor enquanto 
   await textbox.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Escolha do modelo" });
   await expect(sheet).toBeVisible();
+  // Cada provedor tem a sua aba, e o seletor abre na do modelo em uso (OpenRouter).
+  await sheet.getByRole("group", { name: "Provedores" }).getByRole("button", { name: /^Grátis/ }).click();
   await expect(sheet.getByRole("group", { name: "Grátis", exact: true }).locator("[data-model-free]")).toHaveText("resta 1");
 });
