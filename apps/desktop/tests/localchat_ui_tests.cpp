@@ -141,12 +141,12 @@ private slots:
 
         // The task is in the list, as a local chat; nothing went to a server route.
         const QString task = l.h.api.localTaskId(l.sessionId());
-        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
-        QCOMPARE(textOf(l.h.find("taskRow-" + task), "taskRouteLabel"), QString("Claude (local)"));
+        QTRY_VERIFY(laidOut(l.h, "threadRow-" + task));
+        QCOMPARE(textOf(l.h.find("threadRow-" + task), "threadProgram"), QString("Claude (local)"));
         QCOMPARE(l.h.api.callCount("sendRequest"), 0);
         // Opening it from the list brings the tab it already has.
         const int tabs = int(l.h.chat.tabs().size());
-        l.h.click(l.h.find("taskRow-" + task));
+        l.h.click(l.h.find("threadRow-" + task));
         QCOMPARE(int(l.h.chat.tabs().size()), tabs);
         QCOMPARE(l.h.chat.activeKind(), QString("claude"));
         QVERIFY_NO_QML_WARNINGS(l.h);
@@ -602,7 +602,7 @@ private slots:
         QTRY_COMPARE(l.h.workspace.activeConversationId(), task);
         // The name the task has in the API is the tab's.
         l.process()->playThroughResult();
-        l.h.api.renameTask(task, "Portao da garagem");
+        l.h.api.renameThread(task, "Portao da garagem");
         l.h.workspace.notifyTasksChanged();
         QTRY_COMPARE(textOf(l.h.window()->contentItem(), "chatTabTitle_0"), QString("Portao da garagem"));
         QVERIFY_NO_QML_WARNINGS(l.h);
@@ -632,7 +632,7 @@ private slots:
                                       {"updatedAt", QDateTime::currentMSecsSinceEpoch()}});
         l.h.claudeFolder.setLive(4343, l.h.claudeFolder.procStartOf(4343));
         l.start();
-        QTRY_VERIFY(l.h.api.callCount("listRequests") >= 1);
+        QTRY_VERIFY(l.h.api.callCount("listThreads") >= 1);
         QCOMPARE(l.h.find("executionDrawer")->property("total").toInt(), 0);
         QVERIFY(!l.h.find("executionRow-claude-" + kSession));
     }
@@ -648,8 +648,8 @@ private slots:
         l.h.claudeFolder.setLive(4343, l.h.claudeFolder.procStartOf(4343));
         l.start();
         const QString task = l.h.api.localTaskId(kSession);
-        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
-        l.h.click(l.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(l.h, "threadRow-" + task));
+        l.h.click(l.h.find("threadRow-" + task));
         QTRY_VERIFY(laidOut(l.h, "claudeBanner"));
         QTRY_VERIFY(laidOut(l.h, "composerContinueHere"));
         l.h.click(l.h.find("composerContinueHere"));
@@ -726,8 +726,8 @@ private slots:
         l.h.claudeFolder.addTranscriptText(kSession, l.repo, savedLine(kSession, l.repo), QDateTime::currentDateTimeUtc().addSecs(-3600));
         l.start();
         const QString task = l.h.api.localTaskId(kSession);
-        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
-        l.h.click(l.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(l.h, "threadRow-" + task));
+        l.h.click(l.h.find("threadRow-" + task));
         QTRY_COMPARE(l.h.chat.activeKind(), QString("claude"));
         QTRY_VERIFY(!l.h.shown("composerReadOnly"));
         QVERIFY(l.h.claudeCode.processes().isEmpty()); // resumed at the next message
@@ -747,8 +747,8 @@ private slots:
         l.h.api.seedLocalChat(kSession, kCasa, {doneTurn("turn-1", "oi", "pronto")});
         l.start();
         const QString task = l.h.api.localTaskId(kSession);
-        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
-        l.h.click(l.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(l.h, "threadRow-" + task));
+        l.h.click(l.h.find("threadRow-" + task));
         QTRY_VERIFY(laidOut(l.h, "composerReadOnly"));
         QVERIFY(textOf(l.h.window()->contentItem(), "composerReadOnly").startsWith("Read only. This chat runs on"));
         QCOMPARE(l.h.chat.activeKind(), QString("task"));
@@ -764,8 +764,8 @@ private slots:
         l.h.claudeFolder.addTranscriptText(kSession, l.repo, savedLine(kSession, l.repo), QDateTime::currentDateTimeUtc().addSecs(-3600));
         l.start();
         const QString task = l.h.api.localTaskId(kSession);
-        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
-        l.h.click(l.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(l.h, "threadRow-" + task));
+        l.h.click(l.h.find("threadRow-" + task));
         QTRY_VERIFY(laidOut(l.h, "composerReadOnly"));
         QCOMPARE(l.h.chat.activeKind(), QString("task"));
     }
@@ -777,8 +777,8 @@ private slots:
         l.start();
         l.h.folderLinks.unlink(kCasa.id);
         const QString task = l.h.api.localTaskId(kSession);
-        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
-        l.h.click(l.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(l.h, "threadRow-" + task));
+        l.h.click(l.h.find("threadRow-" + task));
         QTRY_VERIFY(laidOut(l.h, "composerReadOnly"));
         QCOMPARE(l.h.chat.activeKind(), QString("task"));
     }

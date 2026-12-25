@@ -45,8 +45,12 @@ public:
     // agent is done: the answer, the trace entries, the final status.
     void finishRequest(const QString &id, const QString &message, const QList<TraceEntry> &entries = {},
                        const QList<TurnEntity> &entities = {});
-    // The chat-like cards of the old store that GET /api/requests lists (see listRequests).
-    void setTasks(const QList<TaskItem> &tasks) { m_tasks = tasks; }
+    // The threads GET /api/threads lists besides the conversations of setRequests (see listThreads).
+    void setThreads(const QList<ThreadItem> &threads) { m_threads = threads; }
+    // The tasks of the person that GET /api/tasks/tracked answers, in the order given.
+    void setTrackedTasks(const QList<TaskItem> &tasks) { m_trackedTasks = tasks; }
+    // The situation the server holds of a thread ("" when it has none with this id).
+    QString situationOf(const QString &id) const;
     // Ticket 262: the blocks GET /api/tasks?from&to chooses from (those touching
     // the window, newest start first), the requests behind a task, the artifacts.
     void setAgendaBlocks(const QList<TaskItem> &blocks) { m_agenda = blocks; }
@@ -83,15 +87,17 @@ public:
     void me(ApiCallback<UserInfo> done) override;
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
+    // GET /api/threads: the threads of setThreads and one for each conversation of setRequests; a seeded thread
+    // stands for the conversation with the same id.
+    void listThreads(ApiCallback<QList<ThreadItem>> done) override;
+    // PUT /api/threads/{id}/situation with the server's rules: 404 unknown, 409 with a schedule that stands.
+    void setThreadSituation(const QString &id, const QString &situation, ApiCallback<Unit> done) override;
+    void trackedTasks(ApiCallback<QList<TaskItem>> done) override;
     void agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) override;
     void taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) override;
     void artifacts(int limit, ApiCallback<QList<Artifact>> done) override;
 
     void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) override;
-    // GET /api/requests: what the server holds, without turns (seeded order): the conversations of setRequests
-    // (agents.db) and the chat-like tasks of setTasks (the old store: the ones of kind chat or request); a task stands for a conversation with the same id (the seeded card is the one wanted). Capped at `limit`. A local chat
-    // is a conversation only (S24): no task is made for it.
-    void listRequests(int limit, ApiCallback<QList<RequestDto>> done) override;
     void getRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void cancelRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void modelOptions(ApiCallback<ModelOptions> done) override;
@@ -159,8 +165,8 @@ public:
     // Seeds a conversation the server already has, as another run of the app left it.
     void seedLocalChat(const QString &sessionId, const Project &project, const QList<LocalTurnReport> &turns,
                        const QString &program = QStringLiteral("claude"));
-    // Somebody renamed the task elsewhere (the web, the phone): its card and its conversation say so.
-    void renameTask(const QString &id, const QString &name);
+    // Somebody renamed the conversation elsewhere (the web, the phone): its card and itself say so.
+    void renameThread(const QString &id, const QString &name);
 
 protected:
     // Records the call, then answers with `make()` or with a failure set by
@@ -196,7 +202,10 @@ private:
     ModelOptions m_modelOptions;
     QList<ArtifactChoice> m_artifactChoices;
     int m_requestCount = 0;
-    QList<TaskItem> m_tasks;
+    QList<ThreadItem> m_threads;
+    QHash<QString, QString> m_situations; // of the conversations of m_requests; awaiting_review without one
+    QList<TaskItem> m_trackedTasks;
+    QList<ThreadItem> threads() const;
     QList<TaskItem> m_agenda;
     QHash<QString, QList<TaskRequestRef>> m_taskRequests;
     QList<Artifact> m_artifacts;

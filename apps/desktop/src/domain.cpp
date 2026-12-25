@@ -288,7 +288,6 @@ RequestDto RequestDto::fromJson(const QJsonObject &object) {
     request.status = str(object, "status");
     request.title = str(object, "title");
     request.project = Project::fromJson(object.value("project").toObject());
-    request.situation = str(object, "situation");
     request.text = str(object, "text");
     request.message = str(object, "message");
     request.progress = str(object, "progress");
@@ -313,7 +312,6 @@ QVariantMap RequestDto::toVariant() const {
             {"status", status},
             {"title", title},
             {"project", project.toVariant()},
-            {"situation", situation},
             {"text", text},
             {"message", message},
             {"progress", progress},
@@ -336,50 +334,78 @@ QVariantMap ArtifactChoice::toVariant() const {
 
 // ---- Tasks (ticket 261) ----
 
+TaskRecurrence TaskRecurrence::fromJson(const QJsonObject &object) {
+    const QJsonObject rule = object.value("rule").toObject();
+    TaskRecurrence recurrence;
+    recurrence.id = str(object, "id");
+    recurrence.occurrenceOn = str(object, "occurrenceOn");
+    recurrence.detached = object.value("detached").toBool();
+    recurrence.frequency = str(rule, "frequency");
+    recurrence.interval = rule.value("interval").toInt(1);
+    recurrence.byWeekday = rule.value("byWeekday").toInt();
+    recurrence.byMonthDay = rule.value("byMonthDay").toInt();
+    recurrence.byMonth = rule.value("byMonth").toInt();
+    recurrence.timeOfDay = str(rule, "timeOfDay");
+    return recurrence;
+}
+
 TaskItem TaskItem::fromJson(const QJsonObject &object) {
     const QJsonObject project = object.value("project").toObject();
     TaskItem task;
-    task.id = object.value("id").toString();
-    task.kind = object.value("kind").toString();
-    task.status = object.value("status").toString();
-    task.name = object.value("name").toString();
-    task.situation = object.value("situation").toString();
-    task.projectId = project.value("id").toString();
-    task.projectName = project.value("name").toString();
+    task.id = str(object, "id");
+    task.kind = str(object, "kind");
+    task.status = str(object, "status");
+    task.name = str(object, "name");
+    task.projectId = str(project, "id");
+    task.projectName = str(project, "name");
     task.personal = project.value("personal").toBool();
-    task.projectGlyph = project.value("glyph").toString();
+    task.projectGlyph = str(project, "glyph");
     task.projectHue = projectHueOf(project);
-    task.startedAt = object.value("startedAt").toString();
-    task.estimatedFinishAt = object.value("estimatedFinishAt").toString();
-    task.modelProvider = object.value("model").toObject().value("provider").toString();
-    task.local = object.value("local").toBool();
+    task.startedAt = str(object, "startedAt");
+    task.estimatedFinishAt = str(object, "estimatedFinishAt");
+    task.priority = str(object, "priority");
+    for (const QJsonValue &tag : object.value("tags").toArray())
+        task.tags << tag.toString();
+    task.longRunning = object.value("longRunning").toBool();
+    task.parentTaskId = str(object, "parentTaskId");
+    task.recurrence = TaskRecurrence::fromJson(object.value("recurrence").toObject());
+    task.updatedAt = str(object, "updatedAt");
     return task;
 }
 
-TaskItem TaskItem::fromRequest(const RequestDto &request) {
-    TaskItem task;
-    task.id = request.id;
-    task.kind = request.kind;
-    task.status = request.status;
-    task.name = request.title;
-    task.situation = request.situation;
-    task.projectId = request.project.id;
-    task.projectName = request.project.name;
-    task.personal = request.project.personal;
-    task.projectGlyph = request.project.glyph;
-    task.projectHue = request.project.hue;
-    task.startedAt = request.createdAt;
-    task.modelProvider = request.model.provider;
-    task.local = request.route == "local";
-    task.localProgram = request.localProgram;
-    return task;
+// ---- Threads (ADR 0045) ----
+
+QString threadStatusOf(const QString &status, const QString &phase) {
+    // The same table the server uses for a request (apps/api, status-map.ts), kept finer where the app has a word for it.
+    if (status == "awaiting_user")
+        return "waiting";
+    if (status == "running") {
+        static const QStringList finer = {"preparing", "waiting", "awaiting_transcription", "completed", "failed", "cancelled", "interrupted"};
+        return finer.contains(phase) ? phase : status;
+    }
+    if (status == "succeeded")
+        return phase == "waiting" ? "waiting" : "completed";
+    if (status == "failed")
+        return phase == "interrupted" ? phase : status;
+    return status; // queued, cancelled, or none
 }
 
-QVariantMap TaskItem::toVariant() const {
-    return {{"id", id},         {"kind", kind},           {"status", status},
-            {"name", name},     {"situation", situation},
-            {"projectName", projectName}, {"personal", personal}, {"projectGlyph", projectGlyph},
-            {"projectHue", projectHue}, {"local", local}, {"provider", modelProvider}};
+ThreadItem ThreadItem::fromJson(const QJsonObject &object) {
+    const QJsonObject schedule = object.value("schedule").toObject();
+    const QJsonObject lastRun = object.value("lastRun").toObject();
+    ThreadItem thread;
+    thread.id = str(object, "id");
+    thread.kind = str(object, "kind");
+    thread.title = str(object, "title");
+    thread.situation = str(object, "situation");
+    thread.status = threadStatusOf(str(object, "status"), str(object, "phase"));
+    thread.projectId = str(object, "projectId");
+    thread.localProgram = str(object.value("local").toObject(), "program");
+    thread.scheduled = !schedule.isEmpty();
+    thread.awaitingActivation = schedule.value("awaitingActivation").toBool();
+    thread.startedAt = str(lastRun.isEmpty() ? object : lastRun, "createdAt");
+    thread.updatedAt = str(object, "updatedAt");
+    return thread;
 }
 
 // ---- Local chat (ticket 288, ADR 0032) ----
@@ -578,7 +604,7 @@ QVariantMap ProjectDetails::toVariant() const {
     QVariantList taskList;
     for (const TaskItem &task : tasks)
         taskList << QVariantMap{{"id", task.id}, {"name", task.name}, {"kind", task.kind},
-                                {"status", task.status}, {"situation", task.situation}};
+                                {"status", task.status}};
     QVariantList artifactList;
     for (const Artifact &artifact : artifacts)
         artifactList << QVariantMap{{"id", artifact.id}, {"name", artifact.name}, {"type", artifact.type}};

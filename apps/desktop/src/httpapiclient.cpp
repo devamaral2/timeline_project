@@ -4,6 +4,7 @@
 #include <QJsonObject>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QSet>
 #include <QTimer>
 #include <QUrl>
 
@@ -264,16 +265,6 @@ void HttpApiClient::sendRequest(const SendRequest &request, ApiCallback<RequestD
     call("POST", path, body, [done](const Result &result) { answerRequest(done, result.error, result.json); });
 }
 
-void HttpApiClient::listRequests(int limit, ApiCallback<QList<RequestDto>> done) {
-    call("GET", "/api/requests?limit=" + QString::number(limit), QJsonValue(), [done](const Result &result) {
-        QList<RequestDto> requests;
-        if (result.error.ok())
-            for (const QJsonValue &value : result.json.array())
-                requests << RequestDto::fromJson(value.toObject());
-        done({result.error, requests});
-    });
-}
-
 void HttpApiClient::getRequest(const QString &id, ApiCallback<RequestDto> done) {
     call("GET", "/api/requests/" + QString::fromUtf8(QUrl::toPercentEncoding(id)), QJsonValue(),
          [done](const Result &result) { answerRequest(done, result.error, result.json); });
@@ -301,7 +292,56 @@ void HttpApiClient::listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done)
     });
 }
 
-// ---- Tasks (ticket 261) ----
+// ---- Threads and tasks of the left bar ----
+
+void HttpApiClient::listThreads(ApiCallback<QList<ThreadItem>> done) {
+    threadPages({QString(), "awaiting_review", "reserved", "routines"}, {}, std::move(done));
+}
+
+// Asks the pages one by one: the first is every situation, the others exist only for what it left out.
+void HttpApiClient::threadPages(const QStringList &situations, const QList<ThreadItem> &collected,
+                                ApiCallback<QList<ThreadItem>> done) {
+    const QString situation = situations.first();
+    const QString path = "/api/threads?limit=100" + (situation.isEmpty() ? QString() : "&situation=" + situation);
+    call("GET", path, QJsonValue(), [=](const Result &result) {
+        if (!result.error.ok()) {
+            done({result.error, {}});
+            return;
+        }
+        QList<ThreadItem> threads = collected;
+        QSet<QString> known;
+        for (const ThreadItem &thread : collected)
+            known << thread.id;
+        const QJsonObject page = result.json.object();
+        for (const QJsonValue &value : page.value("items").toArray()) {
+            const ThreadItem thread = ThreadItem::fromJson(value.toObject());
+            if (!known.contains(thread.id))
+                threads << thread;
+        }
+        const bool everything = situation.isEmpty() && page.value("nextCursor").toString().isEmpty();
+        if (everything || situations.size() == 1)
+            done({{}, threads});
+        else
+            threadPages(situations.mid(1), threads, done);
+    });
+}
+
+void HttpApiClient::setThreadSituation(const QString &id, const QString &situation, ApiCallback<Unit> done) {
+    call("PUT", "/api/threads/" + QString::fromUtf8(QUrl::toPercentEncoding(id)) + "/situation",
+         QJsonObject{{"situation", situation}}, [done](const Result &result) { done({result.error, {}}); });
+}
+
+void HttpApiClient::trackedTasks(ApiCallback<QList<TaskItem>> done) {
+    call("GET", "/api/tasks/tracked", QJsonValue(), [done](const Result &result) {
+        QList<TaskItem> tasks;
+        if (result.error.ok())
+            for (const QJsonValue &value : result.json.array())
+                tasks << TaskItem::fromJson(value.toObject());
+        done({result.error, tasks});
+    });
+}
+
+// ---- Agenda and artifacts (ticket 262) ----
 
 void HttpApiClient::agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) {
     agendaPage(from, to, {}, 0, std::make_shared<QList<TaskItem>>(), std::move(done));

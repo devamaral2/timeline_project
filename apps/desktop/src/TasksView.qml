@@ -1,9 +1,8 @@
 import QtQuick
 import QtQuick.Controls
 
-// The Tasks mode of the left bar: the chats that ask for you at the
-// top, then the For later and Finished drawers. No filter pills, no times. The
-// execution drawer is not here: it sits under the list in every mode.
+// The Tasks mode of the left bar: the person's own tasks. The open ones by date at the top, then the Reserved, Done
+// and Cancelled drawers.
 Item {
     id: root
 
@@ -28,43 +27,72 @@ Item {
             width: flick.width
 
             Repeater {
-                model: tasks.nowRows
+                model: tasks.openRows
 
                 TaskRow {
                     required property var modelData
                     required property int index
                     width: column.width
                     row: modelData
-                    divider: index < tasks.nowRows.length - 1
+                    divider: index > 0
                 }
             }
             Text {
-                objectName: "tasksNothingNow"
-                visible: tasks.nowRows.length === 0 && !tasks.searching
+                objectName: "tasksNothingOpen"
+                visible: tasks.openRows.length === 0 && !tasks.searching
                 x: 12
                 width: column.width - 24
                 topPadding: 12
                 bottomPadding: 12
-                text: qsTr("Nothing active right now")
+                text: qsTr("No open tasks")
                 color: theme.muted
                 font.pixelSize: theme.textLabel
                 wrapMode: Text.Wrap
             }
             ListDrawer {
-                objectName: "drawerLater"
+                objectName: "drawerTasksReserved"
                 width: column.width
-                title: qsTr("For later")
-                rows: tasks.laterRows
-                open: tasks.laterOpen
-                onToggled: workspace.drawerLaterOpen = !workspace.drawerLaterOpen
+                title: qsTr("Reserved")
+                rows: tasks.reservedRows
+                open: tasks.reservedOpen
+                onToggled: workspace.toggleDrawer("tasks.reserved")
+                delegate: TaskRow {
+                    required property var modelData
+                    required property int index
+                    width: column.width
+                    row: modelData
+                    divider: index > 0
+                }
             }
             ListDrawer {
-                objectName: "drawerDone"
+                objectName: "drawerTasksDone"
                 width: column.width
-                title: qsTr("Finished")
+                title: qsTr("Done tasks")
                 rows: tasks.doneRows
                 open: tasks.doneOpen
-                onToggled: workspace.drawerDoneOpen = !workspace.drawerDoneOpen
+                onToggled: workspace.toggleDrawer("tasks.done")
+                delegate: TaskRow {
+                    required property var modelData
+                    required property int index
+                    width: column.width
+                    row: modelData
+                    divider: index > 0
+                }
+            }
+            ListDrawer {
+                objectName: "drawerTasksCancelled"
+                width: column.width
+                title: qsTr("Cancelled tasks")
+                rows: tasks.cancelledRows
+                open: tasks.cancelledOpen
+                onToggled: workspace.toggleDrawer("tasks.cancelled")
+                delegate: TaskRow {
+                    required property var modelData
+                    required property int index
+                    width: column.width
+                    row: modelData
+                    divider: index > 0
+                }
             }
             Text {
                 objectName: "tasksRefreshFailed"
@@ -92,7 +120,7 @@ Item {
         color: theme.muted
         font.pixelSize: theme.textLabel
         text: tasks.noMatches ? qsTr("No tasks found")
-              : tasks.empty ? qsTr("No chat tasks yet")
+              : tasks.empty ? qsTr("No tasks yet")
               : tasks.failed && !tasks.loaded ? qsTr("Could not load the tasks") : ""
     }
 }

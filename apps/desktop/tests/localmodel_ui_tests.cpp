@@ -423,9 +423,9 @@ private slots:
         l.h.chat.closeActiveTab();
         QTRY_VERIFY(l.h.chat.tabs().size() <= 1);
         const QString task = l.h.api.localTaskId(session);
-        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
-        QCOMPARE(textOf(l.h.find("taskRow-" + task), "taskRouteLabel"), QString("Model on this computer"));
-        l.h.click(l.h.find("taskRow-" + task));
+        QTRY_VERIFY(laidOut(l.h, "threadRow-" + task));
+        QCOMPARE(textOf(l.h.find("threadRow-" + task), "threadProgram"), QString("Model on this computer"));
+        l.h.click(l.h.find("threadRow-" + task));
         QTRY_COMPARE_WITH_TIMEOUT(l.h.chat.activeProgram(), QString("local-model"), 10000);
         QTRY_COMPARE_WITH_TIMEOUT(int(l.h.chat.activeTurns().size()), 1, 10000);
         QCOMPARE(l.h.chat.activeTurns().first().toMap().value("userText").toString(), QString("pergunta um"));
@@ -455,9 +455,9 @@ private slots:
         l.h.api.seedLocalChat("5e55a10e-0530-4530-8530-000000000530", kDiario, {turn}, "local-model");
         l.start();
         const QString task = l.h.api.localTaskId("5e55a10e-0530-4530-8530-000000000530");
-        QTRY_VERIFY(laidOut(l.h, "taskRow-" + task));
+        QTRY_VERIFY(laidOut(l.h, "threadRow-" + task));
         QVERIFY(!l.client.canResume("5e55a10e-0530-4530-8530-000000000530"));
-        l.h.click(l.h.find("taskRow-" + task));
+        l.h.click(l.h.find("threadRow-" + task));
         QTRY_VERIFY_WITH_TIMEOUT(!l.h.chat.activeTurns().isEmpty(), 10000);
         QVERIFY(l.lines().isEmpty()); // nothing was started to read it
     }

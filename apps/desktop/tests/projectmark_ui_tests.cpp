@@ -27,12 +27,22 @@ const QByteArray kConversation = R"json({
     "trace": {"status": "done", "fields": [], "entries": []}}]
 })json";
 
-TaskItem task(const QString &id, const QString &kind, const QString &glyph, int hue) {
+// A thread names its project only by the id: the mark comes from the list of projects.
+ThreadItem card(const QString &id, const QString &projectId) {
+    ThreadItem item;
+    item.id = id;
+    item.kind = "chat";
+    item.status = "completed";
+    item.title = "Thread " + id;
+    item.projectId = projectId;
+    return item;
+}
+
+TaskItem block(const QString &id, const QString &glyph, int hue) {
     TaskItem item;
     item.id = id;
-    item.kind = kind;
-    item.status = kind == "chat" ? "completed" : "todo";
-    item.situation = kind == "chat" ? "to_review" : "";
+    item.kind = "common";
+    item.status = "todo";
     item.name = "Task " + id;
     item.projectName = "casa";
     item.projectGlyph = glyph;
@@ -42,8 +52,8 @@ TaskItem task(const QString &id, const QString &kind, const QString &glyph, int 
 }
 
 void seed(Harness &h) {
-    h.api.setTasks({task("T1", "chat", "target", 92), task("T2", "chat", "wave", -1)});
-    h.api.setAgendaBlocks({task("A1", "common", "target", 301)});
+    h.api.setThreads({card("T1", "01PROJ"), card("T2", "02PROJ")});
+    h.api.setAgendaBlocks({block("A1", "target", 301)});
     Artifact notes;
     notes.id = "N1";
     notes.name = "Router notes";
@@ -53,7 +63,7 @@ void seed(Harness &h) {
     notes.projectGlyph = "wave";
     notes.projectHue = 196;
     h.api.setArtifacts({notes});
-    h.api.setProjects({{"01PROJ", "diario", true, "target", 92}});
+    h.api.setProjects({{"01PROJ", "diario", true, "target", 92}, {"02PROJ", "casa", false, "wave", -1}});
     h.api.setRequests({RequestDto::fromJson(QJsonDocument::fromJson(kConversation).object())});
     h.agenda.setClock([] { return QDateTime(QDate(2026, 12, 5), QTime(13, 0), QTimeZone::utc()); });
 }
@@ -91,10 +101,10 @@ private slots:
         h.api.setMarkCatalog(catalog());
         QVERIFY(h.load());
         QVERIFY(h.signIn());
-        QTRY_COMPARE(pathIn(h, "taskRow-T1"), kTarget);
-        QCOMPARE(tintIn(h, "taskRow-T1"), h.theme.projectColor(92));
-        QCOMPARE(pathIn(h, "taskRow-T2"), kWave);
-        QCOMPARE(tintIn(h, "taskRow-T2"), h.theme.muted());
+        QTRY_COMPARE(pathIn(h, "threadRow-T1"), kTarget);
+        QCOMPARE(tintIn(h, "threadRow-T1"), h.theme.projectColor(92));
+        QCOMPARE(pathIn(h, "threadRow-T2"), kWave);
+        QCOMPARE(tintIn(h, "threadRow-T2"), h.theme.muted());
 
         h.workspace.setSidebarMode("agenda");
         QTRY_COMPARE(pathIn(h, "agendaRow-A1"), kTarget);
@@ -144,18 +154,18 @@ private slots:
         seed(h); // the server has no catalog route: a 404
         QVERIFY(h.load());
         QVERIFY(h.signIn());
-        QTRY_VERIFY(h.find("taskRow-T1"));
-        QQuickItem *glyph = glyphIn(h, "taskRow-T1");
+        QTRY_VERIFY(h.find("threadRow-T1"));
+        QQuickItem *glyph = glyphIn(h, "threadRow-T1");
         QVERIFY(glyph);
         QCOMPARE(glyph->property("pathData").toString(), QString());
         QTRY_VERIFY(glyph->width() > 0); // the place is kept
         QCOMPARE(glyph->width(), glyph->property("size").toReal());
 
         h.api.setMarkCatalog(catalog());
-        h.api.setTasks({task("T1", "chat", "target", 92), task("T3", "chat", "wave", -1)});
+        h.api.setThreads({card("T1", "01PROJ"), card("T3", "02PROJ")});
         h.workspace.notifyTasksChanged(); // a new reference asks again
-        QTRY_COMPARE(pathIn(h, "taskRow-T1"), kTarget);
-        QTRY_COMPARE(pathIn(h, "taskRow-T3"), kWave);
+        QTRY_COMPARE(pathIn(h, "threadRow-T1"), kTarget);
+        QTRY_COMPARE(pathIn(h, "threadRow-T3"), kWave);
         QVERIFY_NO_QML_WARNINGS(h);
     }
 };

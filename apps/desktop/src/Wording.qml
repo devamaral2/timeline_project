@@ -146,6 +146,121 @@ QtObject {
         }
     }
 
+    // ---- The cards of the left bar ----
+
+    // The title of a thread; one that nothing named yet says what it is.
+    function threadTitle(row) {
+        if (!row)
+            return "";
+        if (row.title !== "")
+            return row.title;
+        return row.kind === "routine" ? qsTr("Untitled routine") : row.kind === "run" ? qsTr("Run with no request") : qsTr("Untitled conversation");
+    }
+
+    // The situations of a thread that a person chooses (ADR 0045).
+    function situationName(situation) {
+        switch (situation) {
+        case "reserved":
+            return qsTr("Reserved");
+        case "finished":
+            return qsTr("Finished");
+        default:
+            return qsTr("Awaiting review");
+        }
+    }
+
+    function kindName(kind) {
+        switch (kind) {
+        case "meal":
+            return qsTr("Meal");
+        case "sleep":
+            return qsTr("Sleep");
+        case "training":
+            return qsTr("Training");
+        default:
+            return qsTr("Standard");
+        }
+    }
+
+    function priorityName(priority) {
+        switch (priority) {
+        case "urgent":
+            return qsTr("Urgent priority");
+        case "high":
+            return qsTr("High priority");
+        case "low":
+            return qsTr("Low priority");
+        default:
+            return qsTr("Medium priority");
+        }
+    }
+
+    // A civil day "2026-12-25" in the format asked, in the language of the app.
+    function day(date, format) {
+        const parts = date.split("-");
+        return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString(Qt.locale(), format);
+    }
+
+    // When a thread last moved: "today, 14:32", "yesterday, 09:10", "8 Dec, 17:00". `when` is Agenda::momentOf.
+    function moment(when) {
+        if (!when || when.date === undefined)
+            return "";
+        const name = when.distance === 0 ? qsTr("today") : when.distance === -1 ? qsTr("yesterday")
+                     : when.distance === 1 ? qsTr("tomorrow") : day(when.date, when.thisYear ? "d MMM" : "d MMM yyyy");
+        return when.time !== "" ? qsTr("%1, %2").arg(name).arg(when.time) : name;
+    }
+
+    // The day of a task as it stands from today: "today", "in 2 days", "1 day late", "due in 3 days"; empty for a past
+    // day that is not late. `item` is a row, or a subtask, of the Tasks list.
+    function taskDistance(item) {
+        const when = item.when;
+        if (when.date === undefined)
+            return "";
+        if (when.distance === 0)
+            return item.deadline ? qsTr("due today") : qsTr("today");
+        if (when.distance > 0)
+            return item.deadline ? qsTr("due in %n days", "", when.distance) : qsTr("in %n days", "", when.distance);
+        return item.late ? qsTr("%n days late", "", -when.distance) : "";
+    }
+
+    // The date of a task beside its distance: "12/25, 18:00", only the hour when it is today.
+    function taskDate(item) {
+        const when = item.when;
+        if (when.date === undefined)
+            return "";
+        if (when.distance === 0)
+            return when.time;
+        const date = day(when.date, qsTr("MM/dd"));
+        return when.time !== "" ? qsTr("%1, %2").arg(date).arg(when.time) : date;
+    }
+
+    // The rule of a series: "Every day, 18:00", "Mon, Wed and Fri, 18:30".
+    function rule(rule) {
+        const days = ruleDays(rule);
+        return qsTr("%1, %2").arg(days.charAt(0).toUpperCase() + days.slice(1)).arg(rule.time);
+    }
+    function ruleDays(rule) {
+        const every = rule.interval;
+        switch (rule.frequency) {
+        case "daily":
+            return every === 1 ? qsTr("every day") : qsTr("every %n days", "", every);
+        case "weekly":
+            return every === 1 ? weekdays(rule.byWeekday) : qsTr("every %n weeks, %1", "", every).arg(weekdays(rule.byWeekday));
+        case "monthly":
+            return every === 1 ? qsTr("every month on day %1").arg(rule.byMonthDay) : qsTr("every %n months, day %1", "", every).arg(rule.byMonthDay);
+        default:
+            return qsTr("every year on %1").arg(day("2000-" + rule.byMonth + "-" + rule.byMonthDay, qsTr("MM/dd")));
+        }
+    }
+    // The days of a bitmask (bit 0 is Sunday): "Mon, Wed and Fri".
+    function weekdays(mask) {
+        const names = [];
+        for (let i = 0; i < 7; ++i)
+            if (mask & (1 << i))
+                names.push(Qt.locale().standaloneDayName(i, Locale.ShortFormat).replace(".", ""));
+        return names.length < 2 ? names.join("") : qsTr("%1 and %2").arg(names.slice(0, -1).join(", ")).arg(names[names.length - 1]);
+    }
+
     // "120 ms", "2.2 s", "1 min 5 s"; empty when the server gave no time.
     function duration(ms) {
         if (ms === undefined || ms === null || ms < 0)

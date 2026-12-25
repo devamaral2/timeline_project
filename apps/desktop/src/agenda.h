@@ -49,6 +49,9 @@ public:
     static QPair<QString, QString> dayWindow(const QDate &day);
     // The civil day in Sao Paulo that `instant` falls in.
     static QDate dayOf(const QDateTime &instant);
+    // An instant as a card says it, in Sao Paulo: {distance (days from today, negative in the past), date
+    // "yyyy-MM-dd", thisYear, time "HH:mm" or "" at local midnight}. Empty for an instant that is not one.
+    static QVariantMap momentOf(const QString &iso, const QDateTime &now);
     // startedAt <= now < estimatedFinishAt (a block with no end is never current).
     static bool isCurrent(const QString &startedAt, const QString &estimatedFinishAt, const QDateTime &now);
 

@@ -41,6 +41,7 @@
 #include "sessionstore.h"
 #include "tasklist.h"
 #include "theme.h"
+#include "threadlist.h"
 #include "translator.h"
 #include "workspace.h"
 #include "worktree.h"
@@ -88,7 +89,8 @@ public:
     // polling and no real preview probe. Registered as `worktree`.
     FakeLocalRunner runner;
     Worktree worktree;
-    TaskList tasks; // ticket 261, as `tasks`
+    ThreadList threads; // as `threads`
+    TaskList tasks; // as `tasks`
     // Ticket 266: the file tree, the console and the browser preview of the
     // worktree in front, on the same fake runner. The preview's probe answers
     // false and its opener only remembers the address, so nothing leaves the test.

@@ -214,6 +214,11 @@ ApplicationWindow {
             visible: session.state === "signedOut" || session.state === "signingIn"
         }
 
+        // The situation of a thread, chosen from the button of its card.
+        SituationMenu {
+            anchors.fill: parent
+        }
+
         ShortcutsOverlay {
             anchors.fill: parent
             visible: win.signedIn && workspace.shortcutsOpen

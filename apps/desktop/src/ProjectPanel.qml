@@ -27,7 +27,7 @@ Item {
         objectName: "projectEmpty"
         anchors.fill: parent
         visible: !inspector.hasConversation && !inspector.claudeActive && workspace.activeProjectId === ""
-        icon: "tasks"
+        icon: "chat"
         message: qsTr("Open a conversation to see its project")
     }
 
@@ -353,7 +353,7 @@ Item {
                             spacing: 8
 
                             Icon {
-                                name: taskRow.modelData.kind === "chat" ? "tasks" : "agenda"
+                                name: taskRow.modelData.kind === "chat" ? "chat" : "agenda"
                                 size: 14
                                 color: theme.muted
                             }

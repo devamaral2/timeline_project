@@ -1,7 +1,9 @@
 #pragma once
 
 #include <QObject>
+#include <QRectF>
 #include <QString>
+#include <QStringList>
 #include <QVariantMap>
 
 #include "domain.h"
@@ -17,8 +19,11 @@ class Workspace : public QObject {
     Q_PROPERTY(QString sidebarMode READ sidebarMode WRITE setSidebarMode NOTIFY sidebarModeChanged)
     Q_PROPERTY(bool sidebarSearchOpen READ sidebarSearchOpen WRITE setSidebarSearchOpen NOTIFY sidebarSearchOpenChanged)
     Q_PROPERTY(QString sidebarSearch READ sidebarSearch WRITE setSidebarSearch NOTIFY sidebarSearchChanged)
-    Q_PROPERTY(bool drawerLaterOpen READ drawerLaterOpen WRITE setDrawerLaterOpen NOTIFY drawerLaterOpenChanged)
-    Q_PROPERTY(bool drawerDoneOpen READ drawerDoneOpen WRITE setDrawerDoneOpen NOTIFY drawerDoneOpenChanged)
+    // The drawers of the left bar the user opened, by name ("threads.reserved", "tasks.done"). All start closed.
+    Q_PROPERTY(QStringList openDrawers READ openDrawers NOTIFY openDrawersChanged)
+    // The thread whose situation menu is open ("" when none is), and the button it came from, in the window.
+    Q_PROPERTY(QString situationMenuThread READ situationMenuThread NOTIFY situationMenuChanged)
+    Q_PROPERTY(QRectF situationMenuAnchor READ situationMenuAnchor NOTIFY situationMenuChanged)
     Q_PROPERTY(bool execDrawerExpanded READ execDrawerExpanded WRITE setExecDrawerExpanded NOTIFY execDrawerExpandedChanged)
     Q_PROPERTY(bool rightBarCollapsed READ rightBarCollapsed WRITE setRightBarCollapsed NOTIFY rightBarCollapsedChanged)
     Q_PROPERTY(QString drawerTool READ drawerTool WRITE setDrawerTool NOTIFY drawerToolChanged)
@@ -58,7 +63,7 @@ class Workspace : public QObject {
 public:
     explicit Workspace(QObject *parent = nullptr) : QObject(parent) {}
 
-    // "agenda" | "tasks" | "artifacts"
+    // "agenda" | "threads" | "tasks" | "artifacts"
     static QStringList sidebarModes();
     // "project" | "worktree" | "commits" | "files" | "artifacts" | "browser" |
     // "terminal" | "subagents" | "context"
@@ -73,10 +78,13 @@ public:
     void setSidebarSearchOpen(bool value);
     QString sidebarSearch() const { return m_sidebarSearch; }
     void setSidebarSearch(const QString &value);
-    bool drawerLaterOpen() const { return m_drawerLaterOpen; }
-    void setDrawerLaterOpen(bool value);
-    bool drawerDoneOpen() const { return m_drawerDoneOpen; }
-    void setDrawerDoneOpen(bool value);
+    QStringList openDrawers() const { return m_openDrawers; }
+    bool drawerOpen(const QString &name) const { return m_openDrawers.contains(name); }
+    Q_INVOKABLE void toggleDrawer(const QString &name);
+    QString situationMenuThread() const { return m_situationMenuThread; }
+    QRectF situationMenuAnchor() const { return m_situationMenuAnchor; }
+    Q_INVOKABLE void openSituationMenu(const QString &threadId, const QRectF &anchor);
+    Q_INVOKABLE void closeSituationMenu();
     bool execDrawerExpanded() const { return m_execDrawerExpanded; }
     void setExecDrawerExpanded(bool value);
     bool rightBarCollapsed() const { return m_rightBarCollapsed; }
@@ -107,8 +115,8 @@ public:
     Q_INVOKABLE void closeTool();
     Q_INVOKABLE void toggleDrawerExpanded();
     Q_INVOKABLE void toggleShortcuts() { setShortcutsOpen(!m_shortcutsOpen); }
-    // Closes the topmost thing: the shortcuts overlay, then the expanded page,
-    // then the panel, then the search. False when there was nothing to close.
+    // Closes the topmost thing: a dialog, the situation menu, the shortcuts overlay,
+    // then the expanded page, then the panel, then the search. False when there was nothing to close.
     Q_INVOKABLE bool escape();
     // Alt+T and Ctrl+W: the chat tabs (ticket 263) listen for these.
     Q_INVOKABLE void requestNewTab() { emit newTabRequested(); }
@@ -159,8 +167,8 @@ signals:
     void sidebarModeChanged();
     void sidebarSearchOpenChanged();
     void sidebarSearchChanged();
-    void drawerLaterOpenChanged();
-    void drawerDoneOpenChanged();
+    void openDrawersChanged();
+    void situationMenuChanged();
     void execDrawerExpandedChanged();
     void rightBarCollapsedChanged();
     void drawerToolChanged();
@@ -174,8 +182,8 @@ signals:
     void attachRequested(const QString &id, const QString &name);
     void activeConversationChanged();
     void windowActiveChanged();
-    // Task id to name, each time the task list is read (the tab of a local chat follows its task's).
-    void taskNamesRead(const QVariantMap &names);
+    // Thread id to title, each time the list is read (the tab of a local chat follows its thread's).
+    void threadNamesRead(const QVariantMap &names);
     void activeClaudeSessionChanged();
     // Esc and nothing to close: the chat stops the running turn of the front Claude Code Session.
     void interruptRequested();
@@ -190,11 +198,12 @@ signals:
 
 private:
     bool m_sidebarOpen = true;
-    QString m_sidebarMode = "tasks";
+    QString m_sidebarMode = "threads";
     bool m_sidebarSearchOpen = false;
     QString m_sidebarSearch;
-    bool m_drawerLaterOpen = false;
-    bool m_drawerDoneOpen = false;
+    QStringList m_openDrawers;
+    QString m_situationMenuThread;
+    QRectF m_situationMenuAnchor;
     bool m_execDrawerExpanded = false;
     bool m_rightBarCollapsed = false;
     QString m_drawerTool;

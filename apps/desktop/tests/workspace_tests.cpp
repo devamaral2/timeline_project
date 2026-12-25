@@ -7,14 +7,16 @@ class WorkspaceTests : public QObject {
     Q_OBJECT
 
 private slots:
-    void startsOnTheTasksListWithEverythingElseClosed() {
+    void startsOnTheThreadsListWithEverythingElseClosed() {
         Workspace w;
         QVERIFY(w.sidebarOpen());
-        QCOMPARE(w.sidebarMode(), QString("tasks"));
+        QCOMPARE(w.sidebarMode(), QString("threads"));
         QVERIFY(!w.sidebarSearchOpen());
         QCOMPARE(w.sidebarSearch(), QString());
-        QVERIFY(!w.drawerLaterOpen());
-        QVERIFY(!w.drawerDoneOpen());
+        for (const char *drawer : {"threads.reserved", "threads.routines", "threads.finished", "tasks.reserved",
+                                   "tasks.done", "tasks.cancelled"})
+            QVERIFY2(!w.drawerOpen(drawer), drawer);
+        QCOMPARE(w.situationMenuThread(), QString());
         QVERIFY(!w.execDrawerExpanded());
         QVERIFY(!w.rightBarCollapsed());
         QCOMPARE(w.drawerTool(), QString());
@@ -33,10 +35,12 @@ private slots:
         QCOMPARE(spy.count(), 1);
     }
 
-    void theSidebarModeCyclesAgendaTasksArtifacts() {
+    void theSidebarModeCyclesAgendaThreadsTasksArtifacts() {
         Workspace w;
         w.setSidebarMode("agenda");
         QCOMPARE(w.sidebarMode(), QString("agenda"));
+        w.cycleSidebarMode();
+        QCOMPARE(w.sidebarMode(), QString("threads"));
         w.cycleSidebarMode();
         QCOMPARE(w.sidebarMode(), QString("tasks"));
         w.cycleSidebarMode();
@@ -45,6 +49,35 @@ private slots:
         QCOMPARE(w.sidebarMode(), QString("agenda"));
         w.setSidebarMode("claude"); // gone with the Claude tab (ticket 289)
         QCOMPARE(w.sidebarMode(), QString("agenda"));
+    }
+
+    void aDrawerOfAListOpensAndClosesOnItsOwn() {
+        Workspace w;
+        QSignalSpy spy(&w, &Workspace::openDrawersChanged);
+        w.toggleDrawer("threads.finished");
+        QVERIFY(w.drawerOpen("threads.finished"));
+        QVERIFY(!w.drawerOpen("tasks.done"));
+        w.toggleDrawer("threads.finished");
+        QVERIFY(!w.drawerOpen("threads.finished"));
+        QCOMPARE(spy.count(), 2);
+    }
+
+    void theSituationMenuClosesWithEscapeAndWhenItsCardLeavesTheScreen() {
+        Workspace w;
+        const QRectF anchor(200, 80, 26, 22);
+        w.setSidebarSearchOpen(true);
+        w.openSituationMenu("T1", anchor);
+        QCOMPARE(w.situationMenuThread(), QString("T1"));
+        QCOMPARE(w.situationMenuAnchor(), anchor);
+        w.escape();
+        QCOMPARE(w.situationMenuThread(), QString());
+        QVERIFY(w.sidebarSearchOpen()); // one thing per press
+        w.openSituationMenu("T1", anchor);
+        w.setSidebarMode("agenda");
+        QCOMPARE(w.situationMenuThread(), QString());
+        w.openSituationMenu("T1", anchor);
+        w.toggleSidebar();
+        QCOMPARE(w.situationMenuThread(), QString());
     }
 
     void changesAreAnnounced() {

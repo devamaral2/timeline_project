@@ -104,7 +104,7 @@ Rectangle {
             visible: root.row && root.row.linked
             Layout.alignment: Qt.AlignTop
             Layout.topMargin: 2
-            name: "tasks"
+            name: "chat"
             size: 13
             color: theme.muted
         }

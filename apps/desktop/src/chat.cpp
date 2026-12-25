@@ -117,7 +117,7 @@ Chat::Chat(ApiClient *api, Session *session, Workspace *workspace, QObject *pare
     connect(m_workspace, &Workspace::closeTabRequested, this, &Chat::closeActiveTab);
     connect(m_workspace, &Workspace::conversationRequested, this, &Chat::openConversation);
     connect(m_workspace, &Workspace::attachRequested, this, &Chat::addChip);
-    connect(m_workspace, &Workspace::taskNamesRead, this, &Chat::nameLocalTabs);
+    connect(m_workspace, &Workspace::threadNamesRead, this, &Chat::nameLocalTabs);
     connect(m_workspace, &Workspace::nextTabRequested, this, &Chat::nextTab);
     connect(m_workspace, &Workspace::previousTabRequested, this, &Chat::previousTab);
     connect(m_workspace, &Workspace::interruptRequested, this, &Chat::interruptActive);

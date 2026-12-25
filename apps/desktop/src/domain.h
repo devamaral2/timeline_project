@@ -2,7 +2,7 @@
 
 // Plain structs for what the API sends, parsed tolerantly (unknown fields are
 // ignored, a missing one is empty) and handed to QML as QVariantMaps. Tickets
-// append their own structs (TaskItem, Turn, AgendaBlock, Artifact ...) at the
+// append their own structs (TaskItem, ThreadItem, Turn, Artifact ...) at the
 // end, each with `fromJson` and `toVariant`.
 
 #include <QJsonObject>
@@ -220,7 +220,6 @@ struct RequestDto {
     QString status;
     QString title;
     Project project;
-    QString situation;
     QString text;
     QString message;
     QString progress;
@@ -230,9 +229,9 @@ struct RequestDto {
     // session that holds the conversation in it, on the computer it ran in.
     QString localProgram;
     QString localSessionId;
-    QString createdAt; // ISO-8601; the list orders the execution drawer by it
+    QString createdAt; // ISO-8601
     QString updatedAt;
-    QList<Turn> turns; // GET /api/requests/{id} only: the list (GET /api/requests) never carries them
+    QList<Turn> turns;
 
     bool isOpen() const { return isOpenRequestStatus(status); }
     bool isValid() const { return !id.isEmpty(); }
@@ -265,30 +264,71 @@ struct SendRequest {
 
 // ---- Tasks (ticket 261) ----
 
-// One card of the left bar: a request of GET /api/requests (TaskItem::fromRequest) or a block of the agenda
-// (GET /api/tasks, TaskCardDto). No dates for display, only `startedAt` to order the execution drawer.
+// The series a task is an occurrence of, with its rule.
+struct TaskRecurrence {
+    QString id;
+    QString occurrenceOn; // the civil day of this occurrence, "2026-12-25"
+    bool detached = false; // edited on its own: it no longer follows the series
+    QString frequency; // daily | weekly | monthly | yearly
+    int interval = 1;
+    int byWeekday = 0; // bit 0 is Sunday
+    int byMonthDay = 0;
+    int byMonth = 0;
+    QString timeOfDay; // "18:30"
+
+    // Whether the task is an occurrence that still follows its series.
+    bool follows() const { return !id.isEmpty() && !detached; }
+    static TaskRecurrence fromJson(const QJsonObject &object);
+};
+
+// A task (TaskCardDto): a card of the Tasks list (GET /api/tasks/tracked), a block of the agenda (GET /api/tasks)
+// or a line of a project.
 struct TaskItem {
     QString id; // for kind "chat" this is the conversation id
-    QString kind;
-    QString status; // empty for a reference task
+    QString kind; // common | meal | sleep | training, or chat for a conversation of the agenda
+    QString status; // todo | reserved | done | cancel; empty for a reference task
     QString name;
-    QString situation; // "to_review" | "reviewed" | "bookmarked", empty when none
     QString projectId;
     QString projectName;
     bool personal = false;
     QString projectGlyph; // the project's mark in use, as in Project
     int projectHue = -1;
-    QString startedAt; // ISO-8601, empty when it never started
-    QString estimatedFinishAt; // ISO-8601, the end of an agenda block, empty when none
-    QString modelProvider; // "anthropic" | "openai" | "openrouter", empty without a model choice
-    bool local = false; // a chat with a program of a computer (route `local`, ADR 0032)
-    QString localProgram; // which one answered it (`claude`, `opencode`...), as the API lists it; empty when the list did not say
+    QString startedAt; // ISO-8601, empty without a date; local midnight means the day, with no hour
+    QString estimatedFinishAt; // ISO-8601: the end of an agenda block, or the deadline of a long task
+    QString priority; // urgent | high | medium | low
+    QStringList tags;
+    bool longRunning = false;
+    QString parentTaskId; // empty when it is not a subtask
+    TaskRecurrence recurrence;
+    QString updatedAt;
 
     static TaskItem fromJson(const QJsonObject &object);
-    // The card the left bar draws for a conversation of GET /api/requests (S32a): its id is the conversation's,
-    // whatever stores it (an agents.db conversation, or a task of the old store).
-    static TaskItem fromRequest(const RequestDto &request);
-    QVariantMap toVariant() const;
+};
+
+// ---- Threads (ADR 0045) ----
+
+// The word the app uses for the status of a thread's last run: the statuses of a run (AgentRunStatus) and the finer
+// states of its phase, in the vocabulary a turn already has (`Wording.statusWord`, `StatusGlyph`). Empty for a
+// routine that never ran.
+QString threadStatusOf(const QString &status, const QString &phase);
+
+// One card of the Threads list: a thread of GET /api/threads. The project comes only as an id.
+struct ThreadItem {
+    QString id; // the conversation's id for a chat or a local chat
+    QString kind; // chat | local | run | routine
+    QString title; // empty until something names it
+    QString situation = QStringLiteral("awaiting_review"); // awaiting_review | reserved | routines | finished
+    QString status; // see threadStatusOf
+    QString projectId;
+    QString localProgram; // kind `local`: the program of a computer that answered (ADR 0032)
+    bool scheduled = false; // a schedule still stands: the server refuses to change the situation
+    bool awaitingActivation = false; // the schedule waits for the person to turn it on (ADR 0081)
+    QString startedAt; // ISO-8601: when the last run was made, which orders the execution drawer
+    QString updatedAt; // ISO-8601: the latest activity, which orders the list
+
+    // Whether there is a conversation to open in a tab.
+    bool isConversation() const { return kind == QLatin1String("chat") || kind == QLatin1String("local"); }
+    static ThreadItem fromJson(const QJsonObject &object);
 };
 
 // ---- Local chat (ticket 288, ADR 0032) ----
@@ -490,7 +530,7 @@ struct ProjectDetails {
 
     bool isValid() const { return !project.id.isEmpty(); }
     static ProjectDetails fromJson(const QJsonObject &object);
-    // {id, name, personal, description, tasks: [{id, name, kind, status,
-    // situation}], tasksTotal, artifacts: [{id, name, type}], artifactsTotal}
+    // {id, name, personal, description, tasks: [{id, name, kind, status}],
+    // tasksTotal, artifacts: [{id, name, type}], artifactsTotal}
     QVariantMap toVariant() const;
 };

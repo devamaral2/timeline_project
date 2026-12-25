@@ -3,7 +3,7 @@
 #include <QStringList>
 
 QStringList Workspace::sidebarModes() {
-    return {"agenda", "tasks", "artifacts"};
+    return {"agenda", "threads", "tasks", "artifacts"};
 }
 
 QStringList Workspace::tools() {
@@ -14,6 +14,7 @@ void Workspace::setSidebarOpen(bool value) {
     if (value == m_sidebarOpen)
         return;
     m_sidebarOpen = value;
+    closeSituationMenu();
     emit sidebarOpenChanged();
 }
 
@@ -21,6 +22,7 @@ void Workspace::setSidebarMode(const QString &value) {
     if (!sidebarModes().contains(value) || value == m_sidebarMode)
         return;
     m_sidebarMode = value;
+    closeSituationMenu(); // the card it came from is no longer on screen
     emit sidebarModeChanged();
 }
 
@@ -38,18 +40,21 @@ void Workspace::setSidebarSearch(const QString &value) {
     emit sidebarSearchChanged();
 }
 
-void Workspace::setDrawerLaterOpen(bool value) {
-    if (value == m_drawerLaterOpen)
-        return;
-    m_drawerLaterOpen = value;
-    emit drawerLaterOpenChanged();
+void Workspace::toggleDrawer(const QString &name) {
+    if (!m_openDrawers.removeOne(name))
+        m_openDrawers << name;
+    emit openDrawersChanged();
 }
 
-void Workspace::setDrawerDoneOpen(bool value) {
-    if (value == m_drawerDoneOpen)
-        return;
-    m_drawerDoneOpen = value;
-    emit drawerDoneOpenChanged();
+void Workspace::openSituationMenu(const QString &threadId, const QRectF &anchor) {
+    m_situationMenuThread = threadId;
+    m_situationMenuAnchor = anchor;
+    emit situationMenuChanged();
+}
+
+void Workspace::closeSituationMenu() {
+    if (!m_situationMenuThread.isEmpty())
+        openSituationMenu({}, {});
 }
 
 void Workspace::setExecDrawerExpanded(bool value) {
@@ -163,6 +168,8 @@ bool Workspace::escape() {
         setNewChatOpen(false);
     } else if (m_openFolderOpen) {
         setOpenFolderOpen(false);
+    } else if (!m_situationMenuThread.isEmpty()) {
+        closeSituationMenu();
     } else if (m_shortcutsOpen) {
         setShortcutsOpen(false);
     } else if (m_drawerExpanded) {

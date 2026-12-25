@@ -298,7 +298,7 @@ private slots:
         QVERIFY(w.h.api.heldCount() > 0);
         QCOMPARE(textOf(w.h.find("executionDrawer"), "executionCount"), QString("1"));
         QCOMPARE(textOf(w.h.find("executionDrawer"), "executionStatus"), QString("Preparing"));
-        // Still the server's slowness: the card is there, the tasks list is empty.
+        // Still the server's slowness: the card is there, the list is empty.
         QCOMPARE(w.h.api.callCount("sendRequest"), 1);
         w.h.api.holdReplies(false);
         QTRY_VERIFY(!w.h.chat.activeConversationId().isEmpty());
@@ -307,16 +307,15 @@ private slots:
         QTRY_VERIFY(w.h.shown("executionRow-" + id));
         QCOMPARE(textOf(w.h.find("executionDrawer"), "executionCount"), QString("1"));
         QCOMPARE(textOf(w.h.find("executionRow-" + id), "executionStatus"), QString("Preparing"));
-        // The API lists the task with the same id: it takes the row, there is still one.
-        TaskItem task;
-        task.id = id;
-        task.kind = "chat";
-        task.status = "running";
-        task.name = "quanto custa a reforma";
-        task.projectId = kCasa.id;
-        task.projectName = "Casa";
-        w.h.api.setTasks({task});
-        w.h.tasks.refresh();
+        // The API lists the thread with the same id: it takes the row, there is still one.
+        ThreadItem thread;
+        thread.id = id;
+        thread.kind = "chat";
+        thread.status = "running";
+        thread.title = "quanto custa a reforma";
+        thread.projectId = kCasa.id;
+        w.h.api.setThreads({thread});
+        w.h.threads.refresh();
         QTRY_COMPARE(textOf(w.h.find("executionRow-" + id), "executionStatus"), QString("Running"));
         QCOMPARE(textOf(w.h.find("executionDrawer"), "executionCount"), QString("1"));
         QVERIFY_NO_QML_WARNINGS(w.h);

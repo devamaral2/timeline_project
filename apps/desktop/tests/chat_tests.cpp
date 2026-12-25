@@ -487,7 +487,7 @@ private slots:
         QCOMPARE(r.api.callCount("sendRequest"), 0);
     }
 
-    void theTaskListIsToldWhenASendReturnsAndTheMessageShowsAtOnce() {
+    void theThreadListIsToldWhenASendReturnsAndTheMessageShowsAtOnce() {
         Rig r;
         QSignalSpy changed(&r.workspace, &Workspace::tasksChanged);
         r.api.holdReplies(true);

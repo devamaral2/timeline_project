@@ -1,4 +1,4 @@
-// candeia — the Candeia desktop app: chat tasks, agenda and artifacts of a Candeia server.
+// candeia — the Candeia desktop app: threads, tasks, agenda and artifacts of a Candeia server.
 
 #include <QGuiApplication>
 #include <QCoreApplication>
@@ -60,6 +60,7 @@
 #include "tasklist.h"
 #include "terminal.h"
 #include "theme.h"
+#include "threadlist.h"
 #include "translator.h"
 #include "workspace.h"
 #include "worktree.h"
@@ -177,6 +178,7 @@ int main(int argc, char *argv[]) {
     Session session(api.get(), store.get(), &settings, url);
     QObject::connect(&translator, &Translator::changed, &session, &Session::retranslate);
     QObject::connect(&translator, &Translator::changed, &worktree, &Worktree::retranslate);
+    ThreadList threads(api.get(), &workspace, &session);
     TaskList tasks(api.get(), &workspace, &session);
     // Ticket 266: the file tree, the console and the browser preview follow the worktree.
     FileTree files(runner.get(), &worktree);
@@ -306,6 +308,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("session", &session);
     engine.rootContext()->setContextProperty("workspace", &workspace);
     engine.rootContext()->setContextProperty("worktree", &worktree);
+    engine.rootContext()->setContextProperty("threads", &threads);
     engine.rootContext()->setContextProperty("tasks", &tasks);
     engine.rootContext()->setContextProperty("files", &files);
     engine.rootContext()->setContextProperty("terminal", &terminal);

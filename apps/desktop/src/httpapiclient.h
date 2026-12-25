@@ -25,12 +25,14 @@ public:
     void me(ApiCallback<UserInfo> done) override;
     void logout(ApiCallback<Unit> done) override;
     void listProjects(ApiCallback<QList<Project>> done) override;
+    void listThreads(ApiCallback<QList<ThreadItem>> done) override;
+    void setThreadSituation(const QString &id, const QString &situation, ApiCallback<Unit> done) override;
+    void trackedTasks(ApiCallback<QList<TaskItem>> done) override;
     void agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) override;
     void taskRequests(const QString &taskId, ApiCallback<QList<TaskRequestRef>> done) override;
     void artifacts(int limit, ApiCallback<QList<Artifact>> done) override;
 
     void sendRequest(const SendRequest &request, ApiCallback<RequestDto> done) override;
-    void listRequests(int limit, ApiCallback<QList<RequestDto>> done) override;
     void getRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void cancelRequest(const QString &id, ApiCallback<RequestDto> done) override;
     void modelOptions(ApiCallback<ModelOptions> done) override;
@@ -66,6 +68,8 @@ protected:
     static constexpr int kOrdersTimeoutMs = 40000;
 
 private:
+    void threadPages(const QStringList &situations, const QList<ThreadItem> &collected,
+                     ApiCallback<QList<ThreadItem>> done);
     void agendaPage(const QString &from, const QString &to, const QString &cursor, int page,
                     std::shared_ptr<QList<TaskItem>> collected, ApiCallback<QList<TaskItem>> done);
     struct Raw {

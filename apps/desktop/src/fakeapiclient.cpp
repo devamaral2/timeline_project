@@ -136,7 +136,6 @@ void FakeApiClient::finishRequest(const QString &id, const QString &message, con
         request.status = "completed";
         request.message = message;
         request.turnId = turn.id;
-        request.situation = "reviewed";
     }
 }
 
@@ -202,55 +201,6 @@ void FakeApiClient::sendRequest(const SendRequest &send, ApiCallback<RequestDto>
     });
 }
 
-namespace {
-
-// The old store's chat-like task as the list answers it (what TaskItem::fromRequest reads back).
-RequestDto requestOfTask(const TaskItem &task) {
-    RequestDto request;
-    request.id = task.id;
-    request.kind = task.kind;
-    request.route = task.local ? "local" : !task.modelProvider.isEmpty() ? "model" : "steps";
-    request.status = task.status;
-    request.title = task.name;
-    request.situation = task.situation;
-    request.project = {task.projectId, task.projectName, task.personal, task.projectGlyph, task.projectHue};
-    request.createdAt = task.startedAt;
-    request.model.provider = task.modelProvider;
-    // The server always says which program answered a local chat; a seeded one that does not say is the usual Claude.
-    if (task.local)
-        request.localProgram = task.localProgram.isEmpty() ? QStringLiteral("claude") : task.localProgram;
-    return request;
-}
-
-bool isListedKind(const TaskItem &task) {
-    return task.kind == "chat" || task.kind == "request";
-}
-
-} // namespace
-
-void FakeApiClient::listRequests(int limit, ApiCallback<QList<RequestDto>> done) {
-    answer<QList<RequestDto>>("listRequests", {{"limit", limit}}, std::move(done), [this, limit] {
-        QList<RequestDto> requests;
-        QStringList seen;
-        // A seeded task (the old store) is the card the test or the demo wrote on purpose: it stands for its id when a
-        // conversation of agents.db has the same one. Every other conversation is listed as it is, without its turns.
-        for (const TaskItem &task : m_tasks)
-            if (isListedKind(task)) {
-                requests << requestOfTask(task);
-                seen << task.id;
-            }
-        for (RequestDto request : m_requests) {
-            if (seen.contains(request.id))
-                continue;
-            if (request.createdAt.isEmpty() && !request.turns.isEmpty())
-                request.createdAt = request.turns.first().createdAt;
-            request.turns.clear(); // the list never carries the turns
-            requests << request;
-        }
-        return requests.mid(0, limit);
-    });
-}
-
 void FakeApiClient::getRequest(const QString &id, ApiCallback<RequestDto> done) {
     respond<RequestDto>("getRequest", {{"id", id}}, std::move(done), [this, id] {
         ApiReply<RequestDto> reply;
@@ -273,7 +223,6 @@ void FakeApiClient::cancelRequest(const QString &id, ApiCallback<RequestDto> don
                 turn.errorCode = "cancelled";
                 turn.finishedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
                 request.status = "cancelled";
-                request.situation = "to_review";
             }
             reply.value = request;
             return reply;
@@ -298,7 +247,64 @@ void FakeApiClient::listArtifactChoices(ApiCallback<QList<ArtifactChoice>> done)
     answer<QList<ArtifactChoice>>("listArtifactChoices", {}, std::move(done), [this] { return m_artifactChoices; });
 }
 
-// ---- Tasks (ticket 261) ----
+// ---- Threads and tasks of the left bar ----
+
+QList<ThreadItem> FakeApiClient::threads() const {
+    QList<ThreadItem> threads = m_threads;
+    for (const RequestDto &request : m_requests) {
+        if (std::any_of(m_threads.cbegin(), m_threads.cend(), [&request](const ThreadItem &t) { return t.id == request.id; }))
+            continue;
+        ThreadItem thread;
+        thread.id = request.id;
+        thread.kind = request.route == "local" ? "local" : "chat";
+        thread.title = request.title;
+        thread.situation = m_situations.value(request.id, thread.situation);
+        thread.status = request.status;
+        thread.projectId = request.project.id;
+        thread.localProgram = request.localProgram;
+        thread.startedAt = !request.createdAt.isEmpty() || request.turns.isEmpty() ? request.createdAt : request.turns.last().createdAt;
+        thread.updatedAt = !request.updatedAt.isEmpty() ? request.updatedAt : thread.startedAt;
+        threads << thread;
+    }
+    return threads;
+}
+
+QString FakeApiClient::situationOf(const QString &id) const {
+    for (const ThreadItem &thread : threads())
+        if (thread.id == id)
+            return thread.situation;
+    return {};
+}
+
+void FakeApiClient::listThreads(ApiCallback<QList<ThreadItem>> done) {
+    answer<QList<ThreadItem>>("listThreads", {}, std::move(done), [this] { return threads(); });
+}
+
+void FakeApiClient::setThreadSituation(const QString &id, const QString &situation, ApiCallback<Unit> done) {
+    respond<Unit>("setThreadSituation", {{"id", id}, {"situation", situation}}, std::move(done), [this, id, situation] {
+        ApiReply<Unit> reply;
+        if (situationOf(id).isEmpty()) {
+            reply.error = {ApiError::NotFound, 404, 0, {}};
+            return reply;
+        }
+        for (ThreadItem &thread : m_threads)
+            if (thread.id == id) {
+                if (thread.scheduled)
+                    reply.error = {ApiError::Conflict, 409, 0, "A scheduled thread takes no situation change"};
+                else
+                    thread.situation = situation;
+                return reply;
+            }
+        m_situations.insert(id, situation);
+        return reply;
+    });
+}
+
+void FakeApiClient::trackedTasks(ApiCallback<QList<TaskItem>> done) {
+    answer<QList<TaskItem>>("trackedTasks", {}, std::move(done), [this] { return m_trackedTasks; });
+}
+
+// ---- Agenda and artifacts (ticket 262) ----
 
 void FakeApiClient::agendaBlocks(const QString &from, const QString &to, ApiCallback<QList<TaskItem>> done) {
     answer<QList<TaskItem>>("agendaBlocks", {{"from", from}, {"to", to}}, std::move(done), [this, from, to] {
@@ -389,15 +395,6 @@ void FakeApiClient::moveConversationProject(const QString &requestId, const QStr
 
 // ---- Local chat (ticket 288) ----
 
-namespace {
-
-// ADR 0032: an ended turn leaves the chat to be reviewed ("skip review" is not simulated).
-QString situationOfLocal(const QString &status) {
-    return isFinalLocalStatus(status) ? "to_review" : QString();
-}
-
-} // namespace
-
 LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const LocalChatReport &report, ApiError *error) {
     LocalChatResult result;
     const auto refuse = [error](ApiError::Kind kind, int status, const QString &message) {
@@ -472,10 +469,9 @@ LocalChatResult FakeApiClient::applyLocalReport(const QString &sessionId, const 
     }
     const Turn &last = chat->turns.last();
     chat->status = last.status;
-    chat->situation = situationOfLocal(last.status);
     chat->turnId = last.id;
     chat->message = last.message;
-    // No task behind it (S24): the lists read the conversation itself, through `listRequests`.
+    // No task behind it (S24): the list reads the conversation itself, through `listThreads`.
     result.taskId = chat->id;
     return result;
 }
@@ -587,10 +583,10 @@ void FakeApiClient::seedLocalChat(const QString &sessionId, const Project &proje
     applyLocalReport(sessionId, report, &error);
 }
 
-void FakeApiClient::renameTask(const QString &id, const QString &name) {
-    for (TaskItem &task : m_tasks)
-        if (task.id == id)
-            task.name = name;
+void FakeApiClient::renameThread(const QString &id, const QString &name) {
+    for (ThreadItem &thread : m_threads)
+        if (thread.id == id)
+            thread.title = name;
     for (RequestDto &request : m_requests)
         if (request.id == id)
             request.title = name;
