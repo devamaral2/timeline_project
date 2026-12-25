@@ -907,11 +907,39 @@ test("no seletor da conversa o modelo de um computador desligado fica à vista, 
   await choiceReady();
   openPanel();
   const group = await computerTab();
-  for (const item of within(group).getAllByRole("button")) {
+  for (const item of within(group).getAllByRole("button", { name: / GB, / })) {
     expect(item).toHaveAttribute("aria-disabled", "true");
     expect(item.getAttribute("aria-label")).toMatch(/Desligado: abra o app Candeia nele para usar este modelo\.|para baixar$/);
   }
   fireEvent.click(within(group).getAllByRole("button")[0] as HTMLElement);
   expect(marked()).not.toContain("Bonsai 2 9B, 2,6 GB, desligado");
   expect(api.calls.some((call) => call.method === "POST")).toBe(false);
+});
+
+test("no seletor da conversa o modelo salvo no computador vai aos favoritos, e de lá se escolhe", async () => {
+  serveComputers(machineFixture({ models: READY }));
+  render(<Harness />);
+  await choiceReady();
+  openPanel();
+  const group = await computerTab();
+  // Só o que está salvo tem estrela: o que falta baixar não.
+  expect(within(group).getAllByRole("button", { name: /^Favoritar/ })).toHaveLength(2);
+  const star = within(group).getByRole("button", { name: "Favoritar: Bonsai 2 9B" });
+  fireEvent.click(star);
+  expect(star).toHaveAttribute("aria-pressed", "true");
+
+  fireEvent.click(tab("Favoritos"));
+  expect(currentTab()).toBe("Favoritos, 1 modelo");
+  const favorites = block("Favoritos");
+  expect(within(favorites).queryByText(/estrela/)).not.toBeInTheDocument();
+  fireEvent.click(within(favorites).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" }));
+  expect(marked()).toEqual(["Bonsai 2 9B, 2,6 GB"]);
+
+  // Reaberta, a folha volta aos favoritos, onde o modelo da conversa está.
+  closeSheet();
+  openPanel();
+  await waitFor(() => expect(marked()).toEqual(["Bonsai 2 9B, 2,6 GB"]));
+  expect(currentTab()).toBe("Favoritos, 1 modelo");
+  fireEvent.click(within(block("Favoritos")).getByRole("button", { name: "Tirar dos favoritos: Bonsai 2 9B" }));
+  expect(currentTab()).toBe("Favoritos, 0 modelos");
 });

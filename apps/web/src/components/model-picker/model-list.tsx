@@ -5,7 +5,7 @@ import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
 import { freeRowNote } from "@/lib/providers/free-usage";
 import type { CompanyModelDto, ModelConnectionDto, ModelOptionsDto, ModelSelection } from "@repo/contracts";
 import { Check, Link2, Star } from "lucide-react";
-import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import styles from "./model-list.module.css";
 
 interface RowActions {
@@ -25,6 +25,8 @@ interface ModelListProps extends RowActions {
   results: readonly ModelEntry[] | null;
   /** Os modelos que os computadores da pessoa têm ou podem instalar, com a aba "Computador" à mostra. */
   computer?: ComputerPickerGroup | null | undefined;
+  /** Os modelos do computador guardados nos favoritos, na aba deles: vêm depois dos demais. */
+  starredComputer?: readonly ComputerPickerRow[] | undefined;
   computerChosen?: { machineId: string; modelId: string } | null | undefined;
   onPickComputer?: ((row: ComputerPickerRow) => void) | undefined;
   /** A linha "Igual à conversa" (ou "Modelo do app"); ausente na conversa. */
@@ -35,12 +37,18 @@ interface ModelListProps extends RowActions {
  * Os modelos da aba à mostra (ou os resultados da busca, de baixo para cima). Só uma linha está na ordem do Tab; ↑, ↓, Home e
  * End andam entre os modelos.
  */
-export function ModelList({ listRef, block, results, follow, computer, computerChosen, onPickComputer, ...actions }: ModelListProps) {
+export function ModelList({ listRef, block, results, follow, computer, starredComputer = [], computerChosen, onPickComputer, ...actions }: ModelListProps) {
   const [active, setActive] = useState<string | null>(null);
   const shown = results ?? block?.rows ?? [];
   const keyOf = (entry: ModelEntry) => `${results ? "results" : block?.id}|${entry.model.id}`;
-  const chosen = shown.find((entry) => isChosen(entry.model, actions.asked)) ?? shown[0];
-  const tabbable = active && shown.some((entry) => keyOf(entry) === active) ? active : chosen && keyOf(chosen);
+  const computerKeyOf = (entry: ComputerPickerRow) => `${block?.id ?? COMPUTER_BLOCK}|${entry.key}`;
+  const isComputerChosen = (entry: ComputerPickerRow) => computerChosen?.machineId === entry.machineId && computerChosen.modelId === entry.modelId;
+  const computerRows = results ? [] : (computer?.rows ?? starredComputer);
+  const keys = [...shown.map(keyOf), ...computerRows.map(computerKeyOf)];
+  const chosen = shown.find((entry) => isChosen(entry.model, actions.asked));
+  const chosenComputer = computerRows.find(isComputerChosen);
+  const chosenKey = chosen ? keyOf(chosen) : chosenComputer && computerKeyOf(chosenComputer);
+  const tabbable = active && keys.includes(active) ? active : (chosenKey ?? keys[0]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const rows = [...(listRef.current?.querySelectorAll<HTMLElement>("[data-model-row]") ?? [])];
@@ -56,6 +64,24 @@ export function ModelList({ listRef, block, results, follow, computer, computerC
   const row = (entry: ModelEntry, first = false) => {
     const key = keyOf(entry);
     return <Row key={key} rowKey={key} entry={entry} first={first} tabbable={key === tabbable} onFocus={() => setActive(key)} {...actions} />;
+  };
+
+  const computerRow = (entry: ComputerPickerRow, explanation?: string) => {
+    const key = computerKeyOf(entry);
+    return (
+      <ComputerRow
+        key={key}
+        rowKey={key}
+        entry={entry}
+        explanation={explanation}
+        selected={isComputerChosen(entry)}
+        favorite={entry.favoriteId !== null && actions.favorites.includes(entry.favoriteId)}
+        tabbable={key === tabbable}
+        onFocus={() => setActive(key)}
+        onPick={onPickComputer}
+        onStar={actions.onStar}
+      />
+    );
   };
 
   if (results) {
@@ -84,7 +110,7 @@ export function ModelList({ listRef, block, results, follow, computer, computerC
           {follow.chosen ? <Check className={styles.check} aria-hidden /> : null}
         </button>
       ) : null}
-      {computer ? <ComputerBlock group={computer} chosen={computerChosen} onPick={onPickComputer} /> : null}
+      {computer ? <ComputerBlock group={computer} row={computerRow} /> : null}
       {block ? (
         // biome-ignore lint/a11y/useSemanticElements: linhas de botões, não um formulário.
         <div role="group" aria-label={block.name} data-block={block.id}>
@@ -92,8 +118,9 @@ export function ModelList({ listRef, block, results, follow, computer, computerC
             <span>{block.name}</span>
             <span className={styles.count}>{block.count}</span>
           </h3>
-          {block.id === FAVORITES_BLOCK && block.rows.length === 0 ? <p className={styles.empty}>{TEXTS.noFavorites}</p> : null}
+          {block.id === FAVORITES_BLOCK && block.count === 0 ? <p className={styles.empty}>{TEXTS.noFavorites}</p> : null}
           {block.rows.map((entry) => row(entry))}
+          {starredComputer.map((entry) => computerRow(entry))}
         </div>
       ) : null}
     </div>
@@ -129,16 +156,7 @@ function Row({ rowKey, entry, first, tabbable, onFocus, options, asked, favorite
           {note ? <span className={styles.note} data-model-free>{note}</span> : null}
           {selected ? <Check className={styles.check} aria-hidden /> : null}
         </button>
-        <button
-          type="button"
-          className={styles.star}
-          aria-label={favorite ? TEXTS.unfavorite(model.name) : TEXTS.favorite(model.name)}
-          aria-pressed={favorite}
-          tabIndex={tabbable ? 0 : -1}
-          onClick={() => onStar(model.id)}
-        >
-          <Star aria-hidden />
-        </button>
+        <StarButton name={model.name} favorite={favorite} tabbable={tabbable} onStar={() => onStar(model.id)} />
       </div>
       {selected && model.connections.length > 1 ? (
         // biome-ignore lint/a11y/useSemanticElements: pílulas de um modelo, não um formulário.
@@ -161,16 +179,28 @@ function Row({ rowKey, entry, first, tabbable, onFocus, options, asked, favorite
   );
 }
 
+function StarButton({ name, favorite, tabbable, onStar }: { name: string; favorite: boolean; tabbable: boolean; onStar: () => void }) {
+  return (
+    <button
+      type="button"
+      className={styles.star}
+      aria-label={favorite ? TEXTS.unfavorite(name) : TEXTS.favorite(name)}
+      aria-pressed={favorite}
+      tabIndex={tabbable ? 0 : -1}
+      onClick={onStar}
+    >
+      <Star aria-hidden />
+    </button>
+  );
+}
+
 /**
- * "No seu computador": os modelos que os computadores da pessoa têm ou podem instalar. Na conversa o instalado num computador
- * ligado se escolhe (a mensagem vai até ele, ADR 0093); o de um desligado fica à vista e diz por que não, o que falta instalar diz
- * "para baixar", e nos demais seletores a aba só se lê. A explicação fica logo abaixo do título para não parecer defeito.
+ * "No seu computador": os modelos que os computadores da pessoa têm ou podem instalar. Na conversa o instalado se guarda nos
+ * favoritos e, num computador ligado, se escolhe (a mensagem vai até ele, ADR 0093); o de um desligado fica à vista e diz por
+ * que não, o que falta instalar diz "para baixar", e nos demais seletores a aba só se lê. A explicação fica logo abaixo do
+ * título para não parecer defeito.
  */
-function ComputerBlock({ group, chosen, onPick }: {
-  group: ComputerPickerGroup;
-  chosen: { machineId: string; modelId: string } | null | undefined;
-  onPick: ((row: ComputerPickerRow) => void) | undefined;
-}) {
+function ComputerBlock({ group, row }: { group: ComputerPickerGroup; row: (entry: ComputerPickerRow, explanation: string) => ReactNode }) {
   const explanation = useId();
   return (
     // biome-ignore lint/a11y/useSemanticElements: linhas de botões, não um formulário.
@@ -180,35 +210,50 @@ function ComputerBlock({ group, chosen, onPick }: {
         <span className={styles.count}>{group.rows.length}</span>
       </h3>
       <p id={explanation} className={styles.explanation}>{group.explanation}</p>
-      {group.rows.map((entry, index) => {
-        const selected = chosen?.machineId === entry.machineId && chosen.modelId === entry.modelId;
-        const choosable = entry.selectable && onPick !== undefined;
-        return (
-          <div key={entry.key} className={styles.row} data-row={`${COMPUTER_BLOCK}|${entry.key}`}>
-            <div className={styles.line}>
-              <button
-                type="button"
-                className={styles.pick}
-                data-model-row
-                data-computer-model
-                data-selectable={choosable || undefined}
-                aria-disabled={choosable ? undefined : "true"}
-                aria-pressed={choosable ? selected : undefined}
-                aria-label={`${entry.name}, ${entry.detail}${entry.reason ? `. ${entry.reason}` : ""}`}
-                aria-describedby={explanation}
-                tabIndex={index === 0 ? 0 : -1}
-                onClick={choosable ? () => onPick(entry) : undefined}
-              >
-                <BrandMark mark={companyMark(entry.companyId)} size={22} />
-                <span className={styles.name}>{entry.name}</span>
-                <span className={styles.detail}>{entry.detail}</span>
-                {selected ? <Check className={styles.check} aria-hidden /> : null}
-              </button>
-            </div>
-            {entry.reason && onPick ? <p className={styles.explanation}>{entry.reason}</p> : null}
-          </div>
-        );
-      })}
+      {group.rows.map((entry) => row(entry, explanation))}
+    </div>
+  );
+}
+
+/** Um modelo do computador, na aba dele ou nos favoritos. */
+function ComputerRow({ rowKey, entry, explanation, selected, favorite, tabbable, onFocus, onPick, onStar }: {
+  rowKey: string;
+  entry: ComputerPickerRow;
+  explanation: string | undefined;
+  selected: boolean;
+  favorite: boolean;
+  tabbable: boolean;
+  onFocus: () => void;
+  onPick: ((row: ComputerPickerRow) => void) | undefined;
+  onStar: (favoriteId: string) => void;
+}) {
+  const { favoriteId } = entry;
+  const choosable = entry.selectable && onPick !== undefined;
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: só anota qual linha recebeu o foco.
+    <div className={styles.row} data-row={rowKey} onFocus={onFocus}>
+      <div className={styles.line}>
+        <button
+          type="button"
+          className={styles.pick}
+          data-model-row
+          data-computer-model
+          data-selectable={choosable || undefined}
+          aria-disabled={choosable ? undefined : "true"}
+          aria-pressed={choosable ? selected : undefined}
+          aria-label={`${entry.name}, ${entry.detail}${entry.reason ? `. ${entry.reason}` : ""}`}
+          aria-describedby={explanation}
+          tabIndex={tabbable ? 0 : -1}
+          onClick={choosable ? () => onPick(entry) : undefined}
+        >
+          <BrandMark mark={companyMark(entry.companyId)} size={22} />
+          <span className={styles.name}>{entry.name}</span>
+          <span className={styles.detail}>{entry.detail}</span>
+          {selected ? <Check className={styles.check} aria-hidden /> : null}
+        </button>
+        {favoriteId ? <StarButton name={entry.name} favorite={favorite} tabbable={tabbable} onStar={() => onStar(favoriteId)} /> : null}
+      </div>
+      {entry.reason && onPick ? <p className={styles.explanation}>{entry.reason}</p> : null}
     </div>
   );
 }

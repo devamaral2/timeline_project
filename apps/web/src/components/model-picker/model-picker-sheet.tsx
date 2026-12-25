@@ -10,7 +10,7 @@ import {
 } from "@/lib/model-picker/rules";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
-import type { ComputerPickerGroup, ComputerPickerRow } from "@/lib/machines/models";
+import { computerFavoriteId, type ComputerPickerGroup, type ComputerPickerRow, favoriteComputerRows } from "@/lib/machines/models";
 import type { CompanyModelDto, ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
 import { ChevronDown, Search, X } from "lucide-react";
 import {
@@ -80,8 +80,9 @@ export function ModelPickerSheet({
   const companies = useMemo(() => allowedCompanies(options.companies, target.kind, privateProviders), [options, target.kind, privateProviders]);
   const chosen = asked ? findChoice(companies, asked)?.model.id : undefined;
   const blocks = useMemo(() => modelBlocks(companies, favorites), [companies, favorites]);
+  const local = computerChosen ? { favorite: favorites.includes(computerFavoriteId(computerChosen)) } : null;
   /** A aba à mostra. Favoritar ou escolher não a troca; ela só muda pela faixa, pela busca ou com outro alvo. */
-  const [tab, setTab] = useState(() => openingBlock(blocks, asked, Boolean(computerChosen)));
+  const [tab, setTab] = useState(() => openingBlock(blocks, asked, local));
   const searching = query.trim() !== "";
   const results = useMemo(() => (searching ? searchModels(companies, favorites, query) : null), [searching, companies, favorites, query]);
   const followed = conversation ? { sent: conversation, companies: options.companies } : null;
@@ -89,13 +90,15 @@ export function ModelPickerSheet({
   const control = effortControl({ kind: target.kind, asked, companies, memory, conversation: followed });
   const switches = pickerSwitches(target.kind, asked, companies);
   const total = companies.reduce((sum, company) => sum + company.models.length, 0);
+  const starredComputer = favoriteComputerRows(computer, favorites);
+  const tabs = blocks.map((item) => (item.id === FAVORITES_BLOCK ? { ...item, count: item.count + starredComputer.length } : item));
   // "Computador" vem logo depois dos favoritos.
   const strip: StripItem[] = computer
-    ? [...blocks.slice(0, 1), { id: COMPUTER_BLOCK, name: COMPUTER_MODEL_TEXTS.pickerStrip, count: computer.rows.length }, ...blocks.slice(1)]
-    : blocks;
+    ? [...tabs.slice(0, 1), { id: COMPUTER_BLOCK, name: COMPUTER_MODEL_TEXTS.pickerStrip, count: computer.rows.length }, ...tabs.slice(1)]
+    : tabs;
   // Uma aba que sumiu (os computadores ainda não chegaram, um alvo que não aceita o provedor) dá lugar à de abertura.
   const current = strip.some((item) => item.id === tab) ? tab : openingBlock(blocks, asked);
-  const block = blocks.find((item) => item.id === current);
+  const block = tabs.find((item) => item.id === current);
 
   // Com o teclado aberto (a busca), a folha fica acima dele e o esforço sai, para os resultados aparecerem.
   useKeyboardViewport(overlayRef, true);
@@ -125,9 +128,9 @@ export function ModelPickerSheet({
     shownTarget.current = target.key;
     setQuery("");
     wasSearching.current = false;
-    setTab(openingBlock(blocks, asked, Boolean(computerChosen)));
+    setTab(openingBlock(blocks, asked, local));
     setSwitched(true);
-  }, [target.key, blocks, asked, computerChosen]);
+  }, [target.key, blocks, asked, local]);
 
   // Outra aba (ou outro alvo) começa no alto, ou na linha do modelo escolhido se ele fica fora da vista.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a aba e o alvo mudam o que o efeito acha na lista.
@@ -316,6 +319,7 @@ export function ModelPickerSheet({
           listRef={listRef}
           block={block}
           computer={current === COMPUTER_BLOCK ? computer : null}
+          starredComputer={current === FAVORITES_BLOCK ? starredComputer : undefined}
           computerChosen={computerChosen}
           onPickComputer={onPickComputer}
           results={results}

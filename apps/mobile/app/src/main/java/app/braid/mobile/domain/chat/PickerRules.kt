@@ -393,13 +393,19 @@ data class ModelBlock(
     val count: Int,
 )
 
-/** A aba do computador logo depois dos favoritos. Sem [group] (a leitura falhou, nada para instalar) as abas ficam como estão. */
+/**
+ * A aba do computador logo depois dos favoritos, que contam também os [starred] modelos do computador guardados neles. Sem [group] (a leitura falhou, nada para instalar) as
+ * abas ficam como estão.
+ */
 fun withComputerBlock(
     blocks: List<ModelBlock>,
     group: ComputerPickerGroup?,
+    starred: Int = 0,
 ): List<ModelBlock> {
     if (group == null) return blocks
-    return blocks.take(1) + ModelBlock(COMPUTER_BLOCK, group.title, emptyList(), group.rows.size) + blocks.drop(1)
+    return blocks.take(1).map { it.copy(count = it.count + starred) } +
+        ModelBlock(COMPUTER_BLOCK, group.title, emptyList(), group.rows.size) +
+        blocks.drop(1)
 }
 
 /** Se a linha é o modelo escolhido: na aba de um provedor, só pela conexão dele. */
@@ -439,14 +445,14 @@ fun modelBlocks(
 
 /**
  * A aba em que a folha abre: a do modelo escolhido (os favoritos, se ele é um); sem escolhido, os favoritos, se há algum, ou o
- * primeiro provedor. [onComputer]: a conversa usa um modelo do computador.
+ * primeiro provedor. [computerFavorite] só vem quando a conversa usa um modelo do computador, e diz se ele é um favorito.
  */
 fun openingBlock(
     blocks: List<ModelBlock>,
     asked: ModelSelection?,
-    onComputer: Boolean = false,
+    computerFavorite: Boolean? = null,
 ): String {
-    if (onComputer) return COMPUTER_BLOCK
+    if (computerFavorite != null) return if (computerFavorite) FAVORITES_BLOCK else COMPUTER_BLOCK
     val chosen = blocks.firstOrNull { block -> block.rows.any { isChosen(it.model, asked) } }
     return (chosen ?: blocks.firstOrNull { it.rows.isNotEmpty() })?.id ?: FAVORITES_BLOCK
 }

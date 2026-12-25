@@ -114,7 +114,9 @@ import app.braid.mobile.domain.chat.searchModels
 import app.braid.mobile.domain.chat.withComputerBlock
 import app.braid.mobile.domain.machines.ComputerPickerRow
 import app.braid.mobile.domain.machines.LocalModelChoice
+import app.braid.mobile.domain.machines.computerFavoriteId
 import app.braid.mobile.domain.machines.computerPickerGroup
+import app.braid.mobile.domain.machines.favoriteComputerRows
 import app.braid.mobile.domain.request.CompanyModel
 import app.braid.mobile.domain.request.ModelCompany
 import app.braid.mobile.domain.request.ModelOptions
@@ -203,7 +205,9 @@ internal fun ModelPickerSheet(
             }
         val chosen = asked?.let { findChoice(companies, it)?.model?.id }
         val blocks = remember(companies, favorites) { modelBlocks(companies, favorites) }
-        val strip = remember(blocks, computer) { withComputerBlock(blocks, computer) }
+        val starredComputer = remember(computer, favorites) { favoriteComputerRows(computer, favorites) }
+        val strip = remember(blocks, computer, starredComputer) { withComputerBlock(blocks, computer, starredComputer.size) }
+        val computerFavorite = computerChosen?.let { computerFavoriteId(it.machineId, it.modelId) in favorites }
         val results = remember(companies, favorites, query) { if (query.isBlank()) null else searchModels(companies, favorites, query) }
         val followed = conversation?.let { Followed(it, options.companies) }
         val kind = target.target.kind
@@ -212,7 +216,7 @@ internal fun ModelPickerSheet(
         // A conversa e o padrão da pessoa não têm o que seguir: não há como ficar sem modelo neles.
         val follows = kind != PickerTargetKind.Conversation && kind != PickerTargetKind.Default
         // A aba à mostra. Favoritar ou escolher não a troca; ela só muda pela faixa, pela busca ou com outro alvo.
-        var tab by rememberSaveable(target.key) { mutableStateOf(openingBlock(blocks, asked, computerChosen != null)) }
+        var tab by rememberSaveable(target.key) { mutableStateOf(openingBlock(blocks, asked, computerFavorite)) }
         // Uma aba que sumiu (os computadores ainda não chegaram, um alvo que não aceita o provedor) dá lugar à de abertura.
         val current = if (strip.any { it.id == tab }) tab else openingBlock(blocks, asked)
         val block = strip.firstOrNull { it.id == current }
@@ -342,6 +346,7 @@ internal fun ModelPickerSheet(
                             asked = asked,
                             favorites = favorites,
                             computer = computer,
+                            starredComputer = starredComputer,
                             computerChosen = computerChosen,
                             onPickComputer = onPickComputer,
                             follow =

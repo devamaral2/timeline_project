@@ -1,6 +1,6 @@
 /**
- * Os modelos favoritos do seletor, que ficam no aparelho: o id do modelo nas opções por empresa (`CompanyModelDto.id`), na
- * ordem em que foram guardados.
+ * Os modelos favoritos do seletor, que ficam no aparelho: o id do modelo nas opções por empresa (`CompanyModelDto.id`) ou
+ * o do modelo do computador (`computerFavoriteId`), na ordem em que foram guardados.
  */
 export const FAVORITES_KEY = "braid.model-favorites";
 

@@ -325,10 +325,10 @@ export function modelBlocks(companies: readonly ModelCompanyDto[], favorites: re
 
 /**
  * A aba em que a folha abre: a do modelo escolhido (os favoritos, se ele é um); sem escolhido, os favoritos, se há algum, ou o
- * primeiro provedor. `onComputer`: a conversa usa um modelo do computador.
+ * primeiro provedor. `computer`: a conversa usa um modelo do computador, que também pode ser um favorito.
  */
-export function openingBlock(blocks: readonly ModelBlock[], asked: Pick<ModelSelection, "provider" | "model"> | null, onComputer = false): string {
-  if (onComputer) return COMPUTER_BLOCK;
+export function openingBlock(blocks: readonly ModelBlock[], asked: Pick<ModelSelection, "provider" | "model"> | null, computer: { favorite: boolean } | null = null): string {
+  if (computer) return computer.favorite ? FAVORITES_BLOCK : COMPUTER_BLOCK;
   const chosen = blocks.find((block) => block.rows.some((row) => isChosen(row.model, asked)));
   return (chosen ?? blocks.find((block) => block.rows.length > 0))?.id ?? FAVORITES_BLOCK;
 }

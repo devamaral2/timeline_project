@@ -2,7 +2,7 @@ import type { MachineDto, MachineModelDto } from "@repo/contracts";
 import { describe, expect, test } from "vitest";
 import { machineFixture, machineModelFixture } from "@/test/fake-api/machines";
 import {
-  computerBadges, computerGroups, computerNote, computerPickerGroup, formatGb, modelsSearchWords, narrowToQuery, searchCount,
+  computerBadges, computerGroups, computerNote, computerPickerGroup, favoriteComputerRows, formatGb, modelsSearchWords, narrowToQuery, searchCount,
 } from "./models";
 
 const NOW = new Date("2026-12-24T12:00:00.000Z");
@@ -165,7 +165,7 @@ describe("o grupo 'No seu computador' do seletor", () => {
     expect(group?.rows).toEqual([
       {
         key: "00000000-0000-4000-8000-000000000001|bonsai-2-9b", machineId: "00000000-0000-4000-8000-000000000001", modelId: "bonsai-2-9b",
-        name: "Bonsai 2 9B", companyId: "prismml", detail: "2,6 GB", selectable: false, reason: null,
+        name: "Bonsai 2 9B", companyId: "prismml", detail: "2,6 GB", selectable: false, favoriteId: null, reason: null,
       },
       expect.objectContaining({ name: "Gemma 4 E4B", detail: expect.stringMatching(/ GB, para baixar$/), selectable: false, reason: null }),
     ]);
@@ -181,6 +181,15 @@ describe("o grupo 'No seu computador' do seletor", () => {
       [desk([]).id, true, null],
       [laptop([]).id, false, "Desligado: abra o app Candeia nele para usar este modelo."],
     ]);
+  });
+
+  test("na conversa os instalados vão aos favoritos, também os de um computador desligado, na ordem em que foram guardados", () => {
+    const group = computerPickerGroup([desk([model({ state: "ready" }), model({ id: "b" })]), laptop([model({ state: "ready" })], { online: false })], [], true);
+    const [here, there, missing] = group?.rows ?? [];
+    expect([here?.favoriteId, there?.favoriteId, missing?.favoriteId]).toEqual([`computer|${here?.key}`, `computer|${there?.key}`, null]);
+    const saved = [`computer|${there?.key}`, "openai/gpt-6", `computer|${here?.key}`, `computer|${missing?.key}`];
+    expect(favoriteComputerRows(group, saved)).toEqual([there, here]);
+    expect(favoriteComputerRows(null, saved)).toEqual([]);
   });
 
   test("com mais de um computador, a linha diz qual; computador desligado também", () => {

@@ -183,6 +183,7 @@ class ComputerModelsContractTest {
             assertEquals(name, wants.text("detail"), row.detail)
             assertEquals(name, wants.bool("selectable"), row.selectable)
             assertEquals(name, wants.textOrNull("reason"), row.reason)
+            assertEquals(name, wants.textOrNull("favoriteId"), row.favoriteId)
         }
     }
 
@@ -237,6 +238,16 @@ class ComputerModelsContractTest {
         assertEquals(ComputerModelTexts.PICKER_TITLE, with[1].name)
         assertEquals(group.rows.size, with[1].count)
         assertEquals(blocks, withComputerBlock(blocks, null))
+        assertEquals(listOf(2, group.rows.size, 3), withComputerBlock(blocks, group, starred = 2).map { it.count })
+    }
+
+    @Test
+    fun `the computer models saved to the favorites come in the saved order, only the installed ones`() {
+        for (case in Fixtures.json("model-picker-local").jsonObject.objects("favorites")) {
+            val group = computerPickerGroup(machines(case.getValue("machines")), emptyList(), choosable = true)
+            val rows = favoriteComputerRows(group, case.getValue("favorites").jsonArray.map { it.jsonPrimitive.content })
+            assertEquals(case.getValue("result").jsonArray.map { it.jsonPrimitive.content }, rows.map { it.key })
+        }
     }
 
     @Test

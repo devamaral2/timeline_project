@@ -301,6 +301,8 @@ data class ComputerPickerRow(
     val companyId: String,
     /** Na conversa, um modelo instalado num computador ligado se escolhe; os demais só se veem. */
     val selectable: Boolean,
+    /** O id nos favoritos; `null` no que não se guarda: o que falta instalar e, fora da conversa, todos. */
+    val favoriteId: String?,
     /** Por que um modelo instalado não se escolhe: o computador está desligado. */
     val reason: String?,
     /** "2,6 GB", o computador quando há mais de um ou ele está desligado, e "para baixar" ou "baixando, 42%". */
@@ -350,6 +352,18 @@ fun computerPickerGroup(
     )
 }
 
+/** O id de um modelo do computador nos favoritos do aparelho: vale para aquele modelo naquele computador. */
+fun computerFavoriteId(
+    machineId: String,
+    modelId: String,
+): String = "computer|$machineId|$modelId"
+
+/** Os modelos do computador que a pessoa guardou nos favoritos, na ordem em que os guardou. O que saiu do computador some. */
+fun favoriteComputerRows(
+    group: ComputerPickerGroup?,
+    favorites: List<String>,
+): List<ComputerPickerRow> = favorites.mapNotNull { id -> group?.rows?.firstOrNull { it.favoriteId == id } }
+
 private fun pickerRow(
     machine: Machine,
     model: MachineModel,
@@ -370,6 +384,7 @@ private fun pickerRow(
         name = model.name,
         companyId = model.companyId,
         selectable = choosable && ready && machine.online,
+        favoriteId = computerFavoriteId(machine.id, model.id).takeIf { choosable && ready },
         reason = ComputerModelTexts.PICKER_OFFLINE.takeIf { choosable && ready && !machine.online },
         detail = ComputerModelTexts.pickerDetail(formatGb(model.bytes), machine.name.takeIf { several }, !machine.online, progress),
     )
@@ -387,6 +402,7 @@ private fun catalogPickerGroup(catalog: List<CatalogModel>) =
                 name = model.name,
                 companyId = model.companyId,
                 selectable = false,
+                favoriteId = null,
                 reason = null,
                 detail = ComputerModelTexts.pickerDetail(formatGb(model.bytes), null, false, ComputerModelTexts.PICKER_TO_INSTALL),
             )

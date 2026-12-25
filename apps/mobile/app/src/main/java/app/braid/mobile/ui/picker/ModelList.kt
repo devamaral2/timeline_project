@@ -104,6 +104,8 @@ internal fun ModelList(
     favorites: List<String>,
     /** Os modelos que os computadores da pessoa têm ou podem instalar: as linhas da aba do computador. */
     computer: ComputerPickerGroup?,
+    /** Os modelos do computador guardados nos favoritos: na aba deles, depois dos demais. */
+    starredComputer: List<ComputerPickerRow>,
     /** O modelo do computador que a conversa usa agora (ADR 0093). */
     computerChosen: LocalModelChoice?,
     /** O toque num modelo de um computador ligado; ausente fora da conversa: a aba só se lê. */
@@ -128,6 +130,17 @@ internal fun ModelList(
             onPick = { onPick(entry.model, key) },
             onConnection = { onConnection(it, key) },
             onStar = { onStar(entry.model.id, key) },
+        )
+    }
+    val computerRow: @Composable (String, ComputerPickerRow, String?) -> Unit = { key, entry, explanation ->
+        val favoriteId = entry.favoriteId
+        ComputerRow(
+            entry = entry,
+            explanation = explanation,
+            selected = computerChosen?.let { it.machineId == entry.machineId && it.modelId == entry.modelId } == true,
+            favorite = favoriteId != null && favoriteId in favorites,
+            onPick = onPickComputer?.takeIf { entry.selectable }?.let { pick -> { pick(entry) } },
+            onStar = favoriteId?.let { id -> { onStar(id, key) } },
         )
     }
     if (results != null) {
@@ -161,17 +174,14 @@ internal fun ModelList(
         if (block.id == COMPUTER_BLOCK && computer != null) {
             item(key = rowKey(COMPUTER_BLOCK, EXPLANATION_KEY)) { Explanation(computer.explanation) }
             items(computer.rows, key = { rowKey(COMPUTER_BLOCK, it.key) }) {
-                ComputerRow(
-                    entry = it,
-                    explanation = computer.explanation,
-                    selected =
-                        computerChosen?.let { chosen -> chosen.machineId == it.machineId && chosen.modelId == it.modelId } == true,
-                    onPick = onPickComputer?.takeIf { _ -> it.selectable }?.let { pick -> { pick(it) } },
-                )
+                computerRow(rowKey(COMPUTER_BLOCK, it.key), it, computer.explanation)
             }
         }
-        if (block.id == FAVORITES_BLOCK && block.rows.isEmpty()) item(key = EMPTY_KEY) { Explanation(PickerTexts.NO_FAVORITES) }
+        if (block.id == FAVORITES_BLOCK && block.count == 0) item(key = EMPTY_KEY) { Explanation(PickerTexts.NO_FAVORITES) }
         items(block.rows, key = { rowKey(block.id, it.model.id) }) { row(rowKey(block.id, it.model.id), it, false) }
+        if (block.id == FAVORITES_BLOCK) {
+            items(starredComputer, key = { rowKey(FAVORITES_BLOCK, it.key) }) { computerRow(rowKey(FAVORITES_BLOCK, it.key), it, null) }
+        }
     }
 }
 
@@ -231,57 +241,65 @@ private fun Explanation(text: String) {
 
 /**
  * Um modelo do computador: o logo, o nome e o tamanho. Na conversa o de um computador ligado se escolhe ([onPick]); o de um
- * desligado fica à vista e diz por quê. Fora da conversa o leitor de tela o lê, mas ele não se escolhe nem se favorita.
+ * desligado fica à vista e diz por quê. O instalado se guarda nos favoritos ([onStar]). Fora da conversa o leitor de tela o lê,
+ * mas ele não se escolhe nem se favorita.
  */
 @Composable
 private fun ComputerRow(
     entry: ComputerPickerRow,
-    explanation: String,
+    /** Só na aba do computador, onde ela está escrita. */
+    explanation: String?,
     selected: Boolean,
+    favorite: Boolean,
     onPick: (() -> Unit)?,
+    /** Ausente no que não se guarda nos favoritos. */
+    onStar: (() -> Unit)?,
 ) {
     val scheme = MaterialTheme.colorScheme
     val reason = entry.reason
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = RowHeight)
-                .then(
-                    if (onPick != null) {
-                        Modifier.selectable(selected = selected, role = Role.Button, onClick = onPick)
-                    } else {
-                        Modifier.semantics(mergeDescendants = true) {
-                            role = Role.Button
-                            disabled()
-                            contentDescription = "${entry.name}, ${entry.detail}${reason?.let { ". $it" }.orEmpty()}"
-                            stateDescription = explanation
-                        }
-                    },
-                ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BrandMark(companyMarkId(entry.companyId, BRAND_ART.keys), 22.dp)
-            Text(
-                entry.name,
-                Modifier.weight(1f),
-                color = scheme.onBackground,
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                entry.detail,
-                Modifier.widthIn(max = 180.dp),
-                color = scheme.onSurfaceVariant,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                textAlign = TextAlign.End,
-            )
-            if (selected) SvgIcon(BraidIcons.check, size = 20.dp, color = scheme.onBackground)
+        Row(Modifier.fillMaxWidth().heightIn(min = RowHeight), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = RowHeight)
+                    .then(
+                        if (onPick != null) {
+                            Modifier.selectable(selected = selected, role = Role.Button, onClick = onPick)
+                        } else {
+                            Modifier.semantics(mergeDescendants = true) {
+                                role = Role.Button
+                                disabled()
+                                contentDescription = "${entry.name}, ${entry.detail}${reason?.let { ". $it" }.orEmpty()}"
+                                if (explanation != null) stateDescription = explanation
+                            }
+                        },
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BrandMark(companyMarkId(entry.companyId, BRAND_ART.keys), 22.dp)
+                Text(
+                    entry.name,
+                    Modifier.weight(1f),
+                    color = scheme.onBackground,
+                    fontSize = 16.sp,
+                    lineHeight = 24.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    entry.detail,
+                    Modifier.widthIn(max = 180.dp),
+                    color = scheme.onSurfaceVariant,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    textAlign = TextAlign.End,
+                )
+                if (selected) SvgIcon(BraidIcons.check, size = 20.dp, color = scheme.onBackground)
+            }
+            if (onStar != null) StarButton(entry.name, favorite, onStar)
         }
         if (reason != null) {
             Text(
@@ -293,6 +311,31 @@ private fun ComputerRow(
             )
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))
+    }
+}
+
+@Composable
+private fun StarButton(
+    name: String,
+    favorite: Boolean,
+    onStar: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val label = if (favorite) PickerTexts.unfavorite(name) else PickerTexts.favorite(name)
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button, onClick = onStar)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        SvgIcon(
+            listOf(SvgPart(STAR_PATH, fill = favorite, outline = if (favorite) scheme.onBackground else null, outlineWidth = 1.6f)),
+            size = 18.dp,
+            color = if (favorite) scheme.onBackground else scheme.onSurfaceVariant,
+            strokeWidth = 1.6f,
+        )
     }
 }
 
@@ -353,22 +396,7 @@ private fun ModelRow(
                 }
                 if (selected) SvgIcon(BraidIcons.check, size = 20.dp, color = scheme.onBackground)
             }
-            val label = if (favorite) PickerTexts.unfavorite(model.name) else PickerTexts.favorite(model.name)
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button, onClick = onStar)
-                    .semantics { contentDescription = label },
-                contentAlignment = Alignment.Center,
-            ) {
-                SvgIcon(
-                    listOf(SvgPart(STAR_PATH, fill = favorite, outline = if (favorite) scheme.onBackground else null, outlineWidth = 1.6f)),
-                    size = 18.dp,
-                    color = if (favorite) scheme.onBackground else scheme.onSurfaceVariant,
-                    strokeWidth = 1.6f,
-                )
-            }
+            StarButton(model.name, favorite, onStar)
         }
         if (selected && model.connections.size > 1) Connections(model.connections, asked, reduced, onConnection)
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))

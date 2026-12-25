@@ -328,10 +328,10 @@ export function modelPickerFixtures(): Record<string, unknown> {
         })),
       })),
       openingBlock: FAVORITES.flatMap((favorites) =>
-        ASKED.flatMap((asked) => [false, true].map((onComputer) => {
+        ASKED.flatMap((asked) => [null, false, true].map((computerFavorite) => {
           const blocks = modelBlocks(companies, favorites);
           return {
-            favorites, asked, onComputer, result: openingBlock(blocks, asked, onComputer),
+            favorites, asked, computerFavorite, result: openingBlock(blocks, asked, computerFavorite === null ? null : { favorite: computerFavorite }),
             marked: blocks.filter((block) => block.rows.some((row) => isChosen(row.model, asked))).map((block) => block.id),
           };
         }))),

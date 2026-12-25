@@ -210,6 +210,8 @@ export interface ComputerPickerRow {
   companyId: string;
   /** Na conversa, um modelo instalado num computador ligado se escolhe; os demais só se veem. */
   selectable: boolean;
+  /** O id nos favoritos; `null` no que não se guarda: o que falta instalar e, fora da conversa, todos. */
+  favoriteId: string | null;
   /** Por que um modelo instalado não se escolhe: o computador está desligado. */
   reason: string | null;
   /** "2,6 GB", o computador quando há mais de um ou ele está desligado, e "para baixar" ou "baixando, 42%". */
@@ -221,6 +223,16 @@ export interface ComputerPickerGroup {
   /** O que a folha diz sob o título: onde escolher esses modelos, ou, na conversa, que a mensagem vai ao computador; e onde baixar. */
   explanation: string;
   rows: ComputerPickerRow[];
+}
+
+/** O id de um modelo do computador nos favoritos do aparelho: vale para aquele modelo naquele computador. */
+export function computerFavoriteId({ machineId, modelId }: { machineId: string; modelId: string }): string {
+  return `computer|${machineId}|${modelId}`;
+}
+
+/** Os modelos do computador que a pessoa guardou nos favoritos, na ordem em que os guardou. O que saiu do computador some. */
+export function favoriteComputerRows(group: ComputerPickerGroup | null | undefined, favorites: readonly string[]): ComputerPickerRow[] {
+  return favorites.flatMap((id) => group?.rows.find((row) => row.favoriteId === id) ?? []);
 }
 
 const PICKER_STATES: readonly MachineModelDto["state"][] = ["ready", "downloading", "available"];
@@ -244,7 +256,7 @@ export function computerPickerGroup(
       explanation: TEXTS.pickerNeedsApp,
       rows: catalog.map((model) => ({
         key: `${CATALOG_MACHINE}|${model.id}`, machineId: CATALOG_MACHINE, modelId: model.id, name: model.name, companyId: model.companyId,
-        selectable: false, reason: null, detail: TEXTS.pickerDetail(formatGb(model.bytes), null, false, TEXTS.pickerToInstall),
+        selectable: false, favoriteId: null, reason: null, detail: TEXTS.pickerDetail(formatGb(model.bytes), null, false, TEXTS.pickerToInstall),
       })),
     };
   }
@@ -260,6 +272,7 @@ export function computerPickerGroup(
         name: model.name,
         companyId: model.companyId,
         selectable: choosable && ready && machine.online,
+        favoriteId: choosable && ready ? computerFavoriteId({ machineId: machine.id, modelId: model.id }) : null,
         reason: choosable && ready && !machine.online ? TEXTS.pickerOffline : null,
         detail: TEXTS.pickerDetail(formatGb(model.bytes), ordered.length > 1 ? machine.name : null, !machine.online, progress),
       };

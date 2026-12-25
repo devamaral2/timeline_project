@@ -159,7 +159,8 @@ test("o mesmo modelo por dois provedores só leva a marca na aba da conexão esc
   expect(markedIn).toEqual(["claude_code"]);
   expect(openingBlock(blocks, asked)).toBe("claude_code");
   expect(openingBlock(blocks, at("anthropic", "claude-opus"))).toBe("anthropic");
-  expect(openingBlock(blocks, asked, true)).toBe("computer");
+  expect(openingBlock(blocks, asked, { favorite: false })).toBe("computer");
+  expect(openingBlock(blocks, asked, { favorite: true })).toBe("favorites");
   // Um favorito escolhido abre nos favoritos; sem escolha, os favoritos se há algum, ou o primeiro provedor.
   expect(openingBlock(modelBlocks(COMPANIES, ["anthropic/claude-opus"]), asked)).toBe("favorites");
   expect(openingBlock(modelBlocks(COMPANIES, ["openai/gpt-6"]), null)).toBe("favorites");

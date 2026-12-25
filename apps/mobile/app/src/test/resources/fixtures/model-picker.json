@@ -27082,15 +27082,22 @@
     {
       "favorites": [],
       "asked": null,
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "claude_code",
       "marked": []
     },
     {
       "favorites": [],
       "asked": null,
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": []
+    },
+    {
+      "favorites": [],
+      "asked": null,
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": []
     },
     {
@@ -27102,7 +27109,7 @@
         "fast": true,
         "ultracode": true
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "claude_code",
       "marked": [
         "claude_code"
@@ -27117,8 +27124,23 @@
         "fast": true,
         "ultracode": true
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "xhigh",
+        "fast": true,
+        "ultracode": true
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "claude_code"
       ]
@@ -27131,7 +27153,7 @@
         "effort": "max",
         "fast": true
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "claude_code",
       "marked": [
         "claude_code"
@@ -27145,8 +27167,22 @@
         "effort": "max",
         "fast": true
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "claude_code",
+        "model": "sonnet",
+        "effort": "max",
+        "fast": true
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "claude_code"
       ]
@@ -27159,7 +27195,7 @@
         "effort": "max",
         "ultracode": true
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "anthropic",
       "marked": [
         "anthropic"
@@ -27173,8 +27209,22 @@
         "effort": "max",
         "ultracode": true
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "effort": "max",
+        "ultracode": true
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "anthropic"
       ]
@@ -27186,7 +27236,7 @@
         "model": "anthropic/claude-opus-5.6",
         "effort": "medium"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openrouter",
       "marked": [
         "openrouter"
@@ -27199,8 +27249,21 @@
         "model": "anthropic/claude-opus-5.6",
         "effort": "medium"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openrouter",
+        "model": "anthropic/claude-opus-5.6",
+        "effort": "medium"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openrouter"
       ]
@@ -27212,7 +27275,7 @@
         "model": "claude-haiku-5-5",
         "effort": "none"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "anthropic",
       "marked": [
         "anthropic"
@@ -27225,8 +27288,21 @@
         "model": "claude-haiku-5-5",
         "effort": "none"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "anthropic"
       ]
@@ -27238,7 +27314,7 @@
         "model": "claude-haiku-5-5",
         "effort": "low"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "anthropic",
       "marked": [
         "anthropic"
@@ -27251,8 +27327,21 @@
         "model": "claude-haiku-5-5",
         "effort": "low"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "low"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "anthropic"
       ]
@@ -27264,7 +27353,7 @@
         "model": "gpt-6.2-mini",
         "effort": "max"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openai",
       "marked": [
         "openai"
@@ -27277,8 +27366,21 @@
         "model": "gpt-6.2-mini",
         "effort": "max"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-6.2-mini",
+        "effort": "max"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openai"
       ]
@@ -27290,7 +27392,7 @@
         "model": "o-lite",
         "effort": "high"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openai",
       "marked": [
         "openai"
@@ -27303,8 +27405,21 @@
         "model": "o-lite",
         "effort": "high"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openai",
+        "model": "o-lite",
+        "effort": "high"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openai"
       ]
@@ -27316,7 +27431,7 @@
         "model": "gpt-image",
         "effort": "high"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openai",
       "marked": [
         "openai"
@@ -27329,8 +27444,21 @@
         "model": "gpt-image",
         "effort": "high"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-image",
+        "effort": "high"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openai"
       ]
@@ -27342,7 +27470,7 @@
         "model": "google/gemini-4-neon",
         "effort": "none"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openrouter",
       "marked": [
         "openrouter"
@@ -27355,8 +27483,21 @@
         "model": "google/gemini-4-neon",
         "effort": "none"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [],
+      "asked": {
+        "provider": "openrouter",
+        "model": "google/gemini-4-neon",
+        "effort": "none"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openrouter"
       ]
@@ -27369,7 +27510,7 @@
         "effort": "max",
         "fast": true
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "claude_code",
       "marked": []
     },
@@ -27381,17 +27522,19 @@
         "effort": "max",
         "fast": true
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
       "marked": []
     },
     {
-      "favorites": [
-        "anthropic/claude-sonnet-5.6",
-        "google/gemini-4-neon"
-      ],
-      "asked": null,
-      "onComputer": false,
+      "favorites": [],
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "max",
+        "fast": true
+      },
+      "computerFavorite": true,
       "result": "favorites",
       "marked": []
     },
@@ -27401,8 +27544,28 @@
         "google/gemini-4-neon"
       ],
       "asked": null,
-      "onComputer": true,
+      "computerFavorite": null,
+      "result": "favorites",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": null,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": null,
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": []
     },
     {
@@ -27417,7 +27580,7 @@
         "fast": true,
         "ultracode": true
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "claude_code",
       "marked": [
         "claude_code"
@@ -27435,8 +27598,26 @@
         "fast": true,
         "ultracode": true
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "xhigh",
+        "fast": true,
+        "ultracode": true
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "claude_code"
       ]
@@ -27452,7 +27633,7 @@
         "effort": "max",
         "fast": true
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "favorites",
       "marked": [
         "favorites",
@@ -27470,8 +27651,26 @@
         "effort": "max",
         "fast": true
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "favorites",
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "claude_code",
+        "model": "sonnet",
+        "effort": "max",
+        "fast": true
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "favorites",
         "claude_code"
@@ -27488,7 +27687,7 @@
         "effort": "max",
         "ultracode": true
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "anthropic",
       "marked": [
         "anthropic"
@@ -27505,8 +27704,25 @@
         "effort": "max",
         "ultracode": true
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "effort": "max",
+        "ultracode": true
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "anthropic"
       ]
@@ -27521,7 +27737,7 @@
         "model": "anthropic/claude-opus-5.6",
         "effort": "medium"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openrouter",
       "marked": [
         "openrouter"
@@ -27537,8 +27753,24 @@
         "model": "anthropic/claude-opus-5.6",
         "effort": "medium"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "anthropic/claude-opus-5.6",
+        "effort": "medium"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openrouter"
       ]
@@ -27553,7 +27785,7 @@
         "model": "claude-haiku-5-5",
         "effort": "none"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "anthropic",
       "marked": [
         "anthropic"
@@ -27569,8 +27801,24 @@
         "model": "claude-haiku-5-5",
         "effort": "none"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "anthropic"
       ]
@@ -27585,7 +27833,7 @@
         "model": "claude-haiku-5-5",
         "effort": "low"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "anthropic",
       "marked": [
         "anthropic"
@@ -27601,8 +27849,24 @@
         "model": "claude-haiku-5-5",
         "effort": "low"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "low"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "anthropic"
       ]
@@ -27617,7 +27881,7 @@
         "model": "gpt-6.2-mini",
         "effort": "max"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openai",
       "marked": [
         "openai"
@@ -27633,8 +27897,24 @@
         "model": "gpt-6.2-mini",
         "effort": "max"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-6.2-mini",
+        "effort": "max"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openai"
       ]
@@ -27649,7 +27929,7 @@
         "model": "o-lite",
         "effort": "high"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openai",
       "marked": [
         "openai"
@@ -27665,8 +27945,24 @@
         "model": "o-lite",
         "effort": "high"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "o-lite",
+        "effort": "high"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openai"
       ]
@@ -27681,7 +27977,7 @@
         "model": "gpt-image",
         "effort": "high"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openai",
       "marked": [
         "openai"
@@ -27697,8 +27993,24 @@
         "model": "gpt-image",
         "effort": "high"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-image",
+        "effort": "high"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openai"
       ]
@@ -27713,7 +28025,7 @@
         "model": "google/gemini-4-neon",
         "effort": "none"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "favorites",
       "marked": [
         "favorites",
@@ -27730,8 +28042,25 @@
         "model": "google/gemini-4-neon",
         "effort": "none"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "favorites",
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "google/gemini-4-neon",
+        "effort": "none"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "favorites",
         "openrouter"
@@ -27748,7 +28077,7 @@
         "effort": "max",
         "fast": true
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "favorites",
       "marked": []
     },
@@ -27763,19 +28092,22 @@
         "effort": "max",
         "fast": true
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
       "marked": []
     },
     {
       "favorites": [
-        "openai/gpt-latest",
-        "sumiu/modelo",
-        "~anthropic/claude-latest",
-        "anthropic/claude-opus-5.6"
+        "anthropic/claude-sonnet-5.6",
+        "google/gemini-4-neon"
       ],
-      "asked": null,
-      "onComputer": false,
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "max",
+        "fast": true
+      },
+      "computerFavorite": true,
       "result": "favorites",
       "marked": []
     },
@@ -27787,8 +28119,32 @@
         "anthropic/claude-opus-5.6"
       ],
       "asked": null,
-      "onComputer": true,
+      "computerFavorite": null,
+      "result": "favorites",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": null,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": null,
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": []
     },
     {
@@ -27805,7 +28161,7 @@
         "fast": true,
         "ultracode": true
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "favorites",
       "marked": [
         "favorites",
@@ -27826,8 +28182,29 @@
         "fast": true,
         "ultracode": true
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "favorites",
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "claude_code",
+        "model": "opus",
+        "effort": "xhigh",
+        "fast": true,
+        "ultracode": true
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "favorites",
         "claude_code"
@@ -27846,7 +28223,7 @@
         "effort": "max",
         "fast": true
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "claude_code",
       "marked": [
         "claude_code"
@@ -27865,8 +28242,27 @@
         "effort": "max",
         "fast": true
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "claude_code"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "claude_code",
+        "model": "sonnet",
+        "effort": "max",
+        "fast": true
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "claude_code"
       ]
@@ -27884,7 +28280,7 @@
         "effort": "max",
         "ultracode": true
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "favorites",
       "marked": [
         "favorites",
@@ -27904,8 +28300,28 @@
         "effort": "max",
         "ultracode": true
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "favorites",
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "effort": "max",
+        "ultracode": true
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "favorites",
         "anthropic"
@@ -27923,7 +28339,7 @@
         "model": "anthropic/claude-opus-5.6",
         "effort": "medium"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "favorites",
       "marked": [
         "favorites",
@@ -27942,8 +28358,27 @@
         "model": "anthropic/claude-opus-5.6",
         "effort": "medium"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "favorites",
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "anthropic/claude-opus-5.6",
+        "effort": "medium"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "favorites",
         "openrouter"
@@ -27961,7 +28396,7 @@
         "model": "claude-haiku-5-5",
         "effort": "none"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "anthropic",
       "marked": [
         "anthropic"
@@ -27979,8 +28414,26 @@
         "model": "claude-haiku-5-5",
         "effort": "none"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "none"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "anthropic"
       ]
@@ -27997,7 +28450,7 @@
         "model": "claude-haiku-5-5",
         "effort": "low"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "anthropic",
       "marked": [
         "anthropic"
@@ -28015,8 +28468,26 @@
         "model": "claude-haiku-5-5",
         "effort": "low"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "anthropic"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "effort": "low"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "anthropic"
       ]
@@ -28033,7 +28504,7 @@
         "model": "gpt-6.2-mini",
         "effort": "max"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openai",
       "marked": [
         "openai"
@@ -28051,8 +28522,26 @@
         "model": "gpt-6.2-mini",
         "effort": "max"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-6.2-mini",
+        "effort": "max"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openai"
       ]
@@ -28069,7 +28558,7 @@
         "model": "o-lite",
         "effort": "high"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openai",
       "marked": [
         "openai"
@@ -28087,8 +28576,26 @@
         "model": "o-lite",
         "effort": "high"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "o-lite",
+        "effort": "high"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openai"
       ]
@@ -28105,7 +28612,7 @@
         "model": "gpt-image",
         "effort": "high"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openai",
       "marked": [
         "openai"
@@ -28123,8 +28630,26 @@
         "model": "gpt-image",
         "effort": "high"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openai"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openai",
+        "model": "gpt-image",
+        "effort": "high"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openai"
       ]
@@ -28141,7 +28666,7 @@
         "model": "google/gemini-4-neon",
         "effort": "none"
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "openrouter",
       "marked": [
         "openrouter"
@@ -28159,8 +28684,26 @@
         "model": "google/gemini-4-neon",
         "effort": "none"
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": [
+        "openrouter"
+      ]
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "google/gemini-4-neon",
+        "effort": "none"
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": [
         "openrouter"
       ]
@@ -28178,7 +28721,7 @@
         "effort": "max",
         "fast": true
       },
-      "onComputer": false,
+      "computerFavorite": null,
       "result": "favorites",
       "marked": []
     },
@@ -28195,8 +28738,25 @@
         "effort": "max",
         "fast": true
       },
-      "onComputer": true,
+      "computerFavorite": false,
       "result": "computer",
+      "marked": []
+    },
+    {
+      "favorites": [
+        "openai/gpt-latest",
+        "sumiu/modelo",
+        "~anthropic/claude-latest",
+        "anthropic/claude-opus-5.6"
+      ],
+      "asked": {
+        "provider": "openrouter",
+        "model": "sumiu/modelo",
+        "effort": "max",
+        "fast": true
+      },
+      "computerFavorite": true,
+      "result": "favorites",
       "marked": []
     }
   ],
