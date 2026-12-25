@@ -23,8 +23,9 @@ function agentTarget({ id, kind, name, icon, origin }: PersonAgentDto): PickerTa
 export function ChatModelPicker({ picker, options, selection }: { picker: ModelPickerState; options: ModelOptionsDto; selection: ModelSelection }) {
   const { controls, agents: withAgents } = picker;
   const { data, failed, unsaved } = usePersonAgentsState();
-  const computer = useComputerPicker();
   const [role, setRole] = useState(CONVERSATION.key);
+  // Só a Conversa escolhe um modelo do computador da pessoa (ADR 0093); o Roteador e os agentes só os veem.
+  const computer = useComputerPicker(role === CONVERSATION.key);
   /** A ficha aberta pelo menu, por cima do seletor; `agent` nulo cria um. */
   const [form, setForm] = useState<{ agent: PersonAgentDto | null } | null>(null);
   const load = useCallback(() => void loadPersonAgents(), []);
@@ -84,11 +85,14 @@ export function ChatModelPicker({ picker, options, selection }: { picker: ModelP
       target={target}
       options={options}
       privateProviders={data?.router.providers ?? []}
-      asked={view.asked}
+      // Com um modelo do computador na conversa, o da lista não leva a marca de escolhido.
+      asked={target === CONVERSATION && controls.local ? null : view.asked}
       memory={view.memory}
       conversation={conversation}
       favorites={controls.favorites}
       computer={computer}
+      computerChosen={target === CONVERSATION ? controls.local : undefined}
+      onPickComputer={target === CONVERSATION ? (row) => controls.chooseLocal({ machineId: row.machineId, modelId: row.modelId, name: row.name }) : undefined}
       error={unsaved.has(target.key) ? TEXTS.saveFailed : undefined}
       menu={menu}
       returnFocus={picker.returnFocus}

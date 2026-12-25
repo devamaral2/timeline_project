@@ -1,6 +1,6 @@
 import { BrandMark, companyMark, providerMark } from "@/components/marks/brand-mark";
 import { COMPUTER_BLOCK, FAVORITES_BLOCK, type ModelBlock, type ModelEntry } from "@/lib/model-picker/rules";
-import type { ComputerPickerGroup } from "@/lib/machines/models";
+import type { ComputerPickerGroup, ComputerPickerRow } from "@/lib/machines/models";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
 import { freeRowNote } from "@/lib/providers/free-usage";
 import type { CompanyModelDto, ModelConnectionDto, ModelOptionsDto, ModelSelection } from "@repo/contracts";
@@ -25,6 +25,8 @@ interface ModelListProps extends RowActions {
   results: readonly ModelEntry[] | null;
   /** Os modelos dos computadores da pessoa: visíveis, sem como escolher. Ausente quando não há nenhum pronto. */
   computer?: ComputerPickerGroup | null | undefined;
+  computerChosen?: { machineId: string; modelId: string } | null | undefined;
+  onPickComputer?: ((row: ComputerPickerRow) => void) | undefined;
   /** A linha "Igual à conversa" (ou "Modelo do app"); ausente na conversa. */
   follow?: { label: string; chosen: boolean; onPick: () => void } | undefined;
   onScrollTo?: (scrollTop: number) => void;
@@ -34,7 +36,7 @@ interface ModelListProps extends RowActions {
  * A lista única de modelos (ou os resultados da busca, de baixo para cima). Só uma linha está na ordem do Tab; ↑, ↓, Home e
  * End andam entre os modelos.
  */
-export function ModelList({ listRef, blocks, results, follow, computer, onScrollTo, ...actions }: ModelListProps) {
+export function ModelList({ listRef, blocks, results, follow, computer, computerChosen, onPickComputer, onScrollTo, ...actions }: ModelListProps) {
   const [active, setActive] = useState<string | null>(null);
   const keys = results
     ? results.map((entry) => `results|${entry.model.id}`)
@@ -91,7 +93,7 @@ export function ModelList({ listRef, blocks, results, follow, computer, onScroll
           </h3>
           {block.rows.map((entry) => row(`${block.id}|${entry.model.id}`, entry, block.logos))}
         </div>,
-        ...(block.id === FAVORITES_BLOCK && computer ? [<ComputerBlock key={COMPUTER_BLOCK} group={computer} />] : []),
+        ...(block.id === FAVORITES_BLOCK && computer ? [<ComputerBlock key={COMPUTER_BLOCK} group={computer} chosen={computerChosen} onPick={onPickComputer} />] : []),
       ])}
       <div className={styles.spacer} data-spacer aria-hidden />
     </div>
@@ -161,10 +163,15 @@ function Row({ rowKey, entry, logo, first, tabbable, onFocus, options, asked, ch
 }
 
 /**
- * "No seu computador": os modelos prontos nos computadores da pessoa. Ficam à vista, e as setas e o leitor de tela chegam a eles,
- * mas não se escolhem: a conversa com eles é no app do computador, e a explicação está logo abaixo do título para não parecer defeito.
+ * "No seu computador": os modelos prontos nos computadores da pessoa. Na conversa o de um computador ligado se escolhe (a mensagem
+ * vai até ele, ADR 0093); o de um computador desligado fica à vista e diz por que não, e nos demais seletores o grupo só se lê, com a
+ * explicação logo abaixo do título para não parecer defeito. As setas e o leitor de tela chegam a todas as linhas.
  */
-function ComputerBlock({ group }: { group: ComputerPickerGroup }) {
+function ComputerBlock({ group, chosen, onPick }: {
+  group: ComputerPickerGroup;
+  chosen: { machineId: string; modelId: string } | null | undefined;
+  onPick: ((row: ComputerPickerRow) => void) | undefined;
+}) {
   const explanation = useId();
   return (
     // biome-ignore lint/a11y/useSemanticElements: o fieldset não serve de âncora de rolagem.
@@ -174,26 +181,35 @@ function ComputerBlock({ group }: { group: ComputerPickerGroup }) {
         <span className={styles.count}>{group.rows.length}</span>
       </h3>
       <p id={explanation} className={styles.explanation}>{group.explanation}</p>
-      {group.rows.map((entry) => (
-        <div key={entry.key} className={styles.row} data-row={`${COMPUTER_BLOCK}|${entry.key}`} data-logo="true">
-          <div className={styles.line}>
-            <button
-              type="button"
-              className={styles.pick}
-              data-model-row
-              data-computer-model
-              aria-disabled="true"
-              aria-label={`${entry.name}, ${entry.detail}`}
-              aria-describedby={explanation}
-              tabIndex={-1}
-            >
-              <BrandMark mark={companyMark(entry.companyId)} size={22} />
-              <span className={styles.name}>{entry.name}</span>
-              <span className={styles.detail}>{entry.detail}</span>
-            </button>
+      {group.rows.map((entry) => {
+        const selected = chosen?.machineId === entry.machineId && chosen.modelId === entry.modelId;
+        const choosable = entry.selectable && onPick !== undefined;
+        return (
+          <div key={entry.key} className={styles.row} data-row={`${COMPUTER_BLOCK}|${entry.key}`} data-logo="true">
+            <div className={styles.line}>
+              <button
+                type="button"
+                className={styles.pick}
+                data-model-row
+                data-computer-model
+                data-selectable={choosable || undefined}
+                aria-disabled={choosable ? undefined : "true"}
+                aria-pressed={choosable ? selected : undefined}
+                aria-label={`${entry.name}, ${entry.detail}${entry.reason ? `. ${entry.reason}` : ""}`}
+                aria-describedby={explanation}
+                tabIndex={-1}
+                onClick={choosable ? () => onPick(entry) : undefined}
+              >
+                <BrandMark mark={companyMark(entry.companyId)} size={22} />
+                <span className={styles.name}>{entry.name}</span>
+                <span className={styles.detail}>{entry.detail}</span>
+                {selected ? <Check className={styles.check} aria-hidden /> : null}
+              </button>
+            </div>
+            {entry.reason && onPick ? <p className={styles.explanation}>{entry.reason}</p> : null}
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

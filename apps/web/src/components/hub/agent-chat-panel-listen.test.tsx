@@ -40,7 +40,7 @@ function chat(overrides: Partial<Chat> = {}): Chat {
     userId: "user-1",
     recover: async () => {},
     agentMode: null,
-    model: { options: null, selection: null, memory: { thinkOff: {}, ultracode: {}, fast: {} }, favorites: [], status: "idle", chooseProvider: () => {}, choose: () => {}, toggleFavorite: () => {}, load: async () => {} },
+    model: { options: null, selection: null, memory: { thinkOff: {}, ultracode: {}, fast: {} }, favorites: [], status: "idle", chooseProvider: () => {}, choose: () => {}, local: null, chooseLocal: () => {}, toggleFavorite: () => {}, load: async () => {} },
     send: () => false,
     answer: () => false,
     retry: () => {},

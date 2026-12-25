@@ -2,6 +2,7 @@
 
 import type { ModelSelection, TaskSituation } from "@repo/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { LocalTarget } from "@/lib/machines/local-turn";
 import type { ChatAgent } from "./chat-mode-command";
 import type {
   AgentChatConversation, AgentChatMessage, AgentChatOther, AgentChatPending, AgentChatTrace, ChatOpenTarget,
@@ -64,6 +65,11 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
    */
   const fixedRef = useRef<{ id: string; mode: ChatAgent | null; model?: ModelSelection } | null>(null);
   const [conversationModel, setConversationModel] = useState<ModelSelection | undefined>(undefined);
+  /**
+   * A conversa da tela, quando ela é com o modelo de um computador da pessoa (ADR 0093): o id dela e o modelo do último turno.
+   * Ela continua nele; trocar para um modelo da lista começa outra conversa.
+   */
+  const localRef = useRef<({ id: string } & LocalTarget) | null>(null);
   /** A rota que a conversa da tela fixou no primeiro turno (`mode: null` e o assistente da agenda); `null` sem conversa. */
   const [conversationRoute, setConversationRoute] = useState<ChatConversationRoute | null>(null);
 
@@ -175,7 +181,7 @@ export function useChatSession(onEntitiesChanged: (() => void) | undefined) {
     others, setOthers,
     conversation, conversationRef, commitConversation, taskId, setTaskId,
     review, reviewRef, reviewSavingRef, commitReview,
-    fixedRef, conversationModel, setConversationModel, conversationRoute, setConversationRoute, rememberConversation, fixedFor,
+    fixedRef, localRef, conversationModel, setConversationModel, conversationRoute, setConversationRoute, rememberConversation, fixedFor,
     openTarget, requestOpenTarget, consumeOpenTarget, turnOfRunRef,
   };
 }

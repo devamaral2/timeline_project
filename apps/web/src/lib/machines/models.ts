@@ -184,21 +184,31 @@ export function searchCount(groups: readonly ComputerGroup[], query: string): nu
 /** O grupo "No seu computador" do seletor de modelo: visível, sem como escolher. */
 export interface ComputerPickerRow {
   key: string;
+  machineId: string;
+  /** O id do modelo no catálogo do app (`MachineModelDto.id`). */
+  modelId: string;
   name: string;
   companyId: string;
+  /** Na conversa, um modelo de um computador ligado se escolhe; o de um desligado só se vê. */
+  selectable: boolean;
+  /** Por que não se escolhe, quando o computador está desligado. */
+  reason: string | null;
   /** "2,6 GB", e o computador quando há mais de um ou ele está desligado. */
   detail: string;
 }
 
 export interface ComputerPickerGroup {
   title: string;
-  /** Por que não se escolhe: a conversa com esses modelos é no app do computador. */
+  /** O que a folha diz sob o título: onde escolher esses modelos, ou, na conversa, que a mensagem vai ao computador. */
   explanation: string;
   rows: ComputerPickerRow[];
 }
 
-/** Os modelos prontos de cada computador, ou `null` sem nenhum (o grupo não aparece vazio). */
-export function computerPickerGroup(machines: readonly MachineDto[]): ComputerPickerGroup | null {
+/**
+ * Os modelos prontos de cada computador, ou `null` sem nenhum (o grupo não aparece vazio). `choosable` é o seletor da conversa: ali o
+ * modelo de um computador ligado se escolhe (ADR 0093); nos outros seletores (o modelo padrão, os agentes) só se vê.
+ */
+export function computerPickerGroup(machines: readonly MachineDto[], choosable = false): ComputerPickerGroup | null {
   const withReady = machines.filter((machine) => machine.models.some((model) => model.state === "ready"));
   const ordered = [...withReady.filter((machine) => machine.online), ...withReady.filter((machine) => !machine.online)];
   const rows = ordered.flatMap((machine) =>
@@ -206,10 +216,14 @@ export function computerPickerGroup(machines: readonly MachineDto[]): ComputerPi
       .filter((model) => model.state === "ready")
       .map((model): ComputerPickerRow => ({
         key: `${machine.id}|${model.id}`,
+        machineId: machine.id,
+        modelId: model.id,
         name: model.name,
         companyId: model.companyId,
+        selectable: choosable && machine.online,
+        reason: choosable && !machine.online ? TEXTS.pickerOffline : null,
         detail: TEXTS.pickerDetail(formatGb(model.bytes), ordered.length > 1 ? machine.name : null, !machine.online),
       })),
   );
-  return rows.length > 0 ? { title: TEXTS.pickerTitle, explanation: TEXTS.pickerExplanation, rows } : null;
+  return rows.length > 0 ? { title: TEXTS.pickerTitle, explanation: choosable ? TEXTS.pickerChoosable : TEXTS.pickerExplanation, rows } : null;
 }

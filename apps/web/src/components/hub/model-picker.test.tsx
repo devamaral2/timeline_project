@@ -768,7 +768,7 @@ test("the picker lists the computer's ready models in a group, visible but not c
 
   expect(within(group).getByRole("heading", { level: 3 })).toHaveTextContent("No seu computador");
   expect(within(group).getAllByRole("button").map((item) => item.getAttribute("aria-label"))).toEqual(["Bonsai 2 9B, 2,6 GB", "Gemma 4 E4B, 4,6 GB"]);
-  const explanation = within(group).getByText("A conversa com os modelos do computador é no app do computador. Aqui eles aparecem para você saber o que há lá.");
+  const explanation = within(group).getByText(/Escolha estes modelos na conversa/);
   for (const item of within(group).getAllByRole("button")) {
     expect(item).toHaveAttribute("aria-disabled", "true");
     expect(item).toHaveAttribute("aria-describedby", explanation.id);
@@ -829,4 +829,43 @@ test("the model chat picker shows the computer's models too", async () => {
   openPanel();
 
   expect(await screen.findByRole("group", { name: "No seu computador" })).toBeInTheDocument();
+});
+
+test("no seletor da conversa o modelo de um computador ligado se escolhe, e a mensagem vai ao computador", async () => {
+  serveComputers(machineFixture({ models: READY }));
+  render(<Harness />);
+  await choiceReady();
+  openPanel();
+  const group = await screen.findByRole("group", { name: "No seu computador" });
+  expect(within(group).getByText(/a mensagem vai até ele/)).toBeInTheDocument();
+
+  const bonsai = within(group).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" });
+  expect(bonsai).not.toHaveAttribute("aria-disabled");
+  expect(bonsai).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(bonsai);
+  expect(within(group).getByRole("button", { name: "Bonsai 2 9B, 2,6 GB" })).toHaveAttribute("aria-pressed", "true");
+  // O modelo da lista deixa de levar a marca: só um é o escolhido da conversa.
+  expect(marked()).toEqual(["Bonsai 2 9B, 2,6 GB"]);
+
+  closeSheet();
+  ask("Quanto é 2 + 2?");
+  await waitFor(() => expect(api.calls.some((call) => call.method === "POST" && call.pathname.endsWith("/turns"))).toBe(true));
+  const turn = api.calls.find((call) => call.method === "POST" && call.pathname.endsWith("/turns"));
+  expect(turn?.body).toMatchObject({ modelId: "bonsai-2-9b", message: "Quanto é 2 + 2?" });
+  expect(modelPosts()).toHaveLength(0);
+});
+
+test("no seletor da conversa o modelo de um computador desligado fica à vista, sem como escolher, e diz por quê", async () => {
+  serveComputers(machineFixture({ online: false, models: READY }));
+  render(<Harness />);
+  await choiceReady();
+  openPanel();
+  const group = await screen.findByRole("group", { name: "No seu computador" });
+  for (const item of within(group).getAllByRole("button")) {
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(item.getAttribute("aria-label")).toContain("Desligado: abra o app Candeia nele para usar este modelo.");
+  }
+  fireEvent.click(within(group).getAllByRole("button")[0] as HTMLElement);
+  expect(marked()).not.toContain("Bonsai 2 9B, 2,6 GB, desligado");
+  expect(api.calls.some((call) => call.method === "POST")).toBe(false);
 });

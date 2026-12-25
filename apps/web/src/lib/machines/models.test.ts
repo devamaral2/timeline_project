@@ -163,8 +163,23 @@ describe("o grupo 'No seu computador' do seletor", () => {
   test("lista os modelos prontos de cada computador, com o tamanho, e quem os fez", () => {
     const group = computerPickerGroup([desk([model({ state: "ready" }), model({ id: "b", name: "Gemma 4 E4B", company: "Google", companyId: "google" })])]);
     expect(group?.title).toBe("No seu computador");
-    expect(group?.rows).toEqual([{ key: "00000000-0000-4000-8000-000000000001|bonsai-2-9b", name: "Bonsai 2 9B", companyId: "prismml", detail: "2,6 GB" }]);
-    expect(group?.explanation).toBe("A conversa com os modelos do computador é no app do computador. Aqui eles aparecem para você saber o que há lá.");
+    expect(group?.rows).toEqual([
+      {
+        key: "00000000-0000-4000-8000-000000000001|bonsai-2-9b", machineId: "00000000-0000-4000-8000-000000000001", modelId: "bonsai-2-9b",
+        name: "Bonsai 2 9B", companyId: "prismml", detail: "2,6 GB", selectable: false, reason: null,
+      },
+    ]);
+    // Fora da conversa (o modelo padrão, os agentes) o grupo só se lê, e diz onde se escolhe.
+    expect(group?.explanation).toContain("Escolha estes modelos na conversa");
+  });
+
+  test("na conversa o modelo de um computador ligado se escolhe e o de um desligado diz por que não", () => {
+    const group = computerPickerGroup([desk([model({ state: "ready" })]), laptop([model({ state: "ready" })], { online: false })], true);
+    expect(group?.explanation).toContain("a mensagem vai até ele");
+    expect(group?.rows.map((row) => [row.machineId, row.selectable, row.reason])).toEqual([
+      [desk([]).id, true, null],
+      [laptop([]).id, false, "Desligado: abra o app Candeia nele para usar este modelo."],
+    ]);
   });
 
   test("com mais de um computador, a linha diz qual; computador desligado também", () => {

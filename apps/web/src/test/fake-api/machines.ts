@@ -1,6 +1,9 @@
-import type { MachineCatalogModelDto, MachineDto, MachineModelDto, MachineRequestAction, MachineRequestResult, MachinesDto } from "@repo/contracts";
-import { machineModelRequestSchema, machineRequestResultSchema, machinesSchema } from "@repo/contracts/schemas";
+import type {
+  MachineCatalogModelDto, MachineDto, MachineModelDto, MachineRequestAction, MachineRequestResult, MachinesDto, MachineTurnAccepted, MachineTurnInput, RequestDto,
+} from "@repo/contracts";
+import { machineModelRequestSchema, machineRequestResultSchema, machinesSchema, machineTurnAcceptedSchema, machineTurnInputSchema } from "@repo/contracts/schemas";
 import type { FakeArea, FakeStore } from ".";
+import { FAKE_PERSONAL_PROJECT } from "./projects";
 
 /** Área dos computadores da pessoa (`/api/ai/machines`, ticket #526): a lista e a remoção; o relato é do app do computador. */
 
@@ -81,6 +84,34 @@ export function machinesArea(seed: readonly MachineDto[] = []): FakeArea {
           const next = Math.max(0, ...machine.models.map((entry) => entry.request?.id ?? 0)) + 1;
           if (!model.request || model.request.action !== action) model.request = { id: next, action, requestedAt };
           return { status: 200, body: { machine: structuredClone(machine) } satisfies MachineRequestResult };
+        },
+      },
+      {
+        // A mensagem a um modelo pronto de um computador ligado (ADR 0093): a API falsa abre a conversa `local` com o turno aberto, como a
+        // real; o teste a avança com `advanceRequest`. As recusas são as da API (404, 409 com o `code`).
+        method: "POST", path: "/api/ai/machines/:machineId/turns", input: machineTurnInputSchema, output: machineTurnAcceptedSchema,
+        handle: (request, store) => {
+          const input = request.body as MachineTurnInput;
+          const machine = read(store).find((entry) => entry.id === request.params.machineId);
+          if (!machine) return { status: 404 };
+          if (!machine.online) return { status: 409, code: "machine_offline" };
+          const model = machine.models.find((entry) => entry.id === input.modelId);
+          if (model?.state !== "ready") return { status: 409, code: "model_not_ready" };
+          const conversations = store.table<RequestDto>("requests");
+          const existing = input.sessionId ? conversations.get(input.sessionId) : undefined;
+          if (existing && existing.localMachine?.id !== machine.id) return { status: 409, code: "conversation_elsewhere" };
+          const id = input.sessionId ?? input.id;
+          const turn = {
+            id: input.id, route: "local" as const, status: "running" as const, text: input.message, createdAt: requestedAt, steps: [], entities: [],
+          };
+          const base = existing ?? ({
+            id, kind: "chat", route: "local", status: "running", title: input.message.slice(0, 60), project: FAKE_PERSONAL_PROJECT,
+            createdAt: requestedAt, updatedAt: requestedAt, steps: [], entities: [], turns: [],
+            local: { program: "local-model", model: model.name },
+            localMachine: { id: machine.id, name: machine.name, online: machine.online },
+          } as unknown as RequestDto);
+          conversations.set(id, { ...base, status: "running", turnId: input.id, turns: [...(base.turns ?? []), turn] } as RequestDto);
+          return { status: 200, body: { requestId: id, turnId: input.id, created: !existing } satisfies MachineTurnAccepted };
         },
       },
       {

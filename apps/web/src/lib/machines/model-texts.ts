@@ -69,6 +69,10 @@ export const COMPUTER_MODEL_TEXTS = {
   /** O grupo do seletor de modelo: os do computador aparecem, e a conversa com eles é no app. */
   pickerTitle: "No seu computador",
   pickerStrip: "Computador",
-  pickerExplanation: "A conversa com os modelos do computador é no app do computador. Aqui eles aparecem para você saber o que há lá.",
+  /** Onde o modelo do computador não se escolhe (o padrão, os agentes): a conversa é quem o escolhe. */
+  pickerExplanation: "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá.",
+  /** Na conversa: a mensagem vai até o computador, que roda o modelo. */
+  pickerChoosable: "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
+  pickerOffline: "Desligado: abra o app Candeia nele para usar este modelo.",
   pickerDetail: (size: string, machine: string | null, off: boolean) => `${size} GB${machine ? `, no ${machine}` : ""}${off ? ", desligado" : ""}`,
 } as const;

@@ -10,7 +10,7 @@ import {
 } from "@/lib/model-picker/rules";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
-import type { ComputerPickerGroup } from "@/lib/machines/models";
+import type { ComputerPickerGroup, ComputerPickerRow } from "@/lib/machines/models";
 import type { CompanyModelDto, ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
 import { ChevronDown, Search, X } from "lucide-react";
 import {
@@ -39,8 +39,12 @@ export interface PickerSheetProps {
   /** O que a conversa usa agora, para quem a segue. */
   conversation: ModelSelection | null;
   favorites: readonly string[];
-  /** Os modelos prontos dos computadores da pessoa; só se leem (a conversa com eles é no app do computador). */
+  /** Os modelos prontos dos computadores da pessoa. Só a conversa os escolhe (`onPickComputer`); nos demais só se leem. */
   computer?: ComputerPickerGroup | null | undefined;
+  /** O modelo do computador que a conversa usa agora (ADR 0093). */
+  computerChosen?: { machineId: string; modelId: string } | null | undefined;
+  /** A pessoa tocou num modelo de um computador ligado. Ausente: o grupo é só leitura. */
+  onPickComputer?: ((row: ComputerPickerRow) => void) | undefined;
   error?: string | undefined;
   /** O menu dos agentes; sem ele o botão do alvo não abre nada. */
   menu?: (AgentMenuProps & { onSelect: (key: string) => void }) | undefined;
@@ -54,7 +58,7 @@ export interface PickerSheetProps {
 }
 
 export function ModelPickerSheet({
-  id, target, options, privateProviders, asked, memory, conversation, favorites, computer, error, menu, covered, returnFocus, onChange, onToggleFavorite, onClose,
+  id, target, options, privateProviders, asked, memory, conversation, favorites, computer, computerChosen, onPickComputer, error, menu, covered, returnFocus, onChange, onToggleFavorite, onClose,
 }: PickerSheetProps) {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -323,6 +327,8 @@ export function ModelPickerSheet({
           listRef={listRef}
           blocks={blocks}
           computer={computer}
+          computerChosen={computerChosen}
+          onPickComputer={onPickComputer}
           results={results}
           options={options}
           asked={asked}
