@@ -431,6 +431,151 @@
         }
       ],
       "result": null
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  },
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "haiku",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        {
+          "provider": "local-model",
+          "model": "Bonsai 2 9B"
+        },
+        {
+          "program": "local-model",
+          "model": "Bonsai 2 9B"
+        }
+      ],
+      "result": "bonsai 2 9b · no seu computador"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  },
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "haiku",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        {
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5"
+        },
+        {
+          "program": "claude",
+          "model": "claude-haiku-5-5"
+        }
+      ],
+      "result": "claude-haiku-5-5 · claude (local)"
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "models": [
+              {
+                "id": "anthropic/claude-haiku-5-5",
+                "name": "Claude Haiku 5.5",
+                "connections": [
+                  {
+                    "provider": "anthropic",
+                    "name": "Anthropic",
+                    "model": "claude-haiku-5-5",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  },
+                  {
+                    "provider": "claude_code",
+                    "name": "Claude (local)",
+                    "model": "haiku",
+                    "efforts": [
+                      "low",
+                      "medium"
+                    ],
+                    "fast": false,
+                    "ultracode": false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        {
+          "provider": "openai"
+        },
+        {
+          "program": "codex"
+        }
+      ],
+      "result": "codex (local)"
     }
   ],
   "replyText": [

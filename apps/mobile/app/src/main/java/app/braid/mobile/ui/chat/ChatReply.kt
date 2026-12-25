@@ -48,10 +48,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.Motion
+import app.braid.mobile.core.designsystem.ProjectLine
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.domain.agents.PersonAgentKind
 import app.braid.mobile.domain.chat.Replier
 import app.braid.mobile.domain.chat.ReplyTexts
+import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.request.TurnOption
 import app.braid.mobile.ui.picker.AgentIcon
 
@@ -60,10 +62,11 @@ import app.braid.mobile.ui.picker.AgentIcon
  * (`chat-reply.tsx` do web). Os ícones não têm nome acessível: quem os acompanha os diz.
  */
 
-/** Quem respondeu, no alto da resposta. Com [draw], o ícone se desenha uma vez. */
+/** Quem respondeu, no alto da resposta, e o projeto da conversa. Com [draw], o ícone se desenha uma vez. */
 @Composable
 internal fun ReplyHeader(
     replier: Replier,
+    project: Project? = null,
     draw: Boolean = false,
 ) {
     Row(
@@ -79,6 +82,7 @@ internal fun ReplyHeader(
             fontWeight = FontWeight.SemiBold,
             lineHeight = 20.sp,
         )
+        if (project != null) ProjectLine(project, markFirst = true)
     }
 }
 

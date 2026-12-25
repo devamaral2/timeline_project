@@ -760,11 +760,11 @@ function ChatBubble({ message, onRetry, onChoose, entityHref, onOpenEntity, comp
   }
 
   if (message.role === "assistant") {
-    const footer = message.model ? replyFooter(companies, message.model) : undefined;
+    const footer = message.model ? replyFooter(companies, message.model, message.local) : undefined;
     return (
       <li className={styles.chatBubble} data-role="assistant">
         {/* A resposta de um modelo nao tem agente: quem respondeu e a Conversa. Os avisos do app nao dizem quem. */}
-        {message.model ? <ReplyHeader {...replierOf({})} /> : null}
+        {message.model ? <ReplyHeader {...replierOf({})} project={message.project} /> : null}
         <ChatAnswer text={message.text} onChoose={onChoose} />
         <EntityRows entities={message.entities} entityHref={entityHref} onOpenEntity={onOpenEntity} />
         <ScheduledTaskCards tasks={message.scheduledTasks ?? []} userId={userId} onOpen={onOpenEntity} />

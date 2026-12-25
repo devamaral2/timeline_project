@@ -10,6 +10,7 @@ import app.braid.mobile.data.transcription.TranscriptionApi
 import app.braid.mobile.domain.chat.ChatAgent
 import app.braid.mobile.domain.chat.ChatPolling
 import app.braid.mobile.domain.chat.ModelSelector
+import app.braid.mobile.domain.chat.replyFooter
 import app.braid.mobile.domain.chat.routeTitle
 import app.braid.mobile.domain.request.ModelEffort
 import app.braid.mobile.domain.request.ModelProvider
@@ -298,7 +299,7 @@ class ChatOpenConversationTest {
         }
 
     @Test
-    fun `a local turn that ends on screen has no footer, as when the conversation is reopened`() =
+    fun `a local turn that ends on screen says the project, the model and the program, as when it is reopened`() =
         runTest {
             serve("chat-open-local-codex", "chat-open-local-codex-done")
             val chat = newViewModel()
@@ -306,7 +307,10 @@ class ChatOpenConversationTest {
             chat.openConversation(chatId)
             val done = chat.until { state -> state.messages.lastOrNull() is ChatMessage.Assistant }
 
-            assertNull((done.messages.last() as ChatMessage.Assistant).model)
+            val answer = done.messages.last() as ChatMessage.Assistant
+            val responder = requireNotNull(answer.model)
+            assertEquals("diario", answer.project?.name)
+            assertEquals("${responder.model} · codex (local)", replyFooter(emptyList(), responder, answer.local))
         }
 
     @Test

@@ -12,6 +12,7 @@ import app.braid.mobile.domain.chat.ModelSelectorState
 import app.braid.mobile.domain.chat.isClaudeCode
 import app.braid.mobile.domain.chat.localName
 import app.braid.mobile.domain.chat.modelName
+import app.braid.mobile.domain.project.Project
 import app.braid.mobile.domain.request.AgentRequest
 import app.braid.mobile.domain.request.AgentTrace
 import app.braid.mobile.domain.request.AnswerTo
@@ -44,6 +45,10 @@ sealed interface ChatMessage {
         val entities: List<RequestEntity> = emptyList(),
         /** Quem respondeu (modo modelo): a conversa a encabeça como "Conversa" e o diz no rodapé dela. */
         val model: TurnResponder? = null,
+        /** O projeto da conversa, ao lado de quem respondeu. */
+        val project: Project? = null,
+        /** No chat local, o programa do computador que respondeu. */
+        val local: LocalResponder? = null,
         /** As tarefas agendadas que a resposta criou ou alterou. */
         val scheduledTasks: List<RequestScheduledTask> = emptyList(),
     ) : ChatMessage

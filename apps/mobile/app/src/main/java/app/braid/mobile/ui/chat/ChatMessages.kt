@@ -370,7 +370,7 @@ internal fun ProcessAnswer(
     val answered = isTurnAnswered(request.status, request.message)
     val options = if (answered) request.options else emptyList()
     Column(Modifier.fillMaxWidth()) {
-        if (answered && (text != null || query != null)) ReplyHeader(replierOf(options, request.agent), draw = fresh)
+        if (answered && (text != null || query != null)) ReplyHeader(replierOf(options, request.agent), request.project, draw = fresh)
         if (text != null || query != null) {
             if (options.isNotEmpty()) {
                 RouterQuestion(text.orEmpty(), options, question?.reply, onAnswer.takeIf { question?.tappable == true })

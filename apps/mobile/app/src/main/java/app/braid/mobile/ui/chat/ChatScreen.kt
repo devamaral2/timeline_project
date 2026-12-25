@@ -858,11 +858,11 @@ private fun Conversation(
                         // Os botões de escolha só valem na última mensagem, com o chat livre.
                         val choosable = message.id == lastId && state.ready && !state.readOnly && free
                         // Só a resposta de um modelo leva o nome sobre ela: os avisos do app não.
-                        if (message.model != null) ReplyHeader(replierOf())
+                        if (message.model != null) ReplyHeader(replierOf(), message.project)
                         ChatAnswer(message.text, onChoose = if (choosable) onChoose else null)
                         EntityRows(message.entities, links, onClose)
                         ScheduledTaskCards(message.scheduledTasks, state.activations, links, onClose, onActivate)
-                        message.model?.let { replyFooter(companies, it) }?.let { ReplyFooter(it) }
+                        message.model?.let { replyFooter(companies, it, message.local) }?.let { ReplyFooter(it) }
                     }
                 is ChatMessage.Process ->
                     message.request?.let {

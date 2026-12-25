@@ -4,6 +4,7 @@
  * essa pergunta.
  */
 import { requestSchema, modelOptionsSchema } from "../../../packages/contracts/src/schemas";
+import type { LocalResponderDto } from "../../../packages/contracts/src/tasks/local-chat-report";
 import type { TurnAgentDto, TurnOptionDto, TurnResponderDto } from "../../../packages/contracts/src/agent/request.dto";
 import {
   choosingAgent, REPLY_TEXTS, replierOf, replyFooter, replyText, withoutUnsentAnswers,
@@ -120,6 +121,13 @@ const RESPONDERS: TurnResponderDto[] = [
   { provider: "anthropic" },
 ];
 
+/** O chat local: o modelo do computador e os programas dele, com e sem o modelo relatado. */
+const LOCAL_REPLIES: [TurnResponderDto, LocalResponderDto][] = [
+  [{ provider: "local-model", model: "Bonsai 2 9B" }, { program: "local-model", model: "Bonsai 2 9B" }],
+  [{ provider: "anthropic", model: "claude-haiku-5-5" }, { program: "claude", model: "claude-haiku-5-5" }],
+  [{ provider: "openai" }, { program: "codex" }],
+];
+
 export function chatRepliesFixtures(): Record<string, unknown> {
   return {
     "chat-replies-texts": REPLY_TEXTS,
@@ -148,7 +156,10 @@ export function chatRepliesFixtures(): Record<string, unknown> {
     "chat-replies-functions": {
       replierOf: [{}, { agent: RESEARCHER }, { agent: REMOVED }, { options: OPTIONS }, { options: OPTIONS, agent: RESEARCHER }]
         .map((input) => ({ args: [input], result: replierOf(input) })),
-      replyFooter: RESPONDERS.map((responder) => ({ args: [companies, responder], result: replyFooter(companies, responder) ?? null })),
+      replyFooter: [
+        ...RESPONDERS.map((responder) => ({ args: [companies, responder], result: replyFooter(companies, responder) ?? null })),
+        ...LOCAL_REPLIES.map(([responder, local]) => ({ args: [companies, responder, local], result: replyFooter(companies, responder, local) ?? null })),
+      ],
       replyText: THREADS.flatMap((messages) =>
         [undefined, "m2", "m3"].map((pendingId) => ({ args: [messages, 1, pendingId ?? null], result: replyText(messages, 1, pendingId) ?? null }))),
       withoutUnsentAnswers: THREADS.flatMap((messages) =>

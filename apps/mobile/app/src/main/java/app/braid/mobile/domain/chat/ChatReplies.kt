@@ -46,12 +46,19 @@ fun replierOf(
 
 /**
  * O rodapé de uma resposta: "claude haiku 5.5 · médio · anthropic", os nomes como o seletor os mostra (fora da lista, o id do
- * modelo e sem o serviço). Sem o modelo não há rodapé; sem o esforço, ele só sai.
+ * modelo e sem o serviço). Sem o modelo não há rodapé; sem o esforço, ele só sai. No chat local, no lugar do serviço vai o programa
+ * do computador que respondeu: "bonsai 2 9b · no seu computador".
  */
 fun replyFooter(
     companies: List<ModelCompany>,
     responder: TurnResponder,
+    local: LocalResponder? = null,
 ): String? {
+    if (local != null) {
+        return listOfNotNull(responder.model?.takeIf { it.isNotEmpty() }, localName(LocalResponder(local.program)))
+            .joinToString(" · ")
+            .lowercase(Locale.ROOT)
+    }
     val model = responder.model?.takeIf { it.isNotEmpty() } ?: return null
     // O esforço não diz onde o modelo está na lista.
     val choice = findChoice(companies, ModelSelection(responder.provider, model, ModelEffort.Medium))

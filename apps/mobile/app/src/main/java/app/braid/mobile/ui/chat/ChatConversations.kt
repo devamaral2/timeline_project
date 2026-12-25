@@ -225,7 +225,9 @@ internal class ChatConversations(
                     ChatMessage.Assistant(
                         "${turn.id}-answer",
                         turn.message.orEmpty(),
-                        model = answererOf(turn.route, turn.answeredBy, view.model),
+                        model = answererOf(turn.answeredBy, view.model),
+                        project = view.project,
+                        local = view.local.takeIf { turn.route == RequestRoute.Local },
                         scheduledTasks = turn.scheduledTasks,
                     )
             }

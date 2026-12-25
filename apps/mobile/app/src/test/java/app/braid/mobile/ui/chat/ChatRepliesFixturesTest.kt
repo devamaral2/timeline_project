@@ -1,6 +1,7 @@
 package app.braid.mobile.ui.chat
 
 import app.braid.mobile.core.network.BraidJson
+import app.braid.mobile.data.requests.LocalResponderDto
 import app.braid.mobile.data.requests.ModelCompanyDto
 import app.braid.mobile.data.requests.RequestDto
 import app.braid.mobile.data.requests.TurnAgentDto
@@ -108,12 +109,13 @@ class ChatRepliesFixturesTest {
                     dto.model,
                     ModelEffort.fromCodeOrNull(dto.effort),
                 )
+            val local = case.args.getOrNull(2)?.let { BraidJson.decodeFromJsonElement(LocalResponderDto.serializer(), it).toDomain() }
             val expected =
                 case.result
                     .takeUnless { it is JsonNull }
                     ?.jsonPrimitive
                     ?.content
-            assertEquals(case.toString(), expected, replyFooter(companies, responder))
+            assertEquals(case.toString(), expected, replyFooter(companies, responder, local))
         }
     }
 

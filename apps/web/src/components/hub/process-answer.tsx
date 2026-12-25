@@ -53,7 +53,7 @@ export function ProcessAnswer({ request, entityHref, onOpenEntity, onChoose, com
   const footer = answered && !options && request.answeredBy ? replyFooter(companies, request.answeredBy) : undefined;
   return (
     <li className={fresh ? `${styles.chatBubble} ${replyStyles.fresh}` : styles.chatBubble} data-role="assistant">
-      {answered && (text || result) ? <ReplyHeader {...replierOf(request)} /> : null}
+      {answered && (text || result) ? <ReplyHeader {...replierOf(request)} project={request.project} /> : null}
       {text && options ? <RouterQuestion question={text} options={options} reply={reply} onAnswer={onAnswer} /> : null}
       {text && !options ? <ChatAnswer text={text} onChoose={onChoose} /> : null}
       {result && <QueryResult result={result} />}

@@ -79,8 +79,8 @@ test("a conversa carregada mostra as mensagens, sem hora, e as respostas com que
   const items = within(log).getAllByRole("listitem").map((item) => item.textContent);
   // Sem agente gravado, quem respondeu aparece como a Conversa.
   expect(items).toEqual([
-    "Monte meus treinos da semana", "ConversaCriei os três treinos.",
-    "Passe o de quinta para sexta", "ConversaPronto: foi para sexta.",
+    "Monte meus treinos da semana", "ConversadiarioCriei os três treinos.",
+    "Passe o de quinta para sexta", "ConversadiarioPronto: foi para sexta.",
   ]);
   expect(screen.getByRole("heading", { name: "Assistente" })).toBeInTheDocument();
 });
@@ -278,8 +278,8 @@ test("o chat local abre em leitura: as mensagens e respostas em ordem, a rota no
 
   const items = within(screen.getByRole("log")).getAllByRole("listitem").map((item) => item.textContent);
   expect(items).toEqual([
-    "Monte meus treinos da semana", "Criei os três treinos.",
-    "Passe o de quinta para sexta", "Pronto: foi para sexta.",
+    "Monte meus treinos da semana", "ConversadiarioCriei os três treinos.claude-opus-5 · claude (local)",
+    "Passe o de quinta para sexta", "ConversadiarioPronto: foi para sexta.claude-opus-5 · claude (local)",
   ]);
   expect(screen.getByRole("heading", { name: "Claude (local)" })).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Mensagem para a IA" })).toBeDisabled();
@@ -294,8 +294,8 @@ test("o chat local de outro programa leva o nome dele no topo", async () => {
   expect(screen.getByRole("heading", { name: "Codex (local)" })).toBeInTheDocument();
 });
 
-// Quem respondeu o turno local chega relatado, mas o chat local segue sem rodape, aberto antes ou depois de o turno terminar.
-test("o turno local que termina com o chat aberto fica sem rodape, como quando a conversa e reaberta", async () => {
+// Quem respondeu o turno local, o projeto e o modelo aparecem aberto antes ou depois de o turno terminar.
+test("o turno local que termina com o chat aberto diz quem respondeu, o projeto e o modelo, como quando a conversa e reaberta", async () => {
   pollMs = 200;
   const responder = { provider: "openai" as const, model: "gpt-x" };
   const [first, second] = LOCAL_TURNS as [RequestTurnDto, RequestTurnDto];
@@ -310,9 +310,19 @@ test("o turno local que termina com o chat aberto fica sem rodape, como quando a
   });
 
   await waitFor(() => expect(within(screen.getByRole("log")).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-    "Monte meus treinos da semana", "Criei os três treinos.",
-    "Passe o de quinta para sexta", "Pronto: foi para sexta.",
+    "Monte meus treinos da semana", "ConversadiarioCriei os três treinos.claude-opus-5 · codex (local)",
+    "Passe o de quinta para sexta", "ConversadiarioPronto: foi para sexta.gpt-x · codex (local)",
   ]));
+});
+
+test("a resposta do modelo do computador diz a Conversa, o projeto e o modelo", async () => {
+  const [first] = LOCAL_TURNS as [RequestTurnDto];
+  const model = "Bonsai 2 9B";
+  await openLocal({ local: { program: "local-model", model }, turns: [{ ...first, answeredBy: { provider: "local-model", model } }] });
+
+  const [, answer] = within(screen.getByRole("log")).getAllByRole("listitem");
+  expect(answer).toHaveTextContent("Conversadiario");
+  expect(answer).toHaveTextContent("bonsai 2 9b · no seu computador");
 });
 
 // So o computador de origem cancela (Esc): a API responde 409, entao aqui nao ha o que oferecer.
@@ -364,7 +374,7 @@ test("a conversa parada numa pergunta do agente mostra a pergunta, não fica rod
   await act(async () => { await open(CHAT); });
 
   const log = screen.getByRole("log");
-  expect(within(log).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["baixe meu repositório", `Conversa${question}`]);
+  expect(within(log).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["baixe meu repositório", `Conversadiario${question}`]);
   expect(screen.queryByRole("button", { name: "Cancelar pedido" })).not.toBeInTheDocument();
 
   const textbox = screen.getByRole("textbox", { name: "Mensagem para a IA" });

@@ -1,18 +1,20 @@
 "use client";
 
-import type { TurnOptionDto } from "@repo/contracts";
+import type { ProjectDto, TurnOptionDto } from "@repo/contracts";
 import { useEffect } from "react";
 import { AgentIcon, type AgentIconId } from "@/components/marks/agent-icon";
+import { ProjectLine } from "@/components/projects/project-line";
 import { REPLY_TEXTS } from "@/lib/agent-chat/chat-replies";
 import { loadPersonAgents, usePersonAgentsState } from "@/lib/model-picker/person-agents-store";
 import styles from "./chat-reply.module.css";
 
-/** Quem respondeu, no alto da resposta: o ícone e o nome do agente, da Conversa ou do Roteador. */
-export function ReplyHeader({ name, icon }: { name: string; icon: AgentIconId }) {
+/** Quem respondeu, no alto da resposta: o ícone e o nome do agente, da Conversa ou do Roteador, e o projeto da conversa. */
+export function ReplyHeader({ name, icon, project }: { name: string; icon: AgentIconId; project?: ProjectDto }) {
   return (
     <div className={styles.header} data-reply-by>
       <AgentIcon icon={icon} size={20} />
       <span>{name}</span>
+      {project ? <ProjectLine project={project} markFirst /> : null}
     </div>
   );
 }

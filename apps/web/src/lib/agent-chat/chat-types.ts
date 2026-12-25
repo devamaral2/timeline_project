@@ -1,4 +1,4 @@
-import type { AgentTraceDto, AnswerToInput, ArtifactType, LocalResponderDto, ModelSelection, RequestScheduledTaskDto, RequestStatus, TurnCacheSummaryDto, TurnResponderDto } from "@repo/contracts";
+import type { AgentTraceDto, AnswerToInput, ArtifactType, LocalResponderDto, ModelSelection, ProjectDto, RequestScheduledTaskDto, RequestStatus, TurnCacheSummaryDto, TurnResponderDto } from "@repo/contracts";
 import type { ChatFailureCode } from "./chat-failures";
 import type { ChatAgent } from "./chat-mode-command";
 import type { AgentChatStep } from "./agent-chat-steps";
@@ -20,8 +20,11 @@ export type AgentTraceView = Omit<AgentTraceDto, "route">;
 export type AgentChatMessage =
   /** `at` e a hora em que a mensagem foi enviada (ISO): a conversa a mostra na faixa da pessoa. */
   | { id: string; role: "user"; text: string; failed?: boolean; answerTo?: AnswerToInput }
-  /** `model` e quem atendeu a resposta (modo modelo): a conversa o mostra no rodape da resposta. */
-  | { id: string; role: "assistant"; text: string; entities: AgentChatEntityRef[]; scheduledTasks?: RequestScheduledTaskDto[]; model?: TurnResponderDto }
+  /**
+   * `model` e quem atendeu a resposta (o rodape dela), `project` o projeto da conversa (ao lado do nome) e `local`, no chat local,
+   * o programa do computador. Os avisos do proprio app nao tem nenhum dos tres.
+   */
+  | { id: string; role: "assistant"; text: string; entities: AgentChatEntityRef[]; scheduledTasks?: RequestScheduledTaskDto[]; model?: TurnResponderDto; project?: ProjectDto; local?: LocalResponderDto }
   /**
    * `messageId` é o id da mensagem que falhou (o que a API guarda como `clientMessageId`). `reuseMessageId`
    * diz se "Tentar de novo" reenvia com o mesmo id (a API devolve o pedido que já aceitou) ou abre um novo.

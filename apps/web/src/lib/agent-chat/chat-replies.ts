@@ -1,7 +1,8 @@
-import type { ModelCompanyDto, TurnAgentDto, TurnResponderDto } from "@repo/contracts";
+import type { LocalResponderDto, ModelCompanyDto, TurnAgentDto, TurnResponderDto } from "@repo/contracts";
 import type { AgentIconId } from "@/components/marks/agent-icons.data";
 import { findChoice } from "@/lib/model-picker/rules";
 import { PICKER_TEXTS } from "@/lib/model-picker/texts";
+import { localName } from "@/lib/tasks/local-chat";
 import { EFFORT_LABELS } from "./model-selection";
 import type { AgentChatMessage } from "./chat-types";
 
@@ -33,10 +34,12 @@ export function replierOf(turn: { options?: unknown; agent?: TurnAgentDto }): { 
 
 /**
  * O rodapé de uma resposta: "claude haiku 5.5 · médio · anthropic", os nomes como o seletor os mostra (fora da lista, o id do
- * modelo e sem o serviço). Sem o modelo não há rodapé; sem o esforço, ele só sai.
+ * modelo e sem o serviço). Sem o modelo não há rodapé; sem o esforço, ele só sai. No chat local, no lugar do serviço vai o programa
+ * do computador que respondeu: "bonsai 2 9b · no seu computador".
  */
-export function replyFooter(companies: readonly ModelCompanyDto[], responder: TurnResponderDto): string | undefined {
+export function replyFooter(companies: readonly ModelCompanyDto[], responder: TurnResponderDto, local?: LocalResponderDto): string | undefined {
   const { provider, model, effort } = responder;
+  if (local) return [model, localName({ program: local.program })].filter(Boolean).join(" · ").toLowerCase();
   if (!model) return undefined;
   const choice = findChoice(companies, { provider, model });
   const connection = choice?.connection.name ?? (provider === "claude_code" ? "Claude (local)" : undefined);

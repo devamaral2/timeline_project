@@ -10,7 +10,7 @@ import { isOpenRequest } from "@/lib/tasks/agent-request-model";
 import { ERROR_TEXTS, endCode, explainedByServer } from "./chat-failures";
 import { pendingLabelOf } from "./chat-texts";
 import type { AgentChatMessage, ChatOpenOptions } from "./chat-types";
-import { agentOf, answererOf, turnAnswered, turnRunning, turnView, turnsOf } from "./chat-turns";
+import { agentOf, answerSource, turnAnswered, turnRunning, turnView, turnsOf } from "./chat-turns";
 import { reviewChoiceOf, toggledReviewChoice } from "./review-choice";
 import { chooseLocalModel, currentModelOptions, currentModelSelection, loadModelOptions, resetModelSelection } from "./model-selection-store";
 import type { ChatFollowing } from "./use-chat-following";
@@ -166,11 +166,10 @@ export function useChatConversation(session: ChatSession, following: ChatFollowi
         });
         if (!agent) opened.push({ id: `${turn.id}-process`, role: "process", request: as });
         if (success && agent) {
-          const model = answererOf(as);
           opened.push({
             id: `${turn.id}-answer`, role: "assistant", text: turn.message ?? "", entities: [],
             ...(turn.scheduledTasks ? { scheduledTasks: turn.scheduledTasks } : {}),
-            ...(model ? { model } : {}),
+            ...answerSource(as),
           });
         }
         if (code) {

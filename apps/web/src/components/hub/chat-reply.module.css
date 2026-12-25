@@ -3,6 +3,7 @@
 .header { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0 0 10px; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 20px; }
 .header span { min-width: 0; overflow-wrap: anywhere; }
 .header svg[data-icon] { width: 20px; height: 20px; stroke-width: 1.75; }
+.header [data-project-line] { font-weight: 400; }
 
 .question { margin: 0; font-size: 16px; line-height: 24px; }
 .options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; margin: 10px 0 0; padding: 0; border: 0; }

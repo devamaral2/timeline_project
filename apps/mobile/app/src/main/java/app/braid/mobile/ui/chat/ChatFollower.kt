@@ -28,14 +28,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Quem a resposta do agente diz que respondeu: o registro do turno ou, sem ele, a escolha do pedido (`answererOf` do web). O
- * chat local é respondido no computador da pessoa: segue sem o registro, ao abrir e ao terminar na tela.
+ * O modelo que a resposta diz que respondeu: o registro do turno ou, sem ele, a escolha do pedido (`answerSource` do web).
  */
 internal fun answererOf(
-    route: RequestRoute,
     answeredBy: TurnResponder?,
     model: ModelSelection?,
-): TurnResponder? = answeredBy?.takeIf { route != RequestRoute.Local } ?: model?.let { TurnResponder(it.provider, it.model, it.effort) }
+): TurnResponder? = answeredBy ?: model?.let { TurnResponder(it.provider, it.model, it.effort) }
 
 /**
  * Acompanhar um pedido até o fim: reler o pedido a cada [ChatPolling.intervalMs], mostrar o estado na caixa de processo e no
@@ -232,7 +230,9 @@ internal class ChatFollower(
                             ChatMessage.Assistant(
                                 "$id-answer",
                                 view.message.orEmpty(),
-                                model = view.currentTurn().let { answererOf(it.route, it.answeredBy, view.model) },
+                                model = answererOf(view.currentTurn().answeredBy, view.model),
+                                project = view.project,
+                                local = view.local.takeIf { view.route == RequestRoute.Local },
                                 scheduledTasks = view.scheduledTasks,
                             ),
                         )

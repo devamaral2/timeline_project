@@ -142,12 +142,12 @@ describe("quem respondeu", () => {
     advanceTurn(api, conversation, { status: "completed", message: "Olá.", answeredBy: { provider: "openai", model: "gpt-6.2-sol", effort: "low" } });
 
     await within(log()).findByText("Olá.");
-    expect(headers()).toEqual([["Conversa", "conversation"]]);
+    expect(headers()).toEqual([["Conversadiario", "conversation"]]);
 
     first.unmount();
     render(<Harness pollMs={60_000} />);
     await act(async () => { await open(conversation); });
-    expect(headers()).toEqual([["Conversa", "conversation"]]);
+    expect(headers()).toEqual([["Conversadiario", "conversation"]]);
     expect(within(log()).getByText("gpt 6.2 sol · baixo · openai")).toBeInTheDocument();
   });
 
@@ -163,7 +163,7 @@ describe("quem respondeu", () => {
 
     expect(within(log()).getByText("Resposta antiga.")).toBeInTheDocument();
     const names = [...log().querySelectorAll("[data-reply-by]")].map((header) => header.textContent);
-    expect(names).toEqual(["Conversa", "Nutrição"]);
+    expect(names).toEqual(["Conversadiario", "Nutriçãodiario"]);
   });
 });
 

@@ -1,7 +1,7 @@
 import { isSuccessRequestStatus } from "@repo/contracts";
 import type { RequestDto, RequestTurnDto } from "@repo/contracts";
 import { isOpenRequest } from "@/lib/tasks/agent-request-model";
-import type { AnswerAgent } from "./chat-types";
+import type { AgentChatMessage, AnswerAgent } from "./chat-types";
 
 /**
  * Os turnos de uma conversa como o chat os le: `turns` em ordem (o topo espelha o ultimo) ou, num pedido sem eles, o
@@ -74,11 +74,12 @@ export function currentTurnView(view: RequestDto): ChatTurnView {
 }
 
 /**
- * Quem a resposta do agente diz que respondeu: o registro do turno ou, sem ele, a escolha do pedido. O chat local e respondido
- * no computador da pessoa: segue sem o registro, ao abrir e ao terminar na tela.
+ * Quem a resposta diz que respondeu: o modelo (o registro do turno ou, sem ele, a escolha do pedido), o projeto da conversa e, no
+ * chat local, o programa do computador.
  */
-export function answererOf(view: ChatTurnView): RequestDto["model"] | RequestTurnDto["answeredBy"] {
-  return view.route === "local" ? view.model : view.answeredBy ?? view.model;
+export function answerSource(view: ChatTurnView): Pick<Extract<AgentChatMessage, { role: "assistant" }>, "model" | "project" | "local"> {
+  const model = view.answeredBy ?? view.model;
+  return { ...(model ? { model } : {}), project: view.project, ...(view.route === "local" && view.local ? { local: view.local } : {}) };
 }
 
 /**
