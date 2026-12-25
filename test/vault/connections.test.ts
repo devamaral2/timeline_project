@@ -172,7 +172,7 @@ describe("as Conexoes com a chave de cada pessoa", () => {
       await seam.call<{ error: string }>("caio", "DELETE", "/api/ai/connections/ca_ana"),
     ]) {
       expect(response.status).toBe(409);
-      expect(response.json.error).toContain("Vault");
+      expect(response.json.error).toContain("Provedores");
     }
     expect(calls).toEqual([]);
   });
