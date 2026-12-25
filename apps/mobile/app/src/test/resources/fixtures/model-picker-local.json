@@ -4,7 +4,8 @@
     {
       "name": "none",
       "machines": [],
-      "group": null
+      "group": null,
+      "choosable": null
     },
     {
       "name": "no-models-reported",
@@ -20,7 +21,8 @@
           "lastSeenAt": "2026-12-24T12:00:00.000Z"
         }
       ],
-      "group": null
+      "group": null,
+      "choosable": null
     },
     {
       "name": "all-states",
@@ -153,12 +155,32 @@
       ],
       "group": {
         "title": "No seu computador",
-        "explanation": "A conversa com os modelos do computador é no app do computador. Aqui eles aparecem para você saber o que há lá.",
+        "explanation": "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá.",
         "rows": [
           {
             "key": "00000000-0000-4000-8000-000000000004|pronto",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pronto",
             "name": "Gemma 4 E2B",
             "companyId": "google",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,6 GB"
+          }
+        ]
+      },
+      "choosable": {
+        "title": "No seu computador",
+        "explanation": "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
+        "rows": [
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pronto",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pronto",
+            "name": "Gemma 4 E2B",
+            "companyId": "google",
+            "selectable": true,
+            "reason": null,
             "detail": "2,6 GB"
           }
         ]
@@ -205,12 +227,32 @@
       ],
       "group": {
         "title": "No seu computador",
-        "explanation": "A conversa com os modelos do computador é no app do computador. Aqui eles aparecem para você saber o que há lá.",
+        "explanation": "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá.",
         "rows": [
           {
             "key": "00000000-0000-4000-8000-000000000005|pronto",
+            "machineId": "00000000-0000-4000-8000-000000000005",
+            "modelId": "pronto",
             "name": "Gemma 4 E2B",
             "companyId": "google",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,6 GB, desligado"
+          }
+        ]
+      },
+      "choosable": {
+        "title": "No seu computador",
+        "explanation": "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
+        "rows": [
+          {
+            "key": "00000000-0000-4000-8000-000000000005|pronto",
+            "machineId": "00000000-0000-4000-8000-000000000005",
+            "modelId": "pronto",
+            "name": "Gemma 4 E2B",
+            "companyId": "google",
+            "selectable": false,
+            "reason": "Desligado: abra o app Candeia nele para usar este modelo.",
             "detail": "2,6 GB, desligado"
           }
         ]
@@ -398,18 +440,52 @@
       ],
       "group": {
         "title": "No seu computador",
-        "explanation": "A conversa com os modelos do computador é no app do computador. Aqui eles aparecem para você saber o que há lá.",
+        "explanation": "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá.",
         "rows": [
           {
             "key": "00000000-0000-4000-8000-000000000004|pronto",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pronto",
             "name": "Gemma 4 E2B",
             "companyId": "google",
+            "selectable": false,
+            "reason": null,
             "detail": "2,6 GB, no estação"
           },
           {
             "key": "00000000-0000-4000-8000-000000000005|pronto",
+            "machineId": "00000000-0000-4000-8000-000000000005",
+            "modelId": "pronto",
             "name": "Gemma 4 E2B",
             "companyId": "google",
+            "selectable": false,
+            "reason": null,
+            "detail": "2,6 GB, no notebook-velho, desligado"
+          }
+        ]
+      },
+      "choosable": {
+        "title": "No seu computador",
+        "explanation": "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
+        "rows": [
+          {
+            "key": "00000000-0000-4000-8000-000000000004|pronto",
+            "machineId": "00000000-0000-4000-8000-000000000004",
+            "modelId": "pronto",
+            "name": "Gemma 4 E2B",
+            "companyId": "google",
+            "selectable": true,
+            "reason": null,
+            "detail": "2,6 GB, no estação"
+          },
+          {
+            "key": "00000000-0000-4000-8000-000000000005|pronto",
+            "machineId": "00000000-0000-4000-8000-000000000005",
+            "modelId": "pronto",
+            "name": "Gemma 4 E2B",
+            "companyId": "google",
+            "selectable": false,
+            "reason": "Desligado: abra o app Candeia nele para usar este modelo.",
             "detail": "2,6 GB, no notebook-velho, desligado"
           }
         ]

@@ -228,7 +228,8 @@ export function machinesFixtures(): Record<string, unknown> {
     },
     "model-picker-local": {
       now: NOW,
-      cases: MODEL_CASES.map(([name, machines]) => ({ name, machines, group: computerPickerGroup(machines) })),
+      // `group` é o do modelo padrão e dos agentes (só se lê); `choosable` é o da conversa (ADR 0093): o de um computador ligado se escolhe.
+      cases: MODEL_CASES.map(([name, machines]) => ({ name, machines, group: computerPickerGroup(machines), choosable: computerPickerGroup(machines, true) })),
     },
     "machines-rules": {
       now: NOW,

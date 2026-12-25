@@ -31,7 +31,9 @@
   "requestDoesNotFit": "Este modelo não cabe neste computador.",
   "pickerTitle": "No seu computador",
   "pickerStrip": "Computador",
-  "pickerExplanation": "A conversa com os modelos do computador é no app do computador. Aqui eles aparecem para você saber o que há lá.",
+  "pickerExplanation": "Escolha estes modelos na conversa: a mensagem vai ao seu computador e a resposta volta aqui. Neste lugar eles só aparecem, para você saber o que há lá.",
+  "pickerChoosable": "Estes modelos rodam no seu computador: a mensagem vai até ele e a resposta volta aqui. Só texto, sem arquivos nem ferramentas.",
+  "pickerOffline": "Desligado: abra o app Candeia nele para usar este modelo.",
   "samples": {
     "badgeReadyOne": "Gemma 4 E2B",
     "badgeReadyMany": "2 prontos",
