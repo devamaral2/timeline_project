@@ -31,7 +31,7 @@ export interface MachineTurnInput {
   /** O modelo, do catalogo do app, que o computador relatou `ready`. */
   modelId: string;
   message: string;
-  /** Na primeira mensagem; sem ele vale o projeto `diario`. Depois da conversa criada e ignorado. */
+  /** Na primeira mensagem; sem ele vale o projeto padrao das acoes de IA (`Geral`). Depois da conversa criada e ignorado. */
   projectId?: string;
   /** A conversa que esta continua (o `id` do `RequestDto`); so o computador que tem o historico dela a continua. */
   sessionId?: string;

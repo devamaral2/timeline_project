@@ -270,6 +270,8 @@ export interface CreateApiRuntimeOptions {
    * Sem valor, o de verdade.
    */
   clock?: () => Date;
+  /** Quanto o long poll das ordens ao computador espera e de quanto em quanto tempo relê o banco; os testes encurtam (ADR 0093). */
+  machineOrders?: { waitMs?: number; recheckMs?: number };
 }
 
 /** Sem a chave publica do vault, ou com uma fora do formato, a API sobe e o vault responde que nao esta pronto. */
@@ -456,6 +458,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     // O turno que o web pede a um modelo do computador (ADR 0093): a API grava o turno aberto e a ordem, o app a le por long poll.
     const machineTurns = new MachineTurnsUseCase(new SqliteMachineStore(database), new SqliteMachineOrderStore(database), localChats, (userId) => projectQuery.defaultProjectId(userId), {
       ...(options.clock ? { clock: options.clock } : {}),
+      ...options.machineOrders,
     });
 
     // A fronteira com o runtime dos agentes: so ela conhece o `agents.db`. Sem ele, as rotas respondem 503.

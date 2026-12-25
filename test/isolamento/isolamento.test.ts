@@ -59,7 +59,8 @@ const DO_PEDIDO = new Set(["date", "x-correlation-id", "content-length"]);
 /** A resposta sem o que muda de um pedido para o outro: os ids enviados viram o nome deles, e os gerados e as horas, um marcador. */
 function canonica(resposta: Resposta): unknown {
   let corpo = resposta.corpo;
-  for (const [nome, valor] of [...Object.entries(ana), ...Object.entries(INEXISTENTES)]) corpo = corpo.replaceAll(valor as string, `<${nome}>`);
+  // O numero da ordem e curto (um contador): trocar os digitos dele estragaria o resto do corpo.
+  for (const [nome, valor] of [...Object.entries(ana), ...Object.entries(INEXISTENTES)].filter(([nome]) => nome !== "ordem")) corpo = corpo.replaceAll(valor as string, `<${nome}>`);
   corpo = corpo
     .replace(/[0-9A-HJKMNP-TV-Z]{26}/g, "<ulid>")
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "<uuid>")
@@ -72,7 +73,7 @@ function canonica(resposta: Resposta): unknown {
 function vazamentos(resposta: Resposta, pedido: Pedido): string[] {
   const enviado = `${pedido.caminho} ${JSON.stringify(pedido.corpo ?? null)}`;
   const achados = Object.entries(ana)
-    .filter(([nome]) => nome !== "conexao" && nome !== "sessaoLocal" && nome !== "relatoDeDeploy")
+    .filter(([nome]) => nome !== "conexao" && nome !== "sessaoLocal" && nome !== "relatoDeDeploy" && nome !== "ordem")
     .filter(([, valor]) => resposta.corpo.includes(valor as string) && !enviado.includes(valor as string))
     .map(([nome]) => `o id ${nome} dela`);
   return resposta.corpo.includes(MARCA) ? [...achados, "um texto dela"] : achados;

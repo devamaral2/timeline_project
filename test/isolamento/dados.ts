@@ -23,6 +23,9 @@ export interface Ids {
   agente: string;
   /** O computador da dona na lista dela (spec #501). */
   maquina: string;
+  /** A conversa da dona com um modelo do computador, que o web abriu (ADR 0093), e a ordem que ela deixou esperando o app. */
+  conversaDoComputador: string;
+  ordem: string;
   /** A execucao de uma conversa da dona que parou numa pergunta com opcoes. */
   pergunta: string;
   /** A propria dona, para o pedido que se diz dela. */
@@ -40,6 +43,8 @@ export interface Meus {
   projeto: string;
   agendada: string;
   pedido: string;
+  /** O computador proprio dele, com o modelo pronto: de onde ele manda mensagem pedindo, por um campo, o que e da Ana. */
+  maquina: string;
 }
 
 const AUSENTE = (letra: string) => `01ZZZZZZZZZZZZZZZZZZZZZZ${letra}Z`;
@@ -65,6 +70,8 @@ export const INEXISTENTES: Ids = {
   conexao: "conexao-que-nao-existe",
   agente: AUSENTE("S"),
   maquina: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+  conversaDoComputador: AUSENTE("W"),
+  ordem: "999999",
   pergunta: AUSENTE("T"),
   pessoa: AUSENTE("V"),
 };
@@ -79,6 +86,15 @@ export const RELATO_DE_DEPLOY = (texto: string) => ({
   commit: "abc123", message: texto, trigger: "manual", startedAt: "2026-07-01T10:00:00Z", finishedAt: null, status: "running", conclusion: null,
   sessions: [{ id: "s1", title: texto, steps: [{ id: "unit", name: texto, state: "running", light: false, startedAt: null, finishedAt: null, note: null, logBytes: 0 }] }],
 });
+
+/** O modelo que o computador dela relata pronto: o do catalogo do app, que o web escolhe. */
+export const MODELO_PRONTO = {
+  id: "bonsai-2-4b", name: "Bonsai 2 4B", company: "PrismML", companyId: "prism-ml", bytes: 1_212_103_520, fit: "good", state: "ready", downloadedBytes: null, failure: null,
+} as const;
+/** O id do primeiro envio da Ana ao computador dela: o UUID que o cliente sorteia. */
+export const TURNO_DA_ANA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+/** O computador proprio de cada pessoa em `Meus`. */
+export const MAQUINA_PROPRIA = "c0c0c0c0-c0c0-4c0c-8c0c-c0c0c0c0c0c0";
 
 export const VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
 
@@ -120,8 +136,19 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
   const maquina = "a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0";
   await criar(mundo, "PUT", `/api/ai/machines/${maquina}`, s, {
     name: MARCA, os: "linux", appVersion: "0.1.0", programs: [{ program: "claude", state: "ready", version: "2.1.88" }], handledRequestId: 0,
-    models: [{ id: "modelo-da-ana", name: MARCA, company: MARCA, companyId: "empresa", bytes: 1000, fit: "good", state: "available", downloadedBytes: null, failure: null }],
+    models: [
+      { id: "modelo-da-ana", name: MARCA, company: MARCA, companyId: "empresa", bytes: 1000, fit: "good", state: "available", downloadedBytes: null, failure: null },
+      MODELO_PRONTO,
+    ],
   });
+  // Um turno pedido de longe a um modelo pronto: a conversa que o web abre e a ordem que espera o app (o aceite e a leitura a usam).
+  const { requestId: conversaDoComputador } = await criar<{ requestId: string }>(mundo, "POST", `/api/ai/machines/${maquina}/turns`, s, {
+    id: TURNO_DA_ANA, modelId: MODELO_PRONTO.id, message: MARCA, projectId: projeto,
+  });
+  // O long poll acaba sozinho; o `pedir` do mundo cancela o stream, entao a ordem se le aqui, pelo mesmo gateway.
+  const ordens = await (await fetch(`${mundo.auth.url}/api/ai/machines/${maquina}/orders`, { headers: s, signal: AbortSignal.timeout(20_000) })).text();
+  const ordem = /^id: (\d+)$/m.exec(ordens)?.[1];
+  if (!ordem) throw new Error(`a ordem da Ana nao foi entregue: ${JSON.stringify(ordens)}`);
   return {
     tarefa, artefato, treino, alimento, recorrencia, projeto, execucao, pedido, thread, agendada, sessaoLocal, conversaLocal, deploy, relatoDeDeploy,
     transcricao: reserva.requestId,
@@ -131,6 +158,8 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
     conexao: "conexao-da-ana",
     agente,
     maquina,
+    conversaDoComputador,
+    ordem,
     pessoa: ana.userId,
   };
 }
@@ -138,7 +167,7 @@ export async function dadosDaAna(mundo: Mundo): Promise<Omit<Ids, "pergunta">> {
 let proprios = 0;
 
 /** Uma tarefa, uma nota, uma serie e um projeto novos da pessoa: o que ela edita para pedir, por um campo, o que e de outra. */
-export async function recursosDe(mundo: Mundo, pessoa: Credenciais): Promise<Omit<Meus, "userId" | "chave" | "pedido" | "agendada">> {
+export async function recursosDe(mundo: Mundo, pessoa: Credenciais): Promise<Omit<Meus, "userId" | "chave" | "pedido" | "agendada" | "maquina">> {
   const s = pessoa.sessao;
   const nome = `proprio ${++proprios}`;
   const { id: projeto } = await criar<{ id: string }>(mundo, "POST", "/api/projects", s, { name: nome });
@@ -151,5 +180,8 @@ export async function recursosDe(mundo: Mundo, pessoa: Credenciais): Promise<Omi
 export async function meusDe(mundo: Mundo, pessoa: Credenciais): Promise<Meus> {
   const { requestId: pedido } = await criar<{ requestId: string }>(mundo, "POST", "/api/requests", pessoa.sessao, { userId: pessoa.userId, text: "pedido proprio" });
   const { taskId: agendada } = await criar<{ taskId: string }>(mundo, "POST", "/api/requests/scheduled", pessoa.sessao, { name: "propria", description: "propria", schedule: AGENDAMENTO });
-  return { userId: pessoa.userId, chave: pessoa.chave.authorization!.replace("Bearer ", ""), pedido, agendada, ...(await recursosDe(mundo, pessoa)) };
+  await criar(mundo, "PUT", `/api/ai/machines/${MAQUINA_PROPRIA}`, pessoa.sessao, {
+    name: "propria", os: "linux", appVersion: "0.1.0", programs: [], handledRequestId: 0, models: [MODELO_PRONTO],
+  });
+  return { userId: pessoa.userId, chave: pessoa.chave.authorization!.replace("Bearer ", ""), pedido, agendada, maquina: MAQUINA_PROPRIA, ...(await recursosDe(mundo, pessoa)) };
 }

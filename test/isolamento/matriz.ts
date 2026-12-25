@@ -61,6 +61,9 @@ export const SEM_DONO: Record<string, string> = {
   "POST /api/ai/config/restore backupId": "a copia e de um arquivo da instalacao, e so o admin o alcanca",
   "PUT /api/ai/machines/:machineId models.id": "um item de dentro do relato do app, que o proprio app da maquina inventa (o catalogo dele)",
   "PUT /api/ai/machines/:machineId models.companyId": "o nome da marca de quem fez o modelo, o mesmo para qualquer pessoa",
+  "POST /api/ai/machines/:machineId/turns id": "o UUID que quem pede inventa: a chave de idempotencia do envio e o id do turno",
+  "POST /api/ai/machines/:machineId/turns modelId": "o id do modelo no catalogo do app, o mesmo para qualquer pessoa",
+  "PUT /api/requests/local/:sessionId machineId": "so grava o id do computador na conversa de quem relata; a leitura o procura entre os computadores dele, entao o de outra pessoa nunca aparece",
   "PUT /api/ai/machines/:machineId handledRequestId": "so um numero: o do ultimo pedido que o app tratou, dentro da propria maquina da dona (contado por maquina)",
 };
 
@@ -267,6 +270,18 @@ export const API: Matriz = {
   // modelo e da maquina da Ana, e a dele (mesmo id) nao o relatou.
   "PUT /api/ai/machines/:machineId/models/:modelId/request": linha(
     um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/models/modelo-da-ana/request`, corpo: { action: "download" } })),
+  ),
+  // O turno pedido de longe, a ordem do app e o aceite vem antes do PUT: o do Bruno cria o computador dele com o mesmo id, e depois disso o
+  // `404` por computador que nao e dele deixaria de ser o mesmo. O dele, `meus.maquina`, tem o modelo pronto: e de onde ele pede o que e da Ana por um campo.
+  "POST /api/ai/machines/:machineId/turns": linha(
+    um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/turns`, corpo: { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", modelId: "bonsai-2-4b", message: "do bruno" } })),
+    um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: `/api/ai/machines/${meus.maquina}/turns`, corpo: { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", modelId: "bonsai-2-4b", message: "do bruno", sessionId: ids.conversaDoComputador } }), { dono: [409] }),
+    um("401 404 403 403 403 401 401 401", (ids, meus) => ({ caminho: `/api/ai/machines/${meus.maquina}/turns`, corpo: { id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", modelId: "bonsai-2-4b", message: "do bruno", projectId: ids.projeto } })),
+  ),
+  "GET /api/ai/machines/:machineId/orders": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/orders` }))),
+  // Aceitar nao diz se o computador existe: a ordem que nao e do computador e da pessoa que pede responde igual a que nao existe (`unknown`).
+  "POST /api/ai/machines/:machineId/orders/:orderId/accept": linha(
+    um("401 200 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}/orders/${ids.ordem}/accept` })),
   ),
   // O DELETE vem antes do PUT: o PUT do Bruno cria o computador dele com o mesmo id (outra linha, a da Ana fica), e depois disso o DELETE dele acharia o dele.
   "DELETE /api/ai/machines/:machineId": linha(um("401 404 403 403 403 401 401 401", (ids) => ({ caminho: `/api/ai/machines/${ids.maquina}` }))),
