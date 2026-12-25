@@ -123,6 +123,8 @@ export function vaultFixtures() {
     /** A chave do Composio, salva pela tela Conexoes. */
     "vault-saved-composio": savedVaultEntrySchema.parse(entry("composio", null, key("checking", "co05"))),
     "vault-composio-valid": list({ composio: entry("composio", key("valid", "co05")) }),
+    /** A chave do Composio que valia e o servico passou a recusar. */
+    "vault-composio-refused": list({ composio: entry("composio", key("rejected", "co05")) }),
     "vault-refusal-invalid": { error: "Envie só \"value\": a chave, de 8 a 4096 caracteres, sem espaços nem acentos." },
     "vault-refusal-limit": { error: "Muitas chaves salvas na última hora. Tente de novo mais tarde.", retryAfterSeconds: 1800 },
     "vault-refusal-limit-without-wait": { error: "Muitas chaves salvas na última hora. Tente de novo mais tarde." },

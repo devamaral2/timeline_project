@@ -243,12 +243,13 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
     }
   }
 
-  async listAccounts(userId: string): Promise<ComposioAccount[]> {
+  /** Todas as contas do projeto da chave, que e da pessoa: as ligadas por aqui e as ligadas no painel do Composio (ADR 0049). */
+  async listAccounts(): Promise<ComposioAccount[]> {
     const composio = await this.composio();
     const accounts: ComposioAccount[] = [];
     let cursor: string | undefined;
     do {
-      const page = await composio.connectedAccounts.list({ userIds: [userId], limit: 100, ...(cursor ? { cursor } : {}) });
+      const page = await composio.connectedAccounts.list({ limit: 100, ...(cursor ? { cursor } : {}) });
       for (const item of page.items) {
         accounts.push({ id: item.id, toolkitSlug: item.toolkit.slug, status: item.status, alias: item.alias ?? null, createdAt: item.createdAt });
       }
@@ -294,18 +295,59 @@ export class ComposioConnectionsGateway implements ConnectionsGateway {
   }
 }
 
-/** O executor de ferramentas externas sobre o SDK `@composio/core`, carregado so na primeira chamada. */
+/** Uma conta do projeto e o `user_id` com que ela foi ligada: o Composio recusa a execucao em que os dois nao combinam. */
+interface UsableAccount {
+  userId: string;
+  connectedAccountId?: string;
+}
+
+/** O executor das ferramentas de um servico sobre o SDK `@composio/core`, carregado so na primeira chamada. */
 export class ComposioToolExecutor implements ExternalToolExecutor {
   private readonly composio: () => Promise<Composio>;
+  private readonly accounts = new Map<string, Promise<UsableAccount>>();
 
-  constructor(apiKey: string) {
+  constructor(
+    apiKey: string,
+    private readonly toolkit: string,
+  ) {
     this.composio = createLazyComposioClient(apiKey);
   }
 
   async execute(userId: string, tool: string, args: Record<string, unknown>): Promise<unknown> {
     const composio = await this.composio();
-    const result = await composio.tools.execute(tool, { userId, arguments: args, dangerouslySkipVersionCheck: true });
+    const account = await this.accountOf(userId);
+    const result = await composio.tools.execute(tool, { ...account, arguments: args, dangerouslySkipVersionCheck: true });
     if (result.successful === false) throw new Error(result.error ?? `${tool} failed`);
     return result.data;
+  }
+
+  /** Uma escolha por executor, que vive uma execucao; a que falhou nao fica guardada. */
+  private accountOf(userId: string): Promise<UsableAccount> {
+    let chosen = this.accounts.get(userId);
+    if (!chosen) {
+      chosen = this.chooseAccount(userId);
+      this.accounts.set(userId, chosen);
+      chosen.catch(() => this.accounts.delete(userId));
+    }
+    return chosen;
+  }
+
+  /**
+   * A conta ligada pelo app vem primeiro. Sem ela, a unica ativa do projeto, com o `user_id` da dona dela. Com varias, nenhuma:
+   * o projeto pode ter contas de outras pessoas, e o agente nao escolhe sozinho de quem e a caixa que vai abrir.
+   */
+  private async chooseAccount(userId: string): Promise<UsableAccount> {
+    const composio = await this.composio();
+    const active = { toolkitSlugs: [this.toolkit], statuses: ["ACTIVE" as const] };
+    const own = await composio.connectedAccounts.list({ ...active, userIds: [userId], limit: 1 });
+    if (own.items.length > 0) return { userId };
+    const project = await composio.connectedAccounts.list({ ...active, limit: 2 });
+    const [only, another] = project.items;
+    if (!only) throw new Error(`No connected account for ${this.toolkit}`);
+    if (another) throw new Error(`Há mais de uma conta de ${this.toolkit} no projeto do Composio e nenhuma foi ligada por aqui. Ligue em Configurações → Conexões a que o agente deve usar.`);
+    // O `list` nao promete mais o `user_id`, e o SDK nao o repassa: a dona sai do cliente REST, conta a conta.
+    const { user_id: owner } = await composio.getClient().connectedAccounts.retrieve(only.id);
+    if (!owner) throw new Error(`O Composio não disse de quem é a conta de ${this.toolkit}. Ligue-a em Configurações → Conexões.`);
+    return { userId: owner, connectedAccountId: only.id };
   }
 }

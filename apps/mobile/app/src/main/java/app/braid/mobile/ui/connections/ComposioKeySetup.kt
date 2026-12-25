@@ -33,6 +33,7 @@ internal fun ComposioKeySetup(
     LaunchedEffect(state.accepted) { if (state.accepted) onReady() }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Message(ComposioKeyTexts.MISSING)
+        state.refusal?.let { Message(it, alert = true) }
         if (!state.canSave) Message(ProvidersTexts.NOT_READY, alert = true)
         val provider = state.provider
         val service = provider?.let { serviceList(listOf(it), emptyList()).firstOrNull() }

@@ -7,6 +7,13 @@ date: 2026-12-15
 
 > Nota ([ADR 0066](./0066-vault-com-par-de-chaves.md)): a chave do Composio passa a ser de cada pessoa, guardada no Vault. O catálogo, as contas ligadas e as ferramentas usam a chave de quem pede, e sem ela a tela explica o que falta e leva ao Vault. `COMPOSIO_API_KEY` deixa de existir (#476). A API não abre o vault: as chamadas ao Composio saem do worker, e a API as pede pela caixa `composio_requests` do `agents.db`.
 
+> Nota (25/12/2026, pedido do dono): **a tela mostra todas as contas do projeto do Composio**, também as ligadas no painel dele ou por
+> outro programa, e não só as que têm o id do usuário do app. A chave é da pessoa, então o projeto também é; desconectar vale para
+> qualquer uma delas. As contas ligadas por aqui continuam com o id do app (item 2). O agente usa primeiro a ligada por aqui; sem ela, a
+> única ativa do serviço no projeto, em nome do `user_id` da dona (o Composio recusa a execução quando os dois não combinam). Com mais
+> de uma ativa e nenhuma ligada por aqui, ele não escolhe e diz para ligar a certa em Conexões: o projeto pode ter contas de outras
+> pessoas. O `user_id` não vem mais na lista do Composio; sai do `connectedAccounts.retrieve` do cliente REST.
+
 Acrescenta a tela **Conexões** (Configurações → Conexões, `/{userId}/conexoes` no web e a tela equivalente no Android),
 onde a pessoa liga e desliga contas de serviços externos (Gmail, GitHub, Notion…) no [Composio](https://composio.dev) para
 os agentes usarem.
@@ -22,12 +29,12 @@ app para fazer essas conexões.
 1. **Toda a integração externa fica isolada no pacote `@repo/connections`.** O SDK `@composio/core` (carregado sob demanda) e os gateways/portas de serviços externos vivem em `packages/connections` (`ComposioConnectionsGateway`, catálogo, metadados de toolkit, classificação de ferramentas `read`/`write`/`send` e execução), dependendo apenas de `@repo/contracts` e `@composio/core`. Testes de fronteira arquitetural proíbem importar `@composio/core` fora de `@repo/connections` e impedem que `packages/domain` e `packages/agents` dependam de `@repo/connections`. A chave do projeto Composio em `COMPOSIO_API_KEY` vem do 1Password (opcional nos escopos padrão e `api-runtime`) e nunca chega aos clientes.
 2. **O `user_id` no Composio é o id do usuário no app.** Um agente que queira usar a conta pede ao Composio as ferramentas desse mesmo id. Nenhum agente usava o Composio antes, então não há outro id a preservar.
 3. **Seis rotas em `/api/ai/connections`** (recurso `agent`, exigindo sessão autenticada e deixando o visitante do link da agenda de fora):
-   - `GET /api/ai/connections`: contas ligadas do usuário (`configured: false` sem a chave).
+   - `GET /api/ai/connections`: contas do projeto do Composio da pessoa (`configured: false` sem a chave).
    - `GET /api/ai/connections/toolkits?query=`: busca no catálogo.
    - `GET /api/ai/connections/toolkits/:slug`: detalhe completo do serviço (`ComposioToolkitDetailDto`), com contas do usuário, tabela de fatos (autenticação e suporte no chat), links oficiais (`composioMcpUrl`, `composioToolkitUrl`, `serviceAppUrl`), lista real e classificada de ferramentas disponíveis (`tools` com `access` e `params`) e o estado do guia inicial (`guide`). O detalhe e as ferramentas do serviço são do catálogo, iguais para todo usuário: o `ComposioConnectionsGateway` os guarda em memória por 1 hora, divide uma busca só entre pedidos simultâneos e, se o Composio falha depois de vencer, serve o que tinha. As contas do usuário e o guia são lidos a cada abertura. Sem isso, cada abertura do detalhe do GitHub buscava 1.332 ferramentas (2 a 3 s, até 25 s quando o Composio demorava).
    - `POST /api/ai/connections/toolkits/:slug/guide/refresh`: solicita regeneração idempotente do guia inicial em português.
    - `POST /api/ai/connections`: abre o Connect Link (`redirectUrl`).
-   - `DELETE /api/ai/connections/:connectionId`: desconecta uma conta do próprio usuário (a de outro responde 404).
+   - `DELETE /api/ai/connections/:connectionId`: desconecta uma conta do projeto da pessoa (a de outro projeto responde 404).
 4. **Conectar usa o Connect Link** (`connectedAccounts.link`), não o `initiate`, que o Composio aposentou para OAuth gerenciado em 2026-07-03. A configuração de autenticação do serviço é a primeira ativa do projeto; sem nenhuma, a API cria a gerenciada pelo Composio, como faz o `toolkits.authorize` do SDK. Reconectar uma conta vencida abre outra (`allowMultiple`); a antiga sai pelo "Desconectar". A configuração usada sai sempre com o Tool Router ligado (`isEnabledForToolRouter`, na criação ou ligado antes de abrir o link): sem ele, as sessões do Composio, e o MCP delas, não enxergam as contas conectadas por aqui (`ToolRouterV2_NoActiveConnection`), porque a configuração criada pela API, e não por uma sessão, nasce com ele desligado.
 5. **A volta do Composio:** o web manda `callbackUrl` para a própria tela, que lê `status=success|failed` e mostra o aviso. O Android não manda `callbackUrl` (os endereços do app são os do auth e da API, não os do web): o Composio mostra a página de fim dele e a tela relê as contas quando volta ao primeiro plano.
 6. **A lista não mostra `INITIATED`** (link aberto e abandonado); `EXPIRED`, `FAILED` e `INACTIVE` aparecem com "reconecte".

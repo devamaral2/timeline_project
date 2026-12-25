@@ -54,16 +54,14 @@ const githubDetail: ComposioToolkitDetails = {
 };
 
 class FakeComposio implements ConnectionsGateway {
-  accounts = new Map<string, ComposioAccount[]>([
-    ["auth-user-1", [
-      { id: "ca_expired", toolkitSlug: "github", status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
-      { id: "ca_gmail_old", toolkitSlug: "gmail", status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
-      { id: "ca_gmail", toolkitSlug: "gmail", status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
-      { id: "ca_abandoned", toolkitSlug: "notion", status: "INITIATED", alias: null, createdAt: "2026-12-03T00:00:00Z" },
-      { id: "ca_gmail_abandoned", toolkitSlug: "gmail", status: "INITIATED", alias: null, createdAt: "2026-12-04T00:00:00Z" },
-    ]],
-    ["other-user", [{ id: "ca_other", toolkitSlug: "gmail", status: "ACTIVE", alias: null, createdAt: "2026-12-02T00:00:00Z" }]],
-  ]);
+  /** As contas do projeto da chave; a `ca_other` da outra pessoa vive em outro projeto. */
+  accounts: ComposioAccount[] = [
+    { id: "ca_expired", toolkitSlug: "github", status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
+    { id: "ca_gmail_old", toolkitSlug: "gmail", status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
+    { id: "ca_gmail", toolkitSlug: "gmail", status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
+    { id: "ca_abandoned", toolkitSlug: "notion", status: "INITIATED", alias: null, createdAt: "2026-12-03T00:00:00Z" },
+    { id: "ca_gmail_abandoned", toolkitSlug: "gmail", status: "INITIATED", alias: null, createdAt: "2026-12-04T00:00:00Z" },
+  ];
   searches: Array<{ query: string; limit: number }> = [];
   started: Array<{ userId: string; toolkit: string; callbackUrl?: string }> = [];
   deleted: string[] = [];
@@ -121,8 +119,8 @@ class FakeComposio implements ConnectionsGateway {
   listTools(slug: string) {
     return Promise.resolve(this.toolsByToolkit.get(slug.trim().toLowerCase()) ?? []);
   }
-  listAccounts(userId: string) {
-    return Promise.resolve(this.accounts.get(userId) ?? []);
+  listAccounts() {
+    return Promise.resolve(this.accounts);
   }
   startConnection(userId: string, toolkit: string, callbackUrl?: string) {
     this.started.push({ userId, toolkit, callbackUrl });
@@ -163,9 +161,9 @@ test("GET /api/ai/connections lists the user's accounts with the service name, w
   expect(JSON.parse(response.body)).toEqual({
     configured: true,
     connections: [
-      { id: "ca_gmail", toolkit: gmail, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
-      { id: "ca_expired", toolkit: github, status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
-      { id: "ca_gmail_old", toolkit: gmail, status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
+    { id: "ca_gmail", toolkit: gmail, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
+    { id: "ca_expired", toolkit: github, status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
+    { id: "ca_gmail_old", toolkit: gmail, status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
     ],
   });
   await app.close();
@@ -265,8 +263,8 @@ test("GET /api/ai/connections/toolkits/:slug returns toolkit details, sorted vis
     toolsCount: 14,
     docs: gmailDetail.docs,
     accounts: [
-      { id: "ca_gmail", toolkit: gmail, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
-      { id: "ca_gmail_old", toolkit: gmail, status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
+    { id: "ca_gmail", toolkit: gmail, status: "ACTIVE", alias: "pessoal", createdAt: "2026-12-02T00:00:00Z" },
+    { id: "ca_gmail_old", toolkit: gmail, status: "EXPIRED", alias: "trabalho", createdAt: "2026-11-20T00:00:00Z" },
     ],
     chatSupport: { status: "enabled", command: "/email", label: "Ativo no chat via /email" },
     tools: [
@@ -320,7 +318,7 @@ test("GET /api/ai/connections/toolkits/:slug returns toolkit details, sorted vis
     toolsCount: 28,
     docs: githubDetail.docs,
     accounts: [
-      { id: "ca_expired", toolkit: github, status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
+    { id: "ca_expired", toolkit: github, status: "EXPIRED", alias: null, createdAt: "2026-12-01T00:00:00Z" },
     ],
     chatSupport: { status: "planned", command: null, label: "Conta pronta · comando no chat em breve" },
     tools: [],

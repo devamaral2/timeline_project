@@ -26,8 +26,8 @@ export function remoteConnectionsGateway(send: (request: ConnectionsRequest) => 
     toolkitsBySlug: async (slugs) => (slugs.length === 0 ? [] : ((await send({ op: "toolkitsBySlug", slugs: [...slugs] })) as ComposioToolkitDto[])),
     getToolkit: (slug) => send({ op: "getToolkit", slug }) as Promise<ComposioToolkitDetails | null>,
     listTools: (slug) => send({ op: "listTools", slug }) as Promise<ComposioToolDto[]>,
-    // O `userId` do argumento nao viaja: o pedido ja e da pessoa.
     listAccounts: () => send({ op: "listAccounts" }) as Promise<ComposioAccount[]>,
+    // O `userId` do argumento nao viaja: o pedido ja e da pessoa.
     startConnection: (_userId, toolkit, callbackUrl) => send({ op: "startConnection", toolkit, ...(callbackUrl ? { callbackUrl } : {}) }) as Promise<string>,
     deleteAccount: async (accountId) => void (await send({ op: "deleteAccount", accountId })),
   };
@@ -45,7 +45,7 @@ export function runConnectionsRequest(gateway: ConnectionsGateway, userId: strin
     case "listTools":
       return gateway.listTools(request.slug);
     case "listAccounts":
-      return gateway.listAccounts(userId);
+      return gateway.listAccounts();
     case "startConnection":
       return gateway.startConnection(userId, request.toolkit, request.callbackUrl);
     case "deleteAccount":

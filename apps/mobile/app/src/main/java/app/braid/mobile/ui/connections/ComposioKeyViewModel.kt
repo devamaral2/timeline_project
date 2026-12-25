@@ -5,12 +5,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.connections.COMPOSIO_SERVICE
 import app.braid.mobile.domain.polling.PollingLoop
+import app.braid.mobile.domain.providers.KeyWay
 import app.braid.mobile.domain.providers.Provider
 import app.braid.mobile.domain.providers.pendingCheck
 import app.braid.mobile.domain.providers.toolProviders
+import app.braid.mobile.domain.providers.wayStatus
 import app.braid.mobile.domain.vault.VAULT_KEY_MAX_LENGTH
 import app.braid.mobile.domain.vault.VAULT_KEY_MIN_LENGTH
 import app.braid.mobile.domain.vault.VAULT_POLL_MS
+import app.braid.mobile.domain.vault.VaultKeyStatus
 import app.braid.mobile.domain.vault.VaultRepository
 import app.braid.mobile.ui.providers.KeyForm
 import app.braid.mobile.ui.providers.keySaveFailure
@@ -35,6 +38,13 @@ data class ComposioKeyUiState(
 ) {
     /** O Composio aceitou a chave: as contas e o catálogo já podem ser lidos. */
     val accepted: Boolean get() = provider?.connected == true
+
+    /** A chave que valia e foi recusada: o campo só fala da chave nova, então a tela diz por que pede outra. */
+    val refusal: String?
+        get() =
+            provider
+                ?.takeIf { it.current?.status == VaultKeyStatus.Rejected && it.candidate == null }
+                ?.let { wayStatus(KeyWay.Key, it, tool = true).text }
 }
 
 /**

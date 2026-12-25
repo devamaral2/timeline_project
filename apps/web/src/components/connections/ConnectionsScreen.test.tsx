@@ -162,6 +162,15 @@ test("a key the Composio refused says so under the field and waits for another o
   expect(api.listConnections).toHaveBeenCalledTimes(1);
 });
 
+test("the key that worked and was refused later says why another one is needed", async () => {
+  api.listConnections.mockResolvedValue({ configured: false, connections: [] });
+  vault.listVaultKeys.mockResolvedValue({ ready: true, keys: [composioKey(null, savedKey("rejected"))] });
+  render(<ConnectionsScreen userId="user-1" />);
+
+  expect(await screen.findByText("Recusada pelo serviço. Cole outra.")).toBeInTheDocument();
+  expect(screen.getByLabelText("Nova chave do Composio")).toBeEnabled();
+});
+
 test("the read-only visitor without a key is not asked for one", async () => {
   setReadOnly(true);
   api.listConnections.mockResolvedValue({ configured: false, connections: [] });

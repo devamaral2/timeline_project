@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ComposioConnectionsGateway } from "./composio-gateway";
+import { ComposioConnectionsGateway, ComposioToolExecutor } from "./composio-gateway";
 
 const sdkMock = vi.hoisted(() => ({
   toolkitsGet: vi.fn(),
   toolkitsGetMany: vi.fn(),
   toolkitsList: vi.fn(),
   toolsList: vi.fn(),
+  toolsExecute: vi.fn(),
+  accountsList: vi.fn(),
+  accountsRetrieve: vi.fn(),
 }));
 
 vi.mock("@composio/core", () => ({
@@ -14,8 +17,14 @@ vi.mock("@composio/core", () => ({
       get: sdkMock.toolkitsGet,
       getMany: sdkMock.toolkitsGetMany,
     };
+    tools = { execute: sdkMock.toolsExecute };
+    connectedAccounts = { list: sdkMock.accountsList };
     getClient() {
-      return { toolkits: { list: sdkMock.toolkitsList }, tools: { list: sdkMock.toolsList } };
+      return {
+        toolkits: { list: sdkMock.toolkitsList },
+        tools: { list: sdkMock.toolsList },
+        connectedAccounts: { retrieve: sdkMock.accountsRetrieve },
+      };
     }
   },
 }));
@@ -282,5 +291,60 @@ describe("ComposioConnectionsGateway: cache do catalogo", () => {
 
     sdkMock.toolsList.mockResolvedValueOnce({ items: [tool("GMAIL_A")], next_cursor: null });
     expect((await gateway.listTools("gmail")).map((item) => item.slug)).toEqual(["GMAIL_A"]);
+  });
+});
+
+describe("as contas do projeto do Composio", () => {
+  const item = (id: string) => ({ id, toolkit: { slug: "gmail" }, status: "ACTIVE", createdAt: "2026-12-01T00:00:00Z" });
+  /** O projeto: o que a pessoa ligou pelo app e o que ha ao todo. */
+  const project = (own: string[], all: string[]) =>
+    sdkMock.accountsList.mockImplementation(async (query: { userIds?: string[] }) => ({ items: (query.userIds ? own : all).map(item), nextCursor: null }));
+
+  beforeEach(() => {
+    for (const mock of [sdkMock.accountsList, sdkMock.accountsRetrieve, sdkMock.toolsExecute]) mock.mockReset();
+    sdkMock.toolsExecute.mockResolvedValue({ successful: true, data: "ok" });
+    sdkMock.accountsRetrieve.mockResolvedValue({ user_id: "dona-no-painel" });
+  });
+
+  it("a lista traz todas, tambem as ligadas no painel do Composio, pagina a pagina", async () => {
+    sdkMock.accountsList
+      .mockResolvedValueOnce({ items: [item("ca_app")], nextCursor: "p2" })
+      .mockResolvedValueOnce({ items: [item("ca_painel")], nextCursor: null });
+    const accounts = await new ComposioConnectionsGateway("test-key").listAccounts();
+    expect(accounts.map((account) => account.id)).toEqual(["ca_app", "ca_painel"]);
+    expect(sdkMock.accountsList.mock.calls).toEqual([[{ limit: 100 }], [{ limit: 100, cursor: "p2" }]]);
+  });
+
+  it("o agente usa primeiro a conta ligada pelo app", async () => {
+    project(["ca_app"], ["ca_painel", "ca_app"]);
+    await expect(new ComposioToolExecutor("test-key", "gmail").execute("ana", "GMAIL_FETCH_EMAILS", { q: 1 })).resolves.toBe("ok");
+    expect(sdkMock.toolsExecute).toHaveBeenCalledWith("GMAIL_FETCH_EMAILS", { userId: "ana", arguments: { q: 1 }, dangerouslySkipVersionCheck: true });
+    expect(sdkMock.accountsRetrieve).not.toHaveBeenCalled();
+  });
+
+  it("sem ela, usa a unica ativa do projeto em nome da dona dela, e escolhe uma vez so", async () => {
+    project([], ["ca_painel"]);
+    const executor = new ComposioToolExecutor("test-key", "gmail");
+    await executor.execute("ana", "GMAIL_FETCH_EMAILS", {});
+    await executor.execute("ana", "GMAIL_FETCH_EMAILS", {});
+    expect(sdkMock.toolsExecute).toHaveBeenLastCalledWith("GMAIL_FETCH_EMAILS", {
+      userId: "dona-no-painel", connectedAccountId: "ca_painel", arguments: {}, dangerouslySkipVersionCheck: true,
+    });
+    expect(sdkMock.accountsList).toHaveBeenCalledTimes(2);
+    expect(sdkMock.accountsList).toHaveBeenLastCalledWith({ toolkitSlugs: ["gmail"], statuses: ["ACTIVE"], limit: 2 });
+  });
+
+  it("com varias no projeto e nenhuma ligada pelo app, nao escolhe a caixa de ninguem", async () => {
+    project([], ["ca_1", "ca_2"]);
+    await expect(new ComposioToolExecutor("test-key", "gmail").execute("ana", "GMAIL_FETCH_EMAILS", {})).rejects.toThrow("mais de uma conta");
+    expect(sdkMock.toolsExecute).not.toHaveBeenCalled();
+  });
+
+  it("sem conta nenhuma diz isso, e a proxima chamada procura de novo", async () => {
+    project([], []);
+    const executor = new ComposioToolExecutor("test-key", "gmail");
+    await expect(executor.execute("ana", "GMAIL_FETCH_EMAILS", {})).rejects.toThrow("No connected account");
+    project(["ca_app"], ["ca_app"]);
+    await expect(executor.execute("ana", "GMAIL_FETCH_EMAILS", {})).resolves.toBe("ok");
   });
 });

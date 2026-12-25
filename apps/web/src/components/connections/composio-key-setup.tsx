@@ -7,7 +7,7 @@ import { DetailMessage } from "@/components/detail/detail-parts";
 import { KeyForm } from "@/components/providers/key-form";
 import { listVaultKeys, saveVaultKey } from "@/lib/api/vault";
 import { COMPOSIO_KEY_TEXTS as TEXTS, COMPOSIO_KEY_URL } from "@/lib/connections/key-texts";
-import { pendingCheck, serviceList, toolProviders } from "@/lib/providers/services";
+import { pendingCheck, serviceList, toolProviders, wayStatus } from "@/lib/providers/services";
 import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { saveFailure } from "@/lib/vault/save-failure";
@@ -76,9 +76,12 @@ export function ComposioKeySetup({ onReady }: { onReady: () => void }) {
 
   if (readOnly) return <DetailMessage>{TEXTS.missingReadOnly}</DetailMessage>;
   const service = provider ? serviceList([provider], [])[0] : undefined;
+  // A chave que valia e foi recusada: o campo só fala da chave nova, então a tela diz por que pede outra.
+  const refused = provider?.current?.status === "rejected" && !provider.candidate;
   return (
     <div className={styles.keySetup}>
       <DetailMessage>{TEXTS.missing}</DetailMessage>
+      {provider && refused ? <DetailMessage alert>{wayStatus("key", provider, true).text}</DetailMessage> : null}
       {canSave ? null : <DetailMessage alert>{PROVIDERS_TEXTS.notReady}</DetailMessage>}
       {provider && service ? (
         <KeyForm service={service} way="key" provider={provider} sent canSave={canSave} onSave={save} />

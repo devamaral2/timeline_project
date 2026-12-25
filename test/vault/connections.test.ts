@@ -136,10 +136,10 @@ describe("as Conexoes com a chave de cada pessoa", () => {
     expect(anaCatalog.json.map((each) => each.slug)).toEqual(["gmail", "notion"]);
     expect(biaCatalog.json.map((each) => each.slug)).toEqual(["github"]);
 
-    // Cada pedido foi ao Composio com a chave de quem pediu, em nome dela.
+    // Cada pedido foi ao Composio com a chave de quem pediu, e pede todas as contas do projeto dela, tambem as ligadas fora do app.
     expect(new Set(calls.map((call) => call.key))).toEqual(new Set([ANA_KEY, BIA_KEY]));
     for (const call of calls.filter((each) => each.path.endsWith("/connected_accounts"))) {
-      expect(call.search.getAll("user_ids").join()).toBe(call.key === ANA_KEY ? "ana" : "bia");
+      expect([...call.search.keys()].filter((name) => name.startsWith("user_ids"))).toEqual([]);
     }
   });
 
@@ -172,7 +172,7 @@ describe("as Conexoes com a chave de cada pessoa", () => {
       await seam.call<{ error: string }>("caio", "DELETE", "/api/ai/connections/ca_ana"),
     ]) {
       expect(response.status).toBe(409);
-      expect(response.json.error).toContain("Provedores");
+      expect(response.json.error).toContain("Conexões");
     }
     expect(calls).toEqual([]);
   });

@@ -20,7 +20,7 @@ export function personGmailPort(keys: RunKeys): GmailPort {
     async execute(userId, tool, args) {
       const key = await keys.get("composio");
       if (!key) throw new GmailNotConfiguredError();
-      own ??= new ComposioToolExecutor(key);
+      own ??= new ComposioToolExecutor(key, "gmail");
       try {
         return keys.mask.deep(await own.execute(userId, tool, args));
       } catch (error) {

@@ -86,7 +86,7 @@ function isVisible(status: string): status is ComposioConnectionStatus {
   return (VISIBLE_STATUSES as readonly string[]).includes(status);
 }
 
-/** As contas do usuario no Composio, com nome e logo do servico, as que funcionam primeiro e depois por nome. */
+/** As contas do projeto do Composio da pessoa, com nome e logo do servico, as que funcionam primeiro e depois por nome. */
 export class ListComposioConnectionsUseCase {
   constructor(private readonly connections: PersonConnections) {}
 
@@ -94,7 +94,7 @@ export class ListComposioConnectionsUseCase {
     try {
       const gateway = await this.connections.forUser(userId);
       if (!gateway) return { configured: false, connections: [] };
-      return await this.list(gateway, userId);
+      return await this.list(gateway);
     } catch (error) {
       // A chave foi recusada pelo Composio no meio da leitura.
       if (error instanceof ComposioKeyMissingError) return { configured: false, connections: [] };
@@ -102,8 +102,8 @@ export class ListComposioConnectionsUseCase {
     }
   }
 
-  private async list(gateway: ConnectionsGateway, userId: string): Promise<ComposioConnectionsDto> {
-    const accounts = (await gateway.listAccounts(userId)).filter((account) => isVisible(account.status));
+  private async list(gateway: ConnectionsGateway): Promise<ComposioConnectionsDto> {
+    const accounts = (await gateway.listAccounts()).filter((account) => isVisible(account.status));
     const slugs = [...new Set(accounts.map((account) => account.toolkitSlug))];
     const toolkits = new Map((await gateway.toolkitsBySlug(slugs)).map((toolkit) => [toolkit.slug, toolkit]));
     const connections: ComposioConnectionDto[] = accounts.map((account) => ({
@@ -139,13 +139,13 @@ export class StartComposioConnectionUseCase {
   }
 }
 
-/** Desconecta uma conta: so a que pertence ao usuario; a de outro responde como inexistente. */
+/** Desconecta uma conta: so a que esta no projeto da chave da pessoa; a de outro projeto responde como inexistente. */
 export class DeleteComposioConnectionUseCase {
   constructor(private readonly connections: PersonConnections) {}
 
   async execute(userId: string, connectionId: string): Promise<void> {
     const gateway = await required(this.connections, userId);
-    const owned = (await gateway.listAccounts(userId)).some((account) => account.id === connectionId);
+    const owned = (await gateway.listAccounts()).some((account) => account.id === connectionId);
     if (!owned) throw new NotFoundError("Conexão não encontrada");
     await gateway.deleteAccount(connectionId);
   }
@@ -169,7 +169,7 @@ export class GetComposioToolkitDetailUseCase {
     const toolkitRequest = gateway.getToolkit(slug);
     const [toolkit, allAccounts, rawTools, guide] = await Promise.all([
       toolkitRequest,
-      gateway.listAccounts(userId),
+      gateway.listAccounts(),
       gateway.listTools(slug),
       toolkitRequest.then((found) => (found ? this.resolveGuideState(userId, found.slug) : UNAVAILABLE_GUIDE)),
     ]);

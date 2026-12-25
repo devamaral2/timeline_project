@@ -107,6 +107,16 @@ class ComposioKeyViewModelTest {
         }
 
     @Test
+    fun `the key that worked and was refused later says why another one is needed`() =
+        runTest {
+            backend.route("GET", VAULT, fixture("vault-composio-refused"))
+            val state = newViewModel().state.first { it.provider != null }
+
+            assertFalse(state.accepted)
+            assertEquals(ProvidersTexts.REJECTED, state.refusal)
+        }
+
+    @Test
     fun `a key that was not saved stays in the field with the reason`() =
         runTest {
             val viewModel = newViewModel()
