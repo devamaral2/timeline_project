@@ -1324,6 +1324,13 @@ AgentClient *Chat::clientOf(const QString &program) const {
     return m_clients.value(program, nullptr);
 }
 
+bool Chat::holdsLocalSession(const QString &sessionId) const {
+    for (const Tab &t : m_tabs)
+        if (t.program == QLatin1String("local-model") && t.live && t.live->sessionId() == sessionId)
+            return true;
+    return false;
+}
+
 QVariantList Chat::availablePrograms() const {
     QVariantList out;
     for (const AgentProgram &program : AgentPrograms::all())

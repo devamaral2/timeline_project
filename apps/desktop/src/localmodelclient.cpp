@@ -107,7 +107,11 @@ LocalModelSession::~LocalModelSession() {
 
 QString LocalModelSession::send(const QString &text, const QList<ClaudeImage> &images) {
     Q_UNUSED(images) // a model of this app reads text only
-    Outgoing message{QUuid::createUuid().toString(QUuid::WithoutBraces), text, false};
+    return sendAs(QUuid::createUuid().toString(QUuid::WithoutBraces), text);
+}
+
+QString LocalModelSession::sendAs(const QString &uuid, const QString &text) {
+    Outgoing message{uuid, text, false};
     m_error.clear();
     m_failed.clear();
     m_started = true;
@@ -121,6 +125,41 @@ QString LocalModelSession::send(const QString &text, const QList<ClaudeImage> &i
     pump();
     commit();
     return message.uuid;
+}
+
+QString LocalModelSession::turnStatus(const QString &uuid) const {
+    for (const Outgoing &message : m_outbox)
+        if (message.uuid == uuid)
+            return QStringLiteral("queued");
+    if (m_turnOpen && m_turnId == uuid)
+        return QStringLiteral("open");
+    for (const LocalChatStore::Turn &turn : m_chat.turns)
+        if (turn.id == uuid)
+            return turn.status;
+    return {};
+}
+
+QString LocalModelSession::turnAnswer(const QString &uuid) const {
+    if (m_turnOpen && m_turnId == uuid)
+        return m_answer;
+    for (const LocalChatStore::Turn &turn : m_chat.turns)
+        if (turn.id == uuid)
+            return turn.answer;
+    return {};
+}
+
+bool LocalModelSession::stopTurn(const QString &uuid) {
+    if (m_turnOpen && m_turnId == uuid) {
+        interrupt();
+        return true;
+    }
+    for (int i = 0; i < m_outbox.size(); ++i)
+        if (m_outbox[i].uuid == uuid) {
+            m_outbox.removeAt(i);
+            commit();
+            return true;
+        }
+    return false;
 }
 
 QList<QPair<QString, QString>> LocalModelSession::retry() {

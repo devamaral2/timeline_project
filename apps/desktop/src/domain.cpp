@@ -451,6 +451,8 @@ QJsonObject LocalChatReport::toJson() const {
         object.insert("projectId", projectId);
     if (!title.isEmpty())
         object.insert("title", title);
+    if (!machineId.isEmpty())
+        object.insert("machineId", machineId);
     QJsonArray list;
     for (const LocalTurnReport &turn : turns)
         list << turn.toJson();
@@ -505,6 +507,23 @@ MachineReportResult MachineReportResult::fromJson(const QJsonObject &object) {
         result.requests << MachineModelRequest{request.value("id").toInteger(), str(request, "modelId"), str(request, "action")};
     }
     return result;
+}
+
+MachineOrder MachineOrder::fromJson(const QJsonObject &object) {
+    MachineOrder order;
+    order.id = object.value("id").toInteger();
+    order.kind = str(object, "kind");
+    order.turnId = str(object, "turnId");
+    order.sessionId = str(object, "sessionId");
+    order.modelId = str(object, "modelId");
+    order.message = str(object, "message");
+    order.projectId = str(object, "projectId");
+    order.resume = object.value("resume").toBool();
+    return order;
+}
+
+MachineOrderAcceptance MachineOrderAcceptance::fromJson(const QJsonObject &object) {
+    return {object.value("accepted").toBool(), str(object, "reason")};
 }
 
 TaskRequestRef TaskRequestRef::fromJson(const QJsonObject &object) {

@@ -135,6 +135,7 @@ Harness::Harness()
       localChats(&api, &session, &workspace, &settings),
       marks(&api, &session, &settings) {
     chat.setLocalReporter(&localChats); // ticket 288
+    localChats.setMachineId(QStringLiteral("00000000-0000-4000-8000-0000000000aa")); // ADR 0093: the models of this computer are told with its id
     chat.setFolderLinks(&folderLinks);
     newChat.setOpener(&claudeOpen);
     QObject::connect(&modelLibrary, &ModelLibrary::readyChanged, &claudeOpen, &ClaudeOpener::refreshModels);

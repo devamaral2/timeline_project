@@ -254,6 +254,8 @@ public:
     void setAgentClient(AgentClient *client);
     // The client of a program of this computer, or null when this computer's chat has none.
     AgentClient *clientOf(const QString &program) const;
+    // Whether a tab of the window holds that session of a model of this computer (a turn asked from the web must not write its history too).
+    bool holdsLocalSession(const QString &sessionId) const;
     // [{id, name, label, executable, loginCommand, startOptions}] of the programs that have a client, in the order of the list.
     QVariantList availablePrograms() const;
     // The live process of a session tab, null until its first message (later tickets
