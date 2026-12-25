@@ -192,7 +192,7 @@ class AgentsViewModelTest {
         runTest {
             val state = loaded().state.value
 
-            assertEquals(CurrentModel.Model(ProvidersTexts.FREE_MODEL, ProvidersTexts.BY_APP), state.card)
+            assertEquals(CurrentModel.Model("DeepSeek Flash", ProvidersTexts.BY_APP), state.card)
             assertTrue(state.pickable)
             assertEquals(ProvidersTexts.freeLeft(7, 10), state.freeLeft)
         }

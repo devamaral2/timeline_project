@@ -61,6 +61,7 @@ import app.braid.mobile.domain.chat.PickerTexts
 import app.braid.mobile.domain.chat.companyMarkId
 import app.braid.mobile.domain.chat.connectionKey
 import app.braid.mobile.domain.chat.isChosen
+import app.braid.mobile.domain.chat.isPinned
 import app.braid.mobile.domain.chat.providerMarkId
 import app.braid.mobile.domain.machines.ComputerPickerGroup
 import app.braid.mobile.domain.machines.ComputerPickerRow
@@ -339,6 +340,23 @@ private fun StarButton(
     }
 }
 
+/** A estrela do modelo grátis: sempre cheia, e não se toca. */
+@Composable
+private fun PinnedStar(name: String) {
+    val color = MaterialTheme.colorScheme.onBackground
+    Box(
+        Modifier.size(44.dp).semantics { contentDescription = PickerTexts.pinned(name) },
+        contentAlignment = Alignment.Center,
+    ) {
+        SvgIcon(
+            listOf(SvgPart(STAR_PATH, fill = true, outline = color, outlineWidth = 1.6f)),
+            size = 18.dp,
+            color = color,
+            strokeWidth = 1.6f,
+        )
+    }
+}
+
 /** Uma linha: o logo de quem fez o modelo, o nome, a marca de escolhido, a estrela e, na escolhida, as conexões. */
 @Composable
 private fun ModelRow(
@@ -396,7 +414,7 @@ private fun ModelRow(
                 }
                 if (selected) SvgIcon(BraidIcons.check, size = 20.dp, color = scheme.onBackground)
             }
-            StarButton(model.name, favorite, onStar)
+            if (isPinned(model)) PinnedStar(model.name) else StarButton(model.name, favorite, onStar)
         }
         if (selected && model.connections.size > 1) Connections(model.connections, asked, reduced, onConnection)
         if (!first) Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outline))

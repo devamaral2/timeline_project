@@ -145,11 +145,19 @@ test("o título e o subtítulo dizem de quem é o modelo", () => {
 
 test("as abas: os favoritos na ordem guardada e só os provedores ligados, cada um com os modelos dele", () => {
   const blocks = modelBlocks(COMPANIES, ["anthropic/claude-one", "openai/gpt-6"]);
-  expect(blocks.map((block) => [block.id, block.count])).toEqual([["favorites", 2], ["claude_code", 1], ["anthropic", 4], ["openrouter", 2], ["free", 1]]);
-  expect(blocks[0]!.rows.map((row) => row.model.name)).toEqual(["Claude One", "GPT-6 Sol"]);
+  expect(blocks.map((block) => [block.id, block.count])).toEqual([["favorites", 3], ["claude_code", 1], ["anthropic", 4], ["openrouter", 2]]);
+  expect(blocks[0]!.rows.map((row) => row.model.name)).toEqual(["DeepSeek Flash", "Claude One", "GPT-6 Sol"]);
   for (const block of blocks.slice(1)) {
     for (const row of block.rows) expect(row.model.connections.map((item) => item.provider)).toEqual([block.id]);
   }
+});
+
+test("o modelo grátis fica no alto dos favoritos, uma vez só, e só onde o alvo o aceita", () => {
+  const names = (kind: "conversation" | "agent", favorites: string[]) =>
+    modelBlocks(allowedCompanies(COMPANIES, kind), favorites)[0]!.rows.map((row) => row.model.name);
+  expect(names("conversation", [])).toEqual(["DeepSeek Flash"]);
+  expect(names("conversation", ["openai/gpt-6", "free/flash"])).toEqual(["DeepSeek Flash", "GPT-6 Sol"]);
+  expect(names("agent", ["free/flash"])).toEqual([]);
 });
 
 test("o mesmo modelo por dois provedores só leva a marca na aba da conexão escolhida, e a folha abre nela", () => {
@@ -164,7 +172,10 @@ test("o mesmo modelo por dois provedores só leva a marca na aba da conexão esc
   // Um favorito escolhido abre nos favoritos; sem escolha, os favoritos se há algum, ou o primeiro provedor.
   expect(openingBlock(modelBlocks(COMPANIES, ["anthropic/claude-opus"]), asked)).toBe("favorites");
   expect(openingBlock(modelBlocks(COMPANIES, ["openai/gpt-6"]), null)).toBe("favorites");
-  expect(openingBlock(blocks, null)).toBe("claude_code");
+  // O modelo grátis está sempre nos favoritos: a folha abre neles com ele escolhido ou sem escolha nenhuma.
+  expect(openingBlock(blocks, at("free", "flash"))).toBe("favorites");
+  expect(openingBlock(blocks, null)).toBe("favorites");
+  expect(openingBlock(modelBlocks(COMPANIES.slice(0, 2), []), null)).toBe("claude_code");
   expect(openingBlock(modelBlocks([], []), null)).toBe("favorites");
 });
 

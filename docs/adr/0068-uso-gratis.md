@@ -95,7 +95,7 @@ gasta sem contagem.
     `code: "admin_only_model"`, também quando a conversa guardou o modelo de quando ela era administradora.
   - O seletor não oferece esses outros modelos (decisão do dono, 2026-12-25): a lista, também a do administrador, só tem os
     provedores que a pessoa ligou e o modelo grátis. Sem isto ela trazia mais de 300 modelos de quem não ligou nada.
-    O modelo grátis aparece com o nome e o logo de verdade, na aba "Grátis" (decisão do dono, 2026-12-25). A API
+    O modelo grátis aparece com o nome e o logo de verdade, preso no alto dos favoritos do seletor, sem aba própria (decisão do dono, 2026-12-25). A API
     segue aceitando a escolha `free` com outro id quando o administrador a manda ou já a tinha guardada.
   - Nos disparos que o worker cria (tarefa agendada, transcrição pedida por um agente, cálculo de comida sem pedido), não há
     pedido nem identidade: o worker pergunta ao auth, a cada disparo e sem guardar a resposta, pela porta interna

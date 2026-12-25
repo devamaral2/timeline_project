@@ -63,6 +63,8 @@ class ModelActions(
     val onPickComputer: ((LocalModelChoice) -> Unit)? = null,
     /** Lê as opções de novo, para a folha pedida antes de a lista chegar. */
     val onLoad: () -> Unit = {},
+    /** O "+" da faixa de provedores: abre Provedores. */
+    val onAddProvider: (() -> Unit)? = null,
 )
 
 private const val CONVERSATION_TARGET = "conversation"
@@ -183,6 +185,7 @@ internal fun ModelSheet(
             }
         },
         onToggleFavorite = actions.onFavorite,
+        onAddProvider = actions.onAddProvider,
         onClose = onClose,
     )
     if (form != null) {

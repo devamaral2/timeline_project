@@ -414,16 +414,21 @@ fun isChosen(
     asked: ModelSelection?,
 ): Boolean = asked != null && model.connections.any { it.offers(asked) }
 
-/** O Claude (local) primeiro, o uso grátis por último e os demais pelo nome. */
-private fun providerOrder(provider: ModelProvider): Int =
-    when (provider) {
-        ModelProvider.ClaudeCode -> 0
-        FREE_PROVIDER -> 2
-        else -> 1
-    }
+/** O modelo do uso grátis fica sempre nos favoritos, sem estrela para tirar, enquanto o servidor o oferece. */
+fun isPinned(model: CompanyModel): Boolean = model.connections.any { it.provider == FREE_PROVIDER }
+
+/** Os favoritos que valem: o modelo grátis e depois os guardados, na ordem em que foram guardados. */
+private fun shownFavorites(
+    companies: List<ModelCompany>,
+    favorites: List<String>,
+): List<String> = (companies.flatMap { company -> company.models.filter(::isPinned).map { it.id } } + favorites).distinct()
+
+/** O Claude (local) primeiro e os demais pelo nome. */
+private fun providerOrder(provider: ModelProvider): Int = if (provider == ModelProvider.ClaudeCode) 0 else 1
 
 /**
- * As abas: os favoritos, na ordem guardada, e uma por provedor que a pessoa ligou, só com o que ele oferece. Uma empresa que só
+ * As abas: os favoritos, com o modelo grátis no alto, e uma por provedor que a pessoa ligou, só com o que ele oferece. O uso
+ * grátis não é um provedor que se liga, então não tem aba. Uma empresa que só
  * chega por um revendedor (a OpenAI pelo OpenRouter) não é uma aba: a pessoa não a ligou.
  */
 fun modelBlocks(
@@ -432,8 +437,12 @@ fun modelBlocks(
 ): List<ModelBlock> {
     val entries = companies.flatMap { company -> company.models.map { ModelEntry(company, it) } }
     val byId = entries.associateBy { it.model.id }
-    val starred = favorites.mapNotNull { byId[it] }
-    val offers = entries.flatMap { entry -> entry.model.connections.map { it to entry } }.groupBy { (connection, _) -> connection.provider }
+    val starred = shownFavorites(companies, favorites).mapNotNull { byId[it] }
+    val offers =
+        entries
+            .flatMap { entry -> entry.model.connections.map { it to entry } }
+            .filter { (connection, _) -> connection.provider != FREE_PROVIDER }
+            .groupBy { (connection, _) -> connection.provider }
     val providers =
         offers.map { (provider, found) ->
             val rows = found.map { (connection, entry) -> entry.copy(model = entry.model.copy(connections = listOf(connection))) }
@@ -484,6 +493,7 @@ fun searchModels(
 ): List<ModelEntry> {
     val terms = normalize(query).split(SPACES).filter { it.isNotEmpty() }
     if (terms.isEmpty()) return emptyList()
+    val starred = shownFavorites(companies, favorites)
     val found = mutableListOf<Pair<ModelEntry, Int>>()
     for (company in companies) {
         for (model in company.models) {
@@ -497,7 +507,7 @@ fun searchModels(
             if (!terms.all { it in text }) continue
             val words = text.split(WORD_BREAKS)
             val short = normalize(model.name).replace(FAMILY, "")
-            var score = if (model.id in favorites) 0 else 200
+            var score = if (model.id in starred) 0 else 200
             if (!terms.all { term -> words.any { it.startsWith(term) } }) score += 120
             if (terms.none { short.startsWith(it) }) score += 20
             if (isAlias(model)) score += 90

@@ -20,12 +20,16 @@ export const PICKER_TEXTS = {
   appModel: "Modelo do app",
   ofConversation: "da conversa",
   providers: "Provedores",
+  /** O botão no fim da faixa: leva à página Provedores. */
+  addProvider: "Novo provedor",
   favorites: "Favoritos",
   noFavorites: "Nenhum favorito ainda. Toque na estrela de um modelo para ele aparecer aqui.",
   modelCount: (count: number) => (count === 1 ? "1 modelo" : `${count} modelos`),
   connections: "Por qual conexão",
   favorite: (name: string) => `Favoritar: ${name}`,
   unfavorite: (name: string) => `Tirar dos favoritos: ${name}`,
+  /** O modelo grátis: a estrela dele não se tira. */
+  pinned: (name: string) => `Sempre nos favoritos: ${name}`,
   results: "Resultados",
   search: "Buscar modelo",
   searchPlaceholder: (total: number) => `Buscar em ${total === 1 ? "1 modelo" : `${total} modelos`}`,

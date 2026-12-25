@@ -1,7 +1,8 @@
 import { BrandMark, providerMark } from "@/components/marks/brand-mark";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
 import { COMPUTER_BLOCK, FAVORITES_BLOCK, type ModelBlock } from "@/lib/model-picker/rules";
-import { ChevronLeft, ChevronRight, Monitor, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, Monitor, Plus, Star } from "lucide-react";
+import Link from "next/link";
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import styles from "./provider-strip.module.css";
 
@@ -10,9 +11,18 @@ export type StripItem = Pick<ModelBlock, "id" | "name" | "count">;
 
 /**
  * As abas do seletor: "Favoritos", "Computador" e os provedores ligados. Um toque troca a lista. Com mais abas do que cabem, a
- * faixa rola de lado: com o dedo, com a roda do mouse e com as setas das pontas.
+ * faixa rola de lado: com o dedo, com a roda do mouse e com as setas das pontas. No fim, o "+" leva a Provedores (`addHref`), para
+ * ligar outro.
  */
-export function ProviderStrip({ items, current, onPick }: { items: readonly StripItem[]; current: string; onPick: (id: string) => void }) {
+export function ProviderStrip({ items, current, onPick, addHref, onLeave }: {
+  items: readonly StripItem[];
+  current: string;
+  onPick: (id: string) => void;
+  /** A página Provedores; ausente para quem não a vê. */
+  addHref?: string | undefined;
+  /** O toque no "+": a folha sai da frente da página. */
+  onLeave: () => void;
+}) {
   const stripRef = useRef<HTMLDivElement>(null);
   const [hidden, setHidden] = useState({ before: false, after: false });
 
@@ -103,6 +113,12 @@ export function ProviderStrip({ items, current, onPick }: { items: readonly Stri
             <span className={styles.name}>{item.name}</span>
           </button>
         ))}
+        {addHref ? (
+          <Link href={addHref} className={styles.item} data-add onClick={onLeave}>
+            <span className={styles.plate}><Plus className={styles.star} aria-hidden /></span>
+            <span className={styles.name}>{TEXTS.addProvider}</span>
+          </Link>
+        ) : null}
       </div>
       {hidden.before ? arrow(-1) : null}
       {hidden.after ? arrow(1) : null}

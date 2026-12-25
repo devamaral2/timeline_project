@@ -192,6 +192,7 @@ fun AgentsScreen(
             privateProviders = data?.privateProviders.orEmpty(),
             onChange = viewModel::defaultPickChanged,
             onToggleFavorite = viewModel::toggleFavorite,
+            onAddProvider = onOpenProviders,
             onClose = viewModel::closeDefaultPicker,
         )
     }
@@ -204,6 +205,7 @@ fun AgentsScreen(
             privateProviders = data?.privateProviders.orEmpty(),
             onChange = viewModel::routerPickChanged,
             onToggleFavorite = viewModel::toggleFavorite,
+            onAddProvider = onOpenProviders,
             onClose = viewModel::closeRouterPicker,
         )
     }

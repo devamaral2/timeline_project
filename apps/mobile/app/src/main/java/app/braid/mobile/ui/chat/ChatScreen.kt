@@ -180,6 +180,13 @@ fun ChatOverlay(
                 chat.agentActions,
                 onPickComputer = if (state.agendaAssistantOnly) null else chat::chooseLocal,
                 onLoad = chat::loadModels,
+                onAddProvider =
+                    links.openModels?.let { open ->
+                        {
+                            chat.close()
+                            open(ModelSettingsTarget.Providers)
+                        }
+                    },
             ),
         composerActions = {
             if (state.voice.available) {

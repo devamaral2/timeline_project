@@ -448,6 +448,7 @@ export function AgentForm({ agent, data, withModel = true, onClose, onSaved, onR
           target={{ key: draftKey, kind: pickerKind, name: draft.name.trim(), icon: draft.icon, origin: draft.origin }}
           value={draft.model}
           privateProviders={data.router.providers}
+          staysOnPage
           onClose={(result) => {
             setPicking(false);
             if (result) change({ model: result.model, modelChanged: true }, "model");

@@ -100,7 +100,7 @@ fun EntityEditBar(
             ModelSheet(
                 picker = picker,
                 open = pickerOpen,
-                actions = ModelActions(viewModel::choose, viewModel::toggleFavorite),
+                actions = ModelActions(viewModel::choose, viewModel::toggleFavorite, onAddProvider = onOpenModels),
                 onClose = { pickerAsked = false },
             )
         }

@@ -159,6 +159,8 @@ internal fun AgentFormHost(
             privateProviders = state.data?.privateProviders.orEmpty(),
             onChange = viewModel::pickChanged,
             onToggleFavorite = viewModel::toggleFavorite,
+            // Sair daqui perderia a ficha.
+            onAddProvider = null,
             onClose = viewModel::closePicker,
         )
     }

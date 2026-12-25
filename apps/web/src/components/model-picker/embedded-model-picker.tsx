@@ -14,6 +14,8 @@ export interface EmbeddedModelPickerProps {
   value: ModelSelection | null;
   /** Os provedores que o Roteador e o Verificador aceitam (`RouterModelDto.providers`). */
   privateProviders?: readonly ModelProvider[];
+  /** Por cima de uma ficha: sem o atalho para Provedores, que a perderia. */
+  staysOnPage?: boolean;
   /** Ao fechar: o modelo escolhido (`null` sem modelo próprio), ou nada quando a pessoa não escolheu. Quem abriu grava. */
   onClose: (result?: { model: ModelSelection | null }) => void;
 }
@@ -40,7 +42,7 @@ export function EmbeddedModelPicker(props: EmbeddedModelPickerProps) {
   return options ? <Embedded {...props} controls={controls} options={options} /> : null;
 }
 
-function Embedded({ target, value, privateProviders = [], onClose, controls, options }: EmbeddedModelPickerProps & {
+function Embedded({ target, value, privateProviders = [], staysOnPage, onClose, controls, options }: EmbeddedModelPickerProps & {
   controls: ModelSelectionControls;
   options: ModelOptionsDto;
 }) {
@@ -59,6 +61,7 @@ function Embedded({ target, value, privateProviders = [], onClose, controls, opt
       conversation={conversation}
       favorites={controls.favorites}
       computer={computer}
+      staysOnPage={staysOnPage}
       onChange={(next, nextMemory) => setDraft({ asked: next, memory: nextMemory, changed: true })}
       onToggleFavorite={controls.toggleFavorite}
       onClose={() => {

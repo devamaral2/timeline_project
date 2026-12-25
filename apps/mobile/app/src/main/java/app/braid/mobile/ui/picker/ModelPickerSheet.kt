@@ -161,6 +161,8 @@ internal fun ModelPickerSheet(
     onPickComputer: ((ComputerPickerRow) -> Unit)?,
     onChange: (ModelSelection?, PickerMemory) -> Unit,
     onToggleFavorite: (String) -> Unit,
+    /** O "+" da faixa: abre Provedores, com a folha já fechada. Nulo onde sair da tela perderia o que está sendo preenchido. */
+    onAddProvider: (() -> Unit)?,
     onClose: () -> Unit,
 ) {
     // Os modelos dos computadores da pessoa, lidos a cada abertura: sem a leitura, o seletor segue sem a aba.
@@ -336,7 +338,18 @@ internal fun ModelPickerSheet(
                         if (results ==
                             null
                         ) {
-                            ProviderStrip(strip, current) { tab = it }
+                            ProviderStrip(
+                                blocks = strip,
+                                current = current,
+                                onPick = { tab = it },
+                                onAdd =
+                                    onAddProvider?.let { open ->
+                                        {
+                                            onClose()
+                                            open()
+                                        }
+                                    },
+                            )
                         }
                         ModelList(
                             block = block,

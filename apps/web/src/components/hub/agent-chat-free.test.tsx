@@ -132,13 +132,30 @@ test("o seletor oferece o modelo grátis com o que resta, ao lado das chaves da 
 
   ask("/model");
   const sheet = await screen.findByRole("dialog", { name: "Escolha do modelo" });
-  // O padrão é o da chave salva; o grátis é mais uma aba, com o que resta.
-  fireEvent.click(within(sheet).getByRole("button", { name: "Grátis, 1 modelo" }));
-  const group = within(sheet).getByRole("group", { name: "Grátis" });
+  // O padrão é o da chave salva; o grátis fica preso nos favoritos, com o que resta, e não tem aba.
+  expect(within(sheet).queryByRole("button", { name: /^Grátis/ })).toBeNull();
+  fireEvent.click(within(sheet).getByRole("button", { name: "Favoritos, 1 modelo" }));
+  const group = within(sheet).getByRole("group", { name: "Favoritos" });
+  expect(within(group).getByRole("img", { name: "Sempre nos favoritos: DeepSeek Flash Latest" })).toBeInTheDocument();
+  expect(within(group).queryByRole("button", { name: /favoritos: |Favoritar: /i })).toBeNull();
   const row = within(group).getByRole("button", { name: "DeepSeek Flash Latest" });
   expect(row.querySelector("[data-mark]")).toHaveAttribute("data-mark", "deepseek");
   expect(group.querySelector("[data-model-free]")).toHaveTextContent("restam 7");
   // O modelo de uma chave não leva a nota.
   fireEvent.click(within(sheet).getByRole("button", { name: /^Anthropic,/ }));
   expect(sheet.querySelectorAll("[data-model-free]")).toHaveLength(0);
+});
+
+test("o + no fim da faixa leva a Provedores e tira a folha da frente", async () => {
+  serve({ model: "on", modelOptions: freeOptionsFixture({ used: 3 }) });
+  render(<Harness />);
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Mensagem para a IA" }).closest("form")).toHaveAttribute("data-model", "true"));
+
+  ask("/model");
+  const sheet = await screen.findByRole("dialog", { name: "Escolha do modelo" });
+  const add = within(within(sheet).getByRole("group", { name: "Provedores" })).getByRole("link", { name: "Novo provedor" });
+  expect(add).toHaveAttribute("href", "/user-1/provedores");
+  add.addEventListener("click", (event) => event.preventDefault());
+  fireEvent.click(add);
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Escolha do modelo" })).toBeNull());
 });

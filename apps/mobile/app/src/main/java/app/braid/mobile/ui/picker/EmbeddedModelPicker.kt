@@ -20,6 +20,7 @@ internal fun EmbeddedModelPicker(
     privateProviders: List<ModelProvider>,
     onChange: (ModelSelection?, PickerMemory) -> Unit,
     onToggleFavorite: (String) -> Unit,
+    onAddProvider: (() -> Unit)?,
     onClose: () -> Unit,
 ) {
     ModelPickerSheet(
@@ -36,6 +37,7 @@ internal fun EmbeddedModelPicker(
         onPickComputer = null,
         onChange = onChange,
         onToggleFavorite = onToggleFavorite,
+        onAddProvider = onAddProvider,
         onClose = onClose,
     )
 }

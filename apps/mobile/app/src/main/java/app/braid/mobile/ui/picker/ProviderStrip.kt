@@ -2,6 +2,7 @@ package app.braid.mobile.ui.picker
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.braid.mobile.core.designsystem.BRAND_ART
+import app.braid.mobile.core.designsystem.BraidIcons
 import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.SvgPart
 import app.braid.mobile.core.designsystem.braidTokens
@@ -48,12 +54,14 @@ import app.braid.mobile.ui.settings.SettingsIcons
 
 internal const val STAR_PATH = "M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"
 
-/** As abas do seletor: "Favoritos", "Computador" e os provedores ligados. Um toque troca a lista; a faixa rola de lado. */
+/** As abas do seletor: "Favoritos", "Computador" e os provedores ligados. Um toque troca a lista; a faixa rola de lado. No fim, o "+" ([onAdd]) leva a Provedores. */
 @Composable
 internal fun ProviderStrip(
     blocks: List<ModelBlock>,
     current: String,
     onPick: (String) -> Unit,
+    /** Nulo onde sair da tela perderia o que está sendo preenchido. */
+    onAdd: (() -> Unit)?,
 ) {
     val scheme = MaterialTheme.colorScheme
     val list = rememberLazyListState()
@@ -120,7 +128,48 @@ internal fun ProviderStrip(
                     )
                 }
             }
+            if (onAdd != null) item(key = ADD_KEY) { AddProvider(onAdd) }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(braidTokens().hairline))
+    }
+}
+
+private const val ADD_KEY = "add-provider"
+
+/** O "+" no fim da faixa: um botão, não uma aba. O tracejado o separa delas, como no web. */
+@Composable
+private fun AddProvider(onAdd: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .widthIn(min = 64.dp, max = 124.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onAdd)
+            .padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .background(scheme.surface, RoundedCornerShape(14.dp))
+                .drawBehind {
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
+                    drawRoundRect(
+                        scheme.outline,
+                        cornerRadius = CornerRadius(14.dp.toPx()),
+                        style = Stroke(1.dp.toPx(), pathEffect = dash),
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) { SvgIcon(BraidIcons.plus, size = 22.dp, color = scheme.onBackground) }
+        Text(
+            PickerTexts.ADD_PROVIDER,
+            color = scheme.onSurfaceVariant,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

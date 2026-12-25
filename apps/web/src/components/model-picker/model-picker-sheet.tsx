@@ -8,7 +8,10 @@ import {
   COMPUTER_BLOCK, FAVORITES_BLOCK, isRestricted, modelBlocks, openingBlock, type Picked, pickerSubtitle, pickerSwitches, pickerTitle, type PickerMemory,
   type PickerTarget, searchModels,
 } from "@/lib/model-picker/rules";
+import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
+import { useReadOnly } from "@/lib/session/read-only-store";
+import { useSessionState } from "@/lib/session/use-session";
 import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
 import { computerFavoriteId, type ComputerPickerGroup, type ComputerPickerRow, favoriteComputerRows } from "@/lib/machines/models";
 import type { CompanyModelDto, ModelOptionsDto, ModelProvider, ModelSelection } from "@repo/contracts";
@@ -50,6 +53,8 @@ export interface PickerSheetProps {
   menu?: (AgentMenuProps & { onSelect: (key: string) => void }) | undefined;
   /** Há uma ficha por cima: a folha não responde a teclado nem toque, e o foco volta ao botão do agente quando ela sai. */
   covered?: boolean;
+  /** Sem o "+" que leva a Provedores: sair da página perderia o que a pessoa está preenchendo por baixo. */
+  staysOnPage?: boolean | undefined;
   /** Quem recebe o foco quando a folha sai; sem ele, quem o tinha quando ela abriu. */
   returnFocus?: RefObject<HTMLElement | null> | undefined;
   onChange: (asked: ModelSelection | null, memory: PickerMemory) => void;
@@ -58,8 +63,10 @@ export interface PickerSheetProps {
 }
 
 export function ModelPickerSheet({
-  id, target, options, privateProviders, asked, memory, conversation, favorites, computer, computerChosen, onPickComputer, error, menu, covered, returnFocus, onChange, onToggleFavorite, onClose,
+  id, target, options, privateProviders, asked, memory, conversation, favorites, computer, computerChosen, onPickComputer, error, menu, covered, staysOnPage, returnFocus, onChange, onToggleFavorite, onClose,
 }: PickerSheetProps) {
+  const readOnly = useReadOnly();
+  const { user } = useSessionState();
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [switched, setSwitched] = useState(false);
@@ -203,7 +210,7 @@ export function ModelPickerSheet({
       return;
     }
     if (event.key !== "Tab") return;
-    const stops = [...(sheetRef.current?.querySelectorAll<HTMLElement>("button, input") ?? [])]
+    const stops = [...(sheetRef.current?.querySelectorAll<HTMLElement>("button, input, a[href]") ?? [])]
       .filter((element) => element.tabIndex >= 0 && !(element as HTMLButtonElement).disabled);
     const first = stops[0];
     const last = stops.at(-1);
@@ -313,7 +320,15 @@ export function ModelPickerSheet({
         </div>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
 
-        {searching ? null : <ProviderStrip items={strip} current={current} onPick={showTab} />}
+        {searching ? null : (
+          <ProviderStrip
+            items={strip}
+            current={current}
+            onPick={showTab}
+            addHref={user && !readOnly && !staysOnPage ? modelSettingsHref(user.userId) : undefined}
+            onLeave={onClose}
+          />
+        )}
 
         <ModelList
           listRef={listRef}

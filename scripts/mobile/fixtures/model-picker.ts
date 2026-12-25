@@ -215,6 +215,7 @@ function texts(): Record<string, unknown> {
     modelCount: [[0], [1], [2]],
     favorite: [["Claude Opus 5.6"]],
     unfavorite: [["Claude Opus 5.6"]],
+    pinned: [["DeepSeek Flash"]],
     searchPlaceholder: [[1], [70]],
     follows: [[""], ["esforço alto"]],
     level: [["Médio"]],

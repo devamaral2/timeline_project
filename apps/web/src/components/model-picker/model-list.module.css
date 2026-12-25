@@ -14,8 +14,9 @@
 .check { flex: none; width: 20px; height: 20px; margin-left: auto; }
 .star { display: grid; flex: none; width: 44px; height: 44px; margin-right: -10px; place-items: center; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted-foreground); cursor: pointer; }
 .star svg { width: 18px; height: 18px; stroke-width: 1.6; }
-.star[aria-pressed="true"] { color: var(--foreground); }
-.star[aria-pressed="true"] svg { fill: currentColor; }
+.star[aria-pressed="true"], .star[data-pinned] { color: var(--foreground); }
+.star[aria-pressed="true"] svg, .star[data-pinned] svg { fill: currentColor; }
+.star[data-pinned] { cursor: default; }
 
 .connections { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px 34px; scrollbar-width: none; animation: open var(--duration-slow) var(--ease-out) both; }
 .connections::-webkit-scrollbar { display: none; }
@@ -42,7 +43,7 @@
 .pick[data-computer-model]:not([data-selectable]) { cursor: default; }
 .pick[data-computer-model]:not([data-selectable]):active { transform: none; }
 
-.pick:active:not([data-computer-model]), .connection:active, .star:active, .follow:active { transform: scale(.97); }
+.pick:active:not([data-computer-model]), .connection:active, .star:active:not([data-pinned]), .follow:active { transform: scale(.97); }
 .pick:focus-visible, .star:focus-visible, .follow:focus-visible, .connection:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
 @keyframes open { from { opacity: 0; transform: translateY(-6px); } }

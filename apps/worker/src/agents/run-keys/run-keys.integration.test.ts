@@ -42,6 +42,13 @@ interface Call {
   userId?: string;
 }
 
+/** A conta que a pessoa ligou pelo app. */
+const ACCOUNT = {
+  id: "ca_1", word_id: null, alias: null, status: "ACTIVE", status_reason: null, toolkit: { slug: "gmail" },
+  auth_config: { id: "ac_1", auth_scheme: "OAUTH2", is_composio_managed: true, is_disabled: false },
+  is_disabled: false, created_at: "2026-12-02T00:00:00Z", updated_at: "2026-12-02T00:00:00Z",
+};
+
 let server: Server;
 let calls: Call[];
 /** O que o servico responde, pela ordem dos `execute`; acabada a fila, `ok`. */
@@ -75,7 +82,9 @@ beforeAll(async () => {
       };
       const failure = (status: number) => send(status, { error: { message: `Invalid API key: ${key}`, code: 10401, status, slug: "x", request_id: "r" } });
       if (fixed === "http-401") return failure(401);
-      if (!executing) return send(200, TOOL(new URL(request.url ?? "/", "http://x").pathname.split("/").at(-1) ?? ""));
+      const path = new URL(request.url ?? "/", "http://x").pathname;
+      if (path.endsWith("/connected_accounts")) return send(200, { items: [ACCOUNT], next_cursor: null, total_pages: 1, current_page: 1, total_items: 1 });
+      if (!executing) return send(200, TOOL(path.split("/").at(-1) ?? ""));
       await beforeExecute?.();
       const answer = fixed ?? script.shift() ?? "ok";
       if (answer === "http-500") return failure(500);

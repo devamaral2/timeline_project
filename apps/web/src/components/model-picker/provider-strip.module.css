@@ -1,7 +1,8 @@
 .frame { position: relative; flex: none; border-bottom: 1px solid var(--hairline); }
 .strip { position: relative; display: flex; gap: 2px; overflow-x: auto; overscroll-behavior: contain; padding: 4px 14px 8px; scrollbar-width: none; }
 .strip::-webkit-scrollbar { display: none; }
-.item { display: flex; flex: none; min-width: 64px; max-width: 124px; flex-direction: column; align-items: center; gap: 4px; padding: 0 4px; border: 0; border-radius: 14px; background: transparent; color: var(--muted-foreground); font: inherit; cursor: pointer; }
+.item { display: flex; flex: none; min-width: 64px; max-width: 124px; flex-direction: column; align-items: center; gap: 4px; padding: 0 4px; border: 0; border-radius: 14px; background: transparent; color: var(--muted-foreground); font: inherit; text-decoration: none; cursor: pointer; }
+.item[data-add] .plate { border-style: dashed; }
 .plate { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--foreground); }
 .item[aria-current="true"] .plate { border-color: var(--foreground); }
 .star { width: 22px; height: 22px; stroke-width: 1.6; }

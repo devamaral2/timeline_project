@@ -24,6 +24,9 @@ object PickerTexts {
     const val APP_MODEL = "Modelo do app"
     const val OF_CONVERSATION = "da conversa"
     const val PROVIDERS = "Provedores"
+
+    /** O botão no fim da faixa: leva à página Provedores. */
+    const val ADD_PROVIDER = "Novo provedor"
     const val FAVORITES = "Favoritos"
     const val NO_FAVORITES = "Nenhum favorito ainda. Toque na estrela de um modelo para ele aparecer aqui."
     const val CONNECTIONS = "Por qual conexão"
@@ -53,6 +56,9 @@ object PickerTexts {
     fun favorite(name: String) = "Favoritar: $name"
 
     fun unfavorite(name: String) = "Tirar dos favoritos: $name"
+
+    /** O modelo grátis: a estrela dele não se tira. */
+    fun pinned(name: String) = "Sempre nos favoritos: $name"
 
     fun searchPlaceholder(total: Int) = "Buscar em ${modelCount(total)}"
 

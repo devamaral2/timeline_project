@@ -1,5 +1,5 @@
 import { BrandMark, companyMark, providerMark } from "@/components/marks/brand-mark";
-import { COMPUTER_BLOCK, FAVORITES_BLOCK, isChosen, type ModelBlock, type ModelEntry } from "@/lib/model-picker/rules";
+import { COMPUTER_BLOCK, FAVORITES_BLOCK, isChosen, isPinned, type ModelBlock, type ModelEntry } from "@/lib/model-picker/rules";
 import type { ComputerPickerGroup, ComputerPickerRow } from "@/lib/machines/models";
 import { PICKER_TEXTS as TEXTS } from "@/lib/model-picker/texts";
 import { freeRowNote } from "@/lib/providers/free-usage";
@@ -156,7 +156,11 @@ function Row({ rowKey, entry, first, tabbable, onFocus, options, asked, favorite
           {note ? <span className={styles.note} data-model-free>{note}</span> : null}
           {selected ? <Check className={styles.check} aria-hidden /> : null}
         </button>
-        <StarButton name={model.name} favorite={favorite} tabbable={tabbable} onStar={() => onStar(model.id)} />
+        {isPinned(model) ? (
+          <span className={styles.star} data-pinned role="img" aria-label={TEXTS.pinned(model.name)}><Star aria-hidden /></span>
+        ) : (
+          <StarButton name={model.name} favorite={favorite} tabbable={tabbable} onStar={() => onStar(model.id)} />
+        )}
       </div>
       {selected && model.connections.length > 1 ? (
         // biome-ignore lint/a11y/useSemanticElements: pílulas de um modelo, não um formulário.

@@ -291,23 +291,35 @@ export function isChosen(model: CompanyModelDto, asked: Pick<ModelSelection, "pr
   return asked !== null && model.connections.some((item) => item.provider === asked.provider && item.model === asked.model);
 }
 
-/** O Claude (local) primeiro, o uso grátis por último e os demais pelo nome. */
+/** O modelo do uso grátis fica sempre nos favoritos, sem estrela para tirar, enquanto o servidor o oferece. */
+export function isPinned(model: CompanyModelDto): boolean {
+  return model.connections.some((connection) => connection.provider === FREE_PROVIDER_ID);
+}
+
+/** Os favoritos que valem: o modelo grátis e depois os guardados, na ordem em que foram guardados. */
+function shownFavorites(companies: readonly ModelCompanyDto[], favorites: readonly string[]): readonly string[] {
+  const pinned = companies.flatMap((company) => company.models.filter(isPinned).map((model) => model.id));
+  return [...pinned, ...favorites.filter((id) => !pinned.includes(id))];
+}
+
+/** O Claude (local) primeiro e os demais pelo nome. */
 function providerOrder(id: string): number {
-  if (id === "claude_code") return 0;
-  return id === FREE_PROVIDER_ID ? 2 : 1;
+  return id === "claude_code" ? 0 : 1;
 }
 
 /**
- * As abas: os favoritos, na ordem guardada, e uma por provedor que a pessoa ligou, só com o que ele oferece. Uma empresa que
+ * As abas: os favoritos, com o modelo grátis no alto, e uma por provedor que a pessoa ligou, só com o que ele oferece. O uso
+ * grátis não é um provedor que se liga, então não tem aba. Uma empresa que
  * só chega por um revendedor (a OpenAI pelo OpenRouter) não é uma aba: a pessoa não a ligou.
  */
 export function modelBlocks(companies: readonly ModelCompanyDto[], favorites: readonly string[]): ModelBlock[] {
   const entries = companies.flatMap((company) => company.models.map((model): ModelEntry => ({ company, model })));
   const byId = new Map(entries.map((entry) => [entry.model.id, entry] as const));
-  const starred = favorites.flatMap((id) => byId.get(id) ?? []);
+  const starred = shownFavorites(companies, favorites).flatMap((id) => byId.get(id) ?? []);
   const providers = new Map<string, { name: string; rows: ModelEntry[] }>();
   for (const { company, model } of entries) {
     for (const connection of model.connections) {
+      if (connection.provider === FREE_PROVIDER_ID) continue;
       const provider = providers.get(connection.provider) ?? { name: connection.name, rows: [] };
       providers.set(connection.provider, provider);
       provider.rows.push({ company, model: { ...model, connections: [connection] } });
@@ -354,6 +366,7 @@ export const SEARCH_LIMIT = 60;
 export function searchModels(companies: readonly ModelCompanyDto[], favorites: readonly string[], query: string): ModelEntry[] {
   const terms = normalize(query).split(/\s+/).filter(Boolean);
   if (terms.length === 0) return [];
+  const starred = shownFavorites(companies, favorites);
   const found: { entry: ModelEntry; score: number }[] = [];
   for (const company of companies) {
     for (const model of company.models) {
@@ -363,7 +376,7 @@ export function searchModels(companies: readonly ModelCompanyDto[], favorites: r
       if (!terms.every((term) => text.includes(term))) continue;
       const words = text.split(/[\s-]+/);
       const short = normalize(model.name).replace(FAMILY, "");
-      const score = (favorites.includes(model.id) ? 0 : 200)
+      const score = (starred.includes(model.id) ? 0 : 200)
         + (terms.every((term) => words.some((word) => word.startsWith(term))) ? 0 : 120)
         + (terms.some((term) => short.startsWith(term)) ? 0 : 20)
         + (isAlias(model) ? 90 : 0);
