@@ -14,6 +14,7 @@ import app.braid.mobile.domain.providers.KeyWay
 import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.domain.session.SessionState
 import app.braid.mobile.domain.time.AppClock
+import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.InMemoryModelSelectionStore
 import app.braid.mobile.support.RequestGate
 import app.braid.mobile.support.TestBackend
@@ -35,6 +36,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
@@ -56,6 +58,8 @@ private const val GROQ = "/api/ai/vault/groq"
 private const val OPENAI = "/api/ai/vault/openai"
 private const val OPENROUTER = "/api/ai/vault/openrouter"
 private const val GITHUB = "/api/ai/vault/github"
+private const val OPENCODE = "/api/ai/vault/opencode"
+private const val PLAN_KEY = "go-0123456789abcdefgo09"
 private const val KEY = "gsk_0123456789abcdefz9z9"
 
 /** A página "Provedores" pela rede: as respostas são as fixtures geradas do contrato, no `MockWebServer`. */
@@ -564,19 +568,42 @@ class ProvidersViewModelTest {
         }
 
     @Test
-    fun `the two ways of a service keep their own draft, and saving one does not touch the other`() =
+    fun `the two ways of OpenCode keep their own draft, and saving one does not touch the other`() =
         runTest {
+            // O OpenCode tem a chave (Zen) e o plano (Go) no mesmo serviço, com dois campos à vista ao mesmo tempo.
+            val full =
+                Fixtures
+                    .json("models-rules")
+                    .jsonObject
+                    .getValue("services")
+                    .jsonArray
+                    .first {
+                        it.jsonObject
+                            .getValue("name")
+                            .jsonPrimitive.content == "full"
+                    }.jsonObject
+                    .getValue("providers")
+            val body = """{"published":true,"ready":true,"providers":$full}"""
+            backend.route(
+                "GET",
+                PROVIDERS,
+            ) { MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(body) }
+            backend.route("PUT", OPENCODE, fixture("vault-saved", code = 202))
             val viewModel = newViewModel()
             viewModel.settled()
-            viewModel.toggle("groq")
+            viewModel.toggle("opencode")
 
-            viewModel.type("groq", KEY)
-            viewModel.type("openrouter", "sk-or-abcdefghijkl")
-            viewModel.save("groq")
-            viewModel.state.first { it.sent == "groq" }
+            viewModel.type("opencode", KEY)
+            viewModel.type("opencode-go", PLAN_KEY)
+            assertEquals(KEY, viewModel.draftOf("opencode"))
+            assertEquals(PLAN_KEY, viewModel.draftOf("opencode-go"))
+            viewModel.save("opencode")
+            viewModel.state.first { it.sent == "opencode" }
 
-            assertEquals("", viewModel.draftOf("groq"))
-            assertEquals("sk-or-abcdefghijkl", viewModel.draftOf("openrouter"))
+            assertEquals("", viewModel.draftOf("opencode"))
+            assertEquals(PLAN_KEY, viewModel.draftOf("opencode-go"))
+            assertTrue(backend.requestsTo("PUT", "/api/ai/vault/opencode-go").isEmpty())
+            assertEquals(KEY, bodyOf("PUT", OPENCODE).getValue("value").jsonPrimitive.content)
         }
 
     @Test

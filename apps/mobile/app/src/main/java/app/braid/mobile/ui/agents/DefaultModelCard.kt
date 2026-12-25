@@ -3,13 +3,10 @@ package app.braid.mobile.ui.agents
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,7 +46,7 @@ internal fun DefaultModelCard(
         val change: @Composable (Modifier) -> Unit = { modifier ->
             if (state.pickable) {
                 ProvidersButton(
-                    if (state.savingModel) ProvidersTexts.CHANGING else ProvidersTexts.CHANGE,
+                    if (state.savingModel) ProvidersTexts.SAVING else ProvidersTexts.CHANGE,
                     ButtonTone.Outline,
                     onClick = viewModel::openDefaultPicker,
                     modifier = modifier,
@@ -90,10 +87,7 @@ internal fun DefaultModelCard(
                         Modifier.weight(1f).semantics(mergeDescendants = true) {},
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(8.dp).background(braidTokens().brand, CircleShape))
-                            ModelDetail(ProvidersTexts.IN_USE)
-                        }
+                        ModelDetail(ProvidersTexts.IN_USE)
                         ModelName(card.name)
                         ModelDetail(card.detail)
                     }

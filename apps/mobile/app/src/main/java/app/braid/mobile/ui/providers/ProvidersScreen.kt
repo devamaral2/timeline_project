@@ -70,8 +70,6 @@ import app.braid.mobile.domain.providers.Service
 import app.braid.mobile.ui.picker.rememberPickerReducedMotion
 import app.braid.mobile.ui.taskdetail.DetailTopBar
 
-private val CardCorner = RoundedCornerShape(14.dp)
-private val PlateCorner = RoundedCornerShape(10.dp)
 private val SearchCorner = RoundedCornerShape(24.dp)
 
 /**

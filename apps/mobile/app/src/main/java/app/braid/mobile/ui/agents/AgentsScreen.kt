@@ -1,5 +1,6 @@
 package app.braid.mobile.ui.agents
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -112,6 +113,8 @@ fun AgentsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val data = state.data
 
+    BackHandler(onBack = onBack)
+
     // Voltar de "Provedores" relê o modelo padrão e as opções do seletor.
     LifecycleResumeEffect(viewModel) {
         viewModel.setVisible(true)
@@ -136,10 +139,12 @@ fun AgentsScreen(
                 ) {
                     Heading()
                     Announcement(state.notice)
-                    DefaultModelCard(state, viewModel, onOpenProviders)
-                    if (state.card != null) Spacer(Modifier.height(20.dp))
                     when {
-                        data != null -> Agents(state, viewModel, ::edit)
+                        data != null -> {
+                            DefaultModelCard(state, viewModel, onOpenProviders)
+                            if (state.card != null) Spacer(Modifier.height(20.dp))
+                            Agents(state, viewModel, ::edit)
+                        }
                         state.failed -> {
                             Message(AgentTexts.LOAD_FAILED, alert = true)
                             Box(
