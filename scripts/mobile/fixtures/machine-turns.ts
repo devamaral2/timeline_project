@@ -5,11 +5,11 @@
  * chat abre: com o computador ligado (continua), com o turno rodando e o rascunho, com o turno que falhou e as que só se leem.
  */
 import "../css-stub";
-import { MACHINE_TURN_ERROR_CODES, MACHINE_TURN_ERROR_MESSAGES } from "../../../packages/contracts/src/machine-turns";
-import { machineDtoSchema, machineTurnAcceptedSchema, machineTurnInputSchema, requestSchema } from "../../../packages/contracts/src/schemas";
 import { ApiRequestError } from "../../../apps/web/src/lib/api/client-request";
 import { LOCAL_CHAT_NOTE, localSendFailureText, localTargetByName } from "../../../apps/web/src/lib/machines/local-turn";
 import { COMPUTER_MODEL_TEXTS } from "../../../apps/web/src/lib/machines/model-texts";
+import { MACHINE_TURN_ERROR_CODES, MACHINE_TURN_ERROR_MESSAGES } from "../../../packages/contracts/src/machine-turns";
+import { machineDtoSchema, machineTurnAcceptedSchema, machineTurnInputSchema, requestSchema } from "../../../packages/contracts/src/schemas";
 import { PERSONAL_PROJECT } from "./project";
 
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
