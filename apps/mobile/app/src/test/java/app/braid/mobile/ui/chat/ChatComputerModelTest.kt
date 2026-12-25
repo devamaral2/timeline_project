@@ -229,6 +229,8 @@ class ChatComputerModelTest {
                 val state = chat.until { it.errors().isNotEmpty() }
 
                 if (expected != null) assertEquals(name, expected, state.errors().single().text)
+                // Só a falha de rede reenvia com o mesmo id: a recusa da API (400, 409) abre outro envio, e a 503 também.
+                assertEquals(name, name == "not_found", state.errors().single().reuseMessageId)
                 assertNull(name, state.pending)
             }
         }
@@ -334,7 +336,12 @@ class ChatComputerModelTest {
         runTest {
             backend.route("POST", turnsPath, accepted("created"))
             backend.route("GET", requestPath, fixture("chat-open-local-model"))
-            backend.route("POST", requestsPath, fixture("chat-open-accepted", 202))
+            backend.route(
+                "POST",
+                requestsPath,
+                MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START),
+                fixture("chat-open-accepted", 202),
+            )
             backend.route("GET", "$requestsPath/model/options", fixture("chat-model-options"))
             val chat = newViewModel()
             chat.chooseLocal(desk)
@@ -346,10 +353,12 @@ class ChatComputerModelTest {
             chat.choose(Picked(ModelSelection(ModelProvider.Anthropic, "claude-sonnet-5-5", ModelEffort.Medium), PickerMemory()))
             assertNull(chat.state.value.model.local)
             chat.send("Agora por aqui")
-            chat.until { backend.requestsTo("POST", requestsPath).isNotEmpty() }
+            val failed = chat.until { it.errors().isNotEmpty() }
+            // Falhou de rede: o "Tentar de novo" também parte de uma conversa nova, não da sessão do computador.
+            chat.retry(failed.errors().single().id)
+            chat.until { backend.requestsTo("POST", requestsPath).size == 2 }
 
-            val sent = bodyOf(backend.requestsTo("POST", requestsPath).single())
-            assertNull(sent["sessionId"])
+            for (request in backend.requestsTo("POST", requestsPath)) assertNull(bodyOf(request)["sessionId"])
             assertEquals(1, turns().size)
         }
 }

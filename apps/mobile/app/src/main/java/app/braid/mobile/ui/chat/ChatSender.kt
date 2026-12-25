@@ -163,6 +163,9 @@ internal class ChatSender(
         val session = if (leavingLocal) null else sessionId
         if (leavingLocal) {
             store.local = null
+            // A conversa nova nasce sem a sessão do computador: se este envio falhar, o "Tentar de novo" também parte dela.
+            sessionId = null
+            store.fixed = null
             store.commit { it.copy(conversation = null) }
         }
         scope.launch {
