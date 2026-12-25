@@ -3,7 +3,7 @@ import type { PersonProviders } from "../../api-core/requests/model-catalog";
 import { stubMachineOwner } from "../../testing/machine-owner";
 import { InMemoryIdempotencyStore } from "../../http/idempotency/testing/in-memory-idempotency-store";
 import { createFastifyInstance } from "../../server/route-registrar";
-import { freeOfferOf, type FreeOfferSources } from "../../api-core/requests/free-offer";
+import { freeUsageOf, type FreeOfferSources } from "../../api-core/requests/free-offer";
 import { getModelOptionsRoute } from "./get-model-options.route";
 import { as, asAdmin, registerApiRoutes } from "../../testing/auth-badges";
 
@@ -93,13 +93,12 @@ test("quando o Claude Code e o unico provedor, os outros usuarios veem o modo co
 const freeSources = (over: Partial<FreeOfferSources> = {}): FreeOfferSources => ({
   settings: async () => ({ model: "~deepseek/deepseek-flash-latest", limit: 3 }),
   used: async () => 1,
-  published: async () => [{ id: "openrouter", name: "OpenRouter", models: [{ id: "x-ai/grok-4.7", name: "Grok 4.7" }] }],
   ...over,
 });
 
 function setupWithFree(over: Partial<FreeOfferSources> = {}) {
   const app = createFastifyInstance();
-  registerApiRoutes(app, [getModelOptionsRoute(async (userId) => people[userId] ?? { providers: [] }, (actor) => freeOfferOf(freeSources(over), actor))], {
+  registerApiRoutes(app, [getModelOptionsRoute(async (userId) => people[userId] ?? { providers: [] }, (actor) => freeUsageOf(freeSources(over), actor))], {
     idempotencyStore: new InMemoryIdempotencyStore(),
   });
   return app;
@@ -132,13 +131,13 @@ test("esgotado o total e sem provedor, o modo some (404); com a chave salva, so 
   expect(body.free).toMatchObject({ status: "limited", remaining: 0 });
 });
 
-test("o administrador, que o auth diz em sessao, ve os outros modelos do OpenRouter; o chute sem o crachá de administrador não o faz", async () => {
+test("o administrador, que o auth diz em sessao, nao tem limite, mas so ve o modelo gratis: a lista fica nos provedores ligados", async () => {
   people = {};
   const app = setupWithFree();
   const admin = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: asAdmin("owner-1") });
   const body = JSON.parse(admin.body);
   expect(body.free).toEqual({ status: "unlimited", model: "~deepseek/deepseek-flash-latest" });
-  expect(freeModelsIn(body)).toEqual(["x-ai/grok-4.7", "~deepseek/deepseek-flash-latest"].sort());
+  expect(freeModelsIn(body)).toEqual(["~deepseek/deepseek-flash-latest"]);
 
   const common = await app.inject({ method: "GET", url: "/api/requests/model/options", headers: session });
   expect(freeModelsIn(JSON.parse(common.body))).toHaveLength(1);

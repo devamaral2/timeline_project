@@ -89,17 +89,4 @@ describe("o agrupamento por empresa", () => {
       ["Grátis", [["Modelo grátis", ["free:anthropic/acme-one-4.5"]]]],
     ]);
   });
-
-  test("os outros modelos do uso gratis do administrador vao a empresa deles, depois da conexao paga; sem empresa, ao OpenRouter", () => {
-    const free = connections("free", "Grátis",
-      model("z-ai/acme-three", "Modelo grátis", { apart: true }),
-      model("anthropic/acme-one-4.5", "Anthropic: Claude One 4.5"),
-      model("unknown-lab/acme-four", "Unknown Lab: Four"),
-    );
-    expect(drawn([free, ANTHROPIC], published(ANTHROPIC, OPENROUTER))).toEqual([
-      ["Anthropic", [["Claude One 4.5", ["anthropic:acme-one-4-5", "free:anthropic/acme-one-4.5"]]]],
-      ["OpenRouter", [["Four", ["free:unknown-lab/acme-four"]]]],
-      ["Grátis", [["Modelo grátis", ["free:z-ai/acme-three"]]]],
-    ]);
-  });
 });

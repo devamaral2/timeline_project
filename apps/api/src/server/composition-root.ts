@@ -53,7 +53,7 @@ import { deliverTranscriptionRoute } from "../features/deliver-transcription/del
 import { getArtifactRoute } from "../features/get-artifact/get-artifact.route";
 import { GetArtifactUseCase } from "../features/get-artifact/get-artifact.usecase";
 import { personProviders } from "../api-core/requests/model-catalog";
-import { freeOfferOf, freeUsageOf, type FreeOfferSources, reserveUsageFromOffer } from "../api-core/requests/free-offer";
+import { freeUsageOf, type FreeOfferSources, reserveUsageFromOffer } from "../api-core/requests/free-offer";
 import { getFreeUsageRoute } from "../features/free-usage/free-usage.route";
 import { getModelOptionsRoute } from "../features/get-model-options/get-model-options.route";
 import { getClaudeCodeCommandsRoute } from "../features/get-claude-code-commands/get-claude-code-commands.route";
@@ -329,7 +329,6 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     const freeSources: FreeOfferSources = {
       settings: freeOffer,
       used: agentsUsage ? (userId) => agentsUsage.freeUsed(userId) : undefined,
-      published: () => modelSources.catalog(),
     };
     // O pedido de transcricao e a execucao `transcription` do `agents.db` (#354, ADR 0029): sem ele, as rotas respondem 503.
     const transcriptionRuns = agents ? new AgentsStoreTranscriptionRuns(agents, reserveUsage) : unavailableTranscriptionRuns;
@@ -551,7 +550,7 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       getRecurrenceRoute(getRecurrence),
       updateRecurrenceRoute(updateRecurrence),
       deleteRecurrenceRoute(deleteRecurrence),
-      getModelOptionsRoute((userId) => personProviders(userId, modelSources), (actor) => freeOfferOf(freeSources, actor)),
+      getModelOptionsRoute((userId) => personProviders(userId, modelSources), (actor) => freeUsageOf(freeSources, actor)),
       getFreeUsageRoute((actor) => freeUsageOf(freeSources, actor)),
       getClaudeCodeCommandsRoute(),
       listRequestsRoute(agentRequests),

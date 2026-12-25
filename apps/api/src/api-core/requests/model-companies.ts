@@ -1,4 +1,4 @@
-import { FREE_MODEL_PROVIDER, FREE_PROVIDER, MODEL_COMPANIES, type ModelCompany } from "@repo/agents/catalog";
+import { FREE_PROVIDER, MODEL_COMPANIES, type ModelCompany } from "@repo/agents/catalog";
 import type { CompanyModelDto, ModelCompanyDto, ModelConnectionDto, ModelEffort, ModelProvider } from "@repo/contracts";
 
 /**
@@ -98,9 +98,7 @@ export function modelCompanies(connected: readonly ProviderConnections[], catalo
     for (const model of provider.models) {
       const key = model.apart ? model.id : model.canonical ? aliasKey(model.canonical) : modelKey(model.id);
       const company = model.apart ? undefined : (prefixCompany(model.id) ?? directCompany(provider.provider) ?? index.companies.get(key));
-      // Os outros modelos do uso gratis do administrador (#492) sao do OpenRouter: sem empresa conhecida, ficam no grupo dele.
-      const reseller = provider.provider === FREE_PROVIDER && !model.apart ? FREE_MODEL_PROVIDER : provider.provider;
-      const group = company ? groupOf(company.id, company.name) : groupOf(reseller, MODEL_COMPANIES.find((item) => item.id === reseller)?.name ?? provider.name);
+      const group = company ? groupOf(company.id, company.name) : groupOf(provider.provider, MODEL_COMPANIES.find((item) => item.id === provider.provider)?.name ?? provider.name);
       let entry = group.entries.get(key);
       // Dois modelos do mesmo provedor com o mesmo id sem prefixo sao dois modelos.
       if (entry?.connections.some((connection) => connection.provider === provider.provider)) entry = undefined;

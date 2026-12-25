@@ -100,17 +100,13 @@ const sharedLists = new CatalogModelLists();
 const FREE_PROVIDER_NAME = "Grátis";
 const FREE_MODEL_NAME = "Modelo grátis";
 
-/** O uso gratis de quem pergunta (spec #436) e, para o administrador, os outros modelos do OpenRouter que ele escolhe (#492). */
-export interface FreeOffer {
-  usage: FreeUsageDto;
-  adminModels?: readonly ModelOptionDto[];
-}
-
-/** O provedor `free` das opcoes; `undefined` sem o uso gratis ou sem saldo (o administrador nao tem limite, entao sempre ha). */
-function freeProvider({ usage, adminModels = [] }: FreeOffer): OfferedModels | undefined {
+/**
+ * O provedor `free` das opcoes, so com o modelo do app; `undefined` sem o uso gratis ou sem saldo (o administrador nao tem limite,
+ * entao sempre ha). O administrador nao ve aqui os outros modelos do OpenRouter: a lista so tem o que a pessoa ligou.
+ */
+function freeProvider(usage: FreeUsageDto): OfferedModels | undefined {
   if (usage.status === "off" || (usage.status === "limited" && usage.remaining <= 0)) return undefined;
-  const extra = usage.status === "unlimited" ? adminModels.filter((model) => model.id !== usage.model).map((model) => ({ id: model.id, name: model.name })) : [];
-  return { id: FREE_PROVIDER, name: FREE_PROVIDER_NAME, defaultModel: usage.model, models: [{ id: usage.model, name: FREE_MODEL_NAME }, ...extra] };
+  return { id: FREE_PROVIDER, name: FREE_PROVIDER_NAME, defaultModel: usage.model, models: [{ id: usage.model, name: FREE_MODEL_NAME }] };
 }
 
 /** Aqui toda conexao diz o modelo padrao dela. */
@@ -128,7 +124,7 @@ export async function modelOptions(
   viewer: string,
   env: ServerEnv = getServerEnv(),
   lists: ModelLists = sharedLists,
-  free?: FreeOffer,
+  free?: FreeUsageDto,
 ): Promise<ModelOptionsDto | undefined> {
   const connections: DefaultedConnections[] = person.providers.map(({ id, name, defaultModel, models }) => ({
     provider: id,
@@ -151,7 +147,7 @@ export async function modelOptions(
     defaultModel: freeEntry.defaultModel,
     models: freeEntry.models.map((model) => ({
       ...connectionModel(model, { efforts: publishedEfforts(person.published, FREE_MODEL_PROVIDER, model.id) }),
-      ...(model.id === freeEntry.defaultModel ? { apart: true } : {}),
+      apart: true,
     })),
   };
   if (freeConnection) connections.push(freeConnection);
@@ -166,7 +162,7 @@ export async function modelOptions(
     companies: modelCompanies(connections, person.published ?? []),
     default: usable ? chosen : { provider: initial.provider, model: initial.defaultModel, effort: effectiveEffort(DEFAULT_EFFORT, initialEfforts) },
     ...(chosen && !usable ? { unavailableDefault: chosen } : {}),
-    ...(free && free.usage.status !== "off" ? { free: free.usage } : {}),
+    ...(free && free.status !== "off" ? { free } : {}),
   };
 }
 

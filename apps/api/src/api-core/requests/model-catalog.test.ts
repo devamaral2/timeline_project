@@ -287,7 +287,7 @@ describe("o modelo gratis no seletor (#493)", () => {
   const person: PersonProviders = { providers: connected("groq"), default: { provider: "groq", model: "openai/gpt-oss-120b", effort: "low" } };
 
   test("quem nao tem chave nenhuma recebe o modelo gratis, que e o padrao dela, com o que resta", async () => {
-    const options = await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { usage: limited(3) });
+    const options = await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, limited(3));
     expect(providersIn(options)).toEqual(["free"]);
     expect(offeredBy(options, "free")).toEqual([{ model: FREE_MODEL, label: "Modelo grátis", name: "Grátis", providerDefault: true }]);
     expect(options?.default).toEqual({ provider: "free", model: FREE_MODEL, effort: "medium" });
@@ -295,40 +295,38 @@ describe("o modelo gratis no seletor (#493)", () => {
   });
 
   test("com a chave salva, o padrao dela vale e o gratis segue no seletor enquanto sobrar saldo", async () => {
-    const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, { usage: limited(9) });
+    const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, limited(9));
     expect(providersIn(options)).toEqual(["free", "groq"]);
     expect(options?.default).toEqual(person.default);
     expect(options?.free).toMatchObject({ remaining: 1 });
   });
 
   test("sem saldo o gratis sai do seletor mas o saldo zero continua dito; sem chave o modo nao existe", async () => {
-    const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, { usage: limited(10) });
+    const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, limited(10));
     expect(providersIn(options)).toEqual(["groq"]);
     expect(options?.free).toEqual(limited(10));
-    expect(await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { usage: limited(10) })).toBeUndefined();
+    expect(await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, limited(10))).toBeUndefined();
   });
 
   test("sem o uso gratis neste ambiente nada muda", async () => {
-    const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, { usage: { status: "off" } });
+    const options = await modelOptions(person, "ana", env({}), routerLists(ok).lists, { status: "off" });
     expect(providersIn(options)).toEqual(["groq"]);
     expect(options).not.toHaveProperty("free");
-    expect(await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { usage: { status: "off" } })).toBeUndefined();
+    expect(await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { status: "off" })).toBeUndefined();
   });
 
-  test("o administrador nao tem limite e ve tambem os outros modelos do OpenRouter; o gratis segue o padrao", async () => {
-    const adminModels = [{ id: "x-ai/grok-4.7", name: "Grok 4.7" }, { id: FREE_MODEL, name: "duplicado" }];
-    const options = await modelOptions(NOBODY, "ana", env({}), routerLists(ok).lists, { usage: { status: "unlimited", model: FREE_MODEL }, adminModels });
-    expect(offeredBy(options, "free").map(({ model, label }) => ({ model, label }))).toEqual([
-      { model: "x-ai/grok-4.7", label: "Grok 4.7" },
-      { model: FREE_MODEL, label: "Modelo grátis" },
-    ].sort((left, right) => left.model.localeCompare(right.model)));
-    expect(options?.default.model).toBe(FREE_MODEL);
-    expect(options?.free).toEqual({ status: "unlimited", model: FREE_MODEL });
+  test("o administrador nao tem limite, e a lista dele tambem so tem o que ele ligou e o modelo gratis", async () => {
+    const usage = { status: "unlimited", model: FREE_MODEL } as const;
+    const withRouter: PersonProviders = { ...person, published: [{ id: "openrouter", name: "OpenRouter", models: [{ id: "x-ai/grok-4.7", name: "Grok 4.7" }] }] };
+    const options = await modelOptions(withRouter, "ana", env({}), routerLists(ok).lists, usage);
+    expect(providersIn(options)).toEqual(["free", "groq"]);
+    expect(offeredBy(options, "free").map(({ model }) => model)).toEqual([FREE_MODEL]);
+    expect(options?.free).toEqual(usage);
   });
 
   test("com o padrao da pessoa sem chave, o gratis nao o substitui: o padrao dela vai em unavailableDefault", async () => {
     const broken: PersonProviders = { providers: [], default: { provider: "openai", model: "gpt-6.2-sol", effort: "high" } };
-    const options = await modelOptions(broken, "ana", env({}), routerLists(ok).lists, { usage: limited(0) });
+    const options = await modelOptions(broken, "ana", env({}), routerLists(ok).lists, limited(0));
     expect(options?.unavailableDefault).toEqual(broken.default);
   });
 });

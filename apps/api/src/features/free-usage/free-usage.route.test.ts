@@ -6,7 +6,7 @@ import { getFreeUsageRoute } from "./free-usage.route";
 import { as, asAdmin, registerApiRoutes } from "../../testing/auth-badges";
 
 const session = as("ana");
-const sources: FreeOfferSources = { settings: async () => ({ model: "m", limit: 5 }), used: async () => 2, published: async () => undefined };
+const sources: FreeOfferSources = { settings: async () => ({ model: "m", limit: 5 }), used: async () => 2 };
 
 function setup(over: Partial<FreeOfferSources> = {}) {
   const app = createFastifyInstance();

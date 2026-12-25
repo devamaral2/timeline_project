@@ -93,6 +93,9 @@ gasta sem contagem.
     a origem `admin`: sem vaga, sem total, sem teto de passos. O administrador escolhe outro modelo pela escolha `free` com o
     id do modelo; a API só aceita um que o OpenRouter publicado lista. A pessoa comum que manda outro modelo recebe `403` com
     `code: "admin_only_model"`, também quando a conversa guardou o modelo de quando ela era administradora.
+  - O seletor não oferece esses outros modelos (decisão do dono, 2026-12-25): a lista, também a do administrador, só tem os
+    provedores que a pessoa ligou e o modelo grátis. Sem isto ela trazia mais de 300 modelos de quem não ligou nada. A API
+    segue aceitando a escolha `free` com outro id quando o administrador a manda ou já a tinha guardada.
   - Nos disparos que o worker cria (tarefa agendada, transcrição pedida por um agente, cálculo de comida sem pedido), não há
     pedido nem identidade: o worker pergunta ao auth, a cada disparo e sem guardar a resposta, pela porta interna
     (`POST /internal/admin`, `{ userId }` → `{ admin }`, a mesma regra do cabeçalho, pelo que o banco diz agora). Só pergunta
