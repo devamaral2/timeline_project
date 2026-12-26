@@ -20,7 +20,7 @@ tink = "1.20.0"
 work = "2.10.1"
 junit = "4.13.2"
 turbine = "1.2.1"
-ktlint = "14.0.1"
+ktlint = "15.0.1"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
