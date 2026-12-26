@@ -185,7 +185,8 @@ export async function montarMundo(): Promise<Mundo> {
       const agora = new Date();
       const { id } = await new SqliteWriteRequestStore(ctx.db).create({
         userId: pessoa.userId, runId, threadId, toolCallId: "call-0", service: "github", tool: "create_issue", operation: "issue.create",
-        destination: { target: "ana/app" }, allowable: true, args: JSON.stringify({ title: MARCA }), digest: "0".repeat(64),
+        destination: { target: "ana/app" }, allowable: true, // A execucao entra nos parametros: a acao identica na mesma thread nao viraria um segundo pedido.
+        args: JSON.stringify({ title: MARCA, body: runId }), digest: "0".repeat(64),
         card: { action: MARCA, fields: [{ label: "Título", value: MARCA }] }, origin: "model", createdAt: agora, expiresAt: new Date(agora.getTime() + 3_600_000),
       });
       return id;
