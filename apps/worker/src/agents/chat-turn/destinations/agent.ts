@@ -7,7 +7,7 @@ import { screenedCustomArtifacts } from "../../custom-artifact-capability/custom
 import { createWriteApproval } from "../../external-writes/approval";
 import { GENERAL_AGENT_INSTRUCTIONS } from "../../general-agent/general-agent";
 import { acquireRoleBox, closeRoleBox, mountRole, type RoleBox } from "../../general-agent/role-run";
-import { ASK_USER_CAPABILITY } from "../ask-user/ask-user";
+import { ASK_USER_CAPABILITY, ASK_USER_META_KEY } from "../ask-user/ask-user";
 import { chatCapabilities } from "../capabilities";
 import type { Destination, TurnContext, TurnOutcome } from "../destination";
 import { gmailCapabilities, usesGmail } from "../gmail";
@@ -94,10 +94,17 @@ async function runRole(ctx: TurnContext): Promise<TurnOutcome> {
 }
 
 function writeApproval(ctx: TurnContext) {
+  const requests = new SqliteWriteRequestStore(ctx.domain.database);
   return createWriteApproval({
-    requests: new SqliteWriteRequestStore(ctx.domain.database),
+    requests,
     run: ctx.run,
     origin: () => runOriginPort(ctx.store.runs, ctx.run.id, ctx.run.userId).current(),
+    // A que ficou sem pedido deixa de aguardar, a menos que tambem tenha perguntado.
+    moved: async (runId) => {
+      if ((await requests.list(ctx.run.userId, { runId })).length > 0) return;
+      const run = await ctx.store.runs.get(runId, ctx.run.userId);
+      if (run && !run.meta[ASK_USER_META_KEY]) await ctx.store.closeAwaiting(runId, ctx.run.userId);
+    },
   });
 }
 

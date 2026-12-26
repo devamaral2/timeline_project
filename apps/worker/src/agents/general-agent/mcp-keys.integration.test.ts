@@ -627,6 +627,19 @@ describe("o turno que continua depois da decisao (#573)", () => {
     expect(next.origin).toBe("tool");
   });
 
+  test("o pedido pendente que passa para a continuacao nao deixa o turno antigo aguardando sem cartao", async () => {
+    const asked = await turn("ana", { calls: [merge], githubApiUrl: api.url });
+    const other = { name: merge.name, args: { owner: "ana", repo: "app", pullNumber: 7, commit_title: "Outro titulo" } as never };
+    const waiting = await turn("ana", { calls: [other], githubApiUrl: api.url, reply: { conversationId: asked.run!.conversationId!, text: "E com outro titulo?" } });
+    expect(waiting.run?.status).toBe("awaiting_user");
+
+    const next = await turn("ana", { queued: await approved(asked), calls: [other], githubApiUrl: api.url });
+
+    expect(next.run?.status).toBe("awaiting_user");
+    expect(next.requests).toHaveLength(1);
+    expect((await store.runs.get(waiting.run!.id))?.status).toBe("succeeded");
+  });
+
   test("a resposta do servico passa pela conferencia de conteudo: no sim, a continuacao para", async () => {
     const asked = await turn("ana", { calls: [merge], githubApiUrl: api.url });
     const id = await approved(asked);

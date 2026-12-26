@@ -52,13 +52,16 @@ export type ExternalWriteDecision = "approve" | "reject";
 
 export type ExternalWriteSettlement = "done" | "failed" | "unknown";
 
+/** O pedido que `create` devolve: `movedFrom` e a execucao de quem um pendente igual acabou de sair. */
+export type CreatedWriteRequest = ExternalWriteRequest & { movedFrom?: string };
+
 export interface ExternalWriteRequestStore {
   /**
    * Grava o pedido. A mesma chamada (`runId`, `toolCallId`) volta como esta. A acao identica a um pedido em aberto da mesma
    * thread nao cria outro: o que ainda espera a pessoa passa a ser da execucao de agora (volta com o `runId` dela), e o ja
    * aprovado ou em execucao volta como esta, com o `runId` de quem o pediu.
    */
-  create(request: NewExternalWriteRequest): Promise<ExternalWriteRequest>;
+  create(request: NewExternalWriteRequest): Promise<CreatedWriteRequest>;
   /** O pedido da pessoa; o de outra nao existe para ela. */
   find(userId: string, id: string): Promise<ExternalWriteRequest | undefined>;
   /** Os pedidos da pessoa numa execucao ou numa thread, na ordem em que foram feitos. */

@@ -99,10 +99,12 @@ export interface WriteApprovalOptions {
   run: { id: string; userId: string; threadId: string };
   /** A classe do que a execucao leu ate agora (ADR 0082). */
   origin(): Promise<"model" | "tool">;
+  /** O pendente igual de outra execucao passou a ser desta: aquela pode nao ter mais o que esperar. */
+  moved(fromRunId: string): Promise<void>;
   clock?: () => Date;
 }
 
-export function createWriteApproval({ requests, run, origin, clock = () => new Date() }: WriteApprovalOptions): AskForApproval {
+export function createWriteApproval({ requests, run, origin, moved, clock = () => new Date() }: WriteApprovalOptions): AskForApproval {
   return async ({ toolCallId, service, tool, args, call, catalog }) => {
     // A acao que depende de um estado que muda guarda o estado que a pessoa vai ver (o commit do pull request, no merge).
     const state = catalog?.pin ? await catalog.pin(tool, args) : { args };
@@ -130,6 +132,7 @@ export function createWriteApproval({ requests, run, origin, clock = () => new D
       createdAt,
       expiresAt: new Date(createdAt.getTime() + REQUEST_TTL_MS),
     });
+    if (request.movedFrom) await moved(request.movedFrom);
     // O pedido de outra execucao que voltou ja foi aprovado: nao ha o que esperar, e o agente segue para responder.
     const mine = request.runId === run.id;
     return { content: [{ type: "text", text: (mine ? REQUESTED : IN_FLIGHT)(call.summary) }], details: { [WRITE_REQUEST_DETAIL]: request.id }, terminate: mine };

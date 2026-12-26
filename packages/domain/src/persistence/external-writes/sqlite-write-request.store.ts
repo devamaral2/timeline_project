@@ -3,6 +3,7 @@ import { c, type Db, rowDecoder, sql, type SqlExecutor, type SqlFragment } from 
 import { ulid } from "ulid";
 import type {
   ClaimedExternalWrite,
+  CreatedWriteRequest,
   ExternalWriteDecision,
   ExternalWriteRequest,
   ExternalWriteRequestStore,
@@ -71,7 +72,7 @@ function actionOf({ args, destination }: Pick<NewExternalWriteRequest, "args" | 
 export class SqliteWriteRequestStore implements ExternalWriteRequestStore {
   constructor(private readonly db: Db) {}
 
-  create(request: NewExternalWriteRequest): Promise<ExternalWriteRequest> {
+  create(request: NewExternalWriteRequest): Promise<CreatedWriteRequest> {
     return this.db.transaction(async (tx) => {
       const [called] = await select(tx, sql`user_id = ${request.userId} AND run_id = ${request.runId} AND tool_call_id = ${request.toolCallId}`);
       if (called) return called;
@@ -87,7 +88,7 @@ export class SqliteWriteRequestStore implements ExternalWriteRequestStore {
         await tx.execute(sql`
           UPDATE external_write_requests SET run_id = ${request.runId}, tool_call_id = ${request.toolCallId}, origin = ${origin}
           WHERE id = ${same.id}`);
-        return { ...same, runId: request.runId, toolCallId: request.toolCallId, origin };
+        return { ...same, runId: request.runId, toolCallId: request.toolCallId, origin, movedFrom: same.runId };
       }
       const id = ulid();
       await tx.execute(sql`

@@ -145,6 +145,32 @@ test("depois da decisão, a resposta que continua a conversa chega sem a pessoa 
   expect(screen.queryByText(/Continuação automática/)).toBeNull();
 });
 
+test("na rota por passos, o turno que ainda está na fila é acompanhado até a resposta, que entra uma vez só", async () => {
+  pollMs = 20;
+  const asking = turn({ id: "t1", runId: "run-1", text: "Faça o merge", message: "Preciso do seu sim para continuar." });
+  const queued = turn({ id: CONTINUATION.id, runId: "run-2", continuation: true, text: CONTINUATION.text, status: "queued", finishedAt: undefined });
+  seed({ turns: [asking] });
+  api.store.table<ExternalWriteRequestDto>(EXTERNAL_WRITES).set("w1", externalWriteFixture({ id: "w1", runId: "run-1", threadId: CHAT, action: "Fazer o merge em ana/app" }));
+  render(<Harness />);
+  await act(async () => { await open(CHAT); });
+  const requests = api.store.table<RequestDto>("requests");
+  const becomes = (next: RequestTurnDto) =>
+    requests.set(CHAT, { ...(requests.get(CHAT) as RequestDto), turns: [asking, next], turnId: next.id, status: next.status, text: next.text, message: next.message });
+
+  fireEvent.click(await screen.findByRole("button", { name: "Recusar" }));
+  await screen.findByText("Recusado. Nada foi enviado.");
+  becomes(queued);
+  expect(await screen.findByRole("button", { name: /Cancelar|Parar/ })).toBeInTheDocument();
+  becomes({ ...queued, status: "completed", message: "Merge feito." });
+
+  const log = screen.getByRole("log");
+  expect(await within(log).findByText("Merge feito.")).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole("button", { name: /Cancelar|Parar/ })).toBeNull());
+  expect(within(log).getAllByText("Merge feito.")).toHaveLength(1);
+  expect(log.querySelectorAll("li[data-role='user']")).toHaveLength(1);
+  expect(screen.queryByText(/Continuação automática/)).toBeNull();
+});
+
 test("a continuação que entra na fila não toma o lugar da resposta do turno que a pessoa mandou antes", async () => {
   pollMs = 20;
   seed({ turns: [ASKING] }, { model: "on", modelOptions: modelOptionsFixture() });
