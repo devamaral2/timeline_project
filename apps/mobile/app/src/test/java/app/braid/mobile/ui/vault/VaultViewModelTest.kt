@@ -36,7 +36,7 @@ import org.junit.Test
 private const val LIST = "/api/ai/vault"
 private const val PROVIDERS = "/api/ai/providers"
 
-/** O Vault pela rede: só a consulta das chaves salvas; a lista do vault e a do catálogo vêm do `MockWebServer`, com as fixtures do contrato. */
+/** O Vault pela rede: as chaves salvas e a remoção; a lista do vault e a do catálogo vêm do `MockWebServer`, com as fixtures do contrato. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VaultViewModelTest {
     private lateinit var backend: TestBackend
@@ -108,7 +108,7 @@ class VaultViewModelTest {
         }
 
     @Test
-    fun `the screen only reads, and no key is ever sent or removed`() =
+    fun `reading the screen neither sends nor removes a key`() =
         runTest {
             backend.route("GET", LIST, fixture("vault-mixed"))
             val viewModel = newViewModel()
@@ -118,6 +118,50 @@ class VaultViewModelTest {
 
             assertTrue(backend.requestsTo("PUT", "/api/ai/vault/openai").isEmpty())
             assertTrue(backend.requestsTo("DELETE", "/api/ai/vault/openai").isEmpty())
+        }
+
+    @Test
+    fun `a key is removed only after the confirmation, and its line leaves the list`() =
+        runTest {
+            backend.route("GET", PROVIDERS, fixture("providers-none-connected"))
+            backend.route("GET", LIST, fixture("vault-composio-valid"), fixture("vault-empty"))
+            backend.route("DELETE", "$LIST/composio", status(204))
+            val viewModel = newViewModel()
+            viewModel.settled()
+
+            viewModel.askRemove("composio")
+            assertEquals(
+                "do Composio",
+                viewModel.state.value.removal
+                    ?.of,
+            )
+            viewModel.cancelRemove()
+            assertNull(viewModel.state.value.removal)
+            assertTrue(backend.requestsTo("DELETE", "$LIST/composio").isEmpty())
+
+            viewModel.askRemove("composio")
+            viewModel.remove()
+            val after = viewModel.state.first { it.keys.isEmpty() }
+
+            assertEquals("Chave do Composio removida.", after.announcement)
+            assertNull(after.removal)
+            assertEquals(1, backend.requestsTo("DELETE", "$LIST/composio").size)
+        }
+
+    @Test
+    fun `a removal that failed keeps the key and says so in the confirmation`() =
+        runTest {
+            backend.route("GET", LIST, fixture("vault-composio-valid"))
+            backend.route("DELETE", "$LIST/composio", status(503))
+            val viewModel = newViewModel()
+            viewModel.settled()
+
+            viewModel.askRemove("composio")
+            viewModel.remove()
+            val failed = viewModel.state.first { it.removal?.failed == true }
+
+            assertEquals(false, failed.removal?.busy)
+            assertTrue(failed.keys.any { it.name == "composio" })
         }
 
     @Test

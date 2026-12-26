@@ -342,7 +342,7 @@ describe("a recusa do servico", () => {
     const [done] = await runAgents(model, [run.id]);
 
     expect(done?.status).toBe("failed");
-    expect(done?.error).toBe("O serviço Composio recusou a sua chave. Salve outra em Configurações → Provedores.");
+    expect(done?.error).toBe("O serviço Composio recusou a sua chave. Salve outra em Configurações → Conexões.");
     expect(await statusOf("ana")).toBe("rejected");
     expect(model.provider.getPendingResponseCount()).toBe(1);
     expect(everythingStored()).not.toContain(ANA_KEY);

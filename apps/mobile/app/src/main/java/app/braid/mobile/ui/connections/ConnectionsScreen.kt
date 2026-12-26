@@ -97,7 +97,12 @@ fun ConnectionsScreen(
         onRefresh = viewModel::refresh,
         onQuery = viewModel::setQuery,
         onOpenToolkit = onOpenToolkit,
-        onKeyReady = viewModel::keyReady,
+        keyActions =
+            ComposioKeyActions(
+                onReady = viewModel::keyReady,
+                onChanged = viewModel::keyChanged,
+                onRemoved = viewModel::keyRemoved,
+            ),
         onConnect = viewModel::connect,
         onDisconnect = viewModel::disconnect,
     )
@@ -110,7 +115,7 @@ fun ConnectionsContent(
     onRefresh: () -> Unit,
     onQuery: (String) -> Unit,
     onOpenToolkit: (String) -> Unit,
-    onKeyReady: () -> Unit,
+    keyActions: ComposioKeyActions,
     onConnect: (String) -> Unit,
     onDisconnect: (Connection) -> Unit,
 ) {
@@ -141,8 +146,11 @@ fun ConnectionsContent(
                 when (state.phase) {
                     ConnectionsPhase.Loading -> Message("Carregando conexões…")
                     ConnectionsPhase.Failed -> Message("Não foi possível carregar as conexões. Tente novamente.", alert = true)
-                    ConnectionsPhase.Unconfigured -> ComposioKeySetup(onKeyReady)
-                    ConnectionsPhase.Ready -> Body(state, onQuery, onOpenToolkit, onConnect, onDisconnect)
+                    ConnectionsPhase.Unconfigured -> {
+                        state.notice?.takeIf { it.ok }?.let { EditorialNotice(it) }
+                        ComposioKeySetup(keyActions.onReady)
+                    }
+                    ConnectionsPhase.Ready -> Body(state, keyActions, onQuery, onOpenToolkit, onConnect, onDisconnect)
                 }
             }
         }
@@ -215,6 +223,7 @@ private fun Heading(state: ConnectionsUiState) {
 @Composable
 private fun Body(
     state: ConnectionsUiState,
+    keyActions: ComposioKeyActions,
     onQuery: (String) -> Unit,
     onOpenToolkit: (String) -> Unit,
     onConnect: (String) -> Unit,
@@ -231,6 +240,7 @@ private fun Body(
             onReconnect = { onConnect(firstExpired.toolkit.slug) },
         )
     }
+    ComposioKeySection(onChanged = keyActions.onChanged, onRemoved = keyActions.onRemoved)
     Section("Conectadas", count = state.connections.size.toString()) {
         if (state.connections.isEmpty()) {
             EmptyLine("Nenhuma conta ligada ainda.")

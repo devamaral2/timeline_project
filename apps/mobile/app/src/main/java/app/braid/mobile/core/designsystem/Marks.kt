@@ -5,7 +5,7 @@ import androidx.annotation.DrawableRes
 import app.braid.mobile.R
 
 /** O resumo dos desenhos do web de que este arquivo e os PNG `marca_*` saíram. */
-const val MARKS_SOURCE = "04b5debcc92881b4b3f3e8897172f873e4e785fda2ed1c6b4635b7cd7a9c1cdd"
+const val MARKS_SOURCE = "ab46214cfea664e14db6153fe23816d3b943deb801f88d5f37dc876c6688f759"
 
 /** Um logo: o de cada tema e, o de uma cor só ([tinted]), pintado com a cor do texto. */
 class BrandArt(
@@ -25,6 +25,7 @@ val BRAND_ART: Map<String, BrandArt> =
         "cerebras" to BrandArt(R.drawable.marca_cerebras, R.drawable.marca_cerebras_escuro),
         "claude" to BrandArt(R.drawable.marca_claude, R.drawable.marca_claude),
         "cohere" to BrandArt(R.drawable.marca_cohere, R.drawable.marca_cohere_escuro),
+        "composio" to BrandArt(R.drawable.marca_composio, R.drawable.marca_composio, tinted = true),
         "deepseek" to BrandArt(R.drawable.marca_deepseek, R.drawable.marca_deepseek),
         "elorian" to BrandArt(R.drawable.marca_elorian, R.drawable.marca_elorian, tinted = true),
         "fireworks" to BrandArt(R.drawable.marca_fireworks, R.drawable.marca_fireworks_escuro),

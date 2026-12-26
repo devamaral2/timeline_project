@@ -1,4 +1,4 @@
-/* A consulta das chaves salvas, na gramática das Conexões (Editorial Caderno). */
+/* As chaves salvas, na gramática das Conexões (Editorial Caderno). */
 .headBlock { composes: headBlock from "../connections/connections.module.css"; }
 .intro { composes: intro from "../connections/connections.module.css"; }
 .empty { composes: empty from "../connections/connections.module.css"; }
@@ -10,7 +10,11 @@
 .alias { composes: alias from "../connections/connections.module.css"; }
 .action { composes: action from "../connections/connections.module.css"; justify-self: start; min-height: 44px; text-decoration: none; }
 
-.row { display: grid; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--hairline); }
+.keys:focus { outline: 0; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--hairline); border-radius: 4px; color: var(--ink); }
+.mark svg { width: 20px; height: 20px; }
+.row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--hairline); }
 .facts { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 13px; line-height: 19px; }
 .status { color: var(--muted); font-weight: 600; }
 .status[data-tone="valid"] { color: var(--brand-accent); }

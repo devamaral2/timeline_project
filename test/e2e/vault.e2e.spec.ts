@@ -3,15 +3,15 @@ import { signedInTest } from "./signed-in-test";
 import { fromApp, webUrl } from "./web-url";
 
 /**
- * Configurações > Vault (ADR 0066): a consulta das chaves salvas. Uma chave de provedor e uma de ferramenta, salvas em Provedores,
- * aparecem com o final e a situação, que muda sozinha; aqui não há campo nem botão de salvar, e o valor nunca volta à tela.
+ * Configurações > Vault (ADR 0066): as chaves salvas, que se removem ali. Uma chave de provedor e uma de ferramenta, salvas em Provedores,
+ * aparecem com o final e a situação, que muda sozinha; aqui não há campo de salvar, e o valor nunca volta à tela.
  */
 const { test } = signedInTest(__filename);
 
 const VALID_KEY = "e2e-chave-valida-0000000000001111";
 const REJECTED_KEY = "e2e-chave-recusada-0000000000002222";
 
-test("a consulta mostra as chaves salvas em Provedores, com o final e a situação, sem deixar salvar", async ({ page, owner }) => {
+test("a consulta mostra as chaves salvas em Provedores, com o final e a situação, sem deixar salvar, e remove uma", async ({ page, owner }) => {
   await page.goto(webUrl(`/${owner.id}`));
   await page.getByRole("button", { name: "Buscar e criar" }).click();
   await page.getByRole("group", { name: "Criar, pesquisar e ajustar" }).getByRole("button", { name: "Configurações" }).click();
@@ -40,4 +40,11 @@ test("a consulta mostra as chaves salvas em Provedores, com o final e a situaç�
   await expect(page.locator("#conteudo input, #conteudo form")).toHaveCount(0);
   expect(await page.content()).not.toContain(VALID_KEY);
   expect(await page.content()).not.toContain(REJECTED_KEY);
+
+  await exa.getByRole("button", { name: "Remover a chave da Exa" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remover a chave" }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await page.reload();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list).not.toContainText("Exa");
 });

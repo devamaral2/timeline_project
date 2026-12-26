@@ -1,5 +1,6 @@
 package app.braid.mobile.domain.vault
 
+import app.braid.mobile.domain.providers.COMPOSIO_SERVICE
 import app.braid.mobile.domain.providers.Provider
 import java.text.Collator
 import java.util.Locale
@@ -20,6 +21,9 @@ private val SERVICE_LABELS =
 
 /** Um nome que o app não conhece aparece como veio, sem sumir da tela. */
 fun vaultServiceLabel(name: String): String = SERVICE_LABELS[name] ?: name
+
+/** A página onde se salva a chave de um serviço. */
+fun vaultKeyPlace(name: String): String = if (name == COMPOSIO_SERVICE) VaultTexts.CONNECTIONS_PLACE else VaultTexts.PROVIDERS_PLACE
 
 /** Uma chave salva, com o nome do serviço que a tela mostra. */
 data class SavedKey(

@@ -7,6 +7,7 @@ import app.braid.mobile.domain.providers.ProvidersTexts
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.TestBackend
 import app.braid.mobile.support.TestBackend.Companion.fixture
+import app.braid.mobile.support.TestBackend.Companion.status
 import app.braid.mobile.support.TestGraph
 import app.braid.mobile.support.resetTestMain
 import app.braid.mobile.support.runTest
@@ -65,6 +66,9 @@ class ComposioKeyViewModelTest {
         assertEquals(texts["getKey"], ComposioKeyTexts.GET_KEY)
         assertEquals(texts["loadFailed"], ComposioKeyTexts.LOAD_FAILED)
         assertEquals(texts["retry"], ComposioKeyTexts.RETRY)
+        assertEquals(texts["title"], ComposioKeyTexts.TITLE)
+        assertEquals(texts["swap"], ComposioKeyTexts.SWAP)
+        assertEquals(texts["closeSwap"], ComposioKeyTexts.CLOSE_SWAP)
         assertEquals(texts["url"], ComposioKeyTexts.URL)
     }
 
@@ -114,6 +118,46 @@ class ComposioKeyViewModelTest {
 
             assertFalse(state.accepted)
             assertEquals(ProvidersTexts.REJECTED, state.refusal)
+        }
+
+    @Test
+    fun `a swapped key keeps the old one until the new one is accepted, and then the change is told once`() =
+        runTest {
+            backend.route("GET", VAULT, fixture("vault-composio-valid"))
+            val viewModel = newViewModel()
+            viewModel.state.first { it.provider != null }
+            assertEquals(0, viewModel.state.value.changes)
+            backend.route("PUT", COMPOSIO, fixture("vault-composio-swap-saved", code = 202))
+            backend.route("GET", VAULT, fixture("vault-composio-swapping"), fixture("vault-composio-swapped"))
+
+            viewModel.toggleSwap()
+            viewModel.type(KEY)
+            viewModel.save()
+            val waiting = viewModel.state.first { it.sent }
+            assertTrue(waiting.accepted && waiting.swapping)
+
+            val swapped = viewModel.state.first { it.changes > 0 }
+            assertEquals(1, swapped.changes)
+            assertEquals("co06", swapped.provider?.current?.lastFour)
+            assertFalse(swapped.swapping)
+        }
+
+    @Test
+    fun `the key is removed after the confirmation, and the field asks for another one`() =
+        runTest {
+            backend.route("GET", VAULT, fixture("vault-composio-valid"))
+            backend.route("DELETE", COMPOSIO, status(503), status(204))
+            val viewModel = newViewModel()
+            viewModel.state.first { it.provider != null }
+
+            viewModel.askRemove()
+            viewModel.remove()
+            assertTrue(viewModel.state.first { it.removal?.failed == true }.accepted)
+
+            viewModel.remove()
+            val removed = viewModel.state.first { it.removals == 1 }
+            assertFalse(removed.accepted)
+            assertEquals(null, removed.removal)
         }
 
     @Test

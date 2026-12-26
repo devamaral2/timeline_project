@@ -56,7 +56,10 @@ private val NAMES =
 /** O que se digita para achar um serviço além do nome dele. */
 private val ALIASES = mapOf("opencode" to "go zen plano", "xai" to "grok")
 
-/** As ferramentas dos agentes que pedem uma chave da pessoa: não dão modelo, mas a chave delas se salva na mesma página. */
+/** O Composio não é um provedor: a chave dele se salva em Conexões e não aparece na página Provedores (ADR 0094). */
+const val COMPOSIO_SERVICE = "composio"
+
+/** As ferramentas dos agentes que pedem uma chave da pessoa: não dão modelo, mas têm chave no mesmo vault. */
 private val TOOL_NAMES =
     mapOf(
         "composio" to ServiceNames("Composio", "do Composio", "o Composio", ""),
@@ -80,6 +83,15 @@ fun toolProviders(entries: List<VaultEntry>): List<Provider> =
         )
     }
 
+/** As ferramentas que a página Provedores mostra: todas, menos o Composio. */
+fun pageTools(entries: List<VaultEntry>): List<Provider> = toolProviders(entries.filter { it.name != COMPOSIO_SERVICE })
+
+/** "da Anthropic", "do Composio": de quem é uma chave salva, na pergunta de remover. */
+fun keyOwner(
+    id: String,
+    name: String,
+): String = if (id == PLAN_PROVIDER) ProvidersTexts.PLAN_ACTION_OF else (NAMES[id] ?: TOOL_NAMES[id])?.of ?: "de $name"
+
 /** Um serviço da lista: o que junta o provedor da chave, o do plano e o programa local. */
 data class Service(
     val id: String,
@@ -100,7 +112,7 @@ data class Service(
     val connected: Boolean,
     /** Só a linha "Modelos no computador" (spec #524): os computadores com modelos, e quantos computadores a pessoa tem na lista. */
     val computer: ComputerModelsInput? = null,
-    /** Uma ferramenta dos agentes (Composio, Exa...), que não dá modelo. */
+    /** Uma ferramenta dos agentes (Exa, GitHub...), que não dá modelo. */
     val tool: Boolean = false,
 ) {
     val providers: List<Provider> get() = listOfNotNull(api, plan)

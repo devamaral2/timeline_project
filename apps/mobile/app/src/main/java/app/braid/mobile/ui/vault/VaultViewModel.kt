@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import app.braid.mobile.domain.polling.PollingLoop
 import app.braid.mobile.domain.providers.ProvidersRepository
 import app.braid.mobile.domain.providers.ProvidersSessionExpiredException
+import app.braid.mobile.domain.providers.ProvidersTexts
+import app.braid.mobile.domain.providers.keyOwner
 import app.braid.mobile.domain.vault.SavedKey
 import app.braid.mobile.domain.vault.VAULT_POLL_MS
 import app.braid.mobile.domain.vault.VaultRepository
@@ -14,6 +16,7 @@ import app.braid.mobile.domain.vault.VaultTexts
 import app.braid.mobile.domain.vault.savedKeys
 import app.braid.mobile.domain.vault.vaultEntryPending
 import app.braid.mobile.domain.vault.vaultStatusAnnouncements
+import app.braid.mobile.ui.providers.KeyRemoval
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -34,7 +37,9 @@ data class VaultUiState(
     val keys: List<SavedKey> = emptyList(),
     /** A releitura que falhou com a lista à vista. */
     val listError: String? = null,
-    /** O que o leitor de tela anuncia: chave conferida ou recusada. */
+    /** O pedido de confirmar a remoção de uma chave. */
+    val removal: KeyRemoval? = null,
+    /** O que o leitor de tela anuncia: chave conferida, recusada ou removida. */
     val announcement: String = "",
     val refreshing: Boolean = false,
 ) {
@@ -43,8 +48,9 @@ data class VaultUiState(
 }
 
 /**
- * A tela "Vault" (Configurações > Vault), como o `VaultScreen.tsx` do web: a consulta das chaves que a pessoa salvou, dos
- * modelos e das ferramentas. Uma chave nunca volta à tela. Salvar, trocar e remover é em Provedores (ADR 0094). Enquanto há
+ * A tela "Vault" (Configurações > Vault), como o `VaultScreen.tsx` do web: as chaves que a pessoa salvou, dos
+ * modelos e das ferramentas, que se removem aqui. Uma chave nunca volta à tela. Salvar e trocar é em Provedores; a do Composio, em
+ * Conexões (ADR 0094). Enquanto há
  * chave "conferindo" e a tela está à vista, a lista é relida a cada segundo; e ao voltar a ela, depois de Provedores.
  */
 @HiltViewModel
@@ -100,6 +106,42 @@ class VaultViewModel
                 viewModelScope.launch { load() }
             }
             syncPolling()
+        }
+
+        fun askRemove(name: String) {
+            val saved = mutableState.value.keys.firstOrNull { it.name == name } ?: return
+            mutableState.update { it.copy(removal = KeyRemoval(name, keyOwner(name, saved.label))) }
+        }
+
+        fun cancelRemove() {
+            mutableState.update { if (it.removal?.busy == true) it else it.copy(removal = null) }
+        }
+
+        fun remove() {
+            val removal = mutableState.value.removal ?: return
+            if (removal.busy) return
+            mutableState.update { it.copy(removal = removal.copy(busy = true, failed = false), announcement = "") }
+            viewModelScope.launch {
+                try {
+                    vault.delete(removal.provider)
+                    // O que acabou de sair vale mais que uma releitura começada antes.
+                    round++
+                    mutableState.update { state ->
+                        state.copy(
+                            keys = state.keys.filter { it.name != removal.provider },
+                            removal = null,
+                            announcement = ProvidersTexts.removed(removal.of),
+                        )
+                    }
+                    load()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: VaultSessionExpiredException) {
+                    mutableState.update { it.copy(phase = VaultPhase.Expired, removal = null) }
+                } catch (_: Exception) {
+                    mutableState.update { it.copy(removal = removal.copy(failed = true)) }
+                }
+            }
         }
 
         private suspend fun load() {

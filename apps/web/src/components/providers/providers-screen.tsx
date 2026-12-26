@@ -18,7 +18,7 @@ import { COMPUTER_MODEL_TEXTS } from "@/lib/machines/model-texts";
 import { COMPUTER_MODELS_ID, type ComputerModel, computerGroups, isCatalogGroup, listedGroups, searchCount } from "@/lib/machines/models";
 import { MACHINE_TEXTS } from "@/lib/machines/texts";
 import { PROVIDERS_TEXTS as TEXTS } from "@/lib/providers/texts";
-import { type KeyWay, pendingCheck, searchServices, type Service, serviceList, serviceNews, toolProviders } from "@/lib/providers/services";
+import { type KeyWay, pageTools, pendingCheck, searchServices, type Service, serviceList, serviceNews } from "@/lib/providers/services";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
 import { useReadOnly } from "@/lib/session/read-only-store";
 import { saveFailure } from "@/lib/vault/save-failure";
@@ -64,8 +64,8 @@ const focusService = (id: string) => document.querySelector<HTMLElement>(`[data-
 
 /**
  * "Provedores": o que a pessoa já ligou, todos os serviços que dá para ligar, os modelos do computador, as ferramentas dos agentes e
- * a busca no fundo. É aqui que ela salva, troca e remove as chaves (o Vault só as mostra). O valor de uma chave vive só no campo
- * onde foi colado.
+ * a busca no fundo. É aqui que ela salva, troca e remove as chaves (o Vault as mostra e remove; a do Composio fica em Conexões). O
+ * valor de uma chave vive só no campo onde foi colado.
  */
 export function ProvidersScreen({ userId }: { userId: string }) {
   const readOnly = useReadOnly();
@@ -96,7 +96,7 @@ export function ProvidersScreen({ userId }: { userId: string }) {
     try {
       const [catalog, vault] = await Promise.all([listProviders(), listVaultKeys()]);
       if (round !== roundRef.current) return;
-      setData({ ...catalog, providers: [...catalog.providers, ...toolProviders(vault.keys)] });
+      setData({ ...catalog, providers: [...catalog.providers, ...pageTools(vault.keys)] });
       setState("ready");
     } catch (error) {
       if (round !== roundRef.current) return;

@@ -3,7 +3,7 @@
     "eyebrow": "Chaves",
     "title": "Vault",
     "settingsHint": "As chaves que você salvou",
-    "intro": "As chaves que você salvou, guardadas cifradas. Só o agente as usa, nas suas execuções. Aqui você confere quais estão salvas e se funcionam; para salvar, trocar ou remover, vá a Provedores.",
+    "intro": "As chaves que você salvou, guardadas cifradas. Só o agente as usa, nas suas execuções. Aqui você confere se funcionam e remove as que não quer mais. Para salvar ou trocar, vá a Provedores; a do Composio, a Conexões.",
     "loading": "Carregando chaves…",
     "empty": "Você ainda não salvou nenhuma chave.",
     "listFailure": "Não foi possível falar com o servidor. Confira a internet e tente de novo.",
@@ -12,13 +12,12 @@
     "signInAgain": "Entrar de novo",
     "keysTitle": "Chaves salvas",
     "openProviders": "Abrir Provedores",
+    "openConnections": "Abrir Conexões",
+    "providersPlace": "Provedores",
+    "connectionsPlace": "Conexões",
     "lastFourHidden": "chave curta (final não mostrado)",
     "swapKeepingPrevious": "A chave anterior continua valendo até a nova ser aceita.",
-    "candidateRejectedKeepingPrevious": "A chave nova foi recusada. A chave anterior continua valendo.",
-    "currentRejected": "O serviço passou a recusar esta chave. Salve outra em Provedores para continuar usando o serviço.",
-    "candidateRejected": "O serviço recusou esta chave. Salve outra em Provedores.",
-    "checkFailed": "O serviço não respondeu. Salve a chave de novo em Provedores.",
-    "checkFailedKeepingPrevious": "O serviço não respondeu à chave nova. A chave anterior continua valendo; salve de novo em Provedores."
+    "candidateRejectedKeepingPrevious": "A chave nova foi recusada. A chave anterior continua valendo."
   },
   "limits": {
     "min": 8,
@@ -54,6 +53,62 @@
         "Recusada"
       ],
       "result": "Nova chave: final não mostrado · Recusada"
+    }
+  ],
+  "currentRejected": [
+    {
+      "args": [
+        "Provedores"
+      ],
+      "result": "O serviço passou a recusar esta chave. Salve outra em Provedores para continuar usando o serviço."
+    },
+    {
+      "args": [
+        "Conexões"
+      ],
+      "result": "O serviço passou a recusar esta chave. Salve outra em Conexões para continuar usando o serviço."
+    }
+  ],
+  "candidateRejected": [
+    {
+      "args": [
+        "Provedores"
+      ],
+      "result": "O serviço recusou esta chave. Salve outra em Provedores."
+    },
+    {
+      "args": [
+        "Conexões"
+      ],
+      "result": "O serviço recusou esta chave. Salve outra em Conexões."
+    }
+  ],
+  "checkFailed": [
+    {
+      "args": [
+        "Provedores"
+      ],
+      "result": "O serviço não respondeu. Salve a chave de novo em Provedores."
+    },
+    {
+      "args": [
+        "Conexões"
+      ],
+      "result": "O serviço não respondeu. Salve a chave de novo em Conexões."
+    }
+  ],
+  "checkFailedKeepingPrevious": [
+    {
+      "args": [
+        "Provedores"
+      ],
+      "result": "O serviço não respondeu à chave nova. A chave anterior continua valendo; salve de novo em Provedores."
+    },
+    {
+      "args": [
+        "Conexões"
+      ],
+      "result": "O serviço não respondeu à chave nova. A chave anterior continua valendo; salve de novo em Conexões."
     }
   ]
 }

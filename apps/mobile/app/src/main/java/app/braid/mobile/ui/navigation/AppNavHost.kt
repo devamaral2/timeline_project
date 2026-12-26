@@ -525,9 +525,10 @@ fun AppNavHost(
                     settingsOpen = true
                 }
                 val openProvidersFromScreen = { navController.navigate(ProvidersRoute(fromScreen = true)) }
-                composable<ConnectionsRoute> {
+                composable<ConnectionsRoute> { entry ->
+                    val route = entry.toRoute<ConnectionsRoute>()
                     ConnectionsScreen(
-                        onBack = backToSettings,
+                        onBack = { if (route.fromScreen) navController.popBackStack() else backToSettings() },
                         onOpenToolkit = { slug -> navController.navigate(ConnectionDetailRoute(slug)) },
                     )
                 }
@@ -577,7 +578,11 @@ fun AppNavHost(
                     )
                 }
                 composable<VaultRoute> {
-                    VaultScreen(onBack = backToSettings, onOpenProviders = openProvidersFromScreen)
+                    VaultScreen(
+                        onBack = backToSettings,
+                        onOpenProviders = openProvidersFromScreen,
+                        onOpenConnections = { navController.navigate(ConnectionsRoute(fromScreen = true)) },
+                    )
                 }
                 composable<ConnectionDetailRoute> {
                     ConnectionDetailScreen(onBack = { navController.popBackStack() })
@@ -612,7 +617,7 @@ fun AppNavHost(
                             chat.close()
                             when (link) {
                                 SettingsLink.Computer -> navController.navigate(ComputerRoute(fromSettings = true))
-                                SettingsLink.Connections -> navController.navigate(ConnectionsRoute)
+                                SettingsLink.Connections -> navController.navigate(ConnectionsRoute())
                                 SettingsLink.Agents -> navController.navigate(AgentsRoute())
                                 SettingsLink.Providers -> navController.navigate(ProvidersRoute())
                                 SettingsLink.Vault -> navController.navigate(VaultRoute)

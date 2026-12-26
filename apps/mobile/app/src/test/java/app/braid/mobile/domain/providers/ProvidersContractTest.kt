@@ -99,7 +99,7 @@ class ProvidersContractTest {
                     tools.getValue("vault"),
                 ).map { it.toDomain() }
         val mixed = providers(cases("services").first { it.text("name") == "mixed" }.getValue("providers"))
-        val services = serviceList(mixed + toolProviders(vault), emptyList())
+        val services = serviceList(mixed + pageTools(vault), emptyList())
         val expected = tools.getValue("services").jsonArray.map { it.jsonObject }
         assertEquals(expected.map { it.text("id") }, services.map { it.id })
         for ((service, row) in services.zip(expected)) {

@@ -23,10 +23,10 @@ import app.braid.mobile.domain.providers.ProvidersCatalog
 import app.braid.mobile.domain.providers.ProvidersRepository
 import app.braid.mobile.domain.providers.ProvidersSessionExpiredException
 import app.braid.mobile.domain.providers.ProvidersTexts
+import app.braid.mobile.domain.providers.pageTools
 import app.braid.mobile.domain.providers.pendingCheck
 import app.braid.mobile.domain.providers.serviceList
 import app.braid.mobile.domain.providers.serviceNews
-import app.braid.mobile.domain.providers.toolProviders
 import app.braid.mobile.domain.time.AppClock
 import app.braid.mobile.domain.vault.VAULT_KEY_MAX_LENGTH
 import app.braid.mobile.domain.vault.VAULT_KEY_MIN_LENGTH
@@ -420,7 +420,7 @@ class ProvidersViewModel
                 if (started == round) {
                     val before = mutableState.value.catalog
                     mutableState.update { it.copy(phase = ProvidersPhase.Ready) }
-                    apply(before, catalog.copy(providers = catalog.providers + toolProviders(keys.entries)))
+                    apply(before, catalog.copy(providers = catalog.providers + pageTools(keys.entries)))
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

@@ -18,12 +18,14 @@ import {
   type SavedKey,
   savedKeys,
   vaultEntryPending,
+  vaultKeyPlace,
   vaultServiceLabel,
   vaultStatusAnnouncements,
   vaultStatusLabel,
   vaultStatusTone,
   vaultWaitLabel,
 } from "@/lib/vault/labels";
+import { keyOwner } from "@/lib/providers/services";
 import { VAULT_TEXTS } from "@/lib/vault/texts";
 
 const SAVED_AT = "2026-12-10T12:00:00.000Z";
@@ -100,6 +102,8 @@ const ANNOUNCEMENTS: [SavedKey[], SavedKey[]][] = [
   [[], current(key("valid"))],
 ];
 
+const PLACES: [string][] = [["Provedores"], ["Conexões"]];
+
 const STATUS_PAIRS: [VaultKeyDto["status"], boolean][] = [
   ["checking", false],
   ["checking", true],
@@ -123,6 +127,10 @@ export function vaultFixtures() {
     /** A chave do Composio, salva pela tela Conexoes. */
     "vault-saved-composio": savedVaultEntrySchema.parse(entry("composio", null, key("checking", "co05"))),
     "vault-composio-valid": list({ composio: entry("composio", key("valid", "co05")) }),
+    /** A troca da chave do Composio: a nova confere e depois vale. */
+    "vault-composio-swapping": list({ composio: entry("composio", key("valid", "co05"), key("checking", "co06")) }),
+    "vault-composio-swap-saved": savedVaultEntrySchema.parse(entry("composio", key("valid", "co05"), key("checking", "co06"))),
+    "vault-composio-swapped": list({ composio: entry("composio", { ...key("valid", "co06"), savedAt: CHECKED_AT }) }),
     /** A chave do Composio que valia e o servico passou a recusar. */
     "vault-composio-refused": list({ composio: entry("composio", key("rejected", "co05")) }),
     "vault-refusal-invalid": { error: "Envie só \"value\": a chave, de 8 a 4096 caracteres, sem espaços nem acentos." },
@@ -138,10 +146,16 @@ export function vaultFixtures() {
         ["termina em a1b2", "Conferindo…"],
         [null, "Recusada"],
       ]),
+      currentRejected: cases(VAULT_TEXTS.currentRejected, PLACES),
+      candidateRejected: cases(VAULT_TEXTS.candidateRejected, PLACES),
+      checkFailed: cases(VAULT_TEXTS.checkFailed, PLACES),
+      checkFailedKeepingPrevious: cases(VAULT_TEXTS.checkFailedKeepingPrevious, PLACES),
     },
     "vault-labels": {
       savedKeys: cases(savedKeys, [[list(MIXED).keys, PROVIDERS], [list().keys, []]]),
       serviceLabel: cases(vaultServiceLabel, [...VAULT_KEY_NAMES, "mistral"].map((name) => [name] as [string])),
+      keyPlace: cases(vaultKeyPlace, [["composio"], ["openai"], ["exa"]]),
+      keyOwner: cases(keyOwner, [["composio", "Composio"], ["anthropic", "Anthropic"], ["opencode-go", "OpenCode Go"], ["mistral", "Mistral"]]),
       statusLabel: cases((status: VaultKeyDto["status"], checkFailed: boolean) => vaultStatusLabel({ status, checkFailed }), STATUS_PAIRS),
       statusTone: cases(vaultStatusTone, STATUS_PAIRS),
       entryPending: cases(vaultEntryPending, [

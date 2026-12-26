@@ -156,11 +156,13 @@ class ProvidersViewModelTest {
             assertTrue(state.loaded)
             // Ligados: o que tem chave valendo ou recusada, ferramentas incluídas; Para ligar: os modelos do computador e depois todos os serviços.
             assertEquals(
-                listOf("anthropic", "openrouter", "openai", "cerebras", "mistral", "composio", "exa", "firecrawl"),
+                listOf("anthropic", "openrouter", "openai", "cerebras", "mistral", "exa", "firecrawl"),
                 state.linked.map { it.id },
             )
             assertEquals(listOf("computer-models", "groq"), state.toConnect.map { it.id })
             assertEquals(listOf("github", "ai-memory"), state.tools.map { it.id })
+            // O Composio não é um provedor: a chave dele fica em Conexões.
+            assertTrue(state.services.none { it.id == "composio" })
             assertTrue(state.tools.all { it.tool })
         }
 
@@ -539,7 +541,7 @@ class ProvidersViewModelTest {
             val state = viewModel.state.first { it.machines is MachinesState.Ready }
 
             // Os programas locais prontos seguem ligados; todos os outros serviços ficam em "Para ligar", sem lista curta.
-            assertEquals(listOf("anthropic", "opencode", "composio", "exa", "firecrawl"), state.linked.map { it.id })
+            assertEquals(listOf("anthropic", "opencode", "exa", "firecrawl"), state.linked.map { it.id })
             assertEquals("computer-models", state.toConnect.first().id)
             assertTrue(state.toConnect.map { it.id }.containsAll(listOf("openai", "openrouter", "groq")))
         }

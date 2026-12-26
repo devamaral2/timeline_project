@@ -7,6 +7,9 @@ import app.braid.mobile.domain.connections.Connection
 import app.braid.mobile.domain.connections.ConnectionKeyMissingException
 import app.braid.mobile.domain.connections.ConnectionsRepository
 import app.braid.mobile.domain.connections.Toolkit
+import app.braid.mobile.domain.providers.COMPOSIO_SERVICE
+import app.braid.mobile.domain.providers.ProvidersTexts
+import app.braid.mobile.domain.providers.keyOwner
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -98,7 +101,27 @@ class ConnectionsViewModel
         }
 
         /** O Composio aceitou a chave colada nesta tela: as contas e o catálogo aparecem sem outro toque. */
-        fun keyReady() = load()
+        fun keyReady() {
+            mutableState.update { it.copy(notice = null) }
+            load()
+        }
+
+        /** A chave em uso mudou: o projeto do Composio pode ser outro, com outras contas e outro catálogo. */
+        fun keyChanged() {
+            load()
+            if (mutableState.value.phase == ConnectionsPhase.Ready) search(debounce = false)
+        }
+
+        /** Sem a chave, as contas e o catálogo do projeto dela saem da tela, que volta a pedir uma. */
+        fun keyRemoved() {
+            generation++
+            searchJob?.cancel()
+            mutableState.value =
+                ConnectionsUiState(
+                    phase = ConnectionsPhase.Unconfigured,
+                    notice = ConnectionsNotice(ProvidersTexts.removed(keyOwner(COMPOSIO_SERVICE, "")), ok = true),
+                )
+        }
 
         /** A tela saiu do primeiro plano (o Composio abriu por cima): ao voltar, as contas são lidas de novo. */
         fun onPause() {

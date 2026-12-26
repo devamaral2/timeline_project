@@ -2,11 +2,13 @@ package app.braid.mobile.ui.vault
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -36,18 +40,31 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.braid.mobile.core.designsystem.BRAND_ART
 import app.braid.mobile.core.designsystem.BraidMonoFont
 import app.braid.mobile.core.designsystem.BraidPullToRefresh
+import app.braid.mobile.core.designsystem.SvgIcon
 import app.braid.mobile.core.designsystem.braidTokens
 import app.braid.mobile.core.designsystem.hairlineColor
+import app.braid.mobile.domain.chat.GENERIC_MARK
+import app.braid.mobile.domain.chat.providerMarkId
+import app.braid.mobile.domain.providers.ProvidersTexts
+import app.braid.mobile.domain.providers.keyOwner
 import app.braid.mobile.domain.vault.SavedKey
 import app.braid.mobile.domain.vault.VaultKey
 import app.braid.mobile.domain.vault.VaultKeyStatus
 import app.braid.mobile.domain.vault.VaultStatusTone
 import app.braid.mobile.domain.vault.VaultTexts
+import app.braid.mobile.domain.vault.vaultKeyPlace
 import app.braid.mobile.domain.vault.vaultStatusLabel
 import app.braid.mobile.domain.vault.vaultStatusTone
+import app.braid.mobile.ui.connections.ActionTone
 import app.braid.mobile.ui.connections.EditorialActionButton
+import app.braid.mobile.ui.connections.LogoListSize
+import app.braid.mobile.ui.picker.BrandMark
+import app.braid.mobile.ui.picker.rememberPickerReducedMotion
+import app.braid.mobile.ui.providers.RemoveKeyDialog
+import app.braid.mobile.ui.settings.SettingsIcons
 import app.braid.mobile.ui.taskdetail.DetailTopBar
 import app.braid.mobile.ui.taskdetail.Message
 import app.braid.mobile.ui.taskdetail.NoticeLine
@@ -58,13 +75,16 @@ data class VaultActions(
     val onRefresh: () -> Unit,
     val onRetry: () -> Unit,
     val onOpenProviders: () -> Unit,
+    val onOpenConnections: () -> Unit,
+    val onAskRemove: (String) -> Unit,
 )
 
-/** "Vault" (Configurações > Vault): a consulta das chaves salvas, como no web. Salvar, trocar e remover é em Provedores. */
+/** "Vault" (Configurações > Vault): as chaves salvas, com "Remover" em cada uma, como no web. Salvar e trocar é em Provedores; a do Composio, em Conexões. */
 @Composable
 fun VaultScreen(
     onBack: () -> Unit,
     onOpenProviders: () -> Unit,
+    onOpenConnections: () -> Unit,
     viewModel: VaultViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -77,10 +97,21 @@ fun VaultScreen(
     VaultContent(
         state = state,
         onBack = onBack,
-        actions = VaultActions(onRefresh = viewModel::refresh, onRetry = viewModel::retry, onOpenProviders = onOpenProviders),
+        actions =
+            VaultActions(
+                onRefresh = viewModel::refresh,
+                onRetry = viewModel::retry,
+                onOpenProviders = onOpenProviders,
+                onOpenConnections = onOpenConnections,
+                onAskRemove = viewModel::askRemove,
+            ),
     )
+    state.removal?.let {
+        RemoveKeyDialog(it, rememberPickerReducedMotion(), onConfirm = viewModel::remove, onCancel = viewModel::cancelRemove)
+    }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VaultContent(
     state: VaultUiState,
@@ -122,8 +153,11 @@ fun VaultContent(
                         EditorialActionButton(label = VaultTexts.RETRY, enabled = true, onClick = actions.onRetry)
                     }
                     VaultPhase.Ready -> {
-                        Keys(state)
-                        EditorialActionButton(label = VaultTexts.OPEN_PROVIDERS, enabled = true, onClick = actions.onOpenProviders)
+                        Keys(state, actions.onAskRemove)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            EditorialActionButton(label = VaultTexts.OPEN_PROVIDERS, enabled = true, onClick = actions.onOpenProviders)
+                            EditorialActionButton(label = VaultTexts.OPEN_CONNECTIONS, enabled = true, onClick = actions.onOpenConnections)
+                        }
                     }
                 }
             }
@@ -165,7 +199,10 @@ private fun Announcement(text: String) {
 }
 
 @Composable
-private fun Keys(state: VaultUiState) {
+private fun Keys(
+    state: VaultUiState,
+    onAskRemove: (String) -> Unit,
+) {
     state.listError?.let { NoticeLine(it) }
     Section(VaultTexts.KEYS_TITLE, count = state.keys.size.toString()) {
         Column {
@@ -173,7 +210,7 @@ private fun Keys(state: VaultUiState) {
             HorizontalDivider(color = hairlineColor())
             state.keys.forEach { saved ->
                 key(saved.name) {
-                    SavedKeyRow(saved)
+                    SavedKeyRow(saved, onRemove = { onAskRemove(saved.name) })
                     HorizontalDivider(color = hairlineColor())
                 }
             }
@@ -183,46 +220,78 @@ private fun Keys(state: VaultUiState) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SavedKeyRow(saved: SavedKey) {
+private fun SavedKeyRow(
+    saved: SavedKey,
+    onRemove: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     val tokens = braidTokens()
     val current = saved.current
-    Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(saved.label, color = scheme.onBackground, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-            current?.let { key ->
-                Text(
-                    text = key.lastFour?.let(VaultTexts::lastFour) ?: VaultTexts.LAST_FOUR_HIDDEN,
-                    color = tokens.faint,
-                    fontFamily = BraidMonoFont,
-                    fontSize = 12.sp,
-                    lineHeight = 20.sp,
-                )
+    val place = vaultKeyPlace(saved.name)
+    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        KeyPlate(saved.name)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(saved.label, color = scheme.onBackground, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+                current?.let { key ->
+                    Text(
+                        text = key.lastFour?.let(VaultTexts::lastFour) ?: VaultTexts.LAST_FOUR_HIDDEN,
+                        color = tokens.faint,
+                        fontFamily = BraidMonoFont,
+                        fontSize = 12.sp,
+                        lineHeight = 20.sp,
+                    )
+                }
             }
+            current?.let { CurrentFacts(it, place) }
+            saved.candidate?.let { CandidateFacts(it, hasCurrent = current != null, place) }
         }
-        current?.let { CurrentFacts(it) }
-        saved.candidate?.let { CandidateFacts(it, hasCurrent = current != null) }
+        EditorialActionButton(
+            label = ProvidersTexts.REMOVE,
+            enabled = true,
+            tone = ActionTone.Danger,
+            description = ProvidersTexts.removeLabel(keyOwner(saved.name, saved.label)),
+            onClick = onRemove,
+        )
+    }
+}
+
+/** O logo do serviço num quadro; sem logo conhecido, uma chave. */
+@Composable
+internal fun KeyPlate(service: String) {
+    val shape = RoundedCornerShape(4.dp)
+    Box(Modifier.size(LogoListSize).border(1.dp, hairlineColor(), shape), contentAlignment = Alignment.Center) {
+        val mark = providerMarkId(service, BRAND_ART.keys)
+        if (mark == GENERIC_MARK) {
+            SvgIcon(SettingsIcons.key, size = 20.dp, color = MaterialTheme.colorScheme.onBackground)
+        } else {
+            BrandMark(mark, 20.dp)
+        }
     }
 }
 
 @Composable
-private fun CurrentFacts(key: VaultKey) {
+private fun CurrentFacts(
+    key: VaultKey,
+    place: String,
+) {
     StatusFact(VaultTexts.currentLine(vaultStatusLabel(key)), key)
-    if (key.status == VaultKeyStatus.Rejected) Fact(VaultTexts.CURRENT_REJECTED)
-    if (key.status == VaultKeyStatus.Checking && key.checkFailed) Fact(VaultTexts.CHECK_FAILED)
+    if (key.status == VaultKeyStatus.Rejected) Fact(VaultTexts.currentRejected(place))
+    if (key.status == VaultKeyStatus.Checking && key.checkFailed) Fact(VaultTexts.checkFailed(place))
 }
 
 @Composable
 private fun CandidateFacts(
     key: VaultKey,
     hasCurrent: Boolean,
+    place: String,
 ) {
     StatusFact(VaultTexts.candidateLine(key.lastFour?.let(VaultTexts::lastFour), vaultStatusLabel(key)), key)
     when {
         key.status == VaultKeyStatus.Rejected ->
-            Fact(if (hasCurrent) VaultTexts.CANDIDATE_REJECTED_KEEPING_PREVIOUS else VaultTexts.CANDIDATE_REJECTED)
+            Fact(if (hasCurrent) VaultTexts.CANDIDATE_REJECTED_KEEPING_PREVIOUS else VaultTexts.candidateRejected(place))
         key.status == VaultKeyStatus.Checking && key.checkFailed ->
-            Fact(if (hasCurrent) VaultTexts.CHECK_FAILED_KEEPING_PREVIOUS else VaultTexts.CHECK_FAILED)
+            Fact(if (hasCurrent) VaultTexts.checkFailedKeepingPrevious(place) else VaultTexts.checkFailed(place))
         key.status == VaultKeyStatus.Checking && hasCurrent -> Fact(VaultTexts.SWAP_KEEPING_PREVIOUS)
     }
 }

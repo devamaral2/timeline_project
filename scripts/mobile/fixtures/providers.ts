@@ -5,7 +5,7 @@
  */
 import "../css-stub";
 import {
-  currentModel, type KeyWay, modelName, pendingCheck, rowBadges, type Service, searchServices, serviceList, serviceNews, toolProviders,
+  currentModel, type KeyWay, modelName, pendingCheck, rowBadges, type Service, searchServices, pageTools, serviceList, serviceNews,
   wayStatus,
 } from "@/lib/providers/services";
 import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
@@ -306,8 +306,8 @@ export function providersFixtures() {
       }))),
       tools: {
         vault: VAULT,
-        services: serviceList([...asDto(MIXED), ...toolProviders(VAULT)], []).map(serviceRow),
-        badges: serviceList([...asDto(MIXED), ...toolProviders(VAULT)], []).map((service) => rowBadges(service).map((badge) => badge.text)),
+        services: serviceList([...asDto(MIXED), ...pageTools(VAULT)], []).map(serviceRow),
+        badges: serviceList([...asDto(MIXED), ...pageTools(VAULT)], []).map((service) => rowBadges(service).map((badge) => badge.text)),
       },
       wayStatus: ([["key", false], ["plan", false], ["key", true]] as [KeyWay, boolean][]).flatMap(([way, tool]) => CURRENT.flatMap((inUse) => CANDIDATE.map((candidate) => {
         const entry = provider({ id: "openai", name: "OpenAI", current: inUse, candidate });

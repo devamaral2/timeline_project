@@ -184,22 +184,7 @@ fun ProvidersScreen(
     }
 
     state.removal?.let { removal ->
-        ConfirmRemoveDialog(
-            texts =
-                ConfirmRemoveTexts(
-                    title = ProvidersTexts.removeQuestion(removal.of),
-                    warning = ProvidersTexts.REMOVE_WARNING,
-                    confirm = ProvidersTexts.CONFIRM_REMOVE,
-                    busy = ProvidersTexts.REMOVING,
-                    failed = ProvidersTexts.REMOVE_FAILED,
-                    cancel = ProvidersTexts.CANCEL,
-                ),
-            busy = removal.busy,
-            failed = removal.failed,
-            reduced = reduced,
-            onConfirm = viewModel::remove,
-            onCancel = viewModel::cancelRemove,
-        )
+        RemoveKeyDialog(removal, reduced, onConfirm = viewModel::remove, onCancel = viewModel::cancelRemove)
     }
     state.machineRemoval?.let { removal ->
         ConfirmRemoveDialog(

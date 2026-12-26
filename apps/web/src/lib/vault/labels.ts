@@ -1,5 +1,6 @@
 import type { ProviderDto } from "@repo/contracts/providers";
 import type { VaultEntryDto, VaultKeyDto, VaultKeyStatus } from "@repo/contracts/vault";
+import { COMPOSIO_SERVICE } from "@/lib/providers/services";
 import { VAULT_TEXTS as TEXTS } from "./texts";
 
 /**
@@ -19,6 +20,11 @@ export const VAULT_SERVICE_LABELS: Readonly<Record<string, string>> = {
 
 export function vaultServiceLabel(name: string): string {
   return VAULT_SERVICE_LABELS[name] ?? name;
+}
+
+/** A página onde se salva a chave de um serviço. */
+export function vaultKeyPlace(name: string): string {
+  return name === COMPOSIO_SERVICE ? TEXTS.connectionsPlace : TEXTS.providersPlace;
 }
 
 /** Uma chave salva, com o nome do servico que a tela mostra. */

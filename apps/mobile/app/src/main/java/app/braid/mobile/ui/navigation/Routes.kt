@@ -114,9 +114,11 @@ data class ScheduledTaskEditRoute(
 @Serializable
 data object NotificationsRoute
 
-/** A tela "Conexões" (contas do Composio), aberta pela linha "Conexões" das Configurações; voltar reabre as Configurações no chat. */
+/** A tela "Conexões" (contas do Composio), aberta pela linha "Conexões" das Configurações; voltar reabre as Configurações no chat, ou o Vault de onde se veio. */
 @Serializable
-data object ConnectionsRoute
+data class ConnectionsRoute(
+    val fromScreen: Boolean = false,
+)
 
 /** O detalhe de um serviço do Composio, aberto ao tocar numa conta ou num serviço de Conexões. */
 @Serializable

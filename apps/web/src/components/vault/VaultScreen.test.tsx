@@ -11,8 +11,9 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/user-1/vault",
 }));
 
-const client = vi.hoisted(() => ({ listVaultKeys: vi.fn(), listProviders: vi.fn() }));
-vi.mock("@/lib/api/vault", async (original) => ({ ...(await original<object>()), listVaultKeys: client.listVaultKeys }));
+const client = vi.hoisted(() => ({ listVaultKeys: vi.fn(), deleteVaultKey: vi.fn(), listProviders: vi.fn() }));
+vi.mock("@/lib/api/vault", async (original) => ({ ...(await original<object>()), listVaultKeys: client.listVaultKeys, deleteVaultKey: client.deleteVaultKey }));
+vi.mock("@/lib/agent-chat/model-selection-store", async (original) => ({ ...(await original<object>()), loadModelOptions: vi.fn(async () => undefined) }));
 vi.mock("@/lib/api/providers", async (original) => ({ ...(await original<object>()), listProviders: client.listProviders }));
 
 const { VaultScreen } = await import("./VaultScreen");
@@ -32,6 +33,7 @@ function vaultWith(patch: Partial<Record<VaultKeyName, Partial<VaultEntryDto>>> 
 
 beforeEach(() => {
   client.listVaultKeys.mockReset().mockResolvedValue(vaultWith());
+  client.deleteVaultKey.mockReset().mockResolvedValue(undefined);
   client.listProviders.mockReset().mockResolvedValue({ ready: true, published: true, providers: [] });
 });
 afterEach(() => setReadOnly(false));
@@ -40,7 +42,7 @@ const saved = () => screen.findByRole("region", { name: /Chaves salvas/ });
 const rowOf = async (service: string) => within(await saved()).getByText(service, { selector: "span" }).closest("li")!;
 const announcement = () => within(screen.getByRole("region", { name: "Resumo do vault" })).getByRole("status");
 
-test("mostra só as chaves salvas, das ferramentas e dos provedores, com o final e a situação, sem campo nem botão de salvar", async () => {
+test("mostra só as chaves salvas, das ferramentas e dos provedores, com o final e a situação, sem campo de salvar", async () => {
   client.listVaultKeys.mockResolvedValue(vaultWith({
     openai: { current: key({ lastFour: "abcd" }) },
     github: { current: key({ status: "rejected", lastFour: "c3d4" }) },
@@ -55,8 +57,48 @@ test("mostra só as chaves salvas, das ferramentas e dos provedores, com o final
   expect(await rowOf("GitHub")).toHaveTextContent("Em uso: Recusada");
   expect(await rowOf("GitHub")).toHaveTextContent("Salve outra em Provedores");
   expect(await rowOf("Groq")).toHaveTextContent("chave curta (final não mostrado)");
-  expect(document.querySelector("input, form, main button")).toBeNull();
+  expect(document.querySelector("input, form")).toBeNull();
   expect(screen.getByRole("link", { name: "Abrir Provedores" })).toHaveAttribute("href", "/user-1/provedores");
+});
+
+test("a chave do Composio tem o logo dele e, recusada, manda salvar outra em Conexões", async () => {
+  client.listVaultKeys.mockResolvedValue(vaultWith({ composio: { current: key({ status: "rejected" }) } }));
+  render(<VaultScreen userId="user-1" />);
+
+  const row = await rowOf("Composio");
+  expect(row).toHaveTextContent("Salve outra em Conexões");
+  expect(row.querySelector('[data-mark="composio"]')).not.toBeNull();
+  expect(screen.getByRole("link", { name: "Abrir Conexões" })).toHaveAttribute("href", "/user-1/conexoes");
+});
+
+test("remove uma chave depois da confirmação; cancelar não apaga nada", async () => {
+  client.listVaultKeys.mockResolvedValue(vaultWith({ composio: { current: key() }, openai: { current: key() } }));
+  render(<VaultScreen userId="user-1" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Remover a chave do Composio" }));
+  fireEvent.click(within(screen.getByRole("alertdialog", { name: "Remover a chave do Composio?" })).getByRole("button", { name: "Cancelar" }));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(client.deleteVaultKey).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Remover a chave do Composio" }));
+  client.listVaultKeys.mockResolvedValue(vaultWith({ openai: { current: key() } }));
+  fireEvent.click(screen.getByRole("button", { name: "Remover a chave" }));
+
+  await waitFor(() => expect(within(screen.getByRole("region", { name: /Chaves salvas/ })).getAllByRole("listitem")).toHaveLength(1));
+  expect(client.deleteVaultKey).toHaveBeenCalledWith("composio");
+  expect(announcement()).toHaveTextContent("Chave do Composio removida.");
+});
+
+test("a remoção que falhou mantém a chave e o diz na confirmação", async () => {
+  client.listVaultKeys.mockResolvedValue(vaultWith({ openai: { current: key() } }));
+  client.deleteVaultKey.mockRejectedValue(new TypeError("Failed to fetch"));
+  render(<VaultScreen userId="user-1" />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Remover a chave da OpenAI" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remover a chave" }));
+
+  expect(await screen.findByText("Não foi possível remover a chave. Ela continua salva: tente de novo.")).toBeInTheDocument();
+  expect(await rowOf("OpenAI")).toBeInTheDocument();
 });
 
 test("sem nenhuma chave diz isso e leva a Provedores", async () => {

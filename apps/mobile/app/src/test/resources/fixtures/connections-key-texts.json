@@ -4,5 +4,8 @@
   "getKey": "Pegar a chave no Composio",
   "loadFailed": "Não foi possível falar com o servidor. Confira a internet e tente de novo.",
   "retry": "Tentar de novo",
+  "title": "Chave do Composio",
+  "swap": "Trocar",
+  "closeSwap": "Cancelar",
   "url": "https://dashboard.composio.dev/~/project/settings/api-keys"
 }

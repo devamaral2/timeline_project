@@ -3,10 +3,11 @@ package app.braid.mobile.ui.connections
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.braid.mobile.domain.connections.COMPOSIO_SERVICE
 import app.braid.mobile.domain.polling.PollingLoop
+import app.braid.mobile.domain.providers.COMPOSIO_SERVICE
 import app.braid.mobile.domain.providers.KeyWay
 import app.braid.mobile.domain.providers.Provider
+import app.braid.mobile.domain.providers.keyOwner
 import app.braid.mobile.domain.providers.pendingCheck
 import app.braid.mobile.domain.providers.toolProviders
 import app.braid.mobile.domain.providers.wayStatus
@@ -16,6 +17,7 @@ import app.braid.mobile.domain.vault.VAULT_POLL_MS
 import app.braid.mobile.domain.vault.VaultKeyStatus
 import app.braid.mobile.domain.vault.VaultRepository
 import app.braid.mobile.ui.providers.KeyForm
+import app.braid.mobile.ui.providers.KeyRemoval
 import app.braid.mobile.ui.providers.keySaveFailure
 import app.braid.mobile.ui.secret.SecretDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,6 +37,15 @@ data class ComposioKeyUiState(
     val canSave: Boolean = true,
     val failed: Boolean = false,
     val form: KeyForm = KeyForm(COMPOSIO_SERVICE),
+    /** O campo de trocar está aberto (só com a chave em uso). */
+    val swapping: Boolean = false,
+    /** Uma chave foi enviada e ainda não substituiu a em uso. */
+    val sent: Boolean = false,
+    val removal: KeyRemoval? = null,
+    /** Sobe quando a chave em uso muda (outra aceita, ou a mesma recusada): as contas e o catálogo são outros. */
+    val changes: Int = 0,
+    /** Sobe quando a chave é removida. */
+    val removals: Int = 0,
 ) {
     /** O Composio aceitou a chave: as contas e o catálogo já podem ser lidos. */
     val accepted: Boolean get() = provider?.connected == true
@@ -47,9 +58,17 @@ data class ComposioKeyUiState(
                 ?.let { wayStatus(KeyWay.Key, it, tool = true).text }
 }
 
+/** A situação relida: diz se a chave que valia deu lugar a outra, ou deixou de valer. */
+private fun ComposioKeyUiState.with(next: Provider?): ComposioKeyUiState {
+    val before = provider?.current
+    val now = next?.current
+    val changed = before != null && now != null && (before.savedAt != now.savedAt || before.status != now.status)
+    return if (changed) copy(provider = next, changes = changes + 1, swapping = false, sent = false) else copy(provider = next)
+}
+
 /**
- * O campo da chave do Composio na própria tela Conexões, como o `ComposioKeySetup` do web (ADR 0094). A chave é a mesma do vault que
- * Provedores mostra; enquanto ela confere, com a tela à vista, a situação é relida.
+ * A chave do Composio na própria tela Conexões, o único lugar que a salva (ADR 0094), como o `useComposioKey` do web: colar, trocar e
+ * remover. Enquanto ela confere, com a tela à vista, a situação é relida.
  */
 @HiltViewModel
 class ComposioKeyViewModel
@@ -69,12 +88,50 @@ class ComposioKeyViewModel
         /** À vista, lê a situação; fora dela, para de perguntar e esquece o que foi digitado. */
         fun setVisible(value: Boolean) {
             visible = value
-            if (value) load() else mutableState.update { it.copy(form = KeyForm(COMPOSIO_SERVICE)) }
+            if (value) load() else mutableState.update { it.copy(form = KeyForm(COMPOSIO_SERVICE), swapping = false) }
             syncPolling()
         }
 
         fun load() {
             viewModelScope.launch { read() }
+        }
+
+        /** "Trocar" e "Cancelar": abre e fecha o campo; fechar esquece o que foi digitado. */
+        fun toggleSwap() {
+            mutableState.update { it.copy(swapping = !it.swapping, form = KeyForm(COMPOSIO_SERVICE)) }
+        }
+
+        fun askRemove() {
+            mutableState.update { it.copy(removal = KeyRemoval(COMPOSIO_SERVICE, keyOwner(COMPOSIO_SERVICE, ""))) }
+        }
+
+        fun cancelRemove() {
+            mutableState.update { if (it.removal?.busy == true) it else it.copy(removal = null) }
+        }
+
+        fun remove() {
+            val removal = mutableState.value.removal ?: return
+            if (removal.busy) return
+            mutableState.update { it.copy(removal = removal.copy(busy = true, failed = false)) }
+            viewModelScope.launch {
+                try {
+                    vault.delete(COMPOSIO_SERVICE)
+                    round++
+                    mutableState.update {
+                        ComposioKeyUiState(
+                            provider = it.provider?.copy(current = null, candidate = null, connected = false),
+                            canSave = it.canSave,
+                            changes = it.changes,
+                            removals = it.removals + 1,
+                        )
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    mutableState.update { it.copy(removal = removal.copy(failed = true)) }
+                }
+                syncPolling()
+            }
         }
 
         fun type(value: String) {
@@ -95,7 +152,9 @@ class ComposioKeyViewModel
                     val saved = vault.save(COMPOSIO_SERVICE, value)
                     round++
                     mutableState.update {
-                        it.copy(provider = toolProviders(listOf(saved)).firstOrNull() ?: it.provider, form = KeyForm(COMPOSIO_SERVICE))
+                        it.copy(form = KeyForm(COMPOSIO_SERVICE), sent = true).with(
+                            toolProviders(listOf(saved)).firstOrNull() ?: it.provider,
+                        )
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -112,11 +171,9 @@ class ComposioKeyViewModel
                 val overview = vault.list()
                 if (started != round) return
                 mutableState.update {
-                    it.copy(
-                        provider = toolProviders(overview.entries).firstOrNull { entry -> entry.id == COMPOSIO_SERVICE },
-                        canSave = overview.ready,
-                        failed = false,
-                    )
+                    it
+                        .copy(canSave = overview.ready, failed = false)
+                        .with(toolProviders(overview.entries).firstOrNull { entry -> entry.id == COMPOSIO_SERVICE })
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

@@ -96,7 +96,9 @@ test("mostra os ligados, todos os serviços para ligar e as ferramentas dos agen
   expect(services("Ligados")).toEqual(["anthropic", "exa"]);
   expect(row("Anthropic")).toHaveAccessibleName("Anthropic Chave que termina em 4f2a");
   expect(services("Para ligar")).toEqual(EVERY.filter((id) => id !== "anthropic"));
-  expect(services("Ferramentas dos agentes")).toEqual(["composio", "firecrawl", "github", "ai-memory"]);
+  expect(services("Ferramentas dos agentes")).toEqual(["firecrawl", "github", "ai-memory"]);
+  // O Composio não é um provedor: a chave dele fica em Conexões.
+  expect(document.querySelector('[data-service="composio"]')).toBeNull();
   expect(screen.queryByRole("link", { name: /^Agentes/ })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Trocar/ })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute("href", "/user-1");

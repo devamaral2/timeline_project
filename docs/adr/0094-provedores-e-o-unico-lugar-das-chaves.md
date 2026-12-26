@@ -41,5 +41,17 @@ o item 10 da [ADR 0055](./0055-vault-chaves-da-pessoa-cifradas-no-banco.md): **s
 serviço) mostra o campo dela**, com o link da página do Composio que dá a chave. Salva, a tela diz que está conferindo e, aceita, lê
 sozinha as contas já ligadas e o catálogo; recusada, diz e espera outra. A chave que valia e passou a ser recusada também é dita na tela.
 
-É a mesma chave do vault e a mesma rota (`PUT /api/ai/vault/composio`): ela continua em Provedores, onde se troca e se remove, e no Vault.
+É a mesma chave do vault e a mesma rota (`PUT /api/ai/vault/composio`).
 As chaves dos provedores de modelos e das outras ferramentas seguem só em Provedores.
+
+## Atualização (26/12/2026): o Composio sai de Provedores e o Vault remove chaves
+
+Pedido do dono do repo. Muda os itens 1 e 4 e a atualização acima.
+
+- **O Composio não é um provedor de modelos**: a chave dele não aparece mais em Provedores, nem na busca. Conexões é o único lugar que a
+  salva: sem chave, mostra o campo; com chave em uso, a seção "Chave do Composio" mostra o final dela, com "Trocar" e "Remover". Trocada,
+  as contas e o catálogo são relidos, porque o projeto pode ser outro; removida, a tela volta a pedir uma. Os avisos de chave recusada
+  apontam para Conexões.
+- **O Vault remove qualquer chave salva**, com a mesma confirmação de Provedores. Continua sem campo: salvar e trocar é em Provedores ou,
+  para o Composio, em Conexões, e a tela tem o link das duas.
+- Exa, Firecrawl, GitHub e ai-memory seguem em "Ferramentas dos agentes", em Provedores: não têm outra página onde salvar a chave.

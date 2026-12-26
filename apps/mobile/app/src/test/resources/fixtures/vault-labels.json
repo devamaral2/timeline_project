@@ -365,6 +365,56 @@
       "result": "mistral"
     }
   ],
+  "keyPlace": [
+    {
+      "args": [
+        "composio"
+      ],
+      "result": "Conexões"
+    },
+    {
+      "args": [
+        "openai"
+      ],
+      "result": "Provedores"
+    },
+    {
+      "args": [
+        "exa"
+      ],
+      "result": "Provedores"
+    }
+  ],
+  "keyOwner": [
+    {
+      "args": [
+        "composio",
+        "Composio"
+      ],
+      "result": "do Composio"
+    },
+    {
+      "args": [
+        "anthropic",
+        "Anthropic"
+      ],
+      "result": "da Anthropic"
+    },
+    {
+      "args": [
+        "opencode-go",
+        "OpenCode Go"
+      ],
+      "result": "do OpenCode Go"
+    },
+    {
+      "args": [
+        "mistral",
+        "Mistral"
+      ],
+      "result": "de Mistral"
+    }
+  ],
   "statusLabel": [
     {
       "args": [

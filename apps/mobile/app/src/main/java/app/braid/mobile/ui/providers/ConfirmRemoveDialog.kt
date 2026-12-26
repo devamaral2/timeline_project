@@ -47,6 +47,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import app.braid.mobile.core.designsystem.Motion
+import app.braid.mobile.domain.providers.ProvidersTexts
 
 private val EaseOut = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 private const val VEIL_ALPHA = 0.5f
@@ -61,6 +62,30 @@ internal data class ConfirmRemoveTexts(
     val busy: String,
     val failed: String,
     val cancel: String,
+)
+
+/** A confirmação de remover uma chave, a mesma em Provedores, no Vault e em Conexões. */
+@Composable
+internal fun RemoveKeyDialog(
+    removal: KeyRemoval,
+    reduced: Boolean,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) = ConfirmRemoveDialog(
+    texts =
+        ConfirmRemoveTexts(
+            title = ProvidersTexts.removeQuestion(removal.of),
+            warning = ProvidersTexts.REMOVE_WARNING,
+            confirm = ProvidersTexts.CONFIRM_REMOVE,
+            busy = ProvidersTexts.REMOVING,
+            failed = ProvidersTexts.REMOVE_FAILED,
+            cancel = ProvidersTexts.CANCEL,
+        ),
+    busy = removal.busy,
+    failed = removal.failed,
+    reduced = reduced,
+    onConfirm = onConfirm,
+    onCancel = onCancel,
 )
 
 /** A confirmação de remover algo: folha no celular, caixa no meio da tela larga. O foco começa em "Cancelar". */

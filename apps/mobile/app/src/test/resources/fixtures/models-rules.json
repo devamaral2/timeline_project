@@ -10958,18 +10958,6 @@
         "tool": false
       },
       {
-        "id": "composio",
-        "name": "Composio",
-        "of": "do Composio",
-        "who": "o Composio",
-        "by": "",
-        "api": "composio",
-        "plan": null,
-        "local": false,
-        "connected": true,
-        "tool": true
-      },
-      {
         "id": "exa",
         "name": "Exa",
         "of": "da Exa",
@@ -11033,9 +11021,6 @@
       ],
       [
         "Chave salva"
-      ],
-      [
-        "Chave recusada"
       ],
       [
         "Chave recusada"

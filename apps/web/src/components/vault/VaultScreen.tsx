@@ -1,18 +1,30 @@
 "use client";
 
-import type { VaultEntryDto } from "@repo/contracts/vault";
+import { KeyRound } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav, DetailSection } from "@/components/detail/detail-parts";
+import { BrandMark, providerMark } from "@/components/marks/brand-mark";
+import { RemoveKeyDialog } from "@/components/providers/remove-key-dialog";
 import { modelSettingsHref } from "@/lib/agent-chat/model-settings";
+import { loadModelOptions } from "@/lib/agent-chat/model-selection-store";
 import { ApiError } from "@/lib/api/authed-fetch";
 import { listProviders } from "@/lib/api/providers";
-import { listVaultKeys } from "@/lib/api/vault";
+import { deleteVaultKey, listVaultKeys } from "@/lib/api/vault";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
+import { keyOwner } from "@/lib/providers/services";
+import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
 import { useReadOnly } from "@/lib/session/read-only-store";
-import { type SavedKey, savedKeys, vaultEntryPending, vaultStatusAnnouncements, vaultStatusLabel, vaultStatusTone } from "@/lib/vault/labels";
+import { type SavedKey, savedKeys, vaultEntryPending, vaultKeyPlace, vaultStatusAnnouncements, vaultStatusLabel, vaultStatusTone } from "@/lib/vault/labels";
 import { VAULT_TEXTS as TEXTS } from "@/lib/vault/texts";
 import styles from "./vault.module.css";
+
+interface Removal {
+  name: string;
+  of: string;
+  busy: boolean;
+  failed: boolean;
+}
 
 type LoadState = "loading" | "ready" | "error" | "expired";
 
@@ -22,8 +34,8 @@ export const VAULT_POLL_INTERVAL_MS = 1000;
 const sessionExpired = (error: unknown) => error instanceof ApiError && error.status === 401;
 
 /**
- * "Vault" (Configurações > Vault): a consulta das chaves que a pessoa salvou, dos modelos e das ferramentas. Uma chave nunca volta à
- * tela: só o serviço, os 4 últimos caracteres e a situação. Salvar, trocar e remover é em Provedores.
+ * "Vault" (Configurações > Vault): as chaves que a pessoa salvou, dos modelos e das ferramentas, com "Remover" em cada uma. Uma chave
+ * nunca volta à tela: só o serviço, os 4 últimos caracteres e a situação. Salvar e trocar é em Provedores; a do Composio, em Conexões.
  */
 export function VaultScreen({ userId }: { userId: string }) {
   const readOnly = useReadOnly();
@@ -32,6 +44,7 @@ export function VaultScreen({ userId }: { userId: string }) {
   const [listError, setListError] = useState(false);
   /** O que o leitor de tela anuncia (conferida, recusada). */
   const [announcement, setAnnouncement] = useState("");
+  const [removal, setRemoval] = useState<Removal | null>(null);
   const round = useRef(0);
   const shown = useRef<SavedKey[] | null>(null);
 
@@ -69,6 +82,37 @@ export function VaultScreen({ userId }: { userId: string }) {
     return () => window.clearInterval(timer);
   }, [load, pending, readOnly]);
 
+  async function remove() {
+    if (!removal) return;
+    const { name, of } = removal;
+    setRemoval({ ...removal, busy: true, failed: false });
+    try {
+      await deleteVaultKey(name);
+      // O que acabou de sair vale mais que uma releitura começada antes.
+      round.current += 1;
+      shown.current = shown.current?.filter((entry) => entry.name !== name) ?? null;
+      setKeys((current) => current.filter((entry) => entry.name !== name));
+      setRemoval(null);
+      setAnnouncement(PROVIDERS_TEXTS.removed(of));
+      // A linha saiu junto com o botão: o foco vai para o começo da lista.
+      requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-vault-keys]")?.focus());
+      // Sem a chave, o que o chat oferece pode ser outro.
+      void loadModelOptions(true).catch(() => undefined);
+      void load();
+    } catch (error) {
+      if (sessionExpired(error)) {
+        setRemoval(null);
+        setState("expired");
+      } else setRemoval({ name, of, busy: false, failed: true });
+    }
+  }
+
+  function cancelRemoval() {
+    const name = removal?.name;
+    setRemoval(null);
+    if (name) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-remove="${CSS.escape(name)}"]`)?.focus());
+  }
+
   const frame = { leadLabel: "Resumo do vault", bodyLabel: "Chaves guardadas" };
   const lead = (
     <div className={styles.headBlock}>
@@ -101,19 +145,36 @@ export function VaultScreen({ userId }: { userId: string }) {
     <DetailFrame {...frame} lead={lead}>
       {listError ? <p className={styles.notice} role="alert">{TEXTS.listFailure}</p> : null}
       <DetailSection title={TEXTS.keysTitle} count={keys.length} labelId="vault-chaves">
-        {keys.length === 0 ? <p className={styles.empty}>{TEXTS.empty}</p> : (
-          <ul className={styles.list}>{keys.map((key) => <SavedKeyRow key={key.name} entry={key} />)}</ul>
-        )}
+        <div data-vault-keys tabIndex={-1} className={styles.keys}>
+          {keys.length === 0 ? <p className={styles.empty}>{TEXTS.empty}</p> : (
+            <ul className={styles.list}>
+              {keys.map((key) => (
+                <SavedKeyRow
+                  key={key.name}
+                  entry={key}
+                  onRemove={() => setRemoval({ name: key.name, of: keyOwner(key.name, key.label), busy: false, failed: false })}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
       </DetailSection>
-      <Link href={modelSettingsHref(userId)} className={styles.action}>{TEXTS.openProviders}</Link>
+      <div className={styles.links}>
+        <Link href={modelSettingsHref(userId)} className={styles.action}>{TEXTS.openProviders}</Link>
+        <Link href={`/${userId}/conexoes`} className={styles.action}>{TEXTS.openConnections}</Link>
+      </div>
+      {removal ? <RemoveKeyDialog of={removal.of} busy={removal.busy} failed={removal.failed} onConfirm={() => void remove()} onCancel={cancelRemoval} /> : null}
     </DetailFrame>
   );
 }
 
-function SavedKeyRow({ entry }: { entry: SavedKey }) {
+function SavedKeyRow({ entry, onRemove }: { entry: SavedKey; onRemove: () => void }) {
   const { current, candidate } = entry;
+  const place = vaultKeyPlace(entry.name);
+  const mark = providerMark(entry.name);
   return (
     <li className={styles.row} data-service={entry.name}>
+      <span className={styles.mark}>{mark === "mais" ? <KeyRound aria-hidden /> : <BrandMark mark={mark} size={20} />}</span>
       <div className={styles.text}>
         <span className={styles.titleLine}>
           <span className={styles.name}>{entry.label}</span>
@@ -122,8 +183,8 @@ function SavedKeyRow({ entry }: { entry: SavedKey }) {
         {current ? (
           <span className={styles.facts}>
             <span className={styles.status} data-tone={vaultStatusTone(current.status, current.checkFailed)}>{TEXTS.currentLine(vaultStatusLabel(current))}</span>
-            {current.status === "rejected" ? <span>{TEXTS.currentRejected}</span> : null}
-            {current.status === "checking" && current.checkFailed ? <span>{TEXTS.checkFailed}</span> : null}
+            {current.status === "rejected" ? <span>{TEXTS.currentRejected(place)}</span> : null}
+            {current.status === "checking" && current.checkFailed ? <span>{TEXTS.checkFailed(place)}</span> : null}
           </span>
         ) : null}
         {candidate ? (
@@ -132,11 +193,14 @@ function SavedKeyRow({ entry }: { entry: SavedKey }) {
               {TEXTS.candidateLine(candidate.lastFour ? TEXTS.lastFour(candidate.lastFour) : null, vaultStatusLabel(candidate))}
             </span>
             {candidate.status === "checking" && !candidate.checkFailed && current ? <span>{TEXTS.swapKeepingPrevious}</span> : null}
-            {candidate.status === "rejected" ? <span>{current ? TEXTS.candidateRejectedKeepingPrevious : TEXTS.candidateRejected}</span> : null}
-            {candidate.status === "checking" && candidate.checkFailed ? <span>{current ? TEXTS.checkFailedKeepingPrevious : TEXTS.checkFailed}</span> : null}
+            {candidate.status === "rejected" ? <span>{current ? TEXTS.candidateRejectedKeepingPrevious : TEXTS.candidateRejected(place)}</span> : null}
+            {candidate.status === "checking" && candidate.checkFailed ? <span>{current ? TEXTS.checkFailedKeepingPrevious(place) : TEXTS.checkFailed(place)}</span> : null}
           </span>
         ) : null}
       </div>
+      <button type="button" className={styles.action} data-danger data-remove={entry.name} aria-label={PROVIDERS_TEXTS.removeLabel(keyOwner(entry.name, entry.label))} onClick={onRemove}>
+        {PROVIDERS_TEXTS.remove}
+      </button>
     </li>
   );
 }

@@ -6,6 +6,7 @@ import app.braid.mobile.data.providers.toDomain
 import app.braid.mobile.data.vault.VaultDto
 import app.braid.mobile.data.vault.VaultEntryDto
 import app.braid.mobile.data.vault.toDomain
+import app.braid.mobile.domain.providers.keyOwner
 import app.braid.mobile.support.FixtureCase
 import app.braid.mobile.support.Fixtures
 import app.braid.mobile.support.fixtureCases
@@ -80,13 +81,12 @@ class VaultContractTest {
                 "signInAgain" to VaultTexts.SIGN_IN_AGAIN,
                 "keysTitle" to VaultTexts.KEYS_TITLE,
                 "openProviders" to VaultTexts.OPEN_PROVIDERS,
+                "openConnections" to VaultTexts.OPEN_CONNECTIONS,
+                "providersPlace" to VaultTexts.PROVIDERS_PLACE,
+                "connectionsPlace" to VaultTexts.CONNECTIONS_PLACE,
                 "lastFourHidden" to VaultTexts.LAST_FOUR_HIDDEN,
                 "swapKeepingPrevious" to VaultTexts.SWAP_KEEPING_PREVIOUS,
                 "candidateRejectedKeepingPrevious" to VaultTexts.CANDIDATE_REJECTED_KEEPING_PREVIOUS,
-                "currentRejected" to VaultTexts.CURRENT_REJECTED,
-                "candidateRejected" to VaultTexts.CANDIDATE_REJECTED,
-                "checkFailed" to VaultTexts.CHECK_FAILED,
-                "checkFailedKeepingPrevious" to VaultTexts.CHECK_FAILED_KEEPING_PREVIOUS,
             ),
         )
         val limits = texts.getValue("limits").jsonObject
@@ -103,6 +103,10 @@ class VaultContractTest {
 
         check("lastFour") { VaultTexts.lastFour(it.string(0)) }
         check("currentLine") { VaultTexts.currentLine(it.string(0)) }
+        check("currentRejected") { VaultTexts.currentRejected(it.string(0)) }
+        check("candidateRejected") { VaultTexts.candidateRejected(it.string(0)) }
+        check("checkFailed") { VaultTexts.checkFailed(it.string(0)) }
+        check("checkFailedKeepingPrevious") { VaultTexts.checkFailedKeepingPrevious(it.string(0)) }
         check("candidateLine") { VaultTexts.candidateLine(it.nullableString(0), it.string(1)) }
     }
 
@@ -134,6 +138,8 @@ class VaultContractTest {
             assertEquals("$it", told.map { row -> row.getValue("label").jsonPrimitive.content }, saved.map { key -> key.label })
         }
         fixtureCases(LABELS, "serviceLabel").forEach { assertEquals(it.resultString, vaultServiceLabel(it.string(0))) }
+        fixtureCases(LABELS, "keyPlace").forEach { assertEquals(it.resultString, vaultKeyPlace(it.string(0))) }
+        fixtureCases(LABELS, "keyOwner").forEach { assertEquals(it.resultString, keyOwner(it.string(0), it.string(1))) }
         fixtureCases(LABELS, "statusLabel").forEach {
             assertEquals("$it", it.resultString, vaultStatusLabel(VaultKey(null, it.status(), it.failed())))
         }

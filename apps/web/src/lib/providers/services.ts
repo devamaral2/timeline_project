@@ -45,7 +45,10 @@ const NAMES: Readonly<Record<string, ServiceNames>> = {
 /** O que se digita para achar um serviço além do nome dele. */
 const ALIASES: Readonly<Record<string, string>> = { opencode: "go zen plano", xai: "grok" };
 
-/** As ferramentas dos agentes que pedem uma chave da pessoa: não dão modelo, mas a chave delas se salva na mesma página. */
+/** O Composio não é um provedor: a chave dele se salva em Conexões e não aparece na página Provedores (ADR 0094). */
+export const COMPOSIO_SERVICE = "composio";
+
+/** As ferramentas dos agentes que pedem uma chave da pessoa: não dão modelo, mas têm chave no mesmo vault. */
 const TOOL_NAMES: Readonly<Record<string, Omit<ServiceNames, "by">>> = {
   composio: { name: "Composio", of: "do Composio", who: "o Composio" },
   exa: { name: "Exa", of: "da Exa", who: "a Exa" },
@@ -67,6 +70,17 @@ export function toolProviders(entries: readonly VaultEntryDto[]): ProviderDto[] 
   }));
 }
 
+/** As ferramentas que a página Provedores mostra: todas, menos o Composio. */
+export function pageTools(entries: readonly VaultEntryDto[]): ProviderDto[] {
+  return toolProviders(entries.filter((entry) => entry.name !== COMPOSIO_SERVICE));
+}
+
+/** "da Anthropic", "do Composio": de quem é uma chave salva, na pergunta de remover. */
+export function keyOwner(id: string, name: string): string {
+  if (id === PLAN_PROVIDER) return TEXTS.planActionOf;
+  return (NAMES[id] ?? TOOL_NAMES[id])?.of ?? `de ${name}`;
+}
+
 export interface Service extends ServiceNames {
   id: string;
   /** O provedor da chave de API. */
@@ -79,7 +93,7 @@ export interface Service extends ServiceNames {
   connected: boolean;
   /** Só a linha "Modelos no computador" (spec #524): os computadores com modelos, e quantos computadores a pessoa tem na lista. */
   computer?: ComputerModelsInput | undefined;
-  /** Uma ferramenta dos agentes (Composio, Exa...), que não dá modelo. */
+  /** Uma ferramenta dos agentes (Exa, GitHub...), que não dá modelo. */
   tool?: boolean | undefined;
 }
 

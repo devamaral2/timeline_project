@@ -323,7 +323,7 @@ _Avoid_: tarefa pai, tarefa mãe, antecessora, projeto (como nome da relação)
 ### Acesso
 
 **Provedores**:
-A página de Configurações onde a pessoa liga tudo o que pede credencial dela: os provedores de modelos (chave ou assinatura), os programas locais (Claude, OpenCode, Codex), os **Modelos no computador** e as ferramentas dos agentes (Composio, Exa, Firecrawl, GitHub, ai-memory). É o único lugar que salva, troca e remove uma **Chave de provedor** (ADR 0094). O **Modelo padrão** e os agentes ficam em **Agentes**.
+A página de Configurações onde a pessoa liga tudo o que pede credencial dela: os provedores de modelos (chave ou assinatura), os programas locais (Claude, OpenCode, Codex), os **Modelos no computador** e as ferramentas dos agentes (Exa, Firecrawl, GitHub, ai-memory). É o único lugar que salva e troca uma **Chave de provedor**, e também a remove (ADR 0094). A **Chave do Composio** não fica aqui. O **Modelo padrão** e os agentes ficam em **Agentes**.
 _Avoid_: Modelos e agentes, integrações, Conexões (são as contas ligadas pelo Composio)
 
 **Chave de acesso**:
@@ -335,7 +335,7 @@ Credencial de vida longa e revogável que um serviço fora da VPS (o serviço lo
 _Avoid_: token de serviço, API key, sessão do serviço
 
 **Vault**:
-Onde a pessoa guarda as próprias chaves de serviços de fora: as **Chaves de provedor** e a **Chave do Composio** (ADR 0066). A chave é cifrada ao chegar, com a chave pública de um par, e só o worker a abre, numa execução ou conferência daquela pessoa. Depois de salva, ela não volta à tela: aparecem o serviço, os 4 últimos caracteres e a situação (conferindo, válida, recusada). A tela **Vault** é só consulta: salvar, trocar e remover é em **Provedores** (ADR 0094). No código, a cifra é o `packages/vault`.
+Onde a pessoa guarda as próprias chaves de serviços de fora: as **Chaves de provedor** e a **Chave do Composio** (ADR 0066). A chave é cifrada ao chegar, com a chave pública de um par, e só o worker a abre, numa execução ou conferência daquela pessoa. Depois de salva, ela não volta à tela: aparecem o serviço, os 4 últimos caracteres e a situação (conferindo, válida, recusada). A tela **Vault** mostra e remove as chaves; salvar e trocar é em **Provedores** ou, para a **Chave do Composio**, em Conexões (ADR 0094). No código, a cifra é o `packages/vault`.
 _Avoid_: cofre (é o 1Password, que guarda os segredos da instalação), tela Chaves, gerenciador de senhas
 
 **Chave de provedor**:
@@ -359,7 +359,7 @@ A linha que cada pedido ao agente ganha junto com a **Execução de agente** (`a
 _Avoid_: contador, faturamento, telemetria
 
 **Chave do Composio**:
-A chave do projeto que uma pessoa tem no Composio, cadastrada no **Vault**. Com ela o app liga as contas dessa pessoa em serviços externos e os agentes dela as usam. Não é uma conexão: a conexão é a conta de um serviço (Gmail, GitHub…) ligada pelo login dele, e vive no projeto dessa chave.
+A chave do projeto que uma pessoa tem no Composio, guardada no **Vault** e salva, trocada ou removida na tela Conexões. Com ela o app liga as contas dessa pessoa em serviços externos e os agentes dela as usam. Não é uma conexão: a conexão é a conta de um serviço (Gmail, GitHub…) ligada pelo login dele, e vive no projeto dessa chave.
 _Avoid_: API key do Composio, token do Composio, conexão com o Composio
 
 ### Marca

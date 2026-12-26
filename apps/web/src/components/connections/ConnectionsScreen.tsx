@@ -7,7 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackLink, DetailFrame, DetailHeading, DetailMessage, DetailNav, DetailSection, detailIcon } from "@/components/detail/detail-parts";
 import { deleteConnection, listConnections, searchConnectionToolkits, startConnection } from "@/lib/api/connections";
 import { usePullRefresh } from "@/lib/navigation/pull-refresh";
+import { PROVIDERS_TEXTS } from "@/lib/providers/texts";
 import { useReadOnly } from "@/lib/session/read-only-store";
+import { ComposioKeySection } from "./composio-key-section";
 import { ComposioKeySetup } from "./composio-key-setup";
 import {
   CONNECTION_FAILURE,
@@ -161,6 +163,21 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
     }
   }
 
+  /** Sem a chave, as contas e o catálogo do projeto dela saem da tela, que volta a pedir uma. */
+  function keyRemoved() {
+    loadIdRef.current += 1;
+    setConnections([]);
+    setToolkits(null);
+    setQuery("");
+    setNotice({ ok: true, text: PROVIDERS_TEXTS.removed("do Composio") });
+    setState("unconfigured");
+  }
+
+  function keyReady() {
+    setNotice(null);
+    void load();
+  }
+
   const frame = { leadLabel: "Resumo das conexões", bodyLabel: "Contas conectadas e serviços" };
   const lead = (
     <div className={styles.headBlock}>
@@ -188,7 +205,8 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
   if (state !== "ready") {
     return (
       <DetailFrame {...frame} lead={lead}>
-        {state === "unconfigured" ? <ComposioKeySetup onReady={load} />
+        {state === "unconfigured" && notice?.ok ? <p role="status" className={styles.notice} data-ok>{notice.text}</p> : null}
+        {state === "unconfigured" ? <ComposioKeySetup onReady={keyReady} />
           : state === "error" ? <DetailMessage alert>Não foi possível carregar as conexões. Tente novamente.</DetailMessage>
           : <DetailMessage>Carregando conexões…</DetailMessage>}
       </DetailFrame>
@@ -219,6 +237,8 @@ export function ConnectionsScreen({ userId }: { userId: string }) {
           )}
         </div>
       ) : null}
+
+      {readOnly ? null : <ComposioKeySection onChanged={() => void refresh()} onRemoved={keyRemoved} />}
 
       <DetailSection title="Conectadas" count={connections.length} labelId="conexoes-conectadas">
         {connections.length === 0 ? <p className={styles.empty}>Nenhuma conta ligada ainda.</p> : (
