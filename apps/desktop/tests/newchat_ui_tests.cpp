@@ -90,6 +90,7 @@ private slots:
         w.open();
         w.h.click(w.h.find("newChatProject-1"));
         w.h.click(w.h.find("newChatStart"));
+        QTRY_VERIFY(w.h.find("composerInput")->hasActiveFocus()); // the message can be typed at once
         QTRY_VERIFY(!w.h.shown("newChat"));
         QCOMPARE(w.h.chat.activeConversationId(), QString());
         QTRY_COMPARE(w.h.workspace.activeProjectName(), QString("Casa"));

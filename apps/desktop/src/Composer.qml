@@ -126,6 +126,9 @@ Item {
     }
     Connections {
         target: chat
+        function onNewChatOpened() {
+            Qt.callLater(() => input.forceActiveFocus()); // after the dialog is gone
+        }
         function onClaudeModelPickerRequested() {
             root.attachOpen = false;
             root.claudeEffortOpen = false;

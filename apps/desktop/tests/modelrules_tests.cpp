@@ -77,12 +77,14 @@ class ModelRulesTests : public QObject {
     static QJsonValue json(const ComputerGroup &group) {
         if (group.rows.isEmpty())
             return QJsonValue(QJsonValue::Null);
+        // The one text that is not the web's: the app has a screen of its own where the models are downloaded.
+        const QString explanation = QString(group.explanation).replace("em Modelos neste computador, no pé da barra da esquerda", "em Provedores, em Modelos no computador");
         QJsonArray rows;
         for (const ComputerRow &row : group.rows)
             rows << QJsonObject{{"key", row.key},           {"machineId", row.machineId},   {"modelId", row.modelId},
                                 {"name", row.name},         {"companyId", row.companyId},   {"selectable", row.selectable},
                                 {"favoriteId", orNull(row.favoriteId)}, {"reason", orNull(row.reason)}, {"detail", row.detail}};
-        return QJsonObject{{"title", group.title}, {"explanation", group.explanation}, {"rows", rows}};
+        return QJsonObject{{"title", group.title}, {"explanation", explanation}, {"rows", rows}};
     }
     Followed followed(const QJsonValue &sent) const { return {choice(sent), m_options.companies}; }
 

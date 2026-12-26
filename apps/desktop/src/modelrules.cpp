@@ -477,7 +477,7 @@ ComputerGroup computerGroup(const MachineList &list, bool choosable) {
             return {};
         group.title = title;
         group.explanation = tr("These models run on your computer. Install the Candeia app on it, sign in with the same account and download a "
-                               "model in Providers, under Models on the computer.");
+                               "model in Models on this computer, at the foot of the left bar.");
         for (const MachineModelInfo &model : list.catalog)
             group.rows << ComputerRow{'|' + model.id, {}, model.id, model.name, model.companyId, false, {}, {},
                                       gigabytes(model.bytes) + ", " + tr("to download")};
@@ -516,7 +516,7 @@ ComputerGroup computerGroup(const MachineList &list, bool choosable) {
                                   : tr("Choose these models in the conversation: the message goes to your computer and the answer comes back "
                                        "here. In this place they are only shown, for you to know what is there.");
     if (toInstall)
-        group.explanation += ' ' + tr("The ones not installed yet are downloaded in Providers, under Models on the computer.");
+        group.explanation += ' ' + tr("The ones not installed yet are downloaded in Models on this computer, at the foot of the left bar.");
     return group;
 }
 

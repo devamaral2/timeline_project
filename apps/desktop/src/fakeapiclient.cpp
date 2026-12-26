@@ -1,5 +1,6 @@
 #include "fakeapiclient.h"
 
+#include <QUuid>
 #include <QDateTime>
 #include <QJsonArray>
 #include <algorithm>
@@ -294,6 +295,7 @@ void FakeApiClient::sendMachineTurn(const QString &machineId, const MachineTurn 
             created.route = "local";
             created.title = turn.message.left(60);
             created.localProgram = "local-model";
+            created.localSessionId = QUuid::createUuid().toString(QUuid::WithoutBraces);
             created.machineId = machineId;
             created.machineOnline = true;
             for (const Project &project : std::as_const(m_projects))
@@ -313,6 +315,15 @@ void FakeApiClient::sendMachineTurn(const QString &machineId, const MachineTurn 
         target->text = turn.message;
         target->turnId = asked.id;
         target->localModel = name;
+        MachineOrder order;
+        order.kind = "turn";
+        order.turnId = turn.id;
+        order.sessionId = target->localSessionId;
+        order.modelId = turn.modelId;
+        order.message = turn.message;
+        order.projectId = target->project.id;
+        order.resume = !turn.sessionId.isEmpty();
+        pushOrder(order);
         reply.value.id = target->id; // the answer is only the ids
         return reply;
     });

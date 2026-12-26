@@ -78,6 +78,15 @@ class ChatUiTests : public QObject {
     }
 
 private slots:
+    void aConversationThatIsNotThereStopsLoading() {
+        Harness h;
+        QVERIFY(open(h));
+        h.workspace.openConversation("01GONE", "Sumiu");
+        QTRY_VERIFY(!h.chat.activeLoading());
+        QVERIFY(h.find("chatWelcomeText")->property("text").toString().startsWith("Pick a task"));
+        QVERIFY_NO_QML_WARNINGS(h);
+    }
+
     void initTestCase() { qputenv("QT_QUICK_CONTROLS_STYLE", "Material"); }
 
     void theChatColumnHasTabsAStreamAndAComposerAndNoStatusBar() {

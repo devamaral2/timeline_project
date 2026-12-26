@@ -376,6 +376,8 @@ signals:
     void closeConfirmChanged();
     // `/model` asks for the model list (the composer opens it).
     void claudeModelPickerRequested();
+    // A new chat is in front, maybe in the tab that was already there: the composer takes the keyboard.
+    void newChatOpened();
     // The app may quit: nothing runs, or the user confirmed.
     void quitApproved();
 
@@ -548,6 +550,7 @@ private:
     QString m_closeKey;
     // What the last check of each program found: unknown | ready (checked, until a start fails) | missing | notLoggedIn | unsupported | outdated
     QHash<QString, QString> m_setups;
+    bool m_activeLoading = false;
     QVariantList m_activeTurns;
     TurnModel m_turnsModel;
     QTimer m_poll;

@@ -238,6 +238,7 @@ QString Chat::openNewChat(const Project &project, const QString &folder) {
     const QString key = target.key;
     m_active = -1; // force a full refresh even when the index is unchanged
     activateIndex(index);
+    emit newChatOpened();
     return key;
 }
 
@@ -500,7 +501,10 @@ void Chat::refreshActive() {
         for (const Turn &turn : current->request.turns)
             turns << turnVariant(*current, turn);
     }
-    const bool different = request != m_activeRequest || turns != m_activeTurns;
+    // A conversation that could not be read has nothing new to show, but it is not loading any more.
+    const bool loading = activeLoading();
+    const bool different = request != m_activeRequest || turns != m_activeTurns || loading != m_activeLoading;
+    m_activeLoading = loading;
     m_activeRequest = request;
     m_activeTurns = turns;
     m_turnsModel.setTurns(turns);
