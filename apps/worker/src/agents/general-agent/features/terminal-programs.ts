@@ -52,6 +52,18 @@ function unreadable(what: string): never {
   throw new UnreadableCommandError(what);
 }
 
+/** Quem so chama outro programa, com as opcoes que o leitor conhece de cada um. */
+const WRAPPERS: ReadonlyMap<string, KnownOptions> = new Map([
+  ["command", {}],
+  ["exec", {}],
+  ["builtin", {}],
+  ["nohup", {}],
+  ["time", { flags: ["-p"] }],
+  ["nice", { valued: ["-n"], flag: /^-n?-?\d+$/ }],
+  ["env", { flags: ["-i", "-"], valued: ["-u"], flag: ASSIGNMENT }],
+  ["timeout", { flags: ["--preserve-status", "--foreground", "-v"], valued: ["-k", "-s"], flag: /^--(?:signal|kill-after)=/, positional: 1 }],
+]);
+
 class Reader {
   private at = 0;
   readonly programs: string[] = [];
@@ -80,7 +92,8 @@ class Reader {
       if (char === undefined) {
         if (closing) unreadable("parêntese aberto");
         if (this.heredocs.length > 0) unreadable("<< sem fim");
-        return finish();
+        finish();
+        return;
       }
       if (char === "\n") {
         this.at += 1;
@@ -93,7 +106,8 @@ class Reader {
       } else if (char === ")") {
         if (!closing) unreadable("parêntese sem abertura");
         this.at += 1;
-        return finish();
+        finish();
+        return;
       } else if (char === "(") {
         const opensGroup = words.every((word) => word.plain && LEADING_KEYWORDS.has(word.text ?? ""));
         if (this.source[this.at + 1] === "(" || !opensGroup) unreadable("função ou conta com parênteses");
@@ -290,14 +304,15 @@ class Reader {
     const name = slash > 0 && SYSTEM_FOLDERS.has(written.slice(0, slash)) ? written.slice(slash + 1) : written;
     if (HARMLESS_BUILTINS.has(name)) return;
     // Quem so chama outro programa nao precisa estar na lista: o que conta e o que ele chama.
-    if (name === "eval") return this.text(args);
+    if (name === "eval") {
+      this.text(args);
+      return;
+    }
     if (name === "command" && (args[0]?.text === "-v" || args[0]?.text === "-V")) return;
-    if (name === "command" || name === "exec" || name === "builtin" || name === "nohup") return this.wrapped(args, {});
-    if (name === "time") return this.wrapped(args, { flags: ["-p"] });
-    if (name === "nice") return this.wrapped(args, { valued: ["-n"], flag: /^-n?-?\d+$/ });
-    if (name === "env") return this.wrapped(args, { flags: ["-i", "-"], valued: ["-u"], flag: ASSIGNMENT });
-    if (name === "timeout") {
-      return this.wrapped(args, { flags: ["--preserve-status", "--foreground", "-v"], valued: ["-k", "-s"], flag: /^--(?:signal|kill-after)=/, positional: 1 });
+    const wrapper = WRAPPERS.get(name);
+    if (wrapper) {
+      this.wrapped(args, wrapper);
+      return;
     }
     this.programs.push(name);
     if (SHELLS.has(name)) this.shell(args);
@@ -330,9 +345,12 @@ class Reader {
   /** O shell chamado por nome: com `-c`, o texto e outro comando; sem ele, um arquivo, que so a lista (o proprio shell) libera. */
   private shell(args: readonly Word[]): void {
     for (const [index, { text }] of args.entries()) {
-      if (text === undefined) return unreadable("um comando montado com variáveis");
+      if (text === undefined) unreadable("um comando montado com variáveis");
       if (!text.startsWith("-")) return;
-      if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(text)) return this.text(args.slice(index + 1, index + 2));
+      if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(text)) {
+        this.text(args.slice(index + 1, index + 2));
+        return;
+      }
     }
   }
 
